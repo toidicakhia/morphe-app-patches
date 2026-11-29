@@ -2,125 +2,15 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
 
-/** BytecodeFileHeader size for Hermes 96. Function headers immediately follow it. */
-internal const val HERMES_FILE_HEADER_SIZE = 128
+/** BytecodeFileHeader size for Hermes 96. */
+private const val HERMES_FILE_HEADER_SIZE = 128
 
 /** SmallFuncHeader size for Hermes 96. */
-internal const val HERMES_FUNCTION_HEADER_SIZE = 16
-
-/**
- * A Hermes 96 SmallFuncHeader. The bit layout comes from
- * `hermes/BCGen/HBC/BytecodeFileFormat.h` and is stable for the bytecode
- * version pinned by [requireHermes96].
- */
-internal data class HermesFunctionHeader(
-    val offset: Int,
-    val paramCount: Int,
-    val bytecodeSize: Int,
-    val functionName: Int,
-    val infoOffset: Int,
-    val frameSize: Int,
-    val environmentSize: Int,
-    val highestReadCacheIndex: Int,
-    val highestWriteCacheIndex: Int,
-    val flags: Int
-) {
-    val hasExceptionHandler: Boolean get() = flags and 0x08 != 0
-    val hasDebugInfo: Boolean get() = flags and 0x10 != 0
-
-    fun withBytecode(
-        offset: Int,
-        bytecodeSize: Int,
-        frameSize: Int = this.frameSize,
-        highestReadCacheIndex: Int = this.highestReadCacheIndex,
-        highestWriteCacheIndex: Int = this.highestWriteCacheIndex
-    ): HermesFunctionHeader = copy(
-        offset = offset,
-        bytecodeSize = bytecodeSize,
-        frameSize = frameSize,
-        highestReadCacheIndex = highestReadCacheIndex,
-        highestWriteCacheIndex = highestWriteCacheIndex
-    )
-
-    fun writeTo(bytes: ByteArray, headerOffset: Int) {
-        val word0 = (offset and 0x01FFFFFF) or ((paramCount and 0x7F) shl 25)
-        val word1 = (bytecodeSize and 0x7FFF) or ((functionName and 0x1FFFF) shl 15)
-        val word2 = (infoOffset and 0x01FFFFFF) or ((frameSize and 0x7F) shl 25)
-        val word3 = (environmentSize and 0xFF) or
-            ((highestReadCacheIndex and 0xFF) shl 8) or
-            ((highestWriteCacheIndex and 0xFF) shl 16) or
-            ((flags and 0xFF) shl 24)
-
-        bytes.writeUInt32(headerOffset, word0)
-        bytes.writeUInt32(headerOffset + 4, word1)
-        bytes.writeUInt32(headerOffset + 8, word2)
-        bytes.writeUInt32(headerOffset + 12, word3)
-    }
-
-    companion object {
-        const val SIZE = HERMES_FUNCTION_HEADER_SIZE
-
-        fun readFrom(bytes: ByteArray, headerOffset: Int): HermesFunctionHeader {
-            val word0 = bytes.readUInt32(headerOffset)
-            val word1 = bytes.readUInt32(headerOffset + 4)
-            val word2 = bytes.readUInt32(headerOffset + 8)
-            val word3 = bytes.readUInt32(headerOffset + 12)
-
-            return HermesFunctionHeader(
-                offset = word0 and 0x01FFFFFF,
-                paramCount = word0 ushr 25,
-                bytecodeSize = word1 and 0x7FFF,
-                functionName = word1 ushr 15,
-                infoOffset = word2 and 0x01FFFFFF,
-                frameSize = word2 ushr 25,
-                environmentSize = word3 and 0xFF,
-                highestReadCacheIndex = (word3 ushr 8) and 0xFF,
-                highestWriteCacheIndex = (word3 ushr 16) and 0xFF,
-                flags = (word3 ushr 24) and 0xFF
-            )
-        }
-    }
-}
-
-internal data class HermesFunctionLocation(
-    val headerOffset: Int,
-    val header: HermesFunctionHeader
-)
-
-/**
- * Finds the function table entry that points at [bytecodeOffset]. There must be
- * exactly one such entry.
- */
-internal fun ByteArray.findHermesFunctionHeader(
-    bytecodeOffset: Int,
-    bytecodeSize: Int
-): HermesFunctionLocation {
-    val functionCount = readUInt32(40)
-    var result: HermesFunctionLocation? = null
-
-    for (index in 0 until functionCount) {
-        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
-        val header = HermesFunctionHeader.readFrom(this, headerOffset)
-        if (header.offset != bytecodeOffset || header.bytecodeSize != bytecodeSize) continue
-
-        if (result != null) {
-            throw PatchException(
-                "Multiple functions in $HERMES_BUNDLE_PATH share the bytecode offset " +
-                    "0x${bytecodeOffset.toString(16)}."
-            )
-        }
-        result = HermesFunctionLocation(headerOffset, header)
-    }
-
-    return result ?: throw PatchException(
-        "Could not find a function at bytecode offset 0x${bytecodeOffset.toString(16)} " +
-            "in $HERMES_BUNDLE_PATH."
-    )
-}
+private const val HERMES_FUNCTION_HEADER_SIZE = 16
 
 /**
  * Resolves a string from the Hermes global string table. Using the table
- * instead of hardcoded string IDs keeps the patch readable and makes a future
+ * instead of a hardcoded string ID keeps the patch readable and makes a future
  * bundle with different IDs fail with a clear error.
  */
 internal fun ByteArray.hermesStringId(value: String): Int {
@@ -184,6 +74,70 @@ private fun ByteArray.readHermesString(
 
     val bytes = copyOfRange(start, end)
     return if (isUtf16) String(bytes, Charsets.UTF_16LE) else String(bytes, Charsets.UTF_8)
+}
+
+/**
+ * Finds the function table entry that points at [bytecodeOffset]. There must be
+ * exactly one such entry.
+ */
+internal fun ByteArray.findHermesFunctionHeaderOffset(
+    bytecodeOffset: Int,
+    bytecodeSize: Int
+): Int {
+    val functionCount = readUInt32(40)
+    var result = -1
+
+    for (index in 0 until functionCount) {
+        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val offset = readUInt32(headerOffset) and 0x01FFFFFF
+        val size = readUInt32(headerOffset + 4) and 0x7FFF
+        if (offset != bytecodeOffset || size != bytecodeSize) continue
+
+        if (result != -1) {
+            throw PatchException(
+                "Multiple functions in $HERMES_BUNDLE_PATH share the bytecode offset " +
+                    "0x${bytecodeOffset.toString(16)}."
+            )
+        }
+        result = headerOffset
+    }
+
+    if (result == -1) {
+        throw PatchException(
+            "Could not find a function at bytecode offset 0x${bytecodeOffset.toString(16)} " +
+                "in $HERMES_BUNDLE_PATH."
+        )
+    }
+    return result
+}
+
+/** Finds the function whose bytecode contains [bytecodeOffset]. */
+internal fun ByteArray.findHermesFunctionContainingOffset(bytecodeOffset: Int): Int {
+    val functionCount = readUInt32(40)
+    var result = -1
+
+    for (index in 0 until functionCount) {
+        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val offset = readUInt32(headerOffset) and 0x01FFFFFF
+        val size = readUInt32(headerOffset + 4) and 0x7FFF
+        if (bytecodeOffset < offset || bytecodeOffset >= offset + size) continue
+
+        if (result != -1) {
+            throw PatchException(
+                "Multiple functions in $HERMES_BUNDLE_PATH contain bytecode offset " +
+                    "0x${bytecodeOffset.toString(16)}."
+            )
+        }
+        result = headerOffset
+    }
+
+    if (result == -1) {
+        throw PatchException(
+            "Could not find a function containing bytecode offset " +
+                "0x${bytecodeOffset.toString(16)} in $HERMES_BUNDLE_PATH."
+        )
+    }
+    return result
 }
 
 internal fun ByteArray.readUInt32(offset: Int): Int =
