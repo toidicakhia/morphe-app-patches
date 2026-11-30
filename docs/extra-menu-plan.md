@@ -123,12 +123,6 @@ MainActivity.onResume()
 │  │ App version            1.247.3│  │
 │  │ Patch bundle             1.9.0│  │
 │  └───────────────────────────────┘  │
-│                                     │
-│  PATCHES IN THIS BUNDLE             │
-│  ┌───────────────────────────────┐  │
-│  │ Unlock Locket Gold         ⌄  │  │  expandable
-│  │ Spoof Firebase cert        ⌄  │  │
-│  └───────────────────────────────┘  │
 └─────────────────────────────────────┘
 ```
 
@@ -156,7 +150,6 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 
 - Back hoặc back gesture đóng dialog.
 - `Reset settings` xác nhận rồi xoá `SharedPreferences`, mở lại dialog.
-- `Applied patches` là row mở rộng, chỉ đọc.
 - Không có search, pause, export/import trong bản này.
 - Không dùng switch cho patch tĩnh; switch chỉ xuất hiện khi runtime hook tương
   ứng được triển khai.
@@ -172,7 +165,6 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 | `locket/LocketExtraEntry.java` | Nhận intent, show dialog, dọn shortcut cũ |
 | `locket/LocketExtraDialog.java` | Dialog full-screen, app bar, sections, rows |
 | `locket/LocketSettings.java` | SharedPreferences, reset; key runtime để dành |
-| `locket/LocketPatchCatalog.java` | Danh sách patch + mô tả read-only |
 | `patchesmenu/SettingsStyle.java` | Palette, dp, text, rounded, ripple, icon |
 | `patchesmenu/SettingsRows.java` | section/card/info/action/value/expandable/switch |
 

@@ -149,21 +149,6 @@ public final class LocketExtraDialog extends Dialog {
                 BuildConfig.BUNDLE_VERSION.isEmpty() ? "unknown" : BuildConfig.BUNDLE_VERSION);
         addSection(column, "About", about);
 
-        LinearLayout patches = rows.card();
-        for (LocketPatchCatalog.Patch patch : LocketPatchCatalog.all()) {
-            rows.expandableRow(patches, android.R.drawable.ic_menu_agenda, patch.name, patch.description);
-        }
-        addSection(column, "Patches in this bundle", patches);
-
-        TextView note = style.text(
-                "Patches listed here are part of this bundle. Live switches are not implemented yet.",
-                12f,
-                style.secondaryText,
-                null
-        );
-        note.setPadding(0, style.dp(16), 0, 0);
-        column.addView(note);
-
         return column;
     }
 
