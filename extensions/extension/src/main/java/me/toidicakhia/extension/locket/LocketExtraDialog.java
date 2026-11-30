@@ -128,19 +128,12 @@ public final class LocketExtraDialog extends Dialog {
                 style.dp(CONTENT_BOTTOM_PADDING_DP)
         );
 
-        LinearLayout gold = rows.card();
-        rows.infoRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
-                "Included in this bundle. A runtime switch is planned.");
-        rows.infoRow(gold, android.R.drawable.ic_menu_manage, "Force feature gates",
-                "Included in this bundle. A runtime switch is planned.");
-        addSection(column, "Gold", gold);
-
-        LinearLayout network = rows.card();
-        rows.infoRow(network, android.R.drawable.ic_menu_compass, "Spoof Firebase certificate",
-                "Included in this bundle. A runtime switch requires a restart.");
-        rows.infoRow(network, android.R.drawable.ic_lock_lock, "Bypass SSL pinning",
-                "Optional debug patch. A runtime switch requires a restart.");
-        addSection(column, "Network", network);
+        LinearLayout extra = rows.card();
+        rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause Locket Extra",
+                "Skips the Extra runtime hooks until you turn this off. The menu stays available.",
+                LocketSettings.isPaused(activity),
+                paused -> LocketSettings.setPaused(activity, paused));
+        addSection(column, "Locket Extra", extra);
 
         LinearLayout about = rows.card();
         rows.actionRow(about, android.R.drawable.ic_menu_revert, "Reset settings",

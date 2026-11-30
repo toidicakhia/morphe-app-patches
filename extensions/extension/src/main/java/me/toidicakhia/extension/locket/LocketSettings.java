@@ -15,6 +15,7 @@ public final class LocketSettings {
     public static final String KEY_BYPASS_PINNING = "locket_extra_bypass_pinning";
     public static final String KEY_FLOATING_BUTTON = "locket_extra_floating_button";
     public static final String KEY_HOTSPOT = "locket_extra_hotspot";
+    public static final String KEY_PAUSED = "locket_extra_paused";
 
     private static volatile Context appContext;
 
@@ -24,6 +25,20 @@ public final class LocketSettings {
     public static void init(Context context) {
         Context application = context.getApplicationContext();
         appContext = application != null ? application : context;
+    }
+
+    public static boolean isPaused(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_PAUSED, false);
+    }
+
+    public static void setPaused(Context context, boolean paused) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putBoolean(KEY_PAUSED, paused).apply();
+        }
     }
 
     public static void resetToDefaults(Context context) {

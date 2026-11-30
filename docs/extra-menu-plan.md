@@ -103,17 +103,10 @@ MainActivity.onResume()
 ┌─────────────────────────────────────┐
 │ ←   Locket Extra                    │  app bar 64dp, title 24sp
 │                                     │
-│  GOLD                               │
+│  LOCKET EXTRA                       │
 │  ┌───────────────────────────────┐  │
-│  │ ★ Unlock Locket Gold          │  │  read-only, no live switch
-│  │   Included in this bundle...  │  │
-│  │ ⚙ Force feature gates         │  │
-│  └───────────────────────────────┘  │
-│                                     │
-│  NETWORK                            │
-│  ┌───────────────────────────────┐  │
-│  │ 🧭 Spoof Firebase certificate │  │
-│  │ 🔒 Bypass SSL pinning         │  │
+│  │ ⏸ Pause Locket Extra      [ ] │  │
+│  │   Skips Extra runtime hooks   │  │
 │  └───────────────────────────────┘  │
 │                                     │
 │  ABOUT                              │
@@ -150,10 +143,11 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 ### 3.3. Hành vi
 
 - Back hoặc back gesture đóng dialog.
+- `Pause Locket Extra` lưu trạng thái vào `SharedPreferences`; các runtime hook
+  sẽ bỏ qua khi bật. Menu vẫn mở được để bật lại.
 - `Reset settings` xác nhận rồi xoá `SharedPreferences`, mở lại dialog.
-- Không có search, pause, export/import trong bản này.
-- Không dùng switch cho patch tĩnh; switch chỉ xuất hiện khi runtime hook tương
-  ứng được triển khai.
+- Không có search, export/import trong bản này.
+- Chỉ có switch pause; các thông tin patch tĩnh đã được bỏ khỏi UI.
 
 ---
 
