@@ -19,14 +19,11 @@ private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExt
  */
 @Suppress("unused")
 val locketExtraMenuPatch = bytecodePatch(
-    name = "Locket Extra menu",
     description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
-        "native menu with the Gold runtime switches and a pause control.",
-    default = true
+        "native menu with the Gold runtime switches and a pause control."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketExtraEntryPatch)
-    dependsOn(locketUnlockGoldPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

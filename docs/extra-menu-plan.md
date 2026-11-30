@@ -195,7 +195,7 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 |---|---|
 | `locket/LocketExtraEntryPatch.kt` | Stub beta flag; đổi title/URL string; gọi `withLocketExtraRow` |
 | `locket/LocketExtraRow.kt` | Chèn row sau beta row, append function ở Hermes footer |
-| `locket/LocketExtraMenuPatch.kt` | Hook `MainActivity.onResume/onNewIntent` |
+| `locket/LocketExtraMenuPatch.kt` | Hook `MainActivity.onResume/onNewIntent`; patch ẩn, được Unlock Gold kéo vào |
 | `locket/LocketUnlockGoldPatch.kt` | Hook Remote Config constants + MainApplication |
 | `locket/LocketFingerprints.kt` | Fingerprint cho MainActivity, MainApplication, RNFirebase config |
 | `locket/LocketHermes.kt` | `requireHermes96`, `stubHermesBoolGetter`, `rehashHermes` |
@@ -209,9 +209,9 @@ entry chạy trước nó, check sẽ fail. Vì vậy:
 - `LocketExtraEntryPatch` là dependency **không có tên**, không xuất hiện trong
   danh sách patch.
 - Phần sửa Hermes nằm trong `finalize`, chạy sau tất cả patch execute.
-- `LocketExtraMenuPatch` là patch công khai cho menu và depends on
-  `LocketUnlockGoldPatch`; Unlock Gold là bytecode patch hook Remote Config,
-  không còn sửa Hermes.
+- `LocketExtraMenuPatch` không có `name`, nên không xuất hiện trong danh sách
+  patch. `LocketUnlockGoldPatch` depends on nó, vì vậy menu luôn được áp dụng
+  cùng Gold mà không cần toggle riêng.
 - `LocketUnlockGoldPatch` init `LocketSettings` trong
   `MainApplication.onCreate`, trước khi React Native fetch config.
 
@@ -274,7 +274,7 @@ GITHUB_ACTOR=local GITHUB_TOKEN=local \
 ```bash
 java -jar /tmp/opencode/morphe-desktop-2.4.0-all.jar patch \
   -p patches/build/libs/patches-1.9.0.mpp \
-  --exclusive -e "Locket Extra menu" \
+  --exclusive -e "Unlock Locket Gold" \
   --unsigned -o /tmp/locket-extra.apk /tmp/locket-base/base.apk
 ```
 
