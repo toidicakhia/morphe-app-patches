@@ -45,3 +45,21 @@ val locketCertProducerFingerprints = certProducers.map { (owner, methodName) ->
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
     )
 }
+
+/** Locket's single React Native host. Used to install the Extra menu entry point. */
+internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainActivity;",
+    name = "onResume",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Receives the synthetic profile-menu deep link while Locket is running. */
+internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainActivity;",
+    name = "onNewIntent",
+    parameters = listOf("Landroid/content/Intent;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
