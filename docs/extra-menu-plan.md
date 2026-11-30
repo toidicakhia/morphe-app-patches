@@ -119,9 +119,10 @@ MainActivity.onResume()
 │  ABOUT                              │
 │  ┌───────────────────────────────┐  │
 │  │ Reset settings              > │  │
-│  │ Menu entry        Profile menu│  │
-│  │ App version            1.247.3│  │
-│  │ Patch bundle             1.9.0│  │
+│  │ App version                   │  │
+│  │   1.247.3                     │  │
+│  │ Patch bundle                  │  │
+│  │   toidicakhia's patches 1.9.0 │  │
 │  └───────────────────────────────┘  │
 └─────────────────────────────────────┘
 ```

@@ -37,6 +37,9 @@ public final class LocketExtraDialog extends Dialog {
     private static final int CONTENT_BOTTOM_PADDING_DP = 24;
     private static final int BACK_ICON_SIZE_SP = 28;
 
+    /** Display name from patches/build.gradle.kts. */
+    private static final String BUNDLE_NAME = "toidicakhia's patches";
+
     private final Activity activity;
     private final SettingsStyle style;
     private final SettingsRows rows;
@@ -142,10 +145,9 @@ public final class LocketExtraDialog extends Dialog {
         LinearLayout about = rows.card();
         rows.actionRow(about, android.R.drawable.ic_menu_revert, "Reset settings",
                 "Clears the menu's saved settings.", this::confirmReset);
-        rows.valueRow(about, android.R.drawable.ic_menu_preferences, "Menu entry", "Profile menu");
-        rows.valueRow(about, android.R.drawable.ic_menu_info_details, "App version", appVersion());
-        rows.valueRow(about, android.R.drawable.ic_menu_agenda, "Patch bundle",
-                BuildConfig.BUNDLE_VERSION.isEmpty() ? "unknown" : BuildConfig.BUNDLE_VERSION);
+        rows.infoRow(about, android.R.drawable.ic_menu_info_details, "App version", appVersion());
+        rows.infoRow(about, android.R.drawable.ic_menu_agenda, "Patch bundle",
+                BUNDLE_NAME + " " + bundleVersion());
         addSection(column, "About", about);
 
         return column;
@@ -238,6 +240,10 @@ public final class LocketExtraDialog extends Dialog {
         } catch (PackageManager.NameNotFoundException ignored) {
             return "unknown";
         }
+    }
+
+    private String bundleVersion() {
+        return BuildConfig.BUNDLE_VERSION.isEmpty() ? "unknown" : BuildConfig.BUNDLE_VERSION;
     }
 
     @SuppressWarnings("deprecation")
