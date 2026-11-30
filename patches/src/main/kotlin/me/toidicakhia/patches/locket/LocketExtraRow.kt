@@ -10,7 +10,8 @@ import java.security.MessageDigest
  * - the title is the raw string id [EXTRA_ROW_TITLE_STRING_ID], which the entry
  *   patch replaces with "Locket Extra";
  * - the press handler is built inline as `Linking.openURL.bind(Linking, url)`,
- *   with the URL stored in the raw string id [EXTRA_ROW_URL_STRING_ID].
+ *   with the URL stored in the raw string id [EXTRA_ROW_URL_STRING_ID];
+ * - the icon uses the existing `ic_settings` vector instead of `ic_gift`.
  *
  * The block ends by replacing the Support section's beta-row child with
  * `[betaRow, extraRow]`. React flattens the nested array, so both rows render
@@ -18,7 +19,7 @@ import java.security.MessageDigest
  */
 private val EXTRA_ROW_BLOCK = (
     "2e3e0135363d3e49a82e3b012f373c3b692e75033b733f45293f3b3fb736403e49a82e" +
-        "3e0114363f3e5b13033e7441491001003f3e41d62e4101373741417e94973f3e41e754" +
+        "3e0114363f3e5b13033e7441332401003f3e41d62e4101373741417e94973f3e41e754" +
         "3e40163f3e3f3b3e932e3e0104373f3e19e77637403f2b757a7341b539373e40554a00" +
         "54303e403f413f3b30c054043d163c3b073b0200443b3200443b04014a03053b08323b"
     ).hexToByteArray()

@@ -67,6 +67,9 @@ row:
    offset/size và `fileLength`, rồi tính lại SHA-1 footer. Debug info giữ
    nguyên.
 
+Row mới dùng icon bánh răng `ic_settings` có sẵn trong app; row beta vẫn giữ
+icon gift gốc.
+
 Việc append function ở footer (sau debug section) thay vì chèn giữa function
 table đã được chứng minh bởi patch Gold badge trước đó; cách này không phải
 dịch chuyển các function khác.
