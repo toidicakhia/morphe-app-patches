@@ -128,9 +128,20 @@ public final class LocketExtraDialog extends Dialog {
                 style.dp(CONTENT_BOTTOM_PADDING_DP)
         );
 
+        LinearLayout gold = rows.card();
+        rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
+                "Treats this account as Gold. Applies after refresh/restart.",
+                LocketSettings.isUnlockGold(),
+                enabled -> LocketSettings.setUnlockGold(activity, enabled));
+        rows.switchRow(gold, android.R.drawable.ic_menu_manage, "Force feature gates",
+                "Forces feature gates on. Applies after refresh/restart.",
+                LocketSettings.isForceFeatureGates(),
+                enabled -> LocketSettings.setForceFeatureGates(activity, enabled));
+        addSection(column, "Gold", gold);
+
         LinearLayout extra = rows.card();
         rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause Locket Extra",
-                "Skips the Extra runtime hooks until you turn this off. The menu stays available.",
+                "Skips runtime hooks. Applies after refresh/restart.",
                 LocketSettings.isPaused(activity),
                 paused -> LocketSettings.setPaused(activity, paused));
         addSection(column, "Locket Extra", extra);

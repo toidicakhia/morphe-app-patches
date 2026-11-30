@@ -54,9 +54,9 @@
 |---|---|
 | **Bypass SSL pinning** | For TLS debugging: trusts user-installed CA certificates, skips OkHttp certificate pinning and accepts any hostname, so a local proxy can inspect HTTPS traffic. Not selected by default. |
 | **Keep Gold badge toggle state local** | Makes the 'Locket Gold badge' toggle work without a subscription. The last on/off position is stored in Locket's local MMKV state file and restored after a restart, instead of being written to Locket's servers, which reject badge changes from unsubscribed accounts. Client-side only: the badge is not stored on Locket's servers. |
-| **Locket Extra menu** | Adds a Locket Extra row to Locket's settings (profile menu). The row opens a native menu with the patches in this bundle; it will host the live switches added next. |
+| **Locket Extra menu** | Adds a Locket Extra row to Locket's settings (profile menu). The row opens a native menu with the Gold runtime switches and a pause control. |
 | **Spoof Firebase signing certificate** | Sends Locket's original signing-certificate SHA-1 to Firebase Installations, Remote Config, App Check and Auth. Required after repackaging: Morphe re-signs the APK, and Google otherwise rejects the requests with HTTP 403.<br><sub>Options: Original Firebase SHA-1</sub> |
-| **Unlock Locket Gold** | Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.<br><sub>Options: Force feature gates</sub> |
+| **Unlock Locket Gold** | Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription. |
 
 ---
 

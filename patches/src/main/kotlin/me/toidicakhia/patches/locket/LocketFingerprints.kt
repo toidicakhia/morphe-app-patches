@@ -63,3 +63,21 @@ internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
+
+/** Initializes the Extra settings before React Native fetches Remote Config. */
+internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainApplication;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** RNFirebaseConfigModule's obfuscated Remote Config constants builder. */
+internal object LocketRemoteConfigConstantsFingerprint : Fingerprint(
+    definingClass = "Lwj/m;",
+    name = "o",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "Ljava/util/Map;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)

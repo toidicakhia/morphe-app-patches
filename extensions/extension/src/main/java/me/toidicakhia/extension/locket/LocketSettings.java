@@ -8,7 +8,7 @@ public final class LocketSettings {
 
     private static final String PREFERENCES_NAME = "morphe_extra";
 
-    // Reserved for the runtime hooks added in the next phase.
+    // Runtime switches and keys reserved for the next phase.
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_SPOOF_CERT = "locket_extra_spoof_cert";
@@ -29,15 +29,41 @@ public final class LocketSettings {
 
     public static boolean isPaused(Context context) {
         init(context);
+        return isPaused();
+    }
+
+    public static boolean isPaused() {
         SharedPreferences preferences = preferences();
         return preferences != null && preferences.getBoolean(KEY_PAUSED, false);
     }
 
+    public static boolean isUnlockGold() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLOCK_GOLD, true);
+    }
+
+    public static void setUnlockGold(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_GOLD, enabled);
+    }
+
+    public static boolean isForceFeatureGates() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_FEATURE_GATES, true);
+    }
+
+    public static void setForceFeatureGates(Context context, boolean enabled) {
+        setBoolean(context, KEY_FEATURE_GATES, enabled);
+    }
+
     public static void setPaused(Context context, boolean paused) {
+        setBoolean(context, KEY_PAUSED, paused);
+    }
+
+    private static void setBoolean(Context context, String key, boolean value) {
         init(context);
         SharedPreferences preferences = preferences();
         if (preferences != null) {
-            preferences.edit().putBoolean(KEY_PAUSED, paused).apply();
+            preferences.edit().putBoolean(key, value).apply();
         }
     }
 

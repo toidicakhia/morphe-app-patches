@@ -336,7 +336,7 @@
     },
     {
       "name": "Locket Extra menu",
-      "description": "Adds a Locket Extra row to Locket's settings (profile menu). The row opens a native menu with the patches in this bundle; it will host the live switches added next.",
+      "description": "Adds a Locket Extra row to Locket's settings (profile menu). The row opens a native menu with the Gold runtime switches and a pause control.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -614,7 +614,7 @@
     },
     {
       "name": "Unlock Locket Gold",
-      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.",
+      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -644,17 +644,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "forceFeatureGates",
-          "title": "Force feature gates",
-          "description": "Also stub androidFeatureGatesOverride() to true, so client-side feature gates follow the Gold state even when Remote Config disagrees.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Unlock Plus",

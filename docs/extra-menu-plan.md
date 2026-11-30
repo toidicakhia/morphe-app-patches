@@ -1,7 +1,7 @@
 # Locket Extra menu — kế hoạch và trạng thái
 
-> **Trạng thái:** Phase 1 đã triển khai, gồm UI và entry point trong settings.
-> Các runtime switch cho Gold/network là phase tiếp theo.
+> **Trạng thái:** Phase 1 đã triển khai, gồm UI, entry point trong settings và
+> runtime switch cho Gold/feature gates. Cert/SSL là phase tiếp theo.
 >
 > **Phạm vi:** chỉ Locket Widget `1.247.3` (`com.locket.Locket`, versionCode 636).
 >
@@ -19,8 +19,8 @@
 - UI theo kiểu compact patches menu của hxreborn: section + card + row,
   inset 16dp, card bo 16dp, row 64dp, icon 24dp, title 17sp, body 14sp.
 - Không thêm permission, network hay exported component mới.
-- Các patch tĩnh chỉ hiển thị là "có trong bundle"; không giả làm toggle live
-  khi chưa có runtime hook.
+- Chỉ hiển thị switch cho runtime hook đã triển khai; patch tĩnh không giả làm
+  toggle live.
 
 ---
 
@@ -103,6 +103,14 @@ MainActivity.onResume()
 ┌─────────────────────────────────────┐
 │ ←   Locket Extra                    │  app bar 64dp, title 24sp
 │                                     │
+│  GOLD                               │
+│  ┌───────────────────────────────┐  │
+│  │ ★ Unlock Locket Gold      [ ] │  │
+│  │   Treats this account as Gold │  │
+│  │ ⚙ Force feature gates     [ ] │  │
+│  │   Force gates on              │  │
+│  └───────────────────────────────┘  │
+│                                     │
 │  LOCKET EXTRA                       │
 │  ┌───────────────────────────────┐  │
 │  │ ⏸ Pause Locket Extra      [ ] │  │
@@ -143,11 +151,14 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 ### 3.3. Hành vi
 
 - Back hoặc back gesture đóng dialog.
-- `Pause Locket Extra` lưu trạng thái vào `SharedPreferences`; các runtime hook
-  sẽ bỏ qua khi bật. Menu vẫn mở được để bật lại.
+- `Unlock Locket Gold` và `Force feature gates` lưu vào `SharedPreferences`;
+  giá trị được đưa vào Remote Config constants ở lần fetch/activate kế tiếp,
+  nên có thể cần chờ refresh hoặc restart Locket.
+- `Pause Locket Extra` bỏ qua toàn bộ runtime hook (Gold/feature gates) cho tới
+  khi tắt pause. Menu vẫn mở được để bật lại.
 - `Reset settings` xác nhận rồi xoá `SharedPreferences`, mở lại dialog.
 - Không có search, export/import trong bản này.
-- Chỉ có switch pause; các thông tin patch tĩnh đã được bỏ khỏi UI.
+- Chỉ có switch Gold/feature gates/pause; thông tin patch tĩnh đã bỏ khỏi UI.
 
 ---
 
@@ -159,7 +170,8 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 |---|---|
 | `locket/LocketExtraEntry.java` | Nhận intent, show dialog, dọn shortcut cũ |
 | `locket/LocketExtraDialog.java` | Dialog full-screen, app bar, sections, rows |
-| `locket/LocketSettings.java` | SharedPreferences, reset; key runtime để dành |
+| `locket/LocketSettings.java` | SharedPreferences, reset, switch Gold/feature gates/pause |
+| `locket/LocketRuntime.java` | Chèn Gold/feature-gate override vào Remote Config constants |
 | `patchesmenu/SettingsStyle.java` | Palette, dp, text, rounded, ripple, icon |
 | `patchesmenu/SettingsRows.java` | section/card/info/action/value/expandable/switch |
 
@@ -171,7 +183,8 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 |---|---|
 | `locket/LocketExtraEntryPatch.kt` | Sửa Hermes: beta flag, URL, label |
 | `locket/LocketExtraMenuPatch.kt` | Hook `MainActivity.onResume/onNewIntent` |
-| `locket/LocketFingerprints.kt` | Fingerprint cho hai method của MainActivity |
+| `locket/LocketUnlockGoldPatch.kt` | Hook Remote Config constants + MainApplication |
+| `locket/LocketFingerprints.kt` | Fingerprint cho MainActivity, MainApplication, RNFirebase config |
 | `locket/LocketHermes.kt` | `requireHermes96`, `stubHermesBoolGetter`, `rehashHermes` |
 | `locket/LocketHermesFunction.kt` | Đọc string table, `replaceHermesString` |
 
@@ -183,29 +196,38 @@ entry chạy trước nó, check sẽ fail. Vì vậy:
 - `LocketExtraEntryPatch` là dependency **không có tên**, không xuất hiện trong
   danh sách patch.
 - Phần sửa Hermes nằm trong `finalize`, chạy sau tất cả patch execute.
-- `LocketExtraMenuPatch` là patch công khai duy nhất, tên `Locket Extra menu`.
+- `LocketExtraMenuPatch` là patch công khai cho menu và depends on
+  `LocketUnlockGoldPatch`; Unlock Gold là bytecode patch hook Remote Config,
+  không còn sửa Hermes.
+- `LocketUnlockGoldPatch` init `LocketSettings` trong
+  `MainApplication.onCreate`, trước khi React Native fetch config.
 
 Kết quả: các patch Gold vẫn thấy bundle gốc, còn entry patch sửa bundle sau
 cùng. Đã kiểm tra bằng cách apply đồng thời các patch Locket mặc định.
 
 ---
 
-## 5. Runtime hooks dự kiến
+## 5. Runtime hooks
 
-Chưa triển khai trong phase này.
+Gold/feature gates đã triển khai; cert/SSL chưa.
 
 ### 5.1. Gold + feature gates
 
-Hook `FirebaseRemoteConfig.getBoolean(String)` (hoặc wrapper tương ứng):
+React Native Firebase gửi toàn bộ Remote Config cache sang JS dưới dạng
+`constants`; JS `remoteConfig().getBoolean(key)` đọc từ map đó. Vì vậy hook
+`Lwj/m->o(String)Ljava/util/Map;` — method build map `values` — và thay hai entry
+trước khi map được trả về:
 
 ```text
-android_gold_subscription_override -> LocketSettings.unlockGold()
-androidFeatureGatesOverride        -> LocketSettings.forceFeatureGates()
-khác                               -> chạy code gốc
+android_gold_subscription_override -> LocketSettings.isUnlockGold()
+android_feature_gates_override     -> LocketSettings.isForceFeatureGates()
 ```
 
-Lưu ý: `LocketUnlockGoldPatch` hiện đã stub Hermes getter thành `true`; khi
-chuyển sang runtime hook phải bỏ stub để switch tắt được.
+Khi `Pause Locket Extra` bật, cả hai được set thành `false`.
+
+`LocketUnlockGoldPatch` không còn stub Hermes getter; getter gốc đọc Remote
+Config và nhận giá trị từ hook trên. `LocketSettings` được init sớm trong
+`MainApplication.onCreate` để switch có hiệu lực trước lần fetch đầu tiên.
 
 ### 5.2. Certificate / SSL
 
@@ -285,16 +307,16 @@ Kiểm tra tĩnh:
 | Label tiếng Hàn chưa có trong string table | Thấp | Các locale khác đã đổi; nếu app lấy tiếng Hàn từ nguồn khác, row có thể vẫn hiện label cũ |
 | String mới dài hơn string cũ | Thấp | Helper ném lỗi rõ; hiện tại pad space, giữ nguyên length |
 | `finalize` chạy sau resource compile | Thấp | Đã test apply thực tế; bundle trong APK có thay đổi |
-| Runtime switch chưa có | Trung bình | UI ghi rõ "included in this bundle" |
+| Runtime switch Gold/feature gates có thể cần refresh/restart | Trung bình | UI ghi rõ; sau này thêm prompt restart |
+| Runtime cert/SSL switch chưa có | Trung bình | UI hiện không hiển thị switch cert/SSL |
 | Copy UI hxreborn vi phạm attribution | Thấp | Viết lại tối giản; giữ GPL-3.0 + credit nếu copy thêm |
 
 ---
 
 ## 8. Việc tiếp theo
 
-1. Runtime Gold/feature gates: hook Remote Config, thêm switch, bỏ stub Hermes.
-2. Cert/SSL: branch theo setting + restart prompt.
-3. Restart reminder + `MenuRestart`.
-4. Việt hoá/English cho UI.
-5. Test trên thiết bị thật; cập nhật `PATCHES.md`, `patches-list.json`,
+1. Cert/SSL: branch theo setting + restart prompt.
+2. Restart reminder + `MenuRestart`.
+3. Việt hoá/English cho UI.
+4. Test trên thiết bị thật; cập nhật `PATCHES.md`, `patches-list.json`,
    `README.md` và `NOTICE` nếu cần.
