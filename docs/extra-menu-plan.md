@@ -1,7 +1,8 @@
 # Locket Extra menu — kế hoạch và trạng thái
 
-> **Trạng thái:** Phase 1 đã triển khai, gồm UI, entry point trong settings và
-> runtime switch cho Gold/feature gates. Cert/SSL là phase tiếp theo.
+> **Trạng thái:** Phase 1 đã triển khai và test trên emulator: UI, row
+> `Locket Extra` chèn sau row beta, deep link và runtime switch cho
+> Gold/feature gates. Cert/SSL là phase tiếp theo.
 >
 > **Phạm vi:** chỉ Locket Widget `1.247.3` (`com.locket.Locket`, versionCode 636).
 >
@@ -26,15 +27,16 @@
 
 ## 2. Entry point trong settings
 
-### 2.1. Vì sao không chèn row native
+### 2.1. Vì sao phải sửa Hermes
 
-Settings của Locket là React Native + Hermes. Không có layout XML hay row
-native để clone/chèn như TeraBox. Vì vậy cách thực tế là **tái sử dụng một row
-có sẵn** trong profile menu.
+Settings của Locket là React Native + Hermes, không có layout XML hay row native
+để clone như các app khác. Row được render từ function `AccountManagementSheet`
+trong `assets/index.android.bundle`, nên entry point phải được chèn ở mức
+bytecode Hermes.
 
-### 2.2. Row được tái sử dụng
+### 2.2. Row beta gốc được giữ nguyên
 
-Locket 1.247.3 có row ẩn:
+Locket 1.247.3 có row:
 
 ```text
 Try new features early
@@ -42,31 +44,38 @@ Try new features early
   -> chỉ render khi betaFeaturesEnabled() == true
 ```
 
-Row này phù hợp vì:
+Patch **không đổi label, icon hay URL** của row này. Nó chỉ stub
+`betaFeaturesEnabled()` thành `true` để row luôn render, rồi đặt row mới ngay
+sau row đó. Nhờ vậy row beta vẫn hoạt động như bản gốc.
 
-- Nằm trong profile menu, cùng vị trí trực quan với các settings khác.
-- Chỉ dùng để mở trang đăng ký beta, không phải chức năng cốt lõi.
-- Chỉ có một caller của `betaFeaturesEnabled`, nên ép flag true không mở
-  thêm tính năng beta nào khác.
+### 2.3. Cách chèn row
 
-### 2.3. Cách patch
-
-`LocketExtraEntryPatch.kt` sửa Hermes bundle `assets/index.android.bundle`:
+`LocketExtraEntryPatch.kt` sửa Hermes bundle, sau đó `LocketExtraRow.kt` chèn
+row:
 
 1. Stub `betaFeaturesEnabled()` thành `true`.
-2. Đổi URL `https://locket.camera/secret` (28 ký tự) thành
-   `com.locket.locket://x/extras` (28 ký tự), ghi đè tại chỗ trong string table.
-3. Đổi label ở các locale có trong bundle thành `Locket Extra`, pad bằng space
-   để giữ nguyên độ dài string.
-4. Tính lại SHA-1 footer của bundle.
+2. Đổi string nội bộ `android/fix-prefab.gradle` (25 ký tự, không được bytecode
+   nào tham chiếu) thành `Locket Extra`, pad space để giữ nguyên length.
+3. Đổi string nội bộ `app_store_subscription_renew` (28 ký tự, không được
+   bytecode nào tham chiếu) thành `com.locket.locket://x/extras`.
+4. Trong `AccountManagementSheet`, copy block dựng `Cell` của row beta, đổi
+   title sang string id mới, thay `onPress` bằng
+   `Linking.openURL.bind(Linking, url)` dựng inline, rồi đặt block ngay sau row
+   beta. Children của Support section thành `[betaCell, extraCell]`; memo cache
+   slot tương ứng cũng được cập nhật để lần render sau dùng lại đúng mảng.
+5. Copy toàn bộ function ra footer mới của bundle, cập nhật function header
+   offset/size và `fileLength`, rồi tính lại SHA-1 footer. Debug info giữ
+   nguyên.
 
-URL mới dùng scheme `com.locket.locket` đã có intent filter sẵn trên
-`com.locket.Locket.AppEntry` (activity-alias trỏ tới `MainActivity`). Vì vậy
-không cần sửa `AndroidManifest.xml`, không thêm component exported mới.
+Việc append function ở footer (sau debug section) thay vì chèn giữa function
+table đã được chứng minh bởi patch Gold badge trước đó; cách này không phải
+dịch chuyển các function khác.
 
-### 2.4. Bắt intent
+### 2.4. Hành vi mở dialog
 
-`LocketExtraMenuPatch.kt` hook `MainActivity`:
+Row mới gọi `Linking.openURL("com.locket.locket://x/extras")`. Scheme
+`com.locket.locket` đã có VIEW intent-filter trên
+`com.locket.Locket.AppEntry` (activity-alias trỏ tới `MainActivity`), nên:
 
 ```text
 MainActivity.onNewIntent(Intent)
@@ -82,9 +91,9 @@ MainActivity.onResume()
        -> handleIntent(activity, activity.getIntent())  (cold-start fallback)
 ```
 
-`MainActivity` là `singleTask`, nên khi Locket đang chạy intent sẽ vào
-`onNewIntent`. Nếu hệ thống tạo instance mới, `onResume` vẫn bắt được qua
-`getIntent()`.
+`MainActivity` là `singleTask`, nên khi Locket đang chạy intent vào
+`onNewIntent`. Không cần sửa `AndroidManifest.xml`, không thêm permission hay
+component exported mới.
 
 ### 2.5. Không còn shortcut
 
@@ -181,7 +190,8 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 
 | File | Trách nhiệm |
 |---|---|
-| `locket/LocketExtraEntryPatch.kt` | Sửa Hermes: beta flag, URL, label |
+| `locket/LocketExtraEntryPatch.kt` | Stub beta flag; đổi title/URL string; gọi `withLocketExtraRow` |
+| `locket/LocketExtraRow.kt` | Chèn row sau beta row, append function ở Hermes footer |
 | `locket/LocketExtraMenuPatch.kt` | Hook `MainActivity.onResume/onNewIntent` |
 | `locket/LocketUnlockGoldPatch.kt` | Hook Remote Config constants + MainApplication |
 | `locket/LocketFingerprints.kt` | Fingerprint cho MainActivity, MainApplication, RNFirebase config |
@@ -267,11 +277,12 @@ java -jar /tmp/opencode/morphe-desktop-2.4.0-all.jar patch \
 
 Kiểm tra tĩnh:
 
-- Bundle có `com.locket.locket://x/extras`, không còn
-  `https://locket.camera/secret`.
-- Label `Try new features early` và các translation đã đổi thành
-  `Locket Extra`.
+- Bundle có `com.locket.locket://x/extras`; `android/fix-prefab.gradle` và
+  `app_store_subscription_renew` không còn.
+- `Try new features early` và `https://locket.camera/secret` vẫn còn nguyên.
 - `betaFeaturesEnabled` bắt đầu bằng `78 00 5c 00` (LoadConstTrue; Ret).
+- Function `AccountManagementSheet` trỏ tới footer mới, size tăng thêm đúng
+  140 byte của block được chèn.
 - `MainActivity.onNewIntent` gọi `LocketExtraEntry.handleIntent` trước
   `invoke-super`.
 - `MainActivity.onResume` gọi `LocketExtraEntry.install` sau `invoke-super`.
@@ -280,12 +291,12 @@ Kiểm tra tĩnh:
 
 | Nhóm | Case |
 |---|---|
-| Entry | Mở profile menu, thấy row `Locket Extra`, bấm mở dialog |
+| Entry | Mở profile menu, thấy cả `Try new features early` và `Locket Extra`; bấm row mới mở dialog |
 | Back | Back đóng dialog, không đóng Locket |
 | UI | Insets, dark theme, font scale 1.0/1.5/2.0, màn hình nhỏ |
 | Cold start | Kill app, mở lại, dialog không tự bật nếu không có intent |
 | Deep link | Bấm row khi app đang foreground; không có crash/ANR |
-| Regression | Widget, camera, đăng nhập, Firebase, notification |
+| Regression | Row beta mở `locket.camera/secret`; Parent Center mở đúng trang; widget, camera, đăng nhập, Firebase, notification |
 | Shortcut cũ | Shortcut `Locket Extra` cũ biến mất sau lần mở đầu |
 
 ### 6.4. Acceptance
@@ -304,8 +315,8 @@ Kiểm tra tĩnh:
 |---|---|---|
 | Locket đổi Hermes/row ở bản sau | Cao | Pin 1.247.3; fingerprint/pattern fail rõ |
 | `com.locket.locket` alias đổi filter | Trung bình | Kiểm tra manifest khi update; fallback thêm filter `locket-extra` nếu cần |
-| Label tiếng Hàn chưa có trong string table | Thấp | Các locale khác đã đổi; nếu app lấy tiếng Hàn từ nguồn khác, row có thể vẫn hiện label cũ |
-| String mới dài hơn string cũ | Thấp | Helper ném lỗi rõ; hiện tại pad space, giữ nguyên length |
+| String title/URL đổi length | Thấp | Helper ném lỗi rõ; title pad space, URL dùng string cùng 28 ký tự |
+| Test APK ghép thiếu split resource | Trung bình | Chỉ ảnh hưởng APK test thủ công; dùng APK full hoặc merge đủ density split khi test trên emulator |
 | `finalize` chạy sau resource compile | Thấp | Đã test apply thực tế; bundle trong APK có thay đổi |
 | Runtime switch Gold/feature gates có thể cần refresh/restart | Trung bình | UI ghi rõ; sau này thêm prompt restart |
 | Runtime cert/SSL switch chưa có | Trung bình | UI hiện không hiển thị switch cert/SSL |
@@ -318,5 +329,5 @@ Kiểm tra tĩnh:
 1. Cert/SSL: branch theo setting + restart prompt.
 2. Restart reminder + `MenuRestart`.
 3. Việt hoá/English cho UI.
-4. Test trên thiết bị thật; cập nhật `PATCHES.md`, `patches-list.json`,
-   `README.md` và `NOTICE` nếu cần.
+4. Test trên thiết bị thật; `PATCHES.md`, `patches-list.json` và `README.md`
+   đã được cập nhật cho patch này.

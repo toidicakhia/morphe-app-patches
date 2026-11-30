@@ -8,10 +8,11 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExtraEntry;"
 
 /**
- * Opens the Locket Extra dialog from the "Locket Extra" row in Locket's
- * settings (profile menu). [locketExtraEntryPatch] relabels the hidden beta-features row and points
- * it at Locket's existing com.locket.locket deep-link scheme, so this patch only
- * has to intercept the resulting intent in MainActivity.
+ * Opens the Locket Extra dialog from the inserted "Locket Extra" row in
+ * Locket's settings (profile menu). [locketExtraEntryPatch] adds the row and
+ * makes its handler open Locket's existing `com.locket.locket` deep-link
+ * scheme, so this patch only has to intercept the resulting intent in
+ * MainActivity.
  *
  * The menu itself is a native dialog drawn over the React Native host. No new
  * Activity is declared and no permission or network access is added.
@@ -19,7 +20,7 @@ private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExt
 @Suppress("unused")
 val locketExtraMenuPatch = bytecodePatch(
     name = "Locket Extra menu",
-    description = "Adds a Locket Extra row to Locket's settings (profile menu). The row opens a " +
+    description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
         "native menu with the Gold runtime switches and a pause control.",
     default = true
 ) {

@@ -336,7 +336,7 @@
     },
     {
       "name": "Locket Extra menu",
-      "description": "Adds a Locket Extra row to Locket's settings (profile menu). The row opens a native menu with the Gold runtime switches and a pause control.",
+      "description": "Adds a Locket Extra row after Locket's beta-features row. The row opens a native menu with the Gold runtime switches and a pause control.",
       "default": true,
       "category": null,
       "compatiblePackages": [

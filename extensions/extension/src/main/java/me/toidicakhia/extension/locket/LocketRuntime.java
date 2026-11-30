@@ -37,9 +37,13 @@ public final class LocketRuntime {
     }
 
     private static Bundle configValue(boolean enabled) {
-        Bundle value = new Bundle(2);
-        value.putString("value", enabled ? "true" : "false");
-        value.putString("source", "remote");
-        return value;
+        return stringConfigValue(enabled ? "true" : "false");
+    }
+
+    private static Bundle stringConfigValue(String value) {
+        Bundle config = new Bundle(2);
+        config.putString("value", value);
+        config.putString("source", "remote");
+        return config;
     }
 }

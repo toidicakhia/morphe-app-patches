@@ -12,11 +12,12 @@ import java.util.Collections;
 /**
  * Opens the Locket Extra dialog from Locket's settings (profile menu).
  *
- * <p>The patch relabels the hidden "Try new features early" row and points it at
- * {@code com.locket.locket://x/extras}. That scheme is already handled by
- * Locket's exported AppEntry alias, which targets MainActivity. MainActivity is
- * singleTask, so the intent arrives through onNewIntent while Locket is running;
- * onResume is kept as a fallback for the cold-start path.
+ * <p>The patch inserts a second row after the original "Try new features early"
+ * row and points its handler at {@code com.locket.locket://x/extras}. That
+ * scheme is already handled by Locket's exported AppEntry alias, which targets
+ * MainActivity. MainActivity is singleTask, so the intent arrives through
+ * onNewIntent while Locket is running; onResume is kept as a fallback for the
+ * cold-start path.
  */
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
