@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -161,17 +160,73 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void confirmReset() {
-        new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Reset settings")
-                .setMessage("Clear Locket Extra's saved settings?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Reset", (dialog, which) -> {
-                    LocketSettings.resetToDefaults(activity);
-                    dismiss();
-                    View decor = activity.getWindow().getDecorView();
-                    decor.postDelayed(() -> LocketExtraEntry.show(activity), 150L);
-                })
-                .show();
+        Dialog resetDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        resetDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        resetDialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(
+                style.dp(24),
+                style.dp(24),
+                style.dp(24),
+                style.dp(12)
+        );
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("Reset settings", 20f, style.primaryText, style.mediumTypeface);
+        SettingsStyle.markHeading(title);
+        content.addView(title);
+
+        TextView message = style.text(
+                "Clear Locket Extra's saved settings?",
+                15f,
+                style.secondaryText,
+                null
+        );
+        message.setPadding(0, style.dp(12), 0, style.dp(24));
+        content.addView(message);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setGravity(Gravity.END);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView cancel = style.text("Cancel", 14f, style.secondaryText, style.mediumTypeface);
+        cancel.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        cancel.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        cancel.setOnClickListener(view -> resetDialog.dismiss());
+        actions.addView(cancel);
+
+        TextView reset = style.text("Reset", 14f, style.accent, style.mediumTypeface);
+        reset.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        reset.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        reset.setOnClickListener(view -> {
+            resetDialog.dismiss();
+            LocketSettings.resetToDefaults(activity);
+            dismiss();
+            View decor = activity.getWindow().getDecorView();
+            decor.postDelayed(() -> LocketExtraEntry.show(activity), 150L);
+        });
+        actions.addView(reset);
+
+        content.addView(actions);
+        resetDialog.setContentView(content);
+        styleResetDialog(resetDialog);
+        resetDialog.show();
+    }
+
+    private void styleResetDialog(Dialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(0.6f);
+        window.setLayout(
+                Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.86f),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
     }
 
     private String appVersion() {
