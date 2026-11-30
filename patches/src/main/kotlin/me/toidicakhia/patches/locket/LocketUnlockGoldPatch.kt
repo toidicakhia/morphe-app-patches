@@ -10,18 +10,17 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 
 /**
- * Makes Locket's own Remote Config getters return the Extra "Unlock Locket
- * Gold" and "Force feature gates" switches.
+ * Makes Locket's own `androidGoldSubscriptionOverride()` and
+ * `androidFeatureGatesOverride()` getters follow the Extra switches.
  *
- * <p>Locket 1.247.3 ships React Native Firebase. Its native config module sends
- * the whole config cache to JavaScript as constants, and the JS
- * {@code remoteConfig().getBoolean(key)} reads from that map. The hook below
- * replaces the two override entries while the constants map is built, so the
- * existing Hermes getters do not need to be stubbed.
+ * <p>Locket 1.247.3 caches Remote Config values in JavaScript from its bundled
+ * defaults. Adding the overrides while the native config cache is built is too
+ * late for that JavaScript copy, so the native side publishes the two switch
+ * values as RNFirebase config module constants instead. [locketGoldRuntimePatch]
+ * rewrites the two Hermes getters to read those constants.
  *
- * <p>MainApplication.onCreate is hooked first so the switches are available
- * before React Native fetches Remote Config. When Extra is paused, both values
- * are forced to false.
+ * <p>MainApplication.onCreate initializes the settings before the React Native
+ * bridge reads the constants. When Extra is paused, both values are false.
  */
 @Suppress("unused")
 val locketUnlockGoldPatch = bytecodePatch(
@@ -34,21 +33,22 @@ val locketUnlockGoldPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketExtraMenuPatch)
+    dependsOn(locketGoldRuntimePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Initialize settings before the React Native bridge builds Remote Config.
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            2,
-            "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V"
-        )
+        // Initialize settings before the React Native bridge reads constants.
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(2, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(3, "invoke-static {}, $SETTINGS->markGoldPatchApplied()V")
+        }
 
-        // RNFirebaseConfigModule builds this map for every fetch/activate. Add
-        // the override values just before the map is returned to JavaScript.
-        LocketRemoteConfigConstantsFingerprint.matchSingle().method.apply {
+        // RNFirebaseConfigModule exposes this map to JavaScript as the module
+        // constants. Add the two switch values before the bridge reads it.
+        LocketRemoteConfigGetConstantsFingerprint.matchSingle().method.apply {
             addInstruction(
                 instructions.count() - 1,
-                "invoke-static {v0}, $RUNTIME->overrideConfigValues(Ljava/util/Map;)V"
+                "invoke-static {v0}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
             )
         }
     }

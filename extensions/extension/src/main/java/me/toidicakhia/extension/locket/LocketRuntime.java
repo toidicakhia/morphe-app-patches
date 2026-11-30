@@ -1,17 +1,14 @@
 package me.toidicakhia.extension.locket;
 
-import android.os.Bundle;
-
 import java.util.Map;
 
 /**
- * Native overrides for Locket's Remote Config constants.
+ * Native config values exposed through React Native Firebase.
  *
- * <p>React Native Firebase sends the whole config cache to JavaScript as
- * constants, where {@code remoteConfig().getBoolean(key)} reads it. Replacing
- * the two override entries here is enough to make Locket's own
- * {@code androidGoldSubscriptionOverride()} and
- * {@code androidFeatureGatesOverride()} getters follow the Extra switches.
+ * <p>Locket 1.247.3 keeps its JavaScript Remote Config cache on bundled
+ * defaults, so rewriting the native config cache is not visible to its Hermes
+ * getters. The two switch values are therefore published as RNFB config module
+ * constants; the Hermes getter patch points the getters at these constants.
  */
 @SuppressWarnings("unused")
 public final class LocketRuntime {
@@ -22,28 +19,14 @@ public final class LocketRuntime {
     private LocketRuntime() {
     }
 
-    /** Called from the RNFirebase config constants builder before it returns. */
-    public static void overrideConfigValues(Map values) {
+    /** Adds the Extra switch values to the RNFB config module constants. */
+    public static void addConfigConstants(Map values) {
         if (values == null) {
             return;
         }
 
         boolean paused = LocketSettings.isPaused();
-        values.put(GOLD_KEY, configValue(!paused && LocketSettings.isUnlockGold()));
-        values.put(
-                FEATURE_GATES_KEY,
-                configValue(!paused && LocketSettings.isForceFeatureGates())
-        );
-    }
-
-    private static Bundle configValue(boolean enabled) {
-        return stringConfigValue(enabled ? "true" : "false");
-    }
-
-    private static Bundle stringConfigValue(String value) {
-        Bundle config = new Bundle(2);
-        config.putString("value", value);
-        config.putString("source", "remote");
-        return config;
+        values.put(GOLD_KEY, !paused && LocketSettings.isUnlockGold());
+        values.put(FEATURE_GATES_KEY, !paused && LocketSettings.isForceFeatureGates());
     }
 }

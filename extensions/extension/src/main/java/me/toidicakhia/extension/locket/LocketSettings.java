@@ -18,6 +18,7 @@ public final class LocketSettings {
     public static final String KEY_PAUSED = "locket_extra_paused";
 
     private static volatile Context appContext;
+    private static volatile boolean goldPatchApplied;
 
     private LocketSettings() {
     }
@@ -25,6 +26,16 @@ public final class LocketSettings {
     public static void init(Context context) {
         Context application = context.getApplicationContext();
         appContext = application != null ? application : context;
+    }
+
+    /** Called only by the Unlock Locket Gold patch. */
+    public static void markGoldPatchApplied() {
+        goldPatchApplied = true;
+    }
+
+    /** Whether the Gold hooks exist in this APK. */
+    public static boolean isGoldPatchApplied() {
+        return goldPatchApplied;
     }
 
     public static boolean isPaused(Context context) {

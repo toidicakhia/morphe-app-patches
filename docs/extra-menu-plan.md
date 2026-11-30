@@ -164,13 +164,15 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 
 - Back hoặc back gesture đóng dialog.
 - `Unlock Locket Gold` và `Force feature gates` lưu vào `SharedPreferences`;
-  giá trị được đưa vào Remote Config constants ở lần fetch/activate kế tiếp,
-  nên có thể cần chờ refresh hoặc restart Locket.
+  giá trị được publish qua RNFB native module constants và Hermes getter đọc
+  constants ngay khi bridge khởi động. Đổi switch cần restart Locket, không cần
+  chờ Remote Config fetch.
 - `Pause Locket Extra` bỏ qua toàn bộ runtime hook (Gold/feature gates) cho tới
   khi tắt pause. Menu vẫn mở được để bật lại.
+- Switch Gold chỉ hiện khi patch `Unlock Locket Gold` có trong APK; nếu chỉ áp
+  dụng patch Locket khác, dialog chỉ còn Pause/About, không có control chết.
 - `Reset settings` xác nhận rồi xoá `SharedPreferences`, mở lại dialog.
 - Không có search, export/import trong bản này.
-- Chỉ có switch Gold/feature gates/pause; thông tin patch tĩnh đã bỏ khỏi UI.
 
 ---
 
@@ -183,7 +185,7 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 | `locket/LocketExtraEntry.java` | Nhận intent, show dialog, dọn shortcut cũ |
 | `locket/LocketExtraDialog.java` | Dialog full-screen, app bar, sections, rows |
 | `locket/LocketSettings.java` | SharedPreferences, reset, switch Gold/feature gates/pause |
-| `locket/LocketRuntime.java` | Chèn Gold/feature-gate override vào Remote Config constants |
+| `locket/LocketRuntime.java` | Publish switch Gold/feature-gate qua RNFB config module constants |
 | `patchesmenu/SettingsStyle.java` | Palette, dp, text, rounded, ripple, icon |
 | `patchesmenu/SettingsRows.java` | section/card/info/action/value/expandable/switch |
 
@@ -196,9 +198,10 @@ Dùng `Typeface` từ `assets/fonts/ProximaSoft*.otf` nếu có, fallback
 | `locket/LocketExtraEntryPatch.kt` | Stub beta flag; đổi title/URL string; gọi `withLocketExtraRow` |
 | `locket/LocketExtraRow.kt` | Chèn row sau beta row, append function ở Hermes footer |
 | `locket/LocketExtraMenuPatch.kt` | Hook `MainActivity.onResume/onNewIntent`; patch ẩn, được Unlock Gold kéo vào |
-| `locket/LocketUnlockGoldPatch.kt` | Hook Remote Config constants + MainApplication |
+| `locket/LocketUnlockGoldPatch.kt` | Hook `getConstants` + MainApplication; đánh dấu Gold patch đã áp dụng |
+| `locket/LocketGoldRuntimePatch.kt` | Thay hai Hermes getter bằng đọc RNFB constants |
 | `locket/LocketFingerprints.kt` | Fingerprint cho MainActivity, MainApplication, RNFirebase config |
-| `locket/LocketHermes.kt` | `requireHermes96`, `stubHermesBoolGetter`, `rehashHermes` |
+| `locket/LocketHermes.kt` | `requireHermes96`, `stubHermesBoolGetter`, `replaceHermesFunctionBody`, `rehashHermes` |
 | `locket/LocketHermesFunction.kt` | Đọc string table, `replaceHermesString` |
 
 ### 4.3. Thứ tự patch và `finalize`
@@ -214,11 +217,15 @@ entry chạy trước nó, check sẽ fail. Vì vậy:
   (`Unlock Gold`, `Bypass SSL pinning`, `Spoof Firebase signing certificate`,
   `Keep Gold badge toggle state local`) đều `dependsOn(locketExtraMenuPatch)`,
   vì vậy menu luôn được áp dụng bất kể chọn patch nào.
-- `LocketUnlockGoldPatch` init `LocketSettings` trong
-  `MainApplication.onCreate`, trước khi React Native fetch config.
+- `LocketUnlockGoldPatch` init `LocketSettings` và gọi
+  `markGoldPatchApplied()` trong `MainApplication.onCreate`, trước khi React
+  Native đọc module constants.
+- `LocketGoldRuntimePatch` là dependency của `LocketUnlockGoldPatch`; phần sửa
+  Hermes getter cũng nằm trong `finalize` để không đụng SHA-1 gốc của
+  `LocketGoldBadgePatch`.
 
-Kết quả: các patch Gold vẫn thấy bundle gốc, còn entry patch sửa bundle sau
-cùng. Đã kiểm tra bằng cách apply đồng thời các patch Locket mặc định.
+Kết quả: các patch Gold vẫn thấy bundle gốc, còn entry/getter patch sửa bundle
+sau cùng. Đã kiểm tra bằng cách apply đồng thời các patch Locket mặc định.
 
 ---
 
@@ -228,21 +235,34 @@ Gold/feature gates đã triển khai; cert/SSL chưa.
 
 ### 5.1. Gold + feature gates
 
-React Native Firebase gửi toàn bộ Remote Config cache sang JS dưới dạng
-`constants`; JS `remoteConfig().getBoolean(key)` đọc từ map đó. Vì vậy hook
-`Lwj/m->o(String)Ljava/util/Map;` — method build map `values` — và thay hai entry
-trước khi map được trả về:
+Locket 1.247.3 giữ Remote Config của JS trên các bundled defaults; map native
+`getAll()` không được chuyển vào cache JS trong lần chạy này. Vì vậy không thể
+sửa `Lwj/m->o(String)Map` (native values builder) để thay đổi kết quả
+`remoteConfig().getBoolean(key)`.
 
-```text
-android_gold_subscription_override -> LocketSettings.isUnlockGold()
-android_feature_gates_override     -> LocketSettings.isForceFeatureGates()
-```
+Cách đang dùng:
 
-Khi `Pause Locket Extra` bật, cả hai được set thành `false`.
+1. `LocketRuntime.addConfigConstants(Map)` thêm hai key vào map constants của
+   `ReactNativeFirebaseConfigModule.getConstants()`:
 
-`LocketUnlockGoldPatch` không còn stub Hermes getter; getter gốc đọc Remote
-Config và nhận giá trị từ hook trên. `LocketSettings` được init sớm trong
-`MainApplication.onCreate` để switch có hiệu lực trước lần fetch đầu tiên.
+   ```text
+   android_gold_subscription_override -> LocketSettings.isUnlockGold()
+   android_feature_gates_override     -> LocketSettings.isForceFeatureGates()
+   ```
+
+   Khi `Pause Locket Extra` bật, cả hai là `false`.
+
+2. `LocketGoldRuntimePatch` thay body của hai Hermes getter
+   `androidGoldSubscriptionOverride()` và `androidFeatureGatesOverride()` bằng
+   đoạn bytecode đọc
+   `global.nativeModuleProxy.RNFBConfigModule.<key>`.
+
+3. Getter chạy khi React khởi động, nên switch có hiệu lực sau khi restart
+   Locket. `MainApplication.onCreate` init `LocketSettings` trước khi bridge đọc
+   constants.
+
+Đã kiểm tra trên emulator: Gold ON ẩn banner "Get Locket Gold" và hiện section
+`Locket Gold`; Gold OFF hiện lại banner; Pause ON ép cả hai về false.
 
 ### 5.2. Certificate / SSL
 
