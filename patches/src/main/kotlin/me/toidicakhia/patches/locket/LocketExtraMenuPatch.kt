@@ -18,7 +18,7 @@ private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExt
  * Activity is declared and no permission or network access is added.
  */
 @Suppress("unused")
-val locketExtraMenuPatch = bytecodePatch(
+internal val locketExtraMenuPatch = bytecodePatch(
     description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
         "native menu with the Gold runtime switches and a pause control."
 ) {

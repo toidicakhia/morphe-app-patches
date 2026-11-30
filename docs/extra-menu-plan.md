@@ -209,9 +209,11 @@ entry chạy trước nó, check sẽ fail. Vì vậy:
 - `LocketExtraEntryPatch` là dependency **không có tên**, không xuất hiện trong
   danh sách patch.
 - Phần sửa Hermes nằm trong `finalize`, chạy sau tất cả patch execute.
-- `LocketExtraMenuPatch` không có `name`, nên không xuất hiện trong danh sách
-  patch. `LocketUnlockGoldPatch` depends on nó, vì vậy menu luôn được áp dụng
-  cùng Gold mà không cần toggle riêng.
+- `LocketExtraMenuPatch` là `internal`, không có `name`, nên không xuất hiện
+  trong danh sách patch. Cách làm giống hxreborn: mọi patch public của Locket
+  (`Unlock Gold`, `Bypass SSL pinning`, `Spoof Firebase signing certificate`,
+  `Keep Gold badge toggle state local`) đều `dependsOn(locketExtraMenuPatch)`,
+  vì vậy menu luôn được áp dụng bất kể chọn patch nào.
 - `LocketUnlockGoldPatch` init `LocketSettings` trong
   `MainApplication.onCreate`, trước khi React Native fetch config.
 
