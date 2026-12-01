@@ -6,6 +6,10 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val PATCH_NAME = "Fix reactions in History"
 
+/** Unused MaterialCommunityIcons glyph name, stored as an identifier. */
+private const val UNUSED_STRING = "propeller-3"
+private const val FROM_MEMORY_KEY = "from_memory"
+
 /**
  * Hermes bytecode of the anonymous send generator inside
  * `ReactionSelectorWithEmojiPicker`, the reaction bar used by the History
@@ -19,52 +23,45 @@ private const val PATCH_NAME = "Fix reactions in History"
  *   PutNewOwnById r2, r4, "reaction"
  *   PutNewOwnById r2, r1, "intensity"
  *
- * Locket's current `reactToMoment` request only has `moment_uid`, `reaction`,
- * `intensity` and `from_memory` (see the iOS 2.75.0 request model and the
- * Python SDK). It has no `owner_uid`, so the stale Android field is rejected
- * by the request validation before the reaction is recorded, even though the
- * local animation plays.
+ * Moments opened from History are past moments ("memory recap"), so the
+ * request must carry `from_memory: true` (the iOS client and both published
+ * SDKs send it). Without the flag the server treats the reaction as a live
+ * reaction to a moment that is no longer current and the reaction is not
+ * registered for the recipient, even though the request returns status 200.
  *
- * Delete `owner_uid` from the fresh payload object (`DelById` of a missing
- * property is a no-op) and keep sending intensity 0 so the payload matches the
- * working catch-up and poll reaction paths.
+ * The server accepts a missing `intensity`, and the History animation still
+ * receives the original press-duration value from the caller. This patch
+ * therefore keeps `owner_uid` intact, replaces the unused intensity load with
+ * `true`, and rewrites the `intensity` key on this one instruction to
+ * `from_memory`. `from_memory` is absent from the Android string table, so an
+ * unused 11-byte identifier (a MaterialCommunityIcons glyph name that is only
+ * present in the icon map) is repurposed in place; this keeps every Hermes
+ * string offset and the bundle layout unchanged.
  */
 private val HISTORY_SEND_PATTERN =
-    "6c05016c04026c01032902022e02020b370302013bcd".hexToByteArray()
+    "36050503b84002054789".hexToByteArray()
 
-/** Offset of `LoadParam r1, 3` inside [HISTORY_SEND_PATTERN]. */
-private const val INTENSITY_LOAD_OFFSET = 6
+/** `LoadParam r1, 3`, 0x1d bytes before the owner_uid pair. */
+private val HISTORY_INTENSITY_LOAD = "6c0103".hexToByteArray()
 
-/** `LoadConstUInt8 r1, 0` in Hermes 96. */
-private val ZERO_INTENSITY_LOAD = "6e0100".hexToByteArray()
+/** `PutNewOwnById r2, r1, "intensity"`, 0x0f bytes after the owner_uid pair. */
+private val HISTORY_INTENSITY_STORE = "400201d1f1".hexToByteArray()
 
-/**
- * `GetByIdShort r5, r5, "user"` followed by
- * `PutNewOwnById r2, r5, "owner_uid"` in the History send generator.
- */
-private val OWNER_UID_STORE_PATTERN = "36050503b84002054789".hexToByteArray()
-
-/** Offset of the `PutNewOwnById` instruction inside [OWNER_UID_STORE_PATTERN]. */
-private const val OWNER_UID_STORE_OFFSET = 5
-
-/** `DelById r5, r2, "owner_uid"` in Hermes 96. */
-private val REMOVE_OWNER_UID = "4705024789".hexToByteArray()
+/** `LoadConstTrue r1; AsyncBreakCheck` (the 3-byte intensity load slot). */
+private val HISTORY_FROM_MEMORY_LOAD = "780162".hexToByteArray()
 
 /**
- * Fixes the reaction icons under History. The History reaction bar adds a
- * stale `owner_uid` field to the `reactToMoment` payload; the current request
- * shape does not have it, so the reaction is rejected before it is recorded.
- * Removes the field and keeps the intensity at 0, matching the catch-up and
- * poll reaction paths.
+ * Records a reaction under History with the expected `from_memory` marker.
+ * Live reactions (catch-up, poll and chat) are untouched.
  */
 @Suppress("unused")
 val locketHistoryReactionPatch = resourcePatch(
     name = PATCH_NAME,
-    description = "Fixes tapping the reaction icons under History. Locket's History send " +
-        "path adds a stale owner_uid field to the reactToMoment payload; the current request " +
-        "shape only uses moment_uid, reaction, intensity and from_memory, so the reaction is " +
-        "rejected before it is recorded. Removes owner_uid and sends intensity 0 like the " +
-        "catch-up and poll reaction paths.",
+    description = "Fixes tapping the reaction icons under History. The History send path " +
+        "builds a reactToMoment payload without from_memory, so the server treats the past " +
+        "moment as a live one and the reaction is not registered for the recipient. Rewrites " +
+        "only the History send generator to send from_memory: true, matching the iOS client " +
+        "and the published SDKs.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -74,33 +71,63 @@ val locketHistoryReactionPatch = resourcePatch(
         val bytecode = bundle.readBytes()
         bytecode.requireHermes96(HERMES_BUNDLE_PATH)
 
-        val offset = bytecode.indexOfSequence(HISTORY_SEND_PATTERN)
-        if (offset == -1) {
+        val ownerUidOffset = bytecode.indexOfSequence(HISTORY_SEND_PATTERN)
+        if (ownerUidOffset == -1) {
             throw PatchException(
                 "Could not locate the History reaction send function in $HERMES_BUNDLE_PATH."
             )
         }
-        if (bytecode.indexOfSequence(HISTORY_SEND_PATTERN, offset + 1) != -1) {
+        if (bytecode.indexOfSequence(HISTORY_SEND_PATTERN, ownerUidOffset + 1) != -1) {
             throw PatchException(
                 "The History reaction send function is not unique in $HERMES_BUNDLE_PATH."
             )
         }
 
-        ZERO_INTENSITY_LOAD.copyInto(bytecode, offset + INTENSITY_LOAD_OFFSET)
-
-        val ownerUidOffset = bytecode.indexOfSequence(OWNER_UID_STORE_PATTERN)
-        if (ownerUidOffset == -1) {
+        val intensityLoadOffset = ownerUidOffset - 0x1d
+        val intensityStoreOffset = ownerUidOffset + 0x0f
+        if (intensityLoadOffset < 0 ||
+            !bytecode.copyOfRange(
+                intensityLoadOffset,
+                intensityLoadOffset + HISTORY_INTENSITY_LOAD.size
+            ).contentEquals(HISTORY_INTENSITY_LOAD)
+        ) {
             throw PatchException(
-                "Could not locate the History owner_uid field in $HERMES_BUNDLE_PATH."
+                "Could not locate the History intensity load in $HERMES_BUNDLE_PATH."
             )
         }
-        if (bytecode.indexOfSequence(OWNER_UID_STORE_PATTERN, ownerUidOffset + 1) != -1) {
+        if (!bytecode.copyOfRange(
+                intensityStoreOffset,
+                intensityStoreOffset + HISTORY_INTENSITY_STORE.size
+            ).contentEquals(HISTORY_INTENSITY_STORE)
+        ) {
             throw PatchException(
-                "The History owner_uid field is not unique in $HERMES_BUNDLE_PATH."
+                "Could not locate the History intensity store in $HERMES_BUNDLE_PATH."
             )
         }
 
-        REMOVE_OWNER_UID.copyInto(bytecode, ownerUidOffset + OWNER_UID_STORE_OFFSET)
+        val fromMemoryId = bytecode.repurposeHermesString(
+            expected = UNUSED_STRING,
+            replacement = FROM_MEMORY_KEY,
+            label = "the unused History reaction string",
+            requireIdentifier = true
+        )
+        if (fromMemoryId > 0xFFFF) {
+            throw PatchException(
+                "The from_memory string ID $fromMemoryId does not fit in PutNewOwnById."
+            )
+        }
+
+        HISTORY_FROM_MEMORY_LOAD.copyInto(bytecode, intensityLoadOffset)
+
+        val fromMemoryStore = byteArrayOf(
+            0x40, // PutNewOwnById
+            0x02, // r2, the payload object
+            0x01, // r1, now true
+            (fromMemoryId and 0xFF).toByte(),
+            ((fromMemoryId ushr 8) and 0xFF).toByte()
+        )
+        fromMemoryStore.copyInto(bytecode, intensityStoreOffset)
+
         bytecode.rehashHermes()
         bundle.writeBytes(bytecode)
     }

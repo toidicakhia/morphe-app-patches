@@ -302,7 +302,7 @@
     },
     {
       "name": "Fix reactions in History",
-      "description": "Fixes tapping the reaction icons under History. Locket's History send path adds a stale owner_uid field to the reactToMoment payload; the current request shape only uses moment_uid, reaction, intensity and from_memory, so the reaction is rejected before it is recorded. Removes owner_uid and sends intensity 0 like the catch-up and poll reaction paths.",
+      "description": "Fixes tapping the reaction icons under History. The History send path builds a reactToMoment payload without from_memory, so the server treats the past moment as a live one and the reaction is not registered for the recipient. Rewrites only the History send generator to send from_memory: true, matching the iOS client and the published SDKs.",
       "default": true,
       "category": null,
       "compatiblePackages": [
