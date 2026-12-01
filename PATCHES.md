@@ -130,9 +130,9 @@
 
 ## <img src=".github/assets/apps/com.pioneerdj.WeDJ.png" alt="" height="24"> WeDJ (com.pioneerdj.WeDJ)
 
-**Supported versions:** `1.1.4.5` (Latest release; requires Android 13+.), `1.1.1.3` (Use on Android 9-12.)
+**Supported versions:** `1.1.4.5` (Requires Android 13+.)
 
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracking client from uploading playback, device-connection and startup app-check events. |
-| **Unlock unlimited playback** | Makes WeDJ treat the "Unlock Unlimited Playback" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Use WeDJ 1.1.1.3 on Android 9-12 and 1.1.4.5 on Android 13+. Client-side only: the Play Store transaction itself is not simulated. |
+| **Unlock unlimited playback** | Makes WeDJ treat the "Unlock Unlimited Playback" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Client-side only: the Play Store transaction itself is not simulated. |
