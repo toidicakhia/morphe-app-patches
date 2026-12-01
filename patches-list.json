@@ -614,7 +614,7 @@
     },
     {
       "name": "Unlock 1080p quality",
-      "description": "Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. The button and the menu stay entirely Flutter-rendered; only the selected quality and the premium sheet are handled natively. Other quality entries keep working as before.",
+      "description": "Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. The button and menu stay Flutter-rendered; only the quality and premium sheet are handled natively.",
       "default": true,
       "category": null,
       "compatiblePackages": [

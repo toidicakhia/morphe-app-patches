@@ -27,10 +27,15 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Unlocks the FullHD entry of VTVGo's own Flutter quality menu.
@@ -42,6 +47,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Flutter semantics bridge), applies the 1080p track limits directly to
  * BetterPlayer and dismisses the premium upsell that the app would show for
  * the same selection.
+ *
+ * For VTV live channels the free master playlist is upgraded to the paid
+ * master, which keeps 720p/480p/360p and adds the 1080p variants. The default
+ * live cap stays at 720p, so the lower presets keep working; the FullHD entry
+ * raises the cap to 1920x1080.
  *
  * The result is the app's real Flutter button and menu, with the same
  * show/hide animation and hit box, while the selected quality can exceed the
@@ -70,6 +80,11 @@ public final class VideoQualityControl {
         }
     };
     private static final int MAX_DISMISS_ATTEMPTS = 30;
+    private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
+        "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
+    );
+    private static final Map<Object, Boolean> LIVE_PLAYERS =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static volatile int qualityIndex = APP_DEFAULT_INDEX;
@@ -93,13 +108,34 @@ public final class VideoQualityControl {
     }
 
     /**
+     * Upgrades a free VTV live master playlist to the paid master. The paid
+     * master keeps every quality (1080p, 720p, 480p, 360p), so the app's own
+     * quality menu and lower presets keep working.
+     */
+    public static String rewriteStreamUrl(Object player, String url) {
+        if (url == null || !url.contains("/hls/vtv/live/")) {
+            return url;
+        }
+        Matcher matcher = FREE_LIVE_MASTER.matcher(url);
+        if (!matcher.find()) {
+            return url;
+        }
+        if (player != null) {
+            LIVE_PLAYERS.put(player, Boolean.TRUE);
+            applyDefaultCap(player);
+        }
+        return matcher.replaceFirst("$1/$2");
+    }
+
+    /**
      * Returns the parameters that the patched BetterPlayer.setTrackParameters
      * call should apply.
      *
      * "Tự động" keeps the values requested by the app, so its own quality menu
-     * and limits keep working. The 1080p entry overrides them.
+     * and limits keep working. For an upgraded VTV live stream the free 720p
+     * ceiling is kept as the default, and the 1080p entry raises it.
      */
-    public static int[] resolve(int width, int height, int bitrate) {
+    public static int[] resolve(Object player, int width, int height, int bitrate) {
         if (!internalChange && width > 0 && height > 0) {
             appWidth = width;
             appHeight = height;
@@ -107,9 +143,27 @@ public final class VideoQualityControl {
         }
         int index = qualityIndex;
         if (index == APP_DEFAULT_INDEX) {
+            if (width == 0 && height == 0 && LIVE_PLAYERS.containsKey(player)) {
+                return new int[]{1280, 720, 0};
+            }
             return new int[]{width, height, bitrate};
         }
         return new int[]{WIDTHS[index], HEIGHTS[index], 0};
+    }
+
+    private static void applyDefaultCap(Object player) {
+        try {
+            Method method = player.getClass().getMethod(
+                "setTrackParameters", int.class, int.class, int.class
+            );
+            internalChange = true;
+            try {
+                method.invoke(player, 1280, 720, 0);
+            } finally {
+                internalChange = false;
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void install(Activity activity) {
