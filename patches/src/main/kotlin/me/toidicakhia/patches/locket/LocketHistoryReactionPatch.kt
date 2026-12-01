@@ -15,18 +15,19 @@ private const val PATCH_NAME = "Fix reactions in History"
  *   LoadParam r4, 2          ; reaction
  *   LoadParam r1, 3          ; intensity (press duration mapped to 0.0..1.0)
  *   ...
+ *   PutNewOwnById r2, r5, "owner_uid"
+ *   PutNewOwnById r2, r4, "reaction"
  *   PutNewOwnById r2, r1, "intensity"
  *
- * Locket's `reactToMoment` endpoint treats intensity as an integer
- * (`google.protobuf.Int64Value` in the REST schema). History is the only
- * caller that sends the fractional press-duration value; the catch-up and
- * poll reaction paths always send 0. The server rejects the fractional
- * payload, so the reaction is never recorded even though the local animation
- * plays.
+ * Locket's current `reactToMoment` request only has `moment_uid`, `reaction`,
+ * `intensity` and `from_memory` (see the iOS 2.75.0 request model and the
+ * Python SDK). It has no `owner_uid`, so the stale Android field is rejected
+ * by the request validation before the reaction is recorded, even though the
+ * local animation plays.
  *
- * Replace only the intensity `LoadParam` with `LoadConstUInt8 r1, 0` (the same
- * three-byte length). The local reaction animation still uses the computed
- * intensity; only the network payload is clamped.
+ * Delete `owner_uid` from the fresh payload object (`DelById` of a missing
+ * property is a no-op) and keep sending intensity 0 so the payload matches the
+ * working catch-up and poll reaction paths.
  */
 private val HISTORY_SEND_PATTERN =
     "6c05016c04026c01032902022e02020b370302013bcd".hexToByteArray()
@@ -38,18 +39,32 @@ private const val INTENSITY_LOAD_OFFSET = 6
 private val ZERO_INTENSITY_LOAD = "6e0100".hexToByteArray()
 
 /**
- * Fixes the reaction icons under History. The History reaction bar sends the
- * press-duration intensity as a fractional number, which `reactToMoment`
- * rejects, so tapping an icon does nothing. Sending 0 makes History match the
- * catch-up and poll reaction paths that already work.
+ * `GetByIdShort r5, r5, "user"` followed by
+ * `PutNewOwnById r2, r5, "owner_uid"` in the History send generator.
+ */
+private val OWNER_UID_STORE_PATTERN = "36050503b84002054789".hexToByteArray()
+
+/** Offset of the `PutNewOwnById` instruction inside [OWNER_UID_STORE_PATTERN]. */
+private const val OWNER_UID_STORE_OFFSET = 5
+
+/** `DelById r5, r2, "owner_uid"` in Hermes 96. */
+private val REMOVE_OWNER_UID = "4705024789".hexToByteArray()
+
+/**
+ * Fixes the reaction icons under History. The History reaction bar adds a
+ * stale `owner_uid` field to the `reactToMoment` payload; the current request
+ * shape does not have it, so the reaction is rejected before it is recorded.
+ * Removes the field and keeps the intensity at 0, matching the catch-up and
+ * poll reaction paths.
  */
 @Suppress("unused")
 val locketHistoryReactionPatch = resourcePatch(
     name = PATCH_NAME,
     description = "Fixes tapping the reaction icons under History. Locket's History send " +
-        "path includes the fractional press-duration intensity in the reactToMoment payload, " +
-        "while the API expects an integer, so the reaction is rejected before it is recorded. " +
-        "Sends intensity 0 like the catch-up and poll reaction paths.",
+        "path adds a stale owner_uid field to the reactToMoment payload; the current request " +
+        "shape only uses moment_uid, reaction, intensity and from_memory, so the reaction is " +
+        "rejected before it is recorded. Removes owner_uid and sends intensity 0 like the " +
+        "catch-up and poll reaction paths.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -72,6 +87,20 @@ val locketHistoryReactionPatch = resourcePatch(
         }
 
         ZERO_INTENSITY_LOAD.copyInto(bytecode, offset + INTENSITY_LOAD_OFFSET)
+
+        val ownerUidOffset = bytecode.indexOfSequence(OWNER_UID_STORE_PATTERN)
+        if (ownerUidOffset == -1) {
+            throw PatchException(
+                "Could not locate the History owner_uid field in $HERMES_BUNDLE_PATH."
+            )
+        }
+        if (bytecode.indexOfSequence(OWNER_UID_STORE_PATTERN, ownerUidOffset + 1) != -1) {
+            throw PatchException(
+                "The History owner_uid field is not unique in $HERMES_BUNDLE_PATH."
+            )
+        }
+
+        REMOVE_OWNER_UID.copyInto(bytecode, ownerUidOffset + OWNER_UID_STORE_OFFSET)
         bytecode.rehashHermes()
         bundle.writeBytes(bytecode)
     }
