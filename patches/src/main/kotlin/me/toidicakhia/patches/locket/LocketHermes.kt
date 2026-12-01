@@ -58,6 +58,34 @@ internal fun ByteArray.stubHermesBoolGetter(
     label
 )
 
+/**
+ * Replaces a unique Hermes function body with [replacement] and fills the rest
+ * of the original body with Unreachable (0x00). The function header keeps its
+ * original bytecode size, so the padding is never executed. Recomputes the
+ * footer hash.
+ */
+internal fun ByteArray.replaceHermesFunctionBody(
+    pattern: ByteArray,
+    replacement: ByteArray,
+    label: String
+) {
+    if (replacement.size > pattern.size) {
+        throw PatchException("Replacement for $label is larger than the original body.")
+    }
+
+    val offset = indexOfSequence(pattern)
+    if (offset == -1) {
+        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
+    }
+    if (indexOfSequence(pattern, offset + 1) != -1) {
+        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
+    }
+
+    replacement.copyInto(this, offset)
+    fill(0x00, offset + replacement.size, offset + pattern.size)
+    rehashHermes()
+}
+
 private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, label: String) {
     val offset = indexOfSequence(pattern)
     if (offset == -1) {
