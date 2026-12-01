@@ -88,7 +88,7 @@ object Constants {
         )
     )
 
-    // VTVGo 12.11.19 (version code 260938), distributed as XAPK/APKM bundles with
+    // VTVGo 12.12.01 (version code 260941), distributed as XAPK/APKM bundles with
     // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
@@ -100,8 +100,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.11.19",
-                versionCode = 260938,
+                version = "12.12.01",
+                versionCode = 260941,
                 minSdk = 32
             )
         )
