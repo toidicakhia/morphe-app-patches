@@ -613,6 +613,40 @@
       "options": []
     },
     {
+      "name": "Unlock 1080p quality",
+      "description": "Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. The button and the menu stay entirely Flutter-rendered; only the selected quality and the premium sheet are handled natively. Other quality entries keep working as before.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.01",
+              "versionCodes": {
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Locket Gold",
       "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription.",
       "default": true,
@@ -829,40 +863,6 @@
               "isExperimental": false,
               "minSdk": 28,
               "description": "Use on Android 9-12."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video quality control",
-      "description": "Adds an on-screen settings menu for the player's video quality. Auto follows the app's own selection; the other presets override the player's quality caps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "vn.vtv.vtvgo",
-          "name": "VTVGo",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#DC0000",
-          "signatures": [
-            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.12.01",
-              "versionCodes": {
-                "ARM64_V8A": 260941,
-                "ARMEABI_V7A": 260941,
-                "X86_64": 260941,
-                "X86": 260941
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
             }
           ]
         }

@@ -14,16 +14,18 @@ private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/player/Vide
 
 @Suppress("unused")
 val vtvgoVideoQualityButtonPatch = bytecodePatch(
-    name = "Video quality control",
-    description = "Adds an on-screen settings menu for the player's video quality. Auto follows " +
-        "the app's own selection; the other presets override the player's quality caps.",
+    name = "Unlock 1080p quality",
+    description = "Makes the app's own FullHD (1080p) entry selectable on accounts " +
+        "without the premium quality package. The button and the menu stay entirely " +
+        "Flutter-rendered; only the selected quality and the premium sheet are handled " +
+        "natively. Other quality entries keep working as before.",
     default = true
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Route every quality change through the helper so the selected preset
+        // Route every quality change through the helper so the 1080p choice
         // survives when the player re-applies its own limits. Auto keeps the
         // values requested by the app, so its own quality menu still works.
         SetTrackParametersFingerprint.matchSingle().method.addInstructions(
@@ -40,8 +42,8 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
             """
         )
 
-        // Track live player instances so the button can target the current
-        // player and only appear while a video is active.
+        // Track live player instances so the 1080p choice can target the
+        // current player.
         BetterPlayerConstructorFingerprint.matchSingle().method.apply {
             val superIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_DIRECT &&
@@ -64,7 +66,8 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
         )
 
         // The Flutter activity is reused for every screen. Installing from
-        // onResume recreates the overlay after an activity recreation.
+        // onResume restores the touch and semantics helpers after an activity
+        // recreation.
         MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(
             1,
             "invoke-static {p0}, $QUALITY_CONTROL_CLASS->install(Landroid/app/Activity;)V"
