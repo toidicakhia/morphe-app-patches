@@ -8,7 +8,7 @@
 
 ## <img src=".github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
 
-**Supported versions:** `6.38.11`
+**Supported versions:** `6.38.12`
 
 | Patch | Details |
 |---|---|
@@ -22,7 +22,7 @@
 
 ## <img src=".github/assets/apps/com.ezviz.png" alt="" height="24"> EZVIZ (com.ezviz)
 
-**Supported versions:** `7.6.1.0824`
+**Supported versions:** `7.6.11.1125`
 
 | Patch | Details |
 |---|---|
@@ -64,7 +64,7 @@
 
 ## <img src=".github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
 
-**Supported versions:** `4.0.5`
+**Supported versions:** `5.4.0`
 
 | Patch | Details |
 |---|---|
@@ -100,7 +100,7 @@
 
 ## <img src=".github/assets/apps/com.camel.corp.universalcopy.png" alt="" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
-**Supported versions:** `7.2.0`
+**Supported versions:** `7.2.3`
 
 | Patch | Details |
 |---|---|
