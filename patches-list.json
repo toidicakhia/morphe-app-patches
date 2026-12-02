@@ -613,6 +613,40 @@
       "options": []
     },
     {
+      "name": "Unlock 1080p quality",
+      "description": "Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. Picking FullHD pins playback to the 1080p rendition. The button and menu stay Flutter-rendered; only the quality and premium sheet are handled natively.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.01",
+              "versionCodes": {
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Locket Gold",
       "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription.",
       "default": true,
@@ -814,40 +848,6 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": "Requires Android 13+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video quality control",
-      "description": "Adds an on-screen settings menu for the player's video quality. Auto follows the app's own selection; the other presets override the player's quality caps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "vn.vtv.vtvgo",
-          "name": "VTVGo",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#DC0000",
-          "signatures": [
-            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.12.01",
-              "versionCodes": {
-                "ARM64_V8A": 260941,
-                "ARMEABI_V7A": 260941,
-                "X86_64": 260941,
-                "X86": 260941
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
             }
           ]
         }
