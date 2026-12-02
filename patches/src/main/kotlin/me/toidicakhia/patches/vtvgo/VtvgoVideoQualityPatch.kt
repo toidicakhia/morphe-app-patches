@@ -86,5 +86,20 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
             1,
             "invoke-static {p0}, $QUALITY_CONTROL_CLASS->install(Landroid/app/Activity;)V"
         )
+
+        // Dart decides whether to open the upgrade sheet from the text in the
+        // message it receives, so the label is blanked before that message
+        // reaches it. The helper only rewrites buffers that contain the label
+        // and keeps every byte length, so no other message changes.
+        DartMessengerSendFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p1
+                move-object/from16 v1, p2
+                invoke-static {v0, v1}, $QUALITY_CONTROL_CLASS->hideUpsell(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v1
+                move-object/from16 p2, v1
+            """
+        )
     }
 }
