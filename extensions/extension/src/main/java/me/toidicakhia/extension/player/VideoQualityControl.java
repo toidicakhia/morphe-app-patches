@@ -27,12 +27,11 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -49,9 +48,17 @@ import java.util.regex.Pattern;
  * the same selection.
  *
  * For VTV live channels the free master playlist is upgraded to the paid
- * master, which keeps 720p/480p/360p and adds the 1080p variants. The default
- * live cap stays at 720p, so the lower presets keep working; the FullHD entry
- * raises the cap to 1920x1080.
+ * master, which keeps 720p/480p/360p and adds the 1080p variants. Every row the
+ * app handles itself is handed the size it asked for, so picking HD, SD or
+ * 360p gives exactly that quality. The extension only fills the gap the app
+ * leaves open, the unfiltered "Tự động" case, and keeps that at 720p until the
+ * FullHD row is chosen.
+ *
+ * The size the app passes is only a maximum, and media3 keeps renditions above
+ * it eligible, so the extension also pins the video track group to the
+ * renditions that fit. Narrowing the set while a wider rendition is on screen
+ * never finishes re-selecting, so that case reloads the media source the
+ * player already prepared, which picks the narrower rendition straight away.
  *
  * The result is the app's real Flutter button and menu, with the same
  * show/hide animation and hit box, while the selected quality can exceed the
@@ -59,10 +66,11 @@ import java.util.regex.Pattern;
  */
 public final class VideoQualityControl {
 
-    private static final int[] WIDTHS = {0, 1920, 1280, 854, 640};
-    private static final int[] HEIGHTS = {0, 1080, 720, 480, 360};
-    private static final int FULL_HD_INDEX = 1;
-    private static final int APP_DEFAULT_INDEX = 0;
+    private static final int FULL_HD_WIDTH = 1920;
+    private static final int FULL_HD_HEIGHT = 1080;
+    private static final int DEFAULT_LIVE_WIDTH = 1280;
+    private static final int DEFAULT_LIVE_HEIGHT = 720;
+    private static final int VIDEO_TYPE = 2;
 
     private static final List<WeakReference<Object>> PLAYERS = new CopyOnWriteArrayList<>();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
@@ -83,22 +91,22 @@ public final class VideoQualityControl {
     private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
         "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
     );
-    private static final Map<Object, Boolean> LIVE_PLAYERS =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final List<WeakReference<Object>> LIVE_PLAYERS = new CopyOnWriteArrayList<>();
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
-    private static volatile int qualityIndex = APP_DEFAULT_INDEX;
-    private static volatile int appWidth;
-    private static volatile int appHeight;
-    private static volatile int appBitrate;
-    private static boolean internalChange;
+    private static volatile boolean preferFullHd;
+    private static final Map<String, Long> REPREPARED = new ConcurrentHashMap<>();
+    private static final long REPREPARE_QUIET_MS = 3000;
 
     private static Object semanticsBridge;
     private static Object flutterJni;
     private static long lastSemanticsAttempt;
 
     private static final Rect fullHdRow = new Rect();
+    private static final Rect autoRow = new Rect();
     private static final List<Rect> otherQualityRows = new ArrayList<>();
+    private static volatile long autoRowSelectedAt;
+    private static final long AUTO_GRACE_MS = 1500;
     private static final Rect upsellDismiss = new Rect();
     private static int dismissAttempts;
     private static boolean loginPrompt;
@@ -120,50 +128,44 @@ public final class VideoQualityControl {
         if (!matcher.find()) {
             return url;
         }
-        if (player != null) {
-            LIVE_PLAYERS.put(player, Boolean.TRUE);
-            applyDefaultCap(player);
-        }
-        return matcher.replaceFirst("$1/$2");
+        markLive(player);
+        String upgraded = matcher.replaceFirst("$1/$2");
+        return upgraded;
     }
 
     /**
      * Returns the parameters that the patched BetterPlayer.setTrackParameters
      * call should apply.
      *
-     * "Tự động" keeps the values requested by the app, so its own quality menu
-     * and limits keep working. For an upgraded VTV live stream the free 720p
-     * ceiling is kept as the default, and the 1080p entry raises it.
+     * The app keeps ownership of every explicit choice: when the user picks HD,
+     * SD or 360p the app sends the matching limits and they pass through
+     * untouched, so every row keeps behaving the way it did before the patch.
+     * Only "Tự động" (no limits at all) needs a decision, because an upgraded
+     * VTV live stream would otherwise settle on its highest rendition. It stays
+     * capped at 720p until the FullHD row is chosen.
      */
     public static int[] resolve(Object player, int width, int height, int bitrate) {
-        if (!internalChange && width > 0 && height > 0) {
-            appWidth = width;
-            appHeight = height;
-            appBitrate = bitrate;
-        }
-        int index = qualityIndex;
-        if (index == APP_DEFAULT_INDEX) {
-            if (width == 0 && height == 0 && LIVE_PLAYERS.containsKey(player)) {
-                return new int[]{1280, 720, 0};
-            }
+        boolean unconstrained = width == 0 && height == 0 && bitrate == 0;
+        boolean auto = unconstrained || recentlyPickedAuto();
+        boolean live = isLive(player);
+        if (!live) {
             return new int[]{width, height, bitrate};
         }
-        return new int[]{WIDTHS[index], HEIGHTS[index], 0};
+        if (!auto) {
+            applyCap(player, width, height);
+            return new int[]{width, height, bitrate};
+        }
+        // The app follows the "Tự động" selection with the size of the row it
+        // used before, so the automatic case has to win for a short while.
+        int w = preferFullHd ? FULL_HD_WIDTH : DEFAULT_LIVE_WIDTH;
+        int h = preferFullHd ? FULL_HD_HEIGHT : DEFAULT_LIVE_HEIGHT;
+        applyCap(player, w, h);
+        return new int[]{w, h, 0};
     }
 
-    private static void applyDefaultCap(Object player) {
-        try {
-            Method method = player.getClass().getMethod(
-                "setTrackParameters", int.class, int.class, int.class
-            );
-            internalChange = true;
-            try {
-                method.invoke(player, 1280, 720, 0);
-            } finally {
-                internalChange = false;
-            }
-        } catch (Throwable ignored) {
-        }
+    private static boolean recentlyPickedAuto() {
+        long at = autoRowSelectedAt;
+        return at != 0 && SystemClock.elapsedRealtime() - at < AUTO_GRACE_MS;
     }
 
     public static void install(Activity activity) {
@@ -182,6 +184,45 @@ public final class VideoQualityControl {
             enableSemantics(activity);
             HANDLER.postDelayed(KEEP_CALLBACK, 1000);
         });
+    }
+
+    private static void markLive(Object player) {
+        if (player == null || !isLive(player)) {
+            LIVE_PLAYERS.add(new WeakReference<>(player));
+        }
+    }
+
+    /**
+     * BetterPlayer derives hashCode from its exoPlayer and surface fields, and
+     * both change while the player is being prepared. A hashed map therefore
+     * loses the instance after the first setDataSource, so players are tracked
+     * in a list and compared by identity instead.
+     */
+    private static boolean isLive(Object player) {
+        return indexOfLive(player) >= 0;
+    }
+
+    private static int indexOfLive(Object player) {
+        if (player == null) {
+            return -1;
+        }
+        int found = -1;
+        for (int i = 0; i < LIVE_PLAYERS.size(); i++) {
+            Object marked = LIVE_PLAYERS.get(i).get();
+            if (marked == null) {
+                LIVE_PLAYERS.remove(i--);
+            } else if (marked == player && found < 0) {
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    private static void unmarkLive(Object player) {
+        int index = indexOfLive(player);
+        if (index >= 0) {
+            LIVE_PLAYERS.remove(index);
+        }
     }
 
     public static void register(Object player) {
@@ -203,6 +244,7 @@ public final class VideoQualityControl {
                 iterator.remove();
             }
         }
+        unmarkLive(player);
     }
 
     /**
@@ -390,14 +432,19 @@ public final class VideoQualityControl {
         int x = (int) event.getRawX();
         int y = (int) event.getRawY();
         if (fullHdRow.contains(x, y)) {
-            qualityIndex = FULL_HD_INDEX;
-            applyToAll();
+            preferFullHd = true;
+            applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
             scheduleUpsellDismiss();
             return;
         }
         for (Rect row : otherQualityRows) {
             if (row.contains(x, y)) {
-                qualityIndex = APP_DEFAULT_INDEX;
+                // The app applies the limits of the row the user picked, so the
+                // only state to drop here is the pending FullHD preference.
+                preferFullHd = false;
+                if (autoRow.contains(x, y)) {
+                    autoRowSelectedAt = SystemClock.elapsedRealtime();
+                }
                 return;
             }
         }
@@ -463,6 +510,7 @@ public final class VideoQualityControl {
 
     private static void readNodes(Activity activity) {
         fullHdRow.setEmpty();
+        autoRow.setEmpty();
         otherQualityRows.clear();
         upsellDismiss.setEmpty();
         loginPrompt = false;
@@ -511,6 +559,9 @@ public final class VideoQualityControl {
                     if (isFullHd(text)) {
                         fullHdRow.set(rect);
                     } else if (isOtherQuality(text)) {
+                        if (isAutoQuality(text)) {
+                            autoRow.set(rect);
+                        }
                         otherQualityRows.add(new Rect(rect));
                     }
                 } catch (Throwable ignored) {
@@ -533,12 +584,19 @@ public final class VideoQualityControl {
         if (text.contains("Chất lượng")) {
             return false;
         }
-        return text.startsWith("Tự động")
+        return isAutoQuality(text)
             || text.startsWith("HD")
             || text.startsWith("SD")
             || text.startsWith("360")
             || text.startsWith("480")
             || text.startsWith("720");
+    }
+
+    private static boolean isAutoQuality(String text) {
+        return text.startsWith("Tự động")
+            || text.startsWith("Auto")
+            || text.contains("Tự động")
+            || text.contains("Auto");
     }
 
     private static HashMap<?, ?> findSemanticsNodes() throws Exception {
@@ -745,33 +803,253 @@ public final class VideoQualityControl {
         return (Integer) stateMethod.invoke(exoPlayer);
     }
 
-    private static void applyToAll() {
+    private static void applyToAll(int width, int height) {
         for (WeakReference<Object> reference : PLAYERS) {
             Object player = reference.get();
             if (player != null) {
-                applyTo(player);
+                applyTo(player, width, height);
             }
         }
     }
 
-    private static void applyTo(Object player) {
+    /**
+     * media3 only uses the maximum video size to rank renditions, and it keeps
+     * formats above that size eligible on purpose. Every VTV rendition lives in
+     * one track group, so the adaptive selection spans all of them and keeps
+     * playing the 1080p variant. Pinning the group to the renditions that fit
+     * the requested size is what actually switches the quality.
+     */
+    private static void applyCap(Object player, int width, int height) {
         try {
-            int index = qualityIndex;
+            Object selector = getTrackSelector(player);
+            Object mapped = selector.getClass()
+                .getMethod("getCurrentMappedTrackInfo").invoke(selector);
+            if (mapped == null) {
+                return;
+            }
+            int rendererCount = ((Integer) mapped.getClass()
+                .getMethod("getRendererCount").invoke(mapped)).intValue();
+            Object groups = null;
+            for (int i = 0; i < rendererCount; i++) {
+                int type = ((Integer) mapped.getClass()
+                    .getMethod("getRendererType", int.class).invoke(mapped, i)).intValue();
+                if (type == VIDEO_TYPE) {
+                    groups = mapped.getClass().getMethod("getTrackGroups", int.class).invoke(mapped, i);
+                    break;
+                }
+            }
+            if (groups == null) {
+                return;
+            }
+            int groupCount = ((Integer) groups.getClass().getField("length").get(groups)).intValue();
+            Object target = null;
+            Object[] targetFormats = null;
+            List<Integer> targetTracks = null;
+            for (int g = 0; g < groupCount; g++) {
+                Object group = groups.getClass().getMethod("get", int.class).invoke(groups, g);
+                Object[] formats = formatArray(group);
+                if (formats == null || formats.length == 0) {
+                    continue;
+                }
+                List<Integer> within = new ArrayList<>();
+                for (int t = 0; t < formats.length; t++) {
+                    if (formatFits(formats[t], width, height)) {
+                        within.add(Integer.valueOf(t));
+                    }
+                }
+                if (!within.isEmpty()
+                    && (targetTracks == null || within.size() > targetTracks.size())) {
+                    target = group;
+                    targetFormats = formats;
+                    targetTracks = within;
+                }
+            }
+            Object parameters = selector.getClass().getMethod("getParameters").invoke(selector);
+            Object builder = parameters.getClass().getMethod("buildUpon").invoke(parameters);
+            builder.getClass().getMethod("clearOverridesOfType", int.class)
+                .invoke(builder, Integer.valueOf(VIDEO_TYPE));
+            boolean pinned = target != null
+                && targetTracks != null
+                && targetTracks.size() < targetFormats.length;
+            if (pinned) {
+                Class<?> overrideType = addOverrideType(builder);
+                if (overrideType == null) {
+                    return;
+                }
+                Object override = overrideType
+                    .getConstructor(target.getClass(), List.class)
+                    .newInstance(target, targetTracks);
+                builder.getClass().getMethod("addOverride", overrideType).invoke(builder, override);
+            }
+            Object built = builder.getClass().getMethod("build").invoke(builder);
+            Method setParameters = null;
+            for (Method method : selector.getClass().getMethods()) {
+                if (!method.getName().equals("setParameters") || method.getParameterCount() != 1) {
+                    continue;
+                }
+                Class<?> accepted = method.getParameterTypes()[0];
+                if (accepted.isInstance(built)
+                    && (setParameters == null
+                        || setParameters.getParameterTypes()[0].isAssignableFrom(accepted))) {
+                    setParameters = method;
+                }
+            }
+            if (setParameters == null) {
+                return;
+            }
+            setParameters.invoke(selector, built);
+            if (pinned && playingAbove(player, width)) {
+                reprepare(player, width, height);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean playingAbove(Object player, int width) {
+        try {
+            Object exo = getExoPlayer(player);
+            Object format = exo.getClass().getMethod("getVideoFormat").invoke(exo);
+            if (format == null) {
+                return false;
+            }
+            int playing = formatWidth(format);
+            return playing > 0 && width > 0 && playing > width;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Narrowing the rendition set while a wider rendition is on screen never
+     * finishes re-selecting: the decoders are flushed and the player stays in
+     * buffering. Re-preparing the same media source with the override already
+     * in place selects the new rendition from scratch and plays immediately.
+     */
+    private static void reprepare(Object player, int width, int height) {
+        String token = System.identityHashCode(player) + "@" + width + "x" + height;
+        long now = SystemClock.elapsedRealtime();
+        if (REPREPARED.containsKey(token) && now - REPREPARED.get(token) < REPREPARE_QUIET_MS) {
+            return;
+        }
+        final Object source;
+        try {
+            Field field = player.getClass().getDeclaredField("contentMediaSource");
+            field.setAccessible(true);
+            source = field.get(player);
+        } catch (Throwable ignored) {
+            return;
+        }
+        if (source == null) {
+            return;
+        }
+        REPREPARED.put(token, Long.valueOf(now));
+        HANDLER.post(() -> {
+            try {
+                Object exo = getExoPlayer(player);
+                Method set = null;
+                for (Method method : exo.getClass().getMethods()) {
+                    if (!method.getName().equals("setMediaSource")
+                        || method.getParameterCount() != 1) {
+                        continue;
+                    }
+                    if (method.getParameterTypes()[0].isInstance(source)) {
+                        set = method;
+                        break;
+                    }
+                }
+                if (set == null) {
+                    return;
+                }
+                set.invoke(exo, source);
+                exo.getClass().getMethod("prepare").invoke(exo);
+                exo.getClass().getMethod("play").invoke(exo);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private static Class<?> addOverrideType(Object builder) {
+        for (Method method : builder.getClass().getMethods()) {
+            if (method.getName().equals("addOverride") && method.getParameterCount() == 1) {
+                return method.getParameterTypes()[0];
+            }
+        }
+        return null;
+    }
+
+    private static Object[] formatArray(Object group) {
+        for (Field field : group.getClass().getDeclaredFields()) {
+            if (!field.getType().isArray()) {
+                continue;
+            }
+            Class<?> component = field.getType().getComponentType();
+            if (component.isPrimitive()) {
+                continue;
+            }
+            boolean isFormat = false;
+            for (String name : new String[]{"w", "x"}) {
+                try {
+                    component.getField(name);
+                    isFormat = true;
+                } catch (Throwable ignored) {
+                    isFormat = false;
+                    break;
+                }
+            }
+            if (!isFormat) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                Object value = field.get(group);
+                if (value instanceof Object[]) {
+                    return (Object[]) value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static int formatWidth(Object format) {
+        try {
+            Field field = format.getClass().getField("w");
+            return field.getInt(format);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static int formatHeight(Object format) {
+        try {
+            Field field = format.getClass().getField("x");
+            return field.getInt(format);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static boolean formatFits(Object format, int width, int height) {
+        int w = formatWidth(format);
+        int h = formatHeight(format);
+        if (w <= 0 || h <= 0) {
+            return true;
+        }
+        return (width <= 0 || w <= width) && (height <= 0 || h <= height);
+    }
+
+    private static Object getTrackSelector(Object player) throws Exception {
+        Field field = player.getClass().getDeclaredField("trackSelector");
+        field.setAccessible(true);
+        return field.get(player);
+    }
+
+    private static void applyTo(Object player, int width, int height) {
+        try {
             Method method = player.getClass().getMethod(
                 "setTrackParameters", int.class, int.class, int.class
             );
-            internalChange = true;
-            try {
-                if (index == APP_DEFAULT_INDEX && appWidth > 0 && appHeight > 0) {
-                    method.invoke(player, appWidth, appHeight, appBitrate);
-                } else if (index == APP_DEFAULT_INDEX) {
-                    method.invoke(player, 0, 0, 0);
-                } else {
-                    method.invoke(player, WIDTHS[index], HEIGHTS[index], 0);
-                }
-            } finally {
-                internalChange = false;
-            }
+            method.invoke(player, width, height, 0);
         } catch (Throwable ignored) {
         }
     }
