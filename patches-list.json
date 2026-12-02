@@ -120,12 +120,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.29.0",
+              "version": "4.30.0",
               "versionCodes": {
-                "ARM64_V8A": 710,
-                "ARMEABI_V7A": 710,
-                "X86_64": 710,
-                "X86": 710
+                "ARM64_V8A": 712,
+                "ARMEABI_V7A": 712,
+                "X86_64": 712,
+                "X86": 712
               },
               "isExperimental": false,
               "minSdk": 23,
