@@ -48,7 +48,6 @@ GitHub credentials with `read:packages` for the Morphe GitHub Packages registry.
 ```bash
 export GITHUB_ACTOR=<your GitHub user>
 export GITHUB_TOKEN=<token with read:packages>
-export SHARED_MAPS_API_KEY=<optional Google Maps key for NetMonster>
 
 ./gradlew :patches:buildAndroid
 ```

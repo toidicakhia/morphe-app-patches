@@ -68,7 +68,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features. |
+| **Unlock Premium** | Unlocks all premium features.<br><sub>Options: Google Maps API key</sub> |
 
 ---
 

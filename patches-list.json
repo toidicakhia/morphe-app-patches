@@ -710,7 +710,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "mapsApiKey",
+          "title": "Google Maps API key",
+          "description": "Optional. Google Maps API key for the map view. Repackaging changes the APK signature, so the bundled key stops working. Leave empty to keep the app's own key.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock Pro",
