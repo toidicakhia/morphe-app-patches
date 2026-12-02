@@ -26,10 +26,12 @@ import android.widget.ImageView;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -56,9 +58,12 @@ import java.util.regex.Pattern;
  *
  * The size the app passes is only a maximum, and media3 keeps renditions above
  * it eligible, so the extension also pins the video track group to the
- * renditions that fit. Narrowing the set while a wider rendition is on screen
- * never finishes re-selecting, so that case reloads the media source the
- * player already prepared, which picks the narrower rendition straight away.
+ * renditions that fit. A 1080p request is the one case where every rendition
+ * fits, so the group is pinned to the 1080p renditions explicitly instead of
+ * leaving the player free to stay on 720p. Narrowing the set while a wider
+ * rendition is on screen never finishes re-selecting, so that case reloads the
+ * media source the player already prepared, which picks the narrower rendition
+ * straight away.
  *
  * The result is the app's real Flutter button and menu, with the same
  * show/hide animation and hit box, while the selected quality can exceed the
@@ -538,11 +543,10 @@ public final class VideoQualityControl {
                     if (node == null) {
                         continue;
                     }
-                    CharSequence description = node.getContentDescription();
-                    if (description == null) {
+                    String text = labelOf(node);
+                    if (text == null) {
                         continue;
                     }
-                    String text = description.toString();
                     node.getBoundsInScreen(rect);
                     if (text.contains("Bạn phải đăng nhập")) {
                         loginPrompt = true;
@@ -576,27 +580,78 @@ public final class VideoQualityControl {
         }
     }
 
+    /**
+     * Flutter exposes a row that merges its children as a content description,
+     * while a plain text label, the way a row that keeps its title in a
+     * separate widget is drawn, is exposed as text. Both have to be read,
+     * otherwise the 1080p row is only recognised in one of the two layouts.
+     */
+    private static String labelOf(AccessibilityNodeInfo node) {
+        CharSequence description = node.getContentDescription();
+        if (description != null && description.length() > 0) {
+            return description.toString();
+        }
+        CharSequence text = node.getText();
+        if (text != null && text.length() > 0) {
+            return text.toString();
+        }
+        return null;
+    }
+
+    /**
+     * The app labels the 1080p row in three different ways across its widgets
+     * and locales: "FullHD", "FULL HD" and "FULLHD". A row may also repeat the
+     * resolution, so the comparison ignores case and spaces.
+     */
     private static boolean isFullHd(String text) {
-        return text.startsWith("FullHD") || text.contains("1080p");
+        String normalized = normalizeLabel(text);
+        return normalized.startsWith("fullhd") || normalized.contains("1080");
     }
 
     private static boolean isOtherQuality(String text) {
-        if (text.contains("Chất lượng")) {
+        String normalized = normalizeLabel(text);
+        if (normalized.contains("chatluong")) {
             return false;
         }
-        return isAutoQuality(text)
-            || text.startsWith("HD")
-            || text.startsWith("SD")
-            || text.startsWith("360")
-            || text.startsWith("480")
-            || text.startsWith("720");
+        return isAutoQuality(normalized)
+            || startsWithAny(normalized, "hd", "sd", "360", "480", "720");
     }
 
     private static boolean isAutoQuality(String text) {
-        return text.startsWith("Tự động")
-            || text.startsWith("Auto")
-            || text.contains("Tự động")
-            || text.contains("Auto");
+        String normalized = normalizeLabel(text);
+        return normalized.contains("tudong") || normalized.contains("auto");
+    }
+
+    private static boolean startsWithAny(String text, String... prefixes) {
+        for (String prefix : prefixes) {
+            if (text.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Lower-cases the label, strips the Vietnamese diacritics and drops every
+     * character that is not an ASCII letter or digit, so "Tự động (720p)",
+     * "FULL HD" and "FullHD" compare equal to their plain form no matter how
+     * the app spells or punctuates them.
+     */
+    private static String normalizeLabel(String text) {
+        if (text == null) {
+            return "";
+        }
+        String lower = Normalizer.normalize(text, Normalizer.Form.NFD).toLowerCase(Locale.ROOT);
+        StringBuilder builder = new StringBuilder(lower.length());
+        for (int i = 0; i < lower.length(); i++) {
+            char c = lower.charAt(i);
+            if (c == 'đ') {
+                builder.append('d');
+            } else if (Character.isLetterOrDigit(c) && c < 128) {
+                builder.append(c);
+            }
+        }
+        return builder.toString();
     }
 
     private static HashMap<?, ?> findSemanticsNodes() throws Exception {
@@ -818,6 +873,11 @@ public final class VideoQualityControl {
      * one track group, so the adaptive selection spans all of them and keeps
      * playing the 1080p variant. Pinning the group to the renditions that fit
      * the requested size is what actually switches the quality.
+     *
+     * For 1080p nothing is "above" the cap, so every rendition fits and the
+     * player is free to stay on 720p. That is the one case where the cap alone
+     * cannot express the choice, so the group is pinned to the 1080p renditions
+     * explicitly.
      */
     private static void applyCap(Object player, int width, int height) {
         try {
@@ -842,6 +902,7 @@ public final class VideoQualityControl {
                 return;
             }
             int groupCount = ((Integer) groups.getClass().getField("length").get(groups)).intValue();
+            boolean wantFullHd = width >= FULL_HD_WIDTH || height >= FULL_HD_HEIGHT;
             Object target = null;
             Object[] targetFormats = null;
             List<Integer> targetTracks = null;
@@ -853,12 +914,22 @@ public final class VideoQualityControl {
                 }
                 List<Integer> within = new ArrayList<>();
                 for (int t = 0; t < formats.length; t++) {
-                    if (formatFits(formats[t], width, height)) {
+                    boolean selected = wantFullHd
+                        ? formatIsFullHd(formats[t])
+                        : formatFits(formats[t], width, height);
+                    if (selected) {
                         within.add(Integer.valueOf(t));
                     }
                 }
-                if (!within.isEmpty()
-                    && (targetTracks == null || within.size() > targetTracks.size())) {
+                if (within.isEmpty()) {
+                    continue;
+                }
+                // Prefer the group that covers the most renditions the request
+                // allows. A master playlist keeps every rendition in one group,
+                // so this is the group the adaptive selection is spanning; a
+                // 1080p request only matches groups that hold 1080p renditions,
+                // which keeps 720p out of the set it pins to.
+                if (targetTracks == null || within.size() > targetTracks.size()) {
                     target = group;
                     targetFormats = formats;
                     targetTracks = within;
@@ -1036,6 +1107,20 @@ public final class VideoQualityControl {
             return true;
         }
         return (width <= 0 || w <= width) && (height <= 0 || h <= height);
+    }
+
+    /**
+     * The paid master mixes two 1080p entries: the highest bitrate variant and
+     * a second one served from the channel directory. Both report 1920x1080, so
+     * matching on width is enough to pin the group to either of them.
+     */
+    private static boolean formatIsFullHd(Object format) {
+        int w = formatWidth(format);
+        int h = formatHeight(format);
+        if (w <= 0 || h <= 0) {
+            return false;
+        }
+        return w >= FULL_HD_WIDTH || h >= FULL_HD_HEIGHT;
     }
 
     private static Object getTrackSelector(Object player) throws Exception {
