@@ -16,18 +16,15 @@ private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/player/Vide
 val vtvgoVideoQualityButtonPatch = bytecodePatch(
     name = "Unlock 1080p quality",
     description = "Makes the app's own FullHD (1080p) entry selectable on accounts " +
-        "without the premium quality package. The playback API's paid flags (isVip, " +
-        "isPremium and contentIds) are neutralized in the Dart snapshot, so the quality " +
-        "menu no longer marks FullHD as locked and the app does not open the upgrade " +
-        "sheet for it. VTV live channels use the paid master playlist (1080p, 720p, " +
-        "480p and 360p) while keeping 720p as the default. Picking FullHD pins playback " +
-        "to the 1080p rendition. The button and menu stay Flutter-rendered; only the " +
-        "track selection is handled natively.",
+        "without the premium quality package. VTV live channels use the paid master " +
+        "playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. " +
+        "Picking FullHD pins playback to the 1080p rendition and closes the premium " +
+        "sheet the app shows for that row. The button and menu stay Flutter-rendered; " +
+        "only the quality and premium sheet are handled natively.",
     default = true
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
-    dependsOn(vtvgoNeutralizePremiumFlagsHexPatch)
 
     execute {
         // Upgrade the free VTV live master to the paid master, which keeps
