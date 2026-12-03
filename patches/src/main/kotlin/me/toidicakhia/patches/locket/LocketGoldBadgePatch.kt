@@ -428,12 +428,12 @@ private fun buildPatchedSyncEffect(
     }.build()
 }
 
-private class Label {
+internal class Label {
     var position: Int = -1
 }
 
-/** Minimal Hermes 96 bytecode emitter for the functions above. */
-private class HermesBytecodeBuilder {
+/** Minimal Hermes 96 bytecode emitter for the relocated Locket functions. */
+internal class HermesBytecodeBuilder {
     private val output = java.io.ByteArrayOutputStream()
     private val branchFixups = mutableListOf<Pair<Int, Label>>()
     private val longBranchFixups = mutableListOf<Pair<Int, Label>>()
@@ -554,6 +554,19 @@ private class HermesBytecodeBuilder {
         byte(left)
         byte(right)
         longBranchFixups.add(addressOffset to label)
+    }
+
+    fun jmpTrue(label: Label, register: Int) {
+        opcode(0x90)
+        val addressOffset = output.size()
+        byte(0)
+        byte(register)
+        branchFixups.add(addressOffset to label)
+    }
+
+    fun loadConstFalse(register: Int) {
+        opcode(0x79)
+        byte(register)
     }
 
     fun ret(register: Int) {

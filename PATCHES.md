@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **25 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **26 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -53,6 +53,7 @@
 | Patch | Details |
 |---|---|
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
+| **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
