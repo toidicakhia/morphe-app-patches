@@ -144,9 +144,6 @@ internal fun ByteArray.withLocketExtraRow(): ByteArray {
     return patched
 }
 
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-
 /** Fails when the bundle was not rehashed by an earlier patch. */
 private fun ByteArray.requireHermesFooter() {
     if (size <= HERMES_SHA1_SIZE) {

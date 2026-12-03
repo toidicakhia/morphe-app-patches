@@ -2,12 +2,6 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
 
-/** BytecodeFileHeader size for Hermes 96. */
-private const val HERMES_FILE_HEADER_SIZE = 128
-
-/** SmallFuncHeader size for Hermes 96. */
-private const val HERMES_FUNCTION_HEADER_SIZE = 16
-
 private class HermesStringLayout(
     val stringTableOffset: Int,
     val overflowTableOffset: Int,
@@ -36,7 +30,7 @@ private fun ByteArray.hermesStringLayout(): HermesStringLayout {
     val overflowStringCount = readUInt32(56)
     val stringStorageSize = readUInt32(60)
 
-    val stringKindsOffset = HERMES_FILE_HEADER_SIZE + functionCount * HERMES_FUNCTION_HEADER_SIZE
+    val stringKindsOffset = HERMES_HEADER_SIZE + functionCount * HERMES_FUNCTION_HEADER_SIZE
     val identifierHashesOffset = stringKindsOffset + stringKindCount * 4
     val stringTableOffset = identifierHashesOffset + identifierCount * 4
     val overflowTableOffset = stringTableOffset + stringCount * 4
@@ -181,7 +175,7 @@ internal fun ByteArray.findHermesFunctionHeaderOffset(
     var result = -1
 
     for (index in 0 until functionCount) {
-        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val headerOffset = HERMES_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
         val offset = readUInt32(headerOffset) and 0x01FFFFFF
         val size = readUInt32(headerOffset + 4) and 0x7FFF
         if (offset != bytecodeOffset || size != bytecodeSize) continue
@@ -210,7 +204,7 @@ internal fun ByteArray.findHermesFunctionContainingOffset(bytecodeOffset: Int): 
     var result = -1
 
     for (index in 0 until functionCount) {
-        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val headerOffset = HERMES_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
         val offset = readUInt32(headerOffset) and 0x01FFFFFF
         val size = readUInt32(headerOffset + 4) and 0x7FFF
         if (bytecodeOffset < offset || bytecodeOffset >= offset + size) continue

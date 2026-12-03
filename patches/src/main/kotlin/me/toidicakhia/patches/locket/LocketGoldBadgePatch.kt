@@ -5,8 +5,6 @@ import app.morphe.patcher.patch.resourcePatch
 import java.security.MessageDigest
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val PATCH_NAME = "Keep Gold badge toggle state local"
-
 /** SHA-1 of the 1.247.3 Hermes bundle without its 20-byte footer. */
 private const val ORIGINAL_BUNDLE_SHA1 = "762558786869a28f3bcb885c283f312a4cb9067e"
 
@@ -76,12 +74,8 @@ private const val GETTER_HIGHEST_READ_CACHE_INDEX = 2
  */
 @Suppress("unused")
 val locketGoldBadgePatch = resourcePatch(
-    name = PATCH_NAME,
-    description = "Makes the 'Locket Gold badge' toggle work without a subscription. " +
-        "The last on/off position is stored in Locket's local MMKV state file and " +
-        "restored after a restart, instead of being written to Locket's servers, " +
-        "which reject badge changes from unsubscribed accounts. Client-side only: " +
-        "the badge is not stored on Locket's servers.",
+    name = "Keep Gold badge toggle state local",
+    description = "Stores the Gold badge toggle locally so it works without a subscription.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -585,6 +579,3 @@ private class HermesBytecodeBuilder {
         short(value ushr 16)
     }
 }
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

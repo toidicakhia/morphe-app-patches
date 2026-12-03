@@ -86,6 +86,3 @@ internal val locketExtraEntryPatch = resourcePatch(
 /** betaFeaturesEnabled() in the Locket 1.247.3 Hermes bundle. */
 private val BETA_FEATURES_ENABLED_METHOD =
     "2900002e000002360100015c76005102010037010202c56d7300472d53000102005c00".hexToByteArray()
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()
