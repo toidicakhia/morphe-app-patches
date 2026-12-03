@@ -96,3 +96,21 @@ internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
     returnType = "Ljava/util/Map;",
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
+
+/** Locket's native analytics facade; every event method writes to Firebase/Amplitude. */
+internal object LocketNativeAnalyticsFingerprint : Fingerprint(
+    definingClass = "Ljf/b;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/** Amplitude's obfuscated `initialize(Context, apiKey)` implementation. */
+internal object LocketAmplitudeInitializeFingerprint : Fingerprint(
+    definingClass = "Lq6/g;",
+    name = "Q",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "Lq6/g;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
