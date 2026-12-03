@@ -142,6 +142,16 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
+        if (LocketSettings.isFastCameraPatchApplied()) {
+            LinearLayout camera = rows.card();
+            rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Fast camera shutter",
+                    "Uses the current preview frame. Turn off for a full photo with focus, "
+                            + "exposure and HDR. Applies after restart.",
+                    LocketSettings.isFastCamera(),
+                    enabled -> LocketSettings.setFastCamera(activity, enabled));
+            addSection(column, "Camera", camera);
+        }
+
         LinearLayout extra = rows.card();
         rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause Locket Extra",
                 "Skips runtime hooks. Applies after refresh/restart.",
