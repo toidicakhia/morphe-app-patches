@@ -107,7 +107,7 @@ internal fun ByteArray.repurposeHermesString(
         val entry = readHermesInt32(stringTableOffset + id * 4, "a string table entry")
         if ((entry and 1) != 0) continue
 
-        val offset = (entry ushr 1) and 0x1FFFFF
+        val offset = (entry ushr 1) and 0x7FFFFF
         val length = (entry ushr 24) and 0xFF
         val start: Int
         val charCount: Int
