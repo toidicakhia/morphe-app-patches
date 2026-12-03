@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **25 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **26 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -55,6 +55,7 @@
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
+| **Non-blocking camera overrides** | Stops Locket's camera configuration from blocking the JavaScript thread. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 
