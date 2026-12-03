@@ -471,6 +471,13 @@ public final class VideoQualityControl {
             return;
         }
         readNodes(activity);
+        // Press the sheet's own dismiss button first. Back only closes it when
+        // the Flutter sheet is a route; a plain overlay ignores it.
+        if (!upsellDismiss.isEmpty()) {
+            tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
+            HANDLER.postDelayed(DISMISS_UPSELL, 100);
+            return;
+        }
         if (loginPrompt || premiumPrompt) {
             sendBack(activity);
             // Verify on the next pass: another back is only sent while the
@@ -478,12 +485,7 @@ public final class VideoQualityControl {
             HANDLER.postDelayed(DISMISS_UPSELL, 150);
             return;
         }
-        if (upsellDismiss.isEmpty()) {
-            HANDLER.postDelayed(DISMISS_UPSELL, 50);
-            return;
-        }
-        tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
-        HANDLER.postDelayed(DISMISS_UPSELL, 100);
+        HANDLER.postDelayed(DISMISS_UPSELL, 50);
     }
 
     private static void sendBack(Activity activity) {
@@ -561,7 +563,12 @@ public final class VideoQualityControl {
                         || text.equals("Nâng cấp ngay")) {
                         premiumPrompt = true;
                     }
-                    if (text.equals("Để sau") || text.equals("Later")) {
+                    if (text.equals("Để sau")
+                        || text.equals("Bỏ qua")
+                        || text.equals("Đóng")
+                        || text.equals("Later")
+                        || text.equals("Skip")
+                        || text.equals("Close")) {
                         upsellDismiss.set(rect);
                     }
                     if (!node.isClickable()) {
