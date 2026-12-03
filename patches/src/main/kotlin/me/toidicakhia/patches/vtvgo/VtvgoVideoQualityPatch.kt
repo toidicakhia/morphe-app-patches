@@ -96,7 +96,7 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
             """
                 move-object/from16 v0, p1
                 move-object/from16 v1, p2
-                invoke-static {v0, v1}, $QUALITY_CONTROL_CLASS->hideUpsell(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+                invoke-static {v0, v1}, $QUALITY_CONTROL_CLASS->hideUpsell(Ljava/lang/String;Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
                 move-result-object v1
                 move-object/from16 p2, v1
             """

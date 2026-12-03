@@ -465,11 +465,10 @@ public final class VideoQualityControl {
      * touched, and the replacement keeps the UTF-8 and UTF-16 byte lengths
      * unchanged, so Dart reads a well-formed message with no other difference.
      */
-    public static Object hideUpsell(String channel, Object message) {
-        if (!(message instanceof ByteBuffer)) {
-            return message;
+    public static ByteBuffer hideUpsell(String channel, ByteBuffer buffer) {
+        if (buffer == null) {
+            return null;
         }
-        ByteBuffer buffer = (ByteBuffer) message;
         // FlutterJNI treats ByteBuffer.position() as the message length, so
         // read exactly that many bytes and leave the capacity slack alone.
         ByteBuffer readable = buffer.duplicate();
@@ -494,7 +493,7 @@ public final class VideoQualityControl {
             }
         }
         if (!changed) {
-            return message;
+            return buffer;
         }
         ByteBuffer wrapped = ByteBuffer.allocate(raw.length);
         wrapped.put(raw);
