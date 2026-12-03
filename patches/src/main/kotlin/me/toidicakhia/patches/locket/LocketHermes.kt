@@ -7,8 +7,8 @@ internal const val HERMES_BUNDLE_PATH = "assets/index.android.bundle"
 internal const val HERMES_VERSION = 96
 internal const val HERMES_SHA1_SIZE = 20
 
-private const val HERMES_HEADER_SIZE = 128
-private const val HERMES_FUNCTION_HEADER_SIZE = 16
+internal const val HERMES_HEADER_SIZE = 128
+internal const val HERMES_FUNCTION_HEADER_SIZE = 16
 private const val HERMES_FUNCTION_COUNT_OFFSET = 40
 private const val HERMES_STRING_KIND_COUNT_OFFSET = 44
 private const val HERMES_IDENTIFIER_COUNT_OFFSET = 48
@@ -212,3 +212,7 @@ private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, la
     fill(0x00, offset + stub.size, offset + pattern.size)
     rehashHermes()
 }
+
+/** Parses a compact hex string such as "2900002e..." into bytes. */
+internal fun String.hexToByteArray(): ByteArray =
+    chunked(2).map { it.toInt(16).toByte() }.toByteArray()
