@@ -114,3 +114,103 @@ internal object LocketAmplitudeInitializeFingerprint : Fingerprint(
     returnType = "Lq6/g;",
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
+
+/** AppsFlyer's two native React methods that start the SDK. */
+internal object LocketAppsFlyerInitCallbackFingerprint : Fingerprint(
+    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
+    name = "initSdkWithCallBack",
+    parameters = listOf(
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Lcom/facebook/react/bridge/Callback;",
+        "Lcom/facebook/react/bridge/Callback;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+internal object LocketAppsFlyerInitPromiseFingerprint : Fingerprint(
+    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
+    name = "initSdkWithPromise",
+    parameters = listOf(
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Lcom/facebook/react/bridge/Promise;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Sentry's native bridge entry points. */
+internal object LocketSentryInitFingerprint : Fingerprint(
+    definingClass = "Lio/sentry/react/RNSentryModule;",
+    name = "initNativeSdk",
+    parameters = listOf(
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Lcom/facebook/react/bridge/Promise;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+internal object LocketSentryCaptureEnvelopeFingerprint : Fingerprint(
+    definingClass = "Lio/sentry/react/RNSentryModule;",
+    name = "captureEnvelope",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Lcom/facebook/react/bridge/Promise;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** React Native Firebase's early Crashlytics provider; it runs before FirebaseApp. */
+internal object LocketRNFBCrashlyticsInitFingerprint : Fingerprint(
+    definingClass = "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsInitProvider;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Whether RNFB auto-collects crashes; also drives the Sessions subscriber check. */
+internal object LocketRNFBCrashlyticsEnabledFingerprint : Fingerprint(
+    definingClass = "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsInitProvider;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+)
+
+/** Crashlytics' authoritative data-collection check, also used by Sessions. */
+internal object LocketCrashlyticsDataCollectionFingerprint : Fingerprint(
+    definingClass = "LXc/F;",
+    name = "d",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.DECLARED_SYNCHRONIZED)
+)
+
+/** Firebase Sessions' manifest-backed settings provider. */
+internal object LocketSessionConfigFingerprint : Fingerprint(
+    definingClass = "Lle/b;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+internal object LocketSessionEnabledFingerprint : Fingerprint(
+    definingClass = "Lle/b;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Boolean;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+internal object LocketSessionSamplingRateFingerprint : Fingerprint(
+    definingClass = "Lle/b;",
+    name = "c",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Double;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)

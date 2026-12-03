@@ -202,7 +202,7 @@
     },
     {
       "name": "Disable all telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and advertising-ID collection.",
+      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on.",
       "default": true,
       "category": null,
       "compatiblePackages": [
