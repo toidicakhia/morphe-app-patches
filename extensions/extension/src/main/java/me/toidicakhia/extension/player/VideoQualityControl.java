@@ -111,7 +111,7 @@ public final class VideoQualityControl {
     private static final List<Rect> otherQualityRows = new ArrayList<>();
     private static volatile long autoRowSelectedAt;
     private static final long AUTO_GRACE_MS = 1500;
-    private static final int MAX_DISMISS_ATTEMPTS = 100;
+    private static final int MAX_DISMISS_ATTEMPTS = 200;
     private static final Rect upsellDismiss = new Rect();
     private static int dismissAttempts;
     private static boolean loginPrompt;
@@ -473,6 +473,9 @@ public final class VideoQualityControl {
         readNodes(activity);
         if (loginPrompt || premiumPrompt) {
             sendBack(activity);
+            // Verify on the next pass: another back is only sent while the
+            // prompt is still on screen.
+            HANDLER.postDelayed(DISMISS_UPSELL, 150);
             return;
         }
         if (upsellDismiss.isEmpty()) {
