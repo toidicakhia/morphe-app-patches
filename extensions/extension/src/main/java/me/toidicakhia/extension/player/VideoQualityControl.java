@@ -470,9 +470,12 @@ public final class VideoQualityControl {
             return message;
         }
         ByteBuffer buffer = (ByteBuffer) message;
+        // FlutterJNI treats ByteBuffer.position() as the message length, so
+        // read exactly that many bytes and leave the capacity slack alone.
         ByteBuffer readable = buffer.duplicate();
-        readable.clear();
-        byte[] raw = new byte[readable.remaining()];
+        int length = readable.position();
+        readable.flip();
+        byte[] raw = new byte[length];
         readable.get(raw);
         boolean changed = false;
         for (byte[] label : UPSELL_LABELS) {
@@ -495,7 +498,8 @@ public final class VideoQualityControl {
         }
         ByteBuffer wrapped = ByteBuffer.allocate(raw.length);
         wrapped.put(raw);
-        wrapped.flip();
+        // Keep position() equal to the length FlutterJNI will read; flipping
+        // would move it back to zero and send an empty reply.
         return wrapped;
     }
 
