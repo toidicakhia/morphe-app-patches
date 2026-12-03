@@ -18,8 +18,9 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
     description = "Makes the app's own FullHD (1080p) entry selectable on accounts " +
         "without the premium quality package. VTV live channels use the paid master " +
         "playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. " +
-        "Picking FullHD pins playback to the 1080p rendition. The button and menu stay " +
-        "Flutter-rendered; only the quality and premium sheet are handled natively.",
+        "Picking FullHD pins playback to the 1080p rendition and closes the premium " +
+        "sheet the app shows for that row. The button and menu stay Flutter-rendered; " +
+        "only the quality and premium sheet are handled natively.",
     default = true
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
@@ -85,21 +86,6 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
         MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(
             1,
             "invoke-static {p0}, $QUALITY_CONTROL_CLASS->install(Landroid/app/Activity;)V"
-        )
-
-        // Dart decides whether to open the upgrade sheet from the text in the
-        // message it receives, so the label is blanked before that message
-        // reaches it. The helper only rewrites buffers that contain the label
-        // and keeps every byte length, so no other message changes.
-        DartMessengerSendFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p1
-                move-object/from16 v1, p2
-                invoke-static {v0, v1}, $QUALITY_CONTROL_CLASS->hideUpsell(Ljava/lang/String;Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
-                move-result-object v1
-                move-object/from16 p2, v1
-            """
         )
     }
 }

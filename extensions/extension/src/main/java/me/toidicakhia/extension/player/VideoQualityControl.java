@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.ActionMode;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.Menu;
@@ -25,11 +26,8 @@ import android.widget.ImageView;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -78,16 +76,10 @@ public final class VideoQualityControl {
     private static final int DEFAULT_LIVE_WIDTH = 1280;
     private static final int DEFAULT_LIVE_HEIGHT = 720;
     private static final int VIDEO_TYPE = 2;
-    private static final String UPSELL_LABEL = "Upgrade your service package";
-    private static final byte[][] UPSELL_LABELS = {
-        UPSELL_LABEL.getBytes(StandardCharsets.UTF_8)
-    };
-    private static final char[][] UPSELL_LABELS_UTF16 = {
-        UPSELL_LABEL.toCharArray()
-    };
 
     private static final List<WeakReference<Object>> PLAYERS = new CopyOnWriteArrayList<>();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
+    private static final Runnable DISMISS_UPSELL = VideoQualityControl::dismissUpsell;
     private static final Runnable KEEP_CALLBACK = new Runnable() {
         @Override
         public void run() {
@@ -119,6 +111,11 @@ public final class VideoQualityControl {
     private static final List<Rect> otherQualityRows = new ArrayList<>();
     private static volatile long autoRowSelectedAt;
     private static final long AUTO_GRACE_MS = 1500;
+    private static final int MAX_DISMISS_ATTEMPTS = 100;
+    private static final Rect upsellDismiss = new Rect();
+    private static int dismissAttempts;
+    private static boolean loginPrompt;
+    private static boolean premiumPrompt;
 
     private VideoQualityControl() {
     }
@@ -442,6 +439,7 @@ public final class VideoQualityControl {
         if (fullHdRow.contains(x, y)) {
             preferFullHd = true;
             applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
+            scheduleUpsellDismiss();
             return;
         }
         for (Rect row : otherQualityRows) {
@@ -457,82 +455,71 @@ public final class VideoQualityControl {
         }
     }
 
-    /**
-     * Called for every platform-channel message the engine passes to the
-     * messenger. The messenger is the shared family the other engine wrappers
-     * delegate to, so it sees replies on every channel, not only this app's.
-     * For that reason only messages that carry the premium package label are
-     * touched, and the replacement keeps the UTF-8 and UTF-16 byte lengths
-     * unchanged, so Dart reads a well-formed message with no other difference.
-     */
-    public static ByteBuffer hideUpsell(String channel, ByteBuffer buffer) {
-        if (buffer == null) {
-            return null;
-        }
-        // FlutterJNI treats ByteBuffer.position() as the message length, so
-        // read exactly that many bytes and leave the capacity slack alone.
-        ByteBuffer readable = buffer.duplicate();
-        int length = readable.position();
-        readable.flip();
-        byte[] raw = new byte[length];
-        readable.get(raw);
-        boolean changed = false;
-        for (byte[] label : UPSELL_LABELS) {
-            for (int at = indexOf(raw, label, raw.length); at >= 0; at = indexOf(raw, label, raw.length)) {
-                Arrays.fill(raw, at, at + label.length, (byte) ' ');
-                changed = true;
-            }
-        }
-        for (char[] label : UPSELL_LABELS_UTF16) {
-            for (int at = indexOfUtf16(raw, label); at >= 0; at = indexOfUtf16(raw, label)) {
-                for (int i = 0; i < label.length * 2; i += 2) {
-                    raw[at + i] = ' ';
-                    raw[at + i + 1] = 0;
-                }
-                changed = true;
-            }
-        }
-        if (!changed) {
-            return buffer;
-        }
-        ByteBuffer wrapped = ByteBuffer.allocate(raw.length);
-        wrapped.put(raw);
-        // Keep position() equal to the length FlutterJNI will read; flipping
-        // would move it back to zero and send an empty reply.
-        return wrapped;
+    private static void scheduleUpsellDismiss() {
+        dismissAttempts = 0;
+        upsellDismiss.setEmpty();
+        HANDLER.removeCallbacks(DISMISS_UPSELL);
+        HANDLER.postDelayed(DISMISS_UPSELL, 40);
     }
 
-    private static int indexOf(byte[] haystack, byte[] needle, int limit) {
-        for (int i = 0; i + needle.length <= limit; i++) {
-            int j = 0;
-            while (j < needle.length && haystack[i + j] == needle[j]) {
-                j++;
-            }
-            if (j == needle.length) {
-                return i;
-            }
+    private static void dismissUpsell() {
+        Activity activity = activityRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
         }
-        return -1;
+        if (dismissAttempts++ >= MAX_DISMISS_ATTEMPTS) {
+            return;
+        }
+        readNodes(activity);
+        if (loginPrompt || premiumPrompt) {
+            sendBack(activity);
+            return;
+        }
+        if (upsellDismiss.isEmpty()) {
+            HANDLER.postDelayed(DISMISS_UPSELL, 50);
+            return;
+        }
+        tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
+        HANDLER.postDelayed(DISMISS_UPSELL, 100);
     }
 
-    private static int indexOfUtf16(byte[] haystack, char[] label) {
-        int length = label.length * 2;
-        for (int i = 0; i + length <= haystack.length; i++) {
-            int j = 0;
-            while (j < length && haystack[i + j] == (byte) (label[j / 2] >>> ((j & 1) * 8))) {
-                j++;
-            }
-            if (j == length) {
-                return i;
-            }
+    private static void sendBack(Activity activity) {
+        long now = SystemClock.uptimeMillis();
+        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0);
+        KeyEvent up = new KeyEvent(now, now + 30, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0);
+        activity.dispatchKeyEvent(down);
+        activity.dispatchKeyEvent(up);
+    }
+
+    private static void tap(Activity activity, int screenX, int screenY) {
+        View decor = activity.getWindow() == null
+            ? null
+            : activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
         }
-        return -1;
+        int[] location = new int[2];
+        decor.getLocationOnScreen(location);
+        float x = screenX - location[0];
+        float y = screenY - location[1];
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 40, MotionEvent.ACTION_UP, x, y, 0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        activity.dispatchTouchEvent(down);
+        activity.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
     }
 
     private static void readNodes(Activity activity) {
         fullHdRow.setEmpty();
         autoRow.setEmpty();
         otherQualityRows.clear();
+        upsellDismiss.setEmpty();
+        loginPrompt = false;
+        premiumPrompt = false;
         ensureSemantics(activity);
         if (semanticsBridge == null) {
             return;
@@ -561,6 +548,19 @@ public final class VideoQualityControl {
                         continue;
                     }
                     node.getBoundsInScreen(rect);
+                    if (text.contains("Bạn phải đăng nhập")) {
+                        loginPrompt = true;
+                    }
+                    if (text.contains("Nâng cấp gói dịch vụ")
+                        || text.contains("Nâng cấp để xem")
+                        || text.contains("Upgrade your service package")
+                        || text.contains("Upgrade to watch")
+                        || text.equals("Nâng cấp ngay")) {
+                        premiumPrompt = true;
+                    }
+                    if (text.equals("Để sau") || text.equals("Later")) {
+                        upsellDismiss.set(rect);
+                    }
                     if (!node.isClickable()) {
                         continue;
                     }
