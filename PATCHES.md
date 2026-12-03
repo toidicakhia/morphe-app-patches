@@ -122,7 +122,7 @@
 | **Remove calendar permissions** | Removes calendar read/write permissions. Programme reminders will no longer work. |
 | **Remove video ads** | Removes VTVGo pre-roll, mid-roll, welcome TVC and other VAST/IMA ads by rejecting ad requests before playback starts. |
 | **Trust user certificates** | Adds user-installed CA certificates to the network security config so native traffic can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store. |
-| **Unlock 1080p quality** | Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. Picking FullHD pins playback to the 1080p rendition and closes the premium sheet the app shows for that row. The button and menu stay Flutter-rendered; only the quality and premium sheet are handled natively. |
+| **Unlock 1080p quality** | Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. The playback API's paid flags (isVip, isPremium and contentIds) are neutralized in the Dart snapshot, so the quality menu no longer marks FullHD as locked and the app does not open the upgrade sheet for it. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. Picking FullHD pins playback to the 1080p rendition. The button and menu stay Flutter-rendered; only the track selection is handled natively. |
 
 ---
 

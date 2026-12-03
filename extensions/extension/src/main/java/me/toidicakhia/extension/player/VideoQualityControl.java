@@ -6,7 +6,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.ActionMode;
-import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.Menu;
@@ -45,9 +44,9 @@ import java.util.regex.Pattern;
  * no public API that lets a Java extension add a widget to that tree, so the
  * extension does not draw another button on top of the player. Instead it
  * watches taps on the Flutter quality list (the nodes are exposed through the
- * Flutter semantics bridge), applies the 1080p track limits directly to
- * BetterPlayer and dismisses the premium upsell that the app would show for
- * the same selection.
+ * Flutter semantics bridge) and applies the 1080p track limits directly to
+ * BetterPlayer. The playback API's premium flags are neutralized in the Dart
+ * snapshot, so the app does not open the upgrade sheet for the same selection.
  *
  * For VTV live channels the free master playlist is upgraded to the paid
  * master, which keeps 720p/480p/360p and adds the 1080p variants. Every row the
@@ -79,7 +78,6 @@ public final class VideoQualityControl {
 
     private static final List<WeakReference<Object>> PLAYERS = new CopyOnWriteArrayList<>();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    private static final Runnable DISMISS_UPSELL = VideoQualityControl::dismissUpsell;
     private static final Runnable KEEP_CALLBACK = new Runnable() {
         @Override
         public void run() {
@@ -111,11 +109,6 @@ public final class VideoQualityControl {
     private static final List<Rect> otherQualityRows = new ArrayList<>();
     private static volatile long autoRowSelectedAt;
     private static final long AUTO_GRACE_MS = 1500;
-    private static final int MAX_DISMISS_ATTEMPTS = 200;
-    private static final Rect upsellDismiss = new Rect();
-    private static int dismissAttempts;
-    private static boolean loginPrompt;
-    private static boolean premiumPrompt;
 
     private VideoQualityControl() {
     }
@@ -426,7 +419,8 @@ public final class VideoQualityControl {
      * rows are clickable semantics nodes, so the extension can recognise the
      * FullHD row without changing the widget tree. The tap is allowed to reach
      * Flutter so the app closes the list normally; the quality override is
-     * applied on the side and the premium sheet that follows is dismissed.
+     * applied on the side. Flutter no longer sees the row as premium because
+     * the Dart-side flags are neutralized by the matching hex patch.
      */
     private static void observeTap(Activity activity, MotionEvent event) {
         boolean active = hasActivePlayer();
@@ -439,7 +433,6 @@ public final class VideoQualityControl {
         if (fullHdRow.contains(x, y)) {
             preferFullHd = true;
             applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
-            scheduleUpsellDismiss();
             return;
         }
         for (Rect row : otherQualityRows) {
@@ -455,74 +448,10 @@ public final class VideoQualityControl {
         }
     }
 
-    private static void scheduleUpsellDismiss() {
-        dismissAttempts = 0;
-        upsellDismiss.setEmpty();
-        HANDLER.removeCallbacks(DISMISS_UPSELL);
-        HANDLER.postDelayed(DISMISS_UPSELL, 40);
-    }
-
-    private static void dismissUpsell() {
-        Activity activity = activityRef.get();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-        if (dismissAttempts++ >= MAX_DISMISS_ATTEMPTS) {
-            return;
-        }
-        readNodes(activity);
-        if (loginPrompt || premiumPrompt) {
-            sendBack(activity);
-            // Verify on the next pass: another back is only sent while the
-            // prompt is still on screen.
-            HANDLER.postDelayed(DISMISS_UPSELL, 150);
-            return;
-        }
-        if (upsellDismiss.isEmpty()) {
-            HANDLER.postDelayed(DISMISS_UPSELL, 50);
-            return;
-        }
-        tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
-        HANDLER.postDelayed(DISMISS_UPSELL, 100);
-    }
-
-    private static void sendBack(Activity activity) {
-        long now = SystemClock.uptimeMillis();
-        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0);
-        KeyEvent up = new KeyEvent(now, now + 30, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0);
-        activity.dispatchKeyEvent(down);
-        activity.dispatchKeyEvent(up);
-    }
-
-    private static void tap(Activity activity, int screenX, int screenY) {
-        View decor = activity.getWindow() == null
-            ? null
-            : activity.getWindow().getDecorView();
-        if (decor == null) {
-            return;
-        }
-        int[] location = new int[2];
-        decor.getLocationOnScreen(location);
-        float x = screenX - location[0];
-        float y = screenY - location[1];
-        long now = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(now, now + 40, MotionEvent.ACTION_UP, x, y, 0);
-        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        activity.dispatchTouchEvent(down);
-        activity.dispatchTouchEvent(up);
-        down.recycle();
-        up.recycle();
-    }
-
     private static void readNodes(Activity activity) {
         fullHdRow.setEmpty();
         autoRow.setEmpty();
         otherQualityRows.clear();
-        upsellDismiss.setEmpty();
-        loginPrompt = false;
-        premiumPrompt = false;
         ensureSemantics(activity);
         if (semanticsBridge == null) {
             return;
@@ -551,19 +480,6 @@ public final class VideoQualityControl {
                         continue;
                     }
                     node.getBoundsInScreen(rect);
-                    if (text.contains("Bạn phải đăng nhập")) {
-                        loginPrompt = true;
-                    }
-                    if (text.contains("Nâng cấp gói dịch vụ")
-                        || text.contains("Nâng cấp để xem")
-                        || text.contains("Upgrade your service package")
-                        || text.contains("Upgrade to watch")
-                        || text.equals("Nâng cấp ngay")) {
-                        premiumPrompt = true;
-                    }
-                    if (text.equals("Để sau") || text.equals("Later")) {
-                        upsellDismiss.set(rect);
-                    }
                     if (!node.isClickable()) {
                         continue;
                     }
