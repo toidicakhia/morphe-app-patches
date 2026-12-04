@@ -19,6 +19,8 @@ public final class LocketRuntime {
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** True lets Locket render in-feed History ads again. */
     private static final String HISTORY_ADS_KEY = "android_history_ads_enabled";
+    /** True lets the patched feature-gate getter report video modes as enabled. */
+    private static final String RECORD_VIDEO_KEY = "android_video_recording";
 
     private LocketRuntime() {
     }
@@ -59,5 +61,18 @@ public final class LocketRuntime {
         }
 
         values.put(HISTORY_ADS_KEY, !LocketSettings.isHistoryAdsBlocked());
+    }
+
+    /**
+     * Publishes whether the video gates should be forced on. The patched
+     * feature-status getter reads this constant, so the switch applies after
+     * the next app restart.
+     */
+    public static void addRecordVideoConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(RECORD_VIDEO_KEY, LocketSettings.isRecordVideoActive());
     }
 }

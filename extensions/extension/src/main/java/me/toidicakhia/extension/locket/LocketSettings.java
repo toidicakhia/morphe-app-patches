@@ -11,6 +11,7 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
+    public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
@@ -23,6 +24,7 @@ public final class LocketSettings {
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
     private static volatile boolean historyAdsPatchApplied;
@@ -53,6 +55,16 @@ public final class LocketSettings {
     /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
+    }
+
+    /** Called only by the Record video patch. */
+    public static void markRecordVideoPatchApplied() {
+        recordVideoPatchApplied = true;
+    }
+
+    /** Whether the video-recording hooks exist in this APK. */
+    public static boolean isRecordVideoPatchApplied() {
+        return recordVideoPatchApplied;
     }
 
     /** Called only by the Faster photo fallback patch. */
@@ -120,6 +132,21 @@ public final class LocketSettings {
 
     public static void setFastCamera(Context context, boolean enabled) {
         setBoolean(context, KEY_FAST_CAMERA, enabled);
+    }
+
+    /** Whether Locket may show and record videos. Enabled by default. */
+    public static boolean isRecordVideoEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_RECORD_VIDEO, true);
+    }
+
+    public static void setRecordVideo(Context context, boolean enabled) {
+        setBoolean(context, KEY_RECORD_VIDEO, enabled);
+    }
+
+    /** True when the video hooks should force the video modes on. */
+    public static boolean isRecordVideoActive() {
+        return !isPaused() && isRecordVideoEnabled();
     }
 
     /** JPEG quality percentage chosen in Locket Extra. */

@@ -571,6 +571,14 @@ internal class HermesBytecodeBuilder {
         branchFixups.add(addressOffset to label)
     }
 
+    fun jmpFalse(label: Label, register: Int) {
+        opcode(0x92)
+        val addressOffset = output.size()
+        byte(0)
+        byte(register)
+        branchFixups.add(addressOffset to label)
+    }
+
     fun loadConstTrue(register: Int) {
         opcode(0x78)
         byte(register)

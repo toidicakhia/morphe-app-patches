@@ -199,6 +199,59 @@ internal fun ByteArray.replaceHermesFunctionBody(
     rehashHermes()
 }
 
+/**
+ * Appends [replacement] after the current Hermes footer and points the function
+ * that currently owns [pattern] at it.
+ *
+ * Locket executes functions stored after the debug section, so the old body can
+ * stay in place as dead code. This is used when the replacement is larger than
+ * the original function body. [replacement] must include any bytecode the new
+ * body still needs from the old one.
+ */
+internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
+    pattern: ByteArray,
+    replacement: ByteArray,
+    highestReadCacheIndex: Int,
+    label: String
+): ByteArray {
+    val offset = indexOfSequence(pattern)
+    if (offset == -1) {
+        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
+    }
+    if (indexOfSequence(pattern, offset + 1) != -1) {
+        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
+    }
+    if (replacement.size > 0x7FFF) {
+        throw PatchException("Replacement for $label is too large.")
+    }
+
+    val headerOffset = findHermesFunctionHeaderOffset(offset, pattern.size)
+    val footerOffset = size - HERMES_SHA1_SIZE
+    val patched = copyOf(size + replacement.size)
+    replacement.copyInto(patched, footerOffset)
+
+    val offsetWord = patched.readUInt32(headerOffset)
+    val sizeWord = patched.readUInt32(headerOffset + 4)
+    patched.writeUInt32(
+        headerOffset,
+        (offsetWord and 0x01FFFFFF.inv()) or footerOffset
+    )
+    patched.writeUInt32(
+        headerOffset + 4,
+        (sizeWord and 0x7FFF.inv()) or replacement.size
+    )
+
+    // Byte 13 of a Hermes 96 function header is highestReadCacheIndex.
+    val cacheByte = headerOffset + 13
+    if ((patched[cacheByte].toInt() and 0xFF) < highestReadCacheIndex) {
+        patched[cacheByte] = highestReadCacheIndex.toByte()
+    }
+
+    patched.writeUInt32(32, patched.size)
+    patched.rehashHermes()
+    return patched
+}
+
 private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, label: String) {
     val offset = indexOfSequence(pattern)
     if (offset == -1) {
