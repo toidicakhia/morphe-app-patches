@@ -158,7 +158,7 @@ public final class LocketExtraDialog extends Dialog {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
                         "Starts the camera with the rear lens. Turn off to start with the "
-                                + "front camera. Applies after restart.",
+                                + "front camera. Applies after restart or reopening Locket.",
                         LocketSettings.isBackCameraDefault(),
                         enabled -> LocketSettings.setBackCameraDefault(activity, enabled));
             }

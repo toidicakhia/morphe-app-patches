@@ -1,5 +1,8 @@
 package me.toidicakhia.extension.locket;
 
+import android.app.Activity;
+import android.content.Intent;
+
 import java.util.Map;
 
 /**
@@ -90,5 +93,27 @@ public final class LocketRuntime {
         }
 
         values.put(RECORD_VIDEO_KEY, LocketSettings.isRecordVideoActive());
+    }
+
+    /**
+     * Recreates Locket when it is opened from the launcher while its process is
+     * still alive, so Home initializes its camera from the back-camera default
+     * instead of keeping the facing from the previous session.
+     */
+    public static void handleLaunchIntent(Activity activity, Intent intent) {
+        if (activity == null || intent == null || intent.getData() != null) {
+            return;
+        }
+        String action = intent.getAction();
+        if (action != null && !Intent.ACTION_MAIN.equals(action)) {
+            return;
+        }
+        if (!intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            return;
+        }
+        if (!LocketSettings.isBackCameraActive()) {
+            return;
+        }
+        activity.recreate();
     }
 }

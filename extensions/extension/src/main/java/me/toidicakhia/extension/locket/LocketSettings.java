@@ -160,6 +160,11 @@ public final class LocketSettings {
         setBoolean(context, KEY_BACK_CAMERA, enabled);
     }
 
+    /** True when the back-camera default should be applied at launch. */
+    public static boolean isBackCameraActive() {
+        return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
+    }
+
     /** Whether Locket may show and record videos. Enabled by default. */
     public static boolean isRecordVideoEnabled() {
         SharedPreferences preferences = preferences();
