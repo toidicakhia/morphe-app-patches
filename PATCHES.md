@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **33 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **34 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -55,6 +55,7 @@
 | **Avoid duplicate camera capture** | Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture. |
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
+| **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
 | **Disable History ads** | Forces Locket's History feed ads off. A Locket Extra switch can allow them again. |
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |

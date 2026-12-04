@@ -11,6 +11,7 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
+    public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
@@ -23,6 +24,7 @@ public final class LocketSettings {
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean backCameraPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
     private static volatile boolean historyAdsPatchApplied;
@@ -53,6 +55,16 @@ public final class LocketSettings {
     /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
+    }
+
+    /** Called only by the Default to back camera patch. */
+    public static void markBackCameraPatchApplied() {
+        backCameraPatchApplied = true;
+    }
+
+    /** Whether the initial-camera-facing hooks exist in this APK. */
+    public static boolean isBackCameraPatchApplied() {
+        return backCameraPatchApplied;
     }
 
     /** Called only by the Faster photo fallback patch. */
@@ -120,6 +132,16 @@ public final class LocketSettings {
 
     public static void setFastCamera(Context context, boolean enabled) {
         setBoolean(context, KEY_FAST_CAMERA, enabled);
+    }
+
+    /** Whether the camera screen should start with the rear lens. */
+    public static boolean isBackCameraDefault() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_BACK_CAMERA, true);
+    }
+
+    public static void setBackCameraDefault(Context context, boolean enabled) {
+        setBoolean(context, KEY_BACK_CAMERA, enabled);
     }
 
     /** JPEG quality percentage chosen in Locket Extra. */

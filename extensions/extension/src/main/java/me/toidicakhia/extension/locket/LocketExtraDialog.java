@@ -150,8 +150,17 @@ public final class LocketExtraDialog extends Dialog {
         }
 
         if (LocketSettings.isFastCameraPatchApplied()
+                || LocketSettings.isBackCameraPatchApplied()
                 || LocketSettings.isPhotoQualityPatchApplied()) {
             LinearLayout camera = rows.card();
+            if (LocketSettings.isBackCameraPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera,
+                        "Default to back camera",
+                        "Starts the camera with the rear lens. Turn off to start with the "
+                                + "front camera. Applies after restart.",
+                        LocketSettings.isBackCameraDefault(),
+                        enabled -> LocketSettings.setBackCameraDefault(activity, enabled));
+            }
             if (LocketSettings.isFastCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Fast camera shutter",
                         "Uses the current preview frame. Turn off for a full photo with focus, "
