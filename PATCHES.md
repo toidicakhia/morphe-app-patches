@@ -56,7 +56,7 @@
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
-| **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or low-light quality. |
+| **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Non-blocking camera overrides** | Stops Locket's camera configuration from blocking the JavaScript thread. |

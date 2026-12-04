@@ -404,7 +404,7 @@
     },
     {
       "name": "Faster camera shutter",
-      "description": "Adds a Locket Extra switch between fast preview-frame capture and a full photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or low-light quality.",
+      "description": "Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality.",
       "default": false,
       "category": null,
       "compatiblePackages": [

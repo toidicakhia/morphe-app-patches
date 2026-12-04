@@ -34,7 +34,8 @@ public final class LocketRuntime {
 
     /**
      * Adds the camera-capture switch to the same constants map. Stopping Extra
-     * or turning the switch off restores Locket's stock full-photo path.
+     * or turning the switch off selects the full-photo path; the patched
+     * capture handler ignores Locket's fetched camera flags and uses this value.
      */
     public static void addCameraConfigConstant(Map values) {
         if (values == null) {

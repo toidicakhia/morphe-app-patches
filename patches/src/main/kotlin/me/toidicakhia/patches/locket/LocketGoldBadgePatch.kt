@@ -571,6 +571,11 @@ internal class HermesBytecodeBuilder {
         branchFixups.add(addressOffset to label)
     }
 
+    fun loadConstTrue(register: Int) {
+        opcode(0x78)
+        byte(register)
+    }
+
     fun loadConstFalse(register: Int) {
         opcode(0x79)
         byte(register)

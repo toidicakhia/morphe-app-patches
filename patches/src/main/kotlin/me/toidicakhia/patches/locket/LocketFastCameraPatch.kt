@@ -2,7 +2,6 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
@@ -13,7 +12,7 @@ private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 
 /**
  * Native RNFB config constant read by the camera wrapper. A truthy value
- * selects Locket's stock full-photo path; false keeps the fast snapshot path.
+ * selects the full-photo path; false keeps the fast snapshot path.
  */
 private const val FULL_CAMERA_KEY = "android_full_capture"
 
@@ -36,10 +35,10 @@ private const val UNUSED_CAMERA_STRING = "briefcase-variant-outline"
  *   isApiLevelInRange(platformApiLevel, takePhotoApiLevels) ||
  *       captureMethod === 'takePhoto'
  *
- * Locket ships `take_photo_api_levels = { min: 34 }`, so on Android 14+ the
- * shipped `takeSnapshot` default is ignored and every capture uses
- * `takePhoto`. The patched function returns false while the Locket Extra
- * switch is on, and falls through to this original body when it is off.
+ * Both operands come from `android_camera_config`, which Locket fetches again
+ * after install, so the fetched flags cannot be treated as fixed defaults.
+ * The patched function returns the Extra switch value instead: true for a
+ * full photo, false for the fast snapshot.
  */
 private val API_LEVEL_RANGE_PATTERN = (
     "6c0201760476038200036e0101aa0c000181000103be08000403008e068100010336030001b536010002" +
@@ -48,8 +47,23 @@ private val API_LEVEL_RANGE_PATTERN = (
     ).hexToByteArray()
 
 /**
- * Wraps `isApiLevelInRange()` with a check for the native full-capture flag.
- * A missing flag falls back to the fast path, matching the patch's default.
+ * The capture handler's mode decision right after the API-range call:
+ *
+ *   isApiLevelInRange(...) || captureMethod === 'takePhoto'
+ *
+ * `captureMethod` is another Remote Config value, so leaving this comparison
+ * in place lets a fetched config override the Extra switch. The patch drops
+ * the comparison and keeps only the switch result, plus the stock
+ * front-camera-with-flash case.
+ */
+private val CAPTURE_DECISION_PATTERN = (
+    "90150b2e0d0246370f0d0990dc730df8410f0b0f0d90060b080b0e080c0b"
+    ).hexToByteArray()
+
+/**
+ * Replaces `isApiLevelInRange()` with a native full-capture flag lookup and
+ * drops the Remote Config `captureMethod` check from the capture handler. A
+ * missing flag falls back to the fast path, matching the patch's default.
  */
 internal val locketFastCameraCodePatch = resourcePatch(
     description = "Adds the camera capture-mode wrapper to Locket's Hermes bundle."
@@ -72,86 +86,62 @@ internal val locketFastCameraCodePatch = resourcePatch(
         val nativeModuleProxyId = bytecode.hermesStringId("nativeModuleProxy")
         val configModuleId = bytecode.hermesStringId("RNFBConfigModule")
 
-        val originalOffset = bytecode.indexOfSequence(API_LEVEL_RANGE_PATTERN)
-        if (originalOffset == -1) {
-            throw PatchException(
-                "Could not locate isApiLevelInRange() in $HERMES_BUNDLE_PATH."
-            )
-        }
-        if (bytecode.indexOfSequence(API_LEVEL_RANGE_PATTERN, originalOffset + 1) != -1) {
-            throw PatchException(
-                "isApiLevelInRange() is not unique in $HERMES_BUNDLE_PATH."
-            )
-        }
-
-        val headerOffset = bytecode.findHermesFunctionHeaderOffset(
-            originalOffset,
-            API_LEVEL_RANGE_PATTERN.size
-        )
-        val frameSize = (bytecode.readUInt32(headerOffset + 8) ushr 25) and 0x7F
-        if (frameSize < 6) {
-            throw PatchException(
-                "isApiLevelInRange() has no register for the camera switch."
-            )
-        }
-
-        // If the switch is off, run the untouched stock body. If it is on (or
-        // the native constant is unavailable), return false immediately.
-        val originalStart = Label()
-        val guard = HermesBytecodeBuilder().apply {
+        // Return the switch value instead of the Remote Config API range. A
+        // missing native constant returns false, which keeps the fast path.
+        val fullCapture = Label()
+        val switch = HermesBytecodeBuilder().apply {
             getGlobalObject(5)
             getById(5, 5, 0, nativeModuleProxyId)
             getById(5, 5, 1, configModuleId)
             getById(5, 5, 2, fullCameraId)
-            jmpTrue(originalStart, 5)
+            jmpTrue(fullCapture, 5)
             loadConstFalse(0)
             ret(0)
-            mark(originalStart)
+            mark(fullCapture)
+            loadConstTrue(0)
+            ret(0)
         }.build()
-
-        val newBody = ByteArray(guard.size + API_LEVEL_RANGE_PATTERN.size)
-        guard.copyInto(newBody)
-        API_LEVEL_RANGE_PATTERN.copyInto(newBody, guard.size)
-
-        // Append the wrapper before the SHA-1 footer and point the function
-        // header at it. Internal branches in the copied stock body stay valid
-        // because Hermes branch offsets are relative to each instruction.
-        val footerOffset = bytecode.size - HERMES_SHA1_SIZE
-        val patched = bytecode.copyOf(bytecode.size + newBody.size)
-        bytecode.copyInto(patched, 0, 0, footerOffset)
-        bytecode.copyInto(patched, patched.size - HERMES_SHA1_SIZE, footerOffset)
-        newBody.copyInto(patched, footerOffset)
-
-        val headerWord0 = patched.readUInt32(headerOffset)
-        val paramCount = (headerWord0 ushr 25) and 0x7F
-        val functionName = (patched.readUInt32(headerOffset + 4) ushr 15) and 0x1FFFF
-        patched.writeUInt32(
-            headerOffset,
-            (footerOffset and 0x01FFFFFF) or (paramCount shl 25)
+        bytecode.replaceHermesFunctionBody(
+            pattern = API_LEVEL_RANGE_PATTERN,
+            replacement = switch,
+            label = "isApiLevelInRange()"
         )
-        patched.writeUInt32(
-            headerOffset + 4,
-            (newBody.size and 0x7FFF) or (functionName shl 15)
-        )
-        patched.writeUInt32(32, patched.size)
 
-        patched.rehashHermes()
-        bundle.writeBytes(patched)
+        // Keep only the switch result (r11) and the front-camera flash case
+        // (r14). Jump past the removed Remote Config comparison to the stock
+        // flash-mode setup that follows this block.
+        val afterDecision = Label().apply { position = CAPTURE_DECISION_PATTERN.size }
+        val fullDecision = Label()
+        val decision = HermesBytecodeBuilder().apply {
+            mov(12, 11)
+            jmpTrue(fullDecision, 11)
+            mov(12, 14)
+            mark(fullDecision)
+            jmpLong(afterDecision)
+        }.build()
+        bytecode.replaceHermesFunctionBody(
+            pattern = CAPTURE_DECISION_PATTERN,
+            replacement = decision,
+            label = "the camera capture decision"
+        )
+
+        bundle.writeBytes(bytecode)
     }
 }
 
 /**
  * Adds a "Fast camera shutter" switch to Locket Extra. The switch defaults to
- * fast preview-frame capture; turning it off restores the stock full-photo
- * path. The choice is read from the RNFB config constants when the bridge
- * starts, so a change applies after an app restart.
+ * fast preview-frame capture; turning it off selects the full-photo path. The
+ * choice is read from the RNFB config constants when the bridge starts, so a
+ * change applies after an app restart. Locket's fetched camera config cannot
+ * override the switch.
  */
 @Suppress("unused")
 val locketFastCameraPatch = bytecodePatch(
     name = "Faster camera shutter",
     description = "Adds a Locket Extra switch between fast preview-frame capture and a full " +
-        "photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or " +
-        "low-light quality.",
+        "photo. The switch overrides Remote Config camera flags; fast capture may miss " +
+        "focus/exposure and loses HDR or low-light quality.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
