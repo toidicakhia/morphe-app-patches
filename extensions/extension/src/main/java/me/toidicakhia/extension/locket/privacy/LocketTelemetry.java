@@ -1,9 +1,11 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.privacy;
 
 import android.content.ContentProvider;
 import android.content.Context;
 
 import java.lang.reflect.Method;
+
+import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Runtime gate for the telemetry SDKs that Locket starts from Java or React

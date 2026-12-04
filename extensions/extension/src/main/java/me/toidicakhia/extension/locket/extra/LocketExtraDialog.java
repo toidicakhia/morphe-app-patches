@@ -1,4 +1,4 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -24,6 +24,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 

@@ -20,7 +20,7 @@ import me.toidicakhia.patches.util.addMetaData
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-private const val TELEMETRY = "Lme/toidicakhia/extension/locket/LocketTelemetry;"
+private const val TELEMETRY = "Lme/toidicakhia/extension/locket/privacy/LocketTelemetry;"
 
 /**
  * Firebase reads these switches before the app can run any code. They default

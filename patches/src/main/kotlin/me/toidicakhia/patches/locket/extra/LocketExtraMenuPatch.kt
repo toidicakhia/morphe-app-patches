@@ -6,7 +6,7 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExtraEntry;"
+private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
 /**
  * Opens the Locket Extra dialog from the inserted "Locket Extra" row in

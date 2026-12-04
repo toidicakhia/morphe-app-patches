@@ -1,8 +1,10 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.camera;
 
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+
+import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Requests microphone access for Locket's video recorder.

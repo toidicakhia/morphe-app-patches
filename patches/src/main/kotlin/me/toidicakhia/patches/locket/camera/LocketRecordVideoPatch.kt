@@ -14,8 +14,8 @@ import me.toidicakhia.patches.util.hexToByteArray
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
-private const val MICROPHONE = "Lme/toidicakhia/extension/locket/LocketMicrophone;"
-private const val VIDEO_ENCODER = "Lme/toidicakhia/extension/locket/LocketVideoEncoder;"
+private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
+private const val VIDEO_ENCODER = "Lme/toidicakhia/extension/locket/camera/LocketVideoEncoder;"
 
 /**
  * Hermes bytecode of the feature-status getter. Locket's feature-gate provider

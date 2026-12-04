@@ -1,4 +1,4 @@
-package me.toidicakhia.extension.player;
+package me.toidicakhia.extension.vtvgo;
 
 import android.app.Activity;
 import android.graphics.Rect;

@@ -1,4 +1,4 @@
-package me.toidicakhia.extension;
+package me.toidicakhia.extension.netmonster;
 
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;

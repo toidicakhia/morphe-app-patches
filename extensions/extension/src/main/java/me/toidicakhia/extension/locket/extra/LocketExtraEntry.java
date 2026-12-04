@@ -1,4 +1,4 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
 import android.content.Context;
@@ -8,6 +8,8 @@ import android.net.Uri;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+
+import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Opens the Locket Extra dialog from Locket's settings (profile menu).

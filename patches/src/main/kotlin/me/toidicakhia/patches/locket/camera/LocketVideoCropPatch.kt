@@ -14,7 +14,7 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val VIDEO_CROP =
-    "Lme/toidicakhia/extension/locket/LocketVideoCrop;"
+    "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
 
 /**
  * `VideoTransformer.cropVideo(path, width, height, promise)` always starts a

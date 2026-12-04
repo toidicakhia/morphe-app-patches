@@ -1,4 +1,4 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.camera;
 
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;

@@ -68,7 +68,8 @@ rewriting the old one.
   patches, such as byte-array, Hermes-pattern and manifest utilities.
 - `patches/src/main/kotlin/me/toidicakhia/patches/shared/` — compatibility declarations
   and shared patch helpers.
-- `extensions/extension/` — Java code injected into patched apps.
+- `extensions/extension/` — Java code injected into patched apps, grouped by app
+  (`locket/`, `netmonster/`, `vtvgo/`) with shared UI helpers in `patchesmenu/`.
 - `.github/scripts/` — helper script that regenerates `PATCHES.md`.
 - `.github/workflows/` — CI and release automation.
 - `patches-list.json`, `patches-bundle.json`, `PATCHES.md`, `CHANGELOG.md` — generated

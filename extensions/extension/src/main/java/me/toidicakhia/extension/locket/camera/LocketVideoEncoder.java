@@ -1,8 +1,10 @@
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
 
 import java.lang.reflect.Field;
+
+import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * Caps the Media3 crop encoder so a 60-second video still fits Locket's
