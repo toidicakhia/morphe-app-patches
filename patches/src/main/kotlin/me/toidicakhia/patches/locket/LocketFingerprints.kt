@@ -88,6 +88,20 @@ internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** Media3 crop entry point for recorded videos. */
+internal object LocketVideoTransformerCropFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/VideoTransformer;",
+    name = "cropVideo",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "D",
+        "D",
+        "Lcom/facebook/react/bridge/Promise;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
 /** RNFirebaseConfigModule's synchronous constants map. */
 internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
     definingClass = "Lio/invertase/firebase/config/ReactNativeFirebaseConfigModule;",
