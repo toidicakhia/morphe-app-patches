@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **36 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **37 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -58,6 +58,7 @@
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
 | **Disable History ads** | Forces Locket's History feed ads off. A Locket Extra switch can allow them again. |
+| **Enable unsend message** | Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend. |
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Faster photo fallback** | Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
@@ -68,6 +69,7 @@
 | **Skip redundant video crop** | Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
+| **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
 
 ---
 

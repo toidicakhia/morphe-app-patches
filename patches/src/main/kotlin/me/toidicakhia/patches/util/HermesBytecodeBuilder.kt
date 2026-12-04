@@ -230,6 +230,13 @@ internal class HermesBytecodeBuilder {
         byte(right)
     }
 
+    fun neq(dst: Int, left: Int, right: Int) {
+        opcode(0x10)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
     fun mov(dst: Int, src: Int) {
         opcode(0x08)
         byte(dst)
