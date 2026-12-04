@@ -52,6 +52,7 @@
 
 | Patch | Details |
 |---|---|
+| **Avoid duplicate camera capture** | Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture. |
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or low-light quality. |

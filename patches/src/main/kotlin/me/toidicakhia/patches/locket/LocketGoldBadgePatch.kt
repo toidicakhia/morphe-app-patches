@@ -438,6 +438,13 @@ internal class HermesBytecodeBuilder {
     private val branchFixups = mutableListOf<Pair<Int, Label>>()
     private val longBranchFixups = mutableListOf<Pair<Int, Label>>()
 
+    /**
+     * Offset of the first emitted byte inside the containing function body.
+     * Zero for standalone bodies; a relocated block appended to an existing
+     * function sets it so labels can point at offsets in the original body.
+     */
+    var origin: Int = 0
+
     fun build(): ByteArray {
         val bytes = output.toByteArray()
         branchFixups.forEach { (addressOffset, label) ->
@@ -445,7 +452,7 @@ internal class HermesBytecodeBuilder {
                 throw PatchException("Unresolved Hermes branch label.")
             }
             val instructionOffset = addressOffset - 1
-            val delta = label.position - instructionOffset
+            val delta = label.position - origin - instructionOffset
             require(delta in -128..127) { "Hermes branch out of range: $delta" }
             bytes[addressOffset] = delta.toByte()
         }
@@ -454,7 +461,7 @@ internal class HermesBytecodeBuilder {
                 throw PatchException("Unresolved Hermes branch label.")
             }
             val instructionOffset = addressOffset - 1
-            val delta = label.position - instructionOffset
+            val delta = label.position - origin - instructionOffset
             bytes[addressOffset] = delta.toByte()
             bytes[addressOffset + 1] = (delta ushr 8).toByte()
             bytes[addressOffset + 2] = (delta ushr 16).toByte()
@@ -572,6 +579,53 @@ internal class HermesBytecodeBuilder {
     fun ret(register: Int) {
         opcode(0x5C)
         byte(register)
+    }
+
+    fun catchException(register: Int) {
+        opcode(0x5D)
+        byte(register)
+    }
+
+    fun tryGetById(dst: Int, obj: Int, cacheIndex: Int, stringId: Int) {
+        opcode(0x39)
+        byte(dst)
+        byte(obj)
+        byte(cacheIndex)
+        short(stringId)
+    }
+
+    fun loadConstStringLongIndex(register: Int, stringId: Int) {
+        opcode(0x74)
+        byte(register)
+        int(stringId)
+    }
+
+    fun strictEq(dst: Int, left: Int, right: Int) {
+        opcode(0x0F)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
+    fun mov(dst: Int, src: Int) {
+        opcode(0x08)
+        byte(dst)
+        byte(src)
+    }
+
+    fun jmpTrueLong(label: Label, register: Int) {
+        opcode(0x91)
+        val addressOffset = output.size()
+        int(0)
+        byte(register)
+        longBranchFixups.add(addressOffset to label)
+    }
+
+    fun jmpLong(label: Label) {
+        opcode(0x8F)
+        val addressOffset = output.size()
+        int(0)
+        longBranchFixups.add(addressOffset to label)
     }
 
     private fun opcode(value: Int) = byte(value)
