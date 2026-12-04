@@ -104,6 +104,7 @@ val locketPhotoQualityPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketPhotoQualityCodePatch)
     extendWith("extensions/extension.mpe")

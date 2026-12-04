@@ -252,6 +252,7 @@ val locketDefaultBackCameraPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketDefaultBackCameraCodePatch)
     extendWith("extensions/extension.mpe")

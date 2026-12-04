@@ -29,6 +29,7 @@ val locketUnlockGoldPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.GOLD)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketGoldRuntimePatch)
     extendWith("extensions/extension.mpe")

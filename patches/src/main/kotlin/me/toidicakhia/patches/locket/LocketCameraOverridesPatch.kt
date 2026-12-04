@@ -54,6 +54,7 @@ val locketNonBlockingCameraOverridesPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     dependsOn(locketAsyncCameraOverridesPatch)
 
     execute {

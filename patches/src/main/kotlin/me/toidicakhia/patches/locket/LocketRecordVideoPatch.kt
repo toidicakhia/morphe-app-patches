@@ -167,6 +167,7 @@ val locketRecordVideoPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketRecordVideoCodePatch)
     extendWith("extensions/extension.mpe")

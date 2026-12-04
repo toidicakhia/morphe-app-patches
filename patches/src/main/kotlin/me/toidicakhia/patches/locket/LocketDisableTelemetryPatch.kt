@@ -192,6 +192,7 @@ val locketDisableTelemetryPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketTelemetryManifestPatch)
     extendWith("extensions/extension.mpe")

@@ -148,6 +148,7 @@ val locketFastCameraPatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketFastCameraCodePatch)
     extendWith("extensions/extension.mpe")

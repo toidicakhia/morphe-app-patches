@@ -33,6 +33,7 @@ val locketVideoCropPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.CAMERA)
     extendWith("extensions/extension.mpe")
 
     execute {

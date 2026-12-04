@@ -23,6 +23,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.NETWORK)
     dependsOn(locketExtraMenuPatch)
 
     val originalCert by stringOption(

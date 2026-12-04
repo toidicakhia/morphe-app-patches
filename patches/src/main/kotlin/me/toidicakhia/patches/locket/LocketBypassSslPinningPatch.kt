@@ -28,6 +28,7 @@ val locketBypassSslPinningPatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.NETWORK)
     dependsOn(trustUserCertificatesPatch)
     dependsOn(locketExtraMenuPatch)
 

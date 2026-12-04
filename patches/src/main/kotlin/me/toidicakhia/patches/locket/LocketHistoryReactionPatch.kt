@@ -61,6 +61,7 @@ val locketHistoryReactionPatch = resourcePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.FIXES)
 
     finalize {
         val bundle = get(HERMES_BUNDLE_PATH)

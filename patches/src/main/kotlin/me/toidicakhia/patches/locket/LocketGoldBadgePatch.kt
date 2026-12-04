@@ -85,6 +85,7 @@ val locketGoldBadgePatch = resourcePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.GOLD)
     dependsOn(locketExtraMenuPatch)
 
     execute {

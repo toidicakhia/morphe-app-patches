@@ -95,6 +95,7 @@ val locketDisableHistoryAdsPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketDisableHistoryAdsCodePatch)
     extendWith("extensions/extension.mpe")
