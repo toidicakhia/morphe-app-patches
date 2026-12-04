@@ -19,6 +19,8 @@ public final class LocketRuntime {
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** True lets Locket render in-feed History ads again. */
     private static final String HISTORY_ADS_KEY = "android_history_ads_enabled";
+    /** True selects the rear camera when Locket's camera screen initializes. */
+    private static final String BACK_CAMERA_KEY = "android_back_camera";
     /** True lets the patched feature-gate getter report video modes as enabled. */
     private static final String RECORD_VIDEO_KEY = "android_video_recording";
 
@@ -48,6 +50,20 @@ public final class LocketRuntime {
 
         boolean paused = LocketSettings.isPaused();
         values.put(FULL_CAMERA_KEY, paused || !LocketSettings.isFastCamera());
+    }
+
+    /**
+     * Publishes the camera selected when Locket's camera screen initializes.
+     * The patched camera-config getter reads this constant, so a change applies
+     * after the next app restart. Pausing Extra restores the stock front camera.
+     */
+    public static void addBackCameraConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        boolean paused = LocketSettings.isPaused();
+        values.put(BACK_CAMERA_KEY, !paused && LocketSettings.isBackCameraDefault());
     }
 
     /**

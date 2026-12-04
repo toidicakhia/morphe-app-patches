@@ -11,6 +11,7 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
+    public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
@@ -24,6 +25,7 @@ public final class LocketSettings {
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
@@ -59,6 +61,16 @@ public final class LocketSettings {
     /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
+    }
+
+    /** Called only by the Default to back camera patch. */
+    public static void markBackCameraPatchApplied() {
+        backCameraPatchApplied = true;
+    }
+
+    /** Whether the initial-camera-facing hooks exist in this APK. */
+    public static boolean isBackCameraPatchApplied() {
+        return backCameraPatchApplied;
     }
 
     /** Called only by the Record video patch. */
@@ -136,6 +148,59 @@ public final class LocketSettings {
 
     public static void setFastCamera(Context context, boolean enabled) {
         setBoolean(context, KEY_FAST_CAMERA, enabled);
+    }
+
+    /** Whether the camera screen should start with the rear lens. */
+    public static boolean isBackCameraDefault() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_BACK_CAMERA, true);
+    }
+
+    public static void setBackCameraDefault(Context context, boolean enabled) {
+        setBoolean(context, KEY_BACK_CAMERA, enabled);
+    }
+
+    /** True when the back-camera default should be applied at launch. */
+    public static boolean isBackCameraActive() {
+        return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
+    }
+
+    private static volatile boolean defaultCameraHandled;
+    private static volatile boolean defaultCameraMatched;
+
+    /**
+     * Applies the lens selected by the Extra switch to the first camera request
+     * after launch. Home normally reads the same value from the config
+     * constant; this is the fallback when that lookup was unavailable. While
+     * the request does not match the switch, keep returning the configured
+     * lens so re-renders cannot flip the camera back. Once Locket asks for the
+     * configured lens, later flips are left untouched.
+     */
+    public static Object applyDefaultCameraPosition(Object position) {
+        if (position == null || defaultCameraHandled || !backCameraPatchApplied) {
+            return position;
+        }
+        String desired = isBackCameraActive() ? "BACK" : "FRONT";
+        if (desired.equals(String.valueOf(position))) {
+            defaultCameraMatched = true;
+            return position;
+        }
+        defaultCameraMatched = false;
+        try {
+            Class<?> type = position.getClass();
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            Object configured = Enum.valueOf((Class) type, desired);
+            return configured;
+        } catch (RuntimeException ignored) {
+            return position;
+        }
+    }
+
+    /** Marks the default camera as applied after the configured lens was selected. */
+    public static void noteCameraSelected(Object device) {
+        if (device != null && backCameraPatchApplied && defaultCameraMatched) {
+            defaultCameraHandled = true;
+        }
     }
 
     /** Whether Locket may show and record videos. Enabled by default. */

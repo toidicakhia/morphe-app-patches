@@ -138,6 +138,18 @@ internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** Vision Camera's default-camera selector, called by useCameraDevice(position). */
+internal object LocketDefaultCameraFingerprint : Fingerprint(
+    definingClass = "LFf/J;",
+    name = "a",
+    parameters = listOf(
+        "Ls0/n;",
+        "Lcom/margelo/nitro/camera/TargetCameraPosition;"
+    ),
+    returnType = "LP/u;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
 /** Locket's native analytics facade; every event method writes to Firebase/Amplitude. */
 internal object LocketNativeAnalyticsFingerprint : Fingerprint(
     definingClass = "Ljf/b;",
