@@ -166,33 +166,39 @@ public final class LocketSettings {
     }
 
     private static volatile boolean defaultCameraHandled;
+    private static volatile boolean defaultCameraMatched;
 
     /**
-     * Forces the initial camera request from FRONT to BACK. Locket may keep a
-     * stale front-camera state in its React tree even when the bundle default
-     * was patched, so the native camera factory is the last line of defense.
-     * Once a camera is actually selected, later flips are left untouched.
+     * Applies the lens selected by the Extra switch to the first camera request
+     * after launch. Home normally reads the same value from the config
+     * constant; this is the fallback when that lookup was unavailable. While
+     * the request does not match the switch, keep returning the configured
+     * lens so re-renders cannot flip the camera back. Once Locket asks for the
+     * configured lens, later flips are left untouched.
      */
     public static Object applyDefaultCameraPosition(Object position) {
-        if (position == null || defaultCameraHandled || !isBackCameraActive()) {
+        if (position == null || defaultCameraHandled || !backCameraPatchApplied) {
             return position;
         }
-        if (!"FRONT".equals(String.valueOf(position))) {
+        String desired = isBackCameraActive() ? "BACK" : "FRONT";
+        if (desired.equals(String.valueOf(position))) {
+            defaultCameraMatched = true;
             return position;
         }
+        defaultCameraMatched = false;
         try {
             Class<?> type = position.getClass();
             @SuppressWarnings({"rawtypes", "unchecked"})
-            Object back = Enum.valueOf((Class) type, "BACK");
-            return back;
+            Object configured = Enum.valueOf((Class) type, desired);
+            return configured;
         } catch (RuntimeException ignored) {
             return position;
         }
     }
 
-    /** Marks the default camera as applied after the first successful selection. */
+    /** Marks the default camera as applied after the configured lens was selected. */
     public static void noteCameraSelected(Object device) {
-        if (device != null && isBackCameraActive()) {
+        if (device != null && backCameraPatchApplied && defaultCameraMatched) {
             defaultCameraHandled = true;
         }
     }

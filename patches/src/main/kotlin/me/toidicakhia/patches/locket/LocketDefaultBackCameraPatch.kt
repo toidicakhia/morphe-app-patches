@@ -142,9 +142,9 @@ internal val locketDefaultBackCameraCodePatch = resourcePatch(
             mark(layoutEntry)
 
             // Read NativeModules.RNFBConfigModule.android_back_camera. If any
-            // part of the native path is unavailable, keep the rear lens
-            // instead of falling back to the stock front camera. A published
-            // false value still selects the front lens.
+            // part of the native path is unavailable, the bundle starts on the
+            // rear lens and the native camera factory applies the actual Extra
+            // switch state. A published false value selects the front lens.
             getGlobalObject(3)
             getById(3, 3, CAMERA_CONFIG_FIRST_UNUSED_CACHE, nativeModuleProxyId)
             loadConstUndefined(6)
