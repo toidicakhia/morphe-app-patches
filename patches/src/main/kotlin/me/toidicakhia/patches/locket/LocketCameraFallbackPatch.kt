@@ -3,6 +3,8 @@ package me.toidicakhia.patches.locket
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.HermesBytecodeBuilder
+import me.toidicakhia.patches.util.Label
 import me.toidicakhia.patches.util.hexToByteArray
 import me.toidicakhia.patches.util.readUInt32
 import me.toidicakhia.patches.util.uniqueOffset
