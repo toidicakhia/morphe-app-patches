@@ -20,8 +20,8 @@ private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/LocketExt
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
     description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
-        "native menu with the Gold runtime switches, camera capture mode, JPEG quality and a " +
-        "pause control."
+        "native menu with the Gold runtime switches, camera capture mode, JPEG quality, a " +
+        "pause control and a restart action."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketExtraEntryPatch)

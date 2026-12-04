@@ -206,6 +206,17 @@ public final class LocketSettings {
         }
     }
 
+    /**
+     * Blocks until pending switch writes reach disk. The setters use apply(),
+     * and the process exits right after a restart, so the writes must be
+     * committed first.
+     */
+    public static boolean flush(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.edit().commit();
+    }
+
     public static void resetToDefaults(Context context) {
         init(context);
         SharedPreferences preferences = preferences();

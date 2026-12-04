@@ -2,6 +2,7 @@ package me.toidicakhia.extension.locket;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -20,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
@@ -194,6 +196,9 @@ public final class LocketExtraDialog extends Dialog {
                 "Skips runtime hooks. Applies after refresh/restart.",
                 LocketSettings.isPaused(activity),
                 paused -> LocketSettings.setPaused(activity, paused));
+        rows.actionRow(extra, android.R.drawable.ic_menu_rotate, "Restart Locket",
+                "Closes and reopens Locket so changed settings take effect.",
+                this::restartLocket);
         addSection(column, "Locket Extra", extra);
 
         LinearLayout about = rows.card();
@@ -229,6 +234,31 @@ public final class LocketExtraDialog extends Dialog {
         }
         column.addView(rows.sectionHeader(title));
         column.addView(card);
+    }
+
+    /**
+     * Relaunches Locket in a fresh process. The launcher intent is submitted
+     * before this process exits, so the system starts the new process for it.
+     */
+    private void restartLocket() {
+        if (!LocketSettings.flush(activity)) {
+            Toast.makeText(activity, "Couldn't save settings. Try again.", Toast.LENGTH_SHORT)
+                    .show();
+            return;
+        }
+
+        Intent launch = activity.getPackageManager()
+                .getLaunchIntentForPackage(activity.getPackageName());
+        if (launch == null) {
+            Toast.makeText(activity, "Couldn't restart Locket.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        dismiss();
+        activity.startActivity(launch);
+        activity.finishAffinity();
+        Runtime.getRuntime().exit(0);
     }
 
     private void confirmReset() {
