@@ -13,6 +13,7 @@ public final class LocketSettings {
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
+    public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
     public static final String KEY_PAUSED = "locket_extra_paused";
 
     public static final int MIN_PHOTO_QUALITY = 50;
@@ -24,6 +25,7 @@ public final class LocketSettings {
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
+    private static volatile boolean historyAdsPatchApplied;
 
     private LocketSettings() {
     }
@@ -71,6 +73,16 @@ public final class LocketSettings {
     /** Whether the telemetry hooks exist in this APK. */
     public static boolean isTelemetryPatchApplied() {
         return telemetryPatchApplied;
+    }
+
+    /** Called only by the Disable History ads patch. */
+    public static void markHistoryAdsPatchApplied() {
+        historyAdsPatchApplied = true;
+    }
+
+    /** Whether the History-ad hooks exist in this APK. */
+    public static boolean isHistoryAdsPatchApplied() {
+        return historyAdsPatchApplied;
     }
 
     public static boolean isPaused(Context context) {
@@ -161,6 +173,25 @@ public final class LocketSettings {
 
     public static void setTelemetryDisabled(Context context, boolean disabled) {
         setBoolean(context, KEY_DISABLE_TELEMETRY, disabled);
+    }
+
+    public static boolean isHistoryAdsDisabled(Context context) {
+        init(context);
+        return isHistoryAdsDisabled();
+    }
+
+    public static boolean isHistoryAdsDisabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_DISABLE_HISTORY_ADS, true);
+    }
+
+    /** True when the History-ad hook should block in-feed ads. Pausing Extra restores stock. */
+    public static boolean isHistoryAdsBlocked() {
+        return !isPaused() && isHistoryAdsDisabled();
+    }
+
+    public static void setHistoryAdsDisabled(Context context, boolean disabled) {
+        setBoolean(context, KEY_DISABLE_HISTORY_ADS, disabled);
     }
 
     public static void setPaused(Context context, boolean paused) {

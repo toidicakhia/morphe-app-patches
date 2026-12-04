@@ -166,15 +166,26 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Camera", camera);
         }
 
-        if (LocketSettings.isTelemetryPatchApplied()) {
+        if (LocketSettings.isHistoryAdsPatchApplied()
+                || LocketSettings.isTelemetryPatchApplied()) {
             LinearLayout privacy = rows.card();
-            rows.switchRow(privacy, android.R.drawable.ic_menu_view, "Disable telemetry",
-                    "Stops Firebase, Sentry, AppsFlyer and Amplitude analytics. " +
-                            "Firebase applies immediately; other SDKs after restart.",
-                    LocketSettings.isTelemetryDisabled(activity), disabled -> {
-                        LocketSettings.setTelemetryDisabled(activity, disabled);
-                        LocketTelemetry.apply(activity);
-                    });
+            if (LocketSettings.isHistoryAdsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
+                        "Disable History ads",
+                        "Hides sponsored cards in History. Turn off to allow ads. " +
+                                "Applies after restart.",
+                        LocketSettings.isHistoryAdsDisabled(activity),
+                        disabled -> LocketSettings.setHistoryAdsDisabled(activity, disabled));
+            }
+            if (LocketSettings.isTelemetryPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view, "Disable telemetry",
+                        "Stops Firebase, Sentry, AppsFlyer and Amplitude analytics. " +
+                                "Firebase applies immediately; other SDKs after restart.",
+                        LocketSettings.isTelemetryDisabled(activity), disabled -> {
+                            LocketSettings.setTelemetryDisabled(activity, disabled);
+                            LocketTelemetry.apply(activity);
+                        });
+            }
             addSection(column, "Privacy", privacy);
         }
 
