@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **27 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **28 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -53,6 +53,7 @@
 | Patch | Details |
 |---|---|
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
+| **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo on Android 14+. Fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
