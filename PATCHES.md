@@ -65,7 +65,7 @@
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Microphone toggle** | Adds a mic button to Locket's camera view. Tap it to record the next video with or without sound. |
 | **Non-blocking camera overrides** | Stops Locket's camera configuration from blocking the JavaScript thread. |
-| **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off. |
+| **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate. |
 | **Skip redundant video crop** | Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
