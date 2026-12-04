@@ -90,6 +90,20 @@ internal class HermesBytecodeBuilder {
         short(functionIndex)
     }
 
+    fun startGenerator() {
+        opcode(0x86)
+    }
+
+    fun resumeGenerator(result: Int, isReturn: Int) {
+        opcode(0x87)
+        byte(result)
+        byte(isReturn)
+    }
+
+    fun completeGenerator() {
+        opcode(0x88)
+    }
+
     fun loadParam(register: Int, index: Int) {
         opcode(0x6C)
         byte(register)

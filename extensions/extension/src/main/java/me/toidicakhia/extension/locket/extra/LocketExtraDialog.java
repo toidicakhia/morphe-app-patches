@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +20,8 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -27,6 +30,9 @@ import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
+import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
@@ -200,9 +206,60 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Chat", chat);
         }
 
+        LinearLayout friends = rows.card();
+        rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
+                "Find a public celebrity by @username and open their invite.",
+                this::showCelebFinder);
+        if (LocketSettings.isQrScannerPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_camera, "QR code scanner",
+                    "Enables the camera QR scanner and your profile QR sheet. " +
+                            "Applies after restart.",
+                    LocketSettings.isQrScannerEnabled(),
+                    enabled -> LocketSettings.setQrScannerEnabled(activity, enabled));
+        }
+        addSection(column, "Friends", friends);
+
+        if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
+            LinearLayout captions = rows.card();
+            rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
+                    "Raises the Moment caption limit to 1000 characters / 100 lines. " +
+                            "Applies after restart.",
+                    LocketSettings.isUnlimitedCaptionsEnabled(),
+                    enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
+            addSection(column, "Captions", captions);
+        }
+
         if (LocketSettings.isHistoryAdsPatchApplied()
-                || LocketSettings.isTelemetryPatchApplied()) {
+                || LocketSettings.isTelemetryPatchApplied()
+                || LocketSettings.isGhostChatPatchApplied()
+                || LocketSettings.isGhostLocketsPatchApplied()
+                || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
+            if (LocketSettings.isGhostChatPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_send,
+                        "Ghost mode for chat",
+                        "Stops the other person from seeing when you read their messages. " +
+                                "Applies after restart.",
+                        LocketSettings.isGhostChatEnabled(),
+                        enabled -> LocketSettings.setGhostChatEnabled(activity, enabled));
+            }
+            if (LocketSettings.isGhostLocketsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Ghost mode for Lockets",
+                        "Stops the sender from seeing that you viewed their Locket. " +
+                                "Applies after restart.",
+                        LocketSettings.isGhostLocketsEnabled(),
+                        enabled -> LocketSettings.setGhostLocketsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_camera,
+                        "Screenshot privacy",
+                        "Allows screenshots and screen recording. Applies immediately.",
+                        LocketSettings.isScreenshotPrivacyEnabled(), enabled -> {
+                            LocketSettings.setScreenshotPrivacyEnabled(activity, enabled);
+                            LocketScreenshotPrivacy.apply(activity);
+                        });
+            }
             if (LocketSettings.isHistoryAdsPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
                         "Disable History ads",
@@ -221,6 +278,19 @@ public final class LocketExtraDialog extends Dialog {
                         });
             }
             addSection(column, "Privacy", privacy);
+        }
+
+        if (LocketSettings.isUploadDebugPatchApplied()) {
+            LinearLayout debug = rows.card();
+            rows.switchRow(debug, android.R.drawable.ic_menu_info_details,
+                    "Upload size debug",
+                    "Shows the size of the file being uploaded as a toast and in logcat. " +
+                            "Applies immediately.",
+                    LocketSettings.isUploadDebugEnabled(),
+                    enabled -> LocketSettings.setUploadDebugEnabled(activity, enabled));
+            rows.infoRow(debug, android.R.drawable.ic_menu_save, "Last upload",
+                    LocketUploadDebug.getLastUpload());
+            addSection(column, "Debug", debug);
         }
 
         LinearLayout extra = rows.card();
@@ -257,6 +327,112 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+    }
+
+    private void showCelebFinder() {
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(style.dp(24), style.dp(24), style.dp(24), style.dp(16));
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("Celeb finder", 22f, style.primaryText, style.mediumTypeface);
+        content.addView(title);
+
+        TextView hint = style.text(
+                "Enter a celebrity's Locket @username. Locket will open their public invite.",
+                14f,
+                style.secondaryText,
+                null
+        );
+        hint.setPadding(0, style.dp(6), 0, style.dp(16));
+        content.addView(hint);
+
+        EditText input = new EditText(activity);
+        input.setHint("@username");
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setTextColor(style.primaryText);
+        input.setHintTextColor(style.secondaryText);
+        input.setBackground(style.rounded(0x22FFFFFF, 12));
+        input.setPadding(style.dp(14), style.dp(12), style.dp(14), style.dp(12));
+        content.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView status = style.text("", 14f, style.secondaryText, null);
+        status.setPadding(0, style.dp(12), 0, 0);
+        content.addView(status);
+
+        Button search = new Button(activity);
+        search.setText("Search");
+        search.setAllCaps(false);
+        search.setTextColor(0xFF141414);
+        search.setBackgroundTintList(ColorStateList.valueOf(style.accent));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        searchParams.topMargin = style.dp(16);
+        content.addView(search, searchParams);
+
+        Button open = new Button(activity);
+        open.setText("Open invite");
+        open.setAllCaps(false);
+        open.setTextColor(0xFF141414);
+        open.setBackgroundTintList(ColorStateList.valueOf(style.accent));
+        open.setVisibility(View.GONE);
+        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        openParams.topMargin = style.dp(8);
+        content.addView(open, openParams);
+
+        final String[] inviteUrl = new String[1];
+        search.setOnClickListener(view -> {
+            String username = input.getText().toString().trim();
+            status.setText("Looking up " + (username.startsWith("@") ? username : "@" + username) + "…");
+            open.setVisibility(View.GONE);
+            inviteUrl[0] = null;
+            LocketCelebFinder.search(username, result -> {
+                if (result.error != null) {
+                    status.setText(result.error);
+                    return;
+                }
+                if (!result.found) {
+                    status.setText("No public Locket page for @" + result.username + ".");
+                    return;
+                }
+                if (!result.celebrity) {
+                    status.setText("@" + result.username + " is not a public celebrity account.");
+                    return;
+                }
+                status.setText(result.name + " · @" + result.username);
+                inviteUrl[0] = result.inviteUrl;
+                open.setVisibility(View.VISIBLE);
+            });
+        });
+
+        open.setOnClickListener(view -> {
+            if (inviteUrl[0] == null) {
+                return;
+            }
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(inviteUrl[0])));
+                dialog.dismiss();
+            } catch (ActivityNotFoundException ignored) {
+                status.setText("Couldn't open Locket's invite screen.");
+            }
+        });
+
+        dialog.setContentView(content);
+        styleDialog(dialog);
+        dialog.show();
     }
 
     private static String photoQualityDescription(int percent) {
