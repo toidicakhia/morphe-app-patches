@@ -498,6 +498,18 @@ internal class HermesBytecodeBuilder {
         int(value)
     }
 
+    fun newObject(register: Int) {
+        opcode(0x03)
+        byte(register)
+    }
+
+    fun putNewOwnById(obj: Int, value: Int, stringId: Int) {
+        opcode(0x40)
+        byte(obj)
+        byte(value)
+        short(stringId)
+    }
+
     fun loadConstUndefined(register: Int) {
         opcode(0x76)
         byte(register)
@@ -572,6 +584,14 @@ internal class HermesBytecodeBuilder {
 
     fun jmpTrue(label: Label, register: Int) {
         opcode(0x90)
+        val addressOffset = output.size()
+        byte(0)
+        byte(register)
+        branchFixups.add(addressOffset to label)
+    }
+
+    fun jmpFalse(label: Label, register: Int) {
+        opcode(0x92)
         val addressOffset = output.size()
         byte(0)
         byte(register)

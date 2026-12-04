@@ -151,6 +151,7 @@ public final class LocketExtraDialog extends Dialog {
 
         if (LocketSettings.isFastCameraPatchApplied()
                 || LocketSettings.isBackCameraPatchApplied()
+                || LocketSettings.isRecordVideoPatchApplied()
                 || LocketSettings.isPhotoQualityPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isBackCameraPatchApplied()) {
@@ -167,6 +168,13 @@ public final class LocketExtraDialog extends Dialog {
                                 + "exposure and HDR. Applies after restart.",
                         LocketSettings.isFastCamera(),
                         enabled -> LocketSettings.setFastCamera(activity, enabled));
+            }
+            if (LocketSettings.isRecordVideoPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "Record video",
+                        "Shows the video camera mode and records up to 60 seconds with audio. "
+                                + "Applies after restart.",
+                        LocketSettings.isRecordVideoEnabled(),
+                        enabled -> LocketSettings.setRecordVideo(activity, enabled));
             }
             if (LocketSettings.isPhotoQualityPatchApplied()) {
                 photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,

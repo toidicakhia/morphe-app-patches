@@ -55,6 +55,15 @@ internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** Runs once when the React Native host activity is created. */
+internal object LocketMainActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainActivity;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
 /** Receives the synthetic profile-menu deep link while Locket is running. */
 internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
     definingClass = "Lcom/locket/Locket/MainActivity;",
@@ -95,6 +104,15 @@ internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
     ),
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Media3 encoder factory constructor used by the crop transformer. */
+internal object LocketVideoEncoderFactoryInitFingerprint : Fingerprint(
+    definingClass = "Landroidx/media3/transformer/n;",
+    name = "<init>",
+    parameters = listOf("Landroidx/media3/transformer/n\$b;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
 /** Media3 crop entry point for recorded videos. */
