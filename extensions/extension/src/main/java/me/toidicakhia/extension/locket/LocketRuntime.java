@@ -17,6 +17,8 @@ public final class LocketRuntime {
     private static final String FEATURE_GATES_KEY = "android_feature_gates_override";
     /** True selects Locket's stock full-photo path instead of the fast snapshot. */
     private static final String FULL_CAMERA_KEY = "android_full_capture";
+    /** True lets Locket render in-feed History ads again. */
+    private static final String HISTORY_ADS_KEY = "android_history_ads_enabled";
 
     private LocketRuntime() {
     }
@@ -44,5 +46,18 @@ public final class LocketRuntime {
 
         boolean paused = LocketSettings.isPaused();
         values.put(FULL_CAMERA_KEY, paused || !LocketSettings.isFastCamera());
+    }
+
+    /**
+     * Publishes whether Locket may render History ads. The patched getter
+     * reads this constant, so turning the Extra switch off allows ads again
+     * after the next app restart.
+     */
+    public static void addHistoryAdsConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(HISTORY_ADS_KEY, !LocketSettings.isHistoryAdsBlocked());
     }
 }

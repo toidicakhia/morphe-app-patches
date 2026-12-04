@@ -238,7 +238,7 @@
     },
     {
       "name": "Disable History ads",
-      "description": "Forces Locket's History feed ads off so Remote Config cannot turn them on.",
+      "description": "Forces Locket's History feed ads off. A Locket Extra switch can allow them again.",
       "default": true,
       "category": null,
       "compatiblePackages": [
