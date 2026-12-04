@@ -39,7 +39,8 @@ public final class LocketSettings {
         appContext = application != null ? application : context;
     }
 
-    static Context getAppContext() {
+    /** Application context used by extension hooks that have no activity. */
+    public static Context getAppContext() {
         return appContext;
     }
 
