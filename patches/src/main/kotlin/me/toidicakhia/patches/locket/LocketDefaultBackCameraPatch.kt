@@ -269,6 +269,29 @@ val locketDefaultBackCameraPatch = bytecodePatch(
                 "invoke-static {p0, p1}, $RUNTIME->handleLaunchIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
             )
         }
+
+        // Vision Camera asks its native factory for the initial camera. Force
+        // the first FRONT request to BACK while the switch is active, so the
+        // setting still applies if Locket keeps a stale React state. Later
+        // flips are left untouched.
+        LocketDefaultCameraFingerprint.matchSingle().method.apply {
+            addInstruction(
+                0,
+                "invoke-static {p1}, $SETTINGS->applyDefaultCameraPosition(Ljava/lang/Object;)Ljava/lang/Object;"
+            )
+            addInstruction(1, "move-result-object p1")
+            addInstruction(
+                2,
+                "check-cast p1, Lcom/margelo/nitro/camera/TargetCameraPosition;"
+            )
+            // The last instruction returns the selected camera in v2. Mark the
+            // default as applied only when a camera was actually selected, so a
+            // permission denial does not consume the override.
+            addInstruction(
+                instructions.count() - 1,
+                "invoke-static {v2}, $SETTINGS->noteCameraSelected(Ljava/lang/Object;)V"
+            )
+        }
     }
 }
 

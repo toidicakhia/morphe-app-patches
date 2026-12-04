@@ -165,6 +165,43 @@ public final class LocketSettings {
         return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
     }
 
+    private static volatile boolean defaultCameraHandled;
+
+    /**
+     * Forces the initial camera request from FRONT to BACK. Locket may keep a
+     * stale front-camera state in its React tree even when the bundle default
+     * was patched, so the native camera factory is the last line of defense.
+     * Once a camera is actually selected, later flips are left untouched.
+     */
+    public static Object applyDefaultCameraPosition(Object position) {
+        if (position == null || defaultCameraHandled || !isBackCameraActive()) {
+            return position;
+        }
+        if (!"FRONT".equals(String.valueOf(position))) {
+            return position;
+        }
+        try {
+            Class<?> type = position.getClass();
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            Object back = Enum.valueOf((Class) type, "BACK");
+            return back;
+        } catch (RuntimeException ignored) {
+            return position;
+        }
+    }
+
+    /** Marks the default camera as applied after the first successful selection. */
+    public static void noteCameraSelected(Object device) {
+        if (device != null && isBackCameraActive()) {
+            defaultCameraHandled = true;
+        }
+    }
+
+    /** Lets the next camera request apply the default again after a relaunch. */
+    public static void resetDefaultCameraRequest() {
+        defaultCameraHandled = false;
+    }
+
     /** Whether Locket may show and record videos. Enabled by default. */
     public static boolean isRecordVideoEnabled() {
         SharedPreferences preferences = preferences();

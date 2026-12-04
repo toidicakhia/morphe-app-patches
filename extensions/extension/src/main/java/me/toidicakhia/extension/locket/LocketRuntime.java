@@ -114,6 +114,7 @@ public final class LocketRuntime {
         if (!LocketSettings.isBackCameraActive()) {
             return;
         }
+        LocketSettings.resetDefaultCameraRequest();
         activity.recreate();
     }
 }
