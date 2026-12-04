@@ -53,6 +53,18 @@ internal class HermesBytecodeBuilder {
         byte(register)
     }
 
+    fun getEnvironment(register: Int) {
+        opcode(0x29)
+        byte(register)
+        byte(0)
+    }
+
+    fun newArray(register: Int, length: Int) {
+        opcode(0x07)
+        byte(register)
+        short(length)
+    }
+
     fun loadFromEnvironment(register: Int, environment: Int, slot: Int) {
         opcode(0x2E)
         byte(register)
