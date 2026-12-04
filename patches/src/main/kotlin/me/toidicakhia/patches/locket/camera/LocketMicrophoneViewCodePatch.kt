@@ -36,9 +36,9 @@ private const val HOME_SHA256 =
  * button is mounted inside that slot, so it follows the screen's lifecycle
  * instead of being attached to the Activity's content view.
  *
- * The slot is absolutely positioned below the zoom control and is returned as
- * a sibling of the original Home root, so React keeps it above the camera UI
- * and removes it when Home unmounts.
+ * The slot is cloned into the original Home root, inside the view that already
+ * accounts for the status bar, so it sits below the camera header. React keeps
+ * it above the camera UI and removes it when Home unmounts.
  */
 internal val locketMicrophoneViewCodePatch = resourcePatch(
     description = "Adds the React camera-screen slot used by the microphone button."
@@ -69,7 +69,8 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val defaultId = bytecode.hermesStringId("default")
         val viewId = bytecode.hermesStringId("View")
         val jsxId = bytecode.hermesStringId("jsx")
-        val fragmentId = bytecode.hermesStringId("Fragment")
+        val cloneElementId = bytecode.hermesStringId("cloneElement")
+        val propsId = bytecode.hermesStringId("props")
         val testId = bytecode.hermesStringId("testID")
         val collapsableId = bytecode.hermesStringId("collapsable")
         val styleId = bytecode.hermesStringId("style")
@@ -114,17 +115,22 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstUndefined(108)
             call3(109, 107, 108, 102, 106)
 
-            // A fragment keeps the original Home root in its original slot in
-            // the navigator and adds the mic slot as a sibling.
+            // Append the slot to the original Home root. The root already has
+            // the status-bar inset as a margin, so top: 72 clears the camera
+            // header.
             loadFromEnvironment(110, 100, 4)
-            getById(110, 110, 168, fragmentId)
+            getById(111, 110, 168, cloneElementId)
+            getById(112, 0, 169, propsId)
+            getById(113, 112, 170, childrenId)
 
-            newObject(111)
-            newArray(112, 2)
-            putOwnByIndex(112, 0, 0)
-            putOwnByIndex(112, 109, 1)
-            putNewOwnById(111, 112, childrenId)
-            call3(0, 107, 108, 110, 111)
+            newArray(114, 2)
+            putOwnByIndex(114, 113, 0)
+            putOwnByIndex(114, 109, 1)
+            newObject(115)
+            putNewOwnById(115, 114, childrenId)
+
+            loadConstUndefined(116)
+            call3(0, 111, 116, 0, 115)
             ret(0)
         }.build()
 
@@ -133,7 +139,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopy(
             pattern = original,
             replacement = replacement,
-            highestReadCacheIndex = 168,
+            highestReadCacheIndex = 170,
             label = "Home"
         )
 
