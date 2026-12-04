@@ -37,4 +37,16 @@ public final class LocketMicrophone {
                 REQUEST_CODE
         );
     }
+
+    /**
+     * Read by the patched VisionCamera video-output getter while a recording is
+     * prepared. Locket's JS always asks for audio, so the mic toggle decides
+     * whether the recorder actually opens an audio track.
+     */
+    public static Boolean audioEnabled() {
+        if (!LocketSettings.isRecordVideoActive()) {
+            return Boolean.TRUE;
+        }
+        return LocketSettings.isMicrophoneEnabled();
+    }
 }

@@ -106,6 +106,24 @@ internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** VisionCamera's preview ViewManager; owns the camera screen's PreviewView. */
+internal object LocketPreviewViewManagerCreateViewFingerprint : Fingerprint(
+    definingClass = "Lcom/margelo/nitro/camera/views/HybridPreviewViewManager;",
+    name = "createViewInstance",
+    parameters = listOf("Lcom/facebook/react/uimanager/i0;"),
+    returnType = "Landroid/view/View;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** VisionCamera's video-output options; the recorder reads this before recording. */
+internal object LocketVideoOutputGetEnableAudioFingerprint : Fingerprint(
+    definingClass = "Lcom/margelo/nitro/camera/VideoOutputOptions;",
+    name = "getEnableAudio",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Boolean;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 /** Media3 encoder factory constructor used by the crop transformer. */
 internal object LocketVideoEncoderFactoryInitFingerprint : Fingerprint(
     definingClass = "Landroidx/media3/transformer/n;",
