@@ -269,16 +269,6 @@ val locketDefaultBackCameraPatch = bytecodePatch(
             )
         }
 
-        // A launcher tap while Locket is still in memory normally resumes the
-        // existing React tree, keeping the previous camera facing. Recreate the
-        // activity only for a launcher intent so Home initializes again.
-        LocketMainActivityOnNewIntentFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static {p0, p1}, $RUNTIME->handleLaunchIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
-            )
-        }
-
         // Vision Camera asks its native factory for the initial camera. Force
         // the first FRONT request to BACK while the switch is active, so the
         // setting still applies if Locket keeps a stale React state. Later

@@ -197,11 +197,6 @@ public final class LocketSettings {
         }
     }
 
-    /** Lets the next camera request apply the default again after a relaunch. */
-    public static void resetDefaultCameraRequest() {
-        defaultCameraHandled = false;
-    }
-
     /** Whether Locket may show and record videos. Enabled by default. */
     public static boolean isRecordVideoEnabled() {
         SharedPreferences preferences = preferences();
