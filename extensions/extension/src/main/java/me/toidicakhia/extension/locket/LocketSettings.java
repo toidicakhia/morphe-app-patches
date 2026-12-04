@@ -37,6 +37,10 @@ public final class LocketSettings {
         appContext = application != null ? application : context;
     }
 
+    static Context getAppContext() {
+        return appContext;
+    }
+
     /** Called only by the Unlock Locket Gold patch. */
     public static void markGoldPatchApplied() {
         goldPatchApplied = true;

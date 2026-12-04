@@ -9,6 +9,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
+private const val MICROPHONE = "Lme/toidicakhia/extension/locket/LocketMicrophone;"
+private const val VIDEO_ENCODER = "Lme/toidicakhia/extension/locket/LocketVideoEncoder;"
 
 /**
  * Hermes bytecode of the feature-status getter. Locket's feature-gate provider
@@ -17,6 +19,15 @@ private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 private val FEATURE_STATUS_PATTERN = (
     "2901002e0201016c000149000200900900730239005c022e010100920b0173013664bc0600015c007300" +
         "73005c00"
+    ).hexToByteArray()
+
+/**
+ * Hermes bytecode of the schema transform that copies `maximum_duration` into
+ * the `maximumDuration` field used by the camera timer. Patching this function
+ * forces the 60-second limit without touching Remote Config.
+ */
+private val VIDEO_DURATION_TRANSFORM_PATTERN = (
+    "6c01010300370201019e6940000274f836020102383f000238370101039f694000017deb5c00"
     ).hexToByteArray()
 
 /**
@@ -29,6 +40,8 @@ private const val UNUSED_VIDEO_STRING = "clipboard-check-outline"
 /**
  * Replaces the feature-status getter with a wrapper that returns `enabled` for
  * `video` and `longer_video` while the Extra switch publishes the native flag.
+ * It also raises the recording limit to 60 seconds and forces the camera video
+ * output to include audio.
  *
  * <p>The stock getter maps a gate to `disabled`, `enabled`, or `subscriber`
  * (which becomes `enabled` only for Gold). The wrapper checks the two video
@@ -36,7 +49,8 @@ private const val UNUSED_VIDEO_STRING = "clipboard-check-outline"
  * Remote Config behavior.
  */
 internal val locketRecordVideoCodePatch = resourcePatch(
-    description = "Adds the video feature-gate wrapper to Locket's Hermes bundle."
+    description = "Adds the video feature-gate, 60-second duration and audio hooks to Locket's " +
+        "Hermes bundle."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
 
@@ -56,6 +70,11 @@ internal val locketRecordVideoCodePatch = resourcePatch(
         val enabledId = bytecode.hermesStringId("enabled")
         val nativeModuleProxyId = bytecode.hermesStringId("nativeModuleProxy")
         val configModuleId = bytecode.hermesStringId("RNFBConfigModule")
+        val maximumDurationId = bytecode.hermesStringId("maximumDuration")
+        val sizeId = bytecode.hermesStringId("size")
+        val fileTypeId = bytecode.hermesStringId("fileType")
+        val fileTypeSourceId = bytecode.hermesStringId("file_type")
+        val enableAudioId = bytecode.hermesStringId("enableAudio")
 
         val match = Label()
         val stock = Label()
@@ -80,27 +99,68 @@ internal val locketRecordVideoCodePatch = resourcePatch(
             mark(stock)
         }.build()
 
-        val patched = bytecode.replaceHermesFunctionBodyWithAppendedCopy(
+        var patched = bytecode.replaceHermesFunctionBodyWithAppendedCopy(
             pattern = FEATURE_STATUS_PATTERN,
             replacement = prefix + FEATURE_STATUS_PATTERN,
             highestReadCacheIndex = 2,
             label = "the feature-status getter"
         )
+
+        // The stock transform copies Remote Config's maximum_duration. Replace
+        // it with 60000 so both the default and gold configs stop at 60s.
+        val durationBody = HermesBytecodeBuilder().apply {
+            loadParam(1, 1)
+            newObject(0)
+            loadConstInt(2, 60_000)
+            putNewOwnById(0, 2, maximumDurationId)
+            getById(2, 1, 1, sizeId)
+            putNewOwnById(0, 2, sizeId)
+            getById(1, 1, 2, fileTypeSourceId)
+            putNewOwnById(0, 1, fileTypeId)
+            ret(0)
+        }.build()
+        patched = patched.replaceHermesFunctionBodyWithAppendedCopy(
+            pattern = VIDEO_DURATION_TRANSFORM_PATTERN,
+            replacement = durationBody,
+            highestReadCacheIndex = 2,
+            label = "the video-recording duration transform"
+        )
+
+        // The stock useVideoOutput() hook forwards enableAudio from the caller,
+        // which Locket leaves false. Set the option to true before it builds
+        // the native video output. Same-size replacement keeps all branches
+        // and offsets intact.
+        val audioFlagPattern = HermesBytecodeBuilder().apply {
+            loadFromEnvironment(4, 3, 3)
+            putNewOwnById(0, 4, enableAudioId)
+        }.build()
+        val audioFlagReplacement = HermesBytecodeBuilder().apply {
+            loadConstTrue(4)
+            loadConstTrue(4)
+            putNewOwnById(0, 4, enableAudioId)
+        }.build()
+        patched.replaceHermesFunctionBody(
+            pattern = audioFlagPattern,
+            replacement = audioFlagReplacement,
+            label = "the video output audio flag"
+        )
+
         bundle.writeBytes(patched)
     }
 }
 
 /**
  * Adds a "Record video" switch to Locket Extra. While it is on, Locket shows
- * the video camera mode and uses its 10-second Gold recording limit even when
- * the account is not a Gold subscriber. The choice is published as a native
- * constant, so a change applies after an app restart.
+ * the video camera mode, records up to 60 seconds with audio and fits the
+ * result under Locket's upload limit even when the account is not a Gold
+ * subscriber. The choice is published as a native constant, so a change
+ * applies after an app restart.
  */
 @Suppress("unused")
 val locketRecordVideoPatch = bytecodePatch(
     name = "Record video",
-    description = "Shows Locket's video camera mode and allows 10-second clips without Locket " +
-        "Gold. A Locket Extra switch can turn it off.",
+    description = "Shows Locket's video camera mode and records up to 60-second clips with audio " +
+        "without Locket Gold. A Locket Extra switch can turn it off.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -121,6 +181,24 @@ val locketRecordVideoPatch = bytecodePatch(
             addInstruction(
                 instructions.count() - 1,
                 "invoke-static {v0}, $RUNTIME->addRecordVideoConfigConstant(Ljava/util/Map;)V"
+            )
+        }
+
+        // Ask for the microphone permission that Locket never requests because
+        // its stock video recorder is silent.
+        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(
+                instructions.count() - 1,
+                "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
+            )
+        }
+
+        // Keep the crop output under Locket's upload ceiling. The hook only
+        // changes the encoder settings while the switch is on.
+        LocketVideoEncoderFactoryInitFingerprint.matchSingle().method.apply {
+            addInstruction(
+                1,
+                "invoke-static {p1}, $VIDEO_ENCODER->configureEncoderBuilder(Ljava/lang/Object;)V"
             )
         }
     }

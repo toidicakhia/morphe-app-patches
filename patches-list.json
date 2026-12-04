@@ -608,7 +608,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and allows 10-second clips without Locket Gold. A Locket Extra switch can turn it off.",
+      "description": "Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off.",
       "default": true,
       "category": null,
       "compatiblePackages": [

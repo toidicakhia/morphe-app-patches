@@ -498,6 +498,18 @@ internal class HermesBytecodeBuilder {
         int(value)
     }
 
+    fun newObject(register: Int) {
+        opcode(0x03)
+        byte(register)
+    }
+
+    fun putNewOwnById(obj: Int, value: Int, stringId: Int) {
+        opcode(0x40)
+        byte(obj)
+        byte(value)
+        short(stringId)
+    }
+
     fun loadConstUndefined(register: Int) {
         opcode(0x76)
         byte(register)
