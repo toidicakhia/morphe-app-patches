@@ -2,6 +2,7 @@ package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -9,6 +10,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -44,6 +46,7 @@ public final class LocketExtraDialog extends Dialog {
 
     /** Display name from patches/build.gradle.kts. */
     private static final String BUNDLE_NAME = "toidicakhia's patches";
+    private static final String DONATION_URL = "https://ko-fi.com/toidicakhia";
 
     private final Activity activity;
     private final SettingsStyle style;
@@ -226,6 +229,9 @@ public final class LocketExtraDialog extends Dialog {
         rows.infoRow(about, android.R.drawable.ic_menu_info_details, "App version", appVersion());
         rows.infoRow(about, android.R.drawable.ic_menu_agenda, "Patch bundle",
                 BUNDLE_NAME + " " + bundleVersion());
+        rows.actionRow(about, android.R.drawable.ic_menu_share, "Donate",
+                "Supports development via Ko-fi. Opens in your browser.",
+                this::openDonationLink);
         addSection(column, "About", about);
 
         return column;
@@ -278,6 +284,15 @@ public final class LocketExtraDialog extends Dialog {
         activity.startActivity(launch);
         activity.finishAffinity();
         Runtime.getRuntime().exit(0);
+    }
+
+    private void openDonationLink() {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DONATION_URL)));
+        } catch (ActivityNotFoundException ignored) {
+            Toast.makeText(activity, "Couldn't open the donation link.", Toast.LENGTH_SHORT)
+                    .show();
+        }
     }
 
     private void confirmReset() {
