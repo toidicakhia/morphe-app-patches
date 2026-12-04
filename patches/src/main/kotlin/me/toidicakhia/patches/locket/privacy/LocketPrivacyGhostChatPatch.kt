@@ -24,6 +24,12 @@ private const val MARK_AS_READ_SIZE = 142
 private val MARK_AS_READ_PREFIX =
     "866c07016c06028700019181000000012902032e01020a37030101c87403".hexToByteArray()
 
+/** Legacy direct-message `markAsRead` body in the untouched 1.247.3 bundle. */
+private val LEGACY_MARK_AS_READ =
+    ("2900002e0100159238012e02001673016a5cbe2d02012e0200177901be230201" +
+        "2901012e01011637020101818e03012e000001400100a1e37600530002000176005c00")
+        .hexToByteArray()
+
 /** A safe unused 18-byte identifier repurposed for the new config key. */
 private const val GHOST_CHAT_KEY_SOURCE = "basketball-outline"
 private const val GHOST_CHAT_KEY = "android_ghost_chat"
@@ -98,13 +104,34 @@ internal val locketGhostChatCodePatch = resourcePatch(
             ret(0)
         }.build()
 
-        val patched = bytecode.replaceHermesFunctionBodyWithAppendedCopyAt(
+        var patched = bytecode.replaceHermesFunctionBodyWithAppendedCopyAt(
             functionOffset = MARK_AS_READ_OFFSET,
             functionSize = MARK_AS_READ_SIZE,
             replacement = replacement,
             highestReadCacheIndex = 6,
             label = "group-chat markAsRead()",
             frameSize = 17
+        )
+
+        // The older direct-message screen has a second, unconditional
+        // markAsRead callable. Return early there too.
+        val legacyOriginal = Label()
+        val legacyReplacement = HermesBytecodeBuilder().apply {
+            getGlobalObject(0)
+            getById(0, 0, 0, nativeModuleProxyId)
+            getById(0, 0, 1, configModuleId)
+            getById(0, 0, 2, ghostChatId)
+            jmpFalse(legacyOriginal, 0)
+            loadConstUndefined(0)
+            ret(0)
+            mark(legacyOriginal)
+            append(LEGACY_MARK_AS_READ)
+        }.build()
+        patched = patched.replaceHermesFunctionBodyWithAppendedCopy(
+            pattern = LEGACY_MARK_AS_READ,
+            replacement = legacyReplacement,
+            highestReadCacheIndex = 4,
+            label = "legacy markAsRead()"
         )
         bundle.writeBytes(patched)
     }
