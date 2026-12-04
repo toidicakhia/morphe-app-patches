@@ -313,9 +313,12 @@ public final class LocketSettings {
         setBoolean(context, KEY_UNSEND_MESSAGE, enabled);
     }
 
-    /** True when the unsend hook should publish the switch value. */
+    /**
+     * True when the unsend hook should keep Undo Send visible. Unsending is a
+     * stock feature that defaults to on, so pausing Extra must not hide it.
+     */
     public static boolean isUnsendMessageActive() {
-        return !isPaused() && isUnsendMessageEnabled();
+        return isPaused() || isUnsendMessageEnabled();
     }
 
     public static void setPaused(Context context, boolean paused) {

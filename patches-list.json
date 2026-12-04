@@ -473,7 +473,7 @@
     {
       "name": "Enable unsend message",
       "description": "Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
-      "default": false,
+      "default": true,
       "category": "Chat",
       "compatiblePackages": [
         {

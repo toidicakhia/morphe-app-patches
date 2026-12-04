@@ -55,9 +55,10 @@ internal val locketUnsendMessageCodePatch = resourcePatch(
         val bytecode = bundle.readBytes()
         bytecode.requireHermes96(HERMES_BUNDLE_PATH)
 
-        // Return NativeModules.RNFBConfigModule.android_unsend_message_enabled.
-        // A missing constant makes GetById return undefined, which is falsy and
-        // therefore keeps the unsend entry hidden.
+        // Return NativeModules.RNFBConfigModule.android_unsend_message_enabled
+        // unless it is exactly false. The stock getter defaults to true, so a
+        // missing native constant must keep Undo Send visible instead of
+        // hiding it; the loose comparison does that for undefined/null.
         val nativeModuleProxyId = bytecode.hermesStringId("nativeModuleProxy")
         val configModuleId = bytecode.hermesStringId("RNFBConfigModule")
         val unsendMessageId = bytecode.hermesStringId("android_unsend_message_enabled")
@@ -71,7 +72,9 @@ internal val locketUnsendMessageCodePatch = resourcePatch(
             getGlobalObject(0)
             getById(0, 0, 0, nativeModuleProxyId)
             getById(0, 0, 1, configModuleId)
-            getById(0, 0, 2, unsendMessageId)
+            getById(1, 0, 2, unsendMessageId)
+            loadConstFalse(2)
+            neq(0, 1, 2)
             ret(0)
         }.build()
         bytecode.replaceHermesFunctionBody(
@@ -91,15 +94,15 @@ internal val locketUnsendMessageCodePatch = resourcePatch(
  * a change applies after an app restart.
  *
  * The stock feature only offers unsend for the sender's own messages within
- * 24 hours. The server still has to accept the action, so this patch is
- * opt-in and marked experimental.
+ * 24 hours. The server still has to accept the action, so the description
+ * marks it experimental.
  */
 @Suppress("unused")
 val locketUnsendMessagePatch = bytecodePatch(
     name = "Enable unsend message",
     description = "Shows Undo Send for your own chat messages within Locket's 24-hour window. " +
         "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
-    default = false
+    default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
