@@ -44,6 +44,8 @@ public final class LocketExtraDialog extends Dialog {
     private final Activity activity;
     private final SettingsStyle style;
     private final SettingsRows rows;
+    private ScrollView contentScroll;
+    private LinearLayout photoQualityRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -85,6 +87,7 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+        contentScroll = scroll;
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
@@ -155,9 +158,9 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setFastCamera(activity, enabled));
             }
             if (LocketSettings.isPhotoQualityPatchApplied()) {
-                rows.actionRow(camera, android.R.drawable.ic_menu_gallery, "JPEG quality",
-                        LocketSettings.getPhotoQualityPercent()
-                                + "%. Full-photo quality; lower is smaller and faster.",
+                photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,
+                        "JPEG quality",
+                        photoQualityDescription(LocketSettings.getPhotoQualityPercent()),
                         this::showPhotoQualityDialog);
             }
             addSection(column, "Camera", camera);
@@ -191,6 +194,22 @@ public final class LocketExtraDialog extends Dialog {
         addSection(column, "About", about);
 
         return column;
+    }
+
+    /** Rebuilds the rows in place, so resetting does not flash Locket's settings. */
+    private void refreshContent() {
+        if (contentScroll == null) {
+            return;
+        }
+        contentScroll.removeAllViews();
+        contentScroll.addView(createContent(), new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+    }
+
+    private static String photoQualityDescription(int percent) {
+        return percent + "%. Full-photo quality; lower is smaller and faster.";
     }
 
     private void addSection(LinearLayout column, String title, LinearLayout card) {
@@ -245,9 +264,7 @@ public final class LocketExtraDialog extends Dialog {
         reset.setOnClickListener(view -> {
             resetDialog.dismiss();
             LocketSettings.resetToDefaults(activity);
-            dismiss();
-            View decor = activity.getWindow().getDecorView();
-            decor.postDelayed(() -> LocketExtraEntry.show(activity), 150L);
+            refreshContent();
         });
         actions.addView(reset);
 
@@ -335,14 +352,10 @@ public final class LocketExtraDialog extends Dialog {
         save.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
-            LocketSettings.setPhotoQualityPercent(
-                    activity,
-                    LocketSettings.MIN_PHOTO_QUALITY + seek.getProgress()
-            );
+            int percent = LocketSettings.MIN_PHOTO_QUALITY + seek.getProgress();
+            LocketSettings.setPhotoQualityPercent(activity, percent);
+            rows.setDescription(photoQualityRow, photoQualityDescription(percent));
             qualityDialog.dismiss();
-            dismiss();
-            View decor = activity.getWindow().getDecorView();
-            decor.postDelayed(() -> LocketExtraEntry.show(activity), 150L);
         });
         actions.addView(save);
 
