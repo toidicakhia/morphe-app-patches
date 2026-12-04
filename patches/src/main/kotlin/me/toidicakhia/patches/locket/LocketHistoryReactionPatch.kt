@@ -3,6 +3,8 @@ package me.toidicakhia.patches.locket
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.indexOfSequence
 
 /** Unused MaterialCommunityIcons glyph name, stored as an identifier. */
 private const val UNUSED_STRING = "propeller-3"

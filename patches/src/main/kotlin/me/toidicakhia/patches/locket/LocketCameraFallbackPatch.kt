@@ -3,6 +3,10 @@ package me.toidicakhia.patches.locket
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.uniqueOffset
+import me.toidicakhia.patches.util.writeUInt32
 
 /** Thrown by `snapshotToFile` when there is no preview frame to save. */
 private const val NO_SNAPSHOT_MESSAGE = "Camera is not ready for a snapshot"
@@ -165,15 +169,4 @@ val locketCameraFallbackPatch = resourcePatch(
         patched.rehashHermes()
         bundle.writeBytes(patched)
     }
-}
-
-private fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
-    }
-    return offset
 }

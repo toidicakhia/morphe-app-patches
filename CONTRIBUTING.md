@@ -62,6 +62,8 @@ rewriting the old one.
 ## Project layout
 
 - `patches/src/main/kotlin/me/toidicakhia/patches/` — patch code, grouped by app.
+- `patches/src/main/kotlin/me/toidicakhia/patches/util/` — generic helpers shared by
+  patches, such as byte-array, Hermes-pattern and manifest utilities.
 - `patches/src/main/kotlin/me/toidicakhia/patches/shared/` — compatibility declarations
   and shared patch helpers.
 - `extensions/extension/` — Java code injected into patched apps.

@@ -14,8 +14,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-import org.w3c.dom.Document
-import org.w3c.dom.Element
+import me.toidicakhia.patches.util.addMetaData
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -33,25 +32,6 @@ private val TELEMETRY_META_DATA = mapOf(
     "firebase_crashlytics_collection_enabled" to "false",
     "firebase_performance_collection_enabled" to "false"
 )
-
-private fun Document.addMetaData(name: String, value: String) {
-    val application = getElementsByTagName("application").item(0) as? Element
-        ?: throw PatchException("$ANDROID_MANIFEST has no application element")
-
-    val existing = getElementsByTagName("meta-data")
-    for (index in 0 until existing.length) {
-        val node = existing.item(index) as? Element ?: continue
-        if (node.attributes?.getNamedItem("android:name")?.nodeValue == name) {
-            node.setAttribute("android:value", value)
-            return
-        }
-    }
-
-    val metaData = createElement("meta-data")
-    metaData.setAttribute("android:name", name)
-    metaData.setAttribute("android:value", value)
-    application.appendChild(metaData)
-}
 
 internal val locketTelemetryManifestPatch = resourcePatch {
     execute {

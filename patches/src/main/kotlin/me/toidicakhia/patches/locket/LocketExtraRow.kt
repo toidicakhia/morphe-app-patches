@@ -2,6 +2,10 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
 import java.security.MessageDigest
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.writeUInt16
+import me.toidicakhia.patches.util.writeUInt32
 
 /**
  * Bytecode of the extra settings row. It is a copy of the beta-features Cell

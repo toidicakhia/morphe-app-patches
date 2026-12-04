@@ -3,6 +3,7 @@ package me.toidicakhia.patches.locket
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
 
 /**
  * Adds a second "Locket Extra" row to the Support section of Locket's profile

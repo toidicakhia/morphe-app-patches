@@ -10,6 +10,7 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableBooleanEncodedValue
 import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
 
 /**
  * `CameraConfigModule.setCaptureOverrides` is marked

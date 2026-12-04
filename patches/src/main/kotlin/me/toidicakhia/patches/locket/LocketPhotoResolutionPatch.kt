@@ -3,6 +3,8 @@ package me.toidicakhia.patches.locket
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.indexOfSequence
+import me.toidicakhia.patches.util.readUInt32
 
 /**
  * VisionCamera's `usePhotoOutput()` falls back to `CommonResolutions.UHD_4_3`

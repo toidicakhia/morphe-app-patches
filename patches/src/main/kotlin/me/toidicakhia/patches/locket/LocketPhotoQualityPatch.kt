@@ -9,6 +9,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.uniqueOffset
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
@@ -144,15 +147,4 @@ private fun requireUsePhotoOutput(
             "The default $label is not inside usePhotoOutput() in $HERMES_BUNDLE_PATH."
         )
     }
-}
-
-private fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
-    }
-    return offset
 }

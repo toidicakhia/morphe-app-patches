@@ -4,6 +4,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import java.security.MessageDigest
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.uniqueOffset
+import me.toidicakhia.patches.util.writeUInt32
 
 /** SHA-1 of the 1.247.3 Hermes bundle without its 20-byte footer. */
 private const val ORIGINAL_BUNDLE_SHA1 = "762558786869a28f3bcb885c283f312a4cb9067e"
@@ -252,17 +256,6 @@ private fun ByteArray.requireOriginalBundle() {
                 "Locket 1.247.3 bundle."
         )
     }
-}
-
-private fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
-    }
-    return offset
 }
 
 /**

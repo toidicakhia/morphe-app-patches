@@ -7,6 +7,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.uniqueOffset
+import me.toidicakhia.patches.util.writeUInt32
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
@@ -292,15 +296,4 @@ val locketDefaultBackCameraPatch = bytecodePatch(
             )
         }
     }
-}
-
-private fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
-    }
-    return offset
 }
