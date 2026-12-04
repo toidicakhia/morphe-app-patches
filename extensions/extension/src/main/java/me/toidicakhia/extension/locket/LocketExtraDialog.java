@@ -3,6 +3,7 @@ package me.toidicakhia.extension.locket;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -17,6 +18,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import me.toidicakhia.extension.BuildConfig;
@@ -142,13 +144,22 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
-        if (LocketSettings.isFastCameraPatchApplied()) {
+        if (LocketSettings.isFastCameraPatchApplied()
+                || LocketSettings.isPhotoQualityPatchApplied()) {
             LinearLayout camera = rows.card();
-            rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Fast camera shutter",
-                    "Uses the current preview frame. Turn off for a full photo with focus, "
-                            + "exposure and HDR. Applies after restart.",
-                    LocketSettings.isFastCamera(),
-                    enabled -> LocketSettings.setFastCamera(activity, enabled));
+            if (LocketSettings.isFastCameraPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Fast camera shutter",
+                        "Uses the current preview frame. Turn off for a full photo with focus, "
+                                + "exposure and HDR. Applies after restart.",
+                        LocketSettings.isFastCamera(),
+                        enabled -> LocketSettings.setFastCamera(activity, enabled));
+            }
+            if (LocketSettings.isPhotoQualityPatchApplied()) {
+                rows.actionRow(camera, android.R.drawable.ic_menu_gallery, "JPEG quality",
+                        LocketSettings.getPhotoQualityPercent()
+                                + "%. Full-photo quality; lower is smaller and faster.",
+                        this::showPhotoQualityDialog);
+            }
             addSection(column, "Camera", camera);
         }
 
@@ -242,11 +253,106 @@ public final class LocketExtraDialog extends Dialog {
 
         content.addView(actions);
         resetDialog.setContentView(content);
-        styleResetDialog(resetDialog);
+        styleDialog(resetDialog);
         resetDialog.show();
     }
 
-    private void styleResetDialog(Dialog dialog) {
+    private void showPhotoQualityDialog() {
+        int current = LocketSettings.getPhotoQualityPercent();
+
+        Dialog qualityDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        qualityDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        qualityDialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(
+                style.dp(24),
+                style.dp(24),
+                style.dp(24),
+                style.dp(12)
+        );
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("JPEG quality", 20f, style.primaryText, style.mediumTypeface);
+        SettingsStyle.markHeading(title);
+        content.addView(title);
+
+        TextView value = style.text(
+                current + "%",
+                32f,
+                style.accent,
+                style.mediumTypeface
+        );
+        value.setPadding(0, style.dp(16), 0, style.dp(4));
+        content.addView(value);
+
+        SeekBar seek = new SeekBar(activity);
+        seek.setProgressTintList(ColorStateList.valueOf(style.accent));
+        seek.setThumbTintList(ColorStateList.valueOf(style.accent));
+        seek.setMax(LocketSettings.MAX_PHOTO_QUALITY - LocketSettings.MIN_PHOTO_QUALITY);
+        seek.setProgress(current - LocketSettings.MIN_PHOTO_QUALITY);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                value.setText((LocketSettings.MIN_PHOTO_QUALITY + progress) + "%");
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        content.addView(seek, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView hint = style.text(
+                "Lower quality makes full photos smaller and faster to save. "
+                        + "Higher quality keeps more detail. Applies when the camera opens next.",
+                14f,
+                style.secondaryText,
+                null
+        );
+        hint.setPadding(0, style.dp(4), 0, style.dp(20));
+        content.addView(hint);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setGravity(Gravity.END);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView cancel = style.text("Cancel", 14f, style.secondaryText, style.mediumTypeface);
+        cancel.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        cancel.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        cancel.setOnClickListener(view -> qualityDialog.dismiss());
+        actions.addView(cancel);
+
+        TextView save = style.text("Save", 14f, style.accent, style.mediumTypeface);
+        save.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
+        save.setOnClickListener(view -> {
+            LocketSettings.setPhotoQualityPercent(
+                    activity,
+                    LocketSettings.MIN_PHOTO_QUALITY + seek.getProgress()
+            );
+            qualityDialog.dismiss();
+            dismiss();
+            View decor = activity.getWindow().getDecorView();
+            decor.postDelayed(() -> LocketExtraEntry.show(activity), 150L);
+        });
+        actions.addView(save);
+
+        content.addView(actions);
+        qualityDialog.setContentView(content);
+        styleDialog(qualityDialog);
+        qualityDialog.show();
+    }
+
+    private void styleDialog(Dialog dialog) {
         Window window = dialog.getWindow();
         if (window == null) {
             return;

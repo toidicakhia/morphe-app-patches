@@ -11,12 +11,18 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
+    public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_PAUSED = "locket_extra_paused";
+
+    public static final int MIN_PHOTO_QUALITY = 50;
+    public static final int MAX_PHOTO_QUALITY = 100;
+    public static final int DEFAULT_PHOTO_QUALITY = 80;
 
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
 
     private LocketSettings() {
@@ -45,6 +51,16 @@ public final class LocketSettings {
     /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
+    }
+
+    /** Called only by the Faster photo fallback patch. */
+    public static void markPhotoQualityPatchApplied() {
+        photoQualityPatchApplied = true;
+    }
+
+    /** Whether the photo-quality hook exists in this APK. */
+    public static boolean isPhotoQualityPatchApplied() {
+        return photoQualityPatchApplied;
     }
 
     /** Called only by the Disable all telemetry patch. */
@@ -92,6 +108,40 @@ public final class LocketSettings {
 
     public static void setFastCamera(Context context, boolean enabled) {
         setBoolean(context, KEY_FAST_CAMERA, enabled);
+    }
+
+    /** JPEG quality percentage chosen in Locket Extra. */
+    public static int getPhotoQualityPercent() {
+        SharedPreferences preferences = preferences();
+        int quality = preferences == null
+                ? DEFAULT_PHOTO_QUALITY
+                : preferences.getInt(KEY_PHOTO_QUALITY, DEFAULT_PHOTO_QUALITY);
+        return Math.max(MIN_PHOTO_QUALITY, Math.min(MAX_PHOTO_QUALITY, quality));
+    }
+
+    public static void setPhotoQualityPercent(Context context, int percent) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_PHOTO_QUALITY,
+                    Math.max(MIN_PHOTO_QUALITY, Math.min(MAX_PHOTO_QUALITY, percent))
+            ).apply();
+        }
+    }
+
+    /** Whether the user has set a quality and Extra is not paused. */
+    public static boolean isPhotoQualityOverridden() {
+        if (isPaused()) {
+            return false;
+        }
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.contains(KEY_PHOTO_QUALITY);
+    }
+
+    /** Quality passed to CameraX when the user override is active. */
+    public static double getPhotoQuality() {
+        return getPhotoQualityPercent() / 100.0d;
     }
 
     public static boolean isTelemetryDisabled(Context context) {

@@ -73,6 +73,15 @@ internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** VisionCamera's photo-output options; supplies the JPEG quality to CameraX. */
+internal object LocketPhotoOutputGetQualityFingerprint : Fingerprint(
+    definingClass = "Lcom/margelo/nitro/camera/PhotoOutputOptions;",
+    name = "getQuality",
+    parameters = emptyList(),
+    returnType = "D",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 /** Blocking synchronous React method that applies Locket's camera overrides. */
 internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
     definingClass = "Lcom/locket/Locket/CameraConfig/CameraConfigModule;",
