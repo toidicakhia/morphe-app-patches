@@ -1,4 +1,4 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
@@ -13,6 +13,8 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 

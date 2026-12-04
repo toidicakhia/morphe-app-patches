@@ -1,10 +1,12 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.HermesBytecodeBuilder
 import me.toidicakhia.patches.util.Label

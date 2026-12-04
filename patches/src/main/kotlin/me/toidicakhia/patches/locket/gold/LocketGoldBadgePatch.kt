@@ -1,8 +1,10 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.gold
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import java.security.MessageDigest
+import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.HermesBytecodeBuilder
 import me.toidicakhia.patches.util.Label

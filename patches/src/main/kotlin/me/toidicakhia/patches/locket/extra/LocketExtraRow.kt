@@ -1,7 +1,8 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.extra
 
 import app.morphe.patcher.patch.PatchException
 import java.security.MessageDigest
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.util.hexToByteArray
 import me.toidicakhia.patches.util.readUInt32
 import me.toidicakhia.patches.util.writeUInt16

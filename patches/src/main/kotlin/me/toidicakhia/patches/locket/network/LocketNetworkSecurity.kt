@@ -1,4 +1,4 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.network
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext

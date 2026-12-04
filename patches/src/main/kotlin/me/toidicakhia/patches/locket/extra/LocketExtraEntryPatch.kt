@@ -1,7 +1,8 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.extra
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.hexToByteArray
 

@@ -1,4 +1,4 @@
-package me.toidicakhia.patches.locket
+package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableBooleanEncodedValue
 import com.android.tools.smali.dexlib2.Opcode
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.hexToByteArray
 

@@ -62,6 +62,8 @@ rewriting the old one.
 ## Project layout
 
 - `patches/src/main/kotlin/me/toidicakhia/patches/` — patch code, grouped by app.
+  Apps with many patches may split them into category subpackages, such as
+  `locket/camera/`, `locket/gold/`, and `locket/privacy/`.
 - `patches/src/main/kotlin/me/toidicakhia/patches/util/` — generic helpers shared by
   patches, such as byte-array, Hermes-pattern and manifest utilities.
 - `patches/src/main/kotlin/me/toidicakhia/patches/shared/` — compatibility declarations
