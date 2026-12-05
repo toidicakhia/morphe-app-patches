@@ -13,6 +13,7 @@ public final class LocketSettings {
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
+    public static final String KEY_MICROPHONE = "locket_extra_microphone";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
@@ -229,6 +230,16 @@ public final class LocketSettings {
     /** True when the video hooks should force the video modes on. */
     public static boolean isRecordVideoActive() {
         return !isPaused() && isRecordVideoEnabled();
+    }
+
+    /** Whether the next video recording should include audio. */
+    public static boolean isMicrophoneEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_MICROPHONE, true);
+    }
+
+    public static void setMicrophoneEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MICROPHONE, enabled);
     }
 
     /** JPEG quality percentage chosen in Locket Extra. */
