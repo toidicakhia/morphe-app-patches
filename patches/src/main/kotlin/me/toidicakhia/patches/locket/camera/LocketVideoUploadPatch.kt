@@ -21,6 +21,18 @@ private const val PICKER_MAX_FILE_BYTES = 104_857_600
 /** Larger limit so a gallery video can be transcoded before upload. */
 private const val CAMERA_ROLL_MAX_FILE_BYTES = 536_870_912
 
+/** The picker's stock "too large" alert, which still names the old limit. */
+private const val PICKER_TOO_LARGE_MESSAGE =
+    "Please pick a photo that's 100 MB or less."
+
+/**
+ * Replacement alert naming the raised limit. Kept the same byte length as
+ * [PICKER_TOO_LARGE_MESSAGE], so the Hermes string storage can be edited in
+ * place without moving any offsets.
+ */
+private const val CAMERA_ROLL_TOO_LARGE_MESSAGE =
+    "Please pick a file that is 512 MB or less."
+
 /** Function index of Home's `onRecordingFinished` factory. */
 private const val ON_RECORDING_FINISHED_FACTORY_INDEX = 52_312
 
@@ -122,6 +134,20 @@ val locketVideoUploadPatch = resourcePatch(
             throw PatchException("Locket's camera-roll file-size limit changed.")
         }
         bytecode.writeUInt32(sizeLimitOffset + 2, CAMERA_ROLL_MAX_FILE_BYTES)
+
+        // The picker's alert still names the old limit. Both messages are the
+        // same byte length, so the Hermes string storage can be edited in
+        // place without moving any offsets.
+        val tooLargeMessage = PICKER_TOO_LARGE_MESSAGE.toByteArray()
+        val replacementMessage = CAMERA_ROLL_TOO_LARGE_MESSAGE.toByteArray()
+        if (tooLargeMessage.size != replacementMessage.size) {
+            throw PatchException("The camera-roll too-large message must keep its length.")
+        }
+        val tooLargeMessageOffset = bytecode.uniqueOffset(
+            tooLargeMessage,
+            "Locket's camera-roll too-large message"
+        )
+        replacementMessage.copyInto(bytecode, tooLargeMessageOffset)
 
         // 3. Copy the picked asset's type onto the callback payload, so the
         // relocated onSuccess can tell videos from photos.

@@ -147,6 +147,13 @@ internal class HermesBytecodeBuilder {
         short(stringId)
     }
 
+    fun getByVal(dst: Int, obj: Int, index: Int) {
+        opcode(0x49)
+        byte(dst)
+        byte(obj)
+        byte(index)
+    }
+
     fun putById(obj: Int, value: Int, cacheIndex: Int, stringId: Int) {
         opcode(0x3B)
         byte(obj)

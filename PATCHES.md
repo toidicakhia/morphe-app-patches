@@ -66,7 +66,7 @@
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
-| **Microphone toggle** | Adds a mic button to Locket's camera view. Tap it to record the next video with or without sound. |
+| **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound. |
 | **Non-blocking camera overrides** | Stops Locket's camera configuration from blocking the JavaScript thread. |
 | **QR code scanner** | Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart. |
 | **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off. |
