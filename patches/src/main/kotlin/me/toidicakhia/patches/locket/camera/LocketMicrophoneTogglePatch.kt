@@ -2,24 +2,26 @@ package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
-private const val MIC_BUTTON = "Lme/toidicakhia/extension/locket/camera/LocketMicButton;"
+private const val MIC_MODULE = "Lme/toidicakhia/extension/locket/camera/LocketMicModule;"
 
 /**
  * Adds a mic button to the camera screen's React tree and makes VisionCamera's
  * recorder read the Extra setting when it prepares the next video.
  *
- * <p>The React bundle renders a `View` slot in `Home`; [LocketMicButton]
- * mounts itself inside that slot once the screen is laid out. The button
- * therefore follows the camera screen instead of sitting on top of the whole
- * Activity.
+ * <p>[locketMicrophoneViewCodePatch] adds the button next to the record button.
+ * The button reads and writes [MIC_MODULE], so the UI is a normal React
+ * component and is not mounted by an Activity.
  *
  * <p>The stock video-output getter returns the JS `enableAudio` flag, which
  * [locketRecordVideoPatch] forces to true. Replacing the getter with the Extra
@@ -29,7 +31,7 @@ private const val MIC_BUTTON = "Lme/toidicakhia/extension/locket/camera/LocketMi
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
     name = "Microphone toggle",
-    description = "Adds a mic button to Locket's camera view. Tap it to record the next " +
+    description = "Adds a mic button next to Locket's record button. Tap it to record the next " +
         "video with or without sound.",
     default = true
 ) {
@@ -52,12 +54,16 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             )
         }
 
-        // Install the slot watcher once the React activity exists. The watcher
-        // waits for the camera screen's slot and attaches the button inside it.
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
+        // Register the React Native module used by the button. The existing
+        // Locket package builds its module list in this method; append ours
+        // without changing any of the stock modules.
+        LocketReactPackageCreateNativeModulesFingerprint.matchSingle().method.apply {
+            val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+            val listRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
             addInstruction(
-                instructions.count() - 1,
-                "invoke-static {p0}, $MIC_BUTTON->install(Landroid/app/Activity;)V"
+                returnIndex,
+                "invoke-static {v$listRegister, p1}, $MIC_MODULE->install(" +
+                    "Ljava/util/List;Lcom/facebook/react/bridge/ReactApplicationContext;)V"
             )
         }
     }

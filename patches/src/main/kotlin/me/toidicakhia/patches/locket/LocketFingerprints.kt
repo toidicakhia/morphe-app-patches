@@ -115,6 +115,15 @@ internal object LocketVideoOutputGetEnableAudioFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
+/** Locket's legacy React package; this list supplies NativeModules to JS. */
+internal object LocketReactPackageCreateNativeModulesFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/p;",
+    name = "createNativeModules",
+    parameters = listOf("Lcom/facebook/react/bridge/ReactApplicationContext;"),
+    returnType = "Ljava/util/List;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
 /** Media3 encoder factory constructor used by the crop transformer. */
 internal object LocketVideoEncoderFactoryInitFingerprint : Fingerprint(
     definingClass = "Landroidx/media3/transformer/n;",
