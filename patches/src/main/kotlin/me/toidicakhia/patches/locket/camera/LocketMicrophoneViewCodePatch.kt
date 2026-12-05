@@ -47,9 +47,9 @@ private const val HOME_SHA256_AFTER_BACK_CAMERA =
     "61eb8e2b9345b6650f02bb24cd6665a278e198b0a283b35d490358bb6aae8319"
 
 /**
- * Adds a React mic toggle to the camera control row, immediately after the
- * record button. The button state is kept in React and mirrored to the native
- * Locket Extra preference, so no Activity-level overlay is involved.
+ * Adds a React mic toggle to the camera screen's top-right corner, level with
+ * the flash button. The button state is kept in React and mirrored to the
+ * native Locket Extra preference, so no Activity-level overlay is involved.
  */
 internal val locketMicrophoneViewCodePatch = resourcePatch(
     description = "Adds the React microphone button to Locket's camera controls."
@@ -99,7 +99,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val positionId = bytecode.hermesStringId("position")
         val absoluteId = bytecode.hermesStringId("absolute")
         val topId = bytecode.hermesStringId("top")
-        val marginTopId = bytecode.hermesStringId("marginTop")
+        val rightId = bytecode.hermesStringId("right")
         val widthId = bytecode.hermesStringId("width")
         val heightId = bytecode.hermesStringId("height")
         val borderRadiusId = bytecode.hermesStringId("borderRadius")
@@ -108,15 +108,14 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val justifyContentId = bytecode.hermesStringId("justifyContent")
         val micId = bytecode.hermesStringId("mic")
         val micOffId = bytecode.hermesStringId("mic-off")
-        val fiftyPercentId = bytecode.hermesStringId("50%")
         val centerId = bytecode.hermesStringId("center")
         val scrimId = bytecode.hermesStringId("rgba(0, 0, 0, 0.5)")
-        val leftId = bytecode.hermesStringId("left")
-        val marginLeftId = bytecode.hermesStringId("marginLeft")
 
         val bodyWithoutReturn = original.copyOfRange(0, original.size - 2)
         val offLabel = Label()
         val iconReady = Label()
+        val zoomPresent = Label()
+        val rightReady = Label()
 
         val button = HermesBytecodeBuilder().apply {
             getEnvironment(100)
@@ -188,23 +187,47 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstUndefined(99)
             call3(113, 114, 99, 112, 115)
 
-            // Wrap the icon button so the absolute style applies to the row,
-            // not to the button's padded inner container.
+            // Wrap the icon button so the absolute style applies to the camera
+            // overlay, not to the button's padded inner container. The overlay
+            // also holds the flash button (top 24, left 24) and the zoom button
+            // (top 24, right 24).
+            getById(120, 0, 166, propsId)
+            getById(121, 120, 167, childrenId)
+            loadConstZero(117)
+            getByVal(122, 121, 117)
+            getById(120, 122, 166, propsId)
+            getById(121, 120, 167, childrenId)
+            loadConstInt(117, 1)
+            getByVal(122, 121, 117)
+            getById(120, 122, 166, propsId)
+            getById(121, 120, 167, childrenId)
+            loadConstInt(117, 3)
+            getByVal(122, 121, 117)
+            getById(120, 122, 166, propsId)
+            getById(121, 120, 167, childrenId)
+
+            // Leave the top-right corner to the zoom button when it exists.
+            loadConstInt(117, 3)
+            getByVal(123, 121, 117)
+            loadConstUndefined(99)
+            strictEq(118, 123, 99)
+            jmpFalse(zoomPresent, 118)
+            loadConstInt(119, 24)
+            jmp(rightReady)
+            mark(zoomPresent)
+            loadConstInt(119, 70)
+            mark(rightReady)
+
             newObject(114)
             loadConstString(117, absoluteId)
             putNewOwnById(114, 117, positionId)
-            loadConstString(117, fiftyPercentId)
-            putNewOwnById(114, 117, leftId)
-            loadConstInt(117, 48)
-            putNewOwnById(114, 117, marginLeftId)
-            loadConstString(117, fiftyPercentId)
+            loadConstInt(117, 24)
             putNewOwnById(114, 117, topId)
-            loadConstInt(117, -19)
-            putNewOwnById(114, 117, marginTopId)
-            loadConstInt(117, 38)
+            putNewOwnById(114, 119, rightId)
+            loadConstInt(117, 34)
             putNewOwnById(114, 117, widthId)
             putNewOwnById(114, 117, heightId)
-            loadConstInt(117, 19)
+            loadConstInt(117, 17)
             putNewOwnById(114, 117, borderRadiusId)
             loadConstString(117, scrimId)
             putNewOwnById(114, 117, backgroundColorId)
@@ -222,22 +245,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstUndefined(99)
             call3(113, 114, 99, 116, 115)
 
-            // Insert the button after the record button. That row is
-            // Home -> root children[0] -> camera children[3] -> buttons.
-            getById(120, 0, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstZero(117)
-            getByVal(122, 121, 117)
-            getById(120, 122, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstInt(117, 3)
-            getByVal(122, 121, 117)
-            getById(120, 122, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstInt(117, 2)
-            getByVal(122, 121, 117)
-            putOwnByIndex(121, 122, 3)
-            putOwnByIndex(121, 113, 2)
+            putOwnByIndex(121, 113, 4)
 
             ret(0)
         }.build()

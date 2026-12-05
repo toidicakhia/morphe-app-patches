@@ -19,7 +19,8 @@ private const val MIC_MODULE = "Lme/toidicakhia/extension/locket/camera/LocketMi
  * Adds a mic button to the camera screen's React tree and makes VisionCamera's
  * recorder read the Extra setting when it prepares the next video.
  *
- * <p>[locketMicrophoneViewCodePatch] adds the button next to the record button.
+ * <p>[locketMicrophoneViewCodePatch] adds the button at the top-right of the
+ * camera preview, level with the flash button.
  * The button reads and writes [MIC_MODULE], so the UI is a normal React
  * component and is not mounted by an Activity.
  *
@@ -31,8 +32,8 @@ private const val MIC_MODULE = "Lme/toidicakhia/extension/locket/camera/LocketMi
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
     name = "Microphone toggle",
-    description = "Adds a mic button next to Locket's record button. Tap it to record the next " +
-        "video with or without sound.",
+    description = "Adds a mic button to the top-right of Locket's camera preview. Tap it to record " +
+        "the next video with or without sound.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
