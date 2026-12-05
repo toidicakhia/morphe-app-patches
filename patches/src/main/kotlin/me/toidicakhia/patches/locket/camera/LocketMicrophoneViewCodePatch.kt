@@ -91,6 +91,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val bindId = bytecode.hermesStringId("bind")
         val requireId = bytecode.hermesStringId("__r")
         val iconButtonId = bytecode.hermesStringId("IonIconButton")
+        val viewId = bytecode.hermesStringId("View")
         val iconNameId = bytecode.hermesStringId("iconName")
         val sizeId = bytecode.hermesStringId("size")
         val onPressId = bytecode.hermesStringId("onPress")
@@ -166,31 +167,6 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstString(109, micOffId)
             mark(iconReady)
 
-            // A small circular button immediately to the right of the record
-            // button. The main-button row is space-between, so the new child is
-            // positioned absolutely and does not move the shutter.
-            newObject(114)
-            loadConstString(117, absoluteId)
-            putNewOwnById(114, 117, positionId)
-            loadConstString(117, fiftyPercentId)
-            putNewOwnById(114, 117, leftId)
-            loadConstInt(117, 48)
-            putNewOwnById(114, 117, marginLeftId)
-            loadConstString(117, fiftyPercentId)
-            putNewOwnById(114, 117, topId)
-            loadConstInt(117, -14)
-            putNewOwnById(114, 117, marginTopId)
-            loadConstInt(117, 28)
-            putNewOwnById(114, 117, widthId)
-            putNewOwnById(114, 117, heightId)
-            loadConstInt(117, 14)
-            putNewOwnById(114, 117, borderRadiusId)
-            loadConstString(117, scrimId)
-            putNewOwnById(114, 117, backgroundColorId)
-            loadConstString(117, centerId)
-            putNewOwnById(114, 117, alignItemsId)
-            putNewOwnById(114, 117, justifyContentId)
-
             newObject(115)
             mov(117, 109)
             putNewOwnById(115, 117, iconNameId)
@@ -198,8 +174,6 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             putNewOwnById(115, 117, sizeId)
             mov(117, 108)
             putNewOwnById(115, 117, onPressId)
-            mov(117, 114)
-            putNewOwnById(115, 117, styleId)
 
             // const IonIconButton = global.__r(2099).IonIconButton
             getGlobalObject(110)
@@ -214,11 +188,49 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstUndefined(99)
             call3(113, 114, 99, 112, 115)
 
+            // Wrap the icon button so the absolute style applies to the row,
+            // not to the button's padded inner container.
+            newObject(114)
+            loadConstString(117, absoluteId)
+            putNewOwnById(114, 117, positionId)
+            loadConstString(117, fiftyPercentId)
+            putNewOwnById(114, 117, leftId)
+            loadConstInt(117, 48)
+            putNewOwnById(114, 117, marginLeftId)
+            loadConstString(117, fiftyPercentId)
+            putNewOwnById(114, 117, topId)
+            loadConstInt(117, -19)
+            putNewOwnById(114, 117, marginTopId)
+            loadConstInt(117, 38)
+            putNewOwnById(114, 117, widthId)
+            putNewOwnById(114, 117, heightId)
+            loadConstInt(117, 19)
+            putNewOwnById(114, 117, borderRadiusId)
+            loadConstString(117, scrimId)
+            putNewOwnById(114, 117, backgroundColorId)
+            loadConstString(117, centerId)
+            putNewOwnById(114, 117, alignItemsId)
+            putNewOwnById(114, 117, justifyContentId)
+
+            newObject(115)
+            putNewOwnById(115, 114, styleId)
+            putNewOwnById(115, 113, childrenId)
+
+            getById(116, 102, 177, viewId)
+            loadFromEnvironment(114, 100, 78)
+            getById(114, 114, 165, jsxId)
+            loadConstUndefined(99)
+            call3(113, 114, 99, 116, 115)
+
             // Insert the button after the record button. That row is
             // Home -> root children[0] -> camera children[3] -> buttons.
             getById(120, 0, 166, propsId)
             getById(121, 120, 167, childrenId)
             loadConstZero(117)
+            getByVal(122, 121, 117)
+            getById(120, 122, 166, propsId)
+            getById(121, 120, 167, childrenId)
+            loadConstInt(117, 3)
             getByVal(122, 121, 117)
             getById(120, 122, 166, propsId)
             getById(121, 120, 167, childrenId)
@@ -234,7 +246,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopy(
             pattern = original,
             replacement = replacement,
-            highestReadCacheIndex = 176,
+            highestReadCacheIndex = 177,
             label = "Home"
         )
 
