@@ -21,9 +21,8 @@ private const val MODULE_NAME_SOURCE = "boom-gate-outline"
 private const val MODULE_NAME = "LocketMic"
 
 /**
- * The React Native module registered by [LocketMicModule]. Module 2099 of the
- * untouched 1.247.3 bundle exports the same `IonIconButton` used by the camera
- * UI.
+ * Module 2099 of the untouched 1.247.3 bundle is the camera UI components
+ * module; it exports `IonIconButton`. Module 2100 is the vector-icons barrel.
  */
 private const val ICON_BUTTON_MODULE_ID = 2099
 
@@ -81,19 +80,24 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
 
         val jsxId = bytecode.hermesStringId("jsx")
         val propsId = bytecode.hermesStringId("props")
+        val testId = bytecode.hermesStringId("testID")
         val childrenId = bytecode.hermesStringId("children")
         val useStateId = bytecode.hermesStringId("useState")
-        val useEffectId = bytecode.hermesStringId("useEffect")
-        val nativeModulesId = bytecode.hermesStringId("NativeModules")
+        val nativeModuleProxyId = bytecode.hermesStringId("nativeModuleProxy")
         val moduleNameId = bytecode.hermesStringId(MODULE_NAME)
-        val isEnabledId = bytecode.hermesStringId("isEnabled")
+        val enabledId = bytecode.hermesStringId("enabled")
         val setEnabledId = bytecode.hermesStringId("setEnabled")
         val bindId = bytecode.hermesStringId("bind")
         val requireId = bytecode.hermesStringId("__r")
+        val cloneElementId = bytecode.hermesStringId("cloneElement")
         val iconButtonId = bytecode.hermesStringId("IonIconButton")
+        val defaultId = bytecode.hermesStringId("default")
+        val viewId = bytecode.hermesStringId("View")
         val iconNameId = bytecode.hermesStringId("iconName")
         val sizeId = bytecode.hermesStringId("size")
         val onPressId = bytecode.hermesStringId("onPress")
+        val accessibilityLabelId = bytecode.hermesStringId("accessibilityLabel")
+        val accessibleId = bytecode.hermesStringId("accessible")
         val styleId = bytecode.hermesStringId("style")
         val positionId = bytecode.hermesStringId("position")
         val absoluteId = bytecode.hermesStringId("absolute")
@@ -107,30 +111,28 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val justifyContentId = bytecode.hermesStringId("justifyContent")
         val micId = bytecode.hermesStringId("mic")
         val micOffId = bytecode.hermesStringId("mic-off")
+        val microphoneId = bytecode.hermesStringId("microphone")
+        val microphoneOffId = bytecode.hermesStringId("microphone-off")
         val centerId = bytecode.hermesStringId("center")
         val scrimId = bytecode.hermesStringId("rgba(0, 0, 0, 0.2)")
 
         val bodyWithoutReturn = original.copyOfRange(0, original.size - 2)
         val offLabel = Label()
         val iconReady = Label()
-        val zoomPresent = Label()
-        val rightReady = Label()
 
         val button = HermesBytecodeBuilder().apply {
             getEnvironment(100)
-            loadFromEnvironment(101, 100, 4) // react
-            loadFromEnvironment(102, 100, 5) // react-native exports
+            loadFromEnvironment(101, 100, 7) // react-native
+            loadFromEnvironment(102, 100, 4) // react
 
             // const [enabled, setEnabled] = useState(
-            //     NativeModules.LocketMic.isEnabled.bind(undefined)
+            //     global.nativeModuleProxy.LocketMic.enabled
             // )
-            getById(93, 101, 168, useStateId)
-            getById(95, 102, 170, nativeModulesId)
-            getById(96, 95, 171, moduleNameId)
-            getById(97, 96, 172, isEnabledId)
-            getById(103, 97, 174, bindId)
-            loadConstUndefined(99)
-            call2(90, 103, 97, 99)
+            getGlobalObject(95)
+            getById(95, 95, 174, nativeModuleProxyId)
+            getById(96, 95, 175, moduleNameId)
+            getById(90, 96, 176, enabledId)
+            getById(93, 102, 25, useStateId)
             loadConstUndefined(99)
             call2(92, 93, 99, 90)
             loadConstZero(117)
@@ -139,75 +141,38 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             getByVal(91, 92, 117)
 
             // const onPress = setEnabled.bind(undefined, !enabled)
-            getById(103, 91, 174, bindId)
+            getById(105, 91, 178, bindId)
             loadConstUndefined(99)
             not(107, 90)
-            call3(108, 103, 91, 99, 107)
+            call3(88, 105, 91, 99, 107)
 
-            // useEffect(NativeModules.LocketMic.setEnabled.bind(undefined, enabled),
-            //     [enabled])
-            getById(94, 101, 169, useEffectId)
-            getById(98, 96, 173, setEnabledId)
-            getById(103, 98, 174, bindId)
-            loadConstUndefined(99)
+            // Persist the state for the next recording. Writing it during
+            // render keeps the native method's boolean argument intact.
+            getById(98, 96, 177, setEnabledId)
             mov(107, 90)
-            call3(104, 103, 98, 99, 107)
-            newArray(105, 1)
-            putOwnByIndex(105, 90, 0)
-            loadConstUndefined(99)
-            call3(106, 94, 99, 104, 105)
+            call2(117, 98, 99, 107)
 
             // enabled ? 'mic' : 'mic-off'
             jmpFalse(offLabel, 90)
-            loadConstString(109, micId)
+            loadConstString(104, micId)
+            loadConstString(118, microphoneId)
             jmp(iconReady)
             mark(offLabel)
-            loadConstString(109, micOffId)
+            loadConstString(104, micOffId)
+            loadConstString(118, microphoneOffId)
             mark(iconReady)
 
-            // const IonIconButton = global.__r(2099).IonIconButton
-            getGlobalObject(110)
-            getById(111, 110, 175, requireId)
-            loadConstInt(112, ICON_BUTTON_MODULE_ID)
-            loadConstUndefined(99)
-            call2(110, 111, 99, 112)
-            getById(112, 110, 176, iconButtonId)
+            getById(103, 101, 165, defaultId)
+            getById(103, 103, 166, viewId)
 
-            // The camera overlay also holds the flash button (top 24, left 24)
-            // and the zoom button (top 24, right 24).
-            getById(120, 0, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstZero(117)
-            getByVal(122, 121, 117)
-            getById(120, 122, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstInt(117, 1)
-            getByVal(122, 121, 117)
-            getById(120, 122, 166, propsId)
-            getById(121, 120, 167, childrenId)
-            loadConstInt(117, 3)
-            getByVal(122, 121, 117)
-            getById(120, 122, 166, propsId)
-            getById(121, 120, 167, childrenId)
-
-            // Leave the top-right corner to the zoom button when it exists.
-            loadConstInt(117, 3)
-            getByVal(123, 121, 117)
-            loadConstUndefined(99)
-            strictEq(118, 123, 99)
-            jmpFalse(zoomPresent, 118)
-            loadConstInt(119, 24)
-            jmp(rightReady)
-            mark(zoomPresent)
-            loadConstInt(119, 70)
-            mark(rightReady)
-
+            // 34x34 scrim at the flash button's vertical position.
             newObject(114)
             loadConstString(117, absoluteId)
             putNewOwnById(114, 117, positionId)
-            loadConstInt(117, 24)
+            loadConstInt(117, 147)
             putNewOwnById(114, 117, topId)
-            putNewOwnById(114, 119, rightId)
+            loadConstInt(117, 24)
+            putNewOwnById(114, 117, rightId)
             loadConstInt(117, 34)
             putNewOwnById(114, 117, widthId)
             putNewOwnById(114, 117, heightId)
@@ -219,22 +184,49 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             putNewOwnById(114, 117, alignItemsId)
             putNewOwnById(114, 117, justifyContentId)
 
+            // const IonIconButton = global.__r(2099).IonIconButton
+            getGlobalObject(110)
+            getById(111, 110, 171, requireId)
+            loadConstInt(112, ICON_BUTTON_MODULE_ID)
+            loadConstUndefined(99)
+            call2(110, 111, 99, 112)
+            getById(112, 110, 172, iconButtonId)
+
             newObject(115)
-            mov(117, 109)
+            mov(117, 104)
             putNewOwnById(115, 117, iconNameId)
             loadConstInt(117, 16)
             putNewOwnById(115, 117, sizeId)
-            mov(117, 108)
+            mov(117, 88)
             putNewOwnById(115, 117, onPressId)
-            putNewOwnById(115, 114, styleId)
 
-            loadFromEnvironment(114, 100, 78)
-            getById(114, 114, 165, jsxId)
+            loadFromEnvironment(107, 100, 78)
+            getById(107, 107, 167, jsxId)
+            loadConstUndefined(108)
+            call3(109, 107, 108, 112, 115)
+
+            newObject(106)
+            putNewOwnById(106, 114, styleId)
+            putNewOwnById(106, 109, childrenId)
+            putNewOwnById(106, 118, accessibilityLabelId)
+            loadConstTrue(105)
+            putNewOwnById(106, 105, accessibleId)
+            loadConstString(117, moduleNameId)
+            putNewOwnById(106, 117, testId)
+            call3(109, 107, 108, 103, 106)
+
+            getById(111, 102, 168, cloneElementId)
+            getById(112, 0, 169, propsId)
+            getById(113, 112, 170, childrenId)
+
+            newArray(115, 2)
+            putOwnByIndex(115, 113, 0)
+            putOwnByIndex(115, 109, 1)
+            newObject(116)
+            putNewOwnById(116, 115, childrenId)
+
             loadConstUndefined(99)
-            call3(113, 114, 99, 112, 115)
-
-            putOwnByIndex(121, 113, 4)
-
+            call3(0, 111, 99, 0, 116)
             ret(0)
         }.build()
 
@@ -242,7 +234,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopy(
             pattern = original,
             replacement = replacement,
-            highestReadCacheIndex = 177,
+            highestReadCacheIndex = 179,
             label = "Home"
         )
 

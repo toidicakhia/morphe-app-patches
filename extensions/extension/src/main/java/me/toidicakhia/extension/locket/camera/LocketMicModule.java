@@ -5,16 +5,18 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
  * React Native bridge for the camera-screen microphone button.
  *
- * <p>The button is a normal React component; this module only exposes the
- * Locket Extra mic preference synchronously for the initial button state and
- * writes it when the button is toggled.
+ * <p>The button is a normal React component; this module publishes the Locket
+ * Extra mic preference for the initial button state and writes the current
+ * state for the next recording.
  */
 public final class LocketMicModule extends ReactContextBaseJavaModule {
 
@@ -33,10 +35,14 @@ public final class LocketMicModule extends ReactContextBaseJavaModule {
         return "LocketMic";
     }
 
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    public boolean isEnabled() {
+    /** Publishes the stored value synchronously for the initial button state. */
+    @Override
+    public Map<String, Object> getConstants() {
         LocketSettings.init(getReactApplicationContext());
-        return LocketSettings.isMicrophoneEnabled();
+        return Collections.singletonMap(
+            "enabled",
+            LocketSettings.isMicrophoneEnabled()
+        );
     }
 
     @ReactMethod
