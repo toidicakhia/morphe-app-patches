@@ -642,7 +642,7 @@
     },
     {
       "name": "Microphone toggle",
-      "description": "Adds a mic button to Locket's camera view. Tap it to record the next video with or without sound.",
+      "description": "Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
