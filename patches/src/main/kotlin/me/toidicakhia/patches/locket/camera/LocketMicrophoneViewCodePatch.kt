@@ -89,12 +89,13 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             getById(102, 101, 165, defaultId)
             getById(102, 102, 166, viewId)
 
-            // position: 'absolute', top: 72, right: 24, width: 38, height: 38
+            // position: 'absolute', top: 360, right: 24, width: 38, height: 38
+            // 360 clears the profile button in the header.
             newObject(103)
             loadConstString(104, positionId)
             loadConstString(105, absoluteId)
             putNewOwnById(103, 105, positionId)
-            loadConstInt(104, 72)
+            loadConstInt(104, 360)
             putNewOwnById(103, 104, topId)
             loadConstInt(104, 24)
             putNewOwnById(103, 104, rightId)

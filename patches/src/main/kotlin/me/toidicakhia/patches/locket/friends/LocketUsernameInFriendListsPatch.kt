@@ -36,12 +36,18 @@ val locketUsernameInFriendListsPatch = resourcePatch(
             "AddFriendFromContact username guard"
         )
         if (bytecode[offset + 7] != 0x92.toByte() ||
-            bytecode[offset + 8] != 0x07.toByte()
+            bytecode[offset + 8] != 0x07.toByte() ||
+            bytecode[offset + 9] != 0x11.toByte()
         ) {
             throw PatchException("Unexpected AddFriendFromContact username guard.")
         }
+        // The original 3-byte JmpFalse is replaced by a 2-byte Jmp plus a
+        // one-byte Unreachable filler. Jmp +10 from body 0x43f lands at 0x449,
+        // where the username text is built. Keeping the instruction width
+        // avoids shifting the rest of the function and crashing Hermes.
         bytecode[offset + 7] = 0x8E.toByte() // Jmp
-        bytecode[offset + 8] = 0x08.toByte() // -> body 0x449
+        bytecode[offset + 8] = 0x0A.toByte() // -> body 0x449
+        bytecode[offset + 9] = 0x00.toByte() // Unreachable filler
         bytecode.rehashHermes()
         bundle.writeBytes(bytecode)
     }
