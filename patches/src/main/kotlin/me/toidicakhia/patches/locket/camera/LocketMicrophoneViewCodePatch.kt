@@ -46,9 +46,10 @@ private const val HOME_SHA256_AFTER_BACK_CAMERA =
     "61eb8e2b9345b6650f02bb24cd6665a278e198b0a283b35d490358bb6aae8319"
 
 /**
- * Adds a React mic toggle to the camera screen's top-right corner, level with
- * the flash button. The button state is kept in React and mirrored to the
- * native Locket Extra preference, so no Activity-level overlay is involved.
+ * Adds a React mic toggle to the camera screen's top-right corner while the
+ * camera is in video/record mode, level with the flash button. The button state
+ * is kept in React and mirrored to the native Locket Extra preference, so no
+ * Activity-level overlay is involved.
  */
 internal val locketMicrophoneViewCodePatch = resourcePatch(
     description = "Adds the React microphone button to Locket's camera controls."
@@ -83,6 +84,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val testId = bytecode.hermesStringId("testID")
         val childrenId = bytecode.hermesStringId("children")
         val useStateId = bytecode.hermesStringId("useState")
+        val videoId = bytecode.hermesStringId("VIDEO")
         val nativeModuleProxyId = bytecode.hermesStringId("nativeModuleProxy")
         val moduleNameId = bytecode.hermesStringId(MODULE_NAME)
         val enabledId = bytecode.hermesStringId("enabled")
@@ -119,6 +121,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val bodyWithoutReturn = original.copyOfRange(0, original.size - 2)
         val offLabel = Label()
         val iconReady = Label()
+        val videoLabel = Label()
 
         val button = HermesBytecodeBuilder().apply {
             getEnvironment(100)
@@ -139,6 +142,15 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             getByVal(90, 92, 117)
             loadConstInt(117, 1)
             getByVal(91, 92, 117)
+
+            // Only show the button while the camera is in video/record mode.
+            // The original body keeps the camera type string in r65; compare
+            // it directly because calls clobber the frame's highest registers.
+            loadConstString(121, videoId)
+            strictEq(122, 65, 121)
+            jmpTrueLong(videoLabel, 122)
+            ret(0)
+            mark(videoLabel)
 
             // const onPress = setEnabled.bind(undefined, !enabled)
             getById(105, 91, 178, bindId)
