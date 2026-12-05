@@ -91,7 +91,6 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val bindId = bytecode.hermesStringId("bind")
         val requireId = bytecode.hermesStringId("__r")
         val iconButtonId = bytecode.hermesStringId("IonIconButton")
-        val viewId = bytecode.hermesStringId("View")
         val iconNameId = bytecode.hermesStringId("iconName")
         val sizeId = bytecode.hermesStringId("size")
         val onPressId = bytecode.hermesStringId("onPress")
@@ -109,7 +108,7 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
         val micId = bytecode.hermesStringId("mic")
         val micOffId = bytecode.hermesStringId("mic-off")
         val centerId = bytecode.hermesStringId("center")
-        val scrimId = bytecode.hermesStringId("rgba(0, 0, 0, 0.5)")
+        val scrimId = bytecode.hermesStringId("rgba(0, 0, 0, 0.2)")
 
         val bodyWithoutReturn = original.copyOfRange(0, original.size - 2)
         val offLabel = Label()
@@ -166,14 +165,6 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             loadConstString(109, micOffId)
             mark(iconReady)
 
-            newObject(115)
-            mov(117, 109)
-            putNewOwnById(115, 117, iconNameId)
-            loadConstInt(117, 18)
-            putNewOwnById(115, 117, sizeId)
-            mov(117, 108)
-            putNewOwnById(115, 117, onPressId)
-
             // const IonIconButton = global.__r(2099).IonIconButton
             getGlobalObject(110)
             getById(111, 110, 175, requireId)
@@ -182,15 +173,8 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             call2(110, 111, 99, 112)
             getById(112, 110, 176, iconButtonId)
 
-            loadFromEnvironment(114, 100, 78)
-            getById(114, 114, 165, jsxId)
-            loadConstUndefined(99)
-            call3(113, 114, 99, 112, 115)
-
-            // Wrap the icon button so the absolute style applies to the camera
-            // overlay, not to the button's padded inner container. The overlay
-            // also holds the flash button (top 24, left 24) and the zoom button
-            // (top 24, right 24).
+            // The camera overlay also holds the flash button (top 24, left 24)
+            // and the zoom button (top 24, right 24).
             getById(120, 0, 166, propsId)
             getById(121, 120, 167, childrenId)
             loadConstZero(117)
@@ -236,14 +220,18 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             putNewOwnById(114, 117, justifyContentId)
 
             newObject(115)
+            mov(117, 109)
+            putNewOwnById(115, 117, iconNameId)
+            loadConstInt(117, 16)
+            putNewOwnById(115, 117, sizeId)
+            mov(117, 108)
+            putNewOwnById(115, 117, onPressId)
             putNewOwnById(115, 114, styleId)
-            putNewOwnById(115, 113, childrenId)
 
-            getById(116, 102, 177, viewId)
             loadFromEnvironment(114, 100, 78)
             getById(114, 114, 165, jsxId)
             loadConstUndefined(99)
-            call3(113, 114, 99, 116, 115)
+            call3(113, 114, 99, 112, 115)
 
             putOwnByIndex(121, 113, 4)
 
