@@ -642,7 +642,7 @@
     },
     {
       "name": "Microphone toggle",
-      "description": "Adds a mic button to Locket's camera view. Tap it to record the next video with or without sound.",
+      "description": "Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -710,7 +710,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off.",
+      "description": "Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
