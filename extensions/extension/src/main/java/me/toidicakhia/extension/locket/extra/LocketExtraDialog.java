@@ -59,6 +59,7 @@ public final class LocketExtraDialog extends Dialog {
     private final SettingsRows rows;
     private ScrollView contentScroll;
     private LinearLayout photoQualityRow;
+    private LinearLayout videoQualityRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -186,6 +187,10 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Applies after restart.",
                         LocketSettings.isRecordVideoEnabled(),
                         enabled -> LocketSettings.setRecordVideo(activity, enabled));
+                videoQualityRow = rows.actionRow(camera, android.R.drawable.ic_media_play,
+                        "Video quality",
+                        videoQualityDescription(LocketSettings.getVideoBitrateKbps()),
+                        this::showVideoQualityDialog);
             }
             if (LocketSettings.isPhotoQualityPatchApplied()) {
                 photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,
@@ -439,6 +444,10 @@ public final class LocketExtraDialog extends Dialog {
         return percent + "%. Full-photo quality; lower is smaller and faster.";
     }
 
+    private static String videoQualityDescription(int kbps) {
+        return kbps + " kbps. Higher keeps more detail but uploads a larger file.";
+    }
+
     private void addSection(LinearLayout column, String title, LinearLayout card) {
         if (card.getChildCount() == 0) {
             return;
@@ -536,8 +545,49 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showPhotoQualityDialog() {
-        int current = LocketSettings.getPhotoQualityPercent();
+        showSliderDialog(
+                "JPEG quality",
+                LocketSettings.MIN_PHOTO_QUALITY,
+                LocketSettings.MAX_PHOTO_QUALITY,
+                1,
+                LocketSettings.getPhotoQualityPercent(),
+                "%",
+                "Lower quality makes full photos smaller and faster to save. "
+                        + "Higher quality keeps more detail. Applies when the camera opens next.",
+                percent -> {
+                    LocketSettings.setPhotoQualityPercent(activity, percent);
+                    rows.setDescription(photoQualityRow, photoQualityDescription(percent));
+                }
+        );
+    }
 
+    private void showVideoQualityDialog() {
+        showSliderDialog(
+                "Video quality",
+                LocketSettings.MIN_VIDEO_BITRATE_KBPS,
+                LocketSettings.MAX_VIDEO_BITRATE_KBPS,
+                LocketSettings.VIDEO_BITRATE_STEP_KBPS,
+                LocketSettings.getVideoBitrateKbps(),
+                " kbps",
+                LocketSettings.MIN_VIDEO_BITRATE_KBPS + " kbps is about 5.5 MB per 60 seconds "
+                        + "with audio; " + LocketSettings.MAX_VIDEO_BITRATE_KBPS
+                        + " kbps is about 10 MB. Applies to the next recording.",
+                kbps -> {
+                    LocketSettings.setVideoBitrateKbps(activity, kbps);
+                    rows.setDescription(videoQualityRow, videoQualityDescription(kbps));
+                }
+        );
+    }
+
+    private void showSliderDialog(
+            String titleText,
+            int min,
+            int max,
+            int step,
+            int current,
+            String suffix,
+            String hintText,
+            SliderCallback onSave) {
         Dialog qualityDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         qualityDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         qualityDialog.setCanceledOnTouchOutside(true);
@@ -552,12 +602,12 @@ public final class LocketExtraDialog extends Dialog {
         );
         content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
 
-        TextView title = style.text("JPEG quality", 20f, style.primaryText, style.mediumTypeface);
+        TextView title = style.text(titleText, 20f, style.primaryText, style.mediumTypeface);
         SettingsStyle.markHeading(title);
         content.addView(title);
 
         TextView value = style.text(
-                current + "%",
+                current + suffix,
                 32f,
                 style.accent,
                 style.mediumTypeface
@@ -568,12 +618,12 @@ public final class LocketExtraDialog extends Dialog {
         SeekBar seek = new SeekBar(activity);
         seek.setProgressTintList(ColorStateList.valueOf(style.accent));
         seek.setThumbTintList(ColorStateList.valueOf(style.accent));
-        seek.setMax(LocketSettings.MAX_PHOTO_QUALITY - LocketSettings.MIN_PHOTO_QUALITY);
-        seek.setProgress(current - LocketSettings.MIN_PHOTO_QUALITY);
+        seek.setMax((max - min) / step);
+        seek.setProgress((current - min) / step);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                value.setText((LocketSettings.MIN_PHOTO_QUALITY + progress) + "%");
+                value.setText((min + progress * step) + suffix);
             }
 
             @Override
@@ -589,13 +639,7 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        TextView hint = style.text(
-                "Lower quality makes full photos smaller and faster to save. "
-                        + "Higher quality keeps more detail. Applies when the camera opens next.",
-                14f,
-                style.secondaryText,
-                null
-        );
+        TextView hint = style.text(hintText, 14f, style.secondaryText, null);
         hint.setPadding(0, style.dp(4), 0, style.dp(20));
         content.addView(hint);
 
@@ -613,9 +657,7 @@ public final class LocketExtraDialog extends Dialog {
         save.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
-            int percent = LocketSettings.MIN_PHOTO_QUALITY + seek.getProgress();
-            LocketSettings.setPhotoQualityPercent(activity, percent);
-            rows.setDescription(photoQualityRow, photoQualityDescription(percent));
+            onSave.save(min + seek.getProgress() * step);
             qualityDialog.dismiss();
         });
         actions.addView(save);
@@ -624,6 +666,10 @@ public final class LocketExtraDialog extends Dialog {
         qualityDialog.setContentView(content);
         styleDialog(qualityDialog);
         qualityDialog.show();
+    }
+
+    private interface SliderCallback {
+        void save(int value);
     }
 
     private void styleDialog(Dialog dialog) {
