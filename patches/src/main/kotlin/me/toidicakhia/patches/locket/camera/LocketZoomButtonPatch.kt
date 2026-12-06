@@ -30,6 +30,15 @@ private const val OP_JUMP = 0x8E
 /** Home's camera overlay render condition (`minZoom < neutralZoom`). */
 private val HOME_ZOOM_CONDITION = "12323b3a".hexToByteArray()
 
+/**
+ * HomeCamera's overlay props carry `minZoom`, `neutralZoom`, `zoom` and
+ * `backFacing`, but not `maxZoom`. Pass the `useZoom()` result through the
+ * `backFacing` slot (unused by the patched button) so the picker can clamp
+ * picks to the device's maximum zoom.
+ */
+private const val HOME_ZOOM_PROPS_REGISTER = 79
+private const val CAMERA_ZOOM_BUTTON_MAX_ZOOM_CACHE = 61
+
 private val CAMERA_ZOOM_BUTTON_MARKER = "983706092e0d0109".hexToByteArray()
 
 private val ZOOM_OPTIONS = doubleArrayOf(0.5, 1.0, 2.0, 3.0, 5.0)
@@ -62,7 +71,8 @@ private class ZoomButtonStrings(
     val fade: Int,
     val textStyle: Int,
     val times: Int,
-    val cameraButton: Int
+    val cameraButton: Int,
+    val maxZoom: Int
 )
 
 private fun ByteArray.functionHeaderOffset(functionId: Int): Int =
@@ -76,8 +86,12 @@ private fun ByteArray.functionHeaderOffset(functionId: Int): Int =
 private fun buildZoomPressBody(
     setId: Int,
     mathId: Int,
-    maxId: Int
+    maxId: Int,
+    minId: Int
 ): ByteArray = HermesBytecodeBuilder().apply {
+    val maxZoomInvalid = Label()
+    val selected = Label()
+
     getEnvironment(0, 0)
     loadFromEnvironment(1, 0, 1) // setOpen
     loadConstFalse(2)
@@ -87,14 +101,32 @@ private fun buildZoomPressBody(
     loadFromEnvironment(5, 0, 3) // picked zoom
     getGlobalObject(6)
     tryGetById(7, 6, 2, mathId)
-    getById(8, 7, 3, maxId)
+
+    // Clamp to maxZoom when the device reports a usable range. Some cameras
+    // expose maxZoom <= 1 even though the native controller accepts larger
+    // ratios, so keep the pick in that case instead of clamping everything
+    // to 1x. Devices with a real maxZoom below 5x are clamped safely.
+    getById(8, 7, 3, minId)
+    loadFromEnvironment(9, 0, 4) // maxZoom
+    loadConstUndefined(10)
+    call3(11, 8, 10, 5, 9) // min(picked, maxZoom)
+    loadConstUInt8(12, 1)
+    greaterThan(13, 9, 12) // maxZoom > 1
+    jmpFalse(maxZoomInvalid, 13)
+    mov(14, 11)
+    jmp(selected)
+    mark(maxZoomInvalid)
+    mov(14, 5)
+    mark(selected)
+
+    getById(8, 7, 4, maxId)
     loadFromEnvironment(9, 0, 2) // minZoom
     loadConstUndefined(10)
-    call3(11, 8, 10, 9, 5)
+    call3(15, 8, 10, 9, 14)
 
     loadFromEnvironment(12, 0, 0) // zoom
     getById(13, 12, 1, setId)
-    call2(14, 13, 12, 11)
+    call2(14, 13, 12, 15)
 
     loadConstUndefined(0)
     ret(0)
@@ -144,7 +176,8 @@ private fun HermesBytecodeBuilder.emitZoomOption(
     buttonRegister: Int,
     textRegister: Int,
     stylesRegister: Int,
-    formatDisplayRegister: Int
+    formatDisplayRegister: Int,
+    maxZoomRegister: Int
 ) {
     if (value % 1.0 == 0.0) {
         loadConstInt(54, value.toInt())
@@ -162,6 +195,7 @@ private fun HermesBytecodeBuilder.emitZoomOption(
     loadFromEnvironment(45, 12, 2) // minZoom
     storeToEnvironment(44, 2, 45)
     storeToEnvironment(44, 3, 54) // picked zoom
+    storeToEnvironment(44, 4, maxZoomRegister)
     createClosure(48, 44, CAMERA_ZOOM_PRESS_FUNCTION_ID)
 
     emitZoomLabel(
@@ -217,6 +251,9 @@ private fun buildZoomButtonBody(
 
     loadConstUndefined(21)
     getEnvironment(33, 0)
+    // The stock prefix loaded the `backFacing` prop into r10. Home passes its
+    // useZoom() result there so this component can read the camera's maxZoom.
+    getById(62, 10, CAMERA_ZOOM_BUTTON_MAX_ZOOM_CACHE, strings.maxZoom)
     loadFromEnvironment(22, 33, 3) // react-native
     loadFromEnvironment(23, 33, 9) // jsx runtime
     loadFromEnvironment(cameraButtonRegister, 33, 8) // CameraOverlayButton module
@@ -286,7 +323,8 @@ private fun buildZoomButtonBody(
             buttonRegister = 25,
             textRegister = 28,
             stylesRegister = stylesRegister,
-            formatDisplayRegister = formatDisplayRegister
+            formatDisplayRegister = formatDisplayRegister,
+            maxZoomRegister = 62
         )
     }
 
@@ -391,6 +429,24 @@ internal val locketZoomButtonPatch = resourcePatch(
         bytecode[conditionOffset + 2] = OP_JUMP.toByte()
         bytecode[conditionOffset + 3] = 2
 
+        // Home builds `overlayZoomButtonProps` with minZoom, neutralZoom, zoom
+        // and backFacing. The patched button replaces the stock one, so the
+        // backFacing value can carry Home's useZoom() result instead; the
+        // component reads maxZoom from it to keep zoom picks in range.
+        val backFacingId = bytecode.hermesStringId("backFacing")
+        val propsPattern = byteArrayOf(
+            0x40,
+            0x37,
+            0x38,
+            backFacingId.toByte(),
+            (backFacingId ushr 8).toByte()
+        )
+        val propsOffset = bytecode.uniqueOffset(
+            propsPattern,
+            "Home camera zoom overlay props"
+        )
+        bytecode[propsOffset + 2] = HOME_ZOOM_PROPS_REGISTER.toByte()
+
         val strings = ZoomButtonStrings(
             text = bytecode.hermesStringId("Text"),
             view = bytecode.hermesStringId("View"),
@@ -419,7 +475,8 @@ internal val locketZoomButtonPatch = resourcePatch(
             fade = bytecode.hermesStringId("fade"),
             textStyle = bytecode.hermesStringId("text"),
             times = bytecode.hermesStringId("×"),
-            cameraButton = bytecode.hermesStringId("CameraOverlayButton")
+            cameraButton = bytecode.hermesStringId("CameraOverlayButton"),
+            maxZoom = bytecode.hermesStringId("maxZoom")
         )
 
         // Replace the press handler first; the component's closure table still
@@ -440,12 +497,13 @@ internal val locketZoomButtonPatch = resourcePatch(
             replacement = buildZoomPressBody(
                 setId = bytecode.hermesStringId("set"),
                 mathId = bytecode.hermesStringId("Math"),
-                maxId = bytecode.hermesStringId("max")
+                maxId = bytecode.hermesStringId("max"),
+                minId = bytecode.hermesStringId("min")
             ),
             highestReadCacheIndex = 16,
             label = "CameraOverlayZoomButton press handler",
             frameSize = 32,
-            environmentSize = 4
+            environmentSize = 5
         )
 
         val buttonHeader = bytecode.functionHeaderOffset(CAMERA_ZOOM_BUTTON_FUNCTION_ID)
@@ -471,10 +529,10 @@ internal val locketZoomButtonPatch = resourcePatch(
                 formatDisplayRegister = 27,
                 stylesRegister = 26
             ),
-            highestReadCacheIndex = 60,
+            highestReadCacheIndex = CAMERA_ZOOM_BUTTON_MAX_ZOOM_CACHE,
             label = "CameraOverlayZoomButton",
             frameSize = 64,
-            environmentSize = 4
+            environmentSize = 5
         )
 
         bundle.writeBytes(bytecode)
