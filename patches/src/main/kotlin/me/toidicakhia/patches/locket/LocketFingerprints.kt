@@ -142,6 +142,15 @@ internal object LocketPhotoShutterSoundFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
+/** Maps VisionCamera's MirrorMode enum to CameraX's mirror flag. */
+internal object LocketMirrorModeValueFingerprint : Fingerprint(
+    definingClass = "LGf/f;",
+    name = "a",
+    parameters = listOf("Lcom/margelo/nitro/camera/MirrorMode;"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
 /** React Native's font loader; every family/style request passes through it. */
 internal object LocketReactFontLoaderFingerprint : Fingerprint(
     definingClass = "LS8/a\$b;",

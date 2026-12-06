@@ -172,8 +172,16 @@ public final class LocketExtraDialog extends Dialog {
         if (LocketSettings.isFastCameraPatchApplied()
                 || LocketSettings.isBackCameraPatchApplied()
                 || LocketSettings.isRecordVideoPatchApplied()
-                || LocketSettings.isPhotoQualityPatchApplied()) {
+                || LocketSettings.isPhotoQualityPatchApplied()
+                || LocketSettings.isMirrorFrontPatchApplied()) {
             LinearLayout camera = rows.card();
+            if (LocketSettings.isMirrorFrontPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
+                        "Mirrors the front preview and photo. Turn off to keep the camera "
+                                + "unmirrored. Applies after restart.",
+                        LocketSettings.isMirrorFrontEnabled(),
+                        enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
+            }
             if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
