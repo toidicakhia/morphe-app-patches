@@ -237,8 +237,8 @@
       "options": []
     },
     {
-      "name": "Camera zoom button",
-      "description": "Shows Locket's camera zoom button on every device. Tapping it toggles between 1x and 2x digital zoom; pinch-to-zoom still works continuously.",
+      "name": "Camera zoom picker",
+      "description": "Shows Locket's camera zoom button on every device. Tapping it opens a picker for 0.5x, 1x, 2x, 3x and 5x; pinch-to-zoom still works continuously.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

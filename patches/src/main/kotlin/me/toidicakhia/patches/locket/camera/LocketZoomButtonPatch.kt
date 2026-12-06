@@ -3,60 +3,368 @@ package me.toidicakhia.patches.locket.camera
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.locket.HERMES_BUNDLE_PATH
+import me.toidicakhia.patches.locket.HERMES_FUNCTION_HEADER_SIZE
+import me.toidicakhia.patches.locket.HERMES_HEADER_SIZE
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.replaceHermesFunctionBody
+import me.toidicakhia.patches.locket.hermesStringId
+import me.toidicakhia.patches.locket.replaceHermesFunctionBodyWithAppendedCopyAtHeader
 import me.toidicakhia.patches.locket.requireHermes96
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.HermesBytecodeBuilder
 import me.toidicakhia.patches.util.Label
 import me.toidicakhia.patches.util.hexToByteArray
+import me.toidicakhia.patches.util.readUInt32
 import me.toidicakhia.patches.util.uniqueOffset
 
-private const val OP_LESS = 0x12
-private const val OP_LESS_EQUAL = 0x13
-private const val OP_JUMP_LESS = 0x98
-private const val OP_JUMP_LESS_EQUAL = 0xA0
+private const val CAMERA_ZOOM_BUTTON_FUNCTION_ID = 53099
+private const val CAMERA_ZOOM_BUTTON_SIZE = 765
+private const val CAMERA_ZOOM_BUTTON_PREFIX_SIZE = 0xFB
 
-/**
- * Home's camera overlay render condition in Locket 1.247.3:
- *
- *   Less r50, r59, r58
- *
- * `r59` is `minZoom` and `r58` is `neutralZoom`. Home only renders
- * `CameraZoomOverlay` when the device reports an ultra-wide minimum zoom
- * (`minZoom < neutralZoom`). Android cameras report both values as 1, so the
- * button never appears.
- */
+private const val CAMERA_ZOOM_PRESS_FUNCTION_ID = 53102
+private const val CAMERA_ZOOM_PRESS_SIZE = 109
+
+private const val OP_LESS = 0x12
+private const val OP_LOAD_CONST_TRUE = 0x78.toByte()
+private const val OP_JUMP = 0x8E
+
+/** Home's camera overlay render condition (`minZoom < neutralZoom`). */
 private val HOME_ZOOM_CONDITION = "12323b3a".hexToByteArray()
 
-/**
- * `getNextZoomValue(neutralZoom, currentZoom, minZoom)` in Locket 1.247.3. The
- * stock function only toggles between `neutralZoom` and `minZoom`, so it is a
- * no-op when both are 1.
- */
-private val GET_NEXT_ZOOM_VALUE = (
-    "6c00016c02026c0103981000029a080102a00602005c005c015c00"
-    ).hexToByteArray()
+private val CAMERA_ZOOM_BUTTON_MARKER = "983706092e0d0109".hexToByteArray()
+
+private val ZOOM_OPTIONS = doubleArrayOf(0.5, 1.0, 2.0, 3.0, 5.0)
+
+private class ZoomButtonStrings(
+    val text: Int,
+    val view: Int,
+    val jsx: Int,
+    val useState: Int,
+    val default: Int,
+    val bind: Int,
+    val onPress: Int,
+    val children: Int,
+    val style: Int,
+    val position: Int,
+    val absolute: Int,
+    val top: Int,
+    val right: Int,
+    val flexDirection: Int,
+    val row: Int,
+    val columnGap: Int,
+    val width: Int,
+    val height: Int,
+    val fullSize: Int,
+    val modal: Int,
+    val visible: Int,
+    val transparent: Int,
+    val animationType: Int,
+    val onRequestClose: Int,
+    val fade: Int,
+    val textStyle: Int,
+    val times: Int,
+    val cameraButton: Int
+)
+
+private fun ByteArray.functionHeaderOffset(functionId: Int): Int =
+    HERMES_HEADER_SIZE + functionId * HERMES_FUNCTION_HEADER_SIZE
 
 /**
- * The front camera shows an icon instead of the zoom value. `JLess` selects
- * `ic_collapse_content` only while the display value is below 1x; the patched
- * `JLessEqual` also selects it at 1x so a tap visibly switches to 2x.
+ * Replaces Locket's press handler with one that closes the picker and applies
+ * the picked camera zoom. The picked level is clamped to the device's minimum
+ * zoom so the 0.5x entry is harmless on cameras without an ultra-wide lens.
  */
-private val ZOOM_BUTTON_ICON_CONDITION = "983706092e0d0109".hexToByteArray()
+private fun buildZoomPressBody(
+    setId: Int,
+    mathId: Int,
+    maxId: Int
+): ByteArray = HermesBytecodeBuilder().apply {
+    getEnvironment(0, 0)
+    loadFromEnvironment(1, 0, 1) // setOpen
+    loadConstFalse(2)
+    loadConstUndefined(3)
+    call2(4, 1, 3, 2)
+
+    loadFromEnvironment(5, 0, 3) // picked zoom
+    getGlobalObject(6)
+    tryGetById(7, 6, 2, mathId)
+    getById(8, 7, 3, maxId)
+    loadFromEnvironment(9, 0, 2) // minZoom
+    loadConstUndefined(10)
+    call3(11, 8, 10, 9, 5)
+
+    loadFromEnvironment(12, 0, 0) // zoom
+    getById(13, 12, 1, setId)
+    call2(14, 13, 12, 11)
+
+    loadConstUndefined(0)
+    ret(0)
+}.build()
+
+/**
+ * Adds a label like `2×` to a zoom button.
+ */
+private fun HermesBytecodeBuilder.emitZoomLabel(
+    valueRegister: Int,
+    destRegister: Int,
+    rotate: Boolean,
+    rotationRegister: Int,
+    strings: ZoomButtonStrings,
+    formatDisplayRegister: Int,
+    stylesRegister: Int,
+    textRegister: Int,
+    jsxRegister: Int,
+    undefinedRegister: Int
+) {
+    call2(54, formatDisplayRegister, undefinedRegister, valueRegister)
+    loadConstStringLongIndex(55, strings.times)
+    add(54, 54, 55)
+
+    getById(56, stylesRegister, 40, strings.textStyle)
+    if (rotate) {
+        newArray(57, 2)
+        putOwnByIndex(57, 56, 0)
+        putOwnByIndex(57, rotationRegister, 1)
+        newObject(58)
+        putNewOwnById(58, 57, strings.style)
+    } else {
+        newObject(58)
+        putNewOwnById(58, 56, strings.style)
+    }
+    putNewOwnById(58, 54, strings.children)
+    call3(destRegister, jsxRegister, undefinedRegister, textRegister, 58)
+}
+
+private fun HermesBytecodeBuilder.emitZoomOption(
+    value: Double,
+    index: Int,
+    strings: ZoomButtonStrings,
+    optionsRegister: Int,
+    undefinedRegister: Int,
+    jsxRegister: Int,
+    buttonRegister: Int,
+    textRegister: Int,
+    stylesRegister: Int,
+    formatDisplayRegister: Int
+) {
+    if (value % 1.0 == 0.0) {
+        loadConstInt(54, value.toInt())
+    } else {
+        loadConstDouble(54, value)
+    }
+
+    // Each option gets its own closure environment with the target zoom in
+    // slot 3. The press handler reads it as a plain number. Environment and
+    // closure stay out of the scratch registers used by emitZoomLabel.
+    createEnvironment(44)
+    loadFromEnvironment(45, 12, 0) // zoom
+    storeToEnvironment(44, 0, 45)
+    storeToEnvironment(44, 1, 13) // setOpen
+    loadFromEnvironment(45, 12, 2) // minZoom
+    storeToEnvironment(44, 2, 45)
+    storeToEnvironment(44, 3, 54) // picked zoom
+    createClosure(48, 44, CAMERA_ZOOM_PRESS_FUNCTION_ID)
+
+    emitZoomLabel(
+        valueRegister = 54,
+        destRegister = 60,
+        rotate = false,
+        rotationRegister = 0,
+        strings = strings,
+        formatDisplayRegister = formatDisplayRegister,
+        stylesRegister = stylesRegister,
+        textRegister = textRegister,
+        jsxRegister = jsxRegister,
+        undefinedRegister = undefinedRegister
+    )
+
+    newObject(50)
+    putNewOwnById(50, 48, strings.onPress)
+    putNewOwnById(50, 60, strings.children)
+    call3(61, jsxRegister, undefinedRegister, buttonRegister, 50)
+    putOwnByIndex(optionsRegister, 61, index)
+}
+
+private fun buildZoomButtonBody(
+    prefix: ByteArray,
+    strings: ZoomButtonStrings,
+    cameraButtonRegister: Int,
+    formatDisplayRegister: Int,
+    stylesRegister: Int
+): ByteArray = HermesBytecodeBuilder().apply {
+    // The stock prefix overwrites r0 (the component's closure environment)
+    // with the old press-handler closure at 0xD2. Move that closure to r11
+    // so our option closures can still read zoom/minZoom from r0.
+    if (prefix[0xD0].toInt() and 0xFF != 0x8E ||
+        prefix[0xD2].toInt() and 0xFF != 0x64 ||
+        prefix[0xEA].toInt() and 0xFF != 0x08
+    ) {
+        throw PatchException("Unexpected Locket zoom button prefix.")
+    }
+    // The cache-hit jump at 0xD0 skips the closure setup and lands on the
+    // rotation hook, so the environment save must move to 0xEA.
+    prefix[0xD1] = 0x1A // Jmp target: 0xEA instead of 0xED
+    prefix[0xD3] = 0x0B // CreateClosure destination: r11
+    prefix[0xE9] = 0x0B // PutByVal value: r11
+    // Save the component environment in r12; r0 is reused by the rotation
+    // hook at 0xED and no longer holds the environment afterwards.
+    prefix[0xEA] = 0x08 // Mov
+    prefix[0xEB] = 0x0C // destination: r12
+    prefix[0xEC] = 0x00 // source: r0
+    append(prefix)
+
+    val showMenu = Label()
+    val menuDone = Label()
+
+    loadConstUndefined(21)
+    getEnvironment(33, 0)
+    loadFromEnvironment(22, 33, 3) // react-native
+    loadFromEnvironment(23, 33, 9) // jsx runtime
+    loadFromEnvironment(cameraButtonRegister, 33, 8) // CameraOverlayButton module
+    getById(25, cameraButtonRegister, 21, strings.cameraButton)
+    loadFromEnvironment(stylesRegister, 33, 14) // styles
+    loadFromEnvironment(formatDisplayRegister, 33, 13) // formatDisplay
+
+    getById(28, 22, 31, strings.text)
+    loadFromEnvironment(52, 33, 5)
+    getById(50, 52, 37, strings.default)
+    getById(29, 50, 32, strings.view)
+    getById(30, 23, 33, strings.jsx)
+    getById(38, 22, 41, strings.modal)
+
+    // const [open, setOpen] = useState(false)
+    loadFromEnvironment(34, 33, 2) // react
+    getById(35, 34, 30, strings.useState)
+    loadConstFalse(36)
+    call2(37, 35, 21, 36)
+    loadConstZero(36)
+    getByVal(31, 37, 36)
+    loadConstUInt8(36, 1)
+    getByVal(32, 37, 36)
+    mov(13, 32) // keep setOpen safe across JS calls
+
+    // Main button: setOpen(!open)
+    not(50, 31)
+    getById(51, 32, 36, strings.bind)
+    call3(40, 51, 32, 21, 50)
+
+    emitZoomLabel(
+        valueRegister = 6,
+        destRegister = 41,
+        rotate = true,
+        rotationRegister = 7,
+        strings = strings,
+        formatDisplayRegister = formatDisplayRegister,
+        stylesRegister = stylesRegister,
+        textRegister = 28,
+        jsxRegister = 30,
+        undefinedRegister = 21
+    )
+
+    newObject(50)
+    putNewOwnById(50, 40, strings.onPress)
+    putNewOwnById(50, 41, strings.children)
+    call3(42, 30, 21, 25, 50)
+
+    // Only build the picker while it is open.
+    not(50, 31)
+    jmpTrueLong(menuDone, 50)
+
+    // close() for the Android back button
+    loadConstFalse(50)
+    getById(51, 32, 36, strings.bind)
+    call3(49, 51, 32, 21, 50)
+
+    newArray(43, ZOOM_OPTIONS.size)
+    ZOOM_OPTIONS.forEachIndexed { index, value ->
+        emitZoomOption(
+            value = value,
+            index = index,
+            strings = strings,
+            optionsRegister = 43,
+            undefinedRegister = 21,
+            jsxRegister = 30,
+            buttonRegister = 25,
+            textRegister = 28,
+            stylesRegister = stylesRegister,
+            formatDisplayRegister = formatDisplayRegister
+        )
+    }
+
+    // Horizontal row, aligned with the zoom button.
+    newObject(44)
+    loadConstString(54, strings.absolute)
+    putNewOwnById(44, 54, strings.position)
+    loadConstInt(54, 79)
+    putNewOwnById(44, 54, strings.top)
+    loadConstInt(54, 82)
+    putNewOwnById(44, 54, strings.right)
+    loadConstString(54, strings.row)
+    putNewOwnById(44, 54, strings.flexDirection)
+    loadConstInt(54, 6)
+    putNewOwnById(44, 54, strings.columnGap)
+
+    newObject(50)
+    putNewOwnById(50, 44, strings.style)
+    putNewOwnById(50, 43, strings.children)
+    call3(45, 30, 21, 29, 50) // picker row View
+
+    // Full-screen wrapper so the row's absolute offset is screen-relative.
+    newObject(50)
+    loadConstString(54, strings.fullSize)
+    putNewOwnById(50, 54, strings.width)
+    putNewOwnById(50, 54, strings.height)
+    newObject(51)
+    putNewOwnById(51, 50, strings.style)
+    putNewOwnById(51, 45, strings.children)
+    call3(50, 30, 21, 29, 51) // wrapper View
+
+    // Modal keeps the row outside the 34x34 camera overlay and touchable.
+    newObject(51)
+    putNewOwnById(51, 31, strings.visible)
+    loadConstTrue(52)
+    putNewOwnById(51, 52, strings.transparent)
+    loadConstString(52, strings.fade)
+    putNewOwnById(51, 52, strings.animationType)
+    putNewOwnById(51, 49, strings.onRequestClose)
+    putNewOwnById(51, 50, strings.children)
+    call3(46, 30, 21, 38, 51) // Modal
+
+    newArray(47, 2)
+    putOwnByIndex(47, 42, 0)
+    putOwnByIndex(47, 46, 1)
+    mov(53, 47)
+    jmpLong(showMenu)
+
+    mark(menuDone)
+    mov(53, 42)
+
+    mark(showMenu)
+    newObject(48)
+    loadConstInt(54, 34)
+    putNewOwnById(48, 54, strings.width)
+    putNewOwnById(48, 54, strings.height)
+
+    newObject(49)
+    putNewOwnById(49, 48, strings.style)
+    putNewOwnById(49, 53, strings.children)
+    call3(50, 30, 21, 29, 49)
+    ret(50)
+}.build()
 
 /**
  * Shows Locket's built-in camera zoom overlay on every device. Tapping the
- * button toggles 1x/2x digital zoom; pinch-to-zoom is unchanged.
+ * button opens a picker with 0.5x, 1x, 2x, 3x and 5x options; pinch-to-zoom is
+ * unchanged. The 0.5x entry clamps to the camera's minimum zoom on devices
+ * without an ultra-wide lens.
  *
  * Resource patches run their finalize blocks in reverse name order. The
  * "Camera..." name makes this block run after the patches that replace Home
  * ("Locket..." and "Microphone...") so it edits their final Home body.
  */
 internal val locketZoomButtonPatch = resourcePatch(
-    name = "Camera zoom button",
-    description = "Shows Locket's camera zoom button on every device. Tapping it toggles " +
-        "between 1x and 2x digital zoom; pinch-to-zoom still works continuously.",
+    name = "Camera zoom picker",
+    description = "Shows Locket's camera zoom button on every device. Tapping it opens a " +
+        "picker for 0.5x, 1x, 2x, 3x and 5x; pinch-to-zoom still works continuously.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -64,11 +372,11 @@ internal val locketZoomButtonPatch = resourcePatch(
 
     finalize {
         val bundle = get(HERMES_BUNDLE_PATH)
-        val bytecode = bundle.readBytes()
+        var bytecode = bundle.readBytes()
         bytecode.requireHermes96(HERMES_BUNDLE_PATH)
 
-        // Show the overlay when minZoom == neutralZoom too. It stays hidden if a
-        // camera reports a minimum zoom above its neutral zoom.
+        // Home only renders the overlay when the camera exposes an ultra-wide
+        // zoom. Include devices where minZoom == neutralZoom too.
         val conditionOffset = bytecode.uniqueOffset(
             HOME_ZOOM_CONDITION,
             "Home's zoom-button condition"
@@ -76,36 +384,107 @@ internal val locketZoomButtonPatch = resourcePatch(
         if (bytecode[conditionOffset] != OP_LESS.toByte()) {
             throw PatchException("Unexpected Home zoom-button condition opcode.")
         }
-        bytecode[conditionOffset] = OP_LESS_EQUAL.toByte()
+        // The stock condition only shows the button when the camera has an
+        // ultra-wide lens (minZoom < neutralZoom). Show it unconditionally:
+        // replace the 4-byte comparison with `true` and jump over the operands.
+        bytecode[conditionOffset] = OP_LOAD_CONST_TRUE
+        bytecode[conditionOffset + 2] = OP_JUMP.toByte()
+        bytecode[conditionOffset + 3] = 2
 
-        val iconOffset = bytecode.uniqueOffset(
-            ZOOM_BUTTON_ICON_CONDITION,
-            "CameraOverlayZoomButton's icon condition"
+        val strings = ZoomButtonStrings(
+            text = bytecode.hermesStringId("Text"),
+            view = bytecode.hermesStringId("View"),
+            jsx = bytecode.hermesStringId("jsx"),
+            useState = bytecode.hermesStringId("useState"),
+            default = bytecode.hermesStringId("default"),
+            bind = bytecode.hermesStringId("bind"),
+            onPress = bytecode.hermesStringId("onPress"),
+            children = bytecode.hermesStringId("children"),
+            style = bytecode.hermesStringId("style"),
+            position = bytecode.hermesStringId("position"),
+            absolute = bytecode.hermesStringId("absolute"),
+            top = bytecode.hermesStringId("top"),
+            right = bytecode.hermesStringId("right"),
+            flexDirection = bytecode.hermesStringId("flexDirection"),
+            row = bytecode.hermesStringId("row"),
+            columnGap = bytecode.hermesStringId("columnGap"),
+            width = bytecode.hermesStringId("width"),
+            height = bytecode.hermesStringId("height"),
+            fullSize = bytecode.hermesStringId("100%"),
+            modal = bytecode.hermesStringId("Modal"),
+            visible = bytecode.hermesStringId("visible"),
+            transparent = bytecode.hermesStringId("transparent"),
+            animationType = bytecode.hermesStringId("animationType"),
+            onRequestClose = bytecode.hermesStringId("onRequestClose"),
+            fade = bytecode.hermesStringId("fade"),
+            textStyle = bytecode.hermesStringId("text"),
+            times = bytecode.hermesStringId("×"),
+            cameraButton = bytecode.hermesStringId("CameraOverlayButton")
         )
-        if (bytecode[iconOffset] != OP_JUMP_LESS.toByte()) {
-            throw PatchException("Unexpected CameraOverlayZoomButton icon condition opcode.")
-        }
-        bytecode[iconOffset] = OP_JUMP_LESS_EQUAL.toByte()
 
-        // Toggle between 1x (neutral) and 2x digital zoom. This replaces the
-        // stock toggle that only knows the minimum and neutral zoom levels.
-        val twoX = Label()
-        val nextZoom = HermesBytecodeBuilder().apply {
-            loadParam(0, 1) // neutralZoom
-            loadParam(2, 2) // current zoom
-            strictEq(1, 2, 0)
-            jmpTrue(twoX, 1)
-            ret(0)
-            mark(twoX)
-            loadConstInt(1, 2)
-            ret(1)
-        }.build()
-        bytecode.replaceHermesFunctionBody(
-            pattern = GET_NEXT_ZOOM_VALUE,
-            replacement = nextZoom,
-            label = "getNextZoomValue()"
+        // Replace the press handler first; the component's closure table still
+        // points at this function ID.
+        val pressHeader = bytecode.functionHeaderOffset(CAMERA_ZOOM_PRESS_FUNCTION_ID)
+        val pressOffset = bytecode.readUInt32(pressHeader) and 0x01FFFFFF
+        val pressSize = bytecode.readUInt32(pressHeader + 4) and 0x7FFF
+        val pressBody = bytecode.copyOfRange(pressOffset, pressOffset + pressSize)
+        if (pressSize != CAMERA_ZOOM_PRESS_SIZE ||
+            !pressBody.copyOfRange(0, 4).contentEquals(byteArrayOf(0x29, 0x00, 0x00, 0x2E))
+        ) {
+            throw PatchException("Unexpected Locket zoom press handler.")
+        }
+        bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
+            headerOffset = pressHeader,
+            functionOffset = pressOffset,
+            functionSize = pressSize,
+            replacement = buildZoomPressBody(
+                setId = bytecode.hermesStringId("set"),
+                mathId = bytecode.hermesStringId("Math"),
+                maxId = bytecode.hermesStringId("max")
+            ),
+            highestReadCacheIndex = 16,
+            label = "CameraOverlayZoomButton press handler",
+            frameSize = 32,
+            environmentSize = 4
+        )
+
+        val buttonHeader = bytecode.functionHeaderOffset(CAMERA_ZOOM_BUTTON_FUNCTION_ID)
+        val buttonOffset = bytecode.readUInt32(buttonHeader) and 0x01FFFFFF
+        val buttonSize = bytecode.readUInt32(buttonHeader + 4) and 0x7FFF
+        val original = bytecode.copyOfRange(buttonOffset, buttonOffset + buttonSize)
+        if (buttonSize != CAMERA_ZOOM_BUTTON_SIZE ||
+            !original.copyOfRange(0, 2).contentEquals(byteArrayOf(0x32, 0x00)) ||
+            !original.containsBytes(CAMERA_ZOOM_BUTTON_MARKER)
+        ) {
+            throw PatchException("Unexpected Locket camera zoom button component.")
+        }
+
+        val prefix = original.copyOfRange(0, CAMERA_ZOOM_BUTTON_PREFIX_SIZE)
+        bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
+            headerOffset = buttonHeader,
+            functionOffset = buttonOffset,
+            functionSize = buttonSize,
+            replacement = buildZoomButtonBody(
+                prefix = prefix,
+                strings = strings,
+                cameraButtonRegister = 24,
+                formatDisplayRegister = 27,
+                stylesRegister = 26
+            ),
+            highestReadCacheIndex = 60,
+            label = "CameraOverlayZoomButton",
+            frameSize = 64,
+            environmentSize = 4
         )
 
         bundle.writeBytes(bytecode)
     }
+}
+
+private fun ByteArray.containsBytes(needle: ByteArray): Boolean {
+    if (needle.isEmpty() || needle.size > size) return false
+    for (index in 0..size - needle.size) {
+        if (copyOfRange(index, index + needle.size).contentEquals(needle)) return true
+    }
+    return false
 }
