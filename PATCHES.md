@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **47 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **48 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -71,6 +71,7 @@
 | **QR code scanner** | Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart. |
 | **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE, skips React Native modal protection and disables Sentry screenshot capture. Live switch. |
+| **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
