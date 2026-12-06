@@ -82,6 +82,20 @@ internal object LocketModalSecureWindowFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
+/** Firebase Functions' callable dispatcher; the username fallback hooks it. */
+internal object LocketFunctionsCallFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/functions/b;",
+    name = "j",
+    parameters = listOf(
+        "Ljava/net/URL;",
+        "Ljava/lang/Object;",
+        "LCd/q;",
+        "LCd/p;"
+    ),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 /** React Native Firebase Storage's file-upload entry point. */
 internal object LocketStoragePutFileFingerprint : Fingerprint(
     definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
