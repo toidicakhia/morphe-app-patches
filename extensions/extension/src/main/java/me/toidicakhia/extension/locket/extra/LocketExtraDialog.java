@@ -324,9 +324,16 @@ public final class LocketExtraDialog extends Dialog {
             rows.infoRow(debug, android.R.drawable.ic_menu_save, "Last upload",
                     LocketUploadDebug.getLastUpload());
         }
+        String lastExit = LocketLogger.getLastExitSummary();
+        if (lastExit != null) {
+            rows.infoRow(debug, android.R.drawable.stat_notify_error, "Last exit", lastExit);
+        }
         rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
-                "Recent messages, kept until Locket restarts.",
+                "Saved extension messages plus recent native logcat.",
                 this::showLogsDialog);
+        rows.actionRow(debug, android.R.drawable.ic_menu_share, "Export logs",
+                "Saves a report with native logcat and opens the share sheet.",
+                () -> LocketLogger.exportReport(activity));
         addSection(column, "Debug", debug);
 
         LinearLayout extra = rows.card();
@@ -385,7 +392,8 @@ public final class LocketExtraDialog extends Dialog {
         content.addView(title);
 
         TextView hint = style.text(
-                "Recent Locket Extra messages. The buffer clears when Locket restarts.",
+                "Extension messages are saved. Recent process logcat, including native "
+                        + "libraries, is added when you open this screen.",
                 14f,
                 style.secondaryText,
                 null
@@ -426,10 +434,12 @@ public final class LocketExtraDialog extends Dialog {
         actions.setGravity(Gravity.END);
         actions.setOrientation(LinearLayout.HORIZONTAL);
 
+        final boolean[] cleared = {false};
         TextView clear = style.text("Clear", 14f, style.secondaryText, style.mediumTypeface);
         clear.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
         clear.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         clear.setOnClickListener(view -> {
+            cleared[0] = true;
             LocketLogger.clear();
             logText.setText(LocketLogger.getLogText());
             Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT).show();
@@ -452,6 +462,21 @@ public final class LocketExtraDialog extends Dialog {
         logsDialog.setContentView(content);
         styleDialog(logsDialog);
         logsDialog.show();
+        logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+
+        new Thread(() -> {
+            String nativeLog = LocketLogger.captureRecentLogcat(500);
+            activity.runOnUiThread(() -> {
+                if (cleared[0] || !logsDialog.isShowing()) {
+                    return;
+                }
+                String current = logText.getText().toString();
+                logText.setText(current
+                        + "\n\n=== Recent process logcat (native included) ===\n"
+                        + (nativeLog.isEmpty() ? "No logcat output." : nativeLog));
+                logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+            });
+        }, "LocketLogcat").start();
     }
 
     private void copyLogs() {
