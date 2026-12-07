@@ -13,6 +13,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 /**
  * Bypasses Media3's crop encoder when the crop is already the identity, and
  * sizes the encoder output so recorded and gallery videos stay below Locket's
@@ -35,6 +37,7 @@ import java.lang.reflect.Method;
 @SuppressWarnings("unused")
 public final class LocketVideoCrop {
 
+    private static final String TAG = "LocketVideoCrop";
     private static final int BUFFER_SIZE = 64 * 1024;
     private static final long PASSTHROUGH_MAX_BYTES = 10_000_000L;
     private static final long ADAPTIVE_TOTAL_BUDGET_BYTES = 9_200_000L;
@@ -96,8 +99,9 @@ public final class LocketVideoCrop {
     public static void stagePlan(String uriString, double requestedWidth, double requestedHeight) {
         try {
             stagePlanInternal(uriString, requestedWidth, requestedHeight);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             pendingPlan = null;
+            LocketLogger.w(TAG, "Could not stage the video crop plan", error);
         }
     }
 
@@ -142,6 +146,9 @@ public final class LocketVideoCrop {
                 scaledHeight,
                 SystemClock.elapsedRealtime()
         );
+        LocketLogger.i(TAG, "Video plan: " + width + "x" + height + " -> "
+                + scaledWidth + "x" + scaledHeight + " at " + (bitrateBps / 1000)
+                + " kbps for " + durationMs + " ms");
     }
 
     /** Returns the staged video bitrate once, or 0 when no fresh plan exists. */
@@ -244,6 +251,7 @@ public final class LocketVideoCrop {
             return false;
         }
         pendingPlan = null;
+        LocketLogger.i(TAG, "Copied a video that already matches the crop target");
         return true;
     }
 

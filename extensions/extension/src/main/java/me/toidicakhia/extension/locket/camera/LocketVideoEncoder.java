@@ -3,6 +3,7 @@ package me.toidicakhia.extension.locket.camera;
 import java.lang.reflect.Field;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Caps the Media3 crop encoder so a 60-second video fits Locket's practical
@@ -21,6 +22,8 @@ import me.toidicakhia.extension.locket.LocketSettings;
  */
 @SuppressWarnings("unused")
 public final class LocketVideoEncoder {
+
+    private static final String TAG = "LocketVideoEncoder";
 
     private LocketVideoEncoder() {
     }
@@ -60,11 +63,15 @@ public final class LocketVideoEncoder {
                 if (field.getType().getName().equals("androidx.media3.transformer.M")) {
                     field.setAccessible(true);
                     field.set(builder, settings);
+                    LocketLogger.i(TAG, "Video encoder bitrate: "
+                            + (bitrateBps / 1000) + " kbps"
+                            + (pendingBitrateBps > 0 ? " (crop plan)" : " (Extra slider)"));
                     return;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // Keep the stock encoder when Media3's internal layout changes.
+            LocketLogger.w(TAG, "Could not apply the video encoder settings", error);
         }
     }
 
