@@ -1,3 +1,9 @@
+## [1.13.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.1...v1.13.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **locket:** stop the camera preview from going black ([37221a9](https://github.com/toidicakhia/morphe-app-patches/commit/37221a90929c30934f2bb77b86d466853ddd7287))
+
 ## [1.13.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.0...v1.13.1) (2026-12-07)
 
 ### 🐛 Bug Fixes
