@@ -39,6 +39,9 @@ private const val ZOOM_ROW_WIDTH =
     ZOOM_OPTION_COUNT * ZOOM_OPTION_SIZE + (ZOOM_OPTION_COUNT - 1) * ZOOM_OPTION_GAP
 private const val ZOOM_ROW_LEFT_OFFSET = ZOOM_ROW_WIDTH + ZOOM_BUTTON_GAP
 
+/** Matches the picker's 300 ms exit animation with a little scheduling slack. */
+private const val ZOOM_CLOSE_DELAY_MS = 360
+
 private const val OP_LESS = 0x12
 private const val OP_LOAD_CONST_TRUE = 0x78.toByte()
 private const val OP_JUMP = 0x8E
@@ -92,7 +95,10 @@ private class ZoomButtonStrings(
     val onRequestClose: Int,
     val fade: Int,
     val entering: Int,
+    val exiting: Int,
     val fadeInRight: Int,
+    val fadeOutRight: Int,
+    val setTimeout: Int,
     val textStyle: Int,
     val times: Int,
     val cameraButton: Int,
@@ -103,25 +109,22 @@ private fun ByteArray.functionHeaderOffset(functionId: Int): Int =
     HERMES_HEADER_SIZE + functionId * HERMES_FUNCTION_HEADER_SIZE
 
 /**
- * Replaces Locket's press handler with one that closes the picker and applies
- * the picked camera zoom. The picked level is clamped to the device's minimum
- * zoom so the 0.5x entry is harmless on cameras without an ultra-wide lens.
+ * Replaces Locket's press handler with one that applies the picked camera zoom
+ * and then closes the picker after its exit animation. The picked level is
+ * clamped to the device's minimum zoom so the 0.5x entry is harmless on
+ * cameras without an ultra-wide lens.
  */
 private fun buildZoomPressBody(
     setId: Int,
     mathId: Int,
     maxId: Int,
-    minId: Int
+    minId: Int,
+    strings: ZoomButtonStrings
 ): ByteArray = HermesBytecodeBuilder().apply {
     val maxZoomInvalid = Label()
     val selected = Label()
 
     getEnvironment(0, 0)
-    loadFromEnvironment(1, 0, 1) // setOpen
-    loadConstFalse(2)
-    loadConstUndefined(3)
-    call2(4, 1, 3, 2)
-
     loadFromEnvironment(5, 0, 3) // picked zoom
     getGlobalObject(6)
     tryGetById(7, 6, 2, mathId)
@@ -151,6 +154,21 @@ private fun buildZoomPressBody(
     loadFromEnvironment(12, 0, 0) // zoom
     getById(13, 12, 1, setId)
     call2(14, 13, 12, 15)
+
+    // Start the row's exit animation, then hide the modal when it finishes.
+    loadFromEnvironment(1, 0, 5) // setClosing
+    loadConstTrue(2)
+    loadConstUndefined(3)
+    call2(4, 1, 3, 2)
+    getGlobalObject(5)
+    getById(6, 5, 18, strings.setTimeout)
+    loadFromEnvironment(7, 0, 1) // setOpen
+    getById(8, 7, 17, strings.bind)
+    loadConstUndefined(9)
+    loadConstFalse(10)
+    call3(11, 8, 7, 9, 10) // setOpen.bind(undefined, false)
+    loadConstInt(12, ZOOM_CLOSE_DELAY_MS)
+    call3(13, 6, 5, 11, 12) // setTimeout(..., ZOOM_CLOSE_DELAY_MS)
 
     loadConstUndefined(0)
     ret(0)
@@ -220,6 +238,8 @@ private fun HermesBytecodeBuilder.emitZoomOption(
     storeToEnvironment(44, 2, 45)
     storeToEnvironment(44, 3, 54) // picked zoom
     storeToEnvironment(44, 4, maxZoomRegister)
+    loadFromEnvironment(45, 12, 5) // setClosing
+    storeToEnvironment(44, 5, 45)
     createClosure(48, 44, CAMERA_ZOOM_PRESS_FUNCTION_ID)
 
     emitZoomLabel(
@@ -243,17 +263,23 @@ private fun HermesBytecodeBuilder.emitZoomOption(
 }
 
 /**
- * Doubles as the zoom button's `onPress` and its `measureInWindow` callback.
- * A numeric first argument identifies the callback (`x`), while a press event
- * is an object or undefined. This avoids hard-coding the picker at a screen
- * offset that only matches one preview layout.
+ * Doubles as the zoom button's `onPress`, its `measureInWindow` callback and
+ * the picker's close handler. A numeric first argument identifies the callback
+ * (`x`), while a press event is an object or undefined. The close-mode closure
+ * sets slot 5 so the same body can dismiss the picker from `onRequestClose`.
  */
 private fun buildZoomAnchorBridge(strings: ZoomButtonStrings): ByteArray =
     HermesBytecodeBuilder().apply {
         val press = Label()
+        val close = Label()
         val done = Label()
 
         getEnvironment(0, 0)
+        loadFromEnvironment(1, 0, 5) // close-mode closure
+        jmpTrueLong(close, 1)
+        loadFromEnvironment(1, 0, 3) // open
+        jmpTrueLong(close, 1)
+
         loadParam(1, 1)
         typeOf(2, 1)
         loadConstString(3, strings.number)
@@ -270,21 +296,41 @@ private fun buildZoomAnchorBridge(strings: ZoomButtonStrings): ByteArray =
         putOwnByIndex(8, 7, 1)
         loadFromEnvironment(9, 0, 1) // anchor ref
         putById(9, 8, 0, strings.current)
-        loadFromEnvironment(10, 0, 2) // setOpen
-        loadFromEnvironment(11, 0, 3) // open
-        not(12, 11)
-        call2(13, 10, 2, 12)
+        loadFromEnvironment(10, 0, 6) // setClosing
+        loadConstFalse(11)
+        loadConstUndefined(12)
+        call2(13, 10, 12, 11)
+        loadFromEnvironment(14, 0, 2) // setOpen
+        loadConstTrue(15)
+        call2(16, 14, 12, 15)
         jmp(done)
 
         // Press: measure the button, then re-enter this closure as the callback.
         mark(press)
-        loadFromEnvironment(14, 0, 0) // button ref
-        getById(15, 14, 1, strings.current)
-        jmpFalse(done, 15)
-        getById(16, 15, 2, strings.measureInWindow)
-        jmpFalse(done, 16)
-        loadFromEnvironment(17, 0, 4) // self
-        call2(18, 16, 15, 17)
+        loadFromEnvironment(17, 0, 0) // button ref
+        getById(18, 17, 1, strings.current)
+        jmpFalse(done, 18)
+        getById(19, 18, 2, strings.measureInWindow)
+        jmpFalse(done, 19)
+        loadFromEnvironment(20, 0, 4) // self
+        call2(21, 19, 18, 20)
+        jmp(done)
+
+        // Close: let the row play its exit animation, then hide the modal.
+        mark(close)
+        loadFromEnvironment(1, 0, 6) // setClosing
+        loadConstTrue(2)
+        loadConstUndefined(3)
+        call2(4, 1, 3, 2)
+        getGlobalObject(5)
+        getById(6, 5, 4, strings.setTimeout)
+        loadFromEnvironment(7, 0, 2) // setOpen
+        getById(8, 7, 3, strings.bind)
+        loadConstUndefined(9)
+        loadConstFalse(10)
+        call3(11, 8, 7, 9, 10) // setOpen.bind(undefined, false)
+        loadConstInt(12, ZOOM_CLOSE_DELAY_MS)
+        call3(13, 6, 5, 11, 12) // setTimeout(..., ZOOM_CLOSE_DELAY_MS)
 
         mark(done)
         loadConstUndefined(0)
@@ -321,6 +367,8 @@ private fun buildZoomButtonBody(
 
     val showMenu = Label()
     val menuDone = Label()
+    val noRow = Label()
+    val showWrapper = Label()
 
     loadConstUndefined(21)
     getEnvironment(33, 0)
@@ -352,6 +400,17 @@ private fun buildZoomButtonBody(
     getByVal(32, 37, 36)
     mov(13, 32) // keep setOpen safe across JS calls
 
+    // const [closing, setClosing] = useState(false)
+    getById(35, 34, 30, strings.useState)
+    loadConstFalse(36)
+    call2(39, 35, 21, 36)
+    loadConstZero(36)
+    getByVal(40, 39, 36)
+    loadConstUInt8(36, 1)
+    getByVal(39, 39, 36)
+    storeToEnvironment(12, 4, 40) // closing
+    storeToEnvironment(12, 5, 39) // setClosing
+
     // The button ref gives the picker its real anchor; the anchor ref carries
     // the measured [top, left] into the modal without another state update.
     getById(35, 34, 41, strings.useRef)
@@ -364,6 +423,24 @@ private fun buildZoomButtonBody(
     storeToEnvironment(17, 3, 31) // open
     createClosure(14, 17, CAMERA_ZOOM_ANCHOR_FUNCTION_ID)
     storeToEnvironment(17, 4, 14) // self, used as the measure callback
+    loadConstFalse(54)
+    storeToEnvironment(17, 5, 54) // open/close mode
+    loadFromEnvironment(45, 12, 5) // setClosing
+    storeToEnvironment(17, 6, 45)
+
+    // A second closure of the same body, flagged to always close. The modal
+    // uses it for the Android back button.
+    createEnvironment(18)
+    storeToEnvironment(18, 0, 15)
+    storeToEnvironment(18, 1, 16)
+    storeToEnvironment(18, 2, 32)
+    storeToEnvironment(18, 3, 31)
+    createClosure(19, 18, CAMERA_ZOOM_ANCHOR_FUNCTION_ID)
+    storeToEnvironment(18, 4, 19)
+    loadConstTrue(54)
+    storeToEnvironment(18, 5, 54) // always close
+    loadFromEnvironment(45, 12, 5) // setClosing
+    storeToEnvironment(18, 6, 45)
 
     emitZoomLabel(
         valueRegister = 6,
@@ -387,10 +464,10 @@ private fun buildZoomButtonBody(
     not(50, 31)
     jmpTrueLong(menuDone, 50)
 
-    // close() for the Android back button
-    loadConstFalse(50)
-    getById(51, 32, 36, strings.bind)
-    call3(49, 51, 32, 21, 50)
+    // While closing, keep the modal mounted for the row's exit animation but
+    // stop rendering the row itself.
+    loadFromEnvironment(50, 12, 4) // closing
+    jmpTrueLong(noRow, 50)
 
     newArray(43, ZOOM_OPTIONS.size)
     ZOOM_OPTIONS.forEachIndexed { index, value ->
@@ -415,6 +492,7 @@ private fun buildZoomButtonBody(
     getById(59, 58, 63, strings.default)
     getById(60, 59, 64, strings.view)
     getById(61, 58, 65, strings.fadeInRight)
+    getById(62, 58, 66, strings.fadeOutRight)
 
     // Horizontal row anchored to the measured zoom button. Using left/top
     // instead of screen-edge offsets keeps it on the same line on tall phones,
@@ -437,17 +515,26 @@ private fun buildZoomButtonBody(
     newObject(50)
     putNewOwnById(50, 44, strings.style)
     putNewOwnById(50, 61, strings.entering)
+    putNewOwnById(50, 62, strings.exiting)
     putNewOwnById(50, 43, strings.children)
     call3(45, 30, 21, 60, 50) // picker row Animated.View
 
+    mov(40, 45) // row stays as the wrapper's child while opening
+    jmp(showWrapper)
+
+    // Reanimated keeps the unmounted row alive here to play FadeOutRight.
+    mark(noRow)
+    loadConstUndefined(40)
+
     // Full-screen wrapper so the row's absolute offset is screen-relative.
+    mark(showWrapper)
     newObject(50)
     loadConstString(54, strings.fullSize)
     putNewOwnById(50, 54, strings.width)
     putNewOwnById(50, 54, strings.height)
     newObject(51)
     putNewOwnById(51, 50, strings.style)
-    putNewOwnById(51, 45, strings.children)
+    putNewOwnById(51, 40, strings.children)
     call3(50, 30, 21, 29, 51) // wrapper View
 
     // Modal keeps the row outside the 34x34 camera overlay and touchable.
@@ -457,7 +544,7 @@ private fun buildZoomButtonBody(
     putNewOwnById(51, 52, strings.transparent)
     loadConstString(52, strings.fade)
     putNewOwnById(51, 52, strings.animationType)
-    putNewOwnById(51, 49, strings.onRequestClose)
+    putNewOwnById(51, 19, strings.onRequestClose)
     putNewOwnById(51, 50, strings.children)
     call3(46, 30, 21, 38, 51) // Modal
 
@@ -577,7 +664,10 @@ internal val locketZoomButtonPatch = resourcePatch(
             onRequestClose = bytecode.hermesStringId("onRequestClose"),
             fade = bytecode.hermesStringId("fade"),
             entering = bytecode.hermesStringId("entering"),
+            exiting = bytecode.hermesStringId("exiting"),
             fadeInRight = bytecode.hermesStringId("FadeInRight"),
+            fadeOutRight = bytecode.hermesStringId("FadeOutRight"),
+            setTimeout = bytecode.hermesStringId("setTimeout"),
             textStyle = bytecode.hermesStringId("text"),
             times = bytecode.hermesStringId("×"),
             cameraButton = bytecode.hermesStringId("CameraOverlayButton"),
@@ -600,10 +690,10 @@ internal val locketZoomButtonPatch = resourcePatch(
             functionOffset = anchorOffset,
             functionSize = anchorSize,
             replacement = buildZoomAnchorBridge(strings),
-            highestReadCacheIndex = 2,
+            highestReadCacheIndex = 4,
             label = "CameraOverlayZoomButton anchor bridge",
             frameSize = 32,
-            environmentSize = 5
+            environmentSize = 7
         )
 
         // Replace the press handler first; the component's closure table still
@@ -625,12 +715,13 @@ internal val locketZoomButtonPatch = resourcePatch(
                 setId = bytecode.hermesStringId("set"),
                 mathId = bytecode.hermesStringId("Math"),
                 maxId = bytecode.hermesStringId("max"),
-                minId = bytecode.hermesStringId("min")
+                minId = bytecode.hermesStringId("min"),
+                strings = strings
             ),
-            highestReadCacheIndex = 16,
+            highestReadCacheIndex = 18,
             label = "CameraOverlayZoomButton press handler",
             frameSize = 32,
-            environmentSize = 5
+            environmentSize = 6
         )
 
         val buttonHeader = bytecode.functionHeaderOffset(CAMERA_ZOOM_BUTTON_FUNCTION_ID)
@@ -656,11 +747,11 @@ internal val locketZoomButtonPatch = resourcePatch(
                 formatDisplayRegister = 27,
                 stylesRegister = 26
             ),
-            // The picker animation adds property caches 63..65.
-            highestReadCacheIndex = 65,
+            // The picker animations add property caches 63..66.
+            highestReadCacheIndex = 66,
             label = "CameraOverlayZoomButton",
             frameSize = 64,
-            environmentSize = 5
+            environmentSize = 7
         )
 
         bundle.writeBytes(bytecode)
