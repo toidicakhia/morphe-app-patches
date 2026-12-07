@@ -91,6 +91,8 @@ private class ZoomButtonStrings(
     val animationType: Int,
     val onRequestClose: Int,
     val fade: Int,
+    val entering: Int,
+    val fadeInRight: Int,
     val textStyle: Int,
     val times: Int,
     val cameraButton: Int,
@@ -407,6 +409,13 @@ private fun buildZoomButtonBody(
         )
     }
 
+    // Reanimated's Animated.View drives the opening animation, so the row
+    // slides out of the button instead of appearing in one frame.
+    loadFromEnvironment(58, 33, 4) // react-native-reanimated
+    getById(59, 58, 63, strings.default)
+    getById(60, 59, 64, strings.view)
+    getById(61, 58, 65, strings.fadeInRight)
+
     // Horizontal row anchored to the measured zoom button. Using left/top
     // instead of screen-edge offsets keeps it on the same line on tall phones,
     // notches and split-screen layouts.
@@ -427,8 +436,9 @@ private fun buildZoomButtonBody(
 
     newObject(50)
     putNewOwnById(50, 44, strings.style)
+    putNewOwnById(50, 61, strings.entering)
     putNewOwnById(50, 43, strings.children)
-    call3(45, 30, 21, 29, 50) // picker row View
+    call3(45, 30, 21, 60, 50) // picker row Animated.View
 
     // Full-screen wrapper so the row's absolute offset is screen-relative.
     newObject(50)
@@ -566,6 +576,8 @@ internal val locketZoomButtonPatch = resourcePatch(
             animationType = bytecode.hermesStringId("animationType"),
             onRequestClose = bytecode.hermesStringId("onRequestClose"),
             fade = bytecode.hermesStringId("fade"),
+            entering = bytecode.hermesStringId("entering"),
+            fadeInRight = bytecode.hermesStringId("FadeInRight"),
             textStyle = bytecode.hermesStringId("text"),
             times = bytecode.hermesStringId("×"),
             cameraButton = bytecode.hermesStringId("CameraOverlayButton"),
@@ -644,7 +656,8 @@ internal val locketZoomButtonPatch = resourcePatch(
                 formatDisplayRegister = 27,
                 stylesRegister = 26
             ),
-            highestReadCacheIndex = CAMERA_ZOOM_BUTTON_MAX_ZOOM_CACHE,
+            // The picker animation adds property caches 63..65.
+            highestReadCacheIndex = 65,
             label = "CameraOverlayZoomButton",
             frameSize = 64,
             environmentSize = 5
