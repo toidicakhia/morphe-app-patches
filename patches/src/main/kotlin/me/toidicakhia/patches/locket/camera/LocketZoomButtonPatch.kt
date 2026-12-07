@@ -23,6 +23,22 @@ private const val CAMERA_ZOOM_BUTTON_PREFIX_SIZE = 0xFB
 private const val CAMERA_ZOOM_PRESS_FUNCTION_ID = 53102
 private const val CAMERA_ZOOM_PRESS_SIZE = 109
 
+/**
+ * Unused stock `getNextZoomValue` function, rebuilt as the picker anchor bridge.
+ * It is also its own `measureInWindow` callback, so the picker follows the
+ * zoom button on every preview layout instead of relying on fixed screen offsets.
+ */
+private const val CAMERA_ZOOM_ANCHOR_FUNCTION_ID = 53103
+private const val CAMERA_ZOOM_ANCHOR_SIZE = 27
+
+private const val ZOOM_OPTION_COUNT = 5
+private const val ZOOM_OPTION_SIZE = 34
+private const val ZOOM_OPTION_GAP = 6
+private const val ZOOM_BUTTON_GAP = 4
+private const val ZOOM_ROW_WIDTH =
+    ZOOM_OPTION_COUNT * ZOOM_OPTION_SIZE + (ZOOM_OPTION_COUNT - 1) * ZOOM_OPTION_GAP
+private const val ZOOM_ROW_LEFT_OFFSET = ZOOM_ROW_WIDTH + ZOOM_BUTTON_GAP
+
 private const val OP_LESS = 0x12
 private const val OP_LOAD_CONST_TRUE = 0x78.toByte()
 private const val OP_JUMP = 0x8E
@@ -56,7 +72,13 @@ private class ZoomButtonStrings(
     val position: Int,
     val absolute: Int,
     val top: Int,
-    val right: Int,
+    val left: Int,
+    val current: Int,
+    val ref: Int,
+    val collapsable: Int,
+    val useRef: Int,
+    val measureInWindow: Int,
+    val number: Int,
     val flexDirection: Int,
     val row: Int,
     val columnGap: Int,
@@ -218,6 +240,55 @@ private fun HermesBytecodeBuilder.emitZoomOption(
     putOwnByIndex(optionsRegister, 61, index)
 }
 
+/**
+ * Doubles as the zoom button's `onPress` and its `measureInWindow` callback.
+ * A numeric first argument identifies the callback (`x`), while a press event
+ * is an object or undefined. This avoids hard-coding the picker at a screen
+ * offset that only matches one preview layout.
+ */
+private fun buildZoomAnchorBridge(strings: ZoomButtonStrings): ByteArray =
+    HermesBytecodeBuilder().apply {
+        val press = Label()
+        val done = Label()
+
+        getEnvironment(0, 0)
+        loadParam(1, 1)
+        typeOf(2, 1)
+        loadConstString(3, strings.number)
+        strictEq(4, 2, 3)
+        jmpFalse(press, 4)
+
+        // Callback: x=param1, y=param2. Store [top, left] relative to the modal.
+        loadParam(5, 1)
+        loadConstInt(6, ZOOM_ROW_LEFT_OFFSET)
+        sub(7, 5, 6)
+        loadParam(9, 2)
+        newArray(8, 2)
+        putOwnByIndex(8, 9, 0)
+        putOwnByIndex(8, 7, 1)
+        loadFromEnvironment(9, 0, 1) // anchor ref
+        putById(9, 8, 0, strings.current)
+        loadFromEnvironment(10, 0, 2) // setOpen
+        loadFromEnvironment(11, 0, 3) // open
+        not(12, 11)
+        call2(13, 10, 2, 12)
+        jmp(done)
+
+        // Press: measure the button, then re-enter this closure as the callback.
+        mark(press)
+        loadFromEnvironment(14, 0, 0) // button ref
+        getById(15, 14, 1, strings.current)
+        jmpFalse(done, 15)
+        getById(16, 15, 2, strings.measureInWindow)
+        jmpFalse(done, 16)
+        loadFromEnvironment(17, 0, 4) // self
+        call2(18, 16, 15, 17)
+
+        mark(done)
+        loadConstUndefined(0)
+        ret(0)
+    }.build()
+
 private fun buildZoomButtonBody(
     prefix: ByteArray,
     strings: ZoomButtonStrings,
@@ -279,10 +350,18 @@ private fun buildZoomButtonBody(
     getByVal(32, 37, 36)
     mov(13, 32) // keep setOpen safe across JS calls
 
-    // Main button: setOpen(!open)
-    not(50, 31)
-    getById(51, 32, 36, strings.bind)
-    call3(40, 51, 32, 21, 50)
+    // The button ref gives the picker its real anchor; the anchor ref carries
+    // the measured [top, left] into the modal without another state update.
+    getById(35, 34, 41, strings.useRef)
+    call2(15, 35, 21, 21)
+    call2(16, 35, 21, 21)
+    createEnvironment(17)
+    storeToEnvironment(17, 0, 15) // button ref
+    storeToEnvironment(17, 1, 16) // anchor ref
+    storeToEnvironment(17, 2, 32) // setOpen
+    storeToEnvironment(17, 3, 31) // open
+    createClosure(14, 17, CAMERA_ZOOM_ANCHOR_FUNCTION_ID)
+    storeToEnvironment(17, 4, 14) // self, used as the measure callback
 
     emitZoomLabel(
         valueRegister = 6,
@@ -298,7 +377,7 @@ private fun buildZoomButtonBody(
     )
 
     newObject(50)
-    putNewOwnById(50, 40, strings.onPress)
+    putNewOwnById(50, 14, strings.onPress)
     putNewOwnById(50, 41, strings.children)
     call3(42, 30, 21, 25, 50)
 
@@ -328,17 +407,22 @@ private fun buildZoomButtonBody(
         )
     }
 
-    // Horizontal row, aligned with the zoom button.
+    // Horizontal row anchored to the measured zoom button. Using left/top
+    // instead of screen-edge offsets keeps it on the same line on tall phones,
+    // notches and split-screen layouts.
     newObject(44)
     loadConstString(54, strings.absolute)
     putNewOwnById(44, 54, strings.position)
-    loadConstInt(54, 79)
-    putNewOwnById(44, 54, strings.top)
-    loadConstInt(54, 82)
-    putNewOwnById(44, 54, strings.right)
+    getById(55, 16, 42, strings.current)
+    loadConstZero(54)
+    getByVal(56, 55, 54)
+    putNewOwnById(44, 56, strings.top)
+    loadConstUInt8(54, 1)
+    getByVal(57, 55, 54)
+    putNewOwnById(44, 57, strings.left)
     loadConstString(54, strings.row)
     putNewOwnById(44, 54, strings.flexDirection)
-    loadConstInt(54, 6)
+    loadConstInt(54, ZOOM_OPTION_GAP)
     putNewOwnById(44, 54, strings.columnGap)
 
     newObject(50)
@@ -378,12 +462,15 @@ private fun buildZoomButtonBody(
 
     mark(showMenu)
     newObject(48)
-    loadConstInt(54, 34)
+    loadConstInt(54, ZOOM_OPTION_SIZE)
     putNewOwnById(48, 54, strings.width)
     putNewOwnById(48, 54, strings.height)
 
     newObject(49)
     putNewOwnById(49, 48, strings.style)
+    putNewOwnById(49, 15, strings.ref)
+    loadConstFalse(54)
+    putNewOwnById(49, 54, strings.collapsable)
     putNewOwnById(49, 53, strings.children)
     call3(50, 30, 21, 29, 49)
     ret(50)
@@ -460,7 +547,13 @@ internal val locketZoomButtonPatch = resourcePatch(
             position = bytecode.hermesStringId("position"),
             absolute = bytecode.hermesStringId("absolute"),
             top = bytecode.hermesStringId("top"),
-            right = bytecode.hermesStringId("right"),
+            left = bytecode.hermesStringId("left"),
+            current = bytecode.hermesStringId("current"),
+            ref = bytecode.hermesStringId("ref"),
+            collapsable = bytecode.hermesStringId("collapsable"),
+            useRef = bytecode.hermesStringId("useRef"),
+            measureInWindow = bytecode.hermesStringId("measureInWindow"),
+            number = bytecode.hermesStringId("number"),
             flexDirection = bytecode.hermesStringId("flexDirection"),
             row = bytecode.hermesStringId("row"),
             columnGap = bytecode.hermesStringId("columnGap"),
@@ -477,6 +570,28 @@ internal val locketZoomButtonPatch = resourcePatch(
             times = bytecode.hermesStringId("×"),
             cameraButton = bytecode.hermesStringId("CameraOverlayButton"),
             maxZoom = bytecode.hermesStringId("maxZoom")
+        )
+
+        // `getNextZoomValue` is unused by the patched button; rebuild it as the
+        // press/measure bridge used by the picker.
+        val anchorHeader = bytecode.functionHeaderOffset(CAMERA_ZOOM_ANCHOR_FUNCTION_ID)
+        val anchorOffset = bytecode.readUInt32(anchorHeader) and 0x01FFFFFF
+        val anchorSize = bytecode.readUInt32(anchorHeader + 4) and 0x7FFF
+        val anchorBody = bytecode.copyOfRange(anchorOffset, anchorOffset + anchorSize)
+        if (anchorSize != CAMERA_ZOOM_ANCHOR_SIZE ||
+            !anchorBody.copyOfRange(0, 3).contentEquals(byteArrayOf(0x6C, 0x00, 0x01))
+        ) {
+            throw PatchException("Unexpected Locket zoom anchor helper.")
+        }
+        bytecode = bytecode.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
+            headerOffset = anchorHeader,
+            functionOffset = anchorOffset,
+            functionSize = anchorSize,
+            replacement = buildZoomAnchorBridge(strings),
+            highestReadCacheIndex = 2,
+            label = "CameraOverlayZoomButton anchor bridge",
+            frameSize = 32,
+            environmentSize = 5
         )
 
         // Replace the press handler first; the component's closure table still

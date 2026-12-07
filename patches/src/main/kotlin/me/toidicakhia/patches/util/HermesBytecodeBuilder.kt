@@ -145,6 +145,13 @@ internal class HermesBytecodeBuilder {
         byte(right)
     }
 
+    fun sub(dst: Int, left: Int, right: Int) {
+        opcode(0x1D)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
     fun newObject(register: Int) {
         opcode(0x03)
         byte(register)
