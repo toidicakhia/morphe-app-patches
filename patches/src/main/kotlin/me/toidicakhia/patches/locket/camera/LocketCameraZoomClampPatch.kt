@@ -33,10 +33,12 @@ val locketCameraZoomClampPatch = bytecodePatch(
 
     execute {
         LocketCameraSetZoomFingerprint.matchSingle().method.apply {
+            // Keep this descriptor in sync with LocketCameraZoom.clamp(Object, double).
+            // A mismatched one fails verification and leaves the preview black.
             addInstructions(
                 0,
                 """
-                    invoke-static {p0, p1, p2}, $CAMERA_ZOOM->clamp(Ljava/lang/Object;DD)D
+                    invoke-static {p0, p1, p2}, $CAMERA_ZOOM->clamp(Ljava/lang/Object;D)D
                     move-result-wide p1
                 """.trimIndent()
             )
