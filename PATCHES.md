@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.2** (`main`) · **62 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.2** (`main`) · **63 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -75,6 +75,7 @@
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
+| **Keep reaction animations** | Keeps the emoji rain visible after sending or receiving a reaction when Android's animations are turned off. Applies after restart. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
