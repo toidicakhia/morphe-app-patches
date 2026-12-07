@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **61 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.1** (`main`) · **62 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -57,6 +57,7 @@
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Camera zoom picker** | Shows Locket's camera zoom button on every device. Tapping it opens a picker for 0.5x, 1x, 2x, 3x and 5x; pinch-to-zoom still works continuously. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
+| **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
 | **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
@@ -84,7 +85,7 @@
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE, skips React Native modal protection and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
-| **Skip redundant video crop** | Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer. |
+| **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Unlimited captions** | Raises the Moment caption limits from 36 characters / 4 lines to 1000 characters / 100 lines. Applies after restart. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
