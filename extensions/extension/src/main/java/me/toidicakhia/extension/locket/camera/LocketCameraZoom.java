@@ -4,6 +4,8 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 /**
  * Clamps camera zoom requests to the active lens's hardware range.
  *
@@ -16,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
 
+    private static final String TAG = "LocketCameraZoom";
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
 
     private LocketCameraZoom() {
@@ -39,9 +42,13 @@ public final class LocketCameraZoom {
                 return requested;
             }
             if (requested < minZoom) {
+                LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + minZoom
+                        + " (range " + minZoom + "-" + maxZoom + ")");
                 return minZoom;
             }
             if (requested > maxZoom) {
+                LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + maxZoom
+                        + " (range " + minZoom + "-" + maxZoom + ")");
                 return maxZoom;
             }
             return requested;
