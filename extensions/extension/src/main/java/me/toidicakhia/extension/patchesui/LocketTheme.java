@@ -1,0 +1,175 @@
+// extensions/locket/src/main/java/me/toidicakhia/extension/patchesui/LocketTheme.java
+// Java / Android API 26+ / Locket-native color palette, typography, drawable, and dp helpers
+
+package me.toidicakhia.extension.patchesui;
+import me.toidicakhia.extension.BuildConfig;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.TypedValue;
+
+import me.toidicakhia.extension.ui.UiConfig;
+import me.toidicakhia.extension.ui.UiGraphics;
+import me.toidicakhia.extension.ui.UiHubChrome;
+import me.toidicakhia.extension.ui.UiSupportConfig;
+import me.toidicakhia.extension.ui.UiTokens;
+
+/**
+ * Exact design tokens extracted from Locket's Hermes theme bundle plus cached asset-font and
+ * resource-drawable loaders shared across the native Settings sheet.
+ */
+final class LocketTheme {
+
+    static final int COLOR_BACKDROP = 0x99000000;          // BLACK60
+    static final int COLOR_SHEET_BG = 0xFF171717;          // BOTTOM_SHEET_SURFACE
+    static final int COLOR_SUBCARD_BG = 0xFF1B1A1D;        // RECESSED NESTED TRAY SURFACE
+    static final int COLOR_CARD_BG = 0xFF242326;           // CARD / DARK_GRAY
+    static final int COLOR_GOLD = 0xFFFFB800;              // YELLOW / GOLD_PRIMARY
+    static final int COLOR_GOLD_LIGHT = 0xFFFFE399;        // GOLD_HIGHLIGHT_START
+    static final int COLOR_GOLD_TINT = 0x1AFFB800;         // GOLD_PRIMARY10
+    static final int COLOR_GOLD_STROKE = 0x4DFFB800;       // GOLD_PRIMARY30
+    static final int COLOR_GOLD_BANNER = 0xFF1A1200;       // GOLD_BANNER_BACKGROUND
+    static final int COLOR_WHITE = 0xFFFFFFFF;             // WHITE
+    static final int COLOR_WHITE_60 = 0x99FFFFFF;          // WHITE60
+    static final int COLOR_WHITE_50 = 0x80FFFFFF;          // WHITE50
+    static final int COLOR_WHITE_20 = 0x33FFFFFF;          // WHITE20
+    static final int COLOR_WHITE_08 = 0x14FFFFFF;          // WHITE08
+    static final int COLOR_WHITE_06 = 0x0FFFFFFF;          // WHITE06
+    static final int COLOR_LIVE_BG = 0x264ADE80;
+    static final int COLOR_LIVE_TEXT = 0xFF4ADE80;
+    static final int COLOR_DANGER = 0xFFFF453A;            // RED
+    static final int COLOR_DANGER_TINT = 0x1AFF453A;
+
+    final Context context;
+    final Typeface fontBold;
+    final Typeface fontSemibold;
+    final Typeface fontMedium;
+    final UiConfig auroraConfig;
+    final UiTokens.UiPalette aurora;
+
+    static UiTokens.BrandSpec brandSpec(Context context) {
+        boolean vi = LocketI18n.isVietnamese();
+        String hostVer = UiHubChrome.resolveHostVersion(context);
+        String[] changelog = vi
+                ? new String[]{
+                        "Hệ giao diện tương lai Locket Patches: 14 chủ đề, 0.25× AGSL Aurora, Vòng Bento & 5 chế độ hiệu năng",
+                        "Thanh lọc thông minh Tất cả / Đang bật / Đang tắt / ★ Yêu thích / ◷ Gần đây",
+                        "Nút gạt lò xo phát sáng Aurora 120Hz/144Hz & chuẩn tương phản WCAG 2.1 AA cho cả nền Sáng/Tối/AMOLED",
+                        "Hệ sinh thái Locket Patches toàn diện: Gold/VIP, Chống thu hồi, Studio Bộ lọc LUT, Đa Camera & Khóa sinh trắc"
+                }
+                : new String[]{
+                        "Locket Patches futuristic UI: 14 themes, 0.25× AGSL Aurora, Bento Ring Gauge & 5 Adaptive Perf Modes",
+                        "Smart Filter strip: All / Active / Inactive / ★ Favorites / ◷ Recent with 1-tap starring",
+                        "120Hz/144Hz spring luminous settings toggles & WCAG 2.1 AA contrast across Dark/AMOLED/Light",
+                        "Full Locket Patches suite: Gold/VIP, Anti-Unsend, LUT & Caption Studios, Dual Cam & Biometric Lock"
+                };
+        return new UiTokens.BrandSpec(
+                "Locket Patches",
+                vi ? "Locket Patches • 100% không cần Root" : "Locket Patches • 100% Non-Root",
+                BuildConfig.BUNDLE_VERSION,
+                hostVer,
+                0xFFFFB800,
+                0xFFFF6B00,
+                0xFFA855F7,
+                UiSupportConfig.GITHUB_REPO_URL,
+                changelog
+        );
+    }
+
+    LocketTheme(Context context) {
+        this.context = context;
+        this.auroraConfig = UiConfig.load(context);
+        this.aurora = UiTokens.resolve(context, true, auroraConfig, brandSpec(context));
+        LocketCustomFontManager.init(context);
+        Typeface customBold = LocketCustomFontManager.resolveOverride(Typeface.BOLD);
+        Typeface customNorm = LocketCustomFontManager.resolveOverride(Typeface.NORMAL);
+        this.fontBold = customBold != null ? customBold : loadAssetFont("fonts/ProximaSoftBold.otf", Typeface.DEFAULT_BOLD);
+        this.fontSemibold = customBold != null ? customBold : loadAssetFont("fonts/ProximaSoftSemibold.otf", Typeface.DEFAULT_BOLD);
+        this.fontMedium = customNorm != null ? customNorm : loadAssetFont("fonts/ProximaSoftMedium.otf", Typeface.DEFAULT);
+    }
+
+    int dp(int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                value,
+                context.getResources().getDisplayMetrics()
+        ));
+    }
+
+    GradientDrawable buildSheetBackground() {
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{aurora.bgTop, aurora.bgMid, aurora.bgBottom}
+        );
+        float r = dp(Math.max(20, aurora.cornerRadiusDp + 8));
+        bg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+        bg.setStroke(dp(1), aurora.cardBorder);
+        return bg;
+    }
+
+    Drawable buildCardBackground() {
+        return UiGraphics.makeGlassCard(context, aurora, false, false, 0);
+    }
+
+    GradientDrawable buildSubCardBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(aurora.cardElevated);
+        bg.setCornerRadius(dp(Math.max(10, aurora.cornerRadiusDp - 4)));
+        bg.setStroke(dp(1), aurora.cardBorder);
+        return bg;
+    }
+
+    GradientDrawable buildSummaryStripBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(aurora.cardElevated);
+        bg.setCornerRadius(dp(11));
+        bg.setStroke(dp(1), aurora.cardBorder);
+        return bg;
+    }
+
+    GradientDrawable buildValueChipBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(UiTokens.withAlpha(aurora.accent, aurora.dark ? 34 : 24));
+        bg.setCornerRadius(dp(9));
+        bg.setStroke(dp(1), UiTokens.withAlpha(aurora.accent, 95));
+        return bg;
+    }
+
+    Drawable buildRowRipple() {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(Math.max(10, aurora.cornerRadiusDp - 2)));
+        return new RippleDrawable(
+                ColorStateList.valueOf(UiTokens.withAlpha(aurora.accent, aurora.dark ? 44 : 28)),
+                null, mask);
+    }
+
+    Drawable loadLocketDrawable(String name) {
+        try {
+            int resId = context.getResources().getIdentifier(
+                    name, "drawable", context.getPackageName());
+            if (resId == 0) {
+                return null;
+            }
+            return context.getDrawable(resId);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    static boolean isActivityAlive(android.app.Activity activity) {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    private Typeface loadAssetFont(String assetPath, Typeface fallback) {
+        try {
+            return Typeface.createFromAsset(context.getAssets(), assetPath);
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+}

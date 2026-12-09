@@ -3,7 +3,13 @@ package me.toidicakhia.patches.locket.extra
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import me.toidicakhia.patches.locket.shared.LOCKET_RESULT_ACTIVITY_NAME
+import me.toidicakhia.patches.locket.shared.LocketBundleSession
+import me.toidicakhia.patches.locket.shared.ensureActivity
+import me.toidicakhia.patches.locket.shared.hermes.HbcDocument
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import org.w3c.dom.Element
 import me.toidicakhia.patches.util.hexToByteArray
 
 /**
@@ -33,10 +39,42 @@ import me.toidicakhia.patches.util.hexToByteArray
  * would otherwise run before it. Finalize runs after every patch, so the Gold
  * badge and Gold unlock patches still see the bundle they expect.
  */
+// Companion for the kazexor-ported settings patch: registers the result
+// activity in the manifest and flushes all queued kazexor Hermes mutations
+// in finalize. It lives in this file so locketExtraEntryPatch below can
+// depend on it (the patch loader only resolves same-file unnamed
+// dependencies). Finalize blocks run in reverse execution order, so
+// depending on this companion makes the Extra entry bundle edit land
+// before the kazexor flush, whose rewriters repurpose dead Hermes strings
+// (including the icon string the Extra entry repurposes for its deep link).
+internal val locketSettingsMenuPatchManifestPatch = resourcePatch {
+    compatibleWith(COMPATIBILITY_LOCKET)
+
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val application = document.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("AndroidManifest.xml does not contain an <application> element.")
+            application.ensureActivity(
+                activityName = LOCKET_RESULT_ACTIVITY_NAME,
+                attributes = mapOf(
+                    "android:exported" to "false",
+                    "android:excludeFromRecents" to "true",
+                    "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
+                ),
+            )
+        }
+    }
+
+    finalize {
+        LocketBundleSession.flush(get(HbcDocument.BUNDLE_PATH))
+    }
+}
+
 internal val locketExtraEntryPatch = resourcePatch(
     description = "Adds a Locket Extra row after Locket's beta-features row."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsMenuPatchManifestPatch)
 
     finalize {
         val bundle = get(HERMES_BUNDLE_PATH)
