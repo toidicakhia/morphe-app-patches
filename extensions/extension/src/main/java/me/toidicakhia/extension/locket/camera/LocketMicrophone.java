@@ -99,7 +99,8 @@ public final class LocketMicrophone {
             button.setFocusable(true);
             GradientDrawable background = new GradientDrawable();
             background.setShape(GradientDrawable.OVAL);
-            background.setColor(0xFFDADCE0);
+            // Same grey as the stock flash button's circle (#CCCCCC).
+            background.setColor(0xFFCCCCCC);
             button.setBackground(background);
 
             MicIconView icon = new MicIconView(activity);
@@ -162,13 +163,13 @@ public final class LocketMicrophone {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(color);
             RectF body = new RectF(
-                    cx - 4.5f * density, cy - 11 * density,
-                    cx + 4.5f * density, cy + 4 * density);
-            canvas.drawRoundRect(body, 4.5f * density, 4.5f * density, paint);
+                    cx - 5.5f * density, cy - 11.5f * density,
+                    cx + 5.5f * density, cy + 4.5f * density);
+            canvas.drawRoundRect(body, 5.5f * density, 5.5f * density, paint);
 
             // Cradle arc under the body.
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2 * density);
+            paint.setStrokeWidth(3 * density);
             Path arc = new Path();
             arc.addArc(
                     cx - 8 * density, cy - 6 * density,
@@ -179,12 +180,12 @@ public final class LocketMicrophone {
             // Stem and base.
             paint.setStyle(Paint.Style.FILL);
             RectF stem = new RectF(
-                    cx - 1.2f * density, cy + 7 * density,
-                    cx + 1.2f * density, cy + 13 * density);
+                    cx - 1.5f * density, cy + 7 * density,
+                    cx + 1.5f * density, cy + 13 * density);
             canvas.drawRect(stem, paint);
             RectF base = new RectF(
-                    cx - 6 * density, cy + 12.2f * density,
-                    cx + 6 * density, cy + 14.2f * density);
+                    cx - 6.5f * density, cy + 12.2f * density,
+                    cx + 6.5f * density, cy + 14.7f * density);
             canvas.drawRoundRect(base, 1 * density, 1 * density, paint);
         }
     }
