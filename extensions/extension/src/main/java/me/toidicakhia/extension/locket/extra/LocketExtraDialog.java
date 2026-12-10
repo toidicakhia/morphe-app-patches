@@ -13,6 +13,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.text.InputType;
@@ -25,6 +26,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -52,7 +54,7 @@ import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 public final class LocketExtraDialog extends Dialog {
 
     private static final int CONTENT_BOTTOM_PADDING_DP = 24;
-    private static final int BACK_ICON_SIZE_SP = 28;
+    private static final float FALLBACK_BACK_ICON_SIZE_SP = 28f;
 
     /** Display name from patches/build.gradle.kts. */
     private static final String BUNDLE_NAME = "toidicakhia's patches";
@@ -122,8 +124,7 @@ public final class LocketExtraDialog extends Dialog {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPaddingRelative(style.dp(4), 0, style.dp(16), 0);
 
-        TextView back = style.text("\u2190", BACK_ICON_SIZE_SP, style.primaryText, null);
-        back.setGravity(Gravity.CENTER);
+        View back = backButton();
         back.setContentDescription("Back");
         back.setBackground(style.ripple(SettingsStyle.BACK_TOUCH_TARGET_DP / 2));
         back.setOnClickListener(view -> dismiss());
@@ -138,6 +139,31 @@ public final class LocketExtraDialog extends Dialog {
         bar.addView(title);
 
         return bar;
+    }
+
+    /**
+     * Uses Locket's own Material back vector so the arrow matches the native
+     * screens, falling back to the old glyph only if the drawable is missing.
+     */
+    private View backButton() {
+        int iconId = activity.getResources().getIdentifier(
+                "ic_arrow_back_24", "drawable", activity.getPackageName());
+        Drawable icon = style.icon(iconId, style.primaryText);
+        if (icon != null) {
+            ImageView view = new ImageView(activity);
+            view.setImageDrawable(icon);
+            view.setScaleType(ImageView.ScaleType.CENTER);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        TextView view = style.text(
+                "\u2190", FALLBACK_BACK_ICON_SIZE_SP, style.primaryText, null);
+        view.setGravity(Gravity.CENTER);
+        view.setClickable(true);
+        view.setFocusable(true);
+        return view;
     }
 
     private View createContent() {
