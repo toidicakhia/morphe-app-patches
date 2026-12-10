@@ -21,6 +21,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import java.lang.reflect.Field;
+
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -36,7 +38,9 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * host itself (24dp inside its top-right corner, mirroring the flash
  * button's 24dp padding on the top-left) so it lives and dies with the
  * preview frame and never floats over History review, the friends sheet
- * or other screens.
+ * or other screens. It also mirrors the flash button's visibility, hiding
+ * while Locket's camera controls are hidden and returning with them, and
+ * only appears in video mode (photo mode hides it).
  * The glyph is the Ionicons {@code mic} / {@code mic-off} pair used by the
  * main-branch React button, sized to the flash vector's 13.86x19.8dp box.
  * Tapping it flips the stored microphone preference for the next recording.
@@ -104,6 +108,144 @@ public final class LocketMicrophone {
      */
     private static final String PREVIEW_HOST_CLASS = "c4b";
 
+    /**
+     * Compose source-group key of the flash button's content lambda in
+     * 2.2.0 (the zoom button uses a different key). Read back from the
+     * remembered-lambda wrapper (`gu2.a`) the visibility animator receives.
+     */
+    private static final int FLASH_CONTENT_KEY = 312737230;
+
+    /** Last visibility state reported for the flash camera control. */
+    private static volatile boolean cameraControlsVisible = true;
+
+    /** Last video-mode state reported by the flash button's captured UI state. */
+    private static volatile boolean videoMode;
+
+    private static volatile Field contentKeyField;
+    private static volatile boolean contentKeyResolved;
+    private static volatile Field contentLambdaField;
+    private static volatile boolean contentLambdaResolved;
+    private static volatile Field lambdaTagField;
+    private static volatile boolean lambdaTagResolved;
+    private static volatile Field lambdaUiStateField;
+    private static volatile boolean lambdaUiStateResolved;
+    private static volatile Field uiStateVideoModeField;
+    private static volatile boolean uiStateVideoModeResolved;
+
+    /**
+     * Called from the camera-control visibility animator (`zj1.a`) on every
+     * composition of the flash and zoom buttons. Only the flash button's
+     * content updates the mirrored state; anything unrecognized leaves the
+     * previous state untouched. The flash lambda also captures the capture
+     * UI state, whose video-mode flag gates the button to video mode only.
+     */
+    public static void onCameraControlVisibility(boolean visible, Object content) {
+        if (content == null) {
+            return;
+        }
+        try {
+            Object lambda = flashLambda(content);
+            if (lambda != null) {
+                cameraControlsVisible = visible;
+                Boolean mode = readVideoMode(lambda);
+                if (mode != null) {
+                    videoMode = mode;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fail open: keep the last known state.
+        }
+    }
+
+    /** Returns the flash button's lambda instance, or null for other controls. */
+    private static Object flashLambda(Object content) throws Exception {
+        Object lambda = content;
+        if ("gu2".equals(content.getClass().getSimpleName())) {
+            Field key = contentKeyField(content.getClass());
+            if (key != null && key.getType() == int.class
+                    && key.getInt(content) != FLASH_CONTENT_KEY) {
+                return null;
+            }
+            Field inner = contentLambdaField(content.getClass());
+            lambda = inner != null ? inner.get(content) : null;
+            if (lambda == null) {
+                return null;
+            }
+        }
+        return isFlashLambda(lambda) ? lambda : null;
+    }
+
+    private static boolean isFlashLambda(Object lambda) throws Exception {
+        if (!"g22".equals(lambda.getClass().getSimpleName())) {
+            return false;
+        }
+        Field tag = lambdaTagField(lambda.getClass());
+        return tag != null && tag.getByte(lambda) == 0;
+    }
+
+    /** Reads `videoMode` from the CaptureUi state captured by the flash lambda. */
+    private static Boolean readVideoMode(Object lambda) throws Exception {
+        Field uiField = lambdaUiStateField(lambda.getClass());
+        Object uiState = uiField != null ? uiField.get(lambda) : null;
+        if (uiState == null || !"i42".equals(uiState.getClass().getSimpleName())) {
+            return null;
+        }
+        Field modeField = uiStateVideoModeField(uiState.getClass());
+        return modeField != null && modeField.getType() == boolean.class
+                ? modeField.getBoolean(uiState)
+                : null;
+    }
+
+    private static Field contentKeyField(Class<?> cls) {
+        if (!contentKeyResolved) {
+            contentKeyField = findField(cls, "a");
+            contentKeyResolved = true;
+        }
+        return contentKeyField;
+    }
+
+    private static Field contentLambdaField(Class<?> cls) {
+        if (!contentLambdaResolved) {
+            contentLambdaField = findField(cls, "c");
+            contentLambdaResolved = true;
+        }
+        return contentLambdaField;
+    }
+
+    private static Field lambdaTagField(Class<?> cls) {
+        if (!lambdaTagResolved) {
+            lambdaTagField = findField(cls, "a");
+            lambdaTagResolved = true;
+        }
+        return lambdaTagField;
+    }
+
+    private static Field lambdaUiStateField(Class<?> cls) {
+        if (!lambdaUiStateResolved) {
+            lambdaUiStateField = findField(cls, "b");
+            lambdaUiStateResolved = true;
+        }
+        return lambdaUiStateField;
+    }
+
+    private static Field uiStateVideoModeField(Class<?> cls) {
+        if (!uiStateVideoModeResolved) {
+            uiStateVideoModeField = findField(cls, "o");
+            uiStateVideoModeResolved = true;
+        }
+        return uiStateVideoModeField;
+    }
+
+    private static Field findField(Class<?> cls, String name) {
+        try {
+            Field field = cls.getField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException | SecurityException e) {
+            return null;
+        }
+    }
+
     /** Installs the microphone toggle overlay button. Called from MainActivity.onCreate. */
     public static void installButton(Activity activity) {
         if (activity == null || activity.isFinishing()) {
@@ -161,17 +303,28 @@ public final class LocketMicrophone {
         View host = findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(button);
-        } else if (button.getParent() != host) {
-            detach(button);
-            float density = activity.getResources().getDisplayMetrics().density;
-            int targetInset = Math.round(
-                    (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
-            int size = Math.round(TOUCH_TARGET_DP * density);
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
-            params.gravity = Gravity.TOP | Gravity.END;
-            params.setMargins(0, targetInset, targetInset, 0);
-            ((ViewGroup) host).addView(button, params);
-            button.setVisibility(View.VISIBLE);
+        } else {
+            if (button.getParent() != host) {
+                detach(button);
+                float density = activity.getResources().getDisplayMetrics().density;
+                int targetInset = Math.round(
+                        (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
+                int size = Math.round(TOUCH_TARGET_DP * density);
+                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
+                params.gravity = Gravity.TOP | Gravity.END;
+                params.setMargins(0, targetInset, targetInset, 0);
+                ((ViewGroup) host).addView(button, params);
+                // A fresh preview host starts with the stock controls
+                // shown (their AnimatedVisibility state is retained across
+                // the review round-trip); the next flash notification will
+                // correct this if the camera is not ready yet.
+                cameraControlsVisible = true;
+            }
+            // Mirror the stock controls and only appear in video mode:
+            // hidden while Locket hides its camera chrome or while the
+            // camera is in photo mode, back as soon as both allow it.
+            button.setVisibility(cameraControlsVisible && videoMode
+                    ? View.VISIBLE : View.GONE);
         }
         decor.postDelayed(() -> embedInPreview(activity, decor, button), POSITION_POLL_MS);
     }

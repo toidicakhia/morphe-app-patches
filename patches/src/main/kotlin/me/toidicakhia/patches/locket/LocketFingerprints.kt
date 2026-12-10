@@ -657,3 +657,24 @@ internal object LocketDeletedMomentsQueryFingerprint : Fingerprint(
     filters = listOf(string("deleted_moments"))
 )
 
+/**
+ * Camera-control visibility animator in 2.2.0 (`zj1.a`): wraps the flash
+ * and zoom buttons in an AnimatedVisibility. The Microphone toggle patch
+ * hooks its entry to mirror the flash button's visibility state.
+ */
+internal object LocketCameraControlVisibilityFingerprint : Fingerprint(
+    definingClass = "Lzj1;",
+    name = "a",
+    parameters = listOf(
+        "Z",
+        "Ldf9;",
+        "Z",
+        "Lgu2;",
+        "Lj26;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
