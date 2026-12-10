@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **64 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **69 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -175,3 +175,19 @@
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-master-comhalowifikeywifilocating"></a>
+
+## <img src=".github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
+
+**Supported versions:** `5.6.7`
+
+| Patch | Details |
+|---|---|
+| **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
+| **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
+| **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |
+| **Remove ads** | Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages. |
+| **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |
