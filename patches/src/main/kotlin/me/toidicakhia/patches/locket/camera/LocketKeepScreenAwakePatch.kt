@@ -28,7 +28,7 @@ val locketKeepScreenAwakePatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(2, "invoke-static {}, $SETTINGS->markKeepScreenAwakePatchApplied()V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markKeepScreenAwakePatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {p0}, $KEEP_AWAKE->apply(Landroid/app/Activity;)V")

@@ -29,7 +29,7 @@ val locketCameraGridOverlayPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(2, "invoke-static {}, $SETTINGS->markCameraGridOverlayPatchApplied()V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markCameraGridOverlayPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {p0}, $GRID_OVERLAY->apply(Landroid/app/Activity;)V")
