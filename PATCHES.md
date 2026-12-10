@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3** (`main`) · **63 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3** (`main`) · **64 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -94,6 +94,7 @@
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. |
+| **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets.<br><sub>Options: Refresh interval (minutes)</sub> |
 
 ---

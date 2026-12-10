@@ -732,6 +732,32 @@ internal object LocketZoomControllerInitFingerprint : Fingerprint(
  * redundant video crop patch guards its first-entry branch and adjusts the
  * encoder settings it builds for the transcode path.
  */
+/**
+ * Camera library-import launch site (`h7.invokeSuspend` case 1) in 2.2.0:
+ * builds the photo picker's request via `y4a.c()` and launches it. The
+ * Upload videos patch widens that one request to images+videos.
+ */
+internal object LocketLibraryImportLaunchFingerprint : Fingerprint(
+    definingClass = "Lh7;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Picker result dispatcher (`hl.d`) in 2.2.0: a merged synthetic callback
+ * whose mode 6 branch delivers the camera-library-import pick to the
+ * camera screen's handler. The Upload videos patch intercepts that mode.
+ */
+internal object LocketLibraryPickResultFingerprint : Fingerprint(
+    definingClass = "Lhl;",
+    name = "d",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketVideoTransformFingerprint : Fingerprint(
     definingClass = "Lpfe;",
     name = "g",
