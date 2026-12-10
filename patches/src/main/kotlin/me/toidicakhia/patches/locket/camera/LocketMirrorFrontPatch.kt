@@ -63,7 +63,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
                 method.addInstruction(
                     insertIndex,
-                    "invoke-static {v$register}, $MIRROR->applyToConfig(Ljava/lang/Object;)V"
+                    "invoke-static/range {v$register .. v$register}, $MIRROR->applyToConfig(Ljava/lang/Object;)V"
                 )
                 patchedSites++
             }

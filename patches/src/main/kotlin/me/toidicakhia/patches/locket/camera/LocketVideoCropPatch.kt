@@ -50,9 +50,9 @@ val locketVideoCropPatch = bytecodePatch(
         method.addInstructions(
             0,
             """
-                move-object v1, v$inputRegister
-                move-object v2, v$outputRegister
-                move v3, v$sizeRegister
+                move-object/from16 v1, v$inputRegister
+                move-object/from16 v2, v$outputRegister
+                move/from16 v3, v$sizeRegister
                 invoke-static {v1, v2, v3}, $VIDEO_CROP->copyIfIdentityFile(Ljava/io/File;Ljava/io/File;I)Z
                 move-result v0
                 if-eqz v0, :stock
@@ -61,9 +61,7 @@ val locketVideoCropPatch = bytecodePatch(
                 :stock
                 invoke-virtual {v1}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
                 move-result-object v1
-                int-to-double v2, v3
-                int-to-double v4, v3
-                invoke-static {v1, v2, v4}, $VIDEO_CROP->stagePlan(Ljava/lang/String;DD)V
+                invoke-static {v1, v3, v3}, $VIDEO_CROP->stagePlanInt(Ljava/lang/String;II)V
             """.trimIndent()
         )
 

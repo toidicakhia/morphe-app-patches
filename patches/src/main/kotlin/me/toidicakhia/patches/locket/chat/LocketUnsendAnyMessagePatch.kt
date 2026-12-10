@@ -37,14 +37,13 @@ val locketUnsendAnyMessagePatch = bytecodePatch(
         }
 
         val method = LocketUnsendWindowFingerprint.matchSingle().method
-        val scratch = method.implementation?.registerCount
-            ?: throw PatchException("Unsend-window check has no body.")
+        // At method entry every local register is uninitialized, so v0 is a
+        // safe scratch (parameters occupy the top registers).
+        val scratch = 0
         method.addInstructions(
             0,
             """
-                move-object v0, p0
-                move-object v1, p1
-                invoke-static {v0, v1}, $SETTINGS->unsendAnyOwnOnly(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Boolean;
+                invoke-static/range {p0 .. p1}, $SETTINGS->unsendAnyOwnOnly(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Boolean;
                 move-result-object v$scratch
                 if-eqz v$scratch, :stock
                 invoke-virtual {v$scratch}, Ljava/lang/Boolean;->booleanValue()Z

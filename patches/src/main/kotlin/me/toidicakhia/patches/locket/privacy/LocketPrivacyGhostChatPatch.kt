@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -42,8 +43,6 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
 
         val method = LocketGroupMarkAsReadFingerprint.matchSingle().method
         val body = method.instructions.toList()
-        val scratch = method.implementation?.registerCount
-            ?: throw PatchException("Group mark-as-read flow has no body.")
         val insertions = body.indices.filter { index ->
             body[index].opcode == Opcode.NEW_INSTANCE &&
                 (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lx9;"
@@ -52,6 +51,9 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             throw PatchException("Could not locate the markAsRead command sites.")
         }
         for (index in insertions.sortedDescending()) {
+            // The new-instance at the insertion point writes its destination
+            // register next, so that register is dead there and safe as scratch.
+            val scratch = (body[index] as OneRegisterInstruction).registerA
             method.addInstructions(
                 index,
                 """

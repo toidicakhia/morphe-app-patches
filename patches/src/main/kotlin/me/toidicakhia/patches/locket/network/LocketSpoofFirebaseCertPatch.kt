@@ -50,8 +50,10 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")
         }
 
+        // Prepend the spoofed digest return instead of replacing the body:
+        // the stock method carries try/catch entries that would otherwise
+        // point outside the rewritten instruction range.
         LocketCertDigestFingerprint.matchSingle().method.apply {
-            removeInstructions(0, instructions.count())
             addInstructions(
                 0,
                 """

@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -41,11 +42,13 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
 
         val method = LocketMarkMomentViewedFingerprint.matchSingle().method
         val body = method.instructions.toList()
-        val scratch = method.implementation?.registerCount
-            ?: throw PatchException("Viewed-receipt lambda has no body.")
         val index = body.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "markMomentAsViewed"
         }
+        // The const-string at the insertion point writes its destination
+        // register next, so that register is dead there and safe as scratch.
+        val scratch = (body[index] as? OneRegisterInstruction)?.registerA
+            ?: throw PatchException("Viewed-receipt lambda has no body.")
         if (index < 0) {
             throw PatchException("Could not locate the markMomentAsViewed callable load.")
         }

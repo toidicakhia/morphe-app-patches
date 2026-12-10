@@ -45,7 +45,9 @@ internal val locketConfigConstantsPatch = bytecodePatch(
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
             if (reference.toString().contains("Lmq4;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
-                mapRegister = (instruction as FiveRegisterInstruction).registerC
+                // 35c registers are {instance, timeLow, timeHigh, map}: the
+                // map is the fourth register (F), not the third.
+                mapRegister = (instruction as FiveRegisterInstruction).registerF
                 break
             }
         }

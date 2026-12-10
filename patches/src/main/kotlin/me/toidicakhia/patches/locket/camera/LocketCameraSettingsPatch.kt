@@ -56,7 +56,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
             method.addInstruction(
                 index,
                 """
-                    invoke-static {v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {v$register .. v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                 """.trimIndent()
             )

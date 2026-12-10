@@ -55,7 +55,7 @@ val locketRecordVideoPatch = bytecodePatch(
             addInstruction(
                 returnIndex,
                 """
-                    invoke-static {v$register}, $RECORD_VIDEO->enableVideoGates(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->enableVideoGates(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                 """.trimIndent()
             )
@@ -73,7 +73,7 @@ val locketRecordVideoPatch = bytecodePatch(
             addInstruction(
                 returnIndex,
                 """
-                    invoke-static {v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                 """.trimIndent()
             )

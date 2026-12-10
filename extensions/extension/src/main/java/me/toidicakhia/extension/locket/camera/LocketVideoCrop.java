@@ -91,6 +91,11 @@ public final class LocketVideoCrop {
         }
     }
 
+    /** Int-dimension variant of {@link #stagePlan(String, double, double)}. */
+    public static void stagePlanInt(String uriString, int width, int height) {
+        stagePlan(uriString, width, height);
+    }
+
     /**
      * Probes the source video and stages an adaptive bitrate/resolution plan
      * for the upcoming Media3 transcode. Runs before the stock crop method

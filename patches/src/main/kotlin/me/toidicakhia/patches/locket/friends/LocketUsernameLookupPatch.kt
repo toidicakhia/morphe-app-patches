@@ -32,15 +32,13 @@ val locketUsernameLookupPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // p1 = callable name, p2 = serialized JSON payload. Parameters sit in
-        // the top registers; move them to low registers for the 35c invoke.
+        // p1 = callable name, p2 = serialized JSON payload (contiguous top
+        // registers, so the range form works regardless of their indices).
         LocketCallableInvokeFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
                 """
-                    move-object v0, p1
-                    move-object v1, p2
-                    invoke-static {v0, v1}, $LOOKUP->lookupUsernameJson(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static/range {p1 .. p2}, $LOOKUP->lookupUsernameJson(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v0
                     if-eqz v0, :stock
                     return-object v0

@@ -10,9 +10,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -77,10 +79,23 @@ private fun MutableMethod.prependTelemetryGuard(
     val parameterCount = parameters.size + 1
 
     // v0 is a local register because parameters occupy the top registers.
-    // Methods without locals (parameterCount == registerCount) allocate one
-    // extra register for the guard scratch; the patcher's mutable
-    // implementation recomputes the register count when instructions are added.
-    val scratch = if (implementation.registerCount > parameterCount) 0 else implementation.registerCount
+    // Methods without locals (parameterCount == registerCount) reuse their
+    // last parameter register as the scratch when it is a single-width
+    // primitive: on the unblocked path it is overwritten with false (0),
+    // which for synthetic default-argument stubs (the only such callers)
+    // is equivalent to the flag they passed.
+    val scratch = if (implementation.registerCount > parameterCount) {
+        0
+    } else {
+        val lastType = parameters.lastOrNull()?.type
+        if (lastType != null && lastType in setOf("I", "Z", "B", "S", "C", "F")) {
+            implementation.registerCount - 1
+        } else {
+            throw PatchException(
+                "$definingClass->$name has no local register for the telemetry guard"
+            )
+        }
+    }
     val originalStart = implementation.newLabelForIndex(0)
     val isBlocked = ImmutableMethodReference(SETTINGS, "isTelemetryBlocked", emptyList(), "Z")
 
@@ -159,6 +174,12 @@ private fun MutableMethod.prependTelemetryGuard(
                 BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
             )
             implementation.addInstruction(index++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
+            // The helper returns Object; cast to the declared return type so
+            // the verifier accepts the guarded return.
+            implementation.addInstruction(
+                index++,
+                BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType))
+            )
             implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
         }
 
