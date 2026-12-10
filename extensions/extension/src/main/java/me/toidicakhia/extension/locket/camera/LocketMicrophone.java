@@ -4,13 +4,18 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -24,15 +29,25 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * <p>Stock Locket records silent videos, so it never asks for the
  * {@code RECORD_AUDIO} permission. Enabling audio without this request makes
  * the camera fail with a security exception, so ask once the activity is
- * ready. The toggle button (2.2.0) mirrors the stock flash button: a grey
- * circle at the top-right of the preview, level with the flash button on
- * the opposite corner, with a white microphone glyph (grey while muted).
- * Tapping it flips the stored microphone preference for the next recording.
+ * ready. The toggle button (2.2.0) copies the stock flash button's form from
+ * the decompiled Compose tree: a 34dp circle filled with 20% black, centered
+ * in the same 48dp touch target, level with the flash button on the opposite
+ * corner of the preview. The glyph is the Ionicons {@code mic} / {@code mic-off}
+ * pair used by the main-branch React button, sized to the flash vector's
+ * 13.86x19.8dp box. Tapping it flips the stored microphone preference for the
+ * next recording.
  */
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
 
     private static final int REQUEST_CODE = 0x5245;
+
+    private static final float TOUCH_TARGET_DP = 48f;
+    private static final float BUTTON_DIAMETER_DP = 34f;
+    private static final float ICON_WIDTH_DP = 13.86f;
+    private static final float ICON_HEIGHT_DP = 19.8f;
+    private static final int BUTTON_BACKGROUND = 0x33000000;
+    private static final int ICON_COLOR = Color.WHITE;
 
     private LocketMicrophone() {
     }
@@ -93,61 +108,115 @@ public final class LocketMicrophone {
             }
 
             float density = activity.getResources().getDisplayMetrics().density;
-            FrameLayout button = new FrameLayout(activity);
+            MicButtonView button = new MicButtonView(activity);
             button.setTag(BUTTON_TAG);
             button.setClickable(true);
             button.setFocusable(true);
-            GradientDrawable background = new GradientDrawable();
-            background.setShape(GradientDrawable.OVAL);
-            // Same grey as the stock flash button's circle (#CCCCCC).
-            background.setColor(0xFFCCCCCC);
-            button.setBackground(background);
-
-            MicIconView icon = new MicIconView(activity);
-            button.addView(icon, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
             button.setOnClickListener(ignored -> {
                 boolean enabled = !LocketSettings.isMicrophoneEnabled();
                 LocketSettings.setMicrophoneEnabled(activity, enabled);
                 if (enabled) {
                     requestIfNeeded(activity);
                 }
-                refreshButton(button, icon);
+                refreshButton(button);
             });
-            refreshButton(button, icon);
+            refreshButton(button);
 
-            // Same footprint as the stock flash button (48dp), level with it
-            // on the opposite corner of the preview.
-            int size = (int) (48 * density);
+            // Same touch target as the stock flash button (48dp), level with it
+            // on the opposite corner of the preview. The circle inside is 34dp,
+            // exactly like the flash button's background.
+            int size = Math.round(TOUCH_TARGET_DP * density);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
             params.gravity = Gravity.TOP | Gravity.END;
-            params.setMargins(0, (int) (158 * density), (int) (17 * density), 0);
+            params.setMargins(
+                    0,
+                    Math.round(158f * density),
+                    Math.round(17f * density),
+                    0);
             decor.addView(button, params);
         });
     }
 
-    private static void refreshButton(FrameLayout button, MicIconView icon) {
+    private static void refreshButton(MicButtonView button) {
         boolean enabled = LocketSettings.isMicrophoneEnabled();
-        icon.setMicEnabled(enabled);
+        button.setMicEnabled(enabled);
         button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
     }
 
     /**
-     * Filled microphone glyph matching the stock flash icon style: a solid
-     * capsule and cradle in white while enabled, grey while muted.
+     * 48dp touch target with the stock flash button's 34dp circle and a
+     * microphone glyph occupying the same 13.86x19.8dp box as the flash vector.
      */
-    private static final class MicIconView extends View {
+    private static final class MicButtonView extends View {
+        /** Ionicons mic glyph bounds inside the 512x512 viewBox. */
+        private static final float GLYPH_WIDTH = 288f;
+        private static final float GLYPH_HEIGHT = 416f;
+        private static final float VIEWBOX_CENTER = 256f;
+        private static final float SLASH_GAP_HALF_WIDTH = 36f;
+
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF body = new RectF();
+        private final RectF cradle = new RectF();
+        private final Path slashGap = new Path();
         private boolean micEnabled = true;
 
-        MicIconView(Context context) {
+        MicButtonView(Context context) {
             super(context);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
+
+            float density = getResources().getDisplayMetrics().density;
+            int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
+            Drawable circle = oval(BUTTON_BACKGROUND);
+            Drawable mask = oval(Color.WHITE);
+            setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x1FFFFFFF),
+                    new InsetDrawable(circle, inset, inset, inset, inset),
+                    new InsetDrawable(mask, inset, inset, inset, inset)));
+
+            // Transparent band cut through the mic while muted, exactly where
+            // Ionicons' mic-off slash crosses the glyph.
+            float dx = 432f - 96f;
+            float dy = 400f - 64f;
+            float length = (float) Math.hypot(dx, dy);
+            float offsetX = -dy / length * SLASH_GAP_HALF_WIDTH;
+            float offsetY = dx / length * SLASH_GAP_HALF_WIDTH;
+            slashGap.moveTo(96f + offsetX, 64f + offsetY);
+            slashGap.lineTo(432f + offsetX, 400f + offsetY);
+            slashGap.lineTo(432f - offsetX, 400f - offsetY);
+            slashGap.lineTo(96f - offsetX, 64f - offsetY);
+            slashGap.close();
+
+            // The stock icon button scales to 0.94 while pressed.
+            setOnTouchListener((view, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        animate().cancel();
+                        animate().scaleX(0.94f).scaleY(0.94f).setDuration(90L).start();
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        animate().cancel();
+                        animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
+                        break;
+                    default:
+                        break;
+                }
+                return false;
+            });
+        }
+
+        private static Drawable oval(int color) {
+            GradientDrawable drawable = new GradientDrawable();
+            drawable.setShape(GradientDrawable.OVAL);
+            drawable.setColor(color);
+            return drawable;
         }
 
         void setMicEnabled(boolean enabled) {
+            if (micEnabled == enabled) {
+                return;
+            }
             micEnabled = enabled;
             invalidate();
         }
@@ -155,39 +224,45 @@ public final class LocketMicrophone {
         @Override
         protected void onDraw(Canvas canvas) {
             float density = getResources().getDisplayMetrics().density;
-            int color = micEnabled ? Color.WHITE : 0xFF757575;
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f;
+            float scale = Math.min(
+                    ICON_WIDTH_DP * density / GLYPH_WIDTH,
+                    ICON_HEIGHT_DP * density / GLYPH_HEIGHT);
 
-            // Microphone body: filled rounded capsule. The glyph spans
-            // roughly 14x20dp like the stock flash vector (15x20dp viewport).
+            canvas.save();
+            canvas.translate(getWidth() / 2f, getHeight() / 2f);
+            canvas.scale(scale, scale);
+            canvas.translate(-VIEWBOX_CENTER, -VIEWBOX_CENTER);
+            paint.setColor(ICON_COLOR);
+
+            if (micEnabled) {
+                drawMic(canvas);
+            } else {
+                int save = canvas.save();
+                canvas.clipOutPath(slashGap);
+                drawMic(canvas);
+                canvas.restoreToCount(save);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(32f);
+                canvas.drawLine(96f, 64f, 432f, 400f, paint);
+            }
+
+            canvas.restore();
+        }
+
+        /** Filled Ionicons mic: capsule, cradle, stem and base. */
+        private void drawMic(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(color);
-            RectF body = new RectF(
-                    cx - 3.5f * density, cy - 9.5f * density,
-                    cx + 3.5f * density, cy + 1.5f * density);
-            canvas.drawRoundRect(body, 3.5f * density, 3.5f * density, paint);
+            body.set(176f, 48f, 336f, 320f);
+            canvas.drawRoundRect(body, 80f, 80f, paint);
 
-            // Cradle arc under the body.
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2 * density);
-            Path arc = new Path();
-            arc.addArc(
-                    cx - 7 * density, cy - 4 * density,
-                    cx + 7 * density, cy + 10 * density,
-                    0f, 180f);
-            canvas.drawPath(arc, paint);
-
-            // Stem and base.
-            paint.setStyle(Paint.Style.FILL);
-            RectF stem = new RectF(
-                    cx - 1.1f * density, cy + 5 * density,
-                    cx + 1.1f * density, cy + 9.5f * density);
-            canvas.drawRect(stem, paint);
-            RectF base = new RectF(
-                    cx - 5.5f * density, cy + 8.7f * density,
-                    cx + 5.5f * density, cy + 10.7f * density);
-            canvas.drawRoundRect(base, 1 * density, 1 * density, paint);
+            paint.setStrokeWidth(32f);
+            canvas.drawLine(128f, 208f, 128f, 240f, paint);
+            canvas.drawLine(384f, 208f, 384f, 240f, paint);
+            cradle.set(128f, 112f, 384f, 368f);
+            canvas.drawArc(cradle, 0f, 180f, false, paint);
+            canvas.drawLine(256f, 368f, 256f, 448f, paint);
+            canvas.drawLine(192f, 448f, 320f, 448f, paint);
         }
     }
 }
