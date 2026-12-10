@@ -91,7 +91,9 @@ public final class LocketMicrophone {
             button.setTag(BUTTON_TAG);
             button.setMinWidth(0);
             button.setMinHeight(0);
-            button.setTextSize(14);
+            button.setPadding(0, 0, 0, 0);
+            button.setGravity(Gravity.CENTER);
+            button.setTextSize(16);
             GradientDrawable background = new GradientDrawable();
             background.setShape(GradientDrawable.OVAL);
             background.setColor(0x99000000);
@@ -106,11 +108,12 @@ public final class LocketMicrophone {
             });
             refreshButton(button);
 
-            int size = (int) (38 * density);
+            int size = (int) (42 * density);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
-            params.gravity = Gravity.TOP | Gravity.END;
-            int margin = (int) (12 * density);
-            params.setMargins(margin, (int) (92 * density), margin, 0);
+            // Top bar, start side: aligned with the Extra button on the end
+            // side and clear of the profile avatar and the preview corner.
+            params.gravity = Gravity.TOP | Gravity.START;
+            params.setMargins((int) (76 * density), (int) (44 * density), 0, 0);
             decor.addView(button, params);
         });
     }
