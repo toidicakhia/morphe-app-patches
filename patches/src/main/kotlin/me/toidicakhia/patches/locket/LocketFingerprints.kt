@@ -726,6 +726,33 @@ internal object LocketZoomControllerInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
+/**
+ * Native video transformer entry (`pfe.g`) in 2.2.0: (input file, output
+ * file, poster file, duration millis, square size, continuation). The Skip
+ * redundant video crop patch guards its first-entry branch and adjusts the
+ * encoder settings it builds for the transcode path.
+ */
+internal object LocketVideoTransformFingerprint : Fingerprint(
+    definingClass = "Lpfe;",
+    name = "g",
+    parameters = listOf(
+        "Ljava/io/File;",
+        "Ljava/io/File;",
+        "Ljava/io/File;",
+        "J",
+        "I",
+        "Lf43;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Stock zoom button composable (`is1.a`) in 2.2.0: a 34dp circle showing
+ * the current ratio, shown only for lenses reporting a usable zoom range
+ * and toggling between the minimum and neutral ratios when tapped. The
+ * Camera zoom picker patch silences it and substitutes its own picker.
+ */
 internal object LocketZoomButtonFingerprint : Fingerprint(
     definingClass = "Lis1;",
     name = "a",
