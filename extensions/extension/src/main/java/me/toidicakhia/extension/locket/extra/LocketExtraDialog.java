@@ -179,7 +179,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isMirrorFrontPatchApplied()
                 || LocketSettings.isKeepScreenAwakePatchApplied()
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
-                || LocketSettings.isCameraGridOverlayPatchApplied()) {
+                || LocketSettings.isCameraGridOverlayPatchApplied()
+                || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isMirrorFrontPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
@@ -237,6 +238,12 @@ public final class LocketExtraDialog extends Dialog {
                         "Draws a rule-of-thirds grid over the viewfinder. Applies after restart.",
                         LocketSettings.isCameraGridOverlayEnabled(),
                         enabled -> LocketSettings.setCameraGridOverlayEnabled(activity, enabled));
+            }
+            if (LocketSettings.isRemoveShareWatermarksPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_share, "Remove share watermarks",
+                        "Strips Locket overlays when sharing images. Takes effect immediately.",
+                        LocketSettings.isRemoveShareWatermarksEnabled(),
+                        enabled -> LocketSettings.setRemoveShareWatermarksEnabled(activity, enabled));
             }
             addSection(column, "Camera", camera);
         }

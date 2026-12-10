@@ -14,6 +14,7 @@ public final class LocketSettings {
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
     public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
+    public static final String KEY_REMOVE_SHARE_WATERMARKS = "locket_extra_remove_share_watermarks";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
@@ -51,6 +52,7 @@ public final class LocketSettings {
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
@@ -130,6 +132,16 @@ public final class LocketSettings {
     /** Whether the grid-overlay hook exists in this APK. */
     public static boolean isCameraGridOverlayPatchApplied() {
         return cameraGridOverlayPatchApplied;
+    }
+
+    /** Called only by the Remove share watermarks patch. */
+    public static void markRemoveShareWatermarksPatchApplied() {
+        removeShareWatermarksPatchApplied = true;
+    }
+
+    /** Whether the watermark getter hook exists in this APK. */
+    public static boolean isRemoveShareWatermarksPatchApplied() {
+        return removeShareWatermarksPatchApplied;
     }
 
     /** Called only by the Default to back camera patch. */
@@ -389,6 +401,15 @@ public final class LocketSettings {
 
     public static void setCameraGridOverlayEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_CAMERA_GRID_OVERLAY, enabled);
+    }
+
+    public static boolean isRemoveShareWatermarksEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_REMOVE_SHARE_WATERMARKS, true);
+    }
+
+    public static void setRemoveShareWatermarksEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_REMOVE_SHARE_WATERMARKS, enabled);
     }
 
     public static boolean isForceFeatureGates() {
