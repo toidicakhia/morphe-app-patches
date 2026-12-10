@@ -16,6 +16,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -31,11 +32,14 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * the camera fail with a security exception, so ask once the activity is
  * ready. The toggle button (2.2.0) copies the stock flash button's form from
  * the decompiled Compose tree: a 34dp circle filled with 20% black, centered
- * in the same 48dp touch target, level with the flash button on the opposite
- * corner of the preview. The glyph is the Ionicons {@code mic} / {@code mic-off}
- * pair used by the main-branch React button, sized to the flash vector's
- * 13.86x19.8dp box. Tapping it flips the stored microphone preference for the
- * next recording.
+ * in the same 48dp touch target. It is embedded into the camera preview
+ * host itself (24dp inside its top-right corner, mirroring the flash
+ * button's 24dp padding on the top-left) so it lives and dies with the
+ * preview frame and never floats over History review, the friends sheet
+ * or other screens.
+ * The glyph is the Ionicons {@code mic} / {@code mic-off} pair used by the
+ * main-branch React button, sized to the flash vector's 13.86x19.8dp box.
+ * Tapping it flips the stored microphone preference for the next recording.
  */
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -89,6 +93,17 @@ public final class LocketMicrophone {
 
     private static final String BUTTON_TAG = "locket_microphone_button";
 
+    /** Stock flash/zoom buttons sit 24dp inside the preview corners. */
+    private static final float PREVIEW_INSET_DP = 24f;
+    /** Re-attach poll cadence while the activity lives. */
+    private static final long POSITION_POLL_MS = 200L;
+    /**
+     * R8 name of CameraX's PreviewView in 2.2.0 (`c4b`, the FrameLayout host
+     * `as1` keeps its capture surface in). Matching it keeps the button off
+     * the History review player, whose surface host has a different name.
+     */
+    private static final String PREVIEW_HOST_CLASS = "c4b";
+
     /** Installs the microphone toggle overlay button. Called from MainActivity.onCreate. */
     public static void installButton(Activity activity) {
         if (activity == null || activity.isFinishing()) {
@@ -107,7 +122,6 @@ public final class LocketMicrophone {
                 return;
             }
 
-            float density = activity.getResources().getDisplayMetrics().density;
             MicButtonView button = new MicButtonView(activity);
             button.setTag(BUTTON_TAG);
             button.setClickable(true);
@@ -122,19 +136,91 @@ public final class LocketMicrophone {
             });
             refreshButton(button);
 
-            // Same touch target as the stock flash button (48dp), level with it
-            // on the opposite corner of the preview. The circle inside is 34dp,
-            // exactly like the flash button's background.
+            // Embed into the camera preview frame itself (see
+            // embedInPreview) instead of floating over the window: the
+            // button then lives and dies with the preview, exactly like the
+            // stock flash button, with no screen-space positioning at all.
+            embedInPreview(activity, decor, button);
+        });
+    }
+
+    /**
+     * Embeds the button as a child of the camera preview host at its
+     * top-right corner (mirroring the flash button: 48dp touch target whose
+     * 34dp circle sits PREVIEW_INSET_DP inside the corner). The preview
+     * host is a plain FrameLayout, so gravity/margins place the button in
+     * preview coordinates and it inherits the preview's visibility,
+     * clipping and lifecycle for free. A short poll re-attaches it whenever
+     * the capture preview is (re)created and detaches it while another
+     * screen (History review, friends, ...) is showing.
+     */
+    private static void embedInPreview(Activity activity, ViewGroup decor, MicButtonView button) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        View host = findPreviewHost(decor);
+        if (!(host instanceof FrameLayout)) {
+            detach(button);
+        } else if (button.getParent() != host) {
+            detach(button);
+            float density = activity.getResources().getDisplayMetrics().density;
+            int targetInset = Math.round(
+                    (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
             int size = Math.round(TOUCH_TARGET_DP * density);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
             params.gravity = Gravity.TOP | Gravity.END;
-            params.setMargins(
-                    0,
-                    Math.round(158f * density),
-                    Math.round(17f * density),
-                    0);
-            decor.addView(button, params);
-        });
+            params.setMargins(0, targetInset, targetInset, 0);
+            ((ViewGroup) host).addView(button, params);
+            button.setVisibility(View.VISIBLE);
+        }
+        decor.postDelayed(() -> embedInPreview(activity, decor, button), POSITION_POLL_MS);
+    }
+
+    private static void detach(MicButtonView button) {
+        Object parent = button.getParent();
+        if (parent instanceof ViewGroup) {
+            ((ViewGroup) parent).removeView(button);
+        }
+    }
+
+    /**
+     * Finds the visible CameraX preview host in the window hierarchy. Falls
+     * back to the parent of a lone visible TextureView (CameraX's
+     * compatible surface) when the host class was renamed again; playback
+     * surfaces are SurfaceViews, so the fallback never embeds into History
+     * review.
+     */
+    private static View findPreviewHost(View root) {
+        View host = findInTree(root, true);
+        if (host != null) {
+            return host;
+        }
+        View texture = findInTree(root, false);
+        return texture != null && texture.getParent() instanceof ViewGroup
+                ? (View) texture.getParent()
+                : null;
+    }
+
+    private static View findInTree(View view, boolean hostOnly) {
+        boolean isHost = PREVIEW_HOST_CLASS.equals(view.getClass().getSimpleName());
+        if (hostOnly ? isHost : view instanceof TextureView) {
+            if (view.isAttachedToWindow()
+                    && view.getVisibility() == View.VISIBLE
+                    && view.getWidth() > 0
+                    && view.getHeight() > 0) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findInTree(group.getChildAt(i), hostOnly);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static void refreshButton(MicButtonView button) {
