@@ -38,6 +38,12 @@ import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
+import me.toidicakhia.extension.patchesui.LocketBackupDialog;
+import me.toidicakhia.extension.patchesui.LocketPatchFeature;
+import me.toidicakhia.extension.patchesui.LocketPatchesEntry;
+import me.toidicakhia.extension.patchesui.LocketPatchesSettings;
+import me.toidicakhia.extension.patchesui.LocketRemoteConfigDialog;
+import me.toidicakhia.extension.patchesui.LocketStatsDialog;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
@@ -150,6 +156,9 @@ public final class LocketExtraDialog extends Dialog {
                 style.dp(CONTENT_BOTTOM_PADDING_DP)
         );
 
+        java.util.EnumSet<PortedTarget> renderedPortedTargets =
+                java.util.EnumSet.noneOf(PortedTarget.class);
+
         // These switches only work when the Unlock Locket Gold patch is part
         // of the APK; hide them instead of exposing dead controls.
         if (LocketSettings.isGoldPatchApplied()) {
@@ -162,6 +171,7 @@ public final class LocketExtraDialog extends Dialog {
                     "Forces feature gates on. Applies after refresh/restart.",
                     LocketSettings.isForceFeatureGates(),
                     enabled -> LocketSettings.setForceFeatureGates(activity, enabled));
+            addPortedRows(gold, PortedTarget.GOLD, renderedPortedTargets);
             addSection(column, "Gold", gold);
         }
 
@@ -169,6 +179,7 @@ public final class LocketExtraDialog extends Dialog {
             LinearLayout appearance = rows.card();
             rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
                     fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            addPortedRows(appearance, PortedTarget.APPEARANCE, renderedPortedTargets);
             addSection(column, "Appearance", appearance);
         }
 
@@ -217,6 +228,7 @@ public final class LocketExtraDialog extends Dialog {
                         photoQualityDescription(LocketSettings.getPhotoQualityPercent()),
                         this::showPhotoQualityDialog);
             }
+            addPortedRows(camera, PortedTarget.CAMERA, renderedPortedTargets);
             addSection(column, "Camera", camera);
         }
 
@@ -236,6 +248,7 @@ public final class LocketExtraDialog extends Dialog {
                         emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
                         this::showDefaultReactionDialog);
             }
+            addPortedRows(chat, PortedTarget.CHAT, renderedPortedTargets);
             addSection(column, "Chat", chat);
         }
 
@@ -250,6 +263,7 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.isQrScannerEnabled(),
                     enabled -> LocketSettings.setQrScannerEnabled(activity, enabled));
         }
+        addPortedRows(friends, PortedTarget.FRIENDS, renderedPortedTargets);
         addSection(column, "Friends", friends);
 
         if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
@@ -259,6 +273,7 @@ public final class LocketExtraDialog extends Dialog {
                             "Applies after restart.",
                     LocketSettings.isUnlimitedCaptionsEnabled(),
                     enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
+            addPortedRows(captions, PortedTarget.CAPTIONS, renderedPortedTargets);
             addSection(column, "Captions", captions);
         }
 
@@ -310,7 +325,18 @@ public final class LocketExtraDialog extends Dialog {
                             LocketTelemetry.apply(activity);
                         });
             }
+            addPortedRows(privacy, PortedTarget.PRIVACY, renderedPortedTargets);
             addSection(column, "Privacy", privacy);
+        }
+
+        // Ported rows whose home section had no card above (its own patch is
+        // not in this build) still get their section, in the same place.
+        for (PortedTarget target : PortedTarget.values()) {
+            if (!renderedPortedTargets.contains(target) && hasPortedRows(target)) {
+                LinearLayout card = rows.card();
+                addPortedRows(card, target, renderedPortedTargets);
+                addSection(column, portedSectionTitle(target), card);
+            }
         }
 
         LinearLayout debug = rows.card();
@@ -344,6 +370,27 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(extra, android.R.drawable.ic_menu_rotate, "Restart Locket",
                 "Closes and reopens Locket so changed settings take effect.",
                 this::restartLocket);
+        addPortedRows(extra, PortedTarget.EXTRA, renderedPortedTargets);
+        if (hasAnyPortedFeature()) {
+            rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause ported patches",
+                    "Temporarily restore stock behavior across ported patches. Applies after restart.",
+                    LocketPatchesSettings.isPaused(),
+                    paused -> LocketPatchesSettings.setPaused(activity, paused));
+        }
+        if (hasAnyPortedFeature()) {
+            rows.actionRow(extra, android.R.drawable.ic_menu_save, "Backup & restore",
+                    "Export or import toggles, options and Remote Config overrides as JSON.",
+                    () -> LocketBackupDialog.show(activity, this::refreshContent));
+            rows.actionRow(extra, android.R.drawable.ic_menu_recent_history, "Locket Wrapped",
+                    "Your activity stats and Wrapped recap.",
+                    () -> LocketStatsDialog.show(activity));
+            rows.actionRow(extra, android.R.drawable.ic_menu_search, "Remote config explorer",
+                    "Browse and override Firebase Remote Config values.",
+                    () -> LocketRemoteConfigDialog.show(activity));
+            rows.actionRow(extra, android.R.drawable.ic_menu_info_details, "Support & feedback",
+                    "Diagnostics, logs and support channels.",
+                    () -> LocketPatchesEntry.showSupport(activity));
+        }
         addSection(column, "Locket Extra", extra);
 
         LinearLayout about = rows.card();
@@ -655,6 +702,94 @@ public final class LocketExtraDialog extends Dialog {
 
     private static String videoQualityDescription(int kbps) {
         return kbps + " kbps. Higher keeps more detail but uploads a larger file.";
+    }
+
+    /** Home sections for ported toggles: they live inside the existing sections. */
+    private enum PortedTarget { GOLD, APPEARANCE, CAMERA, CHAT, FRIENDS, CAPTIONS, PRIVACY, EXTRA }
+
+    private static PortedTarget portedTarget(LocketPatchFeature feature) {
+        String id = feature.id;
+        String title = feature.title.toLowerCase(java.util.Locale.ROOT);
+        switch (feature.section) {
+            case GOLD_APPEARANCE:
+                if (id.contains("gold") || id.contains("badge") || id.contains("ring")
+                        || id.contains("star") || title.contains("gold")) {
+                    return PortedTarget.GOLD;
+                }
+                return PortedTarget.APPEARANCE;
+            case CAMERA_MEDIA:
+                if (title.contains("caption")) return PortedTarget.CAPTIONS;
+                return PortedTarget.CAMERA;
+            case FEED_PRIVACY:
+                if (title.contains("caption")) return PortedTarget.CAPTIONS;
+                if (id.contains("chat") || id.contains("unsend") || id.contains("message")) {
+                    return PortedTarget.CHAT;
+                }
+                if (id.contains("friend")) return PortedTarget.FRIENDS;
+                return PortedTarget.PRIVACY;
+            case SYSTEM_TOOLS:
+            default:
+                return PortedTarget.EXTRA;
+        }
+    }
+
+    private static String portedSectionTitle(PortedTarget target) {
+        switch (target) {
+            case GOLD: return "Gold";
+            case APPEARANCE: return "Appearance";
+            case CAMERA: return "Camera";
+            case CHAT: return "Chat";
+            case FRIENDS: return "Friends";
+            case CAPTIONS: return "Captions";
+            case PRIVACY: return "Privacy";
+            default: return "Locket Extra";
+        }
+    }
+
+    private boolean hasAnyPortedFeature() {
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            if (feature.isToggleable() && LocketPatchesSettings.isApplied(feature)) return true;
+        }
+        return false;
+    }
+
+    private boolean hasPortedRows(PortedTarget target) {
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            if (feature.isToggleable() && LocketPatchesSettings.isApplied(feature)
+                    && portedTarget(feature) == target) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Appends the ported toggles that belong to this home section. Toggles bind to the
+     * ported runtime's own preference store, so behavior is identical to setting them
+     * in the ported patch set's own UI; only patches present in this build are listed.
+     */
+    private void addPortedRows(LinearLayout card, PortedTarget target,
+                               java.util.EnumSet<PortedTarget> rendered) {
+        rendered.add(target);
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            if (!feature.isToggleable() || !LocketPatchesSettings.isApplied(feature)
+                    || portedTarget(feature) != target) {
+                continue;
+            }
+            String subtitle = feature.subtitle;
+            if (feature.mode.needsRestart) {
+                subtitle = subtitle + " Applies after restart.";
+            }
+            rows.switchRow(card, android.R.drawable.ic_menu_manage, feature.title, subtitle,
+                    LocketPatchesSettings.isEnabled(feature),
+                    enabled -> LocketPatchesSettings.setEnabled(activity, feature, enabled));
+        }
+        if (target == PortedTarget.CAMERA && hasAnyPortedFeature()) {
+            rows.switchRow(card, android.R.drawable.ic_menu_camera, "Viewfinder icons",
+                    "Show overlay buttons on the camera viewfinder (grid, timer, mic...).",
+                    LocketPatchesSettings.isViewfinderIconsVisible(),
+                    visible -> LocketPatchesSettings.setViewfinderIconsVisible(activity, visible));
+        }
     }
 
     private void addSection(LinearLayout column, String title, LinearLayout card) {

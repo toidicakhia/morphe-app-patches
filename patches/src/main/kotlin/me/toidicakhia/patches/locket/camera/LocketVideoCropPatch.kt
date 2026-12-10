@@ -56,17 +56,33 @@ val locketVideoCropPatch = bytecodePatch(
             //
             // v0 holds the output file, v4 the source URI, v5/v6 the target
             // size and v9 the Promise.
-            if (body.size < 10 ||
-                body[7].opcode != Opcode.DOUBLE_TO_INT ||
-                body[8].opcode != Opcode.DOUBLE_TO_INT ||
-                body[9].opcode != Opcode.CONST_4
-            ) {
-                throw PatchException(
-                    "VideoTransformer.cropVideo() has an unexpected prologue."
-                )
-            }
-
-            val original = implementation.newLabelForIndex(9)
+            //
+            // The conversion sequence is located dynamically instead of by
+            // fixed index: the kazexor-ported Video Speed patch prepends its
+            // own hook instructions to this method (between the conversions
+            // and the const/4), shifting the stock prologue, and a fixed
+            // index would then fail the check below. The guard therefore
+            // anchors on the const/4 immediately preceding the LD3/e1;->j
+            // invoke that consumes the converted dimensions.
+            val convIndex = body.indices.firstOrNull { index ->
+                body[index].opcode == Opcode.DOUBLE_TO_INT &&
+                    body.getOrNull(index + 1)?.opcode == Opcode.DOUBLE_TO_INT
+            } ?: throw PatchException(
+                "VideoTransformer.cropVideo() has an unexpected prologue."
+            )
+            val guardIndex = (convIndex + 2 until body.size).firstOrNull { index ->
+                body[index].opcode == Opcode.CONST_4 &&
+                    (index + 1..minOf(index + 3, body.size - 1)).any { next ->
+                        (body[next] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                            ?.reference?.let { ref ->
+                                ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
+                                    ref.name == "j" && ref.parameterTypes.size == 3
+                            } == true
+                    }
+            } ?: throw PatchException(
+                "VideoTransformer.cropVideo() has an unexpected prologue."
+            )
+            val original = implementation.newLabelForIndex(guardIndex)
             val copyIfIdentity = ImmutableMethodReference(
                 VIDEO_CROP,
                 "copyIfIdentity",
@@ -81,7 +97,7 @@ val locketVideoCropPatch = bytecodePatch(
             )
 
             implementation.addInstruction(
-                9,
+                guardIndex,
                 BuilderInstruction35c(
                     Opcode.INVOKE_STATIC,
                     5,
@@ -93,15 +109,15 @@ val locketVideoCropPatch = bytecodePatch(
                     copyIfIdentity
                 )
             )
-            implementation.addInstruction(10, BuilderInstruction11x(Opcode.MOVE_RESULT, 1))
-            implementation.addInstruction(11, BuilderInstruction21t(Opcode.IF_EQZ, 1, original))
-            implementation.addInstruction(12, BuilderInstruction10x(Opcode.RETURN_VOID))
+            implementation.addInstruction(guardIndex + 1, BuilderInstruction11x(Opcode.MOVE_RESULT, 1))
+            implementation.addInstruction(guardIndex + 2, BuilderInstruction21t(Opcode.IF_EQZ, 1, original))
+            implementation.addInstruction(guardIndex + 3, BuilderInstruction10x(Opcode.RETURN_VOID))
 
             // Probe the source and lower the target bitrate/resolution when the
             // clip would otherwise exceed Locket's ~10 MB upload ceiling. The
             // plan is staged before the doubles are converted to ints.
             this.addInstructions(
-                7,
+                convIndex,
                 """
                     invoke-static/range {p2 .. p5}, $VIDEO_CROP->scaleWidth(DD)D
                     move-result-wide p2

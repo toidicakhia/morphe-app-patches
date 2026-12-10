@@ -3,6 +3,149 @@
   "version": "1.13.2",
   "patches": [
     {
+      "name": "12-Zodiac Star Sign spoofer",
+      "description": "Lets you switch Locket's native Star Sign caption card to any of the 12 Zodiac signs all year round (instead of being locked to the current calendar month). [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "zodiacOverrideSign",
+          "title": "Default Zodiac Star Sign",
+          "description": "Choose any of the 12 Zodiac signs (or Auto for today's date).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (Current Season)": "auto",
+            "Aries ♈": "aries",
+            "Taurus ♉": "taurus",
+            "Gemini ♊": "gemini",
+            "Cancer ♋": "cancer",
+            "Leo ♌": "leo",
+            "Virgo ♍": "virgo",
+            "Libra ♎": "libra",
+            "Scorpio ♏": "scorpio",
+            "Sagittarius ♐": "sagittarius",
+            "Capricorn ♑": "capricorn",
+            "Aquarius ♒": "aquarius",
+            "Pisces ♓": "pisces"
+          }
+        }
+      ]
+    },
+    {
+      "name": "35mm Half-Frame Diptych camera",
+      "description": "Adds an Olympus Pen F 35mm Half-Frame 2-shot split camera pipeline (17A | 18A) with Kodak sprockets, Classic Black & Minimal White frames, plus an interactive 2-photo Gallery Studio. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "halfFrameStyle",
+          "title": "Half-Frame film strip style",
+          "description": "Default border style for 35mm Half-Frame 2-in-1 diptychs.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "kodak_sprocket",
+          "values": {
+            "Kodak 35mm Sprocket (Default)": "kodak_sprocket",
+            "Classic Black Film": "classic_black",
+            "Minimal White Gallery": "minimal_white"
+          }
+        },
+        {
+          "key": "halfFrameSwapSides",
+          "title": "Swap Left & Right frames",
+          "description": "Places Shot #2 on the left half (17A) and Shot #1 on the right half (18A).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Avoid duplicate camera capture",
       "description": "Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture.",
       "default": true,
@@ -966,6 +1109,82 @@
       ]
     },
     {
+      "name": "Interactive Poll, Streak & Zodiac captions",
+      "description": "Unlocks Locket's hidden native 2-emoji interactive Poll creator, Live Flame Streak pill, and Zodiac Star Sign caption cards inside the camera overlay drawer. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "includePollCaption",
+          "title": "Unlock Interactive Poll caption",
+          "description": "Adds Locket's native 2-emoji interactive voting Poll creator to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "includeStreakCaption",
+          "title": "Unlock Live Streak Flame caption",
+          "description": "Adds Locket's native live flame streak badge to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "includeStarSignCaption",
+          "title": "Unlock Zodiac Star Sign caption",
+          "description": "Adds Locket's seasonal Zodiac star-sign overlay card to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Keep Gold badge toggle state local",
       "description": "Stores the Gold badge toggle locally so it works without a subscription.",
       "default": true,
@@ -1134,6 +1353,118 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Live camera filters (iOS & Film)",
+      "description": "Adds 15 real-time GPU viewfinder & capture filters (iOS Vivid, CPM35, D Classic, GRD R, Fuji Classic, Kodak 90s, B&W Noir, Soft Pink, CineTeal...) switchable live from the camera drawer and Settings. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultFilter",
+          "title": "Default camera filter",
+          "description": "Initial color filter preset applied on camera preview and photos (switchable live anytime).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "none",
+          "values": {
+            "Original (Off)": "none",
+            "iOS Vivid": "ios_vivid",
+            "Fuji Classic": "fuji_classic",
+            "Golden Hour": "golden_hour",
+            "Cool Tokyo": "cool_tokyo",
+            "B&W Noir": "bw_noir",
+            "Pastel Dream": "pastel_dream",
+            "Kodak 90s": "kodak_90s",
+            "Moody Night": "moody_night",
+            "Peach Glow": "peach_glow",
+            "CPM35 Film": "cpm35",
+            "D Classic": "d_classic",
+            "GRD R": "grd_r",
+            "Soft Pink": "soft_pink",
+            "CineTeal": "cine_teal",
+            "Disposable 98": "disposable"
+          }
+        },
+        {
+          "key": "showFilterQuickButton",
+          "title": "Show viewfinder filter button",
+          "description": "Adds a 3-ring filter button inside the frosted camera drawer (tap to cycle filters, hold to reset to Original).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "filterIntensityPct",
+          "title": "Default filter intensity (%)",
+          "description": "Blend strength of the active GPU filter on preview and photos (20–100%, live adjustable).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 100,
+          "values": {
+            "25% (Subtle)": 25,
+            "50% (Balanced)": 50,
+            "75% (Strong)": 75,
+            "100% (Full — Default)": 100
+          }
+        },
+        {
+          "key": "filmEffect",
+          "title": "Analog film grain & vignette",
+          "description": "Optional darkroom vignette and/or 35mm film grain applied to captured & gallery photos (live).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "off",
+          "values": {
+            "Off (Default)": "off",
+            "Soft darkroom vignette": "vignette",
+            "35mm film grain": "grain",
+            "Full analog (Grain + Vignette)": "analog"
+          }
+        }
+      ]
     },
     {
       "name": "Microphone toggle",
@@ -1506,6 +1837,68 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Settings menu",
+      "description": "Adds a Locket-styled 'Locket Patches' bottom sheet inside Locket's Support settings to toggle patches live or on restart, plus a master Pause all patches switch.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultLogMode",
+          "title": "Default diagnostic logging mode",
+          "description": "Initial logging level on first launch (can also be changed live anytime in Locket Patches settings).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "standard",
+          "values": {
+            "Off (No bug logs or crash recording)": "off",
+            "Standard (Default)": "standard",
+            "Detailed (Verbose hook, bridge & video traces)": "detailed"
+          }
+        }
+      ]
     },
     {
       "name": "Show email login",
@@ -1954,6 +2347,54 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all caption overlays",
+      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
               "description": null
             }
           ]
