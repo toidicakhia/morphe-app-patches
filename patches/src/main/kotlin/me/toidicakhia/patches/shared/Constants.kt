@@ -110,10 +110,16 @@ object Constants {
     )
 
     // Locket Widget 2.2.0 (version code 661), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits (Android 12L+). This is a
-    // native Kotlin/Compose rewrite of the app: no React Native/Hermes bundle
-    // ships in the APK any more, so the fingerprints were re-verified against
-    // this exact build. The signing certificate is unchanged.
+    // with a base APK plus ABI/locale/density splits. APKMirror publishes two
+    // Android variants of this build: Android 12L+ (API 32, 120-480dpi) and
+    // Android 8.1+ (API 27, 480-640dpi). The two base APKs carry identical DEX
+    // code and resource IDs (only the manifest minSdk and density resources
+    // differ) and the signing certificate is unchanged, so a single target
+    // covers both: every fingerprint was verified against both APKM bundles
+    // (…_4arch_6dpi_…_a1a060f369a8fd62f97e3536e317437f… and
+    // …_4arch_2dpi_…_d384d5cc708aaf0f27dc998964e63439…). This is a native
+    // Kotlin/Compose rewrite of the app: no React Native/Hermes bundle ships
+    // in the APK any more.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",
@@ -126,7 +132,8 @@ object Constants {
             AppTarget(
                 version = "2.2.0",
                 versionCode = 661,
-                minSdk = 32
+                minSdk = 27,
+                description = "Requires Android 8.1+."
             )
         )
     )
