@@ -177,7 +177,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isRecordVideoPatchApplied()
                 || LocketSettings.isPhotoQualityPatchApplied()
                 || LocketSettings.isMirrorFrontPatchApplied()
-                || LocketSettings.isKeepScreenAwakePatchApplied()) {
+                || LocketSettings.isKeepScreenAwakePatchApplied()
+                || LocketSettings.isCameraBrightnessBoostPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isMirrorFrontPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
@@ -223,6 +224,12 @@ public final class LocketExtraDialog extends Dialog {
                         "Keeps the screen on while Locket is open. Applies after restart.",
                         LocketSettings.isKeepScreenAwakeEnabled(),
                         enabled -> LocketSettings.setKeepScreenAwakeEnabled(activity, enabled));
+            }
+            if (LocketSettings.isCameraBrightnessBoostPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera brightness boost",
+                        "Raises screen brightness to full while Locket is open. Applies after restart.",
+                        LocketSettings.isCameraBrightnessBoostEnabled(),
+                        enabled -> LocketSettings.setCameraBrightnessBoostEnabled(activity, enabled));
             }
             addSection(column, "Camera", camera);
         }
