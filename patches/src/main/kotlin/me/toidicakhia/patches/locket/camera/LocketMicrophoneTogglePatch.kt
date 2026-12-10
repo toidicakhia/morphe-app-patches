@@ -7,6 +7,8 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
+private const val CAMERA_CONTROLS =
+    "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 /**
  * Adds a mic button embedded in the camera preview (top-right corner,
@@ -45,7 +47,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
             addInstruction(
                 0,
-                "invoke-static {p0, p3}, $MICROPHONE->onCameraControlVisibility(ZLjava/lang/Object;)V"
+                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V"
             )
         }
     }

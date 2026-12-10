@@ -678,3 +678,54 @@ internal object LocketCameraControlVisibilityFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
+/**
+ * Stock zoom button composable (`is1.a`) in 2.2.0: a 34dp circle showing
+ * the current ratio, shown only for lenses reporting a usable zoom range
+ * and toggling between the minimum and neutral ratios when tapped. The
+ * Camera zoom picker patch silences it and substitutes its own picker.
+ */
+/**
+ * CameraX zoom controller constructor (`tj1.<init>`) in 2.2.0. Its eighth
+ * parameter is the zoom-state holder (`w5g`) carrying the lens range; the
+ * Clamp patch captures the controller there so the zoom picker can drive
+ * it before the first pinch or toggle.
+ */
+internal object LocketZoomControllerInitFingerprint : Fingerprint(
+    definingClass = "Ltj1;",
+    name = "<init>",
+    parameters = listOf(
+        "Lmn1;",
+        "Lii4;",
+        "Lyd5;",
+        "Lci5;",
+        "Ly1e;",
+        "Lixe;",
+        "Lwy8;",
+        "Lw5g;",
+        "Lb6g;",
+        "Lzf1;",
+        "Lqaf;",
+        "Lvaf;",
+        "Lbnf;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+internal object LocketZoomButtonFingerprint : Fingerprint(
+    definingClass = "Lis1;",
+    name = "a",
+    parameters = listOf(
+        "Lds1;",
+        "Z",
+        "Z",
+        "Ldf9;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lj26;",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
