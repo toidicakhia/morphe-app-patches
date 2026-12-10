@@ -171,6 +171,40 @@
       "options": []
     },
     {
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass signature check",
       "description": "Skips the signature check that closes the repacked app on startup.",
       "default": true,
@@ -192,6 +226,40 @@
                 "ARMEABI_V7A": 2236,
                 "X86_64": 2236,
                 "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the signing-certificate check that closes the repacked app on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1366,6 +1434,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]

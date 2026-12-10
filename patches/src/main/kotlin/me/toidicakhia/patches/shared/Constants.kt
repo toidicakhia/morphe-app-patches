@@ -168,6 +168,28 @@ object Constants {
         )
     )
 
+    // WiFi Map 8.6.83 (version code 9510), distributed as an XAPK with
+    // arm64-v8a and xxhdpi splits (Android 9+). The app's own classes are
+    // shipped encrypted (DexProtector, assets/assets.dat) and only loaded at
+    // runtime, so every fingerprint here was verified against static library
+    // and stub code in this exact build.
+    val WIFIMAP_COMPATIBILITY = Compatibility(
+        name = "WiFi Map",
+        packageName = "io.wifimap.wifimap",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x477EFC,
+        signatures = setOf(
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "8.6.83",
+                versionCode = 9510,
+                minSdk = 28
+            )
+        )
+    )
+
     // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
     val WARP_COMPATIBILITY = Compatibility(
         name = "1.1.1.1",

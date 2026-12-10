@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **64 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **67 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -175,3 +175,17 @@
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-map-iowifimapwifimap"></a>
+
+## <img src=".github/assets/apps/io.wifimap.wifimap.png" alt="" height="24"> WiFi Map (io.wifimap.wifimap)
+
+**Supported versions:** `8.6.83`
+
+| Patch | Details |
+|---|---|
+| **Bypass signature check** | Skips the signing-certificate check that closes the repacked app on startup. |
+| **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
