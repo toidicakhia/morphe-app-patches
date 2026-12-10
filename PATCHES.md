@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **64 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **65 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -120,6 +120,18 @@
 | Patch | Details |
 |---|---|
 | **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+
+---
+
+<a id="scientific-calculator-991-advancedscientificcalculatorcalc991plus"></a>
+
+## <img src=".github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
+
+**Supported versions:** `7.7.8.345`
+
+| Patch | Details |
+|---|---|
+| **Unlock Premium** | Unlocks all premium features, removes ads, and bypasses PairIP. |
 
 ---
 

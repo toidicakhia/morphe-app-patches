@@ -58,6 +58,7 @@ APP_ICONS = {
     "com.pioneerdj.WeDJ": ".github/assets/apps/com.pioneerdj.WeDJ.png",
     "com.dubox.drive": ".github/assets/apps/com.dubox.drive.png",
     "com.proxyman.proxymanandroid": ".github/assets/apps/com.proxyman.proxymanandroid.png",
+    "advanced.scientific.calculator.calc991.plus": ".github/assets/apps/advanced.scientific.calculator.calc991.plus.png",
 }
 
 

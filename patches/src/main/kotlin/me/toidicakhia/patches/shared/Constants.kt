@@ -168,6 +168,27 @@ object Constants {
         )
     )
 
+    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
+    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // (Android 12+). It ships the VM-based PairIP variant, whose signature
+    // check expects this signing certificate.
+    val CALC991_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 32
+            )
+        )
+    )
+
     // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
     val WARP_COMPATIBILITY = Compatibility(
         name = "1.1.1.1",
