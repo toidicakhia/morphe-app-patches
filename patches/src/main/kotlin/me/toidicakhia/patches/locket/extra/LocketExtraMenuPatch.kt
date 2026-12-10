@@ -9,23 +9,23 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
 /**
- * Opens the Locket Extra dialog from the inserted "Locket Extra" row in
- * Locket's settings (profile menu). [locketExtraEntryPatch] adds the row and
- * makes its handler open Locket's existing `com.locket.locket` deep-link
- * scheme, so this patch only has to intercept the resulting intent in
- * MainActivity.
+ * Installs the Locket Extra floating button in the host activity and enables
+ * the native Extra dialog.
  *
- * The menu itself is a native dialog drawn over the React Native host. No new
- * Activity is declared and no permission or network access is added.
+ * <p>Locket 2.2.0 renders its settings with Jetpack Compose, so the extra
+ * settings row used by the React Native build no longer has a place to live.
+ * Instead, `LocketExtraEntry.install` adds a small floating button over the
+ * activity content; tapping it opens the same native Extra dialog. The
+ * `com.locket.locket://x/extras` deep link is still intercepted in
+ * `onNewIntent` as a fallback entry point.
  */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
-    description = "Adds a Locket Extra row after Locket's beta-features row. The row opens a " +
-        "native menu with the Gold runtime switches, camera capture mode, JPEG quality, a " +
-        "pause control and a restart action."
+    description = "Adds a floating button that opens the Locket Extra menu with the Gold " +
+        "runtime switches, camera capture mode, JPEG quality, a pause control and a " +
+        "restart action."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
-    dependsOn(locketExtraEntryPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -36,8 +36,8 @@ internal val locketExtraMenuPatch = bytecodePatch(
         )
 
         // Insert before super so the handler can clear the deep-link data and
-        // stop React Native's Linking module from also handling the synthetic
-        // com.locket.locket:// URL.
+        // stop Locket's own deep-link handling from also consuming the
+        // synthetic com.locket.locket:// URL.
         LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(
             0,
             "invoke-static {p0, p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V"

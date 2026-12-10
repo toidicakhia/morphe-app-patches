@@ -29,7 +29,7 @@ val locketCameraBrightnessBoostPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(2, "invoke-static {}, $SETTINGS->markCameraBrightnessBoostPatchApplied()V")
+            addInstruction(1, "invoke-static {}, $SETTINGS->markCameraBrightnessBoostPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {p0}, $BRIGHTNESS_BOOST->apply(Landroid/app/Activity;)V")

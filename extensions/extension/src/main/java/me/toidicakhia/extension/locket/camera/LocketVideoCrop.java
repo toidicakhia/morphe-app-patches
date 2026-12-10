@@ -151,6 +151,90 @@ public final class LocketVideoCrop {
                 + " kbps for " + durationMs + " ms");
     }
 
+    /**
+     * Native (2.2.0) identity check used by the video transformer entry
+     * point: copies {@code source} to {@code output} when the video already
+     * has exactly the square target size and stays under the upload limit.
+     * Returns false when the stock transformer path must run.
+     */
+    public static boolean copyIfIdentityFile(File source, File output, int size) {
+        try {
+            if (source == null || output == null || size <= 0
+                    || !source.isFile() || !source.canRead()
+                    || source.length() > PASSTHROUGH_MAX_BYTES) {
+                return false;
+            }
+            MediaMetadataRetriever metadata = new MediaMetadataRetriever();
+            int width;
+            int height;
+            try {
+                metadata.setDataSource(source.getAbsolutePath());
+                width = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                height = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                int rotation = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                if (rotation == 90 || rotation == 270) {
+                    int swapped = width;
+                    width = height;
+                    height = swapped;
+                }
+            } finally {
+                releaseQuietly(metadata);
+            }
+            if (width != size || height != size) {
+                return false;
+            }
+            copy(source, output);
+            LocketLogger.i(TAG, "Copied a video that already matches the crop target");
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Applies the staged adaptive bitrate to a Media3 video encoder settings
+     * object (2.2.0 flattens it to a data class whose first int field is the
+     * bitrate). Returns a modified copy, or the original object when no fresh
+     * plan exists.
+     */
+    public static Object applyPendingBitrate(Object settings) {
+        int bitrate = consumePendingBitrateBps();
+        if (settings == null || bitrate <= 0) {
+            return settings;
+        }
+        try {
+            Class<?> type = settings.getClass();
+            java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                if (!field.isSynthetic()) {
+                    field.setAccessible(true);
+                    fields.add(field);
+                }
+            }
+            fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+            Object[] values = new Object[fields.size()];
+            for (int i = 0; i < fields.size(); i++) {
+                values[i] = fields.get(i).get(settings);
+            }
+            if (!(values[0] instanceof Number)) {
+                return settings;
+            }
+            values[0] = Integer.valueOf(bitrate);
+            Class<?>[] paramTypes = new Class<?>[fields.size()];
+            for (int i = 0; i < fields.size(); i++) {
+                paramTypes[i] = fields.get(i).getType();
+            }
+            java.lang.reflect.Constructor<?> constructor = type.getConstructor(paramTypes);
+            constructor.setAccessible(true);
+            return constructor.newInstance(values);
+        } catch (Throwable ignored) {
+            return settings;
+        }
+    }
+
     /** Returns the staged video bitrate once, or 0 when no fresh plan exists. */
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();

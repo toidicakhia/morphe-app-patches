@@ -3,40 +3,6 @@
   "version": "1.13.3",
   "patches": [
     {
-      "name": "Avoid duplicate camera capture",
-      "description": "Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Block product ad banners",
       "description": "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
       "default": true,
@@ -80,23 +46,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -146,23 +112,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -246,23 +212,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -280,57 +246,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Camera zoom picker",
-      "description": "Shows Locket's camera zoom button on every device. Tapping it opens a picker for 0.5x, 1x, 2x, 3x and 5x; pinch-to-zoom still works continuously.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -348,23 +280,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -382,23 +314,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -416,23 +348,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -450,23 +382,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -484,23 +416,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -518,23 +450,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -584,23 +516,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -718,23 +650,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -752,23 +684,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -786,23 +718,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -820,23 +752,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -846,7 +778,7 @@
     },
     {
       "name": "Fix reactions in History",
-      "description": "Makes reactions on History moments register on the server.",
+      "description": "Adds the from_memory flag to reactions sent from History so they register for the recipient.",
       "default": true,
       "category": "Fixes",
       "compatiblePackages": [
@@ -854,23 +786,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -888,23 +820,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -922,23 +854,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -956,23 +888,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -990,23 +922,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1043,57 +975,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep deleted Lockets",
-      "description": "Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load.",
-      "default": false,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1111,57 +1009,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep reaction animations",
-      "description": "Keeps the emoji rain visible after sending or receiving a reaction when Android's animations are turned off. Applies after restart.",
-      "default": true,
-      "category": "Fixes",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1179,57 +1043,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep unsent messages",
-      "description": "Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed.",
-      "default": false,
-      "category": "Chat",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1247,23 +1077,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1281,23 +1111,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1315,57 +1145,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Non-blocking camera overrides",
-      "description": "Stops Locket's camera configuration from blocking the JavaScript thread.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1383,23 +1179,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1417,23 +1213,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1551,23 +1347,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1611,7 +1407,7 @@
     },
     {
       "name": "Screenshot privacy",
-      "description": "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE, skips React Native modal protection and disables Sentry screenshot capture. Live switch.",
+      "description": "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -1619,23 +1415,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1653,57 +1449,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show usernames in friend lists",
-      "description": "Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick.",
-      "default": true,
-      "category": "Friends",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1721,23 +1483,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1755,23 +1517,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1856,40 +1618,6 @@
       "options": []
     },
     {
-      "name": "Unlimited captions",
-      "description": "Raises the Moment caption limits from 36 characters / 4 lines to 1000 characters / 100 lines. Applies after restart.",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unlock 1080p quality",
       "description": "Unlocks the app's FullHD (1080p) quality option without the premium package.",
       "default": true,
@@ -1933,23 +1661,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2141,23 +1869,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2175,91 +1903,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Upload size debug",
-      "description": "Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending.",
-      "default": true,
-      "category": "Debug",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Upload videos from camera roll",
-      "description": "Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2277,23 +1937,23 @@
           "packageName": "com.locket.Locket",
           "name": "Locket Widget",
           "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
           "signatures": [
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.247.3",
+              "version": "2.2.0",
               "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
               },
               "isExperimental": false,
-              "minSdk": 27,
+              "minSdk": 32,
               "description": null
             }
           ]

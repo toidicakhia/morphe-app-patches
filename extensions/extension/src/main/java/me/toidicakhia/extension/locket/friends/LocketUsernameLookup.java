@@ -83,6 +83,116 @@ public final class LocketUsernameLookup {
         });
     }
 
+    /**
+     * Native (2.2.0) entry point called from the callable invoker with the
+     * callable name and its serialized JSON payload. Returns the raw JSON
+     * response string the stock invoker would produce, or null when the
+     * stock callable should run (not a username lookup, App Check works, or
+     * the fallback failed).
+     */
+    public static String lookupUsernameJson(String callableName, String dataJson) {
+        if (!"getUserByUsername".equals(callableName) || dataJson == null) {
+            return null;
+        }
+        String username;
+        try {
+            JSONObject data = new JSONObject(dataJson);
+            username = data.optString("username", "").trim().replaceFirst("^@", "");
+        } catch (Exception ignored) {
+            return null;
+        }
+        if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
+            return null;
+        }
+        if (hasAppCheckToken()) {
+            return null;
+        }
+        try {
+            String uid = resolveUid(username);
+            if (uid == null) {
+                return errorJson("No Locket user named @" + username + ".", 404);
+            }
+            String authToken = authToken();
+            if (TextUtils.isEmpty(authToken)) {
+                return null;
+            }
+            JSONObject response = postJson(
+                    new URL("https://" + functionsHost() + "/fetchUserV2"),
+                    authToken,
+                    "{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+            JSONObject result = response.optJSONObject("result");
+            if (result == null) {
+                return errorJson("Locket returned an invalid user response.", 502);
+            }
+            int status = result.optInt("status", 0);
+            JSONObject user = result.optJSONObject("data");
+            if (status != 200 || user == null) {
+                return errorJson(
+                        errorText(result, "Locket could not load @" + username + "."),
+                        status == 0 ? 502 : status);
+            }
+            JSONObject out = new JSONObject();
+            out.put("data", user);
+            out.put("status", 200);
+            return out.toString();
+        } catch (Exception error) {
+            LocketLogger.w(TAG, "Username fallback failed for @" + username, error);
+            return errorJson(message(error), 502);
+        }
+    }
+
+    /** Functions host for the default region, from the Firebase project id. */
+    private static String functionsHost() throws Exception {
+        Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
+        Object app = appClass.getMethod("getInstance").invoke(null);
+        Object options = appClass.getMethod("getOptions").invoke(app);
+        Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
+        return "us-central1-" + projectId + ".cloudfunctions.net";
+    }
+
+    /** True when Firebase App Check can issue a token on this build. */
+    private static boolean hasAppCheckToken() {
+        try {
+            Class<?> appCheck = Class.forName("com.google.firebase.appcheck.FirebaseAppCheck");
+            Object instance = appCheck.getMethod("getInstance").invoke(null);
+            Object task = appCheck.getMethod("getToken", boolean.class).invoke(instance, false);
+            Object result = Tasks.await((Task<?>) task, 3, java.util.concurrent.TimeUnit.SECONDS);
+            return result != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static String authToken() {
+        try {
+            Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
+            Object instance = auth.getMethod("getInstance").invoke(null);
+            Object user = auth.getMethod("getCurrentUser").invoke(instance);
+            if (user == null) {
+                return null;
+            }
+            Object task = user.getClass().getMethod("getIdToken", boolean.class)
+                    .invoke(user, false);
+            Object result = Tasks.await((Task<?>) task, 5, java.util.concurrent.TimeUnit.SECONDS);
+            java.lang.reflect.Method getToken = result.getClass().getMethod("getToken");
+            Object token = getToken.invoke(result);
+            return token == null ? null : String.valueOf(token);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String errorJson(String messageText, int status) {
+        try {
+            JSONObject out = new JSONObject();
+            out.put("errors", new JSONArray().put(messageText));
+            out.put("status", status);
+            return out.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     private static String username(Object data) {
         Object value = null;
         if (data instanceof Map) {

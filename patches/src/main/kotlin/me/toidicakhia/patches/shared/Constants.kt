@@ -109,23 +109,24 @@ object Constants {
         )
     )
 
-    // Locket Widget 1.247.3 (version code 636), distributed as an XAPK with a
-    // base APK plus ABI/locale/density splits. The signing certificate and the
-    // Hermes bytecode version are pinned; the Gold override fingerprint was
-    // verified against this exact build (older builds use different bytecode).
+    // Locket Widget 2.2.0 (version code 661), distributed as an APKM bundle
+    // with a base APK plus ABI/locale/density splits (Android 12L+). This is a
+    // native Kotlin/Compose rewrite of the app: no React Native/Hermes bundle
+    // ships in the APK any more, so the fingerprints were re-verified against
+    // this exact build. The signing certificate is unchanged.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",
-        apkFileType = ApkFileType.XAPK,
-        appIconColor = 0xFFB201,
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFFB000,
         signatures = setOf(
             "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
         ),
         targets = listOf(
             AppTarget(
-                version = "1.247.3",
-                versionCode = 636,
-                minSdk = 27
+                version = "2.2.0",
+                versionCode = 661,
+                minSdk = 32
             )
         )
     )

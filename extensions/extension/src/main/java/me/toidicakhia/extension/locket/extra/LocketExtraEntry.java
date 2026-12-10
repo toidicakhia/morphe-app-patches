@@ -4,7 +4,15 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -13,14 +21,15 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Opens the Locket Extra dialog from Locket's settings (profile menu).
+ * Opens the Locket Extra dialog from a floating button overlaid on the host
+ * activity (Locket 2.2.0 renders its settings with Jetpack Compose, so there
+ * is no settings row to extend).
  *
- * <p>The patch inserts a second row after the original "Try new features early"
- * row and points its handler at {@code com.locket.locket://x/extras}. That
- * scheme is already handled by Locket's exported AppEntry alias, which targets
- * MainActivity. MainActivity is singleTask, so the intent arrives through
- * onNewIntent while Locket is running; onResume is kept as a fallback for the
- * cold-start path.
+ * <p>The button is installed from MainActivity.onResume. The
+ * {@code com.locket.locket://x/extras} deep link is still handled as a
+ * fallback entry point: an exported alias targets MainActivity, which is
+ * singleTask, so the intent arrives through onNewIntent while Locket is
+ * running; onResume is kept as a fallback for the cold-start path.
  */
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
@@ -32,6 +41,8 @@ public final class LocketExtraEntry {
     private LocketExtraEntry() {
     }
 
+    private static final String FLOATING_BUTTON_TAG = "locket_extra_floating_button";
+
     /** Called from MainActivity.onResume by the bytecode patch. */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing()) {
@@ -39,7 +50,58 @@ public final class LocketExtraEntry {
         }
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
+        installFloatingButton(activity);
         handleIntent(activity, activity.getIntent());
+    }
+
+    /**
+     * Adds a small floating button at the top-end of the activity window
+     * that opens the Extra dialog. Idempotent: onResume fires on every
+     * foreground return, and the Compose content may be re-created between
+     * visits, so an existing button is only re-attached when missing.
+     */
+    private static void installFloatingButton(Activity activity) {
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
+        // Post so the button lands above the Compose content installed by
+        // onCreate rather than underneath a view added afterwards.
+        decor.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (decor.findViewWithTag(FLOATING_BUTTON_TAG) != null) {
+                return;
+            }
+
+            float density = activity.getResources().getDisplayMetrics().density;
+            Button button = new Button(activity);
+            button.setTag(FLOATING_BUTTON_TAG);
+            button.setText("Extra");
+            button.setTextSize(12);
+            button.setTypeface(Typeface.DEFAULT_BOLD);
+            button.setTextColor(Color.WHITE);
+            button.setAllCaps(false);
+            button.setMinWidth(0);
+            button.setMinHeight(0);
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(18 * density);
+            background.setColor(0xCCFFB000);
+            background.setStroke((int) (1 * density), 0xFFFFFFFF);
+            button.setBackground(background);
+            button.setAlpha(0.92f);
+            button.setOnClickListener(ignored -> show(activity));
+
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (int) (36 * density));
+            params.gravity = Gravity.TOP | Gravity.END;
+            int margin = (int) (12 * density);
+            params.setMargins(margin, (int) (44 * density), margin, 0);
+            decor.addView(button, params);
+        });
     }
 
     /** Called from MainActivity.onNewIntent and from install() on a cold start. */

@@ -24,6 +24,30 @@ public final class LocketCameraZoom {
     private LocketCameraZoom() {
     }
 
+    /**
+     * Clamps a zoom ratio request to the lens range reported by CameraX
+     * (Locket 2.2.0). Out-of-range requests are rejected by CameraX and can
+     * leave the preview stuck, so every request is pulled into range here.
+     */
+    public static float clampRatio(float requested, float minZoom, float maxZoom) {
+        if (Float.isNaN(requested) || Float.isInfinite(requested)
+                || Float.isNaN(minZoom) || Float.isNaN(maxZoom)
+                || !(maxZoom >= minZoom)) {
+            return requested;
+        }
+        if (requested < minZoom) {
+            LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + minZoom
+                    + " (range " + minZoom + "-" + maxZoom + ")");
+            return minZoom;
+        }
+        if (requested > maxZoom) {
+            LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + maxZoom
+                    + " (range " + minZoom + "-" + maxZoom + ")");
+            return maxZoom;
+        }
+        return requested;
+    }
+
     /** Hooked at the start of {@code HybridCameraController.setZoom(double)}. */
     public static double clamp(Object controller, double requested) {
         if (controller == null || Double.isNaN(requested) || Double.isInfinite(requested)) {

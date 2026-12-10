@@ -2,8 +2,157 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.opcode
+import app.morphe.patcher.string
+
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+
+/**
+ * Chat message unsend-window check in 2.2.0: own message within 24 hours.
+ * The Unsend any message patch drops the window while keeping ownership.
+ */
+internal object LocketUnsendWindowFingerprint : Fingerprint(
+    definingClass = "Lbc5;",
+    name = "p",
+    parameters = listOf(
+        "Luy3;",
+        "Ljava/lang/String;"
+    ),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+)
+
+/**
+ * Gold badge switch state (`GoldBadgeSwitchState` in 2.2.0): server value
+ * plus the pending local toggle. The Gold badge patch keeps the local
+ * toggle authoritative while it is pending.
+ */
+internal object LocketGoldBadgeStateFingerprint : Fingerprint(
+    definingClass = "Lj66;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Boolean;",
+        "Ljava/lang/Boolean;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * History reaction sender in 2.2.0. Its suspend body launches the shared
+ * reactToMoment coroutine; the History-reaction patch marks that launch.
+ */
+internal object LocketHistoryReactionSenderFingerprint : Fingerprint(
+    definingClass = "Lkc;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("expanded_picker"))
+)
+
+/**
+ * ReactToMoment request (`mob` in 2.2.0) synthetic constructor. The
+ * History-reaction patch sets `from_memory` here when the request was
+ * launched from History.
+ */
+internal object LocketReactToMomentRequestFingerprint : Fingerprint(
+    definingClass = "Lmob;",
+    name = "<init>",
+    parameters = listOf(
+        "I",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Li0g;",
+        "Li0g;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * App theme holder in 2.2.0. Its static `b` field is the Gold accent colour
+ * (an ARGB packed long); the Gold colour patch overwrites it during class
+ * initialization.
+ */
+internal object LocketThemeInitFingerprint : Fingerprint(
+    definingClass = "Lyu8;",
+    name = "<clinit>",
+    parameters = emptyList(),
+    returnType = "V"
+)
+
+/**
+ * Media3 player volume handler in 2.2.0. One case writes the volume field of
+ * the player wrapper; the Unmute patch forces it to 1.0.
+ */
+internal object LocketPlayerVolumeFingerprint : Fingerprint(
+    definingClass = "Lr49;",
+    name = "a",
+    parameters = listOf(
+        "I",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Generic Firebase callable invoker in 2.2.0 (`callable(name, jsonData)`).
+ * The username-search patch intercepts `getUserByUsername` here.
+ */
+internal object LocketCallableInvokeFingerprint : Fingerprint(
+    definingClass = "Ln55;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Le43;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Native share-image composer in 2.2.0: decodes the share watermark, scales
+ * it and draws it onto the shared image. Identified by the output file name
+ * prefix it writes.
+ */
+internal object LocketShareComposerFingerprint : Fingerprint(
+    definingClass = "Lju;",
+    filters = listOf(string("Locket-share-"))
+)
+
+/**
+ * Group-chat mark-as-read flow in 2.2.0. It builds the `markAsRead` command
+ * at two sites; Ghost mode for chat returns CONFIRMED there instead of
+ * sending the read receipt.
+ */
+internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
+    definingClass = "Lcc;",
+    name = "d",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "J",
+        "Le43;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Merged coroutine lambda that sends the `markMomentAsViewed` callable in
+ * 2.2.0. Ghost mode for Lockets returns early right before the callable name
+ * is loaded.
+ */
+internal object LocketMarkMomentViewedFingerprint : Fingerprint(
+    definingClass = "Lrj;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("markMomentAsViewed"))
+)
 
 /** OkHttp 5 enforces configured pins here. Locket ships no pins, but stub it defensively. */
 val LocketCertificatePinnerCheckFingerprint = Fingerprint(
@@ -26,92 +175,55 @@ val LocketOkHostnameVerifierFingerprint = Fingerprint(
         "Ljavax/net/ssl/SSLSession;"
     ),
     returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-/** Methods that compute the X-Android-Cert header from the APK signing certificate. */
-private val certProducers = listOf(
-    "LKd/c;" to "g",                                                       // Firebase Installations
-    "Lcom/google/firebase/remoteconfig/internal/e;" to "l",                // Remote Config
-    "Lcom/google/firebase/remoteconfig/internal/ConfigFetchHttpClient;" to "i",
-    "LKc/p;" to "d",                                                       // App Check
-    "Lcom/google/android/gms/internal/firebase-auth-api/zzaen;" to "zza"  // Firebase Auth
+/**
+ * The single producer of the signing-certificate SHA-1 digest in 2.2.0. Every
+ * consumer (Firebase Installations, Remote Config fetch, App Check, Firebase
+ * Auth) reads the digest from this method and hex-encodes it into the
+ * X-Android-Cert header, so replacing its result covers all of them. The class
+ * is R8-flattened in 2.2.0.
+ */
+val LocketCertDigestFingerprint = Fingerprint(
+    definingClass = "Lpuc;",
+    name = "z",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;"
+    ),
+    returnType = "[B",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
-val locketCertProducerFingerprints = certProducers.map { (owner, methodName) ->
-    Fingerprint(
-        definingClass = owner,
-        name = methodName,
-        parameters = emptyList(),
-        returnType = "Ljava/lang/String;",
-        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-    )
-}
-
-/** Locket's single React Native host. Used to install the Extra menu entry point. */
+/**
+ * Locket's single host activity (2.2.0 native rewrite). Used to install the
+ * Extra floating-button entry point.
+ */
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/MainActivity;",
+    definingClass = "Lcom/locket/app/MainActivity;",
     name = "onResume",
     parameters = emptyList(),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-/** Runs once when the React Native host activity is created. */
+/** Runs once when the host activity is created. */
 internal object LocketMainActivityOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/MainActivity;",
+    definingClass = "Lcom/locket/app/MainActivity;",
     name = "onCreate",
     parameters = listOf("Landroid/os/Bundle;"),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-/** Receives the synthetic profile-menu deep link while Locket is running. */
+/** Receives the synthetic Extra deep link while Locket is running. */
 internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/MainActivity;",
+    definingClass = "Lcom/locket/app/MainActivity;",
     name = "onNewIntent",
     parameters = listOf("Landroid/content/Intent;"),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** React Native's modal helper decides whether to set FLAG_SECURE on the dialog. */
-internal object LocketModalSecureWindowFingerprint : Fingerprint(
-    definingClass = "Lcom/facebook/react/views/modal/ReactModalHostView;",
-    name = "e",
-    parameters = listOf("Landroid/app/Activity;"),
-    returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/** Firebase Functions' callable dispatcher; the username fallback hooks it. */
-internal object LocketFunctionsCallFingerprint : Fingerprint(
-    definingClass = "Lcom/google/firebase/functions/b;",
-    name = "j",
-    parameters = listOf(
-        "Ljava/net/URL;",
-        "Ljava/lang/Object;",
-        "LCd/q;",
-        "LCd/p;"
-    ),
-    returnType = "Lcom/google/android/gms/tasks/Task;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/** React Native Firebase Storage's file-upload entry point. */
-internal object LocketStoragePutFileFingerprint : Fingerprint(
-    definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
-    name = "putFile",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "I",
-        "Lcom/facebook/react/bridge/Promise;"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
 /** Sentry's screenshot attachment setter; the privacy patch makes it a no-op. */
@@ -123,25 +235,34 @@ internal object LocketSentryAttachScreenshotFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
-/** Initializes the Extra settings before React Native reads module constants. */
+/**
+ * Initializes the Extra settings at process start, before the native feature
+ * configuration snapshot is built. In 2.2.0 the application class is
+ * `com.locket.app.LocketApplication`.
+ */
 internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/MainApplication;",
+    definingClass = "Lcom/locket/app/LocketApplication;",
     name = "onCreate",
     parameters = emptyList(),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
- * VisionCamera's shutter-sound decision. It returns true when the system
- * requires the shutter click (JP/KR) or when the capture asks for it.
+ * Builds the native feature-configuration snapshot (`mq4`) from the
+ * FirebaseRemoteConfig values. The returned snapshot backs every native
+ * feature-gate read (`mq4.a(key)` / `mq4.b(key)`), so injecting Extra
+ * overrides into its map before construction replaces the old React Native
+ * `getConstants()` bridge. The class is R8-flattened in 2.2.0; the parameter
+ * type is the flattened FirebaseRemoteConfig holder and the return type is the
+ * flattened snapshot class.
  */
-internal object LocketPhotoShutterSoundFingerprint : Fingerprint(
-    definingClass = "LNf/o;",
-    name = "F",
-    parameters = listOf("Lcom/margelo/nitro/camera/CapturePhotoSettings;"),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+internal object LocketConfigSnapshotFingerprint : Fingerprint(
+    definingClass = "Lfb0;",
+    name = "t0",
+    parameters = listOf("Lb95;"),
+    returnType = "Lmq4;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
 /** Locket's repeating widget-refresh alarm scheduler. */
@@ -162,236 +283,201 @@ internal object LocketWidgetAlarmStartFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
-/** Maps VisionCamera's MirrorMode enum to CameraX's mirror flag. */
-internal object LocketMirrorModeValueFingerprint : Fingerprint(
-    definingClass = "LGf/f;",
-    name = "a",
-    parameters = listOf("Lcom/margelo/nitro/camera/MirrorMode;"),
-    returnType = "I",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
-)
-
-/** React Native's font loader; every family/style request passes through it. */
-internal object LocketReactFontLoaderFingerprint : Fingerprint(
-    definingClass = "LS8/a\$b;",
-    name = "b",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "I",
-        "Landroid/content/res/AssetManager;"
-    ),
+/**
+ * Compose's resource-font resolver in 2.2.0: creates the Typeface for a
+ * bundled `font/...` resource. The Custom font patch substitutes the chosen
+ * system font here.
+ */
+internal object LocketResourceFontFingerprint : Fingerprint(
+    definingClass = "Ln86;",
+    name = "c",
+    parameters = listOf("La9c;"),
     returnType = "Landroid/graphics/Typeface;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-/** VisionCamera's photo-output options; supplies the JPEG quality to CameraX. */
-internal object LocketPhotoOutputGetQualityFingerprint : Fingerprint(
-    definingClass = "Lcom/margelo/nitro/camera/PhotoOutputOptions;",
-    name = "getQuality",
-    parameters = emptyList(),
-    returnType = "D",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/** Blocking synchronous React method that applies Locket's camera overrides. */
-internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/CameraConfig/CameraConfigModule;",
-    name = "setCaptureOverrides",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "D",
-        "D",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;"
-    ),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** VisionCamera's video-output options; the recorder reads this before recording. */
-internal object LocketVideoOutputGetEnableAudioFingerprint : Fingerprint(
-    definingClass = "Lcom/margelo/nitro/camera/VideoOutputOptions;",
-    name = "getEnableAudio",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Boolean;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/** Locket's legacy React package; this list supplies NativeModules to JS. */
-internal object LocketReactPackageCreateNativeModulesFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/p;",
-    name = "createNativeModules",
-    parameters = listOf("Lcom/facebook/react/bridge/ReactApplicationContext;"),
-    returnType = "Ljava/util/List;",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** Media3 encoder factory constructor used by the crop transformer. */
-internal object LocketVideoEncoderFactoryInitFingerprint : Fingerprint(
-    definingClass = "Landroidx/media3/transformer/n;",
+/**
+ * The native camera state (`CameraState` in 2.2.0). Its fourth constructor
+ * parameter is the initial `frontFacing` flag; the Default to back camera
+ * patch rewrites that first value.
+ */
+internal object LocketCameraStateInitFingerprint : Fingerprint(
+    definingClass = "Lcp1;",
     name = "<init>",
-    parameters = listOf("Landroidx/media3/transformer/n\$b;"),
+    parameters = listOf(
+        "Lhn1;",
+        "Lom1;",
+        "I",
+        "Z",
+        "Z",
+        "Z",
+        "Z",
+        "Ljava/lang/Boolean;",
+        "Lds1;",
+        "Ljava/lang/Boolean;",
+        "Z",
+        "Lwz1;",
+        "Ljava/lang/Boolean;",
+        "I",
+        "I",
+        "Z"
+    ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
-/** Media3 crop entry point for recorded videos. */
-internal object LocketVideoTransformerCropFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/VideoTransformer;",
-    name = "cropVideo",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "D",
-        "D",
-        "Lcom/facebook/react/bridge/Promise;"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** RNFirebaseConfigModule's synchronous constants map. */
-internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
-    definingClass = "Lio/invertase/firebase/config/ReactNativeFirebaseConfigModule;",
-    name = "getConstants",
-    parameters = emptyList(),
-    returnType = "Ljava/util/Map;",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** Nitro Camera's controller zoom entry point (`setZoom(double): Promise`). */
-internal object LocketCameraSetZoomFingerprint : Fingerprint(
-    name = "setZoom",
-    parameters = listOf("D"),
-    returnType = "Lcom/margelo/nitro/core/Promise;",
-    filters = listOf(opcode(Opcode.NEW_INSTANCE))
-)
-
-/** Vision Camera's default-camera selector, called by useCameraDevice(position). */
-internal object LocketDefaultCameraFingerprint : Fingerprint(
-    definingClass = "LFf/J;",
-    name = "a",
-    parameters = listOf(
-        "Ls0/n;",
-        "Lcom/margelo/nitro/camera/TargetCameraPosition;"
-    ),
-    returnType = "LP/u;",
+/**
+ * Builds the feature-gate status map in 2.2.0 (`FeatureGate` enum to status).
+ * The Record video patch flips the video gates in the returned map.
+ */
+internal object LocketFeatureGatesFingerprint : Fingerprint(
+    definingClass = "Lok5;",
+    name = "X",
+    parameters = listOf("Lmq4;"),
+    returnType = "Ljava/util/LinkedHashMap;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
-/** Locket's native analytics facade; every event method writes to Firebase/Amplitude. */
-internal object LocketNativeAnalyticsFingerprint : Fingerprint(
-    definingClass = "Ljf/b;",
+/**
+ * Builds the GoldAccess value in 2.2.0 from the subscriber state and the
+ * feature-configuration snapshot. The Record video patch extends the video
+ * duration limits in the returned value.
+ */
+internal object LocketGoldAccessFingerprint : Fingerprint(
+    definingClass = "Lok5;",
+    name = "V",
+    parameters = listOf("Lmq4;", "Lm66;"),
+    returnType = "Lu56;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Camera session methods in 2.2.0 that configure the still-capture output,
+ * including the hardcoded JPEG quality. The class is R8-flattened; the string
+ * anchor is the capture-config validation key.
+ */
+internal object LocketCameraJpegQualityFingerprint : Fingerprint(
+    definingClass = "Las1;",
+    filters = listOf(string("jpegQuality"))
+)
+
+/**
+ * Builds the resolved device camera settings from the native camera config
+ * (`CameraConfig` to `DeviceCameraSettings` in 2.2.0). Every resolved-settings
+ * return site is adjusted by the settings-aware helper. The classes are
+ * R8-flattened in 2.2.0.
+ */
+internal object LocketCameraSettingsResolveFingerprint : Fingerprint(
+    definingClass = "Lkj1;",
+    name = "a",
+    parameters = listOf("I"),
+    returnType = "Lau3;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * CameraX's zoom-ratio setter implementation in 2.2.0. It rejects requests
+ * outside the lens range; the clamp patch pulls requests into range first.
+ * The class is R8-flattened.
+ */
+internal object LocketCameraSetZoomRatioFingerprint : Fingerprint(
+    definingClass = "Ltj1;",
+    name = "e",
+    parameters = listOf("F"),
+    returnType = "Lil8;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Chat message action item (`MessageAction` in 2.2.0). Its `enabled` flag is
+ * the fifth constructor parameter; the unsend patch rewrites it for the
+ * "unsend" action.
+ */
+internal object LocketMessageActionInitFingerprint : Fingerprint(
+    definingClass = "Lba9;",
     name = "<init>",
-    parameters = listOf("Landroid/content/Context;"),
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "I",
+        "Ljava/lang/String;",
+        "Z",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;"
+    ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
 
-/** Amplitude's obfuscated `initialize(Context, apiKey)` implementation. */
-internal object LocketAmplitudeInitializeFingerprint : Fingerprint(
-    definingClass = "Lq6/g;",
-    name = "Q",
-    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-    returnType = "Lq6/g;",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** AppsFlyer's two native React methods that start the SDK. */
-internal object LocketAppsFlyerInitCallbackFingerprint : Fingerprint(
-    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
-    name = "initSdkWithCallBack",
+/**
+ * The native video transformer entry point in 2.2.0: crops/transcodes a
+ * recorded (or gallery) video to a square output via Media3. The class is an
+ * R8 merge blob; the method signature (input file, output file, poster file,
+ * duration/bitrate parameter, square size, continuation) is unique.
+ */
+internal object LocketVideoTransformFingerprint : Fingerprint(
+    definingClass = "Lpfe;",
+    name = "g",
     parameters = listOf(
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Callback;",
-        "Lcom/facebook/react/bridge/Callback;"
+        "Ljava/io/File;",
+        "Ljava/io/File;",
+        "Ljava/io/File;",
+        "J",
+        "I",
+        "Lf43;"
     ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-internal object LocketAppsFlyerInitPromiseFingerprint : Fingerprint(
-    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
-    name = "initSdkWithPromise",
+/**
+ * Amplitude's track entry point in 2.2.0 (`Amplitude.track(name, properties)`
+ * with default arguments lowered to this static helper). Guarding it keeps
+ * events from being enqueued while telemetry is blocked.
+ */
+internal object LocketAmplitudeTrackFingerprint : Fingerprint(
+    definingClass = "Lct;",
+    name = "j",
     parameters = listOf(
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Promise;"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** Sentry's native bridge entry points. */
-internal object LocketSentryInitFingerprint : Fingerprint(
-    definingClass = "Lio/sentry/react/RNSentryModule;",
-    name = "initNativeSdk",
-    parameters = listOf(
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Promise;"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-internal object LocketSentryCaptureEnvelopeFingerprint : Fingerprint(
-    definingClass = "Lio/sentry/react/RNSentryModule;",
-    name = "captureEnvelope",
-    parameters = listOf(
+        "Lct;",
         "Ljava/lang/String;",
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Promise;"
+        "Ljava/util/Map;",
+        "I"
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** React Native Firebase's early Crashlytics provider; it runs before FirebaseApp. */
-internal object LocketRNFBCrashlyticsInitFingerprint : Fingerprint(
-    definingClass = "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsInitProvider;",
-    name = "onCreate",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-/** Whether RNFB auto-collects crashes; also drives the Sessions subscriber check. */
-internal object LocketRNFBCrashlyticsEnabledFingerprint : Fingerprint(
-    definingClass = "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsInitProvider;",
-    name = "a",
-    parameters = emptyList(),
-    returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
-/** Crashlytics' authoritative data-collection check, also used by Sessions. */
-internal object LocketCrashlyticsDataCollectionFingerprint : Fingerprint(
-    definingClass = "LXc/F;",
-    name = "d",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.DECLARED_SYNCHRONIZED)
+/** AppsFlyer's native SDK init implementation in 2.2.0. */
+internal object LocketAppsFlyerInitFingerprint : Fingerprint(
+    definingClass = "Lcom/appsflyer/internal/AFa1ySDK;",
+    name = "init",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lcom/appsflyer/AppsFlyerConversionListener;",
+        "Landroid/content/Context;"
+    ),
+    returnType = "Lcom/appsflyer/AppsFlyerLib;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-/** Firebase Sessions' manifest-backed settings provider. */
-internal object LocketSessionConfigFingerprint : Fingerprint(
-    definingClass = "Lle/b;",
-    name = "<init>",
-    parameters = listOf("Landroid/content/Context;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+/**
+ * Sentry Android's init entry point in 2.2.0. The SDK is R8-flattened; the
+ * last parameters are the app's internal options holder, the environment
+ * string and the sample rate, and the result is the app's Sentry facade.
+ */
+internal object LocketSentryAndroidInitFingerprint : Fingerprint(
+    definingClass = "Lot6;",
+    name = "j",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Z",
+        "Lkz9;",
+        "Ljava/lang/String;",
+        "D"
+    ),
+    returnType = "Lrcd;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
-internal object LocketSessionEnabledFingerprint : Fingerprint(
-    definingClass = "Lle/b;",
-    name = "a",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Boolean;",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)
-
-internal object LocketSessionSamplingRateFingerprint : Fingerprint(
-    definingClass = "Lle/b;",
-    name = "c",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Double;",
-    accessFlags = listOf(AccessFlags.PUBLIC)
-)

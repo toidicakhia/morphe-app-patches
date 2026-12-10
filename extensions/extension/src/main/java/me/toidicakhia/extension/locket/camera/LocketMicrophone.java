@@ -3,16 +3,25 @@ package me.toidicakhia.extension.locket.camera;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
- * Requests microphone access for Locket's video recorder.
+ * Requests microphone access for Locket's video recorder and hosts the
+ * microphone toggle button overlay.
  *
  * <p>Stock Locket records silent videos, so it never asks for the
- * {@code RECORD_AUDIO} permission even though it is declared in the manifest.
- * Enabling audio without this request makes the camera fail with a security
- * exception, so ask once the activity is ready.
+ * {@code RECORD_AUDIO} permission. Enabling audio without this request makes
+ * the camera fail with a security exception, so ask once the activity is
+ * ready. The toggle button (2.2.0) is a small native overlay at the top-end
+ * of the window, below the Locket Extra button; tapping it flips the stored
+ * microphone preference for the next recording.
  */
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -46,8 +55,8 @@ public final class LocketMicrophone {
     }
 
     /**
-     * Read by the patched VisionCamera video-output getter while a recording is
-     * prepared. Locket's JS always asks for audio, so the mic toggle decides
+     * Read while a recording is prepared. Locket's camera always asks for
+     * audio when the Record video switch is on, so the mic toggle decides
      * whether the recorder actually opens an audio track.
      */
     public static Boolean audioEnabled() {
@@ -55,5 +64,61 @@ public final class LocketMicrophone {
             return Boolean.TRUE;
         }
         return LocketSettings.isMicrophoneEnabled();
+    }
+
+    private static final String BUTTON_TAG = "locket_microphone_button";
+
+    /** Installs the microphone toggle overlay button. Called from MainActivity.onCreate. */
+    public static void installButton(Activity activity) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        LocketSettings.init(activity);
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
+        decor.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (decor.findViewWithTag(BUTTON_TAG) != null) {
+                return;
+            }
+
+            float density = activity.getResources().getDisplayMetrics().density;
+            Button button = new Button(activity);
+            button.setTag(BUTTON_TAG);
+            button.setMinWidth(0);
+            button.setMinHeight(0);
+            button.setTextSize(14);
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.OVAL);
+            background.setColor(0x99000000);
+            button.setBackground(background);
+            button.setOnClickListener(ignored -> {
+                boolean enabled = !LocketSettings.isMicrophoneEnabled();
+                LocketSettings.setMicrophoneEnabled(activity, enabled);
+                if (enabled) {
+                    requestIfNeeded(activity);
+                }
+                refreshButton(button);
+            });
+            refreshButton(button);
+
+            int size = (int) (38 * density);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
+            params.gravity = Gravity.TOP | Gravity.END;
+            int margin = (int) (12 * density);
+            params.setMargins(margin, (int) (92 * density), margin, 0);
+            decor.addView(button, params);
+        });
+    }
+
+    private static void refreshButton(Button button) {
+        boolean enabled = LocketSettings.isMicrophoneEnabled();
+        button.setText(enabled ? "🎤" : "🔇");
+        button.setTextColor(enabled ? Color.WHITE : 0xFF9E9E9E);
+        button.setAlpha(enabled ? 0.95f : 0.65f);
     }
 }
