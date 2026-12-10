@@ -48,7 +48,7 @@
 
 ## <img src=".github/assets/apps/com.locket.Locket.png" alt="" height="24"> Locket Widget (com.locket.Locket)
 
-**Supported versions:** `2.2.0`
+**Supported versions:** `2.2.0` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|

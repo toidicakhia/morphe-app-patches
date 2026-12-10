@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.locket.extra;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -87,13 +88,7 @@ public final class LocketExtraDialog extends Dialog {
         root.setBackgroundColor(style.screenBackground);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            root.setOnApplyWindowInsetsListener((view, insets) -> {
-                Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                );
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
+            ModernSystemBars.applyInsets(root);
         }
 
         root.addView(appBar(), new LinearLayout.LayoutParams(
@@ -978,12 +973,7 @@ public final class LocketExtraDialog extends Dialog {
         window.setNavigationBarColor(style.screenBackground);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false);
-            if (window.getInsetsController() != null) {
-                window.getInsetsController().setSystemBarsAppearance(0,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
+            ModernSystemBars.styleWindow(window);
         } else {
             window.getDecorView().setSystemUiVisibility(0);
         }
@@ -1018,5 +1008,33 @@ public final class LocketExtraDialog extends Dialog {
                 regular,
                 medium
         );
+    }
+
+    /**
+     * API 30 (Android 11) system-bar handling kept separate so devices below
+     * Android 11 (down to Locket's Android 8.1 floor) never load the
+     * {@code WindowInsets} type helpers or {@code WindowInsetsController}.
+     * Only called behind an {@code SDK_INT >= R} check.
+     */
+    @TargetApi(Build.VERSION_CODES.R)
+    private static final class ModernSystemBars {
+        static void applyInsets(View root) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                );
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+
+        static void styleWindow(Window window) {
+            window.setDecorFitsSystemWindows(false);
+            if (window.getInsetsController() != null) {
+                window.getInsetsController().setSystemBarsAppearance(0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
     }
 }
