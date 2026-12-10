@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3** (`main`) · **56 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3** (`main`) · **61 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -72,9 +72,11 @@
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette.<br><sub>Options: Gold colour</sub> |
+| **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
+| **Keep unsent messages** | Keeps the cached text of a direct chat message after the sender unsends it. The sender still sees the message removed. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Music caption** | Brings back the Now Playing caption card on Android. Applies after restart. |
@@ -83,10 +85,13 @@
 | **Remove share watermarks** | Strips Locket overlays when sharing images. A Locket Extra switch can turn it off. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
+| **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
+| **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets.<br><sub>Options: Refresh interval (minutes)</sub> |
 
 ---

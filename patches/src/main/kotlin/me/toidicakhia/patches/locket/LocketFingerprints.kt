@@ -557,3 +557,103 @@ internal object LocketSentryAndroidInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
+/**
+ * Firebase Storage `putFile` in 2.2.0 (`StorageReference.putFile(Uri, metadata)`
+ * returning the upload task; the SDK classes are R8-renamed). The Upload size
+ * debug patch reports the local file size at this entry point.
+ */
+internal object LocketStoragePutFileFingerprint : Fingerprint(
+    definingClass = "Lr2e;",
+    name = "h",
+    parameters = listOf(
+        "Landroid/net/Uri;",
+        "Lg2e;"
+    ),
+    returnType = "Ls8f;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Friend-row composable (`ef3.i`) in 2.2.0. Its subtitle picks the mutual-
+ * friends line when the mutual count is at least 1 and the username otherwise;
+ * the Show usernames patch forces the username branch.
+ */
+internal object LocketFriendRowSubtitleFingerprint : Fingerprint(
+    definingClass = "Lef3;",
+    name = "i",
+    parameters = listOf(
+        "Lzx6;",
+        "Lux6;",
+        "Z",
+        "Lj26;",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Direct-message Firestore mapper (`l45.d`) in 2.2.0: parses a
+ * `DirectMessageRecord` map into the UI `DirectMessage` model. The
+ * `deleted_moment` flag is compared against `Boolean.TRUE` twice here; the
+ * Keep unsent messages patch never matches it.
+ */
+internal object LocketDirectMessageMapperFingerprint : Fingerprint(
+    definingClass = "Ll45;",
+    name = "d",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/util/Map;"
+    ),
+    returnType = "Luy3;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+)
+
+/**
+ * Caption text validator in 2.2.0 (`q6a.a`): rejects text longer than the
+ * character limit or with more lines than the (multi-line) line limit. The
+ * Unlimited captions patch raises both literal limits it hoists.
+ */
+internal object LocketCaptionLimitValidatorFingerprint : Fingerprint(
+    definingClass = "Lq6a;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "I",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;"
+    ),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+)
+
+/**
+ * Caption input sanitizer lambda in 2.2.0 (`uqa.invoke`): replaces newlines
+ * and caps the incoming text at `Math.max(200, currentLength)` before the
+ * shared validator runs. The Unlimited captions patch raises that literal.
+ */
+internal object LocketCaptionInputFilterFingerprint : Fingerprint(
+    definingClass = "Luqa;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(literal(200))
+)
+
+/**
+ * Deleted-moments query in 2.2.0 (`nr4` case 3): fetches the
+ * `users/{uid}/deleted_moments` Firestore subcollection for a batch of ids
+ * and returns them as a set the History loader filters against. The Keep
+ * deleted Lockets patch discards every id it collects.
+ */
+internal object LocketDeletedMomentsQueryFingerprint : Fingerprint(
+    definingClass = "Lnr4;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("deleted_moments"))
+)
+
