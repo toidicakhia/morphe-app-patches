@@ -2,12 +2,17 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.FrameLayout;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -19,9 +24,10 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * <p>Stock Locket records silent videos, so it never asks for the
  * {@code RECORD_AUDIO} permission. Enabling audio without this request makes
  * the camera fail with a security exception, so ask once the activity is
- * ready. The toggle button (2.2.0) is a small native overlay at the top-end
- * of the window, below the Locket Extra button; tapping it flips the stored
- * microphone preference for the next recording.
+ * ready. The toggle button (2.2.0) mirrors the stock flash button: a grey
+ * circle at the top-right of the preview, level with the flash button on
+ * the opposite corner, with a white microphone glyph (grey while muted).
+ * Tapping it flips the stored microphone preference for the next recording.
  */
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -87,41 +93,90 @@ public final class LocketMicrophone {
             }
 
             float density = activity.getResources().getDisplayMetrics().density;
-            Button button = new Button(activity);
+            FrameLayout button = new FrameLayout(activity);
             button.setTag(BUTTON_TAG);
-            button.setMinWidth(0);
-            button.setMinHeight(0);
-            button.setPadding(0, 0, 0, 0);
-            button.setGravity(Gravity.CENTER);
-            button.setTextSize(16);
+            button.setClickable(true);
+            button.setFocusable(true);
             GradientDrawable background = new GradientDrawable();
             background.setShape(GradientDrawable.OVAL);
-            background.setColor(0x99000000);
+            background.setColor(0xFFDADCE0);
             button.setBackground(background);
+
+            MicIconView icon = new MicIconView(activity);
+            button.addView(icon, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             button.setOnClickListener(ignored -> {
                 boolean enabled = !LocketSettings.isMicrophoneEnabled();
                 LocketSettings.setMicrophoneEnabled(activity, enabled);
                 if (enabled) {
                     requestIfNeeded(activity);
                 }
-                refreshButton(button);
+                refreshButton(button, icon);
             });
-            refreshButton(button);
+            refreshButton(button, icon);
 
-            int size = (int) (42 * density);
+            // Same footprint as the stock flash button (48dp), level with it
+            // on the opposite corner of the preview.
+            int size = (int) (48 * density);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
-            // Top-right of the preview, level with the flash button on the
-            // opposite corner (stock microphone toggle position).
             params.gravity = Gravity.TOP | Gravity.END;
-            params.setMargins(0, (int) (161 * density), (int) (17 * density), 0);
+            params.setMargins(0, (int) (158 * density), (int) (17 * density), 0);
             decor.addView(button, params);
         });
     }
 
-    private static void refreshButton(Button button) {
+    private static void refreshButton(FrameLayout button, MicIconView icon) {
         boolean enabled = LocketSettings.isMicrophoneEnabled();
-        button.setText(enabled ? "🎤" : "🔇");
-        button.setTextColor(enabled ? Color.WHITE : 0xFF9E9E9E);
-        button.setAlpha(enabled ? 0.95f : 0.65f);
+        icon.setMicEnabled(enabled);
+        button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
+    }
+
+    /** White microphone glyph matching the stock flash icon style. */
+    private static final class MicIconView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean micEnabled = true;
+
+        MicIconView(Context context) {
+            super(context);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        void setMicEnabled(boolean enabled) {
+            micEnabled = enabled;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float density = getResources().getDisplayMetrics().density;
+            paint.setStrokeWidth(2 * density);
+            paint.setColor(micEnabled ? Color.WHITE : 0xFF757575);
+
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+
+            // Microphone body: rounded capsule.
+            RectF body = new RectF(
+                    cx - 4.5f * density, cy - 11 * density,
+                    cx + 4.5f * density, cy + 4 * density);
+            canvas.drawRoundRect(body, 4.5f * density, 4.5f * density, paint);
+
+            // Cradle arc under the body.
+            Path arc = new Path();
+            arc.addArc(
+                    cx - 8 * density, cy - 6 * density,
+                    cx + 8 * density, cy + 10 * density,
+                    0f, 180f);
+            canvas.drawPath(arc, paint);
+
+            // Stem and base.
+            canvas.drawLine(cx, cy + 8 * density, cx, cy + 13 * density, paint);
+            canvas.drawLine(
+                    cx - 6 * density, cy + 13 * density,
+                    cx + 6 * density, cy + 13 * density, paint);
+        }
     }
 }
