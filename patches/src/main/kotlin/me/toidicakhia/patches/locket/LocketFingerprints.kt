@@ -198,8 +198,23 @@ val LocketCertDigestFingerprint = Fingerprint(
 )
 
 /**
- * Locket's single host activity (2.2.0 native rewrite). Used to install the
- * Extra floating-button entry point.
+ * The Support-section lambda in Locket's profile/settings sheet (2.2.0).
+ * It renders Help Center, Parent Center, Safety Center, suggestions and the
+ * report-a-problem row through `kcf.c`.
+ */
+internal object LocketProfileSupportSectionFingerprint : Fingerprint(
+    definingClass = "Lmx5;",
+    name = "invoke",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;"
+)
+
+/**
+ * Locket's single host activity (2.2.0 native rewrite). Used to track the
+ * activity that opens the Extra menu and to keep the deep-link fallback.
  */
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
     definingClass = "Lcom/locket/app/MainActivity;",
