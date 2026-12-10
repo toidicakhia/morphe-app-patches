@@ -132,14 +132,16 @@ public final class LocketMicrophone {
         button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
     }
 
-    /** White microphone glyph matching the stock flash icon style. */
+    /**
+     * Filled microphone glyph matching the stock flash icon style: a solid
+     * capsule and cradle in white while enabled, grey while muted.
+     */
     private static final class MicIconView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean micEnabled = true;
 
         MicIconView(Context context) {
             super(context);
-            paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
         }
@@ -152,19 +154,21 @@ public final class LocketMicrophone {
         @Override
         protected void onDraw(Canvas canvas) {
             float density = getResources().getDisplayMetrics().density;
-            paint.setStrokeWidth(2 * density);
-            paint.setColor(micEnabled ? Color.WHITE : 0xFF757575);
-
+            int color = micEnabled ? Color.WHITE : 0xFF757575;
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
 
-            // Microphone body: rounded capsule.
+            // Microphone body: filled rounded capsule.
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(color);
             RectF body = new RectF(
                     cx - 4.5f * density, cy - 11 * density,
                     cx + 4.5f * density, cy + 4 * density);
             canvas.drawRoundRect(body, 4.5f * density, 4.5f * density, paint);
 
             // Cradle arc under the body.
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2 * density);
             Path arc = new Path();
             arc.addArc(
                     cx - 8 * density, cy - 6 * density,
@@ -173,10 +177,15 @@ public final class LocketMicrophone {
             canvas.drawPath(arc, paint);
 
             // Stem and base.
-            canvas.drawLine(cx, cy + 8 * density, cx, cy + 13 * density, paint);
-            canvas.drawLine(
-                    cx - 6 * density, cy + 13 * density,
-                    cx + 6 * density, cy + 13 * density, paint);
+            paint.setStyle(Paint.Style.FILL);
+            RectF stem = new RectF(
+                    cx - 1.2f * density, cy + 7 * density,
+                    cx + 1.2f * density, cy + 13 * density);
+            canvas.drawRect(stem, paint);
+            RectF base = new RectF(
+                    cx - 6 * density, cy + 12.2f * density,
+                    cx + 6 * density, cy + 14.2f * density);
+            canvas.drawRoundRect(base, 1 * density, 1 * density, paint);
         }
     }
 }
