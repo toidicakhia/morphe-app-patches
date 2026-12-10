@@ -598,6 +598,20 @@ internal object LocketFriendRowSubtitleFingerprint : Fingerprint(
  * `deleted_moment` flag is compared against `Boolean.TRUE` twice here; the
  * Keep unsent messages patch never matches it.
  */
+/**
+ * Group-update applier (`so6.invokeSuspend`) in 2.2.0: replays ledger
+ * commands (including `messageDeleted` updates) onto the stored group
+ * messages. The Keep unsent messages patch nulls the `instanceof` result
+ * for the deleted-update branch so it is never applied.
+ */
+internal object LocketGroupUpdateApplierFingerprint : Fingerprint(
+    definingClass = "Lso6;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketDirectMessageMapperFingerprint : Fingerprint(
     definingClass = "Ll45;",
     name = "d",

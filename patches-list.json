@@ -1137,7 +1137,7 @@
     },
     {
       "name": "Keep unsent messages",
-      "description": "Keeps the cached text of a direct chat message after the sender unsends it. The sender still sees the message removed.",
+      "description": "Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed.",
       "default": false,
       "category": "Chat",
       "compatiblePackages": [
