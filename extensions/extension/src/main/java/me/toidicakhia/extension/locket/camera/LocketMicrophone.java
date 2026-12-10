@@ -110,10 +110,10 @@ public final class LocketMicrophone {
 
             int size = (int) (42 * density);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
-            // Top bar, start side: aligned with the Extra button on the end
-            // side and clear of the profile avatar and the preview corner.
-            params.gravity = Gravity.TOP | Gravity.START;
-            params.setMargins((int) (76 * density), (int) (44 * density), 0, 0);
+            // Top-right of the preview, level with the flash button on the
+            // opposite corner (stock microphone toggle position).
+            params.gravity = Gravity.TOP | Gravity.END;
+            params.setMargins(0, (int) (161 * density), (int) (17 * density), 0);
             decor.addView(button, params);
         });
     }
