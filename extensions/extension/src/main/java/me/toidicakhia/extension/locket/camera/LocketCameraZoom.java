@@ -24,7 +24,7 @@ public final class LocketCameraZoom {
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
 
-    /** Last zoom controller seen by {@link #capture}, driven by the picker. */
+    /** Last zoom controller seen by {@link #capture}, driven by the zoom button. */
     private static volatile Object zoomController;
     private static volatile float capturedMinZoom;
     private static volatile float capturedMaxZoom;
@@ -64,7 +64,7 @@ public final class LocketCameraZoom {
 
     /**
      * Remembers the zoom controller and its reported range (called from the
-     * clamp site in CameraX's setter) so the zoom picker can drive it later.
+     * clamp site in CameraX's setter) so the zoom button can drive it later.
      */
     public static void capture(Object controller, float minZoom, float maxZoom) {
         if (controller == null) {
