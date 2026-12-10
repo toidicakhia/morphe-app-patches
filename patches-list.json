@@ -1170,6 +1170,40 @@
       "options": []
     },
     {
+      "name": "Longer video recording",
+      "description": "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.2.0 instead of capping recordings at 10 seconds.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Microphone toggle",
       "description": "Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound.",
       "default": true,
