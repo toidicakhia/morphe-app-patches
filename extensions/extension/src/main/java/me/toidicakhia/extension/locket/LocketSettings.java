@@ -11,6 +11,7 @@ public final class LocketSettings {
     private static final String PREFERENCES_NAME = "morphe_extra";
 
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
+    public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
@@ -45,6 +46,7 @@ public final class LocketSettings {
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
+    private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
@@ -94,6 +96,16 @@ public final class LocketSettings {
     /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
+    }
+
+    /** Called only by the Keep screen awake patch. */
+    public static void markKeepScreenAwakePatchApplied() {
+        keepScreenAwakePatchApplied = true;
+    }
+
+    /** Whether the keep-screen-awake hook exists in this APK. */
+    public static boolean isKeepScreenAwakePatchApplied() {
+        return keepScreenAwakePatchApplied;
     }
 
     /** Called only by the Default to back camera patch. */
@@ -326,6 +338,15 @@ public final class LocketSettings {
 
     public static void setUnlockGold(Context context, boolean enabled) {
         setBoolean(context, KEY_UNLOCK_GOLD, enabled);
+    }
+
+    public static boolean isKeepScreenAwakeEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_KEEP_SCREEN_AWAKE, true);
+    }
+
+    public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_KEEP_SCREEN_AWAKE, enabled);
     }
 
     public static boolean isForceFeatureGates() {
