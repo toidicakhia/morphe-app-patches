@@ -56,7 +56,7 @@
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Camera brightness boost** | Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it. |
 | **Camera grid overlay** | Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. |
-| **Camera zoom picker** | Shows Locket's camera zoom button on every device. Tapping it opens a picker for 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports); pinch-to-zoom still works continuously. |
+| **Camera zoom picker** | Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
 | **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |

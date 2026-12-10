@@ -272,7 +272,7 @@
     },
     {
       "name": "Camera zoom picker",
-      "description": "Shows Locket's camera zoom button on every device. Tapping it opens a picker for 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports); pinch-to-zoom still works continuously.",
+      "description": "Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

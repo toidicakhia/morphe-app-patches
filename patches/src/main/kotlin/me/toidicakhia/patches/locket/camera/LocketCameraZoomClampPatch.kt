@@ -17,7 +17,7 @@ private const val CAMERA_ZOOM =
  * maximum in CameraX's zoom setter. Locket's zoom UI can offer levels above
  * the active lens's maximum; CameraX rejects such ratios, which can leave
  * the preview stuck or wedge the camera. Clamping at the setter protects
- * every path (picker, volume keys, gestures).
+ * every path (zoom button, volume keys, gestures).
  */
 @Suppress("unused")
 val locketCameraZoomClampPatch = bytecodePatch(
@@ -33,7 +33,7 @@ val locketCameraZoomClampPatch = bytecodePatch(
     execute {
         // p0 is the controller, p1 the requested ratio. The range lives on
         // the zoom-state holder in fields d (min) and e (max). The capture
-        // call remembers the controller and range for the zoom picker.
+        // call remembers the controller and range for the zoom button.
         LocketCameraSetZoomRatioFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
@@ -50,7 +50,7 @@ val locketCameraZoomClampPatch = bytecodePatch(
         }
 
         // Also capture the controller at construction (p8 is the zoom-state
-        // holder) so the picker works before the first pinch or toggle.
+        // holder) so the zoom button works before the first pinch or toggle.
         // The constructor has no local registers; v11/v12 are parameters
         // whose fields were already stored by the final instruction.
         LocketZoomControllerInitFingerprint.matchSingle().method.apply {

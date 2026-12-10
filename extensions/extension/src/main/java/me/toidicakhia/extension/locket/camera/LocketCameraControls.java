@@ -8,7 +8,7 @@ import java.lang.reflect.Field;
 
 /**
  * Shared camera-control state for the extension overlays embedded in the
- * capture preview (microphone toggle, zoom picker).
+ * capture preview (microphone toggle, zoom button).
  *
  * <p>Called from the camera-control visibility animator (`zj1.a`) on every
  * composition of the flash and zoom buttons. Only the flash button's

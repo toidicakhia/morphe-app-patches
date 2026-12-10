@@ -696,12 +696,12 @@ internal object LocketCameraControlVisibilityFingerprint : Fingerprint(
  * Stock zoom button composable (`is1.a`) in 2.2.0: a 34dp circle showing
  * the current ratio, shown only for lenses reporting a usable zoom range
  * and toggling between the minimum and neutral ratios when tapped. The
- * Camera zoom picker patch silences it and substitutes its own picker.
+ * Camera zoom picker patch silences it and substitutes its own cycling button.
  */
 /**
  * CameraX zoom controller constructor (`tj1.<init>`) in 2.2.0. Its eighth
  * parameter is the zoom-state holder (`w5g`) carrying the lens range; the
- * Clamp patch captures the controller there so the zoom picker can drive
+ * Clamp patch captures the controller there so the zoom button can drive
  * it before the first pinch or toggle.
  */
 internal object LocketZoomControllerInitFingerprint : Fingerprint(
@@ -777,7 +777,7 @@ internal object LocketVideoTransformFingerprint : Fingerprint(
  * Stock zoom button composable (`is1.a`) in 2.2.0: a 34dp circle showing
  * the current ratio, shown only for lenses reporting a usable zoom range
  * and toggling between the minimum and neutral ratios when tapped. The
- * Camera zoom picker patch silences it and substitutes its own picker.
+ * Camera zoom picker patch silences it and substitutes its own cycling button.
  */
 internal object LocketZoomButtonFingerprint : Fingerprint(
     definingClass = "Lis1;",
