@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.3...v1.14.0) (2026-12-10)
+
+### ✨ New Features
+
+* **locket:** port patches to Locket 2.2.0 native build ([#82](https://github.com/toidicakhia/morphe-app-patches/issues/82)) ([d9e1509](https://github.com/toidicakhia/morphe-app-patches/commit/d9e1509dddd3cbba3a1ce016282982df77b3ebae))
+
 ## [1.13.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.2...v1.13.3) (2026-12-10)
 
 ### 🐛 Bug Fixes
