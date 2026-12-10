@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.3** (`main`) · **57 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.3** (`main`) · **56 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -83,7 +83,6 @@
 | **Remove share watermarks** | Strips Locket overlays when sharing images. A Locket Extra switch can turn it off. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
-| **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |

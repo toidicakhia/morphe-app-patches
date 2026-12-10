@@ -1474,40 +1474,6 @@
       "options": []
     },
     {
-      "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.0",
-              "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
       "default": true,

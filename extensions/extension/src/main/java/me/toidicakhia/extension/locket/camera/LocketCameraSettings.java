@@ -37,7 +37,7 @@ public final class LocketCameraSettings {
             Class<?> type = settings.getClass();
             List<Field> fields = new ArrayList<>();
             for (Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic()) {
+                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
                     fields.add(field);
                 }
@@ -110,6 +110,8 @@ public final class LocketCameraSettings {
             if (!changed) {
                 return settings;
             }
+            me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                    "LocketCameraSettings", "Adjusted resolved camera settings");
 
             Class<?>[] paramTypes = new Class<?>[fields.size()];
             for (int i = 0; i < fields.size(); i++) {

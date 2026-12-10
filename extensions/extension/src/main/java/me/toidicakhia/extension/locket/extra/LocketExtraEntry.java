@@ -51,6 +51,13 @@ public final class LocketExtraEntry {
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
         installFloatingButton(activity);
+        // Firebase is initialized by the time the activity resumes; warm the
+        // username-search auth token cache on a background thread.
+        try {
+            me.toidicakhia.extension.locket.friends.LocketUsernameLookup.warmUp();
+        } catch (Throwable ignored) {
+            // Username lookup patch absent or already warm.
+        }
         handleIntent(activity, activity.getIntent());
     }
 

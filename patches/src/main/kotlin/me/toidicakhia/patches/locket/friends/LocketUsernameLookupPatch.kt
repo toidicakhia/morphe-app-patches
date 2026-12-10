@@ -1,11 +1,13 @@
 package me.toidicakhia.patches.locket.friends
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val LOOKUP =
     "Lme/toidicakhia/extension/locket/friends/LocketUsernameLookup;"
 
@@ -32,6 +34,14 @@ val locketUsernameLookupPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Warm the Firebase ID token cache on a background thread at process
+        // start; the callable hook runs on the main thread and cannot wait
+        // for the token task (which needs the main thread to complete).
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
+            addInstruction(1, "invoke-static {}, $LOOKUP->warmUp()V")
+        }
+
         // p1 = callable name, p2 = serialized JSON payload (contiguous top
         // registers, so the range form works regardless of their indices).
         LocketCallableInvokeFingerprint.matchSingle().method.apply {

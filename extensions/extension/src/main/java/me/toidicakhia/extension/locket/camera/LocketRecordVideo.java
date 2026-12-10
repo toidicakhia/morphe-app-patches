@@ -71,6 +71,9 @@ public final class LocketRecordVideo {
      * instance when nothing changes.
      */
     public static Object extendDurations(Object goldAccess) {
+        me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                "LocketRecordVideo", "extendDurations called, active="
+                        + LocketSettings.isRecordVideoActive());
         if (goldAccess == null) {
             return null;
         }
@@ -81,13 +84,15 @@ public final class LocketRecordVideo {
             Class<?> type = goldAccess.getClass();
             List<Field> fields = new ArrayList<>();
             for (Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic()) {
+                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
                     fields.add(field);
                 }
             }
             fields.sort(Comparator.comparing(Field::getName));
             if (fields.size() != 9) {
+                me.toidicakhia.extension.locket.debug.LocketLogger.w(
+                        "LocketRecordVideo", "Unexpected GoldAccess field count: " + fields.size());
                 return goldAccess;
             }
             Object[] values = new Object[fields.size()];
@@ -106,13 +111,18 @@ public final class LocketRecordVideo {
             if (!changed) {
                 return goldAccess;
             }
+            me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                    "LocketRecordVideo", "Video duration limits extended to 60s");
             Class<?>[] paramTypes = new Class<?>[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
             Constructor<?> constructor = type.getConstructor(paramTypes);
             constructor.setAccessible(true);
-            return constructor.newInstance(values);
+            Object copy = constructor.newInstance(values);
+            me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                    "LocketRecordVideo", "GoldAccess copy created");
+            return copy;
         } catch (Throwable ignored) {
             return goldAccess;
         }

@@ -2,6 +2,7 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.opcode
+import app.morphe.patcher.literal
 import app.morphe.patcher.string
 
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -339,6 +340,87 @@ internal object LocketFeatureGatesFingerprint : Fingerprint(
 )
 
 /**
+ * GoldAccess data-class constructor in 2.2.0. Parameters 5 and 6 (wide longs)
+ * are the standard/gold video duration limits in milliseconds; the Record
+ * video patch raises both to 60 seconds here so every construction path
+ * (including the stock default instance) carries the extended limits.
+ */
+internal object LocketGoldAccessInitFingerprint : Fingerprint(
+    definingClass = "Lu56;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Ljava/util/Map;",
+        "Z",
+        "Z",
+        "J",
+        "J",
+        "Ljava/util/Set;",
+        "Lm76;",
+        "Ljava/lang/Long;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * Recording-start validation in 2.2.0: the requested video duration must be
+ * within 500..10000 ms before it is handed to the recorder output options.
+ * The Record video patch raises the upper bound to 60001.
+ */
+internal object LocketRecordingDurationCheckFingerprint : Fingerprint(
+    definingClass = "Las1;",
+    filters = listOf(literal(10001))
+)
+
+/**
+ * Capture-trigger validation in 2.2.0: the requested video duration must be
+ * within 500..10000 ms before a capture starts. Raised alongside the
+ * recording-start bound in `as1`.
+ */
+internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
+    definingClass = "Ls02;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(literal(10001))
+)
+
+/**
+ * Capture-state constructor in 2.2.0 (`CaptureState` in 2.2.0). Its
+ * `videoDurationMillis` long parameter defaults to 2500 through the
+ * synthetic constructor all callers use; the Record video patch raises it
+ * to 60 seconds here.
+ */
+internal object LocketCaptureStateInitFingerprint : Fingerprint(
+    definingClass = "Lg42;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Z",
+        "Lj0b;",
+        "Lsn8;",
+        "Z",
+        "Z",
+        "Ljava/lang/Integer;",
+        "Z",
+        "Z",
+        "Ljava/lang/Long;",
+        "Ljava/util/UUID;",
+        "Landroid/graphics/Bitmap;",
+        "Lhdb;",
+        "Z",
+        "Z",
+        "Lzlf;",
+        "J",
+        "Z"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
  * Builds the GoldAccess value in 2.2.0 from the subscriber state and the
  * feature-configuration snapshot. The Record video patch extends the video
  * duration limits in the returned value.
@@ -406,27 +488,6 @@ internal object LocketMessageActionInitFingerprint : Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
-)
-
-/**
- * The native video transformer entry point in 2.2.0: crops/transcodes a
- * recorded (or gallery) video to a square output via Media3. The class is an
- * R8 merge blob; the method signature (input file, output file, poster file,
- * duration/bitrate parameter, square size, continuation) is unique.
- */
-internal object LocketVideoTransformFingerprint : Fingerprint(
-    definingClass = "Lpfe;",
-    name = "g",
-    parameters = listOf(
-        "Ljava/io/File;",
-        "Ljava/io/File;",
-        "Ljava/io/File;",
-        "J",
-        "I",
-        "Lf43;"
-    ),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
 /**
