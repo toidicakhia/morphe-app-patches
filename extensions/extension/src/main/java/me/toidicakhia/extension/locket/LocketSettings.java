@@ -13,6 +13,7 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
+    public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
     public static final String KEY_FEATURE_GATES = "locket_extra_feature_gates";
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
@@ -49,6 +50,7 @@ public final class LocketSettings {
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
+    private static volatile boolean cameraGridOverlayPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
     private static volatile boolean photoQualityPatchApplied;
@@ -118,6 +120,16 @@ public final class LocketSettings {
     /** Whether the brightness-boost hook exists in this APK. */
     public static boolean isCameraBrightnessBoostPatchApplied() {
         return cameraBrightnessBoostPatchApplied;
+    }
+
+    /** Called only by the Camera grid overlay patch. */
+    public static void markCameraGridOverlayPatchApplied() {
+        cameraGridOverlayPatchApplied = true;
+    }
+
+    /** Whether the grid-overlay hook exists in this APK. */
+    public static boolean isCameraGridOverlayPatchApplied() {
+        return cameraGridOverlayPatchApplied;
     }
 
     /** Called only by the Default to back camera patch. */
@@ -368,6 +380,15 @@ public final class LocketSettings {
 
     public static void setCameraBrightnessBoostEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_CAMERA_BRIGHTNESS_BOOST, enabled);
+    }
+
+    public static boolean isCameraGridOverlayEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_CAMERA_GRID_OVERLAY, false);
+    }
+
+    public static void setCameraGridOverlayEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_GRID_OVERLAY, enabled);
     }
 
     public static boolean isForceFeatureGates() {
