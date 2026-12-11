@@ -847,28 +847,15 @@ internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
 )
 
 /**
- * Gold video-length allowance (`u56.<init>`) in 2.2.0: both the standard
- * and Gold caps are hardcoded to 60 s. The send pipeline extracts the real
- * media duration and aborts with "Gold access changed" above that cap, so
- * the Skip redundant video crop patch raises both allowances for long
- * gallery imports.
+ * Send-time video length check in 2.2.0 (`hk`, a send coroutine): the real
+ * media duration is compared against the Gold allowance and the request is
+ * aborted with "Gold access changed" when it is too long. The Skip redundant
+ * video crop patch neutralises this single check for long gallery imports
+ * without touching the shared GoldAccess limit used by the camera.
  */
-internal object LocketVideoDurationLimitFingerprint : Fingerprint(
-    definingClass = "Lu56;",
-    name = "<init>",
-    parameters = listOf(
-        "Z",
-        "Ljava/util/Map;",
-        "Z",
-        "Z",
-        "J",
-        "J",
-        "Ljava/util/Set;",
-        "Lm76;",
-        "Ljava/lang/Long;"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+internal object LocketSendDurationCheckFingerprint : Fingerprint(
+    definingClass = "Lhk;",
+    filters = listOf(string("Gold access changed"))
 )
 
 /**
