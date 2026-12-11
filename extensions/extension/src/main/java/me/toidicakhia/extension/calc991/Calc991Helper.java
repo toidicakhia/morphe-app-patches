@@ -80,7 +80,7 @@ public class Calc991Helper {
                                     return info;
                                 }
                                 if ("getInstallSourceInfo".equals(methodName)) {
-                                    Object spoofed = makeInstallSourceInfo();
+                                    Object spoofed = makeInstallSourceInfo(originalPackageManager, method, args);
                                     if (spoofed != null) {
                                         return spoofed;
                                     }
@@ -133,11 +133,45 @@ public class Calc991Helper {
         }
     }
 
-    private static Object makeInstallSourceInfo() {
+    private static Object makeInstallSourceInfo(Object originalPackageManager, Method method, Object[] args) {
+        // 1) Clone the genuine install source of a Play-installed package.
+        //    InstallSourceInfo carries no package name, so the object is
+        //    valid for this package as-is (correct packageSource included).
+        String[] candidates = {INSTALLER, "com.google.android.gms"};
+        for (String pkg : candidates) {
+            try {
+                Object[] callArgs = args.clone();
+                callArgs[0] = pkg;
+                Object info = invokeOriginal(originalPackageManager, method, callArgs);
+                if (info != null && INSTALLER.equals(getInstallingPackageName(info))) {
+                    return info;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        // 2) Modern constructors (Android 14+):
+        //    (initiating, initiatingSigningInfo, originating, installing) and
+        //    (initiating, initiatingSigningInfo, originating, installing, updateOwner, packageSource)
         try {
-            Constructor<?>[] constructors = InstallSourceInfo.class.getDeclaredConstructors();
-            // Prefer a constructor taking only Strings (initiating/originating/installer).
-            for (Constructor<?> c : constructors) {
+            Constructor<InstallSourceInfo> c4 = InstallSourceInfo.class.getDeclaredConstructor(
+                    String.class, SigningInfo.class, String.class, String.class);
+            c4.setAccessible(true);
+            return c4.newInstance(INSTALLER, null, null, INSTALLER);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Constructor<InstallSourceInfo> c6 = InstallSourceInfo.class.getDeclaredConstructor(
+                    String.class, SigningInfo.class, String.class, String.class, String.class, int.class);
+            c6.setAccessible(true);
+            // PackageInstaller.PACKAGE_SOURCE_STORE (2)
+            return c6.newInstance(INSTALLER, null, null, INSTALLER, null, 2);
+        } catch (Throwable ignored) {
+        }
+
+        // 3) Legacy all-String constructors (Android <= 13).
+        try {
+            for (Constructor<?> c : InstallSourceInfo.class.getDeclaredConstructors()) {
                 Class<?>[] p = c.getParameterTypes();
                 boolean allStrings = p.length >= 3;
                 for (Class<?> t : p) {
@@ -150,24 +184,42 @@ public class Calc991Helper {
                     c.setAccessible(true);
                     Object[] callArgs = new Object[p.length];
                     for (int i = 0; i < p.length; i++) {
-                        callArgs[i] = p[i] == int.class ? 0 : INSTALLER;
+                        callArgs[i] = p[i] == int.class ? 2 : INSTALLER;
                     }
                     return c.newInstance(callArgs);
                 }
             }
-            // Fall back to the no-arg constructor plus field writes.
-            Constructor<InstallSourceInfo> c = InstallSourceInfo.class.getDeclaredConstructor();
-            c.setAccessible(true);
-            InstallSourceInfo info = c.newInstance();
-            for (Field f : InstallSourceInfo.class.getDeclaredFields()) {
-                if (f.getType() == String.class) {
-                    f.setAccessible(true);
-                    f.set(info, f.getName().contains("riginat") ? null : INSTALLER);
-                }
+        } catch (Throwable ignored) {
+        }
+
+        // 4) Last resort: patch the fields of the real object for this package.
+        try {
+            Object info = invokeOriginal(originalPackageManager, method, args);
+            if (info != null) {
+                setFieldIfPresent(info, "mInstallingPackageName", INSTALLER);
+                setFieldIfPresent(info, "mInitiatingPackageName", INSTALLER);
+                setFieldIfPresent(info, "mOriginatingPackageName", null);
+                return info;
             }
-            return info;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static String getInstallingPackageName(Object info) {
+        try {
+            return (String) info.getClass().getMethod("getInstallingPackageName").invoke(info);
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    private static void setFieldIfPresent(Object target, String name, Object value) {
+        try {
+            Field f = target.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(target, value);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -181,11 +233,15 @@ public class Calc991Helper {
                 try {
                     Class<?> builderClass = Class.forName("android.content.pm.SigningDetails$Builder");
                     Object builder = builderClass.getConstructor().newInstance();
-                    builderClass.getDeclaredMethod("setSignatures", Signature[].class)
-                            .invoke(builder, (Object) new Signature[]{sig});
-                    builderClass.getDeclaredMethod("setSignatureSchemeVersion", int.class)
-                            .invoke(builder, 1);
-                    signingDetails = builderClass.getDeclaredMethod("build").invoke(builder);
+                    Method setSigs = builderClass.getDeclaredMethod("setSignatures", Signature[].class);
+                    setSigs.setAccessible(true);
+                    setSigs.invoke(builder, (Object) new Signature[]{sig});
+                    Method setScheme = builderClass.getDeclaredMethod("setSignatureSchemeVersion", int.class);
+                    setScheme.setAccessible(true);
+                    setScheme.invoke(builder, 1);
+                    Method buildMethod = builderClass.getDeclaredMethod("build");
+                    buildMethod.setAccessible(true);
+                    signingDetails = buildMethod.invoke(builder);
                 } catch (Throwable t) {
                     for (Constructor<?> c : sdClass.getDeclaredConstructors()) {
                         c.setAccessible(true);
