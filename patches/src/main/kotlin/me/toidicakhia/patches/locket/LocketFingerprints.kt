@@ -810,38 +810,3 @@ internal object LocketZoomButtonFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
-
-/**
- * Camera screen layout calculation in 2.2.0 (`c22.a`): derives the preview
- * side and the leftover spacing from the maximum width/height budget. The
- * compact-preview patch shrinks the preview side when the budget goes
- * negative on short cover displays.
- */
-internal object LocketCameraLayoutFingerprint : Fingerprint(
-    definingClass = "Lc22;",
-    name = "a",
-    parameters = listOf(
-        "Ljava/lang/Object;",
-        "Ljava/lang/Object;",
-        "Ljava/lang/Object;"
-    ),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/**
- * Camera home screen layout in 2.2.0 (`da9.a`): contains the History label
- * row below the shutter row. The compact-preview patch NOPs the History
- * text and chevron draws on short viewports.
- */
-internal object LocketCameraHomeLayoutFingerprint : Fingerprint(
-    definingClass = "Lda9;",
-    name = "a",
-    parameters = listOf(
-        "Ljava/lang/Object;",
-        "Ljava/lang/Object;",
-        "Ljava/lang/Object;"
-    ),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)

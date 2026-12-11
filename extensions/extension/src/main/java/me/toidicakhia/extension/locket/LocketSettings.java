@@ -13,7 +13,6 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_UNLOCK_SOCIAL = "locket_extra_unlock_social";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
-    public static final String KEY_COMPACT_DENSITY_PERCENT = "locket_extra_compact_density_percent";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
     public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
     public static final String KEY_REMOVE_SHARE_WATERMARKS = "locket_extra_remove_share_watermarks";
@@ -51,10 +50,6 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
-    public static final int MIN_COMPACT_DENSITY_PERCENT = 60;
-    public static final int MAX_COMPACT_DENSITY_PERCENT = 100;
-    public static final int COMPACT_DENSITY_STEP_PERCENT = 5;
-    public static final int DEFAULT_COMPACT_DENSITY_PERCENT = 70;
 
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
@@ -64,7 +59,6 @@ public final class LocketSettings {
     private static volatile boolean streakSilencerPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
-    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
@@ -177,16 +171,6 @@ public final class LocketSettings {
     /** Whether the keep-screen-awake hook exists in this APK. */
     public static boolean isKeepScreenAwakePatchApplied() {
         return keepScreenAwakePatchApplied;
-    }
-
-    /** Called only by the Compact camera preview patch. */
-    public static void markCompactPreviewPatchApplied() {
-        compactPreviewPatchApplied = true;
-    }
-
-    /** Whether the compact-preview hook exists in this APK. */
-    public static boolean isCompactPreviewPatchApplied() {
-        return compactPreviewPatchApplied;
     }
 
     /** Called only by the Camera brightness boost patch. */
@@ -628,25 +612,6 @@ public final class LocketSettings {
 
     public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_KEEP_SCREEN_AWAKE, enabled);
-    }
-
-    public static int getCompactDensityPercent() {
-        SharedPreferences preferences = preferences();
-        int percent = preferences == null
-                ? DEFAULT_COMPACT_DENSITY_PERCENT
-                : preferences.getInt(KEY_COMPACT_DENSITY_PERCENT, DEFAULT_COMPACT_DENSITY_PERCENT);
-        return Math.max(MIN_COMPACT_DENSITY_PERCENT,
-                Math.min(MAX_COMPACT_DENSITY_PERCENT, percent));
-    }
-
-    public static void setCompactDensityPercent(Context context, int percent) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            int clamped = Math.max(MIN_COMPACT_DENSITY_PERCENT,
-                    Math.min(MAX_COMPACT_DENSITY_PERCENT, percent));
-            preferences.edit().putInt(KEY_COMPACT_DENSITY_PERCENT, clamped).apply();
-        }
     }
 
     public static boolean isCameraBrightnessBoostEnabled() {

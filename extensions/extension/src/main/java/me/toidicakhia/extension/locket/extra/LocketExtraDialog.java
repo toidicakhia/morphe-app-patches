@@ -68,7 +68,6 @@ public final class LocketExtraDialog extends Dialog {
     private ScrollView contentScroll;
     private LinearLayout photoQualityRow;
     private LinearLayout videoQualityRow;
-    private LinearLayout compactDensityRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -211,7 +210,6 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isPhotoQualityPatchApplied()
                 || LocketSettings.isMirrorFrontPatchApplied()
                 || LocketSettings.isKeepScreenAwakePatchApplied()
-                || LocketSettings.isCompactPreviewPatchApplied()
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
                 || LocketSettings.isCameraGridOverlayPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
@@ -222,14 +220,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
-            }
-            if (LocketSettings.isCompactPreviewPatchApplied()) {
-                compactDensityRow = rows.actionRow(camera, android.R.drawable.ic_menu_camera,
-                        "Cover screen density",
-                        compactDensityDescription(LocketSettings.getCompactDensityPercent()),
-                        this::showCompactDensityDialog);
-            }
-            if (LocketSettings.isBackCameraPatchApplied()) {
+            }            if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
                         "Starts the camera with the rear lens. Turn off to start with the "
@@ -844,27 +835,6 @@ public final class LocketExtraDialog extends Dialog {
         resetDialog.setContentView(content);
         styleDialog(resetDialog);
         resetDialog.show();
-    }
-
-    private void showCompactDensityDialog() {
-        showSliderDialog(
-                "Cover screen density",
-                LocketSettings.MIN_COMPACT_DENSITY_PERCENT,
-                LocketSettings.MAX_COMPACT_DENSITY_PERCENT,
-                LocketSettings.COMPACT_DENSITY_STEP_PERCENT,
-                LocketSettings.getCompactDensityPercent(),
-                "%",
-                "Lower density makes every button and text smaller on the cover "
-                        + "screen. 100% is the system density. Applies after restart.",
-                percent -> {
-                    LocketSettings.setCompactDensityPercent(activity, percent);
-                    rows.setDescription(compactDensityRow, compactDensityDescription(percent));
-                }
-        );
-    }
-
-    private static String compactDensityDescription(int percent) {
-        return percent + "% of system density. Applies after restart.";
     }
 
     private void showPhotoQualityDialog() {
