@@ -1747,7 +1747,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1777,7 +1777,25 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "videoSize",
+          "title": "Video size",
+          "description": "Square size used for camera and gallery videos, up to 720x720. Auto shrinks long clips so they stay under Locket's 6 MiB Storage limit; forcing 720x720 keeps the highest quality but may make long clips fail to upload.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (fit 6 MiB)": "auto",
+            "720x720": "720",
+            "576x576": "576",
+            "480x480": "480",
+            "368x368": "368",
+            "256x256": "256",
+            "176x176": "176"
+          }
+        }
+      ]
     },
     {
       "name": "Spoof Firebase signing certificate",

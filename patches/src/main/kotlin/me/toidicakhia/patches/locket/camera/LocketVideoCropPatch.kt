@@ -1,17 +1,23 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -20,6 +26,16 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
+
+private val VIDEO_SIZE_CHOICES = mapOf(
+    "Auto (fit 6 MiB)" to "auto",
+    "720x720" to "720",
+    "576x576" to "576",
+    "480x480" to "480",
+    "368x368" to "368",
+    "256x256" to "256",
+    "176x176" to "176"
+)
 
 /**
  * The native video transformer always re-encodes through Media3 with a
@@ -41,17 +57,121 @@ private const val VIDEO_CROP =
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-        "and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
+        "and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
     extendWith("extensions/extension.mpe")
 
+    val videoSize by stringOption(
+        key = "videoSize",
+        default = "auto",
+        values = VIDEO_SIZE_CHOICES,
+        title = "Video size",
+        description = "Square size used for camera and gallery videos, up to 720x720. " +
+            "Auto shrinks long clips so they stay under Locket's 6 MiB Storage limit; " +
+            "forcing 720x720 keeps the highest quality but may make long clips fail to upload.",
+        required = true
+    )
+
     execute {
+        val forcedSize = when (val selected = videoSize?.trim()?.lowercase()) {
+            null, "", "auto" -> 0
+            in VIDEO_SIZE_CHOICES.values -> selected.toInt()
+            else -> throw PatchException("Unknown video size: $selected")
+        }
+        if (forcedSize > 0) {
+            // Persist the choice before the first video import. The gallery
+            // path calls targetSizeForDurationMs() while preparing the draft,
+            // so the helper must know the forced size before the transformer
+            // override runs.
+            LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+                addInstructions(
+                    0,
+                    """
+                        const/16 v0, $forcedSize
+                        invoke-static {v0}, $VIDEO_CROP->setForcedSize(I)V
+                    """.trimIndent()
+                )
+            }
+        }
+
+        // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
+        // several stages: the post-transform validation, the review/send
+        // media preparation (`w8d.d`) and the upload stage (`qd2`). Gallery
+        // imports are transcoded under the 6 MiB Storage rule, but raise the
+        // client checks anyway so encoder overshoot is not rejected locally
+        // before the server sees it.
+        fun raiseVideoLimit(fingerprint: app.morphe.patcher.Fingerprint, label: String) {
+            val method = fingerprint.matchSingle().method
+            val body = method.implementation?.instructions?.toList()
+                ?: throw PatchException("$label has no mutable implementation.")
+            val index = body.indexOfFirst { instruction ->
+                instruction is BuilderInstruction31i &&
+                    instruction.opcode == Opcode.CONST_WIDE_32 &&
+                    instruction.wideLiteral == 6_291_456L
+            }
+            if (index < 0) {
+                throw PatchException("Could not locate the 6 MB limit in $label.")
+            }
+            val register = (body[index] as OneRegisterInstruction).registerA
+            method.replaceInstruction(
+                index,
+                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 9_800_000)
+            )
+        }
+        raiseVideoLimit(LocketVideoCropOutputCheckFingerprint, "video output validation")
+        raiseVideoLimit(LocketVideoMediaPrepCheckFingerprint, "video media preparation")
+        raiseVideoLimit(LocketVideoUploadCheckFingerprint, "video upload")
+
+        // The send pipeline extracts the media file's real duration and
+        // compares it with the Gold allowance stored in u56; 2.2.0 hardcodes
+        // both the standard and Gold caps to 60 s and aborts with
+        // "Gold access changed" above that. Raise the two constructor
+        // constants to one hour so long gallery imports pass the local check.
+        val durationLimit = LocketVideoDurationLimitFingerprint.matchSingle().method
+        val durationBody = durationLimit.implementation?.instructions?.toList()
+            ?: throw PatchException("Video duration limit constructor has no mutable implementation.")
+        var durationPatches = 0
+        durationBody.forEachIndexed { index, instruction ->
+            val wide = instruction as? WideLiteralInstruction ?: return@forEachIndexed
+            if (instruction.opcode != Opcode.CONST_WIDE || wide.wideLiteral != 60_000L) {
+                return@forEachIndexed
+            }
+            val register = (instruction as OneRegisterInstruction).registerA
+            durationLimit.replaceInstruction(
+                index,
+                BuilderInstruction51l(Opcode.CONST_WIDE, register, 3_600_000L)
+            )
+            durationPatches++
+        }
+        if (durationPatches != 2) {
+            throw PatchException(
+                "Expected 2 video duration limits, patched $durationPatches."
+            )
+        }
+
         val method = LocketVideoTransformFingerprint.matchSingle().method
         val implementation = method.implementation
             ?: throw PatchException("Video transformer entry has no mutable implementation.")
+        val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
+        val paramRegs = mutableListOf(implementation.registerCount - 1 - slotWidths.sum())
+        var previousWidth = 1
+        for (width in slotWidths) {
+            paramRegs += paramRegs.last() + previousWidth
+            previousWidth = width
+        }
+        if (forcedSize > 0) {
+            // Pin the size parameter at the method entry: the first block
+            // copies it into v3 before the state dispatch, and resume
+            // entries pass 0 for it. Overriding both keeps the identity
+            // guard, the plan and the stock transformer on the same size.
+            implementation.addInstruction(
+                0,
+                BuilderInstruction21s(Opcode.CONST_16, paramRegs[5], forcedSize)
+            )
+        }
         val body = implementation.instructions.toList()
 
         // Apply the staged bitrate to the encoder settings the transformer
@@ -80,6 +200,20 @@ val locketVideoCropPatch = bytecodePatch(
                 check-cast v$encoderRegister, Lalf;
             """.trimIndent()
         )
+
+        // Apply the staged adaptive audio rate to the format the audio
+        // encoder factory builds from. The factory method's first
+        // parameter register (p1, after `this`) holds the format.
+        LocketAudioEncoderFactoryFingerprint.matchSingle().method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static {p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p1
+                    check-cast p1, Lzl5;
+                """.trimIndent()
+            )
+        }
 
         // Identity guard at the first-entry branch: the state-0 block starts
         // by wrapping the continuation result (Lzed;->c). Parameters still
@@ -114,13 +248,6 @@ val locketVideoCropPatch = bytecodePatch(
         val insertIndex = stateZeroSites.single() + 2
         if (body[insertIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected instruction after the first-entry invoke.")
-        }
-        val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
-        val paramRegs = mutableListOf(implementation.registerCount - 1 - slotWidths.sum())
-        var previousWidth = 1
-        for (width in slotWidths) {
-            paramRegs += paramRegs.last() + previousWidth
-            previousWidth = width
         }
         val copyReference = ImmutableMethodReference(
             VIDEO_CROP,
