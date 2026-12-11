@@ -6,6 +6,8 @@ import android.view.ViewGroup;
 
 import java.lang.reflect.Field;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 /**
  * Shared camera-control state for the extension overlays embedded in the
  * capture preview (microphone toggle, zoom button).
@@ -19,6 +21,8 @@ import java.lang.reflect.Field;
  */
 @SuppressWarnings("unused")
 public final class LocketCameraControls {
+
+    private static final String TAG = "LocketCameraControls";
 
     /**
      * Compose source-group key of the flash button's content lambda in
@@ -194,6 +198,8 @@ public final class LocketCameraControls {
             return;
         }
         Class<?> type = zoom.getClass();
+        float previousMin = zoomMinRatio;
+        float previousMax = zoomMaxRatio;
         Field min = zoomMinField(type);
         if (min != null && min.getType() == float.class) {
             zoomMinRatio = min.getFloat(zoom);
@@ -205,6 +211,10 @@ public final class LocketCameraControls {
         Field ratio = zoomRatioField(type);
         if (ratio != null && ratio.getType() == float.class) {
             zoomRatio = ratio.getFloat(zoom);
+        }
+        if (zoomMinRatio != previousMin || zoomMaxRatio != previousMax) {
+            LocketLogger.d(TAG, "Lens zoom range " + zoomMinRatio + "-" + zoomMaxRatio
+                    + " at ratio " + zoomRatio);
         }
     }
 
