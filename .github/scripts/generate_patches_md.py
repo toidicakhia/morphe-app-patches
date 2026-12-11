@@ -145,6 +145,7 @@ def versions_line(targets):
     Experimental versions get a 🧪 prefix; target descriptions are kept inline.
     """
     parts = []
+    seen = set()
     for t in targets:
         ver = t.get("version")
         if ver is None:
@@ -155,7 +156,11 @@ def versions_line(targets):
         desc = (t.get("description") or "").replace("\n", " ").strip()
         if desc:
             label = f"{label} ({desc})"
-        parts.append(label)
+        # The same version can appear in several Compatibility entries
+        # (e.g. XAPK and APKS builds differing only in minSdk); list it once.
+        if label not in seen:
+            seen.add(label)
+            parts.append(label)
     return f"**Supported versions:** {', '.join(parts)}" if parts else ""
 
 
