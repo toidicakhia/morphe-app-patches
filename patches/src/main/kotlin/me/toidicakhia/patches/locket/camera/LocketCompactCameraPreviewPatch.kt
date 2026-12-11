@@ -18,7 +18,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
  * spacing at zero even when the square already exceeds the vertical budget,
  * pushing the shutter and flip controls off the bottom. When the remaining
  * budget goes negative this patch reduces the preview side by the deficit
- * plus a 28dp navigation allowance (floored at 48dp) and zeroes the
+ * plus a 48dp navigation allowance (floored at 48dp) and zeroes the
  * leftover, so preview + controls fit the available height. Tall screens
  * keep a positive budget and are unaffected. Disabling the patch restores
  * the stock calculation.
@@ -69,7 +69,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 cmpg-float v19, v5, v19
                 if-gez v19, :cover_budget_done
                 add-float v7, v7, v5
-                const/high16 v19, 0x41e00000
+                const/high16 v19, 0x42400000
                 sub-float v7, v7, v19
                 const/high16 v19, 0x42400000
                 cmpg-float v5, v7, v19
