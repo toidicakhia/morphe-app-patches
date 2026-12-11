@@ -52,7 +52,9 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
         // Fail fast at the Functions token provider once the build is known
         // to be unable to obtain a real App Check token. The injected block
         // sits before the stock monitor-enter, so the early return holds no
-        // lock. aj3 is the flattened token holder (token, error-exception).
+        // lock. The stock provider unwraps the Firebase App Check token
+        // holder and returns the raw token String, which is what Firestore's
+        // FirestoreCallCredentials and the Functions SDK expect.
         LocketAppCheckTokenFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
@@ -61,10 +63,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     move-result v0
                     if-eqz v0, :stock_token
                     const-string v0, "$PLACEHOLDER_TOKEN"
-                    const/4 v1, 0x0
-                    new-instance v2, Laj3;
-                    invoke-direct {v2, v0, v1}, Laj3;-><init>(Ljava/lang/String;Lp45;)V
-                    invoke-static {v2}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
+                    invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
                     move-result-object v0
                     return-object v0
                     :stock_token
