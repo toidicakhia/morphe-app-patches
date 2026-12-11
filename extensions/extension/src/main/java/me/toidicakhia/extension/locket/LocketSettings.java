@@ -11,6 +11,7 @@ public final class LocketSettings {
     private static final String PREFERENCES_NAME = "morphe_extra";
 
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
+    public static final String KEY_UNLOCK_SOCIAL = "locket_extra_unlock_social";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
     public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
@@ -36,6 +37,9 @@ public final class LocketSettings {
     public static final String KEY_DEFAULT_REACTION = "locket_extra_default_reaction";
     public static final String KEY_MIRROR_FRONT = "locket_extra_mirror_front";
     public static final String KEY_PAUSED = "locket_extra_paused";
+    public static final String KEY_HIDE_FROM_RECENTS = "locket_extra_hide_from_recents";
+    public static final String KEY_HIDE_UI_CLUTTER = "locket_extra_hide_ui_clutter";
+    public static final String KEY_STREAK_SILENCER = "locket_extra_streak_silencer";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -46,8 +50,13 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
+
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
+    private static volatile boolean unlockSocialPatchApplied;
+    private static volatile boolean hideFromRecentsPatchApplied;
+    private static volatile boolean hideClutterPatchApplied;
+    private static volatile boolean streakSilencerPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
@@ -102,6 +111,46 @@ public final class LocketSettings {
     /** Whether the Gold hooks exist in this APK. */
     public static boolean isGoldPatchApplied() {
         return goldPatchApplied;
+    }
+
+    /** Called only by the Unlock Groups, Rollcall & Birthday patch. */
+    public static void markUnlockSocialPatchApplied() {
+        unlockSocialPatchApplied = true;
+    }
+
+    /** Whether the social-unlock hook exists in this APK. */
+    public static boolean isUnlockSocialPatchApplied() {
+        return unlockSocialPatchApplied;
+    }
+
+    /** Called only by the Hide Locket in recents patch. */
+    public static void markHideFromRecentsPatchApplied() {
+        hideFromRecentsPatchApplied = true;
+    }
+
+    /** Whether the hide-from-recents hook exists in this APK. */
+    public static boolean isHideFromRecentsPatchApplied() {
+        return hideFromRecentsPatchApplied;
+    }
+
+    /** Called only by the Hide UI clutter patch. */
+    public static void markHideClutterPatchApplied() {
+        hideClutterPatchApplied = true;
+    }
+
+    /** Whether the hide-clutter hook exists in this APK. */
+    public static boolean isHideClutterPatchApplied() {
+        return hideClutterPatchApplied;
+    }
+
+    /** Called only by the Streak silencer patch. */
+    public static void markStreakSilencerPatchApplied() {
+        streakSilencerPatchApplied = true;
+    }
+
+    /** Whether the streak-silencer hook exists in this APK. */
+    public static boolean isStreakSilencerPatchApplied() {
+        return streakSilencerPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -518,6 +567,42 @@ public final class LocketSettings {
 
     public static void setUnlockGold(Context context, boolean enabled) {
         setBoolean(context, KEY_UNLOCK_GOLD, enabled);
+    }
+
+    public static boolean isUnlockSocial() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLOCK_SOCIAL, true);
+    }
+
+    public static void setUnlockSocial(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_SOCIAL, enabled);
+    }
+
+    public static boolean isHideFromRecentsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_HIDE_FROM_RECENTS, false);
+    }
+
+    public static void setHideFromRecentsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_FROM_RECENTS, enabled);
+    }
+
+    public static boolean isHideUiClutterEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_UI_CLUTTER, true);
+    }
+
+    public static void setHideUiClutterEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_UI_CLUTTER, enabled);
+    }
+
+    public static boolean isStreakSilencerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_STREAK_SILENCER, false);
+    }
+
+    public static void setStreakSilencerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STREAK_SILENCER, enabled);
     }
 
     public static boolean isKeepScreenAwakeEnabled() {
