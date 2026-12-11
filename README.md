@@ -8,7 +8,7 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **70 patches** across **11 apps**:
+This bundle currently contains **101 patches** across **12 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
@@ -21,8 +21,9 @@ This bundle currently contains **70 patches** across **11 apps**:
 | 7 | [**TeraBox**](PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 8 | [**Universal Copy**](PATCHES.md#universal-copy-comcamelcorpuniversalcopy) | 1 | `7.2.3` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 9 | [**VTVGo**](PATCHES.md#vtvgo-vnvtvvtvgo) | 7 | `12.12.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 10 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 11 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 10 | [**W3Schools**](PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 11 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
+| 12 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 Only the exact versions listed above are supported. Newer app releases usually need
 updated fingerprints before a patch can be applied. Patch descriptions, options, and
@@ -66,6 +67,7 @@ and tips for working with patches.
 ## Credits
 
 - [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — for some very cool fixes!
+- [RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches) — W3Schools patches.
 
 ## License
 

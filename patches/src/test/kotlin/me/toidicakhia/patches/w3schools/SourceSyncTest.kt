@@ -126,6 +126,20 @@ class SourceSyncTest {
                 )
             }
         }
+
+        // 5. Repo metadata, app icon, and README anchor exist for W3Schools.
+        assertTrue(
+            File(repoRoot, ".github/assets/apps/com.w3schools.app.prod.png").isFile,
+            "Missing W3Schools app icon under .github/assets/apps/",
+        )
+        assertTrue(
+            File(repoRoot, ".github/scripts/generate_patches_md.py").readText().contains("\"com.w3schools.app.prod\""),
+            "Missing com.w3schools.app.prod in generate_patches_md.py APP_ICONS",
+        )
+        assertTrue(
+            File(repoRoot, "README.md").readText().contains("PATCHES.md#w3schools-comw3schoolsappprod"),
+            "Missing W3Schools anchor in README.md",
+        )
     }
 
     private fun locateRepoRoot(): File? {
