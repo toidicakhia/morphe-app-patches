@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
@@ -8,10 +9,13 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -41,7 +45,7 @@ private const val VIDEO_CROP =
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-        "and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
+        "and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -49,6 +53,61 @@ val locketVideoCropPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
+        // several stages: the post-transform validation, the review/send
+        // media preparation (`w8d.d`) and the upload stage (`qd2`). Gallery
+        // imports are transcoded under the 6 MiB Storage rule, but raise the
+        // client checks anyway so encoder overshoot is not rejected locally
+        // before the server sees it.
+        fun raiseVideoLimit(fingerprint: app.morphe.patcher.Fingerprint, label: String) {
+            val method = fingerprint.matchSingle().method
+            val body = method.implementation?.instructions?.toList()
+                ?: throw PatchException("$label has no mutable implementation.")
+            val index = body.indexOfFirst { instruction ->
+                instruction is BuilderInstruction31i &&
+                    instruction.opcode == Opcode.CONST_WIDE_32 &&
+                    instruction.wideLiteral == 6_291_456L
+            }
+            if (index < 0) {
+                throw PatchException("Could not locate the 6 MB limit in $label.")
+            }
+            val register = (body[index] as OneRegisterInstruction).registerA
+            method.replaceInstruction(
+                index,
+                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 9_800_000)
+            )
+        }
+        raiseVideoLimit(LocketVideoCropOutputCheckFingerprint, "video output validation")
+        raiseVideoLimit(LocketVideoMediaPrepCheckFingerprint, "video media preparation")
+        raiseVideoLimit(LocketVideoUploadCheckFingerprint, "video upload")
+
+        // The send pipeline extracts the media file's real duration and
+        // compares it with the Gold allowance stored in u56; 2.2.0 hardcodes
+        // both the standard and Gold caps to 60 s and aborts with
+        // "Gold access changed" above that. Raise the two constructor
+        // constants to one hour so long gallery imports pass the local check.
+        val durationLimit = LocketVideoDurationLimitFingerprint.matchSingle().method
+        val durationBody = durationLimit.implementation?.instructions?.toList()
+            ?: throw PatchException("Video duration limit constructor has no mutable implementation.")
+        var durationPatches = 0
+        durationBody.forEachIndexed { index, instruction ->
+            val wide = instruction as? WideLiteralInstruction ?: return@forEachIndexed
+            if (instruction.opcode != Opcode.CONST_WIDE || wide.wideLiteral != 60_000L) {
+                return@forEachIndexed
+            }
+            val register = (instruction as OneRegisterInstruction).registerA
+            durationLimit.replaceInstruction(
+                index,
+                BuilderInstruction51l(Opcode.CONST_WIDE, register, 3_600_000L)
+            )
+            durationPatches++
+        }
+        if (durationPatches != 2) {
+            throw PatchException(
+                "Expected 2 video duration limits, patched $durationPatches."
+            )
+        }
+
         val method = LocketVideoTransformFingerprint.matchSingle().method
         val implementation = method.implementation
             ?: throw PatchException("Video transformer entry has no mutable implementation.")
@@ -80,6 +139,20 @@ val locketVideoCropPatch = bytecodePatch(
                 check-cast v$encoderRegister, Lalf;
             """.trimIndent()
         )
+
+        // Apply the staged adaptive audio rate to the format the audio
+        // encoder factory builds from. The factory method's first
+        // parameter register (p1, after `this`) holds the format.
+        LocketAudioEncoderFactoryFingerprint.matchSingle().method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static {p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p1
+                    check-cast p1, Lzl5;
+                """.trimIndent()
+            )
+        }
 
         // Identity guard at the first-entry branch: the state-0 block starts
         // by wrapping the continuation result (Lzed;->c). Parameters still

@@ -1747,7 +1747,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's ~10 MB limit.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
