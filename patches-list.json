@@ -1919,6 +1919,31 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []

@@ -1,5 +1,6 @@
 package me.toidicakhia.patches.calc991
 
+import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -13,7 +14,7 @@ val unlockPremiumPatch = bytecodePatch(
     description = "Unlocks all premium features, removes ads, and bypasses PairIP.",
     default = true
 ) {
-    compatibleWith(CALC991_COMPATIBILITY)
+    compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 
     extendWith("extensions/extension.mpe")
 

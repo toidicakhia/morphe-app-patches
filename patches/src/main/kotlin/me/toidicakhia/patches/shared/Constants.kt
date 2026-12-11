@@ -189,6 +189,27 @@ object Constants {
         )
     )
 
+    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
+    // dex code and signing certificate are identical to the XAPK build; only
+    // the native library split and the base manifest minSdk (24) differ.
+    val CALC991_APKS_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 24
+            )
+        )
+    )
+
     // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
     val WARP_COMPATIBILITY = Compatibility(
         name = "1.1.1.1",
