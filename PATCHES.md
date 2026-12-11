@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.2** (`main`) · **101 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.2** (`main`) · **105 patches** across **12 apps** · back to [README](README.md)
 
 ---
 
@@ -74,6 +74,8 @@
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette.<br><sub>Options: Gold colour</sub> |
+| **Hide Locket in recents** | Adds a Privacy switch to hide Locket from the recents/overview screen. |
+| **Hide UI clutter & prompts** | Hides Gold upsell prompts and History friend-suggestion cards. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
@@ -90,7 +92,9 @@
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.<br><sub>Options: Video size</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
+| **Unlock Groups, Rollcall & Birthday** | Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
