@@ -1,5 +1,6 @@
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -9,7 +10,12 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+
+private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+private const val COMPACT_SCALE = "Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;"
 
 /**
  * Keeps the camera controls on-screen on short cover displays (e.g. Galaxy
@@ -18,7 +24,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
  * spacing at zero even when the square already exceeds the vertical budget,
  * pushing the shutter and flip controls off the bottom. When the remaining
  * budget goes negative this patch reduces the preview side by the deficit
- * plus a 72dp navigation allowance (floored at 48dp) and zeroes the
+ * plus a 28dp navigation allowance (floored at 48dp) and zeroes the
  * leftover, so preview + controls fit the available height. Tall screens
  * keep a positive budget and are unaffected. Disabling the patch restores
  * the stock calculation.
@@ -26,14 +32,23 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 @Suppress("unused")
 val locketCompactCameraPreviewPatch = bytecodePatch(
     name = "Compact camera preview for small screens",
-    description = "Shrinks the camera preview on short cover-screen viewports so the " +
-        "shutter, flip and navigation controls stay on-screen. Tall screens are unchanged.",
+    description = "Shrinks the camera preview and scales the camera UI down on short " +
+        "cover-screen viewports so the shutter, flip and navigation controls stay " +
+        "on-screen. Tall screens are unchanged.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(1, "invoke-static {}, $SETTINGS->markCompactPreviewPatchApplied()V")
+        }
+        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
+            addInstruction(1, "invoke-static {p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
+        }
+
         val method = LocketCameraLayoutFingerprint.matchSingle().method
         val instructions = method.implementation!!.instructions.toList()
 
@@ -69,7 +84,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 cmpg-float v19, v5, v19
                 if-gez v19, :cover_budget_done
                 add-float v7, v7, v5
-                const/high16 v19, 0x42900000
+                const/high16 v19, 0x41e00000
                 sub-float v7, v7, v19
                 const/high16 v19, 0x42400000
                 cmpg-float v5, v7, v19
