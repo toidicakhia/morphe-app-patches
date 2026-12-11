@@ -358,6 +358,31 @@ internal object LocketCameraStateInitFingerprint : Fingerprint(
 )
 
 /**
+ * The native camera controller (`CameraController` in 2.2.0). Its second
+ * parameter is the initial `frontFacing` flag; the Default to back camera
+ * patch chooses the lens every new controller starts with here.
+ */
+internal object LocketCameraControllerInitFingerprint : Fingerprint(
+    definingClass = "Las1;",
+    name = "<init>",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Z",
+        "Lim1;",
+        "Lra0;",
+        "Lom1;",
+        "Z",
+        "Lg02;",
+        "Lwz1;",
+        "Lau3;",
+        "Lap1;",
+        "Lfh;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
  * Builds the feature-gate status map in 2.2.0 (`FeatureGate` enum to status).
  * The Record video patch flips the video gates in the returned map.
  */
