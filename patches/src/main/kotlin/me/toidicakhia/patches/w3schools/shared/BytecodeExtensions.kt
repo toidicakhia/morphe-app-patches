@@ -27,6 +27,12 @@ internal fun Fingerprint.stubReturnBoolean(value: Boolean): Boolean {
     return true
 }
 
+internal fun Int.toSmaliHex(): String = if (this >= 0) {
+    "0x${toString(16)}"
+} else {
+    "-0x${(-toLong()).toString(16)}"
+}
+
 context(_: BytecodePatchContext)
 internal fun Fingerprint.stubReturnInt(value: Int): Boolean {
     val target = methodOrNull ?: return false
@@ -35,11 +41,7 @@ internal fun Fingerprint.stubReturnInt(value: Int): Boolean {
         in Short.MIN_VALUE..Short.MAX_VALUE -> "const/16"
         else -> "const"
     }
-    val lit = if (value >= 0) {
-        "0x${value.toString(16)}"
-    } else {
-        "-0x${(-value.toLong()).toString(16)}"
-    }
+    val lit = value.toSmaliHex()
     target.addInstructions(
         0,
         """

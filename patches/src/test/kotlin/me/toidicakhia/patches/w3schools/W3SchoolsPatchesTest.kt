@@ -554,6 +554,8 @@ class W3SchoolsPatchesTest {
         assertTrue(applyScreenRotationToManifest(manifest, "fullSensor"))
         val activity = manifest.getElementsByTagName("activity").item(0) as org.w3c.dom.Element
         assertEquals("fullSensor", activity.getAttribute("android:screenOrientation"))
+        val noMainActivity = parseXml("""<manifest><application><activity android:name=".OtherActivity"/></application></manifest>""")
+        assertFalse(applyScreenRotationToManifest(noMainActivity, "fullSensor"))
 
         applyMetaOptOutToManifest(manifest)
         val metaMap = (0 until manifest.getElementsByTagName("meta-data").length)
@@ -586,6 +588,10 @@ class W3SchoolsPatchesTest {
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
         applyMicroGManifestEdits(gmsManifest, "org.microg", permReplacements)
+        val usesPerm = gmsManifest.getElementsByTagName("uses-permission").item(0) as org.w3c.dom.Element
+        assertEquals("org.microg.android.c2dm.permission.RECEIVE", usesPerm.getAttribute("android:name"))
+        val receiver = gmsManifest.getElementsByTagName("receiver").item(0) as org.w3c.dom.Element
+        assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))
         val pkgNames = (0 until gmsManifest.getElementsByTagName("package").length)
             .map { (gmsManifest.getElementsByTagName("package").item(it) as org.w3c.dom.Element).getAttribute("android:name") }
         assertTrue("org.microg.android.gms" in pkgNames)
@@ -593,6 +599,14 @@ class W3SchoolsPatchesTest {
             .map { gmsManifest.getElementsByTagName("meta-data").item(it) as org.w3c.dom.Element }
             .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
         assertEquals(Constants.W3S_PACKAGE_NAME, gmsMeta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals("org.microg.android.gms", gmsMeta["org.microg.MICROG_PACKAGE_NAME"])
+
+        val revancedPerms = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
+        applyMicroGManifestEdits(gmsManifest, "app.revanced", revancedPerms)
+        val updatedMeta = (0 until gmsManifest.getElementsByTagName("meta-data").length)
+            .map { gmsManifest.getElementsByTagName("meta-data").item(it) as org.w3c.dom.Element }
+            .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
+        assertEquals(Constants.W3S_PACKAGE_NAME, updatedMeta["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
 
         DisableTelemetryResourceSession.applyMetaXml = true
         DisableTelemetryResourceSession.reset()

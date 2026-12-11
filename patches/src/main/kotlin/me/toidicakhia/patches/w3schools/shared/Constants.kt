@@ -5,7 +5,6 @@ import me.toidicakhia.patches.shared.Constants.W3SCHOOLS_COMPATIBILITY
 
 object Constants {
     const val W3S_PACKAGE_NAME = "com.w3schools.app.prod"
-    const val W3S_SIGNATURE_SHA256 = "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
     const val W3S_SIGNATURE_SHA1 = "30e99cb56f09534acd558f3427bbd15e57dc0db1"
 
     const val CHUNKS_PREFIX = "assets/public/_next/static/chunks/"

@@ -28,17 +28,12 @@ import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.W3S_PACKAGE_NAME
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 
 private const val MAIN_ACTIVITY_TYPE = "Lcom/w3schools/app/MainActivity;"
 private const val PACKAGE_INFO_TYPE = "Landroid/content/pm/PackageInfo;"
 private const val SPOOF_VERSION_CODE_METHOD = "akiraSpoofVersionCode"
 private const val SPOOF_VERSION_CODE_LONG_METHOD = "akiraSpoofVersionCodeLong"
-
-private fun Int.toSmaliHex(): String = if (this >= 0) {
-    "0x${toString(16)}"
-} else {
-    "-0x${(-toLong()).toString(16)}"
-}
 
 private fun isSpoofHelper(classType: String, methodName: String): Boolean =
     classType == MAIN_ACTIVITY_TYPE &&

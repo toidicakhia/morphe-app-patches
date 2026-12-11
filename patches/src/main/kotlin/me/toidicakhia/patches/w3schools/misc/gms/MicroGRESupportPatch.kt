@@ -2,7 +2,6 @@
 package me.toidicakhia.patches.w3schools.misc.gms
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
@@ -10,16 +9,16 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
-import app.morphe.patcher.string
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.matchAllMethodIndicesForEach
+import app.morphe.patcher.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.w3schools.misc.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.w3schools.misc.gms.GmsConstants.QUERIES_PACKAGES
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
@@ -112,27 +111,9 @@ internal fun applyMicroGManifestEdits(
             queries.appendChild(pkgEl)
         }
 
-    val application = doc.getElementsByTagName("application").item(0) as? Element
-        ?: throw PatchException("AndroidManifest.xml has no application element.")
-    val existingMeta = mutableSetOf<String>()
-    val appChildren = application.childNodes
-    for (i in 0 until appChildren.length) {
-        val child = appChildren.item(i) as? Element ?: continue
-        if (child.tagName == "meta-data") {
-            child.getAttribute("android:name").takeIf { it.isNotEmpty() }?.let(existingMeta::add)
-        }
-    }
-    val spoofMetadata = listOf(
-        "$gmsCorePackageName.SPOOFED_PACKAGE_NAME" to W3S_PACKAGE_NAME,
-        "$gmsCorePackageName.SPOOFED_PACKAGE_SIGNATURE" to W3S_SIGNATURE_SHA1,
-        "$vendorGroupId.MICROG_PACKAGE_NAME" to gmsCorePackageName,
-    )
-    spoofMetadata.filterNot { (name, _) -> name in existingMeta }.forEach { (name, value) ->
-        val metaEl = doc.createElement("meta-data")
-        metaEl.setAttribute("android:name", name)
-        metaEl.setAttribute("android:value", value)
-        application.appendChild(metaEl)
-    }
+    doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_NAME", W3S_PACKAGE_NAME)
+    doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_SIGNATURE", W3S_SIGNATURE_SHA1)
+    doc.addMetaData("$vendorGroupId.MICROG_PACKAGE_NAME", gmsCorePackageName)
 }
 
 private val microGREResourcePatch = resourcePatch {
@@ -213,30 +194,56 @@ val microGRESupportPatch = bytecodePatch(
             authority.replaceFirst("com.google", vendorGroupId)
         }
 
-        val stringMatchers = exactReplacements.keys.map { string(it) } +
-            string("content://", StringComparisonType.STARTS_WITH)
+        val candidateTypes = LinkedHashSet<String>()
+        for (key in exactReplacements.keys) {
+            classDefByStrings(key, StringComparisonType.EQUALS).forEach { candidateTypes.add(it.type) }
+        }
+        for (authority in GmsConstants.AUTHORITIES) {
+            classDefByStrings("content://$authority", StringComparisonType.STARTS_WITH)
+                .forEach { candidateTypes.add(it.type) }
+        }
 
-        for (matcher in stringMatchers) {
-            matcher.matchAllMethodIndicesForEach(requireMatches = false) { index ->
-                val ins = getInstruction<ReferenceInstruction>(index)
-                val value = ins.getReference<StringReference>()?.string ?: return@matchAllMethodIndicesForEach
-                val replacement = rewriteGmsString(value, exactReplacements, authorityReplacements)
-                    ?: return@matchAllMethodIndicesForEach
-                val reg = (ins as OneRegisterInstruction).registerA
-                val replacementIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
-                    BuilderInstruction31c(
-                        Opcode.CONST_STRING_JUMBO,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
-                } else {
-                    BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
+        for (type in candidateTypes) {
+            val classDef = classDefBy(type)
+            val hitsByMethod = ArrayList<Pair<Method, List<Pair<Int, String>>>>()
+            for (method in classDef.methods) {
+                val insns = method.implementation?.instructions ?: continue
+                var methodHits: ArrayList<Pair<Int, String>>? = null
+                insns.forEachIndexed { index, ins ->
+                    if (ins.opcode != Opcode.CONST_STRING && ins.opcode != Opcode.CONST_STRING_JUMBO) return@forEachIndexed
+                    val value = ((ins as ReferenceInstruction).reference as? StringReference)?.string ?: return@forEachIndexed
+                    val replacement = rewriteGmsString(value, exactReplacements, authorityReplacements)
+                    if (replacement != null && replacement != value) {
+                        val hits = methodHits ?: ArrayList<Pair<Int, String>>().also { methodHits = it }
+                        hits.add(index to replacement)
+                    }
                 }
-                replaceInstruction(index, replacementIns)
+                methodHits?.let { hitsByMethod.add(method to it) }
+            }
+            if (hitsByMethod.isEmpty()) continue
+
+            val mutCls = mutableClassDefBy(type)
+            for ((origMethod, replacements) in hitsByMethod) {
+                val mutMethod = mutCls.findMutableMethodOf(origMethod)
+                val insns = mutMethod.implementation?.instructions ?: continue
+                for ((index, replacement) in replacements) {
+                    val ins = insns[index]
+                    val reg = (ins as OneRegisterInstruction).registerA
+                    val replacementIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
+                        BuilderInstruction31c(
+                            Opcode.CONST_STRING_JUMBO,
+                            reg,
+                            ImmutableStringReference(replacement),
+                        )
+                    } else {
+                        BuilderInstruction21c(
+                            Opcode.CONST_STRING,
+                            reg,
+                            ImmutableStringReference(replacement),
+                        )
+                    }
+                    mutMethod.replaceInstruction(index, replacementIns)
+                }
             }
         }
 

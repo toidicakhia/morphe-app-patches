@@ -150,7 +150,6 @@ val disableTelemetryPatch = bytecodePatch(
             ).count { it.stubVoid() }
 
             requireMinMatches("Meta SDK telemetry", metaMatched, minRequired = 1)
-            DisableTelemetryResourceSession.applyMetaXml = true
         }
 
         if (rcEnabled) {
@@ -166,6 +165,10 @@ val disableTelemetryPatch = bytecodePatch(
 
         if (gtmEnabled) {
             JsChunkWorkspace.registerRules("Disable tracking and analytics", googleTagManagerBlockRules())
+        }
+
+        if (metaEnabled) {
+            DisableTelemetryResourceSession.applyMetaXml = true
         }
     }
 }

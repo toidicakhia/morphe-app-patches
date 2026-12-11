@@ -10,6 +10,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -31,12 +32,6 @@ internal fun ceilingHzForMode(mode: String): Float = when (mode.trim()) {
     "90" -> 91.5f
     "120" -> 121.5f
     else -> Float.MAX_VALUE
-}
-
-private fun Int.toSmaliHex(): String = if (this >= 0) {
-    "0x${toString(16)}"
-} else {
-    "-0x${(-toLong()).toString(16)}"
 }
 
 private fun buildApplyRefreshRateSmali(ceilingHex: String): String =
