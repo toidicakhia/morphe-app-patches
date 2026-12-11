@@ -442,7 +442,7 @@
     },
     {
       "name": "Compact camera preview for small screens",
-      "description": "Shrinks the camera preview on short cover-screen viewports so the shutter, flip and navigation controls stay on-screen. Tall screens are unchanged.",
+      "description": "Shrinks the camera preview and shutter buttons on short cover-screen viewports so the controls stay on-screen. Tall screens are unchanged.",
       "default": false,
       "category": "Camera",
       "compatiblePackages": [
@@ -1134,6 +1134,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Hide Locket in recents",
+      "description": "Adds a Privacy switch to hide Locket from the recents/overview screen.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Keep Gold badge toggle state local",
@@ -2019,6 +2053,40 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Groups, Rollcall & Birthday",
+      "description": "Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }

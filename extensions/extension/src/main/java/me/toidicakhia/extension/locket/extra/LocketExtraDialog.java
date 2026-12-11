@@ -39,6 +39,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
@@ -67,6 +68,7 @@ public final class LocketExtraDialog extends Dialog {
     private ScrollView contentScroll;
     private LinearLayout photoQualityRow;
     private LinearLayout videoQualityRow;
+    private LinearLayout compactDensityRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -199,6 +201,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isPhotoQualityPatchApplied()
                 || LocketSettings.isMirrorFrontPatchApplied()
                 || LocketSettings.isKeepScreenAwakePatchApplied()
+                || LocketSettings.isCompactPreviewPatchApplied()
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
                 || LocketSettings.isCameraGridOverlayPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
@@ -209,6 +212,12 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
+            }
+            if (LocketSettings.isCompactPreviewPatchApplied()) {
+                compactDensityRow = rows.actionRow(camera, android.R.drawable.ic_menu_camera,
+                        "Cover screen density",
+                        compactDensityDescription(LocketSettings.getCompactDensityPercent()),
+                        this::showCompactDensityDialog);
             }
             if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
@@ -292,6 +301,13 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
                 "Find a public celebrity by @username and open their invite.",
                 this::showCelebFinder);
+        if (LocketSettings.isUnlockSocialPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda, "Unlock Groups, Rollcall & Birthday",
+                    "Enables Groups chat and creation, Rollcall and Birthday frames. " +
+                            "Applies after restart.",
+                    LocketSettings.isUnlockSocial(),
+                    enabled -> LocketSettings.setUnlockSocial(activity, enabled));
+        }
         if (LocketSettings.isQrScannerPatchApplied()) {
             rows.switchRow(friends, android.R.drawable.ic_menu_camera, "QR code scanner",
                     "Enables the camera QR scanner and your profile QR sheet. " +
@@ -315,6 +331,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isTelemetryPatchApplied()
                 || LocketSettings.isGhostChatPatchApplied()
                 || LocketSettings.isGhostLocketsPatchApplied()
+                || LocketSettings.isHideFromRecentsPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isGhostChatPatchApplied()) {
@@ -357,6 +374,15 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isTelemetryDisabled(activity), disabled -> {
                             LocketSettings.setTelemetryDisabled(activity, disabled);
                             LocketTelemetry.apply(activity);
+                        });
+            }
+            if (LocketSettings.isHideFromRecentsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
+                        "Hide Locket in recents",
+                        "Blanks Locket's card in the recents/overview screen. Applies immediately.",
+                        LocketSettings.isHideFromRecentsEnabled(), enabled -> {
+                            LocketSettings.setHideFromRecentsEnabled(activity, enabled);
+                            LocketHideFromRecents.apply(activity);
                         });
             }
             addSection(column, "Privacy", privacy);
@@ -800,6 +826,27 @@ public final class LocketExtraDialog extends Dialog {
         resetDialog.setContentView(content);
         styleDialog(resetDialog);
         resetDialog.show();
+    }
+
+    private void showCompactDensityDialog() {
+        showSliderDialog(
+                "Cover screen density",
+                LocketSettings.MIN_COMPACT_DENSITY_PERCENT,
+                LocketSettings.MAX_COMPACT_DENSITY_PERCENT,
+                LocketSettings.COMPACT_DENSITY_STEP_PERCENT,
+                LocketSettings.getCompactDensityPercent(),
+                "%",
+                "Lower density makes every button and text smaller on the cover "
+                        + "screen. 100% is the system density. Applies after restart.",
+                percent -> {
+                    LocketSettings.setCompactDensityPercent(activity, percent);
+                    rows.setDescription(compactDensityRow, compactDensityDescription(percent));
+                }
+        );
+    }
+
+    private static String compactDensityDescription(int percent) {
+        return percent + "% of system density. Applies after restart.";
     }
 
     private void showPhotoQualityDialog() {

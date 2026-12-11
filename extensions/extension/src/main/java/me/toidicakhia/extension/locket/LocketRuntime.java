@@ -27,6 +27,10 @@ public final class LocketRuntime {
 
     private static final String GOLD_KEY = "android_gold_subscription_override";
     private static final String FEATURE_GATES_KEY = "android_feature_gates_override";
+    private static final String ROLLCALL_ENABLED_KEY = "android_rollcall_enabled";
+    private static final String GROUPS_MODE_KEY = "groups_feature_mode";
+    private static final String GROUPS_LIMIT_KEY = "groups_user_limit";
+    private static final String BIRTHDAY_CONFIG_KEY = "birthday_feature_config";
     /** True selects Locket's stock full-photo path instead of the fast snapshot. */
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** Stock gate for the in-feed History ads (see the History ads patch). */
@@ -89,6 +93,7 @@ public final class LocketRuntime {
         }
 
         addGoldConfigConstants(values);
+        addUnlockSocialConfigConstants(values);
         addCameraConfigConstant(values);
         addBackCameraConfigConstant(values);
         addHistoryAdsConfigConstant(values);
@@ -104,6 +109,21 @@ public final class LocketRuntime {
         addOverlayItemsConfigConstant(values);
         addUploadDebugConfigConstant(values);
         addQuickReactionConfigConstant(values);
+    }
+
+    /** Groups, Rollcall and Birthday unlocks (Unlock Groups/Rollcall/Birthday patch). */
+    public static void addUnlockSocialConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUnlockSocialPatchApplied()) {
+            return;
+        }
+
+        boolean paused = LocketSettings.isPaused();
+        boolean enabled = !paused && LocketSettings.isUnlockSocial();
+        values.put(ROLLCALL_ENABLED_KEY, bool(enabled));
+        values.put(GROUPS_MODE_KEY, enabled ? "enabled" : "disabled");
+        values.put(GROUPS_LIMIT_KEY, enabled ? "50" : "0");
+        values.put(BIRTHDAY_CONFIG_KEY, enabled
+                ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":365}" : "");
     }
 
     /** Gold subscription override and feature-gates override (Unlock Locket Gold patch). */

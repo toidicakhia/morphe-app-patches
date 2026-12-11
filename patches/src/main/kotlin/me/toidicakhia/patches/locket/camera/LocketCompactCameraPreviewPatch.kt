@@ -2,12 +2,19 @@ package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.locket.LocketCameraHomeLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
@@ -16,6 +23,30 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val COMPACT_SCALE = "Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;"
+
+/**
+ * Declares screen-size/density configuration changes on the main activity
+ * so fold/unfold transitions relayout without recreating it (the density
+ * override in the compact preview patch reapplies on configuration changes).
+ */
+internal val locketCoverConfigChangesPatch = resourcePatch {
+    compatibleWith(LOCKET_COMPATIBILITY)
+
+    execute {
+        document("AndroidManifest.xml").use { manifest ->
+            val activities = manifest.getElementsByTagName("activity")
+            for (i in 0 until activities.length) {
+                val element = activities.item(i) as? org.w3c.dom.Element ?: continue
+                if (element.getAttribute("android:name") == "com.locket.app.MainActivity") {
+                    element.setAttribute(
+                        "android:configChanges",
+                        "density|fontScale|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * Keeps the camera controls on-screen on short cover displays (e.g. Galaxy
@@ -38,6 +69,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketCoverConfigChangesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -118,6 +150,50 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 mul-float v33, v33, v19
                 :compact_shutter_done
             """.trimIndent()
+        )
+
+        // Remove the "History" label and chevron draws below the shutter
+        // row (da9.a): NOP the text and icon invocations that follow their
+        // resource loads. The surrounding container stays, so layout and
+        // the Journal pill entry point are preserved.
+        val homeMethod = LocketCameraHomeLayoutFingerprint.matchSingle().method
+        val homeInstructions = homeMethod.implementation!!.instructions.toList()
+
+        fun literalAt(position: Int) =
+            (homeInstructions.getOrNull(position) as? WideLiteralInstruction)?.wideLiteral
+
+        fun invokeRangeAt(position: Int): MethodReference? {
+            val instruction = homeInstructions.getOrNull(position) ?: return null
+            if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+            return (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        }
+
+        fun findInvokeAfter(literalIndex: Int, definingClass: String, name: String, window: Int): Int {
+            return (literalIndex + 1..minOf(homeInstructions.lastIndex, literalIndex + window))
+                .firstOrNull { index ->
+                    val ref = invokeRangeAt(index)
+                    ref?.definingClass == definingClass && ref.name == name
+                } ?: throw PatchException(
+                "History draw call $definingClass;->$name not found after resource load."
+            )
+        }
+
+        val historyTextSites = homeInstructions.indices.filter { literalAt(it) == 0x7f1100a7L }
+        val chevronSites = homeInstructions.indices.filter { literalAt(it) == 0x7f07015eL }
+        if (historyTextSites.size != 1 || chevronSites.size != 1) {
+            throw PatchException(
+                "Expected one History text and chevron resource in Lda9;->a, " +
+                    "found ${historyTextSites.size} text and ${chevronSites.size} chevron."
+            )
+        }
+        val homeImplementation = homeMethod.implementation!!
+        homeImplementation.replaceInstruction(
+            findInvokeAfter(historyTextSites.single(), "Le32;", "e", 40),
+            BuilderInstruction10x(Opcode.NOP)
+        )
+        homeImplementation.replaceInstruction(
+            findInvokeAfter(chevronSites.single(), "Ltj5;", "a", 160),
+            BuilderInstruction10x(Opcode.NOP)
         )
     }
 }

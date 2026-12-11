@@ -828,3 +828,20 @@ internal object LocketCameraLayoutFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Camera home screen layout in 2.2.0 (`da9.a`): contains the History label
+ * row below the shutter row. The compact-preview patch NOPs the History
+ * text and chevron draws on short viewports.
+ */
+internal object LocketCameraHomeLayoutFingerprint : Fingerprint(
+    definingClass = "Lda9;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
