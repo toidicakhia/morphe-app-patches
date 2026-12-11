@@ -1,21 +1,26 @@
 package me.toidicakhia.extension.locket.camera;
 
+import android.hardware.camera2.CameraCharacteristics;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Clamps camera zoom requests to the active lens's hardware range.
+ * Clamps camera zoom requests to the active lens's hardware range and keeps
+ * the per-lens controllers the zoom button drives.
  *
- * <p>Locket's JS zoom data is not always reliable (some cameras report
- * {@code maxZoom <= 1} even though the native controller accepts larger
- * ratios), so the clamp only engages when the controller reports a usable
- * {@code maxZoom > 1}. Out-of-range requests can otherwise leave the preview
- * stuck at 1x or wedge the camera session.
+ * <p>Locket recreates CameraX controllers when the preview flips lenses or
+ * changes mode, and a controller from the previous lens rejects every zoom
+ * request. Controllers are therefore remembered by lens facing and open
+ * capture session, and the button tries the live one first. The clamp itself
+ * keeps out-of-range requests from leaving the preview stuck or wedging the
+ * camera session.
  */
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
@@ -23,11 +28,35 @@ public final class LocketCameraZoom {
     private static final String TAG = "LocketCameraZoom";
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
+    /** Set while the button invokes a setter, so failed probes do not stick. */
+    private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
 
-    /** Last zoom controller seen by {@link #capture}, driven by the zoom button. */
-    private static volatile Object zoomController;
-    private static volatile float capturedMinZoom;
-    private static volatile float capturedMaxZoom;
+    /**
+     * A CameraX zoom controller with the lens range it reported. Locket
+     * recreates controllers when the camera flips or the mode changes, so
+     * the button picks the one matching the preview instead of always using
+     * the last constructed instance.
+     */
+    private static final class ZoomController {
+        final Object instance;
+        final float minZoom;
+        final float maxZoom;
+        final int facing;
+
+        ZoomController(Object instance, float minZoom, float maxZoom, int facing) {
+            this.instance = instance;
+            this.minZoom = minZoom;
+            this.maxZoom = maxZoom;
+            this.facing = facing;
+        }
+    }
+
+    /** Most recently constructed controller (possibly for another lens). */
+    private static volatile ZoomController lastController;
+    /** Controller that last accepted a zoom request from Locket or the button. */
+    private static volatile ZoomController activeController;
+    private static volatile ZoomController frontController;
+    private static volatile ZoomController backController;
     private static volatile Field stateHolderField;
     private static volatile boolean stateHolderResolved;
     private static volatile Field ratioReferenceField;
@@ -63,53 +92,134 @@ public final class LocketCameraZoom {
     }
 
     /**
-     * Remembers the zoom controller and its reported range (called from the
-     * clamp site in CameraX's setter) so the zoom button can drive it later.
+     * Remembers a controller seen at construction, keyed by its lens facing.
+     * Called from the clamp patch's constructor hook.
      */
     public static void capture(Object controller, float minZoom, float maxZoom) {
-        if (controller == null) {
+        remember(controller, minZoom, maxZoom, false);
+    }
+
+    /**
+     * Remembers a controller that Locket (or the button) is actually driving.
+     * Called from the clamp site in CameraX's setter so the button can prefer
+     * the lens that just zoomed.
+     */
+    public static void captureActive(Object controller, float minZoom, float maxZoom) {
+        remember(controller, minZoom, maxZoom, true);
+    }
+
+    private static void remember(
+            Object controller, float minZoom, float maxZoom, boolean active) {
+        if (controller == null || Boolean.TRUE.equals(APPLYING.get())) {
+            // The button's own probe should not replace the known-good lens
+            // slots when CameraX rejects it.
             return;
         }
-        zoomController = controller;
-        capturedMinZoom = minZoom;
-        capturedMaxZoom = maxZoom;
+        ZoomController captured = new ZoomController(
+                controller, minZoom, maxZoom, lensFacing(controller));
+        if (!active && activeController != null
+                && activeController.facing == captured.facing) {
+            // The old session for this lens was replaced; do not read its
+            // stale ratio or drive it again.
+            activeController = null;
+        }
+        lastController = captured;
+        if (captured.facing == CameraCharacteristics.LENS_FACING_FRONT) {
+            frontController = captured;
+        } else if (captured.facing == CameraCharacteristics.LENS_FACING_BACK) {
+            backController = captured;
+        }
+        if (active) {
+            activeController = captured;
+        }
     }
 
-    public static float capturedMinZoom() {
-        return capturedMinZoom;
+    public static float capturedMinZoom(boolean frontFacing) {
+        ZoomController controller = selectController(frontFacing);
+        return controller != null ? controller.minZoom : 0f;
     }
 
-    public static float capturedMaxZoom() {
-        return capturedMaxZoom;
+    public static float capturedMaxZoom(boolean frontFacing) {
+        ZoomController controller = selectController(frontFacing);
+        return controller != null ? controller.maxZoom : 0f;
     }
 
-    /** Applies a zoom ratio through the captured controller, if any. */
-    public static boolean applyRatio(float ratio) {
-        Object controller = zoomController;
-        if (controller == null || Float.isNaN(ratio) || Float.isInfinite(ratio)) {
+    /**
+     * Applies a zoom ratio through the controller matching the visible lens.
+     * Requests are only tried on that lens (or controllers whose facing could
+     * not be read); the other lens is used only when Locket's facing is
+     * unknown. A synchronous CameraX rejection (inactive camera,
+     * out-of-range) moves on to the next candidate instead of leaving the
+     * button label lying.
+     */
+    public static boolean applyRatio(float ratio, boolean frontFacing) {
+        if (Float.isNaN(ratio) || Float.isInfinite(ratio)) {
             return false;
         }
-        Method setter = setterFor(controller.getClass());
+        ZoomController previousActive = activeController;
+        for (ZoomController controller : candidates(frontFacing)) {
+            Boolean accepted = invokeSetter(controller, ratio);
+            if (Boolean.TRUE.equals(accepted)) {
+                activeController = controller;
+                return true;
+            }
+            if (Boolean.FALSE.equals(accepted)) {
+                LocketLogger.d(TAG, "Zoom " + ratio + " rejected by lens "
+                        + controller.facing + "; trying another controller");
+            }
+        }
+        activeController = previousActive;
+        return false;
+    }
+
+    private static Boolean invokeSetter(ZoomController controller, float ratio) {
+        if (controller == null) {
+            return null;
+        }
+        Method setter = setterFor(controller.instance.getClass());
         if (setter == null) {
-            return false;
+            return Boolean.FALSE;
+        }
+        Object result;
+        APPLYING.set(Boolean.TRUE);
+        try {
+            result = setter.invoke(controller.instance, ratio);
+        } catch (Throwable failed) {
+            return Boolean.FALSE;
+        } finally {
+            APPLYING.remove();
         }
         try {
-            setter.invoke(controller, ratio);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
+            if (!(result instanceof Future)) {
+                return Boolean.TRUE;
+            }
+            Future<?> future = (Future<?>) result;
+            if (!future.isDone()) {
+                return Boolean.TRUE;
+            }
+            try {
+                future.get();
+                return Boolean.TRUE;
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return Boolean.FALSE;
+            } catch (Throwable failed) {
+                return Boolean.FALSE;
+            }
+        } catch (Throwable failed) {
+            return Boolean.FALSE;
         }
     }
 
-    /** Current ratio from the controller's zoom-state holder, or NaN. */
-    public static float currentRatio() {
-        Object controller = zoomController;
+    /** Current ratio from the selected controller, or NaN when unknown. */
+    public static float currentRatio(boolean frontFacing) {
+        ZoomController controller = selectController(frontFacing);
         if (controller == null) {
             return Float.NaN;
         }
         try {
-            Field holder = stateHolderField(controller.getClass());
-            Object state = holder != null ? holder.get(controller) : null;
+            Field holder = stateHolderField(controller.instance.getClass());
+            Object state = holder != null ? holder.get(controller.instance) : null;
             if (state == null) {
                 return Float.NaN;
             }
@@ -128,6 +238,117 @@ public final class LocketCameraZoom {
         } catch (Throwable ignored) {
             return Float.NaN;
         }
+    }
+
+    private static ZoomController selectController(boolean frontFacing) {
+        for (ZoomController controller : candidates(frontFacing)) {
+            if (controller != null) {
+                return controller;
+            }
+        }
+        return null;
+    }
+
+    /** Candidates in preference order, without duplicates or nulls. */
+    private static ZoomController[] candidates(boolean frontFacing) {
+        int desired = frontFacing
+                ? CameraCharacteristics.LENS_FACING_FRONT
+                : CameraCharacteristics.LENS_FACING_BACK;
+        ZoomController facing = frontFacing ? frontController : backController;
+        ZoomController other = frontFacing ? backController : frontController;
+        ZoomController[] all = {facing, activeController, lastController, other};
+        ZoomController[] unique = new ZoomController[all.length];
+        int count = 0;
+        for (ZoomController candidate : all) {
+            if (candidate == null) {
+                continue;
+            }
+            boolean seen = false;
+            for (int i = 0; i < count; i++) {
+                if (unique[i] == candidate) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                unique[count++] = candidate;
+            }
+        }
+        // Drive the lens Locket reports; a controller for the other lens
+        // accepts zoom requests on a camera that is not in the preview, so
+        // only fall back to it when the active lens is unknown.
+        int eligibleCount = 0;
+        for (int i = 0; i < count; i++) {
+            if (isLens(unique[i], desired)) {
+                eligibleCount++;
+            }
+        }
+        boolean anyLensKnown = eligibleCount > 0;
+        ZoomController[] eligible = new ZoomController[anyLensKnown ? eligibleCount : count];
+        int index = 0;
+        for (int i = 0; i < count; i++) {
+            if (!anyLensKnown || isLens(unique[i], desired)) {
+                eligible[index++] = unique[i];
+            }
+        }
+        // Controllers with an open capture session are driven first; a
+        // closed controller (old lens after a flip) rejects every request.
+        ZoomController[] ordered = new ZoomController[eligible.length];
+        int next = 0;
+        for (ZoomController candidate : eligible) {
+            if (hasOpenSession(candidate)) {
+                ordered[next++] = candidate;
+            }
+        }
+        for (ZoomController candidate : eligible) {
+            if (!hasOpenSession(candidate)) {
+                ordered[next++] = candidate;
+            }
+        }
+        return ordered;
+    }
+
+    private static boolean isLens(ZoomController controller, int facing) {
+        return controller.facing == facing || controller.facing == -1;
+    }
+
+    /** Whether the controller's CameraX capture session is still open. */
+    private static boolean hasOpenSession(ZoomController controller) {
+        if (controller == null) {
+            return false;
+        }
+        try {
+            Object state = readField(controller.instance, "i");
+            return state != null && readField(state, "Z") != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Lens facing of a CameraX controller, or -1 when it cannot be read. */
+    private static int lensFacing(Object controller) {
+        try {
+            Object cameraInfo = readField(controller, "b");
+            Object internal = cameraInfo != null ? readField(cameraInfo, "b") : null;
+            if (internal == null) {
+                return -1;
+            }
+            Method method = internal.getClass().getMethod("h", Class.class);
+            Object characteristics = method.invoke(internal, CameraCharacteristics.class);
+            if (!(characteristics instanceof CameraCharacteristics)) {
+                return -1;
+            }
+            Integer facing = ((CameraCharacteristics) characteristics)
+                    .get(CameraCharacteristics.LENS_FACING);
+            return facing != null ? facing : -1;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private static Object readField(Object instance, String name) throws Exception {
+        Field field = findField(instance.getClass(), name);
+        return field != null ? field.get(instance) : null;
     }
 
     private static Method setterFor(Class<?> type) {
