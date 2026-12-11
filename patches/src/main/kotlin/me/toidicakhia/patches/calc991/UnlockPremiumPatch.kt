@@ -26,14 +26,16 @@ val unlockPremiumPatch = bytecodePatch(
         // static initializers: it populates the app's encrypted string
         // constants (the app crashes without them) and then verifies the
         // signing certificate and installer. So the startup program must
-        // keep running, but it has to see the original values: install the
-        // PackageManager proxy at the very start of launch(), spoofing the
-        // original certificate and the Play installer for this package. The
-        // plain Java signature check is disabled as well.
+        // keep running, but it has to see the original values: run it via
+        // Calc991Helper.launchStartup(), which installs the PackageManager
+        // proxy first (original certificate and Play installer for this
+        // package) and swallows any exception the license check throws, so
+        // a failure can no longer abort startup. The plain Java signature
+        // check is disabled as well.
         PairIpSignatureCheckFingerprint.matchSingle().method.addInstructions(0, "return-void")
         PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
             0,
-            "invoke-static {}, $HELPER->init()V"
+            "invoke-static {}, $HELPER->launchStartup()V"
         )
 
         // ── Unlock Premium ────────────────────────────────────────────────────

@@ -26,6 +26,7 @@ public class Calc991Helper {
     private static final String PACKAGE_NAME = "advanced.scientific.calculator.calc991.plus";
     private static final String INSTALLER = "com.android.vending";
     private static volatile boolean installed = false;
+    private static boolean startupLaunched = false;
 
     private static final String ORIGINAL_CERT_HEX =
             "3082058830820370a00302010202146b771404c07d9614d012e69a38c6a9851036be0c300d06092a864886f70d01010b05003074310b3009060355040613025553311330110603550408130a43616c69666f726e6961311630140603550407130d4d6f756e7461696e205669657731143012060355040a130b476f6f676c6520496e632e3110300e060355040b1307416e64726f69643110300e06035504031307416e64726f69643020170d3230303530323035303631385a180f32303530303530323035303631385a3074310b3009060355040613025553311330110603550408130a43616c69666f726e6961311630140603550407130d4d6f756e7461696e205669657731143012060355040a130b476f6f676c6520496e632e3110300e060355040b1307416e64726f69643110300e06035504031307416e64726f696430820222300d06092a864886f70d01010105000382020f003082020a0282020100a174ff721f62ceb7e676fcc5649b9ec55e81333b555a34b5a1d0eae447051e088c7a8fb48f1b1d2367b411316697e5b882f9c1b8c5060bb6a565b6283148d693bedb0585dcacf972c851664d1e50a58169152bff6c066f6d35981806cb76610b4b4726e404a51de4826fd50ba882dd95ae87bf637f106d93a5d35ec7b0d565959ba51858880f07fb0522b9d58d58f128a0ef1321755d7350f513d71c359192bf66216504856196d69948a4065eb6cb4e5ca614c65f6251f7cfd2a8cc2b4a095f907c9ea9e51e8d0947f2415a69510d8cbd34fead14dff336a6306e25890827d1288a2fb9d062ea69f8e00cb3f8872118bf559cb74ca3072b018835ea34fd323ea0ef370ba6fb399682eff5ef5b986253260089b790de3095c1f7be3cf7aef2e77dcac0bdc2344e4d94af164c8a62ba4194db282882fd143849a452b8fdacc42337349a25c2921d7ef8128057f2ab0fe21f93540f0dea32772a82f708f44fef563cbb36641ae7e4957f7a7f2e9686274fd65a7f0bc88b6a90b37c6194ce477f1dca20eed7341a7cfd87c1756cb1a372909d219fec7e0c15b65a3a2c2a968bbcea33325dbf16a64907f3ea3ad07cee4ee7a0d9a5f2613edfd2a1020a37ab9cd9e0156762d0064a45f3fe9d9099a02014d2e3e409a7274e859838492e4aca40cddf844bc9d1c085dd08a67785a81a930643d3c0055451dcf6a791943a0ccd87e8670203010001a310300e300c0603551d13040530030101ff300d06092a864886f70d01010b0500038202010092f604982ebc4f3048de3eea4484de6580333d17de211ccc699ba340fa5814a4eb2033fa07ea29e0f912d104a480c4a5ba37e9f90787a67da2dbee7158cc62aec5deb6295e13efe6aae983fbe92b271600451c5b739473732947c7911977c795dda378c6f080e36f419465f3662f302854cf7bc6267770c44967eacd754962049ab82aa9628a3da553773f8c84bace8ff99d8b33f9d787958181b6228b875a07b9df10a40ea5f41d52937af38716ff9b55f2c06b85028e3a9276a5a32adae9250ef0600698971cb886ae6a00c0357de186410e371924b2937336f45934f6acb30c3f8e4b7d8ebb609192e71862054898a9f1d72ed4b7ee130637dc0892196c1ffa43f8fede8712cc1348f5f18fc187da468e332268edff315dc19aa42267928da724db18f9eeefbcb0d3f75fdcbd843069b532bcda551611f694a0018eb3c4f412f25f8ad2dcdab99e143da98f8d525bac6f0d33d0c3f7d4da51d2c519ca75d61e2f12e9ff1f61505077081a4d953daa6c8d3b941cb34ba99e3c7fbed009eb6c64d14491f14e4b289082444bcdfac4f99c0b0dee0d4edd3513a29d6db4d380f073559e5197618616e0abae3952c249615bcaf116414797b2ec24a322187536a32119eea2db8fe956f09fb9acf4d00208d6b70ac63ad3e226cc9def41cae9e120e20db1066067a5c294981ee51e54cc0776abe1aab4081b54a8dd6a023b588994";
@@ -122,6 +123,48 @@ public class Calc991Helper {
             } catch (Throwable ignored) {
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Runs the PairIP startup VM program with its license check failures
+     * swallowed. The program first populates the app's encrypted string
+     * constants (the app crashes without them), then verifies the
+     * signature/installer. If that verification throws on a repacked APK,
+     * the exception is swallowed here so startup continues; the
+     * PackageManager spoof installed by init() is the first line of
+     * defense, this catch is the safety net. Finally the original
+     * launchCalled flag is set so the remaining launch() body skips its
+     * own invoke.
+     */
+    public static synchronized void launchStartup() {
+        init();
+        if (startupLaunched) {
+            return;
+        }
+        startupLaunched = true;
+        try {
+            Class<?> vmRunner = Class.forName("com.pairip.VMRunner");
+            String program = null;
+            try {
+                Field f = Class.forName("com.pairip.StartupLauncher").getDeclaredField("startupProgramName");
+                f.setAccessible(true);
+                program = (String) f.get(null);
+            } catch (Throwable ignored) {
+            }
+            if (program == null) {
+                program = "CwOtXTu4hWXEa2Ob";
+            }
+            Method invoke = vmRunner.getMethod("invoke", String.class, Object[].class);
+            invoke.invoke(null, program, null);
+        } catch (Throwable ignored) {
+        } finally {
+            try {
+                Field f = Class.forName("com.pairip.StartupLauncher").getDeclaredField("launchCalled");
+                f.setAccessible(true);
+                f.setBoolean(null, true);
+            } catch (Throwable ignored) {
+            }
         }
     }
 

@@ -45,7 +45,9 @@ internal object PairIpSignatureCheckFingerprint : Fingerprint(
  * Application base class. It runs the encrypted startup program, which
  * populates the app's encrypted string constants and performs the license
  * check for this VM-based PairIP variant. The program must keep running, so
- * the patch only prepends the PackageManager spoof installation to it.
+ * the patch prepends a helper that installs the PackageManager spoof, runs
+ * the program with license failures swallowed, and marks launchCalled so
+ * the original body skips its own invoke.
  */
 internal object PairIpStartupLaunchFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/StartupLauncher;",
