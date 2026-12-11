@@ -115,6 +115,21 @@ internal object LocketCallableInvokeFingerprint : Fingerprint(
 )
 
 /**
+ * Firebase Functions App Check token provider in 2.2.0 (`Lt25;->e0`, the
+ * flattened `FirebaseAppCheckTokenProvider.getToken`). Every callable starts
+ * here and pays a Play Integrity exchange when no token is cached; the
+ * Play Integrity bypass patch short-circuits it with the placeholder token
+ * once the build is known to be unable to obtain a real one.
+ */
+internal object LocketAppCheckTokenFingerprint : Fingerprint(
+    definingClass = "Lt25;",
+    name = "e0",
+    parameters = emptyList(),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED)
+)
+
+/**
  * Native share-image composer in 2.2.0: decodes the share watermark, scales
  * it and draws it onto the shared image. Identified by the output file name
  * prefix it writes.
