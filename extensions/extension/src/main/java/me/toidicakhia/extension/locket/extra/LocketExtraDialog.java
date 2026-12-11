@@ -186,10 +186,17 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
-        if (LocketSettings.isCustomFontPatchApplied()) {
+        if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isDisableHapticsPatchApplied()) {
             LinearLayout appearance = rows.card();
             rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
                     fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            if (LocketSettings.isDisableHapticsPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "Disable haptic feedback",
+                        "Turns off vibration feedback on taps and gestures. Applies after restart.",
+                        LocketSettings.isDisableHapticsEnabled(),
+                        enabled -> LocketSettings.setDisableHapticsEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
 
