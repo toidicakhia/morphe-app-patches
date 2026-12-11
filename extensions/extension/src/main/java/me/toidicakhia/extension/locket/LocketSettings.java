@@ -13,6 +13,7 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_DISABLE_HAPTICS = "locket_extra_disable_haptics";
+    public static final String KEY_HIGH_REFRESH_RATE = "locket_extra_high_refresh_rate";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
     public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
     public static final String KEY_REMOVE_SHARE_WATERMARKS = "locket_extra_remove_share_watermarks";
@@ -52,6 +53,7 @@ public final class LocketSettings {
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
+    private static volatile boolean highRefreshRatePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
@@ -134,6 +136,16 @@ public final class LocketSettings {
     /** Whether the disable-haptics hook exists in this APK. */
     public static boolean isDisableHapticsPatchApplied() {
         return disableHapticsPatchApplied;
+    }
+
+    /** Called only by the High refresh rate patch. */
+    public static void markHighRefreshRatePatchApplied() {
+        highRefreshRatePatchApplied = true;
+    }
+
+    /** Whether the high-refresh-rate hook exists in this APK. */
+    public static boolean isHighRefreshRatePatchApplied() {
+        return highRefreshRatePatchApplied;
     }
 
     /** Called only by the Camera brightness boost patch. */
@@ -548,6 +560,15 @@ public final class LocketSettings {
 
     public static void setDisableHapticsEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_DISABLE_HAPTICS, enabled);
+    }
+
+    public static boolean isHighRefreshRateEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_HIGH_REFRESH_RATE, false);
+    }
+
+    public static void setHighRefreshRateEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIGH_REFRESH_RATE, enabled);
     }
 
     public static boolean isCameraBrightnessBoostEnabled() {
