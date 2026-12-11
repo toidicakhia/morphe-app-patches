@@ -110,10 +110,16 @@ object Constants {
     )
 
     // Locket Widget 2.2.0 (version code 661), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits (Android 12L+). This is a
-    // native Kotlin/Compose rewrite of the app: no React Native/Hermes bundle
-    // ships in the APK any more, so the fingerprints were re-verified against
-    // this exact build. The signing certificate is unchanged.
+    // with a base APK plus ABI/locale/density splits. APKMirror publishes two
+    // Android variants of this build: Android 12L+ (API 32, 120-480dpi) and
+    // Android 8.1+ (API 27, 480-640dpi). The two base APKs carry identical DEX
+    // code and resource IDs (only the manifest minSdk and density resources
+    // differ) and the signing certificate is unchanged, so a single target
+    // covers both: every fingerprint was verified against both APKM bundles
+    // (…_4arch_6dpi_…_a1a060f369a8fd62f97e3536e317437f… and
+    // …_4arch_2dpi_…_d384d5cc708aaf0f27dc998964e63439…). This is a native
+    // Kotlin/Compose rewrite of the app: no React Native/Hermes bundle ships
+    // in the APK any more.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",
@@ -126,7 +132,8 @@ object Constants {
             AppTarget(
                 version = "2.2.0",
                 versionCode = 661,
-                minSdk = 32
+                minSdk = 27,
+                description = "Requires Android 8.1+."
             )
         )
     )
@@ -206,6 +213,26 @@ object Constants {
                 version = "7.7.8.345",
                 versionCode = 20261210,
                 minSdk = 24
+            )
+        )
+    )
+
+    // WiFi Master 5.6.7 (version code 2611201), distributed as an APKM
+    // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
+    // splits (Android 6.0+).
+    val WIFIMASTER_COMPATIBILITY = Compatibility(
+        name = "WiFi Master",
+        packageName = "com.halo.wifikey.wifilocating",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x30A0FC,
+        signatures = setOf(
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "5.6.7",
+                versionCode = 2611201,
+                minSdk = 23
             )
         )
     )

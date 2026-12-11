@@ -59,6 +59,7 @@ APP_ICONS = {
     "com.dubox.drive": ".github/assets/apps/com.dubox.drive.png",
     "com.proxyman.proxymanandroid": ".github/assets/apps/com.proxyman.proxymanandroid.png",
     "advanced.scientific.calculator.calc991.plus": ".github/assets/apps/advanced.scientific.calculator.calc991.plus.png",
+    "com.halo.wifikey.wifilocating": ".github/assets/apps/com.halo.wifikey.wifilocating.png",
 }
 
 

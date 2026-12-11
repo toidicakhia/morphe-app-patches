@@ -1,3 +1,15 @@
+## [1.14.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.0...v1.14.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **locket:** stop verification email spam from username lookup ([#89](https://github.com/toidicakhia/morphe-app-patches/issues/89)) ([59b5e21](https://github.com/toidicakhia/morphe-app-patches/commit/59b5e21b38ae9c9320e3d21788e3847a6a4aaf0b))
+
+### ✨ New Features
+
+* **locket:** cycle camera zoom on tap instead of showing a picker list ([#83](https://github.com/toidicakhia/morphe-app-patches/issues/83)) ([d2cb255](https://github.com/toidicakhia/morphe-app-patches/commit/d2cb255a674d50a709dc402c016231a655fba964))
+* **locket:** support Android 8.1+ variant of Locket 2.2.0 ([#87](https://github.com/toidicakhia/morphe-app-patches/issues/87)) ([cee3923](https://github.com/toidicakhia/morphe-app-patches/commit/cee3923cf8e31018cef955af853a358e9738015e))
+* **wifikey:** add WiFi Master 5.6.7 patches ([#86](https://github.com/toidicakhia/morphe-app-patches/issues/86)) ([d23482a](https://github.com/toidicakhia/morphe-app-patches/commit/d23482a8796caf4a9d578ed498272eccfd33362a))
+
 ## [1.14.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.13.3...v1.14.0) (2026-12-10)
 
 ### ✨ New Features

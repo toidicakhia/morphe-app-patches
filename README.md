@@ -13,7 +13,9 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 - **Locket 2.x native port:** support moves from Locket `1.247.3` (React Native /
   Hermes, XAPK) to Locket `2.2.0` (native Kotlin/Compose rewrite, APKM bundle,
-  version code 661, Android 12L / API 32 or newer). The signing certificate is
+  version code 661). APKMirror publishes this build in two Android variants —
+  Android 12L+ (API 32, 120–480dpi) and Android 8.1+ (API 27, 480–640dpi) —
+  with identical code, so both bundles are supported. The signing certificate is
   unchanged, so existing patched installs can be updated in place.
 - **44 Locket patches ported and re-verified** against the 2.2.0 (native) build,
   including Locket Gold unlock, the camera suite (zoom picker and hardware clamp,
@@ -48,13 +50,15 @@ This bundle currently supports the following apps:
 | 8 | [**Universal Copy**](PATCHES.md#universal-copy-comcamelcorpuniversalcopy) | 1 | `7.2.3` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 9 | [**VTVGo**](PATCHES.md#vtvgo-vnvtvvtvgo) | 7 | `12.12.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 10 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 11 | [**Scientific Calculator 991+**](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus) | 1 | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
+| 11 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 12 | [**Scientific Calculator 991+**](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus) | 1 | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 
 Only the exact versions listed above are supported. Newer app releases usually need
 updated fingerprints before a patch can be applied. Patch descriptions, options, and
 supported versions are listed in [PATCHES.md](PATCHES.md). Note that Locket `2.2.0`
-is distributed as an APKM bundle (not XAPK) and requires Android 12L or newer;
-download that exact bundle before patching.
+is distributed as APKM bundles (not XAPK) in two variants — Android 12L+ (120–480dpi)
+and Android 8.1+ (480–640dpi), both version `2.2.0` (661) with identical code;
+download the bundle that matches your Android version before patching.
 
 ## How to use
 
