@@ -1,6 +1,5 @@
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,12 +9,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-private const val COMPACT_SCALE = "Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;"
 
 /**
  * Keeps the camera controls on-screen on short cover displays (e.g. Galaxy
@@ -32,23 +26,14 @@ private const val COMPACT_SCALE = "Lme/toidicakhia/extension/locket/camera/Locke
 @Suppress("unused")
 val locketCompactCameraPreviewPatch = bytecodePatch(
     name = "Compact camera preview for small screens",
-    description = "Shrinks the camera preview and scales the camera UI down on short " +
-        "cover-screen viewports so the shutter, flip and navigation controls stay " +
-        "on-screen. Tall screens are unchanged.",
+    description = "Shrinks the camera preview and shutter buttons on short " +
+        "cover-screen viewports so the controls stay on-screen. Tall screens are unchanged.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markCompactPreviewPatchApplied()V")
-        }
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
-        }
-
         val method = LocketCameraLayoutFingerprint.matchSingle().method
         val instructions = method.implementation!!.instructions.toList()
 
@@ -93,6 +78,31 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 :cover_preview_ready
                 const/high16 v5, 0x0
                 :cover_budget_done
+            """.trimIndent()
+        )
+
+        // Shutter/gallery/flip size: v33 = maxHeight * 0.12 computed above,
+        // passed through k22.D0 into e42.a as the button size float.
+        val mulSites = instructions.indices.filter { index ->
+            val mul = registersAt(index)
+            mul?.opcode == Opcode.MUL_FLOAT &&
+                mul.registerA == 33 && mul.registerB == 5 && mul.registerC == 18
+        }
+        if (mulSites.size != 1) {
+            throw PatchException(
+                "Expected one shutter size computation in Lc22;->a, found ${mulSites.size}."
+            )
+        }
+        method.addInstructions(
+            mulSites.single() + 1,
+            """
+                div-float v19, v5, v17
+                const/high16 v17, 0x3fc00000
+                cmpg-float v19, v19, v17
+                if-gez v19, :compact_shutter_done
+                const/high16 v19, 0x3f400000
+                mul-float v33, v33, v19
+                :compact_shutter_done
             """.trimIndent()
         )
     }

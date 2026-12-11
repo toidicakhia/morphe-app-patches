@@ -50,7 +50,6 @@ public final class LocketSettings {
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
-    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
@@ -123,16 +122,6 @@ public final class LocketSettings {
     /** Whether the keep-screen-awake hook exists in this APK. */
     public static boolean isKeepScreenAwakePatchApplied() {
         return keepScreenAwakePatchApplied;
-    }
-
-    /** Called only by the Compact camera preview patch. */
-    public static void markCompactPreviewPatchApplied() {
-        compactPreviewPatchApplied = true;
-    }
-
-    /** Whether the compact-preview hook exists in this APK. */
-    public static boolean isCompactPreviewPatchApplied() {
-        return compactPreviewPatchApplied;
     }
 
     /** Called only by the Camera brightness boost patch. */
