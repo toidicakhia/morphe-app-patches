@@ -188,10 +188,20 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
-        if (LocketSettings.isCustomFontPatchApplied()) {
+        if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isHideClutterPatchApplied()) {
             LinearLayout appearance = rows.card();
-            rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
-                    fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            if (LocketSettings.isCustomFontPatchApplied()) {
+                rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
+                        fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            }
+            if (LocketSettings.isHideClutterPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Hide UI clutter",
+                        "Hides Gold upsell prompts and History friend-suggestion cards. " +
+                                "Applies after restart.",
+                        LocketSettings.isHideUiClutterEnabled(),
+                        enabled -> LocketSettings.setHideUiClutterEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
 
@@ -332,6 +342,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isGhostChatPatchApplied()
                 || LocketSettings.isGhostLocketsPatchApplied()
                 || LocketSettings.isHideFromRecentsPatchApplied()
+                || LocketSettings.isStreakSilencerPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isGhostChatPatchApplied()) {
@@ -384,6 +395,13 @@ public final class LocketExtraDialog extends Dialog {
                             LocketSettings.setHideFromRecentsEnabled(activity, enabled);
                             LocketHideFromRecents.apply(activity);
                         });
+            }
+            if (LocketSettings.isStreakSilencerPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Streak & nudge silencer",
+                        "Silences daily streak reminder nudges. Applies after restart.",
+                        LocketSettings.isStreakSilencerEnabled(),
+                        enabled -> LocketSettings.setStreakSilencerEnabled(activity, enabled));
             }
             addSection(column, "Privacy", privacy);
         }

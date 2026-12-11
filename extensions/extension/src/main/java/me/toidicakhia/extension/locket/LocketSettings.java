@@ -39,6 +39,8 @@ public final class LocketSettings {
     public static final String KEY_MIRROR_FRONT = "locket_extra_mirror_front";
     public static final String KEY_PAUSED = "locket_extra_paused";
     public static final String KEY_HIDE_FROM_RECENTS = "locket_extra_hide_from_recents";
+    public static final String KEY_HIDE_UI_CLUTTER = "locket_extra_hide_ui_clutter";
+    public static final String KEY_STREAK_SILENCER = "locket_extra_streak_silencer";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -58,6 +60,8 @@ public final class LocketSettings {
     private static volatile boolean goldPatchApplied;
     private static volatile boolean unlockSocialPatchApplied;
     private static volatile boolean hideFromRecentsPatchApplied;
+    private static volatile boolean hideClutterPatchApplied;
+    private static volatile boolean streakSilencerPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean compactPreviewPatchApplied;
@@ -133,6 +137,26 @@ public final class LocketSettings {
     /** Whether the hide-from-recents hook exists in this APK. */
     public static boolean isHideFromRecentsPatchApplied() {
         return hideFromRecentsPatchApplied;
+    }
+
+    /** Called only by the Hide UI clutter patch. */
+    public static void markHideClutterPatchApplied() {
+        hideClutterPatchApplied = true;
+    }
+
+    /** Whether the hide-clutter hook exists in this APK. */
+    public static boolean isHideClutterPatchApplied() {
+        return hideClutterPatchApplied;
+    }
+
+    /** Called only by the Streak silencer patch. */
+    public static void markStreakSilencerPatchApplied() {
+        streakSilencerPatchApplied = true;
+    }
+
+    /** Whether the streak-silencer hook exists in this APK. */
+    public static boolean isStreakSilencerPatchApplied() {
+        return streakSilencerPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -577,6 +601,24 @@ public final class LocketSettings {
 
     public static void setHideFromRecentsEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_HIDE_FROM_RECENTS, enabled);
+    }
+
+    public static boolean isHideUiClutterEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_UI_CLUTTER, true);
+    }
+
+    public static void setHideUiClutterEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_UI_CLUTTER, enabled);
+    }
+
+    public static boolean isStreakSilencerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_STREAK_SILENCER, false);
+    }
+
+    public static void setStreakSilencerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STREAK_SILENCER, enabled);
     }
 
     public static boolean isKeepScreenAwakeEnabled() {
