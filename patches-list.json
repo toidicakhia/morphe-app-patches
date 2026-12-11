@@ -37,6 +37,40 @@
       "options": []
     },
     {
+      "name": "Bypass Play Integrity",
+      "description": "Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.",
+      "default": true,
+      "category": "Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass Play Integrity for username search",
       "description": "When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint.",
       "default": true,
@@ -1170,6 +1204,40 @@
       "options": []
     },
     {
+      "name": "Hide UI clutter & prompts",
+      "description": "Hides Gold upsell prompts and History friend-suggestion cards.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep Gold badge toggle state local",
       "description": "Stores the Gold badge toggle locally so it works without a subscription.",
       "default": true,
@@ -1951,6 +2019,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Streak & nudge silencer",
+      "description": "Silences daily streak reminder nudges. Off by default in Locket Extra.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
