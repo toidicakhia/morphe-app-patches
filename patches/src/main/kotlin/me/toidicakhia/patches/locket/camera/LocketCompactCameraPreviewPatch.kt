@@ -100,7 +100,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/high16 v17, 0x3fc00000
                 cmpg-float v19, v19, v17
                 if-gez v19, :compact_shutter_done
-                const/high16 v19, 0x3f400000
+                const/high16 v19, 0x3f200000
                 mul-float v33, v33, v19
                 :compact_shutter_done
             """.trimIndent()
