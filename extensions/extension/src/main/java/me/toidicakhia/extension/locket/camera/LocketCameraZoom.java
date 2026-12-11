@@ -152,10 +152,6 @@ public final class LocketCameraZoom {
         }
         if (active) {
             activeController = captured;
-        } else {
-            LocketLogger.d(TAG, "Captured " + lensName(captured.facing) + " controller "
-                    + controller.getClass().getSimpleName() + " range "
-                    + minZoom + "-" + maxZoom);
         }
     }
 
@@ -229,8 +225,9 @@ public final class LocketCameraZoom {
                     + frontFacing + ")");
             return false;
         }
+        StringBuilder failures = new StringBuilder();
         for (ZoomController controller : candidates) {
-            Boolean accepted = invokeSetter(controller, ratio);
+            Boolean accepted = invokeSetter(controller, ratio, failures);
             if (Boolean.TRUE.equals(accepted)) {
                 LocketLogger.d(TAG, "Zoom " + ratio + " applied to "
                         + lensName(controller.facing) + " lens "
@@ -252,18 +249,20 @@ public final class LocketCameraZoom {
         }
         LocketLogger.d(TAG, "Zoom " + ratio + " rejected by all controllers (front="
                 + frontFacing + ", candidates=" + candidates.length
-                + (detail.length() > 0 ? ": " + detail : "") + ")");
+                + (detail.length() > 0 ? ": " + detail : "")
+                + (failures.length() > 0 ? "; " + failures : "") + ")");
         return false;
     }
 
-    private static Boolean invokeSetter(ZoomController controller, float ratio) {
+    private static Boolean invokeSetter(
+            ZoomController controller, float ratio, StringBuilder failures) {
         if (controller == null) {
             return null;
         }
+        String lens = lensName(controller.facing);
         Method setter = setterFor(controller.instance.getClass());
         if (setter == null) {
-            LocketLogger.d(TAG, "Zoom " + ratio + " has no setter on "
-                    + controller.instance.getClass().getSimpleName());
+            appendFailure(failures, lens + " has no setter");
             return Boolean.FALSE;
         }
         Object result;
@@ -271,8 +270,7 @@ public final class LocketCameraZoom {
         try {
             result = setter.invoke(controller.instance, ratio);
         } catch (Throwable failed) {
-            LocketLogger.d(TAG, "Zoom " + ratio + " invoke failed on "
-                    + lensName(controller.facing) + " lens: " + failed);
+            appendFailure(failures, lens + " invoke failed: " + failed);
             return Boolean.FALSE;
         } finally {
             APPLYING.remove();
@@ -290,16 +288,23 @@ public final class LocketCameraZoom {
                 return Boolean.TRUE;
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
+                appendFailure(failures, lens + " interrupted");
                 return Boolean.FALSE;
             } catch (Throwable failed) {
-                LocketLogger.d(TAG, "Zoom " + ratio + " future failed on "
-                        + lensName(controller.facing) + " lens: " + failed);
+                appendFailure(failures, lens + " future failed: " + failed);
                 return Boolean.FALSE;
             }
         } catch (Throwable failed) {
-            LocketLogger.d(TAG, "Zoom " + ratio + " future check failed: " + failed);
+            appendFailure(failures, lens + " future check failed: " + failed);
             return Boolean.FALSE;
         }
+    }
+
+    private static void appendFailure(StringBuilder failures, String message) {
+        if (failures.length() > 0) {
+            failures.append("; ");
+        }
+        failures.append(message);
     }
 
     /** Current ratio from the selected controller, or NaN when unknown. */

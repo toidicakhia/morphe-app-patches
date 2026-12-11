@@ -128,9 +128,6 @@ public final class LocketZoomPicker {
             }
             float basis = basisRatio(frontFacing);
             float next = nextRatio(basis, minZoom, maxZoom);
-            LocketLogger.d(TAG, "Zoom tap front=" + frontFacing
-                    + " basis=" + basis + " range=" + minZoom + "-" + maxZoom
-                    + " next=" + next);
             if (Float.isNaN(next)) {
                 LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
                 return;
