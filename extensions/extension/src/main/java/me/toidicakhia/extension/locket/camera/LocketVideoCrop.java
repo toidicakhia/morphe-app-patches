@@ -66,8 +66,17 @@ public final class LocketVideoCrop {
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
 
     private static volatile BitratePlan pendingPlan;
+    private static volatile int forcedSize;
 
     private LocketVideoCrop() {
+    }
+
+    /**
+     * Pins the square output size selected by the Video size patch option,
+     * or 0 to keep the adaptive sizing for the clip length.
+     */
+    public static void setForcedSize(int size) {
+        forcedSize = size > 0 ? size : 0;
     }
 
     private static final class BitratePlan {
@@ -222,6 +231,10 @@ public final class LocketVideoCrop {
      * allows still yields a valid encode; short clips keep the full 720 px.
      */
     public static int targetSizeForDurationMs(long durationMs) {
+        int forced = forcedSize;
+        if (forced > 0) {
+            return forced;
+        }
         try {
             BitrateRates rates = computeAdaptiveBitrates(
                     durationMs, DEFAULT_AUDIO_BITRATE_BPS);

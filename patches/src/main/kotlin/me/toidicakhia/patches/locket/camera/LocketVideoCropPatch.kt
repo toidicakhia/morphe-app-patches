@@ -4,10 +4,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
@@ -24,6 +26,16 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
+
+private val VIDEO_SIZE_CHOICES = mapOf(
+    "Auto (fit 6 MiB)" to "auto",
+    "720x720" to "720",
+    "576x576" to "576",
+    "480x480" to "480",
+    "368x368" to "368",
+    "256x256" to "256",
+    "176x176" to "176"
+)
 
 /**
  * The native video transformer always re-encodes through Media3 with a
@@ -52,7 +64,39 @@ val locketVideoCropPatch = bytecodePatch(
     category(LocketCategories.CAMERA)
     extendWith("extensions/extension.mpe")
 
+    val videoSize by stringOption(
+        key = "videoSize",
+        default = "auto",
+        values = VIDEO_SIZE_CHOICES,
+        title = "Video size",
+        description = "Square size used for camera and gallery videos, up to 720x720. " +
+            "Auto shrinks long clips so they stay under Locket's 6 MiB Storage limit; " +
+            "forcing 720x720 keeps the highest quality but may make long clips fail to upload.",
+        required = true
+    )
+
     execute {
+        val forcedSize = when (val selected = videoSize?.trim()?.lowercase()) {
+            null, "", "auto" -> 0
+            in VIDEO_SIZE_CHOICES.values -> selected.toInt()
+            else -> throw PatchException("Unknown video size: $selected")
+        }
+        if (forcedSize > 0) {
+            // Persist the choice before the first video import. The gallery
+            // path calls targetSizeForDurationMs() while preparing the draft,
+            // so the helper must know the forced size before the transformer
+            // override runs.
+            LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+                addInstructions(
+                    0,
+                    """
+                        const/16 v0, $forcedSize
+                        invoke-static {v0}, $VIDEO_CROP->setForcedSize(I)V
+                    """.trimIndent()
+                )
+            }
+        }
+
         // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
         // several stages: the post-transform validation, the review/send
         // media preparation (`w8d.d`) and the upload stage (`qd2`). Gallery
@@ -111,6 +155,23 @@ val locketVideoCropPatch = bytecodePatch(
         val method = LocketVideoTransformFingerprint.matchSingle().method
         val implementation = method.implementation
             ?: throw PatchException("Video transformer entry has no mutable implementation.")
+        val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
+        val paramRegs = mutableListOf(implementation.registerCount - 1 - slotWidths.sum())
+        var previousWidth = 1
+        for (width in slotWidths) {
+            paramRegs += paramRegs.last() + previousWidth
+            previousWidth = width
+        }
+        if (forcedSize > 0) {
+            // Pin the size parameter at the method entry: the first block
+            // copies it into v3 before the state dispatch, and resume
+            // entries pass 0 for it. Overriding both keeps the identity
+            // guard, the plan and the stock transformer on the same size.
+            implementation.addInstruction(
+                0,
+                BuilderInstruction21s(Opcode.CONST_16, paramRegs[5], forcedSize)
+            )
+        }
         val body = implementation.instructions.toList()
 
         // Apply the staged bitrate to the encoder settings the transformer
@@ -187,13 +248,6 @@ val locketVideoCropPatch = bytecodePatch(
         val insertIndex = stateZeroSites.single() + 2
         if (body[insertIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected instruction after the first-entry invoke.")
-        }
-        val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
-        val paramRegs = mutableListOf(implementation.registerCount - 1 - slotWidths.sum())
-        var previousWidth = 1
-        for (width in slotWidths) {
-            paramRegs += paramRegs.last() + previousWidth
-            previousWidth = width
         }
         val copyReference = ImmutableMethodReference(
             VIDEO_CROP,
