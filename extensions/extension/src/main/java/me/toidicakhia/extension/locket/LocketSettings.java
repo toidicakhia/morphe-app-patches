@@ -12,6 +12,7 @@ public final class LocketSettings {
 
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
+    public static final String KEY_ZFLIP_COVER = "locket_extra_zflip_cover";
     public static final String KEY_CAMERA_BRIGHTNESS_BOOST = "locket_extra_camera_brightness_boost";
     public static final String KEY_CAMERA_GRID_OVERLAY = "locket_extra_camera_grid_overlay";
     public static final String KEY_REMOVE_SHARE_WATERMARKS = "locket_extra_remove_share_watermarks";
@@ -50,6 +51,7 @@ public final class LocketSettings {
     private static volatile boolean goldPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
+    private static volatile boolean zFlipCoverPatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
@@ -122,6 +124,16 @@ public final class LocketSettings {
     /** Whether the keep-screen-awake hook exists in this APK. */
     public static boolean isKeepScreenAwakePatchApplied() {
         return keepScreenAwakePatchApplied;
+    }
+
+    /** Called only by the Z Flip cover screen fit patch. */
+    public static void markZFlipCoverPatchApplied() {
+        zFlipCoverPatchApplied = true;
+    }
+
+    /** Whether the Z Flip cover screen fit hook exists in this APK. */
+    public static boolean isZFlipCoverPatchApplied() {
+        return zFlipCoverPatchApplied;
     }
 
     /** Called only by the Camera brightness boost patch. */
@@ -527,6 +539,15 @@ public final class LocketSettings {
 
     public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_KEEP_SCREEN_AWAKE, enabled);
+    }
+
+    public static boolean isZFlipCoverEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_ZFLIP_COVER, false);
+    }
+
+    public static void setZFlipCoverEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_ZFLIP_COVER, enabled);
     }
 
     public static boolean isCameraBrightnessBoostEnabled() {

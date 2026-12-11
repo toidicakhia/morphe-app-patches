@@ -199,6 +199,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isPhotoQualityPatchApplied()
                 || LocketSettings.isMirrorFrontPatchApplied()
                 || LocketSettings.isKeepScreenAwakePatchApplied()
+                || LocketSettings.isZFlipCoverPatchApplied()
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
                 || LocketSettings.isCameraGridOverlayPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
@@ -209,6 +210,13 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
+            }
+            if (LocketSettings.isZFlipCoverPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Z Flip cover screen fit",
+                        "Shrinks the layout on short cover displays so the capture and gallery "
+                                + "buttons stay visible. Applies after restart.",
+                        LocketSettings.isZFlipCoverEnabled(),
+                        enabled -> LocketSettings.setZFlipCoverEnabled(activity, enabled));
             }
             if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
