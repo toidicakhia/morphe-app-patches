@@ -87,6 +87,15 @@ val unlockPremiumPatch = bytecodePatch(
             """.trimIndent()
         )
 
+        // libpairipcore.so is only used by executeVM(), which is stubbed
+        // above. VMRunner is still initialized from
+        // Application.attachBaseContext(), so skip the library load: its
+        // 32-bit JNI_OnLoad is a second crash surface on arm32.
+        PairIpVmStaticInitFingerprint.matchSingle().method.addInstructions(
+            0,
+            "return-void"
+        )
+
         PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
             0,
             "invoke-static {}, $HELPER->initVmState()V"

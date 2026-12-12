@@ -40,6 +40,18 @@ internal object PairIpSignatureCheckFingerprint : Fingerprint(
 )
 
 /**
+ * Static initializer of VMRunner. Its only job is to load libpairipcore.so;
+ * the VM is never executed after patching, so the library is dead weight
+ * (and its JNI_OnLoad is a second crash surface on 32-bit devices).
+ */
+internal object PairIpVmStaticInitFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/VMRunner;",
+    name = "<clinit>",
+    parameters = emptyList(),
+    returnType = "V"
+)
+
+/**
  * PairIP VM entry point used by the startup launcher and by the 21
  * virtualized background methods (ad SDK receivers, WorkManager workers).
  * The native interpreter aborts when the APK is re-signed, so the patch
