@@ -34,7 +34,8 @@ This bundle currently contains **108 patches** across **12 apps**:
 | 9 | [**VTVGo**](PATCHES.md#vtvgo-vnvtvvtvgo) | 7 | `12.12.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 10 | [**W3Schools**](PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 11 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 12 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 12 | [**WiFi Map**](PATCHES.md#wifi-map-iowifimapwifimap) | 4 | `8.6.83` | [`io.wifimap.wifimap`](https://play.google.com/store/apps/details?id=io.wifimap.wifimap) |
+| 13 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 Only the exact versions listed above are supported. Newer app releases usually need
 updated fingerprints before a patch can be applied. Patch descriptions, options, and

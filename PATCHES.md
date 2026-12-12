@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.3** (`main`) · **108 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.3** (`main`) · **112 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -225,6 +225,21 @@
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-map-iowifimapwifimap"></a>
+
+## <img src=".github/assets/apps/io.wifimap.wifimap.png" alt="" height="24"> WiFi Map (io.wifimap.wifimap)
+
+**Supported versions:** `8.6.83`
+
+| Patch | Details |
+|---|---|
+| **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
+| **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
+| **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 
 ---
 

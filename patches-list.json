@@ -90,6 +90,40 @@
       ]
     },
     {
+      "name": "Block DexProtector telemetry",
+      "description": "Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block product ad banners",
       "description": "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
       "default": true,
@@ -326,6 +360,40 @@
       "options": []
     },
     {
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass forced updates",
       "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -413,6 +481,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the Java signing-certificate check in the DexProtector application stub.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -2664,6 +2766,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
