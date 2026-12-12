@@ -40,14 +40,26 @@ internal object PairIpSignatureCheckFingerprint : Fingerprint(
 )
 
 /**
+ * PairIP VM entry point used by the startup launcher and by the 21
+ * virtualized background methods (ad SDK receivers, WorkManager workers).
+ * The native interpreter aborts when the APK is re-signed, so the patch
+ * makes it a no-op. The startup VM state is restored separately.
+ */
+internal object PairIpVmInvokeFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/VMRunner;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;"
+)
+
+/**
  * PairIP VM startup entry point, called from the static initializers of the
  * generated AppComponentFactory/CoreComponentFactory and the real
  * Application base class. It runs the encrypted startup program, which
  * populates the app's encrypted string constants and performs the license
- * check for this VM-based PairIP variant. The program must keep running, so
- * the patch prepends a helper that installs the PackageManager spoof, runs
- * the program with license failures swallowed, and marks launchCalled so
- * the original body skips its own invoke.
+ * check for this VM-based PairIP variant. The program must not run on a
+ * re-signed APK, so the patch prepends a helper that restores the baked
+ * runtime state instead.
  */
 internal object PairIpStartupLaunchFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/StartupLauncher;",

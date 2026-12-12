@@ -5,8 +5,36 @@ import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
+import java.util.Base64
 
 private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
+private const val VM_STRINGS_RESOURCE = "calc991/strings.tsv"
+
+/**
+ * String fields that PairIP's startup VM used to populate at runtime. The
+ * values were dumped from a working install and are baked into the dex as
+ * static field initial values, so the app works without the VM.
+ */
+private data class VmString(val type: String, val name: String, val value: String)
+
+private fun readVmStrings(): List<VmString> {
+    val stream = object {}.javaClass.classLoader.getResourceAsStream(VM_STRINGS_RESOURCE)
+        ?: error("Missing patch resource $VM_STRINGS_RESOURCE")
+    return stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+        lines.mapNotNull { line ->
+            if (line.isBlank()) return@mapNotNull null
+            val parts = line.split('\t')
+            require(parts.size == 3) { "Malformed VM string row: $line" }
+            VmString(
+                type = parts[0],
+                name = parts[1],
+                value = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8)
+            )
+        }.toList()
+    }
+}
 
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
@@ -17,53 +45,60 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 
     extendWith("extensions/extension.mpe")
+    // Synthesized by the PairIP VM at runtime and loaded through
+    // InMemoryDexClassLoader. The app's reflective lifecycle handles point at
+    // these 16 bridge classes, so they must exist in the APK.
+    extendWith("calc991/calc991-bridge.dex")
 
     execute {
-        // ── PairIP ────────────────────────────────────────────────────────────
-        // 7.7.8.345 ships the VM-based PairIP variant (no LicenseClient). The
-        // generated Application verifies the signing certificate in
-        // attachBaseContext(), and the encrypted startup VM program runs from
-        // static initializers: it populates the app's encrypted string
-        // constants (the app crashes without them) and then verifies the
-        // signing certificate and installer. So the startup program must
-        // keep running, but it has to see the original values: run it via
-        // Calc991Helper.launchStartup(), which installs the PackageManager
-        // proxy first (original certificate and Play installer for this
-        // package) and swallows any exception the license check throws, so
-        // a failure can no longer abort startup. The plain Java signature
-        // check is disabled as well.
-        PairIpSignatureCheckFingerprint.matchSingle().method.addInstructions(0, "return-void")
-        PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
+        // ── Restore PairIP VM state ──────────────────────────────────────────
+        // The VM used to decrypt and populate the app's static string fields
+        // during startup. Bake those values into the dex instead.
+        val vmStrings = readVmStrings()
+        vmStrings.groupBy { it.type }.forEach { (type, fields) ->
+            val mutableClass = mutableClassDefByOrNull(type)
+                ?: error("VM string holder not found: $type")
+            fields.forEach { entry ->
+                val field = mutableClass.fields.firstOrNull { it.name == entry.name }
+                    ?: error("VM string field not found: $type->${entry.name}")
+                field.initialValue = MutableStringEncodedValue(
+                    ImmutableStringEncodedValue(entry.value)
+                )
+            }
+        }
+
+        // PairIP's native VM aborts whenever executeVM() runs from a re-signed
+        // APK (SIGSEGV at the end of the VM asset buffer). The startup program
+        // is the only one that matters for the calculator UI; the remaining
+        // 21 call sites are background/ad-SDK receivers. Neuter the entry
+        // point so none of them can reach the native interpreter, and restore
+        // the VM-built reflective Method handles instead.
+        PairIpVmInvokeFingerprint.matchSingle().method.addInstructions(
             0,
-            "invoke-static {}, $HELPER->launchStartup()V"
+            """
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent()
         )
 
-        // The startup program is launched from a static initializer, before
-        // Application.attachBaseContext(), and InitContextProvider hands
-        // VMRunner a bare app context with a dummy Instrumentation. On a
-        // license failure the VM program calls Context.startActivity() with
-        // a Play Store ACTION_VIEW intent. Wrap the context VMRunner stores
-        // so that redirect is dropped before it reaches the system, and so
-        // the cached ApplicationPackageManager also gets the spoofed
-        // IPackageManager (its mPM field is captured at construction).
-        classDefForEach { classDef ->
-            if (classDef.type != "Lcom/pairip/VMRunner;") {
-                return@classDefForEach
-            }
-            val mutableClass = mutableClassDefByOrNull(classDef.type) ?: return@classDefForEach
-            mutableClass.methods.firstOrNull { method ->
-                method.name == "setContext" &&
-                    method.parameterTypes.size == 1 &&
-                    method.parameterTypes[0].toString() == "Landroid/content/Context;" &&
-                    method.returnType == "V"
-            }?.addInstructions(
-                0,
-                """
-                    invoke-static {p0}, $HELPER->onSetContext(Landroid/content/Context;)Landroid/content/Context;
-                    move-result-object p0
-                """.trimIndent()
-            )
-        }
+        PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
+            0,
+            "invoke-static {}, $HELPER->initVmState()V"
+        )
+
+        // ── PairIP ────────────────────────────────────────────────────────────
+        // The generated Application verifies the signing certificate in
+        // attachBaseContext(). A repacked APK is signed with a different key,
+        // so disable the Java check. initVmState() is idempotent and makes
+        // sure the reflective handles exist even if the factory class never
+        // triggered StartupLauncher in this process.
+        PairIpSignatureCheckFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, $HELPER->initVmState()V
+                return-void
+            """.trimIndent()
+        )
 
         // ── Unlock Premium ────────────────────────────────────────────────────
         // Every premium gate (paid formulas/graphs, premium fonts, history
