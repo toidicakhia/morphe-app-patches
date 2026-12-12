@@ -72,6 +72,29 @@ public final class LocketRuntime {
     private static final String FEATURE_DISCOVERY_POPUP_KEY = "feature_discovery_popup_config";
     private static final String DAILY_REMINDER_CONFIG_KEY = "daily_reminder_config";
     private static final String STORE_REVIEW_SEND_KEY = "android_store_review_send";
+    private static final String OVERLAY_ITEMS_ENABLED_KEY = "android_overlay_items_enabled";
+    /** Every caption kind except the camera-filter kind. */
+    private static final String ALL_OVERLAYS_ENABLED_JSON =
+            "[\"color_palette\",\"poll\",\"weather\",\"location\",\"music\","
+                    + "\"music_recognition\",\"time\",\"link\",\"product\",\"review\","
+                    + "\"breaking_news\",\"locket_count\",\"quote\",\"standard\","
+                    + "\"static_content\",\"status\",\"streak\",\"star_sign\"]";
+    private static final String REFERRAL_POPUP_CONFIG_KEY = "rewarded_referrals_popup_config";
+    private static final String GOLD_BUTTON_ENABLED_KEY = "android_subscribe_gold_button_enabled";
+    private static final String HISTORY_SHARE_CONFIG_KEY = "android_history_share_config";
+    private static final String ALL_SHARE_DESTINATIONS_JSON =
+            "{\"destinations\":[\"InstagramDirectMessages\",\"SnapchatMessages\",\"Messages\","
+                    + "\"WhatsApp\",\"Telegram\",\"Messenger\",\"Line\",\"KakaoTalk\",\"Zalo\","
+                    + "\"InstagramStories\"],\"link\":\"invite\"}";
+    private static final String PROMINENT_FIND_FRIENDS_KEY =
+            "prominent_find_friends_link_types";
+    private static final String PROMINENT_FIND_FRIENDS_JSON =
+            "[\"InstagramDirectMessages\",\"SnapchatMessages\",\"Messages\",\"WhatsApp\","
+                    + "\"Telegram\",\"Messenger\",\"Line\",\"KakaoTalk\"]";
+    private static final String FRIENDS_CACHE_THRESHOLD_KEY = "android_friends_cache_threshold_ms";
+    private static final String PROFILE_CACHE_STALE_KEY = "android_profile_cache_max_stale_ms";
+    private static final String ORIENTATION_ROTATION_KEY = "android_orientation_rotation_enabled";
+    private static final String GROUPS_HEARTBEAT_KEY = "websocket_groups_heartbeat_interval";
     private static final String FOF_CONFIG_KEY = "android_fof_config";
     /**
      * Valid `android_fof_config` JSON for the native FOF reader: all five
@@ -180,6 +203,15 @@ public final class LocketRuntime {
         addQuickReactionConfigConstant(values);
         addFofSuggestionsConfigConstant(values);
         addCustomQuickReactionsConfigConstant(values);
+        addUnlockAllOverlaysConfigConstant(values);
+        addHideReferralPopupsConfigConstant(values);
+        addHideGoldButtonConfigConstant(values);
+        addAllShareDestinationsConfigConstants(values);
+        addFresherCacheConfigConstants(values);
+        addCameraRotationConfigConstant(values);
+        addGroupsHeartbeatConfigConstant(values);
+        // Retain the finished snapshot for the Remote Config explorer.
+        LocketSettings.captureSnapshot(values);
     }
 
     /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.0. */
@@ -366,6 +398,64 @@ public final class LocketRuntime {
                         ",\"suggestions_enabled\":true,\"time_weight\":0.4," +
                         "\"frequency_weight\":0.6,\"default_bonus_count\":6}"
         );
+    }
+
+    /** Enables every caption overlay kind (except the camera-filter kind). */
+    public static void addUnlockAllOverlaysConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUnlockAllOverlaysActive()) {
+            return;
+        }
+        values.put(OVERLAY_ITEMS_ENABLED_KEY, ALL_OVERLAYS_ENABLED_JSON);
+    }
+
+    /** An empty referral-popup config parses to "no popup". */
+    public static void addHideReferralPopupsConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isHideReferralPopupsActive()) {
+            return;
+        }
+        values.put(REFERRAL_POPUP_CONFIG_KEY, "");
+    }
+
+    /** Hides the Subscribe-to-Gold button flow in menus. */
+    public static void addHideGoldButtonConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isHideGoldButtonActive()) {
+            return;
+        }
+        values.put(GOLD_BUTTON_ENABLED_KEY, "false");
+    }
+
+    /** Offers every external share destination in History share sheets. */
+    public static void addAllShareDestinationsConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isAllShareDestinationsActive()) {
+            return;
+        }
+        values.put(HISTORY_SHARE_CONFIG_KEY, ALL_SHARE_DESTINATIONS_JSON);
+        values.put(PROMINENT_FIND_FRIENDS_KEY, PROMINENT_FIND_FRIENDS_JSON);
+    }
+
+    /** Shortens friends/profile cache staleness (native clamp is 30 days). */
+    public static void addFresherCacheConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isFresherCacheActive()) {
+            return;
+        }
+        values.put(FRIENDS_CACHE_THRESHOLD_KEY, "3600000");
+        values.put(PROFILE_CACHE_STALE_KEY, "86400000");
+    }
+
+    /** Forces the camera orientation-rotation gate on. */
+    public static void addCameraRotationConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isCameraRotationActive()) {
+            return;
+        }
+        values.put(ORIENTATION_ROTATION_KEY, "true");
+    }
+
+    /** Raises the Groups websocket heartbeat to the native 300s maximum. */
+    public static void addGroupsHeartbeatConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isGroupsHeartbeatActive()) {
+            return;
+        }
+        values.put(GROUPS_HEARTBEAT_KEY, "300");
     }
 
     private static String escapeJson(String value) {
