@@ -3,6 +3,9 @@ package me.toidicakhia.extension.locket;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /** Persistent switches for the Locket Extra menu. */
@@ -62,6 +65,10 @@ public final class LocketSettings {
     public static final String KEY_HIDE_TIPS = "locket_extra_hide_tips";
     public static final String KEY_DAILY_REMINDER_SILENCER = "locket_extra_daily_reminder_silencer";
     public static final String KEY_STORE_REVIEW_SILENCER = "locket_extra_store_review_silencer";
+    public static final String KEY_FOF_SUGGESTIONS = "locket_extra_fof_suggestions";
+    public static final String KEY_CUSTOM_QUICK_REACTIONS = "locket_extra_custom_quick_reactions";
+    public static final String KEY_CUSTOM_QUICK_REACTIONS_ENABLED =
+            "locket_extra_custom_quick_reactions_enabled";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -113,6 +120,8 @@ public final class LocketSettings {
     private static volatile boolean hideTipsPatchApplied;
     private static volatile boolean dailyReminderSilencerPatchApplied;
     private static volatile boolean storeReviewSilencerPatchApplied;
+    private static volatile boolean fofSuggestionsPatchApplied;
+    private static volatile boolean customQuickReactionsPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -350,6 +359,24 @@ public final class LocketSettings {
 
     public static boolean isStoreReviewSilencerPatchApplied() {
         return storeReviewSilencerPatchApplied;
+    }
+
+    /** Called only by the Friends-of-friends suggestions patch. */
+    public static void markFofSuggestionsPatchApplied() {
+        fofSuggestionsPatchApplied = true;
+    }
+
+    public static boolean isFofSuggestionsPatchApplied() {
+        return fofSuggestionsPatchApplied;
+    }
+
+    /** Called only by the Custom quick reactions patch. */
+    public static void markCustomQuickReactionsPatchApplied() {
+        customQuickReactionsPatchApplied = true;
+    }
+
+    public static boolean isCustomQuickReactionsPatchApplied() {
+        return customQuickReactionsPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -1223,6 +1250,76 @@ public final class LocketSettings {
     public static boolean isStoreReviewSilencerActive() {
         return storeReviewSilencerPatchApplied
                 && !isPaused() && isStoreReviewSilencerEnabled();
+    }
+
+    public static boolean isFofSuggestionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_FOF_SUGGESTIONS, true);
+    }
+
+    public static void setFofSuggestionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FOF_SUGGESTIONS, enabled);
+    }
+
+    public static boolean isFofSuggestionsActive() {
+        return fofSuggestionsPatchApplied && !isPaused() && isFofSuggestionsEnabled();
+    }
+
+    public static boolean isCustomQuickReactionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null
+                && preferences.getBoolean(KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false);
+    }
+
+    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, enabled);
+    }
+
+    /** Splits the stored custom-reaction text into a deduped emoji list (max 20). */
+    public static List<String> getCustomQuickReactionsList() {
+        List<String> reactions = new ArrayList<>();
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return reactions;
+        }
+        String stored = preferences.getString(KEY_CUSTOM_QUICK_REACTIONS, "");
+        if (stored == null) {
+            return reactions;
+        }
+        for (String token : stored.split("[\\s,]+")) {
+            if (token.isEmpty() || token.length() > 64 || reactions.contains(token)) {
+                continue;
+            }
+            reactions.add(token);
+            if (reactions.size() >= 20) {
+                break;
+            }
+        }
+        return reactions;
+    }
+
+    public static void setCustomQuickReactions(Context context, String text) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            List<String> reactions = new ArrayList<>();
+            if (text != null) {
+                for (String token : text.split("[\\s,]+")) {
+                    if (!token.isEmpty() && token.length() <= 64
+                            && !reactions.contains(token) && reactions.size() < 20) {
+                        reactions.add(token);
+                    }
+                }
+            }
+            preferences.edit()
+                    .putString(KEY_CUSTOM_QUICK_REACTIONS, String.join(" ", reactions))
+                    .apply();
+        }
+    }
+
+    public static boolean isCustomQuickReactionsActive() {
+        return customQuickReactionsPatchApplied && !isPaused()
+                && isCustomQuickReactionsEnabled() && !getCustomQuickReactionsList().isEmpty();
     }
 
     public static boolean isKeepScreenAwakeEnabled() {

@@ -348,7 +348,8 @@ public final class LocketExtraDialog extends Dialog {
         }
 
         if (LocketSettings.isUnsendMessagePatchApplied()
-                || LocketSettings.isDefaultReactionPatchApplied()) {
+                || LocketSettings.isDefaultReactionPatchApplied()
+                || LocketSettings.isCustomQuickReactionsPatchApplied()) {
             LinearLayout chat = rows.card();
             if (LocketSettings.isUnsendMessagePatchApplied()) {
                 rows.switchRow(chat, android.R.drawable.ic_menu_send, "Unsend message",
@@ -362,6 +363,19 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(chat, android.R.drawable.ic_menu_send, "Default reaction",
                         emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
                         this::showDefaultReactionDialog);
+            }
+            if (LocketSettings.isCustomQuickReactionsPatchApplied()) {
+                rows.switchRow(chat, android.R.drawable.ic_menu_send, "Custom quick reactions",
+                        "Replaces the quick-reaction row with your own emojis. "
+                                + "Applies after restart.",
+                        LocketSettings.isCustomQuickReactionsEnabled(),
+                        enabled -> LocketSettings.setCustomQuickReactionsEnabled(
+                                activity, enabled));
+                java.util.List<String> reactions =
+                        LocketSettings.getCustomQuickReactionsList();
+                rows.actionRow(chat, android.R.drawable.ic_menu_edit, "Reaction emojis",
+                        reactions.isEmpty() ? "Not set" : String.join(" ", reactions),
+                        this::showCustomQuickReactionsDialog);
             }
             addSection(column, "Chat", chat);
         }
@@ -397,6 +411,14 @@ public final class LocketExtraDialog extends Dialog {
                             + "Applies after restart.",
                     LocketSettings.isUsernameSuggestionsEnabled(),
                     enabled -> LocketSettings.setUsernameSuggestionsEnabled(activity, enabled));
+        }
+        if (LocketSettings.isFofSuggestionsPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda,
+                    "Friends-of-friends suggestions",
+                    "Shows people your friends know in the friends list so you can add "
+                            + "new friends. Applies after restart.",
+                    LocketSettings.isFofSuggestionsEnabled(),
+                    enabled -> LocketSettings.setFofSuggestionsEnabled(activity, enabled));
         }
         addSection(column, "Friends", friends);
 
@@ -765,6 +787,30 @@ public final class LocketExtraDialog extends Dialog {
                             .show();
                     refreshContent();
                 })
+                .show();
+    }
+
+    private void showCustomQuickReactionsDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("💛 🔥 😂 👍 💀");
+        input.setText(String.join(
+                " ", LocketSettings.getCustomQuickReactionsList()));
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Custom quick reactions")
+                .setMessage("Enter up to 20 emojis separated by spaces. They replace "
+                        + "the whole quick-reaction row.")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    LocketSettings.setCustomQuickReactions(
+                            activity, input.getText().toString());
+                    LocketSettings.setCustomQuickReactionsEnabled(activity, true);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Reactions apply after restart",
+                            Toast.LENGTH_SHORT).show();
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 

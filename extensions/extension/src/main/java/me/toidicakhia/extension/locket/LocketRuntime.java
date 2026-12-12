@@ -72,6 +72,17 @@ public final class LocketRuntime {
     private static final String FEATURE_DISCOVERY_POPUP_KEY = "feature_discovery_popup_config";
     private static final String DAILY_REMINDER_CONFIG_KEY = "daily_reminder_config";
     private static final String STORE_REVIEW_SEND_KEY = "android_store_review_send";
+    private static final String FOF_CONFIG_KEY = "android_fof_config";
+    /**
+     * Valid `android_fof_config` JSON for the native FOF reader: all five
+     * `sort_weights` fields are required by its serializer, with the
+     * dismissed/collapsed caps clamped by the reader itself.
+     */
+    private static final String FOF_CONFIG_JSON =
+            "{\"sort_weights\":{\"contact_with_emoji\":1.0,\"fof_per_mutual\":1.0,"
+                    + "\"contact_per_mutual\":1.0,\"with_photo\":1.0,\"random\":0.1},"
+                    + "\"dismissed_list_cap\":100,\"collapsed_count\":5,"
+                    + "\"hide_mutual_count\":false}";
     /** True selects Locket's stock full-photo path instead of the fast snapshot. */
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** Stock gate for the in-feed History ads (see the History ads patch). */
@@ -167,6 +178,8 @@ public final class LocketRuntime {
         addOverlayItemsConfigConstant(values);
         addUploadDebugConfigConstant(values);
         addQuickReactionConfigConstant(values);
+        addFofSuggestionsConfigConstant(values);
+        addCustomQuickReactionsConfigConstant(values);
     }
 
     /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.0. */
@@ -310,6 +323,61 @@ public final class LocketRuntime {
             return;
         }
         values.put(STORE_REVIEW_SEND_KEY, "0");
+    }
+
+    /**
+     * Enables friends-of-friends suggestions in the friends list by
+     * publishing a valid native FOF configuration. The native reader
+     * treats an absent/invalid config as "FOF suggestions off".
+     */
+    public static void addFofSuggestionsConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isFofSuggestionsActive()) {
+            return;
+        }
+        values.put(FOF_CONFIG_KEY, FOF_CONFIG_JSON);
+    }
+
+    /**
+     * Replaces the quick-reaction row with the custom emoji list from
+     * Locket Extra. Runs after the default-reaction publisher so the
+     * custom list wins when both patches are present. The native reader
+     * accepts at most 100 unique entries of at most 64 chars; the stored
+     * list is already deduped and capped at 20.
+     */
+    public static void addCustomQuickReactionsConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isCustomQuickReactionsActive()) {
+            return;
+        }
+        java.util.List<String> reactions = LocketSettings.getCustomQuickReactionsList();
+        if (reactions.isEmpty()) {
+            return;
+        }
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < reactions.size(); i++) {
+            if (i > 0) {
+                list.append(',');
+            }
+            list.append('"').append(escapeJson(reactions.get(i))).append('"');
+        }
+        list.append(']');
+        values.put(
+                QUICK_REACTION_KEY,
+                "{\"default_reactions\":" + list +
+                        ",\"suggestions_enabled\":true,\"time_weight\":0.4," +
+                        "\"frequency_weight\":0.6,\"default_bonus_count\":6}"
+        );
+    }
+
+    private static String escapeJson(String value) {
+        StringBuilder escaped = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '"' || c == '\\') {
+                escaped.append('\\');
+            }
+            escaped.append(c);
+        }
+        return escaped.toString();
     }
 
     /** Groups, Rollcall and Birthday unlocks (Unlock Groups/Rollcall/Birthday patch). */
