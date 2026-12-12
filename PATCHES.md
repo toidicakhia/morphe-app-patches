@@ -131,7 +131,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features, removes ads, and bypasses PairIP. |
+| **Unlock Premium** | Unlocks all premium features, removes ads, and bypasses PairIP (signature, installer and Play redirect checks). |
 
 ---
 

@@ -2061,7 +2061,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Unlocks all premium features, removes ads, and bypasses PairIP.",
+      "description": "Unlocks all premium features, removes ads, and bypasses PairIP (signature, installer and Play redirect checks).",
       "default": true,
       "category": null,
       "compatiblePackages": [

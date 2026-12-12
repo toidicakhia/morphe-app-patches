@@ -11,7 +11,7 @@ private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock Premium",
-    description = "Unlocks all premium features, removes ads, and bypasses PairIP.",
+    description = "Unlocks all premium features, removes ads, and bypasses PairIP (signature, installer and Play redirect checks).",
     default = true
 ) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
@@ -37,6 +37,33 @@ val unlockPremiumPatch = bytecodePatch(
             0,
             "invoke-static {}, $HELPER->launchStartup()V"
         )
+
+        // The startup program is launched from a static initializer, before
+        // Application.attachBaseContext(), and InitContextProvider hands
+        // VMRunner a bare app context with a dummy Instrumentation. On a
+        // license failure the VM program calls Context.startActivity() with
+        // a Play Store ACTION_VIEW intent. Wrap the context VMRunner stores
+        // so that redirect is dropped before it reaches the system, and so
+        // the cached ApplicationPackageManager also gets the spoofed
+        // IPackageManager (its mPM field is captured at construction).
+        classDefForEach { classDef ->
+            if (classDef.type != "Lcom/pairip/VMRunner;") {
+                return@classDefForEach
+            }
+            val mutableClass = mutableClassDefByOrNull(classDef.type) ?: return@classDefForEach
+            mutableClass.methods.firstOrNull { method ->
+                method.name == "setContext" &&
+                    method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == "Landroid/content/Context;" &&
+                    method.returnType == "V"
+            }?.addInstructions(
+                0,
+                """
+                    invoke-static {p0}, $HELPER->onSetContext(Landroid/content/Context;)Landroid/content/Context;
+                    move-result-object p0
+                """.trimIndent()
+            )
+        }
 
         // ── Unlock Premium ────────────────────────────────────────────────────
         // Every premium gate (paid formulas/graphs, premium fonts, history

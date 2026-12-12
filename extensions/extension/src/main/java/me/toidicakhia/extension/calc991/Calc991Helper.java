@@ -1,9 +1,15 @@
 package me.toidicakhia.extension.calc991;
 
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -25,7 +31,9 @@ public class Calc991Helper {
 
     private static final String PACKAGE_NAME = "advanced.scientific.calculator.calc991.plus";
     private static final String INSTALLER = "com.android.vending";
+    private static final String TAG = "Calc991";
     private static volatile boolean installed = false;
+    private static Object packageManagerProxy = null;
     private static boolean startupLaunched = false;
 
     private static final String ORIGINAL_CERT_HEX =
@@ -35,7 +43,16 @@ public class Calc991Helper {
         if (installed) {
             return;
         }
-        installed = true;
+        synchronized (Calc991Helper.class) {
+            if (installed) {
+                return;
+            }
+            doInit();
+            installed = packageManagerProxy != null;
+        }
+    }
+
+    private static void doInit() {
         try {
             try {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -61,8 +78,7 @@ public class Calc991Helper {
 
             final Object originalPackageManager = currentPackageManager;
             Class<?> iPackageManagerClass = Class.forName("android.content.pm.IPackageManager");
-
-            final Object packageManagerProxy = Proxy.newProxyInstance(
+            final Object proxy = Proxy.newProxyInstance(
                     iPackageManagerClass.getClassLoader(),
                     new Class<?>[]{iPackageManagerClass},
                     new InvocationHandler() {
@@ -94,7 +110,8 @@ public class Calc991Helper {
                         }
                     });
 
-            sPackageManagerField.set(null, packageManagerProxy);
+            packageManagerProxy = proxy;
+            sPackageManagerField.set(null, proxy);
 
             try {
                 Class<?> serviceManagerClass = Class.forName("android.os.ServiceManager");
@@ -123,6 +140,137 @@ public class Calc991Helper {
             } catch (Throwable ignored) {
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Invoked from the patched VMRunner.setContext(). The PairIP startup VM
+     * program runs from a static initializer, before Application
+     * .attachBaseContext(), and InitContextProvider creates a bare app
+     * context for it. The program resolves the Play installer/signature
+     * through that context and, on failure, calls Context.startActivity()
+     * with an ACTION_VIEW Play Store intent (InitContextProvider even
+     * installs a dummy Instrumentation so this works outside an Activity).
+     * Wrapping the context closes that last channel: store redirects are
+     * dropped before they reach the system, and the cached
+     * ApplicationPackageManager gets the spoofing IPackageManager as well
+     * (its mPM field is captured at construction and ignores the
+     * ActivityThread.sPackageManager replacement otherwise).
+     */
+    public static Context onSetContext(Context context) {
+        try {
+            init();
+            patchPackageManagerInstance(context);
+            return wrapContext(context);
+        } catch (Throwable ignored) {
+            // A broken sandbox must never take down class initialization.
+            return context;
+        }
+    }
+
+    public static Context wrapContext(Context context) {
+        if (context == null || context instanceof SandboxContext) {
+            return context;
+        }
+        try {
+            return new SandboxContext(context);
+        } catch (Throwable ignored) {
+            return context;
+        }
+    }
+
+    /** Replaces mPM in the already-created ApplicationPackageManager. */
+    private static void patchPackageManagerInstance(Context context) {
+        if (context == null || packageManagerProxy == null) {
+            return;
+        }
+        try {
+            Object pm = context.getPackageManager();
+            if (pm == null) {
+                return;
+            }
+            Field field = Class.forName("android.app.ApplicationPackageManager")
+                    .getDeclaredField("mPM");
+            field.setAccessible(true);
+            field.set(pm, packageManagerProxy);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Context given to PairIP only. Everything not overridden falls through
+     * to the real base context, so VMRunner can still open the APK asset and
+     * read package metadata. The Play Store redirect channel is closed.
+     */
+    private static final class SandboxContext extends ContextWrapper {
+        SandboxContext(Context base) {
+            super(base);
+        }
+
+        @Override
+        public Context getApplicationContext() {
+            // Do not let PairIP escape to the real Application instance.
+            return this;
+        }
+
+        @Override
+        public void startActivity(Intent intent) {
+            if (!blocked(intent)) {
+                super.startActivity(intent);
+            }
+        }
+
+        @Override
+        public void startActivity(Intent intent, Bundle options) {
+            if (!blocked(intent)) {
+                super.startActivity(intent, options);
+            }
+        }
+
+        @Override
+        public void startActivities(Intent[] intents) {
+            if (!blocked(intents)) {
+                super.startActivities(intents);
+            }
+        }
+
+        @Override
+        public void startActivities(Intent[] intents, Bundle options) {
+            if (!blocked(intents)) {
+                super.startActivities(intents, options);
+            }
+        }
+
+        private static boolean blocked(Intent[] intents) {
+            if (intents != null) {
+                for (Intent intent : intents) {
+                    if (blocked(intent)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean blocked(Intent intent) {
+            if (intent == null) {
+                return false;
+            }
+            Uri data = intent.getData();
+            String target = data != null ? data.toString() : null;
+            String pkg = intent.getPackage();
+            boolean storeTarget = (pkg != null
+                    && (pkg.equals("com.android.vending") || pkg.equals("com.google.android.gms")))
+                    || (target != null
+                    && (target.startsWith("market://") || target.contains("play.google.com")));
+            // This context belongs to PairIP only; block every external view
+            // as well so the license-failure redirect cannot slip through a
+            // different URL form.
+            if (storeTarget || Intent.ACTION_VIEW.equals(intent.getAction())) {
+                Log.i(TAG, "Blocked PairIP redirect: " + intent.getAction() + " " + target);
+                return true;
+            }
+            return false;
         }
     }
 
