@@ -895,6 +895,40 @@
       ]
     },
     {
+      "name": "Custom quick reactions",
+      "description": "Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom text size",
       "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
       "default": false,
@@ -1115,6 +1149,40 @@
       "description": "Forces Locket's History feed ads off. A Locket Extra switch can allow them again.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1374,6 +1442,40 @@
       "options": []
     },
     {
+      "name": "Disable daily reminders",
+      "description": "Stops Locket's scheduled daily reminder notifications. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable haptic feedback",
       "description": "Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it.",
       "default": true,
@@ -1430,6 +1532,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable store review prompts",
+      "description": "Stops Locket asking you to review it on the Play Store. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -1810,6 +1946,40 @@
       "options": []
     },
     {
+      "name": "Friends-of-friends suggestions",
+      "description": "Shows people your friends know in the friends list so you can add new friends. Applies after restart.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ghost mode for Lockets",
       "description": "Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart.",
       "default": true,
@@ -1980,6 +2150,40 @@
       "options": []
     },
     {
+      "name": "Hide tips & discovery popups",
+      "description": "Hides caption tips, the username tip, QR discovery tooltips and feature-discovery popups. Applies after restart.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide upgrade prompts",
       "description": "Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -2054,6 +2258,40 @@
     {
       "name": "High refresh rate (120Hz)",
       "description": "Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "High-quality JPEG thumbnails",
+      "description": "Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -2284,6 +2522,40 @@
       "description": "Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed.",
       "default": false,
       "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Larger History cache & pages",
+      "description": "Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart.",
+      "default": true,
+      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -2556,6 +2828,40 @@
       "options": []
     },
     {
+      "name": "Privacy Choices setting",
+      "description": "Shows the Privacy Choices row in Locket settings. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "QR code scanner",
       "description": "Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart.",
       "default": true,
@@ -2612,6 +2918,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Raise friend limit",
+      "description": "Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -3305,6 +3645,40 @@
       "options": []
     },
     {
+      "name": "Ultrawide camera",
+      "description": "Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlimited captions",
       "description": "Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines.",
       "default": true,
@@ -3395,6 +3769,40 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Catch Up deck",
+      "description": "Shows the Catch Up swipe deck for moments you missed. Applies after restart.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -3770,6 +4178,40 @@
       "options": []
     },
     {
+      "name": "Upload failure notifications",
+      "description": "Notifies you when a moment upload fails. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Upload size debug",
       "description": "Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending.",
       "default": true,
@@ -3808,6 +4250,40 @@
       "description": "Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Username suggestions",
+      "description": "Shows username suggestions while claiming a username. Applies after restart.",
+      "default": true,
+      "category": "Friends",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3890,6 +4366,40 @@
       "description": "Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart.",
       "default": false,
       "category": "Widget",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Year of the Horse icon",
+      "description": "Enables the seasonal Year of the Horse app icon. Applies after restart.",
+      "default": true,
+      "category": "Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
