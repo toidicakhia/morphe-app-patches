@@ -1,7 +1,6 @@
 package me.toidicakhia.patches.calc991
 
-import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -9,6 +8,8 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import java.util.Base64
+import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
 private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
 private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
@@ -20,7 +21,11 @@ private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
  * newlines, quotes and non-ASCII text. The resource format is one row per
  * field: `class descriptor<TAB>field name<TAB>base64(value)`.
  */
-private data class VmString(val type: String, val name: String, val value: String)
+private data class VmString(
+    val type: String,
+    val name: String,
+    val value: String
+)
 
 private fun readVmStrings(): List<VmString> {
     val stream = VmString::class.java.getResourceAsStream("/$VM_STRINGS_RESOURCE")
@@ -43,17 +48,30 @@ private fun readVmStrings(): List<VmString> {
  * This is what lets the app run without the PairIP startup VM.
  */
 private fun BytecodePatchContext.bakeVmStrings() {
-    readVmStrings().groupBy { it.type }.forEach { (type, fields) ->
+    readVmStrings().groupBy { it.type }.forEach { (type, entries) ->
         val mutableClass = mutableClassDefByOrNull(type)
             ?: error("VM string holder not found: $type")
-        fields.forEach { entry ->
-            val field = mutableClass.fields.firstOrNull { it.name == entry.name }
-                ?: error("VM string field not found: $type->${entry.name}")
+        entries.forEach { vmString ->
+            val field = mutableClass.fields.firstOrNull { it.name == vmString.name }
+                ?: error("VM string field not found: $type->${vmString.name}")
             field.initialValue = MutableStringEncodedValue(
-                ImmutableStringEncodedValue(entry.value)
+                ImmutableStringEncodedValue(vmString.value)
             )
         }
     }
+}
+
+/**
+ * Prepends [instructions] to the single method matched by [fingerprint].
+ * The original body remains after the prepended return as dead code, which
+ * keeps the register allocation and try ranges of the original method
+ * untouched.
+ */
+private fun BytecodePatchContext.prependInstructions(
+    fingerprint: Fingerprint,
+    instructions: String
+) {
+    fingerprint.matchSingle().method.addInstructions(0, instructions)
 }
 
 @Suppress("unused")
@@ -75,79 +93,38 @@ val unlockPremiumPatch = bytecodePatch(
         // during startup. Bake those values into the dex instead.
         bakeVmStrings()
 
-        // The native interpreter aborts with SIGSEGV whenever executeVM()
-        // runs from a re-signed APK. The startup program is the one that
-        // mattered; the other 21 call sites are background/ad-SDK receivers.
-        // Make the entry point a no-op so none of them can crash the process.
-        PairIpVmInvokeFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return-object v0
-            """.trimIndent()
-        )
+        // The native interpreter aborts with SIGSEGV on a re-signed APK, so
+        // the VM entry point becomes a no-op. The startup state is restored
+        // by the helper calls below; the background call sites discard the
+        // null result or tolerate it.
+        prependInstructions(PairIpVmInvokeFingerprint, "const/4 v0, 0x0\nreturn-object v0")
 
-        // libpairipcore.so is only used by executeVM(), which is stubbed
-        // above. VMRunner is still initialized from
-        // Application.attachBaseContext(), so skip the library load: its
-        // 32-bit JNI_OnLoad is a second crash surface on arm32.
-        PairIpVmStaticInitFingerprint.matchSingle().method.addInstructions(
-            0,
-            "return-void"
-        )
+        // Skip loading libpairipcore.so: executeVM() above is its only user.
+        prependInstructions(PairIpVmStaticInitFingerprint, "return-void")
 
-        // The AppLovin crash reporter is only reachable while the ad SDK
-        // initializes, which the premium gate already prevents. Report a
-        // load failure anyway so its native library is never loaded and
-        // its signal handlers are never installed; the caller treats this
-        // exactly like a missing library.
-        ApplovinNativeLoadFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent()
-        )
+        // Report a load failure so the AppLovin crash-reporter's native
+        // library and signal handlers are never installed.
+        prependInstructions(ApplovinNativeLoadFingerprint, "const/4 v0, 0x0\nreturn v0")
 
-        PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
-            0,
+        prependInstructions(
+            PairIpStartupLaunchFingerprint,
             "invoke-static {}, $HELPER->initVmState()V"
         )
 
-        // The generated Application verifies the signing certificate in
-        // attachBaseContext(). A repacked APK is signed with a different key,
-        // so disable the Java check. initVmState() is idempotent and makes
-        // sure the reflective handles exist even if the factory class never
-        // triggered StartupLauncher in this process.
-        PairIpSignatureCheckFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-static {}, $HELPER->initVmState()V
-                return-void
-            """.trimIndent()
+        // initVmState() is idempotent and makes sure the reflective handles
+        // exist even if StartupLauncher never ran in this process.
+        prependInstructions(
+            PairIpSignatureCheckFingerprint,
+            "invoke-static {}, $HELPER->initVmState()V\nreturn-void"
         )
 
-        // Every premium gate (paid formulas/graphs, premium fonts, history
-        // and OCR entry points, calculation limits) and every ad loader
-        // (banner, native, interstitial and rewarded) asks the same check,
-        // so forcing it to true unlocks the features and suppresses ads.
-        // The inverse check is derived from it, so it follows automatically.
-        PremiumCheckFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """.trimIndent()
-        )
+        // Every premium gate and ad loader asks the same check, so forcing
+        // it to true unlocks the features and suppresses ads. The inverse
+        // check is derived from it, so it follows automatically.
+        prependInstructions(PremiumCheckFingerprint, "const/4 v0, 0x1\nreturn v0")
 
         // The settings version line reads the license file directly to show
         // "Purchased"/"Free"; report a valid license there as well.
-        LicenseFileCheckFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """.trimIndent()
-        )
+        prependInstructions(LicenseFileCheckFingerprint, "const/4 v0, 0x1\nreturn v0")
     }
 }
