@@ -342,7 +342,20 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Captions", captions);
         }
 
-        if (LocketSettings.isHistoryAdsPatchApplied()
+        if (LocketSettings.isMonthlyRewindPatchApplied()) {
+            LinearLayout history = rows.card();
+            rows.switchRow(history, android.R.drawable.ic_menu_recent_history,
+                    "Monthly Rewind 24/7",
+                    "Keeps the monthly recap window open throughout the month. "
+                            + "Applies after restart; recap availability still depends on Locket.",
+                    LocketSettings.isMonthlyRewindEnabled(),
+                    enabled -> LocketSettings.setMonthlyRewindEnabled(activity, enabled));
+            addSection(column, "History", history);
+        }
+
+        if (LocketSettings.isAccountDataExportPatchApplied()
+                || LocketSettings.isBypassRecaptchaPatchApplied()
+                || LocketSettings.isHistoryAdsPatchApplied()
                 || LocketSettings.isTelemetryPatchApplied()
                 || LocketSettings.isGhostChatPatchApplied()
                 || LocketSettings.isGhostLocketsPatchApplied()
@@ -350,6 +363,22 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isStreakSilencerPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
+            if (LocketSettings.isAccountDataExportPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_save,
+                        "Account data export",
+                        "Shows Account Data Export in Privacy & Data. Applies after restart; "
+                                + "server approval may still be required.",
+                        LocketSettings.isAccountDataExportEnabled(),
+                        enabled -> LocketSettings.setAccountDataExportEnabled(activity, enabled));
+            }
+            if (LocketSettings.isBypassRecaptchaPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_manage,
+                        "Bypass reCAPTCHA gates",
+                        "Skips client-side reCAPTCHA on supported account and social actions. "
+                                + "Applies after restart; server checks may still apply.",
+                        LocketSettings.isBypassRecaptchaEnabled(),
+                        enabled -> LocketSettings.setBypassRecaptchaEnabled(activity, enabled));
+            }
             if (LocketSettings.isGhostChatPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_send,
                         "Ghost mode for chat",
