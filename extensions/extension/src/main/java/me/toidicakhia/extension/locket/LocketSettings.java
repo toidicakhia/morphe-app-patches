@@ -59,9 +59,13 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
-    /** Stock Locket yellow, packed as ARGB in a long. */
-    public static final long STOCK_GOLD_ARGB = 0xFFFFD871L;
-    public static final String STOCK_GOLD_COLOR = "#FFD871";
+    /**
+     * Stock Gold accent as raw ARGB. The theme initializer packs the stock
+     * colour (`#FFB703`) through Compose's colour conversion before storing
+     * it, and the Gold colour patch packs this value the same way.
+     */
+    public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
+    public static final String STOCK_GOLD_COLOR = "#FFB703";
 
     public static final int MIN_WIDGET_REFRESH_MINUTES = 1;
     public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
@@ -483,6 +487,7 @@ public final class LocketSettings {
             return false;
         }
         switch (color.toUpperCase(java.util.Locale.US)) {
+            case "#FFB703":
             case "#FFD871":
             case "#FF2D65":
             case "#19F1FF":
@@ -498,9 +503,10 @@ public final class LocketSettings {
     }
 
     /**
-     * Gold accent written over the stock value during theme class
-     * initialization. Pausing Extra (or a missing preference store before
-     * {@link #init} has run) keeps the stock yellow.
+     * Raw ARGB Gold accent chosen in Locket Extra, packed into Compose's
+     * colour format by the patch during theme class initialization.
+     * Pausing Extra (or a missing preference store before {@link #init} has
+     * run) keeps the stock colour.
      */
     public static long goldAccentArgb() {
         if (isPaused()) {
