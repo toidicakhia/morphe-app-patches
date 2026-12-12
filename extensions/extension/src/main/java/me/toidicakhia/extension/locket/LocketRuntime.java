@@ -44,6 +44,34 @@ public final class LocketRuntime {
             "[\"signup\",\"send_friend_request\",\"group_membership\","
                     + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
                     + "\"request_user_data_export\"]";
+    private static final String CATCH_UP_ENABLED_KEY = "android_catch_up_enabled";
+    private static final String PRIVACY_CHOICES_ENABLED_KEY =
+            "android_privacy_choices_setting_enabled";
+    private static final String MAX_FRIENDS_COUNT_KEY = "max_friends_count";
+    private static final String USERNAME_SUGGESTIONS_ENABLED_KEY =
+            "android_username_suggestions_enabled";
+    private static final String USERNAME_TIP_ENABLED_KEY = "android_username_tip_enabled";
+    private static final String ULTRAWIDE_ENABLED_KEY = "android_standalone_ultrawide_enabled";
+    private static final String YEAR_OF_HORSE_ICON_KEY =
+            "android_year_of_the_horse_icon_enabled";
+    private static final String UPLOAD_FAILURE_NOTIFICATION_KEY =
+            "android_upload_failure_notification_enabled";
+    private static final String UPLOAD_WEBP_THUMBNAIL_KEY = "android_upload_use_webp_thumbnail";
+    private static final String UPLOAD_THUMBNAIL_SIZE_KEY = "android_upload_thumbnail_image_size";
+    private static final String UPLOAD_THUMBNAIL_QUALITY_KEY =
+            "android_upload_thumbnail_image_quality";
+    private static final String HISTORY_MANAGER_PAGE_SIZE_KEY =
+            "android_history_manager_v4_page_size";
+    private static final String HISTORY_MANAGER_MIN_RESULTS_KEY =
+            "android_history_manager_v4_min_results";
+    private static final String JOURNALING_CACHED_MONTHS_KEY = "android_journaling_cached_months";
+    private static final String FETCH_USERS_BATCH_SIZE_KEY = "android_fetch_users_batch_size";
+    private static final String CAPTION_TIPS_ENABLED_KEY = "caption_interaction_tips_enabled";
+    private static final String QR_TOOLTIPS_ENABLED_KEY =
+            "android_qr_code_discovery_tooltips_enabled";
+    private static final String FEATURE_DISCOVERY_POPUP_KEY = "feature_discovery_popup_config";
+    private static final String DAILY_REMINDER_CONFIG_KEY = "daily_reminder_config";
+    private static final String STORE_REVIEW_SEND_KEY = "android_store_review_send";
     /** True selects Locket's stock full-photo path instead of the fast snapshot. */
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** Stock gate for the in-feed History ads (see the History ads patch). */
@@ -110,6 +138,18 @@ public final class LocketRuntime {
         addAccountDataExportConfigConstant(values);
         addMonthlyRewindConfigConstant(values);
         addBypassRecaptchaConfigConstant(values);
+        addCatchUpDeckConfigConstant(values);
+        addPrivacyChoicesConfigConstant(values);
+        addRaiseFriendLimitConfigConstant(values);
+        addUsernameSuggestionsConfigConstant(values);
+        addUltrawideCameraConfigConstant(values);
+        addYearOfHorseIconConfigConstant(values);
+        addUploadFailureNotificationsConfigConstant(values);
+        addHqThumbnailsConfigConstants(values);
+        addHistoryCacheBoostConfigConstants(values);
+        addHideTipsConfigConstants(values);
+        addDailyReminderSilencerConfigConstant(values);
+        addStoreReviewSilencerConfigConstant(values);
         addHideClutterConfigConstants(values);
         addStreakConfigConstant(values);
         addCameraConfigConstant(values);
@@ -155,6 +195,121 @@ public final class LocketRuntime {
             return;
         }
         values.put(RECAPTCHA_DISABLED_ACTIONS_KEY, RECAPTCHA_DISABLED_ACTIONS_JSON);
+    }
+
+    /** Shows the hidden Catch Up swipe deck (`android_catch_up_enabled`). */
+    public static void addCatchUpDeckConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isCatchUpDeckActive()) {
+            return;
+        }
+        values.put(CATCH_UP_ENABLED_KEY, "true");
+    }
+
+    /** Shows the Privacy Choices row in settings. */
+    public static void addPrivacyChoicesConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isPrivacyChoicesActive()) {
+            return;
+        }
+        values.put(PRIVACY_CHOICES_ENABLED_KEY, "true");
+    }
+
+    /** Raises the client-side friend cap (native parser accepts 1..10000). */
+    public static void addRaiseFriendLimitConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isRaiseFriendLimitActive()) {
+            return;
+        }
+        values.put(MAX_FRIENDS_COUNT_KEY, "1000");
+    }
+
+    /** Enables username suggestions while claiming a username. */
+    public static void addUsernameSuggestionsConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUsernameSuggestionsActive()) {
+            return;
+        }
+        values.put(USERNAME_SUGGESTIONS_ENABLED_KEY, "true");
+    }
+
+    /** Enables the standalone ultrawide camera mode in the camera config. */
+    public static void addUltrawideCameraConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUltrawideCameraActive()) {
+            return;
+        }
+        values.put(ULTRAWIDE_ENABLED_KEY, "true");
+    }
+
+    /** Enables the seasonal Year of the Horse app icon. */
+    public static void addYearOfHorseIconConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isYearOfHorseIconActive()) {
+            return;
+        }
+        values.put(YEAR_OF_HORSE_ICON_KEY, "true");
+    }
+
+    /** Lets Locket post a notification when a moment upload fails. */
+    public static void addUploadFailureNotificationsConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUploadFailureNotificationsActive()) {
+            return;
+        }
+        values.put(UPLOAD_FAILURE_NOTIFICATION_KEY, "true");
+    }
+
+    /**
+     * Forces JPEG upload thumbnails at 1440px / 92% quality. The native
+     * reader maps any non-false value (or an absent key) to WebP, and
+     * clamps size to 0..4096 and quality to 0..1.
+     */
+    public static void addHqThumbnailsConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isHqThumbnailsActive()) {
+            return;
+        }
+        values.put(UPLOAD_WEBP_THUMBNAIL_KEY, "false");
+        values.put(UPLOAD_THUMBNAIL_SIZE_KEY, "1440");
+        values.put(UPLOAD_THUMBNAIL_QUALITY_KEY, "0.92");
+    }
+
+    /**
+     * Larger History page fetches (native parser accepts 1..500), a deeper
+     * journal cache, and the maximum friend-fetch batch (native clamp 20).
+     */
+    public static void addHistoryCacheBoostConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isHistoryCacheBoostActive()) {
+            return;
+        }
+        values.put(HISTORY_MANAGER_PAGE_SIZE_KEY, "48");
+        values.put(HISTORY_MANAGER_MIN_RESULTS_KEY, "96");
+        values.put(JOURNALING_CACHED_MONTHS_KEY, "12");
+        values.put(FETCH_USERS_BATCH_SIZE_KEY, "20");
+    }
+
+    /**
+     * Hides caption interaction tips, the username tip, QR discovery
+     * tooltips and feature-discovery popups. An empty popup config parses
+     * to "no popup" in the native reader.
+     */
+    public static void addHideTipsConfigConstants(Map<String, String> values) {
+        if (values == null || !LocketSettings.isHideTipsActive()) {
+            return;
+        }
+        values.put(CAPTION_TIPS_ENABLED_KEY, "false");
+        values.put(USERNAME_TIP_ENABLED_KEY, "false");
+        values.put(QR_TOOLTIPS_ENABLED_KEY, "false");
+        values.put(FEATURE_DISCOVERY_POPUP_KEY, "");
+    }
+
+    /** An empty daily-reminder config disables scheduled daily reminders. */
+    public static void addDailyReminderSilencerConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isDailyReminderSilencerActive()) {
+            return;
+        }
+        values.put(DAILY_REMINDER_CONFIG_KEY, "");
+    }
+
+    /** A zero store-review threshold never triggers the review prompt. */
+    public static void addStoreReviewSilencerConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isStoreReviewSilencerActive()) {
+            return;
+        }
+        values.put(STORE_REVIEW_SEND_KEY, "0");
     }
 
     /** Groups, Rollcall and Birthday unlocks (Unlock Groups/Rollcall/Birthday patch). */
