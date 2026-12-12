@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.locket.extra;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -38,6 +39,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
@@ -87,13 +89,7 @@ public final class LocketExtraDialog extends Dialog {
         root.setBackgroundColor(style.screenBackground);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            root.setOnApplyWindowInsetsListener((view, insets) -> {
-                Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                );
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
+            ModernSystemBars.applyInsets(root);
         }
 
         root.addView(appBar(), new LinearLayout.LayoutParams(
@@ -191,10 +187,34 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
-        if (LocketSettings.isCustomFontPatchApplied()) {
+        if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isDisableHapticsPatchApplied()
+                || LocketSettings.isHighRefreshRatePatchApplied()
+                || LocketSettings.isHideClutterPatchApplied()) {
             LinearLayout appearance = rows.card();
-            rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
-                    fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            if (LocketSettings.isCustomFontPatchApplied()) {
+                rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
+                        fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            }
+            if (LocketSettings.isDisableHapticsPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "Disable haptic feedback",
+                        "Turns off vibration feedback on taps and gestures. Applies after restart.",
+                        LocketSettings.isDisableHapticsEnabled(),
+                        enabled -> LocketSettings.setDisableHapticsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHighRefreshRatePatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "High refresh rate (120Hz)",
+                        "Uses the highest display refresh rate while Locket is open. Applies after restart.",
+                        LocketSettings.isHighRefreshRateEnabled(),
+                        enabled -> LocketSettings.setHighRefreshRateEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHideClutterPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Hide UI clutter",
+                        "Hides Gold upsell prompts and History friend-suggestion cards. " +
+                                "Applies after restart.",
+                        LocketSettings.isHideUiClutterEnabled(),
+                        enabled -> LocketSettings.setHideUiClutterEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
 
@@ -214,8 +234,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
-            }
-            if (LocketSettings.isBackCameraPatchApplied()) {
+            }            if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
                         "Starts the camera with the rear lens. Turn off to start with the "
@@ -297,6 +316,13 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
                 "Find a public celebrity by @username and open their invite.",
                 this::showCelebFinder);
+        if (LocketSettings.isUnlockSocialPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda, "Unlock Groups, Rollcall & Birthday",
+                    "Enables Groups chat and creation, Rollcall and Birthday frames. " +
+                            "Applies after restart.",
+                    LocketSettings.isUnlockSocial(),
+                    enabled -> LocketSettings.setUnlockSocial(activity, enabled));
+        }
         if (LocketSettings.isQrScannerPatchApplied()) {
             rows.switchRow(friends, android.R.drawable.ic_menu_camera, "QR code scanner",
                     "Enables the camera QR scanner and your profile QR sheet. " +
@@ -320,6 +346,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isTelemetryPatchApplied()
                 || LocketSettings.isGhostChatPatchApplied()
                 || LocketSettings.isGhostLocketsPatchApplied()
+                || LocketSettings.isHideFromRecentsPatchApplied()
+                || LocketSettings.isStreakSilencerPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isGhostChatPatchApplied()) {
@@ -363,6 +391,22 @@ public final class LocketExtraDialog extends Dialog {
                             LocketSettings.setTelemetryDisabled(activity, disabled);
                             LocketTelemetry.apply(activity);
                         });
+            }
+            if (LocketSettings.isHideFromRecentsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
+                        "Hide Locket in recents",
+                        "Blanks Locket's card in the recents/overview screen. Applies immediately.",
+                        LocketSettings.isHideFromRecentsEnabled(), enabled -> {
+                            LocketSettings.setHideFromRecentsEnabled(activity, enabled);
+                            LocketHideFromRecents.apply(activity);
+                        });
+            }
+            if (LocketSettings.isStreakSilencerPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Streak & nudge silencer",
+                        "Silences daily streak reminder nudges. Applies after restart.",
+                        LocketSettings.isStreakSilencerEnabled(),
+                        enabled -> LocketSettings.setStreakSilencerEnabled(activity, enabled));
             }
             addSection(column, "Privacy", privacy);
         }
@@ -978,12 +1022,7 @@ public final class LocketExtraDialog extends Dialog {
         window.setNavigationBarColor(style.screenBackground);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false);
-            if (window.getInsetsController() != null) {
-                window.getInsetsController().setSystemBarsAppearance(0,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
+            ModernSystemBars.styleWindow(window);
         } else {
             window.getDecorView().setSystemUiVisibility(0);
         }
@@ -1018,5 +1057,33 @@ public final class LocketExtraDialog extends Dialog {
                 regular,
                 medium
         );
+    }
+
+    /**
+     * API 30 (Android 11) system-bar handling kept separate so devices below
+     * Android 11 (down to Locket's Android 8.1 floor) never load the
+     * {@code WindowInsets} type helpers or {@code WindowInsetsController}.
+     * Only called behind an {@code SDK_INT >= R} check.
+     */
+    @TargetApi(Build.VERSION_CODES.R)
+    private static final class ModernSystemBars {
+        static void applyInsets(View root) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                );
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+
+        static void styleWindow(Window window) {
+            window.setDecorFitsSystemWindows(false);
+            if (window.getInsetsController() != null) {
+                window.getInsetsController().setSystemBarsAppearance(0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
     }
 }
