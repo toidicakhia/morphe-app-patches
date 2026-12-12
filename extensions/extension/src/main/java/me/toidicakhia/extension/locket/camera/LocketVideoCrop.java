@@ -14,6 +14,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -64,38 +65,25 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
-    /** Default maximum length (60 seconds) when the patch never calls the setter. */
+    /** Maximum length used when the video-crop patch (or Extra) is inactive. */
     private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 60_000L;
 
     private static volatile BitratePlan pendingPlan;
-    private static volatile int forcedSize;
-    private static volatile long maxVideoLengthMs = DEFAULT_MAX_VIDEO_LENGTH_MS;
 
     private LocketVideoCrop() {
     }
 
     /**
-     * Pins the square output size selected by the Video size patch option,
-     * or 0 to keep the adaptive sizing for the clip length.
+     * Returns the maximum video length chosen in Locket Extra, in
+     * milliseconds. The send-time allowance reads the same value through
+     * {@link LocketSettings#effectiveMaxVideoLengthMs(long)}; gallery
+     * imports longer than it are rejected before transcoding.
      */
-    public static void setForcedSize(int size) {
-        forcedSize = size > 0 ? size : 0;
-    }
-
-    /**
-     * Pins the maximum video length selected by the Max video length patch
-     * option (in seconds). The send-time allowance is patched to the same
-     * value; gallery imports longer than it are rejected before transcoding.
-     */
-    public static void setMaxVideoLengthSeconds(int seconds) {
-        maxVideoLengthMs = seconds > 0
-                ? seconds * 1000L
-                : DEFAULT_MAX_VIDEO_LENGTH_MS;
-    }
-
-    /** Returns the configured maximum video length in milliseconds. */
     public static long maxVideoLengthMs() {
-        return maxVideoLengthMs;
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return DEFAULT_MAX_VIDEO_LENGTH_MS;
+        }
+        return LocketSettings.getMaxVideoLengthSeconds() * 1000L;
     }
 
     private static final class BitratePlan {
@@ -250,7 +238,9 @@ public final class LocketVideoCrop {
      * allows still yields a valid encode; short clips keep the full 720 px.
      */
     public static int targetSizeForDurationMs(long durationMs) {
-        int forced = forcedSize;
+        int forced = LocketSettings.isVideoCropPatchApplied() && !LocketSettings.isPaused()
+                ? LocketSettings.getVideoSizePx()
+                : 0;
         if (forced > 0) {
             return forced;
         }

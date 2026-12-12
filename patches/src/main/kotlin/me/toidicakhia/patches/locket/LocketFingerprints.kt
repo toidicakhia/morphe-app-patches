@@ -296,22 +296,21 @@ internal object LocketConfigSnapshotFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
-/** Locket's repeating widget-refresh alarm scheduler. */
-internal object LocketWidgetAlarmConstructorFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/c;",
-    name = "<init>",
-    parameters = listOf("Landroid/content/Context;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
-)
-
-/** Starts the repeating widget-refresh alarm. */
-internal object LocketWidgetAlarmStartFingerprint : Fingerprint(
-    definingClass = "Lcom/locket/Locket/c;",
-    name = "a",
-    parameters = emptyList(),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC)
+/**
+ * Widget-refresh alarm scheduling in the merged `s27` lambda: both alarm
+ * branches enqueue the periodic work (`widget_refresh_hold`) and call
+ * `AlarmManager.setRepeating` with the stock eight-minute interval. The
+ * interval appears three times as a wide literal: once before the dispatch
+ * (the first-trigger offset shared by both branches) and once per branch
+ * (the repeat interval).
+ */
+internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
+    definingClass = "Ls27;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("widget_refresh_periodic"))
 )
 
 /**

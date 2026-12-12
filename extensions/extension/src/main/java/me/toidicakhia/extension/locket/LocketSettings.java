@@ -42,6 +42,10 @@ public final class LocketSettings {
     public static final String KEY_HIDE_FROM_RECENTS = "locket_extra_hide_from_recents";
     public static final String KEY_HIDE_UI_CLUTTER = "locket_extra_hide_ui_clutter";
     public static final String KEY_STREAK_SILENCER = "locket_extra_streak_silencer";
+    public static final String KEY_GOLD_COLOR = "locket_extra_gold_color";
+    public static final String KEY_WIDGET_REFRESH_MINUTES = "locket_extra_widget_refresh_minutes";
+    public static final String KEY_VIDEO_SIZE = "locket_extra_video_size";
+    public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -51,6 +55,21 @@ public final class LocketSettings {
     public static final int MAX_VIDEO_BITRATE_KBPS = 1200;
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
+
+    /** Stock Locket yellow, packed as ARGB in a long. */
+    public static final long STOCK_GOLD_ARGB = 0xFFFFD871L;
+    public static final String STOCK_GOLD_COLOR = "#FFD871";
+
+    public static final int MIN_WIDGET_REFRESH_MINUTES = 1;
+    public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
+    public static final int DEFAULT_WIDGET_REFRESH_MINUTES = 8;
+
+    /** Square video side 0 keeps the adaptive (Auto) sizing. */
+    public static final int VIDEO_SIZE_AUTO = 0;
+
+    public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
+    public static final int MAX_MAX_VIDEO_LENGTH_SECONDS = 60;
+    public static final int DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 60;
 
 
     private static volatile Context appContext;
@@ -92,6 +111,9 @@ public final class LocketSettings {
     private static volatile boolean historyReactionPatchApplied;
     private static volatile boolean historyReactionPending;
     private static volatile boolean goldBadgePatchApplied;
+    private static volatile boolean goldColorPatchApplied;
+    private static volatile boolean widgetRefreshPatchApplied;
+    private static volatile boolean videoCropPatchApplied;
 
     private LocketSettings() {
     }
@@ -389,6 +411,203 @@ public final class LocketSettings {
             return pending;
         }
         return server;
+    }
+
+    /** Called only by the Gold colour patch. */
+    public static void markGoldColorPatchApplied() {
+        goldColorPatchApplied = true;
+    }
+
+    /** Whether the Gold colour hook exists in this APK. */
+    public static boolean isGoldColorPatchApplied() {
+        return goldColorPatchApplied;
+    }
+
+    /** Gold accent colour chosen in Locket Extra; stock yellow by default. */
+    public static String getGoldColor() {
+        SharedPreferences preferences = preferences();
+        String color = preferences == null
+                ? null
+                : preferences.getString(KEY_GOLD_COLOR, STOCK_GOLD_COLOR);
+        return isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR;
+    }
+
+    public static void setGoldColor(Context context, String color) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putString(KEY_GOLD_COLOR, isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR)
+                    .apply();
+        }
+    }
+
+    private static boolean isAllowedGoldColor(String color) {
+        if (color == null) {
+            return false;
+        }
+        switch (color.toUpperCase(java.util.Locale.US)) {
+            case "#FFD871":
+            case "#FF2D65":
+            case "#19F1FF":
+            case "#88FF6A":
+            case "#EAAAFF":
+            case "#FFB800":
+            case "#FFFFFF":
+            case "#000000":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Gold accent written over the stock value during theme class
+     * initialization. Pausing Extra (or a missing preference store before
+     * {@link #init} has run) keeps the stock yellow.
+     */
+    public static long goldAccentArgb() {
+        if (isPaused()) {
+            return STOCK_GOLD_ARGB;
+        }
+        String color = getGoldColor();
+        try {
+            long rgb = Long.parseLong(color.substring(1), 16);
+            return 0xFF000000L | rgb;
+        } catch (RuntimeException ignored) {
+            return STOCK_GOLD_ARGB;
+        }
+    }
+
+    /** Called only by the Widget refresh interval patch. */
+    public static void markWidgetRefreshPatchApplied() {
+        widgetRefreshPatchApplied = true;
+    }
+
+    /** Whether the widget-refresh hooks exist in this APK. */
+    public static boolean isWidgetRefreshPatchApplied() {
+        return widgetRefreshPatchApplied;
+    }
+
+    /** Widget polling interval chosen in Locket Extra, in minutes. */
+    public static int getWidgetRefreshMinutes() {
+        SharedPreferences preferences = preferences();
+        int minutes = preferences == null
+                ? DEFAULT_WIDGET_REFRESH_MINUTES
+                : preferences.getInt(KEY_WIDGET_REFRESH_MINUTES, DEFAULT_WIDGET_REFRESH_MINUTES);
+        return Math.max(MIN_WIDGET_REFRESH_MINUTES,
+                Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes));
+    }
+
+    public static void setWidgetRefreshMinutes(Context context, int minutes) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_WIDGET_REFRESH_MINUTES,
+                    Math.max(MIN_WIDGET_REFRESH_MINUTES,
+                            Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes))
+            ).apply();
+        }
+    }
+
+    /** Widget polling interval in milliseconds; stock eight minutes while paused. */
+    public static long getWidgetRefreshIntervalMs() {
+        if (isPaused()) {
+            return DEFAULT_WIDGET_REFRESH_MINUTES * 60_000L;
+        }
+        return getWidgetRefreshMinutes() * 60_000L;
+    }
+
+    /** Called only by the Skip redundant video crop patch. */
+    public static void markVideoCropPatchApplied() {
+        videoCropPatchApplied = true;
+    }
+
+    /** Whether the video-crop hooks exist in this APK. */
+    public static boolean isVideoCropPatchApplied() {
+        return videoCropPatchApplied;
+    }
+
+    /** Square video side chosen in Locket Extra, or 0 for Auto. */
+    public static int getVideoSizePx() {
+        SharedPreferences preferences = preferences();
+        int size = preferences == null
+                ? VIDEO_SIZE_AUTO
+                : preferences.getInt(KEY_VIDEO_SIZE, VIDEO_SIZE_AUTO);
+        return isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO;
+    }
+
+    public static void setVideoSizePx(Context context, int size) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_VIDEO_SIZE, isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO)
+                    .apply();
+        }
+    }
+
+    private static boolean isAllowedVideoSize(int size) {
+        switch (size) {
+            case VIDEO_SIZE_AUTO:
+            case 720:
+            case 576:
+            case 480:
+            case 368:
+            case 256:
+            case 176:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Video size for the transformer entry: the Extra choice when set,
+     * otherwise the stock parameter (the caller's size on first entry, 0 on
+     * coroutine resumes). Pausing Extra keeps the stock parameter.
+     */
+    public static int effectiveVideoSize(int stock) {
+        if (isPaused()) {
+            return stock;
+        }
+        int size = getVideoSizePx();
+        return size > 0 ? size : stock;
+    }
+
+    /** Maximum sendable video length chosen in Locket Extra, in seconds. */
+    public static int getMaxVideoLengthSeconds() {
+        SharedPreferences preferences = preferences();
+        int seconds = preferences == null
+                ? DEFAULT_MAX_VIDEO_LENGTH_SECONDS
+                : preferences.getInt(KEY_MAX_VIDEO_LENGTH_SECONDS,
+                        DEFAULT_MAX_VIDEO_LENGTH_SECONDS);
+        return Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
+                Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds));
+    }
+
+    public static void setMaxVideoLengthSeconds(Context context, int seconds) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_MAX_VIDEO_LENGTH_SECONDS,
+                    Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
+                            Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds))
+            ).apply();
+        }
+    }
+
+    /**
+     * Send-time video allowance: the Extra maximum while Extra is active,
+     * otherwise the stock Gold/standard allowance already in the register.
+     */
+    public static long effectiveMaxVideoLengthMs(long stockMs) {
+        if (isPaused()) {
+            return stockMs;
+        }
+        return getMaxVideoLengthSeconds() * 1000L;
     }
 
     /** Called only by the Disable all telemetry patch. */
