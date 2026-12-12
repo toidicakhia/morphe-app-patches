@@ -64,9 +64,12 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
+    /** Default maximum length (one hour) when the patch never calls the setter. */
+    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 3_600_000L;
 
     private static volatile BitratePlan pendingPlan;
     private static volatile int forcedSize;
+    private static volatile long maxVideoLengthMs = DEFAULT_MAX_VIDEO_LENGTH_MS;
 
     private LocketVideoCrop() {
     }
@@ -77,6 +80,22 @@ public final class LocketVideoCrop {
      */
     public static void setForcedSize(int size) {
         forcedSize = size > 0 ? size : 0;
+    }
+
+    /**
+     * Pins the maximum video length selected by the Max video length patch
+     * option (in seconds). The send-time allowance is patched to the same
+     * value; gallery imports longer than it are rejected before transcoding.
+     */
+    public static void setMaxVideoLengthSeconds(int seconds) {
+        maxVideoLengthMs = seconds > 0
+                ? seconds * 1000L
+                : DEFAULT_MAX_VIDEO_LENGTH_MS;
+    }
+
+    /** Returns the configured maximum video length in milliseconds. */
+    public static long maxVideoLengthMs() {
+        return maxVideoLengthMs;
     }
 
     private static final class BitratePlan {

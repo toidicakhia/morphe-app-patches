@@ -53,7 +53,10 @@ public final class LocketVideoUpload {
      * The stock recorder caps video at 60 s and the send backend applies the
      * same limit to the draft metadata it receives. Long gallery imports keep
      * their real media length (the client check is raised separately) but must
-     * report this cap to the backend or the upload is rejected.
+     * report this cap to the backend or the upload is rejected. This backend
+     * metadata cap is independent of the configured maximum length
+     * ({@link LocketVideoCrop#maxVideoLengthMs()}), which gates the import and
+     * the send-time allowance locally.
      */
     private static final long MAX_DRAFT_DURATION_MS = 60_000L;
     /** `hl` mode byte for the camera-library-import result callback. */
@@ -127,6 +130,10 @@ public final class LocketVideoUpload {
             File pendingPoster = new File(draftDir, "capture.pending.jpg");
             copyUri(context, uri, rawVideo);
             long durationMs = probeDurationMs(rawVideo);
+            if (durationMs > LocketVideoCrop.maxVideoLengthMs()) {
+                throw new IllegalStateException(
+                        "Video is longer than the configured maximum length");
+            }
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
             boolean transcoded = false;
             try {

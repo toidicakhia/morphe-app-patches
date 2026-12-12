@@ -3,7 +3,6 @@ package me.toidicakhia.patches.locket.camera
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
@@ -37,6 +36,17 @@ private val VIDEO_SIZE_CHOICES = mapOf(
     "176x176" to "176"
 )
 
+private const val DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 3600
+
+private val MAX_VIDEO_LENGTH_CHOICES = mapOf(
+    "60 seconds" to "60",
+    "2 minutes" to "120",
+    "5 minutes" to "300",
+    "10 minutes" to "600",
+    "30 minutes" to "1800",
+    "1 hour" to "3600"
+)
+
 /**
  * The native video transformer always re-encodes through Media3 with a
  * square presentation. When the source already has the requested square
@@ -57,7 +67,8 @@ private val VIDEO_SIZE_CHOICES = mapOf(
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-        "and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
+        "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
+        "and allows videos up to the configured maximum length.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -75,26 +86,52 @@ val locketVideoCropPatch = bytecodePatch(
         required = true
     )
 
+    val maxVideoLength by stringOption(
+        key = "maxVideoLength",
+        default = DEFAULT_MAX_VIDEO_LENGTH_SECONDS.toString(),
+        values = MAX_VIDEO_LENGTH_CHOICES,
+        title = "Max video length",
+        description = "Longest video that can be sent, up to 1 hour. Gallery videos longer " +
+            "than this are rejected instead of being transcoded for upload.",
+        required = true
+    )
+
     execute {
         val forcedSize = when (val selected = videoSize?.trim()?.lowercase()) {
             null, "", "auto" -> 0
             in VIDEO_SIZE_CHOICES.values -> selected.toInt()
             else -> throw PatchException("Unknown video size: $selected")
         }
-        if (forcedSize > 0) {
-            // Persist the choice before the first video import. The gallery
-            // path calls targetSizeForDurationMs() while preparing the draft,
-            // so the helper must know the forced size before the transformer
-            // override runs.
-            LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+        val maxVideoLengthSeconds = when (val selected = maxVideoLength?.trim()?.lowercase()) {
+            null, "" -> DEFAULT_MAX_VIDEO_LENGTH_SECONDS
+            in MAX_VIDEO_LENGTH_CHOICES.values -> selected.toInt()
+            else -> throw PatchException("Unknown max video length: $selected")
+        }
+        val maxVideoLengthMs = maxVideoLengthSeconds * 1000L
+
+        // Persist the choices before the first video import. The gallery
+        // path calls targetSizeForDurationMs() and reads maxVideoLengthMs()
+        // while preparing the draft, so the helper must know the forced size
+        // and the maximum length before the transformer override runs.
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
+            var insertIndex = 0
+            if (forcedSize > 0) {
                 addInstructions(
-                    0,
+                    insertIndex,
                     """
                         const/16 v0, $forcedSize
                         invoke-static {v0}, $VIDEO_CROP->setForcedSize(I)V
                     """.trimIndent()
                 )
+                insertIndex += 2
             }
+            addInstructions(
+                insertIndex,
+                """
+                    const/16 v0, $maxVideoLengthSeconds
+                    invoke-static {v0}, $VIDEO_CROP->setMaxVideoLengthSeconds(I)V
+                """.trimIndent()
+            )
         }
 
         // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
@@ -126,12 +163,15 @@ val locketVideoCropPatch = bytecodePatch(
         raiseVideoLimit(LocketVideoUploadCheckFingerprint, "video upload")
 
         // The send pipeline extracts the media file's real duration and
-        // compares it with the Gold allowance stored in the GoldAccess value,
-        // aborting with "Gold access changed" above that cap. The 60 s camera
-        // allowance is shared with the record-video flow, so raising it would
-        // also raise the requested camera clip length. Skip just this send
-        // check instead: the server still accepts long gallery imports and
-        // the camera keeps its 60 s limit.
+        // compares it with the Gold allowance stored in the GoldAccess value
+        // (gold `f` when the Gold feature is present, standard `e`
+        // otherwise), aborting with "Gold access changed" above that cap.
+        // The 60 s camera allowance is shared with the record-video flow, so
+        // raising the GoldAccess value itself would also raise the requested
+        // camera clip length. Pin just this send-time allowance — both
+        // branches, keeping the stock +100 ms tolerance that follows the
+        // loads — to the configured maximum length instead, so long gallery
+        // imports pass up to that length without touching the camera limit.
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
@@ -144,19 +184,24 @@ val locketVideoCropPatch = bytecodePatch(
         if (moveResult?.opcode != Opcode.MOVE_RESULT) {
             throw PatchException("Send-time video duration check has no move-result.")
         }
-        val resultRegister = (moveResult as OneRegisterInstruction).registerA
-        sendCheck.replaceInstructions(
-            durationCheckIndex,
-            """
-                const/4 v$resultRegister, 0x1
-                nop
-            """.trimIndent()
-        )
+        for ((label, reference) in listOf("gold" to "Lu56;->f:J", "standard" to "Lu56;->e:J")) {
+            val allowanceIndex =
+                (durationCheckIndex - 1 downTo maxOf(0, durationCheckIndex - 16)).firstOrNull { candidate ->
+                    (sendBody[candidate] as? ReferenceInstruction)?.reference?.toString() == reference
+                } ?: throw PatchException(
+                    "Could not locate the $label Gold allowance in the send-time check."
+                )
+            val allowanceRegister = (sendBody[allowanceIndex] as OneRegisterInstruction).registerA
+            sendCheck.replaceInstruction(
+                allowanceIndex,
+                BuilderInstruction31i(Opcode.CONST_WIDE_32, allowanceRegister, maxVideoLengthMs.toInt())
+            )
+        }
 
         // The same send pipeline also reports the standard Gold length to the
-        // backend as part of the upload metadata. Keep that report at one hour
-        // so long gallery imports are not rejected server-side, without
-        // changing the 60 s GoldAccess limit the camera reads.
+        // backend as part of the upload metadata. Pin that report to the
+        // same maximum length so the backend allowance matches the local
+        // check, without changing the 60 s GoldAccess limit the camera reads.
         val sendBodyAfterCheck = sendCheck.instructions.toList()
         val reportedLimitIndex = sendBodyAfterCheck.indexOfLast { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu56;->e:J"
@@ -166,9 +211,9 @@ val locketVideoCropPatch = bytecodePatch(
         }
         val reportedRegister =
             (sendBodyAfterCheck[reportedLimitIndex] as OneRegisterInstruction).registerA
-        sendCheck.replaceInstructions(
+        sendCheck.replaceInstruction(
             reportedLimitIndex,
-            "const-wide/32 v$reportedRegister, 0x36ee80"
+            BuilderInstruction31i(Opcode.CONST_WIDE_32, reportedRegister, maxVideoLengthMs.toInt())
         )
 
         val method = LocketVideoTransformFingerprint.matchSingle().method

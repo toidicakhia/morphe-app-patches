@@ -3011,7 +3011,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to the configured maximum length.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -3057,6 +3057,22 @@
             "368x368": "368",
             "256x256": "256",
             "176x176": "176"
+          }
+        },
+        {
+          "key": "maxVideoLength",
+          "title": "Max video length",
+          "description": "Longest video that can be sent, up to 1 hour. Gallery videos longer than this are rejected instead of being transcoded for upload.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "3600",
+          "values": {
+            "60 seconds": "60",
+            "2 minutes": "120",
+            "5 minutes": "300",
+            "10 minutes": "600",
+            "30 minutes": "1800",
+            "1 hour": "3600"
           }
         }
       ]
