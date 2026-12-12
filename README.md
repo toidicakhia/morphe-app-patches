@@ -1,21 +1,32 @@
 # toidicakhia's patches
 
+[English](README.md) · [Tiếng Việt](README.vi.md)
+
 A collection of patches for Android apps, built for [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
+> [!NOTE]
+> **Locket Widget:** the patches currently support Locket `2.2.0`. Support for `2.2.0`
+> will be dropped soon and the patches will move to Locket `2.2.3` — update Locket and
+> the patch bundle when the new version ships.
+
+> [!TIP]
+> Want a new feature, or found a bug? [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues).
+> Use the *Feature request* template for new features and *Bug report* for bugs.
+
 ## What's inside
 
-This bundle currently contains **105 patches** across **12 apps**:
+This bundle currently contains **108 patches** across **12 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
 | 1 | [**1.1.1.1**](PATCHES.md#1111-comcloudflareonedotonedotonedotone) | 3 | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | [**EZVIZ**](PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 3 | [**HTTP Sniffer**](PATCHES.md#http-sniffer-comanetcapturemock) | 1 | `3.0.6-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 49 | `2.2.0` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 52 | `2.2.0` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 5 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 1 | `5.4.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 6 | [**Proxyman**](PATCHES.md#proxyman-comproxymanproxymanandroid) | 1 | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 7 | [**TeraBox**](PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
@@ -27,7 +38,8 @@ This bundle currently contains **105 patches** across **12 apps**:
 
 Only the exact versions listed above are supported. Newer app releases usually need
 updated fingerprints before a patch can be applied. Patch descriptions, options, and
-supported versions are listed in [PATCHES.md](PATCHES.md).
+supported versions are listed in [PATCHES.md](PATCHES.md); release history is kept in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## How to use
 
@@ -61,8 +73,9 @@ setup, build, and development guide.
 ## Contributing
 
 Contributions are welcome — new patches, updated fingerprints, bug fixes, and docs.
-See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites, the development workflow,
-and tips for working with patches.
+Feature requests and bug reports go through [Issues](https://github.com/toidicakhia/morphe-app-patches/issues);
+for code changes, see [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites, the
+development workflow, and tips for working with patches.
 
 ## Credits
 
