@@ -3,6 +3,40 @@
   "version": "1.14.0",
   "patches": [
     {
+      "name": "Block DexProtector telemetry",
+      "description": "Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block product ad banners",
       "description": "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
       "default": true,
@@ -238,7 +272,7 @@
     },
     {
       "name": "Bypass signature check",
-      "description": "Skips the signing-certificate check that closes the repacked app on startup.",
+      "description": "Skips the Java signing-certificate check in the DexProtector application stub.",
       "default": true,
       "category": null,
       "compatiblePackages": [

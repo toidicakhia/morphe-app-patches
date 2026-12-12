@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **67 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **68 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -186,6 +186,7 @@
 
 | Patch | Details |
 |---|---|
-| **Bypass signature check** | Skips the signing-certificate check that closes the repacked app on startup. |
+| **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
+| **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
 | **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |

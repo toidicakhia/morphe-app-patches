@@ -7,10 +7,13 @@ import app.morphe.patcher.Fingerprint
  * stub. It hashes the package's first signature with SHA-256 and throws
  * "Certificate mismatch" from attachBaseContext() when the hash differs,
  * which is always the case for a repacked APK.
+ *
+ * The method name is obfuscated and can move between builds, so the
+ * fingerprint deliberately matches on the class, the empty signature and the
+ * error string instead of on the name.
  */
 internal object CertificateCheckFingerprint : Fingerprint(
     definingClass = "Lio/wifimap/wifimap/ProtectedWiFiMapApplication;",
-    name = "b",
     parameters = emptyList(),
     returnType = "V",
     strings = listOf("Certificate mismatch. Expecting sha256[")
