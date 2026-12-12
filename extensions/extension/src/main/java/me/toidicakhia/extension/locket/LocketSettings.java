@@ -11,6 +11,7 @@ public final class LocketSettings {
     private static final String PREFERENCES_NAME = "morphe_extra";
 
     public static final String KEY_UNLOCK_GOLD = "locket_extra_unlock_gold";
+    public static final String KEY_UNLOCK_SOCIAL = "locket_extra_unlock_social";
     public static final String KEY_KEEP_SCREEN_AWAKE = "locket_extra_keep_screen_awake";
     public static final String KEY_DISABLE_HAPTICS = "locket_extra_disable_haptics";
     public static final String KEY_HIGH_REFRESH_RATE = "locket_extra_high_refresh_rate";
@@ -38,6 +39,9 @@ public final class LocketSettings {
     public static final String KEY_DEFAULT_REACTION = "locket_extra_default_reaction";
     public static final String KEY_MIRROR_FRONT = "locket_extra_mirror_front";
     public static final String KEY_PAUSED = "locket_extra_paused";
+    public static final String KEY_HIDE_FROM_RECENTS = "locket_extra_hide_from_recents";
+    public static final String KEY_HIDE_UI_CLUTTER = "locket_extra_hide_ui_clutter";
+    public static final String KEY_STREAK_SILENCER = "locket_extra_streak_silencer";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -48,8 +52,13 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
+
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
+    private static volatile boolean unlockSocialPatchApplied;
+    private static volatile boolean hideFromRecentsPatchApplied;
+    private static volatile boolean hideClutterPatchApplied;
+    private static volatile boolean streakSilencerPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -106,6 +115,46 @@ public final class LocketSettings {
     /** Whether the Gold hooks exist in this APK. */
     public static boolean isGoldPatchApplied() {
         return goldPatchApplied;
+    }
+
+    /** Called only by the Unlock Groups, Rollcall & Birthday patch. */
+    public static void markUnlockSocialPatchApplied() {
+        unlockSocialPatchApplied = true;
+    }
+
+    /** Whether the social-unlock hook exists in this APK. */
+    public static boolean isUnlockSocialPatchApplied() {
+        return unlockSocialPatchApplied;
+    }
+
+    /** Called only by the Hide Locket in recents patch. */
+    public static void markHideFromRecentsPatchApplied() {
+        hideFromRecentsPatchApplied = true;
+    }
+
+    /** Whether the hide-from-recents hook exists in this APK. */
+    public static boolean isHideFromRecentsPatchApplied() {
+        return hideFromRecentsPatchApplied;
+    }
+
+    /** Called only by the Hide UI clutter patch. */
+    public static void markHideClutterPatchApplied() {
+        hideClutterPatchApplied = true;
+    }
+
+    /** Whether the hide-clutter hook exists in this APK. */
+    public static boolean isHideClutterPatchApplied() {
+        return hideClutterPatchApplied;
+    }
+
+    /** Called only by the Streak silencer patch. */
+    public static void markStreakSilencerPatchApplied() {
+        streakSilencerPatchApplied = true;
+    }
+
+    /** Whether the streak-silencer hook exists in this APK. */
+    public static boolean isStreakSilencerPatchApplied() {
+        return streakSilencerPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -544,6 +593,42 @@ public final class LocketSettings {
         setBoolean(context, KEY_UNLOCK_GOLD, enabled);
     }
 
+    public static boolean isUnlockSocial() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLOCK_SOCIAL, true);
+    }
+
+    public static void setUnlockSocial(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_SOCIAL, enabled);
+    }
+
+    public static boolean isHideFromRecentsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_HIDE_FROM_RECENTS, false);
+    }
+
+    public static void setHideFromRecentsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_FROM_RECENTS, enabled);
+    }
+
+    public static boolean isHideUiClutterEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_UI_CLUTTER, true);
+    }
+
+    public static void setHideUiClutterEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_UI_CLUTTER, enabled);
+    }
+
+    public static boolean isStreakSilencerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_STREAK_SILENCER, false);
+    }
+
+    public static void setStreakSilencerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STREAK_SILENCER, enabled);
+    }
+
     public static boolean isKeepScreenAwakeEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_KEEP_SCREEN_AWAKE, true);
@@ -646,55 +731,35 @@ public final class LocketSettings {
         return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
     }
 
-    private static volatile boolean defaultCameraHandled;
-    private static volatile boolean defaultCameraMatched;
+    /**
+     * Front-facing flag carried by the most recent native camera state.
+     * Updated on every construction, including the copies Locket makes for
+     * manual flips and recovery, so the last user-selected lens is known.
+     */
+    private static volatile boolean latestFrontFacing;
+    private static volatile boolean latestFrontFacingKnown;
+
+    /** Records the facing carried by a native camera state construction. */
+    public static void noteCameraState(boolean frontFacing) {
+        latestFrontFacing = frontFacing;
+        latestFrontFacingKnown = true;
+    }
 
     /**
-     * Applies the lens selected by the Extra switch to the first camera request
-     * after launch. Home normally reads the same value from the config
-     * constant; this is the fallback when that lookup was unavailable. While
-     * the request does not match the switch, keep returning the configured
-     * lens so re-renders cannot flip the camera back. Once Locket asks for the
-     * configured lens, later flips are left untouched.
+     * Chooses the lens a newly created camera controller starts with. The
+     * first controller after launch uses the rear lens while the switch is
+     * active; controllers re-created later, such as after visiting the
+     * History or Chat tab, keep the facing the user last selected instead of
+     * Locket's stock front camera.
      */
-    /**
-     * Applies the default facing to the first native camera state created
-     * after launch (2.2.0). The override is consumed by that first state, so
-     * later camera flips by the user are left untouched.
-     */
-    public static boolean applyDefaultFacing(boolean frontFacing) {
-        if (defaultCameraHandled || !isBackCameraActive()) {
+    public static boolean applyInitialFacing(boolean frontFacing) {
+        if (!isBackCameraActive()) {
             return frontFacing;
         }
-        defaultCameraHandled = true;
+        if (latestFrontFacingKnown) {
+            return latestFrontFacing;
+        }
         return false;
-    }
-
-    public static Object applyDefaultCameraPosition(Object position) {
-        if (position == null || defaultCameraHandled || !backCameraPatchApplied) {
-            return position;
-        }
-        String desired = isBackCameraActive() ? "BACK" : "FRONT";
-        if (desired.equals(String.valueOf(position))) {
-            defaultCameraMatched = true;
-            return position;
-        }
-        defaultCameraMatched = false;
-        try {
-            Class<?> type = position.getClass();
-            @SuppressWarnings({"rawtypes", "unchecked"})
-            Object configured = Enum.valueOf((Class) type, desired);
-            return configured;
-        } catch (RuntimeException ignored) {
-            return position;
-        }
-    }
-
-    /** Marks the default camera as applied after the configured lens was selected. */
-    public static void noteCameraSelected(Object device) {
-        if (device != null && backCameraPatchApplied && defaultCameraMatched) {
-            defaultCameraHandled = true;
-        }
     }
 
     /** Whether Locket may show and record videos. Enabled by default. */

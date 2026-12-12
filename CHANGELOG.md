@@ -1,3 +1,19 @@
+## [1.14.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.1...v1.14.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **locket:** keep camera facing across tab switches ([326920f](https://github.com/toidicakhia/morphe-app-patches/commit/326920f999b473090bb912516b202e22787b4ad8))
+* **locket:** keep camera zoom on the active lens ([5fe6462](https://github.com/toidicakhia/morphe-app-patches/commit/5fe6462b531d792359ce58025aeac4264d2fc6b6))
+* **locket:** keep prewarmed camera controllers from hiding the live one ([385db89](https://github.com/toidicakhia/morphe-app-patches/commit/385db892f1fc36884d7d82db57319c2a2dc45fd1))
+* **locket:** return App Check token string to Firestore ([6cdd3a0](https://github.com/toidicakhia/morphe-app-patches/commit/6cdd3a05148cafee33379993e945c6fd1e771e07))
+* **locket:** stop video recording crash from duration limit ([2617f52](https://github.com/toidicakhia/morphe-app-patches/commit/2617f520b01bbea486b7f13eca025afb77c1fa0e))
+* **locket:** target the live camera in the zoom button ([39c4a7f](https://github.com/toidicakhia/morphe-app-patches/commit/39c4a7f811937d936d5f3fbd9bb9bd69c51ab425))
+* **locket:** upload long gallery videos ([#96](https://github.com/toidicakhia/morphe-app-patches/issues/96)) ([fada0d8](https://github.com/toidicakhia/morphe-app-patches/commit/fada0d82e46b3fa632a6c87c0566ba903ea406ee))
+
+### ✨ New Features
+
+* **locket:** add Bypass Play Integrity patch ([#93](https://github.com/toidicakhia/morphe-app-patches/issues/93)) ([9694116](https://github.com/toidicakhia/morphe-app-patches/commit/9694116f04ae88e6d4dfde7a4c2561590d6c946f))
+
 ## [1.14.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.0...v1.14.1) (2026-12-11)
 
 ### 🐛 Bug Fixes
