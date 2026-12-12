@@ -175,6 +175,48 @@ object Constants {
         )
     )
 
+    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
+    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // (Android 12+). It ships the VM-based PairIP variant, whose signature
+    // check expects this signing certificate.
+    val CALC991_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 32
+            )
+        )
+    )
+
+    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
+    // dex code and signing certificate are identical to the XAPK build; only
+    // the native library split and the base manifest minSdk (24) differ.
+    val CALC991_APKS_COMPATIBILITY = Compatibility(
+        name = "Scientific Calculator 991+",
+        packageName = "advanced.scientific.calculator.calc991.plus",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x37474F,
+        signatures = setOf(
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.7.8.345",
+                versionCode = 20261210,
+                minSdk = 24
+            )
+        )
+    )
+
     // WiFi Master 5.6.7 (version code 2611201), distributed as an APKM
     // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
     // splits (Android 6.0+).
