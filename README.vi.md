@@ -2,27 +2,26 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
-Bộ patch cho các ứng dụng Android, được xây dựng cho [Morphe](https://morphe.software).
+Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 > [!NOTE]
-> **Locket Widget:** các patch hiện hỗ trợ Locket `2.2.0`. Hỗ trợ cho bản `2.2.0` sẽ sớm
-> bị loại bỏ và các patch sẽ chuyển sang Locket `2.2.3` — hãy cập nhật Locket và bộ patch
-> khi bản mới được phát hành.
+> **Locket Widget:** bộ patch hiện hỗ trợ Locket `2.2.0`. Bản `2.2.0` sẽ sớm bị bỏ hỗ trợ
+> để chuyển sang Locket `2.2.3` — khi bản mới ra mắt, hãy cập nhật cả Locket lẫn bộ patch.
 
 > [!TIP]
-> Muốn một tính năng mới, hoặc gặp lỗi? Hãy
-> [mở issue](https://github.com/toidicakhia/morphe-app-patches/issues) trên GitHub
-> (dùng template *Feature request* cho tính năng mới, *Bug report* cho lỗi).
+> Muốn có tính năng mới hoặc gặp lỗi? Hãy
+> [mở issue](https://github.com/toidicakhia/morphe-app-patches/issues) trên GitHub.
+> Dùng mẫu *Feature request* để đề xuất tính năng và *Bug report* để báo lỗi.
 
-## Có gì bên trong
+## Bộ patch có gì
 
-Bộ patch hiện có **108 patch** cho **12 ứng dụng**:
+Bộ patch hiện hỗ trợ **12 ứng dụng** với **108 patch**:
 
-| # | Ứng dụng | Patch | Phiên bản | Package |
+| # | Ứng dụng | Số patch | Phiên bản | Package |
 |---:|-----|:------:|---------|---------|
 | 1 | [**1.1.1.1**](PATCHES.md#1111-comcloudflareonedotonedotonedotone) | 3 | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | [**EZVIZ**](PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
@@ -37,28 +36,29 @@ Bộ patch hiện có **108 patch** cho **12 ứng dụng**:
 | 11 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 12 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
-Chỉ các phiên bản chính xác ở trên được hỗ trợ. Các bản phát hành mới của ứng dụng thường
-cần fingerprint được cập nhật trước khi patch có thể áp dụng. Mô tả patch, tuỳ chọn và
-phiên bản được hỗ trợ nằm trong [PATCHES.md](PATCHES.md); lịch sử phát hành nằm trong
+Bộ patch chỉ hỗ trợ đúng các phiên bản nêu trên. Khi ứng dụng ra bản mới, thường phải cập
+nhật fingerprint thì patch mới áp dụng được. Danh sách patch, mô tả, tuỳ chọn và phiên bản
+hỗ trợ có trong [PATCHES.md](PATCHES.md); lịch sử phát hành nằm trong
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Cách sử dụng
 
 1. Cài [Morphe Manager](https://github.com/MorpheApp/morphe-manager) hoặc
    [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop).
-2. Thêm nguồn này bằng link ở đầu trang, hoặc thêm URL của file
+2. Thêm nguồn này bằng liên kết ở đầu trang, hoặc dán URL của file
    `patches-bundle.json` được tạo tự động.
-3. Chọn ứng dụng và các patch bạn muốn, sau đó áp dụng.
-4. Cài APK đã patch. Gỡ ứng dụng gốc trước nếu chữ ký bị xung đột.
+3. Chọn ứng dụng và các patch bạn muốn rồi áp dụng.
+4. Cài APK đã patch. Nếu bị xung đột chữ ký, hãy gỡ bản gốc trước.
 
-> **Lưu ý:** APK đã patch được ký bằng một khoá khác. Hãy sao lưu dữ liệu ứng dụng trước
-> khi thay thế ứng dụng gốc. Một số patch cố ý loại bỏ quyền hoặc tính năng, ví dụ quyền
-> Internet trong Universal Copy.
+> **Lưu ý:** APK đã patch được ký bằng khoá khác, nên hãy sao lưu dữ liệu ứng dụng trước
+> khi thay thế bản gốc. Một số patch cố ý bỏ quyền hoặc tính năng, ví dụ quyền Internet
+> trong Universal Copy.
 
-## Build từ source
+## Tự build từ mã nguồn
 
 Bạn cần JDK 21, Android SDK 36 (`ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`),
-và thông tin đăng nhập GitHub có quyền `read:packages` cho Morphe GitHub Packages registry.
+cùng thông tin đăng nhập GitHub có quyền `read:packages` để truy cập Morphe GitHub
+Packages registry.
 
 ```bash
 export GITHUB_ACTOR=<your GitHub user>
@@ -67,22 +67,22 @@ export GITHUB_TOKEN=<token with read:packages>
 ./gradlew :patches:buildAndroid
 ```
 
-Bundle được ghi ra `patches/build/libs/patches-*.mpp` và có thể áp dụng bằng
-Morphe Desktop hoặc Morphe CLI. Xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết hướng dẫn
-đầy đủ về cài đặt, build và phát triển.
+File bundle nằm ở `patches/build/libs/patches-*.mpp`, có thể áp dụng bằng Morphe Desktop
+hoặc Morphe CLI. Hướng dẫn đầy đủ về cài đặt, build và phát triển có trong
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Đóng góp
 
-Mọi đóng góp đều được chào đón — patch mới, fingerprint cập nhật, sửa lỗi và tài liệu.
-Yêu cầu tính năng và báo lỗi được gửi qua [Issues](https://github.com/toidicakhia/morphe-app-patches/issues);
-với thay đổi code, xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát
-triển và các mẹo khi làm việc với patch.
+Mọi đóng góp đều được hoan nghênh — patch mới, cập nhật fingerprint, sửa lỗi hay tài liệu.
+Muốn đề xuất tính năng hoặc báo lỗi, hãy mở [issue](https://github.com/toidicakhia/morphe-app-patches/issues);
+nếu đóng góp code, xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát
+triển và các mẹo làm việc với patch.
 
 ## Ghi công
 
-- [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — cho một số fix rất thú vị!
-- [RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches) — W3Schools patches.
+- [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — nguồn của nhiều bản fix rất thú vị!
+- [RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches) — các patch W3Schools.
 
 ## Giấy phép
 
-toidicakhia's patches được cấp phép theo [GNU General Public License v3.0](LICENSE).
+toidicakhia's patches được phát hành theo [GNU General Public License v3.0](LICENSE).
