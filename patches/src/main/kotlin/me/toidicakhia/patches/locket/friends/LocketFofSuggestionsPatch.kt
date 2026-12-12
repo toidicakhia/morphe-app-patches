@@ -15,8 +15,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * weights + caps) into the native feature-configuration snapshot.
  * Applies after restart.
  *
- * Migrated from the iOS 2.77.0 friend-suggestion updates (see
- * locketwidget `docs/ios-2.77.0.md`) to the Android 2.2.0 config gate.
+ * Migrated from the iOS 2.77.0 friend-suggestion updates to the
+ * Android 2.2.0 config gate.
  */
 @Suppress("unused")
 val locketFofSuggestionsPatch = bytecodePatch(

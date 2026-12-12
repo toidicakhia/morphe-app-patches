@@ -15,8 +15,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * `default_reactions`. Defaults off until emojis are saved. Applies
  * after restart.
  *
- * Migrated from the iOS chat-reactions updates (see locketwidget
- * `docs/ios-2.77.0.md`) to the Android 2.2.0 config gate.
+ * Migrated from the iOS 2.77.0 chat-reactions updates to the
+ * Android 2.2.0 config gate.
  */
 @Suppress("unused")
 val locketCustomQuickReactionsPatch = bytecodePatch(
