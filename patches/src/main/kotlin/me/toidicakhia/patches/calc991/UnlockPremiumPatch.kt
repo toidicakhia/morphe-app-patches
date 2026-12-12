@@ -3,6 +3,7 @@ package me.toidicakhia.patches.calc991
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
@@ -10,21 +11,22 @@ import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedVal
 import java.util.Base64
 
 private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
-private const val VM_STRINGS_RESOURCE = "calc991/strings.tsv"
+private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
 
 /**
- * String fields that PairIP's startup VM used to populate at runtime. The
- * values were dumped from a working install and are baked into the dex as
- * static field initial values, so the app works without the VM.
+ * A static String field that PairIP's startup VM populated at runtime.
+ *
+ * [value] is stored base64-encoded because the original values contain tabs,
+ * newlines, quotes and non-ASCII text. The resource format is one row per
+ * field: `class descriptor<TAB>field name<TAB>base64(value)`.
  */
 private data class VmString(val type: String, val name: String, val value: String)
 
 private fun readVmStrings(): List<VmString> {
-    val stream = object {}.javaClass.classLoader.getResourceAsStream(VM_STRINGS_RESOURCE)
+    val stream = VmString::class.java.getResourceAsStream("/$VM_STRINGS_RESOURCE")
         ?: error("Missing patch resource $VM_STRINGS_RESOURCE")
     return stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-        lines.mapNotNull { line ->
-            if (line.isBlank()) return@mapNotNull null
+        lines.filter { it.isNotBlank() }.map { line ->
             val parts = line.split('\t')
             require(parts.size == 3) { "Malformed VM string row: $line" }
             VmString(
@@ -33,6 +35,24 @@ private fun readVmStrings(): List<VmString> {
                 value = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8)
             )
         }.toList()
+    }
+}
+
+/**
+ * Bakes the VM-populated strings into their dex fields as initial values.
+ * This is what lets the app run without the PairIP startup VM.
+ */
+private fun BytecodePatchContext.bakeVmStrings() {
+    readVmStrings().groupBy { it.type }.forEach { (type, fields) ->
+        val mutableClass = mutableClassDefByOrNull(type)
+            ?: error("VM string holder not found: $type")
+        fields.forEach { entry ->
+            val field = mutableClass.fields.firstOrNull { it.name == entry.name }
+                ?: error("VM string field not found: $type->${entry.name}")
+            field.initialValue = MutableStringEncodedValue(
+                ImmutableStringEncodedValue(entry.value)
+            )
+        }
     }
 }
 
@@ -48,31 +68,17 @@ val unlockPremiumPatch = bytecodePatch(
     // Synthesized by the PairIP VM at runtime and loaded through
     // InMemoryDexClassLoader. The app's reflective lifecycle handles point at
     // these 16 bridge classes, so they must exist in the APK.
-    extendWith("calc991/calc991-bridge.dex")
+    extendWith("calc991/vm-bridge.dex")
 
     execute {
-        // ── Restore PairIP VM state ──────────────────────────────────────────
         // The VM used to decrypt and populate the app's static string fields
         // during startup. Bake those values into the dex instead.
-        val vmStrings = readVmStrings()
-        vmStrings.groupBy { it.type }.forEach { (type, fields) ->
-            val mutableClass = mutableClassDefByOrNull(type)
-                ?: error("VM string holder not found: $type")
-            fields.forEach { entry ->
-                val field = mutableClass.fields.firstOrNull { it.name == entry.name }
-                    ?: error("VM string field not found: $type->${entry.name}")
-                field.initialValue = MutableStringEncodedValue(
-                    ImmutableStringEncodedValue(entry.value)
-                )
-            }
-        }
+        bakeVmStrings()
 
-        // PairIP's native VM aborts whenever executeVM() runs from a re-signed
-        // APK (SIGSEGV at the end of the VM asset buffer). The startup program
-        // is the only one that matters for the calculator UI; the remaining
-        // 21 call sites are background/ad-SDK receivers. Neuter the entry
-        // point so none of them can reach the native interpreter, and restore
-        // the VM-built reflective Method handles instead.
+        // The native interpreter aborts with SIGSEGV whenever executeVM()
+        // runs from a re-signed APK. The startup program is the one that
+        // mattered; the other 21 call sites are background/ad-SDK receivers.
+        // Make the entry point a no-op so none of them can crash the process.
         PairIpVmInvokeFingerprint.matchSingle().method.addInstructions(
             0,
             """
@@ -86,7 +92,6 @@ val unlockPremiumPatch = bytecodePatch(
             "invoke-static {}, $HELPER->initVmState()V"
         )
 
-        // ── PairIP ────────────────────────────────────────────────────────────
         // The generated Application verifies the signing certificate in
         // attachBaseContext(). A repacked APK is signed with a different key,
         // so disable the Java check. initVmState() is idempotent and makes
@@ -100,7 +105,6 @@ val unlockPremiumPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // ── Unlock Premium ────────────────────────────────────────────────────
         // Every premium gate (paid formulas/graphs, premium fonts, history
         // and OCR entry points, calculation limits) and every ad loader
         // (banner, native, interstitial and rewarded) asks the same check,
