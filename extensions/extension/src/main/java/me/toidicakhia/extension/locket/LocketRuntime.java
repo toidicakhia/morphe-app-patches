@@ -6,6 +6,8 @@ import org.json.JSONObject;
 import java.util.Iterator;
 import java.util.Map;
 
+import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
+
 /**
  * Publishes Locket Extra switch values into Locket's native feature
  * configuration snapshot.
@@ -34,6 +36,14 @@ public final class LocketRuntime {
     private static final String HISTORY_FRIEND_CARD_KEY = "android_history_friend_card_enabled";
     private static final String UPSELL_FEATURES_KEY = "android_upsell_features";
     private static final String STREAK_CONFIG_KEY = "streak_config";
+    private static final String ACCOUNT_DATA_EXPORT_KEY = "android_user_data_export_enabled";
+    private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
+    private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
+    /** Native 2.2.0 action names corresponding to Akira's five Hermes gates. */
+    private static final String RECAPTCHA_DISABLED_ACTIONS_JSON =
+            "[\"signup\",\"send_friend_request\",\"group_membership\","
+                    + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
+                    + "\"request_user_data_export\"]";
     /** True selects Locket's stock full-photo path instead of the fast snapshot. */
     private static final String FULL_CAMERA_KEY = "android_full_capture";
     /** Stock gate for the in-feed History ads (see the History ads patch). */
@@ -97,6 +107,9 @@ public final class LocketRuntime {
 
         addGoldConfigConstants(values);
         addUnlockSocialConfigConstants(values);
+        addAccountDataExportConfigConstant(values);
+        addMonthlyRewindConfigConstant(values);
+        addBypassRecaptchaConfigConstant(values);
         addHideClutterConfigConstants(values);
         addStreakConfigConstant(values);
         addCameraConfigConstant(values);
@@ -114,6 +127,34 @@ public final class LocketRuntime {
         addOverlayItemsConfigConstant(values);
         addUploadDebugConfigConstant(values);
         addQuickReactionConfigConstant(values);
+    }
+
+    /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.0. */
+    public static void addAccountDataExportConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isAccountDataExportActive()) {
+            return;
+        }
+        values.put(ACCOUNT_DATA_EXPORT_KEY, "true");
+    }
+
+    /** Publishes a fresh native RewindSchedule JSON whenever the config snapshot is rebuilt. */
+    public static void addMonthlyRewindConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isMonthlyRewindActive()) {
+            return;
+        }
+        values.put(MONTHLY_REWIND_SCHEDULE_KEY, LocketMonthlyRewind.buildScheduleJsonNow());
+    }
+
+    /**
+     * Uses Locket 2.2.0's native disabled-actions JSON list. The old Hermes
+     * per-flow Remote Config flags do not exist in the native rewrite.
+     * Disabled or paused settings deliberately leave the stock value intact.
+     */
+    public static void addBypassRecaptchaConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.isBypassRecaptchaActive()) {
+            return;
+        }
+        values.put(RECAPTCHA_DISABLED_ACTIONS_KEY, RECAPTCHA_DISABLED_ACTIONS_JSON);
     }
 
     /** Groups, Rollcall and Birthday unlocks (Unlock Groups/Rollcall/Birthday patch). */

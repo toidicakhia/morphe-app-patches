@@ -46,6 +46,9 @@ public final class LocketSettings {
     public static final String KEY_WIDGET_REFRESH_MINUTES = "locket_extra_widget_refresh_minutes";
     public static final String KEY_VIDEO_SIZE = "locket_extra_video_size";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
+    public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
+    public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
+    public static final String KEY_BYPASS_RECAPTCHA = "locket_extra_bypass_recaptcha";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -78,6 +81,9 @@ public final class LocketSettings {
     private static volatile boolean hideFromRecentsPatchApplied;
     private static volatile boolean hideClutterPatchApplied;
     private static volatile boolean streakSilencerPatchApplied;
+    private static volatile boolean accountDataExportPatchApplied;
+    private static volatile boolean monthlyRewindPatchApplied;
+    private static volatile boolean bypassRecaptchaPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -177,6 +183,36 @@ public final class LocketSettings {
     /** Whether the streak-silencer hook exists in this APK. */
     public static boolean isStreakSilencerPatchApplied() {
         return streakSilencerPatchApplied;
+    }
+
+    /** Called only by the Account data export patch. */
+    public static void markAccountDataExportPatchApplied() {
+        accountDataExportPatchApplied = true;
+    }
+
+    /** Whether the account-export config hook exists in this APK. */
+    public static boolean isAccountDataExportPatchApplied() {
+        return accountDataExportPatchApplied;
+    }
+
+    /** Called only by the Monthly Rewind 24/7 patch. */
+    public static void markMonthlyRewindPatchApplied() {
+        monthlyRewindPatchApplied = true;
+    }
+
+    /** Whether the monthly-rewind config hook exists in this APK. */
+    public static boolean isMonthlyRewindPatchApplied() {
+        return monthlyRewindPatchApplied;
+    }
+
+    /** Called only by the Bypass reCAPTCHA gates patch. */
+    public static void markBypassRecaptchaPatchApplied() {
+        bypassRecaptchaPatchApplied = true;
+    }
+
+    /** Whether the native reCAPTCHA config hook exists in this APK. */
+    public static boolean isBypassRecaptchaPatchApplied() {
+        return bypassRecaptchaPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -846,6 +882,48 @@ public final class LocketSettings {
 
     public static void setStreakSilencerEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_STREAK_SILENCER, enabled);
+    }
+
+    public static boolean isAccountDataExportEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_ACCOUNT_DATA_EXPORT, true);
+    }
+
+    public static void setAccountDataExportEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_ACCOUNT_DATA_EXPORT, enabled);
+    }
+
+    /** True when the native account-export gate should be unlocked. */
+    public static boolean isAccountDataExportActive() {
+        return accountDataExportPatchApplied && !isPaused() && isAccountDataExportEnabled();
+    }
+
+    public static boolean isMonthlyRewindEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_MONTHLY_REWIND, true);
+    }
+
+    public static void setMonthlyRewindEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MONTHLY_REWIND, enabled);
+    }
+
+    /** True when the native monthly schedule should use the 24/7 window. */
+    public static boolean isMonthlyRewindActive() {
+        return monthlyRewindPatchApplied && !isPaused() && isMonthlyRewindEnabled();
+    }
+
+    public static boolean isBypassRecaptchaEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_BYPASS_RECAPTCHA, true);
+    }
+
+    public static void setBypassRecaptchaEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_BYPASS_RECAPTCHA, enabled);
+    }
+
+    /** True when supported native reCAPTCHA actions should be skipped. */
+    public static boolean isBypassRecaptchaActive() {
+        return bypassRecaptchaPatchApplied && !isPaused() && isBypassRecaptchaEnabled();
     }
 
     public static boolean isKeepScreenAwakeEnabled() {
