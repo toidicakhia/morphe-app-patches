@@ -29,7 +29,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * <p>Stock Locket records silent videos, so it never asks for the
  * {@code RECORD_AUDIO} permission. Enabling audio without this request makes
  * the camera fail with a security exception, so ask once the activity is
- * ready. The toggle button (2.2.0) copies the stock flash button's form from
+ * ready. The toggle button (2.2.3) copies the stock flash button's form from
  * the decompiled Compose tree: a 34dp circle filled with 20% black, centered
  * in the same 48dp touch target. It is embedded into the camera preview
  * host itself (24dp inside its top-right corner, mirroring the flash

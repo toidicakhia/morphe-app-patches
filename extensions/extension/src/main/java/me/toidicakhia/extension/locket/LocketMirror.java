@@ -4,7 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
- * Mirror handling for the front camera in Locket 2.2.0.
+ * Mirror handling for the front camera in Locket 2.2.3.
  *
  * <p>Stock CameraX mirrors front-camera captures (the `mirrorMode` image
  * output option defaults to ON). While the Mirror front camera Extra switch
@@ -27,7 +27,7 @@ public final class LocketMirror {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("ee7");
+            Class<?> optionsClass = Class.forName("of7");
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
