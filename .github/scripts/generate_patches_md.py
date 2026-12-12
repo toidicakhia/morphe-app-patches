@@ -60,6 +60,7 @@ APP_ICONS = {
     "com.proxyman.proxymanandroid": ".github/assets/apps/com.proxyman.proxymanandroid.png",
     "advanced.scientific.calculator.calc991.plus": ".github/assets/apps/advanced.scientific.calculator.calc991.plus.png",
     "com.halo.wifikey.wifilocating": ".github/assets/apps/com.halo.wifikey.wifilocating.png",
+    "com.w3schools.app.prod": ".github/assets/apps/com.w3schools.app.prod.png",
 }
 
 
