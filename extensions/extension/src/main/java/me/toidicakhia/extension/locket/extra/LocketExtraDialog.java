@@ -188,11 +188,25 @@ public final class LocketExtraDialog extends Dialog {
         }
 
         if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isDisableHapticsPatchApplied()
+                || LocketSettings.isHighRefreshRatePatchApplied()
                 || LocketSettings.isHideClutterPatchApplied()) {
             LinearLayout appearance = rows.card();
             if (LocketSettings.isCustomFontPatchApplied()) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
                         fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            }
+            if (LocketSettings.isDisableHapticsPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "Disable haptic feedback",
+                        "Turns off vibration feedback on taps and gestures. Applies after restart.",
+                        LocketSettings.isDisableHapticsEnabled(),
+                        enabled -> LocketSettings.setDisableHapticsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHighRefreshRatePatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "High refresh rate (120Hz)",
+                        "Uses the highest display refresh rate while Locket is open. Applies after restart.",
+                        LocketSettings.isHighRefreshRateEnabled(),
+                        enabled -> LocketSettings.setHighRefreshRateEnabled(activity, enabled));
             }
             if (LocketSettings.isHideClutterPatchApplied()) {
                 rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Hide UI clutter",
