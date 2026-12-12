@@ -68,6 +68,8 @@ public final class LocketExtraDialog extends Dialog {
     private ScrollView contentScroll;
     private LinearLayout photoQualityRow;
     private LinearLayout videoQualityRow;
+    private LinearLayout maxVideoLengthRow;
+    private LinearLayout widgetRefreshRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -174,16 +176,22 @@ public final class LocketExtraDialog extends Dialog {
 
         // These switches only work when the Unlock Locket Gold patch is part
         // of the APK; hide them instead of exposing dead controls.
-        if (LocketSettings.isGoldPatchApplied()) {
+        if (LocketSettings.isGoldPatchApplied() || LocketSettings.isGoldColorPatchApplied()) {
             LinearLayout gold = rows.card();
-            rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
-                    "Treats this account as Gold. Applies after refresh/restart.",
-                    LocketSettings.isUnlockGold(),
-                    enabled -> LocketSettings.setUnlockGold(activity, enabled));
-            rows.switchRow(gold, android.R.drawable.ic_menu_manage, "Force feature gates",
-                    "Forces feature gates on. Applies after refresh/restart.",
-                    LocketSettings.isForceFeatureGates(),
-                    enabled -> LocketSettings.setForceFeatureGates(activity, enabled));
+            if (LocketSettings.isGoldPatchApplied()) {
+                rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
+                        "Treats this account as Gold. Applies after refresh/restart.",
+                        LocketSettings.isUnlockGold(),
+                        enabled -> LocketSettings.setUnlockGold(activity, enabled));
+                rows.switchRow(gold, android.R.drawable.ic_menu_manage, "Force feature gates",
+                        "Forces feature gates on. Applies after refresh/restart.",
+                        LocketSettings.isForceFeatureGates(),
+                        enabled -> LocketSettings.setForceFeatureGates(activity, enabled));
+            }
+            if (LocketSettings.isGoldColorPatchApplied()) {
+                rows.actionRow(gold, android.R.drawable.ic_menu_edit, "Gold colour",
+                        goldColorDescription(LocketSettings.getGoldColor()), this::showGoldColorDialog);
+            }
             addSection(column, "Gold", gold);
         }
 
@@ -226,6 +234,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isKeepScreenAwakePatchApplied()
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
                 || LocketSettings.isCameraGridOverlayPatchApplied()
+                || LocketSettings.isVideoCropPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isMirrorFrontPatchApplied()) {
@@ -265,6 +274,15 @@ public final class LocketExtraDialog extends Dialog {
                         "JPEG quality",
                         photoQualityDescription(LocketSettings.getPhotoQualityPercent()),
                         this::showPhotoQualityDialog);
+            }
+            if (LocketSettings.isVideoCropPatchApplied()) {
+                rows.actionRow(camera, android.R.drawable.ic_menu_slideshow, "Video size",
+                        videoSizeDescription(LocketSettings.getVideoSizePx()),
+                        this::showVideoSizeDialog);
+                maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,
+                        "Max video length",
+                        maxVideoLengthDescription(LocketSettings.getMaxVideoLengthSeconds()),
+                        this::showMaxVideoLengthDialog);
             }
             if (LocketSettings.isKeepScreenAwakePatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Keep screen awake",
@@ -340,6 +358,15 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.isUnlimitedCaptionsEnabled(),
                     enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
             addSection(column, "Captions", captions);
+        }
+
+        if (LocketSettings.isWidgetRefreshPatchApplied()) {
+            LinearLayout widget = rows.card();
+            widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
+                    "Widget refresh interval",
+                    widgetRefreshDescription(LocketSettings.getWidgetRefreshMinutes()),
+                    this::showWidgetRefreshDialog);
+            addSection(column, "Widget", widget);
         }
 
         if (LocketSettings.isMonthlyRewindPatchApplied()) {
@@ -668,6 +695,144 @@ public final class LocketExtraDialog extends Dialog {
                     refreshContent();
                 })
                 .show();
+    }
+
+    private static String goldColorDescription(String color) {
+        String name;
+        switch (color == null ? "" : color.toUpperCase(java.util.Locale.US)) {
+            case "#FF2D65":
+                name = "Hot pink";
+                break;
+            case "#19F1FF":
+                name = "Cyan";
+                break;
+            case "#88FF6A":
+                name = "Lime";
+                break;
+            case "#EAAAFF":
+                name = "Lavender";
+                break;
+            case "#FFB800":
+                name = "Amber";
+                break;
+            case "#FFFFFF":
+                name = "White";
+                break;
+            case "#000000":
+                name = "Black";
+                break;
+            default:
+                name = "Locket yellow";
+                break;
+        }
+        return name + ". Applies after restart.";
+    }
+
+    private void showGoldColorDialog() {
+        String[] labels = {
+                "Locket yellow",
+                "Hot pink",
+                "Cyan",
+                "Lime",
+                "Lavender",
+                "Amber",
+                "White",
+                "Black"
+        };
+        String[] colors = {
+                "#FFD871",
+                "#FF2D65",
+                "#19F1FF",
+                "#88FF6A",
+                "#EAAAFF",
+                "#FFB800",
+                "#FFFFFF",
+                "#000000"
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle("Gold colour")
+                .setItems(labels, (dialog, which) -> {
+                    LocketSettings.setGoldColor(activity, colors[which]);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Gold colour applies after restart", Toast.LENGTH_SHORT)
+                            .show();
+                    refreshContent();
+                })
+                .show();
+    }
+
+    private static String videoSizeDescription(int size) {
+        if (size <= 0) {
+            return "Auto (fit 6 MiB). Applies to the next video.";
+        }
+        return size + "x" + size + ". Applies to the next video.";
+    }
+
+    private void showVideoSizeDialog() {
+        String[] labels = {
+                "Auto (fit 6 MiB)",
+                "720x720",
+                "576x576",
+                "480x480",
+                "368x368",
+                "256x256",
+                "176x176"
+        };
+        int[] sizes = {0, 720, 576, 480, 368, 256, 176};
+        new AlertDialog.Builder(activity)
+                .setTitle("Video size")
+                .setItems(labels, (dialog, which) -> {
+                    LocketSettings.setVideoSizePx(activity, sizes[which]);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Video size applies to the next video", Toast.LENGTH_SHORT)
+                            .show();
+                    refreshContent();
+                })
+                .show();
+    }
+
+    private static String maxVideoLengthDescription(int seconds) {
+        return seconds + " seconds. Longer gallery videos are rejected. "
+                + "Applies to the next video.";
+    }
+
+    private void showMaxVideoLengthDialog() {
+        showSliderDialog(
+                "Max video length",
+                LocketSettings.MIN_MAX_VIDEO_LENGTH_SECONDS,
+                LocketSettings.MAX_MAX_VIDEO_LENGTH_SECONDS,
+                1,
+                LocketSettings.getMaxVideoLengthSeconds(),
+                " seconds",
+                "Gallery videos longer than this are rejected instead of being transcoded "
+                        + "for upload. Applies to the next video you pick or send.",
+                seconds -> {
+                    LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
+                    rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));
+                }
+        );
+    }
+
+    private static String widgetRefreshDescription(int minutes) {
+        return minutes + (minutes == 1 ? " minute" : " minutes")
+                + ". Applies after restart.";
+    }
+
+    private void showWidgetRefreshDialog() {
+        showSliderDialog(
+                "Widget refresh interval",
+                LocketSettings.MIN_WIDGET_REFRESH_MINUTES,
+                LocketSettings.MAX_WIDGET_REFRESH_MINUTES,
+                1,
+                LocketSettings.getWidgetRefreshMinutes(),
+                " minutes",
+                "How often the widget asks Locket for new Lockets. The alarm is "
+                        + "rescheduled on restart, so the new interval applies then.",
+                minutes -> {
+                    LocketSettings.setWidgetRefreshMinutes(activity, minutes);
+                    rows.setDescription(widgetRefreshRow, widgetRefreshDescription(minutes));
+                }
+        );
     }
 
     private void showCelebFinder() {
