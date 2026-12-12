@@ -65,6 +65,22 @@ internal object PairIpVmInvokeFingerprint : Fingerprint(
 )
 
 /**
+ * AppLovin native crash reporter loader. It loads
+ * libapplovin-native-crash-reporter.so and, on success, installs signal
+ * handlers via the native enable() method. Ads are already suppressed by
+ * the premium gate, so the reporter is unused; making the loader report
+ * failure keeps the 32-bit library (and its handlers) out of the process
+ * on every build, including ones patched from the original split bundle.
+ * Every caller already handles the load-failure result.
+ */
+internal object ApplovinNativeLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/applovin/impl/sdk/NativeCrashReporter;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "Z"
+)
+
+/**
  * PairIP VM startup entry point, called from the static initializers of the
  * generated AppComponentFactory/CoreComponentFactory and the real
  * Application base class. It runs the encrypted startup program, which

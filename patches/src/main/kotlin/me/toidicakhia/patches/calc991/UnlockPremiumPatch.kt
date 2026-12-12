@@ -96,6 +96,19 @@ val unlockPremiumPatch = bytecodePatch(
             "return-void"
         )
 
+        // The AppLovin crash reporter is only reachable while the ad SDK
+        // initializes, which the premium gate already prevents. Report a
+        // load failure anyway so its native library is never loaded and
+        // its signal handlers are never installed; the caller treats this
+        // exactly like a missing library.
+        ApplovinNativeLoadFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent()
+        )
+
         PairIpStartupLaunchFingerprint.matchSingle().method.addInstructions(
             0,
             "invoke-static {}, $HELPER->initVmState()V"
