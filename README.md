@@ -6,6 +6,15 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
+> [!NOTE]
+> **Locket Widget:** patches currently support Locket `2.2.0`. Support for `2.2.0` will
+> be dropped soon and the patches will move to Locket `2.2.3` — update Locket and the
+> patch bundle when the new version ships.
+
+> [!TIP]
+> Want a new feature, or found a bug? [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues)
+> (use the *Feature request* template for new features and *Bug report* for bugs).
+
 ## What's inside
 
 This bundle currently contains **105 patches** across **12 apps**:
