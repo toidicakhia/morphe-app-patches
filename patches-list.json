@@ -3061,19 +3061,12 @@
         },
         {
           "key": "maxVideoLength",
-          "title": "Max video length",
-          "description": "Longest video that can be sent, up to 1 hour. Gallery videos longer than this are rejected instead of being transcoded for upload.",
+          "title": "Max video length (seconds)",
+          "description": "Longest video that can be sent, from 1 to 60 seconds. Gallery videos longer than this are rejected instead of being transcoded for upload.",
           "required": true,
           "type": "kotlin.String",
-          "default": "3600",
-          "values": {
-            "60 seconds": "60",
-            "2 minutes": "120",
-            "5 minutes": "300",
-            "10 minutes": "600",
-            "30 minutes": "1800",
-            "1 hour": "3600"
-          }
+          "default": "60",
+          "values": null
         }
       ]
     },

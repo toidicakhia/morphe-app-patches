@@ -36,16 +36,9 @@ private val VIDEO_SIZE_CHOICES = mapOf(
     "176x176" to "176"
 )
 
-private const val DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 3600
-
-private val MAX_VIDEO_LENGTH_CHOICES = mapOf(
-    "60 seconds" to "60",
-    "2 minutes" to "120",
-    "5 minutes" to "300",
-    "10 minutes" to "600",
-    "30 minutes" to "1800",
-    "1 hour" to "3600"
-)
+private const val DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 60
+private const val MIN_MAX_VIDEO_LENGTH_SECONDS = 1
+private const val MAX_MAX_VIDEO_LENGTH_SECONDS = 60
 
 /**
  * The native video transformer always re-encodes through Media3 with a
@@ -89,10 +82,9 @@ val locketVideoCropPatch = bytecodePatch(
     val maxVideoLength by stringOption(
         key = "maxVideoLength",
         default = DEFAULT_MAX_VIDEO_LENGTH_SECONDS.toString(),
-        values = MAX_VIDEO_LENGTH_CHOICES,
-        title = "Max video length",
-        description = "Longest video that can be sent, up to 1 hour. Gallery videos longer " +
-            "than this are rejected instead of being transcoded for upload.",
+        title = "Max video length (seconds)",
+        description = "Longest video that can be sent, from 1 to 60 seconds. Gallery videos " +
+            "longer than this are rejected instead of being transcoded for upload.",
         required = true
     )
 
@@ -102,10 +94,17 @@ val locketVideoCropPatch = bytecodePatch(
             in VIDEO_SIZE_CHOICES.values -> selected.toInt()
             else -> throw PatchException("Unknown video size: $selected")
         }
-        val maxVideoLengthSeconds = when (val selected = maxVideoLength?.trim()?.lowercase()) {
-            null, "" -> DEFAULT_MAX_VIDEO_LENGTH_SECONDS
-            in MAX_VIDEO_LENGTH_CHOICES.values -> selected.toInt()
-            else -> throw PatchException("Unknown max video length: $selected")
+        val maxVideoLengthSeconds = if (maxVideoLength.isNullOrBlank()) {
+            DEFAULT_MAX_VIDEO_LENGTH_SECONDS
+        } else {
+            maxVideoLength!!.trim().toIntOrNull()
+                ?: throw PatchException("Enter a whole number of seconds for the max video length.")
+        }
+        if (maxVideoLengthSeconds !in MIN_MAX_VIDEO_LENGTH_SECONDS..MAX_MAX_VIDEO_LENGTH_SECONDS) {
+            throw PatchException(
+                "The max video length must be between " +
+                    "$MIN_MAX_VIDEO_LENGTH_SECONDS and $MAX_MAX_VIDEO_LENGTH_SECONDS seconds."
+            )
         }
         val maxVideoLengthMs = maxVideoLengthSeconds * 1000L
 

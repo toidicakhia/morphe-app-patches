@@ -64,8 +64,8 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
-    /** Default maximum length (one hour) when the patch never calls the setter. */
-    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 3_600_000L;
+    /** Default maximum length (60 seconds) when the patch never calls the setter. */
+    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 60_000L;
 
     private static volatile BitratePlan pendingPlan;
     private static volatile int forcedSize;
