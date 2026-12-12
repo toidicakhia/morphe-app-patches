@@ -1,5 +1,7 @@
 # toidicakhia's patches
 
+[English](README.md) · [Tiếng Việt](README.vi.md)
+
 Bộ patch cho các ứng dụng Android, được xây dựng cho [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
@@ -18,14 +20,14 @@ Bộ patch cho các ứng dụng Android, được xây dựng cho [Morphe](http
 
 ## Có gì bên trong
 
-Bộ patch hiện có **105 patch** cho **12 ứng dụng**:
+Bộ patch hiện có **108 patch** cho **12 ứng dụng**:
 
 | # | Ứng dụng | Patch | Phiên bản | Package |
 |---:|-----|:------:|---------|---------|
 | 1 | [**1.1.1.1**](PATCHES.md#1111-comcloudflareonedotonedotonedotone) | 3 | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | [**EZVIZ**](PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 3 | [**HTTP Sniffer**](PATCHES.md#http-sniffer-comanetcapturemock) | 1 | `3.0.6-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 49 | `2.2.0` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 4 | [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 52 | `2.2.0` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 5 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 1 | `5.4.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 6 | [**Proxyman**](PATCHES.md#proxyman-comproxymanproxymanandroid) | 1 | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 7 | [**TeraBox**](PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
@@ -37,7 +39,8 @@ Bộ patch hiện có **105 patch** cho **12 ứng dụng**:
 
 Chỉ các phiên bản chính xác ở trên được hỗ trợ. Các bản phát hành mới của ứng dụng thường
 cần fingerprint được cập nhật trước khi patch có thể áp dụng. Mô tả patch, tuỳ chọn và
-phiên bản được hỗ trợ nằm trong [PATCHES.md](PATCHES.md).
+phiên bản được hỗ trợ nằm trong [PATCHES.md](PATCHES.md); lịch sử phát hành nằm trong
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Cách sử dụng
 
@@ -71,8 +74,9 @@ Morphe Desktop hoặc Morphe CLI. Xem [CONTRIBUTING.md](CONTRIBUTING.md) để b
 ## Đóng góp
 
 Mọi đóng góp đều được chào đón — patch mới, fingerprint cập nhật, sửa lỗi và tài liệu.
-Xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát triển và các mẹo
-khi làm việc với patch.
+Yêu cầu tính năng và báo lỗi được gửi qua [Issues](https://github.com/toidicakhia/morphe-app-patches/issues);
+với thay đổi code, xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát
+triển và các mẹo khi làm việc với patch.
 
 ## Ghi công
 
