@@ -700,6 +700,9 @@ public final class LocketExtraDialog extends Dialog {
     private static String goldColorDescription(String color) {
         String name;
         switch (color == null ? "" : color.toUpperCase(java.util.Locale.US)) {
+            case "#FFD871":
+                name = "Light yellow";
+                break;
             case "#FF2D65":
                 name = "Hot pink";
                 break;
@@ -731,6 +734,7 @@ public final class LocketExtraDialog extends Dialog {
     private void showGoldColorDialog() {
         String[] labels = {
                 "Locket yellow",
+                "Light yellow",
                 "Hot pink",
                 "Cyan",
                 "Lime",
@@ -740,6 +744,7 @@ public final class LocketExtraDialog extends Dialog {
                 "Black"
         };
         String[] colors = {
+                "#FFB703",
                 "#FFD871",
                 "#FF2D65",
                 "#19F1FF",
