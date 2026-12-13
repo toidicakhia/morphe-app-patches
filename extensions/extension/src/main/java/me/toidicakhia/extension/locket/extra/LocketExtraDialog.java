@@ -292,8 +292,8 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.isRecordVideoPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "Record video",
-                        "Shows the video camera mode and records up to 60 seconds with audio. "
-                                + "Applies after restart.",
+                        "Shows the video camera mode and records videos with audio, up to the "
+                                + "max recording time below. Applies after restart.",
                         LocketSettings.isRecordVideoEnabled(),
                         enabled -> LocketSettings.setRecordVideo(activity, enabled));
                 videoQualityRow = rows.actionRow(camera, android.R.drawable.ic_media_play,
@@ -311,8 +311,11 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(camera, android.R.drawable.ic_menu_slideshow, "Video size",
                         videoSizeDescription(LocketSettings.getVideoSizePx()),
                         this::showVideoSizeDialog);
+            }
+            if (LocketSettings.isVideoCropPatchApplied()
+                    || LocketSettings.isRecordVideoPatchApplied()) {
                 maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,
-                        "Max video length",
+                        "Max recording time",
                         maxVideoLengthDescription(LocketSettings.getMaxVideoLengthSeconds()),
                         this::showMaxVideoLengthDialog);
             }
@@ -1051,21 +1054,22 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private static String maxVideoLengthDescription(int seconds) {
-        return seconds + " seconds. Longer videos stop at sending. "
-                + "Applies to the next video.";
+        return seconds + " seconds. Recordings stop at this length; longer "
+                + "gallery videos stop at sending. Applies to the next video.";
     }
 
     private void showMaxVideoLengthDialog() {
         showSliderDialog(
-                "Max video length",
+                "Max recording time",
                 LocketSettings.MIN_MAX_VIDEO_LENGTH_SECONDS,
                 LocketSettings.MAX_MAX_VIDEO_LENGTH_SECONDS,
                 1,
                 LocketSettings.getMaxVideoLengthSeconds(),
                 " seconds",
-                "Gallery videos longer than this can still be picked and transcoded, "
-                        + "but sending stops at this length. Applies to the next video "
-                        + "you pick or send.",
+                "Camera recordings stop at this length. Gallery videos longer "
+                        + "than this can still be picked and transcoded, but sending "
+                        + "stops at this length. Applies to the next video you "
+                        + "record, pick or send.",
                 seconds -> {
                     LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
                     rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));

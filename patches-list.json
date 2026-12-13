@@ -3416,7 +3416,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -3924,7 +3924,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and max length can be changed in Locket Extra.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and the maximum recording time can be changed in Locket Extra.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

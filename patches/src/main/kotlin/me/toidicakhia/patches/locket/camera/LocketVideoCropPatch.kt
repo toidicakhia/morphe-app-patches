@@ -49,8 +49,8 @@ val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
         "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
-        "and allows videos up to a maximum length. Video size and max length can be " +
-        "changed in Locket Extra.",
+        "and allows videos up to a maximum length. Video size and the maximum recording " +
+        "time can be changed in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -96,15 +96,14 @@ val locketVideoCropPatch = bytecodePatch(
         // compares it with the Gold allowance stored in the GoldAccess value
         // (gold `f` when the Gold feature is present, standard `e`
         // otherwise), aborting with "Gold access changed" above that cap.
-        // The 60 s camera allowance is shared with the record-video flow, so
-        // raising the GoldAccess value itself would also raise the requested
-        // camera clip length. Pin just this send-time allowance — both
-        // branches, keeping the stock +100 ms tolerance that follows the
-        // loads — to the maximum length chosen in Locket Extra instead, so
-        // long gallery imports pass up to that length without touching the
-        // camera limit. The allowance load stays in place and its register
-        // is overwritten with the Extra value right after, which keeps the
-        // stock allowance when Extra is paused.
+        // The camera recording limit is driven by the same Extra maximum
+        // (the Record video patch), so pinning this send-time allowance —
+        // both branches, keeping the stock +100 ms tolerance that follows
+        // the loads — to the maximum recording time chosen in Locket Extra
+        // lets long gallery imports pass up to exactly the length a fresh
+        // recording may reach. The allowance load stays in place and its
+        // register is overwritten with the Extra value right after, which
+        // keeps the stock allowance when Extra is paused.
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
@@ -132,7 +131,7 @@ val locketVideoCropPatch = bytecodePatch(
         // The same send pipeline also reports the standard Gold length to the
         // backend as part of the upload metadata. Pin that report to the
         // same maximum length so the backend allowance matches the local
-        // check, without changing the 60 s GoldAccess limit the camera reads.
+        // check, matching the GoldAccess limit the camera reads.
         val reportedLimitIndex = sendBody.indexOfLast { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "Lz56;->e:J"
         }

@@ -103,6 +103,11 @@ public final class LocketSettings {
     /** Square video side 0 keeps the adaptive (Auto) sizing. */
     public static final int VIDEO_SIZE_AUTO = 0;
 
+    /**
+     * Maximum camera recording time (and maximum sendable gallery video
+     * length) chosen in Locket Extra, in seconds. The preference key keeps
+     * its original name so existing choices survive updates.
+     */
     public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
     public static final int MAX_MAX_VIDEO_LENGTH_SECONDS = 60;
     public static final int DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 60;
@@ -899,7 +904,7 @@ public final class LocketSettings {
         return size > 0 ? size : stock;
     }
 
-    /** Maximum sendable video length chosen in Locket Extra, in seconds. */
+    /** Maximum recording time chosen in Locket Extra, in seconds. */
     public static int getMaxVideoLengthSeconds() {
         SharedPreferences preferences = preferences();
         int seconds = preferences == null
@@ -923,14 +928,29 @@ public final class LocketSettings {
     }
 
     /**
-     * Send-time video allowance: the Extra maximum while Extra is active,
-     * otherwise the stock Gold/standard allowance already in the register.
+     * Effective maximum video length: the Extra maximum recording time
+     * while Extra is active, otherwise the stock value already in the
+     * register. Shared by the camera recording duration (the Record video
+     * patch) and the send-time allowance (the Skip redundant video crop
+     * patch), so one slider caps both how long a clip can be recorded and
+     * how long a gallery pick can be sent.
      */
     public static long effectiveMaxVideoLengthMs(long stockMs) {
         if (isPaused()) {
             return stockMs;
         }
         return getMaxVideoLengthSeconds() * 1000L;
+    }
+
+    /**
+     * Camera recording duration for the Record video patch: the Extra
+     * maximum recording time while Extra is active, otherwise the stock
+     * duration already in the register. Before LocketSettings is
+     * initialized the preference read falls back to the 60-second default,
+     * matching the previous hardcoded recording limit.
+     */
+    public static long effectiveRecordingDurationMs(long stockMs) {
+        return effectiveMaxVideoLengthMs(stockMs);
     }
 
     /** Called only by the Disable all telemetry patch. */

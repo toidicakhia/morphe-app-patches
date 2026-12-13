@@ -396,8 +396,9 @@ internal object LocketFeatureGatesFingerprint : Fingerprint(
 /**
  * GoldAccess data-class constructor in 2.2.3. Parameters 5 and 6 (wide longs)
  * are the standard/gold video duration limits in milliseconds; the Record
- * video patch raises both to 60 seconds here so every construction path
- * (including the stock default instance) carries the extended limits.
+ * video patch sets both to the maximum recording time chosen in Locket
+ * Extra here so every construction path (including the stock default
+ * instance) carries the chosen limit.
  */
 internal object LocketGoldAccessInitFingerprint : Fingerprint(
     definingClass = "Lz56;",
@@ -445,8 +446,8 @@ internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
 /**
  * Capture-state constructor in 2.2.3 (`CaptureState` in 2.2.3). Its
  * `videoDurationMillis` long parameter defaults to 2500 through the
- * synthetic constructor all callers use; the Record video patch raises it
- * to 60 seconds here.
+ * synthetic constructor all callers use; the Record video patch sets it
+ * to the maximum recording time chosen in Locket Extra here.
  */
 internal object LocketCaptureStateInitFingerprint : Fingerprint(
     definingClass = "Ll42;",
