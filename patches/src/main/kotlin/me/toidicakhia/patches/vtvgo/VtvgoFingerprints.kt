@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * BetterPlayer accepts a VAST tag through the "attachAds" platform-channel
@@ -142,4 +143,28 @@ internal object MainFlutterActivityOnResumeFingerprint : Fingerprint(
     name = "onResume",
     parameters = emptyList(),
     returnType = "V"
+)
+
+/**
+ * package_info_plus plugin, obfuscated to Lsg3; in 12.12.10. Its onMethodCall
+ * "getAll" branch builds the result map Dart reads as PackageInfo: "version"
+ * from PackageInfo.versionName and "buildNumber" from getLongVersionCode() /
+ * versionCode, then hands the map to MethodChannel.Result.success. The string
+ * literals pin this method even though the class name is obfuscated.
+ */
+internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
+    definingClass = "Lsg3;",
+    name = "onMethodCall",
+    parameters = listOf(
+        "Lio/flutter/plugin/common/MethodCall;",
+        "Lio/flutter/plugin/common/MethodChannel\$Result;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val strings = method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+        }
+        strings != null && "getAll" in strings && "version" in strings && "buildNumber" in strings
+    }
 )
