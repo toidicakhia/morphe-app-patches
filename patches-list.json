@@ -1326,6 +1326,40 @@
       ]
     },
     {
+      "name": "Custom zoom tap stops",
+      "description": "Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Customize navigation bar",
       "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.",
       "default": false,
@@ -2369,6 +2403,40 @@
       "description": "Adds the from_memory flag to reactions sent from History so they register for the recipient.",
       "default": true,
       "category": "Fixes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Flashlight toggle",
+      "description": "Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default).",
+      "default": false,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3512,6 +3580,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Notification privacy shield",
+      "description": "Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default).",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -5288,6 +5390,40 @@
       "description": "Shows username suggestions while claiming a username. Applies after restart.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Volume key zoom",
+      "description": "Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default).",
+      "default": false,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
