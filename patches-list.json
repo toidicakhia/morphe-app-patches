@@ -4541,18 +4541,18 @@
           "packageName": "com.anetcapture.mock",
           "name": "HTTP Sniffer",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#673AB7",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.6-ad_mob",
+              "version": "3.1.1-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 181,
-                "ARMEABI_V7A": 181,
-                "X86_64": 181,
-                "X86": 181
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
               },
               "isExperimental": false,
               "minSdk": 29,
