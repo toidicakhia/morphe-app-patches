@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.4** (`main`) · **141 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.4** (`main`) · **147 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -208,10 +208,16 @@
 | Patch | Details |
 |---|---|
 | **Block product ad banners** | Points the product-ad API at a missing endpoint. Ads in content responses are not affected. |
+| **Bypass forced updates** | Spoofs the app version reported to VTVGo's force-update check (shows as 99.99.99) so the mandatory-update screen never blocks this build. |
 | **Disable analytics / telemetry** | Disables Firebase, Sentry and Facebook analytics and telemetry. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Hide upgrade prompts** | Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged. |
+| **Keep screen awake** | Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove calendar permissions** | Removes calendar permissions. Programme reminders will no longer work. |
+| **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+. |
 | **Remove video ads** | Removes pre-roll, mid-roll and welcome video ads. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for native traffic; Flutter keeps its own trust store. |
 | **Unlock 1080p quality** | Unlocks the app's FullHD (1080p) quality option without the premium package. |
 
