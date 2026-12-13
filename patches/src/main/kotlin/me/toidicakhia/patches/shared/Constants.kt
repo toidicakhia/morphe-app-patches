@@ -36,18 +36,22 @@ object Constants {
         )
     )
 
-    // HTTP Sniffer 3.0.6-ad_mob (version code 181), distributed as an APKCube/APKM
-    // bundle with a base APK plus arm64-v8a and density splits (Android 10+).
-    // All Unlock VIP fingerprints were verified against this exact build.
+    // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
+    // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
+    // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
+    // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
+    // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
+    // fingerprints were verified against this exact build (base APK SHA-256
+    // 0d8cacdbf5b74663c5377c7147006b478dcc9471c3162035ab31d787eaece74e).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
         name = "HTTP Sniffer",
         packageName = "com.anetcapture.mock",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "3.0.6-ad_mob",
-                versionCode = 181,
+                version = "3.1.1-ad_mob",
+                versionCode = 186,
                 minSdk = 29
             )
         )

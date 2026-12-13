@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.4** (`main`) · **140 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.4** (`main`) · **141 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -36,11 +36,12 @@
 
 ## <img src=".github/assets/apps/com.anetcapture.mock.png" alt="" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
-**Supported versions:** `3.0.6-ad_mob`
+**Supported versions:** `3.1.1-ad_mob`
 
 | Patch | Details |
 |---|---|
-| **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP. |
+| **Bypass PairIP** | Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks. |
+| **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts. |
 
 ---
 
