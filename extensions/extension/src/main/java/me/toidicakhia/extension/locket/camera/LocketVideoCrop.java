@@ -65,25 +65,10 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
-    /** Maximum length used when the video-crop patch (or Extra) is inactive. */
-    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 60_000L;
 
     private static volatile BitratePlan pendingPlan;
 
     private LocketVideoCrop() {
-    }
-
-    /**
-     * Returns the maximum video length chosen in Locket Extra, in
-     * milliseconds. The send-time allowance reads the same value through
-     * {@link LocketSettings#effectiveMaxVideoLengthMs(long)}; gallery
-     * imports longer than it are rejected before transcoding.
-     */
-    public static long maxVideoLengthMs() {
-        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
-            return DEFAULT_MAX_VIDEO_LENGTH_MS;
-        }
-        return LocketSettings.getMaxVideoLengthSeconds() * 1000L;
     }
 
     private static final class BitratePlan {

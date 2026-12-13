@@ -1051,7 +1051,7 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private static String maxVideoLengthDescription(int seconds) {
-        return seconds + " seconds. Longer gallery videos are rejected. "
+        return seconds + " seconds. Longer videos stop at sending. "
                 + "Applies to the next video.";
     }
 
@@ -1063,8 +1063,9 @@ public final class LocketExtraDialog extends Dialog {
                 1,
                 LocketSettings.getMaxVideoLengthSeconds(),
                 " seconds",
-                "Gallery videos longer than this are rejected instead of being transcoded "
-                        + "for upload. Applies to the next video you pick or send.",
+                "Gallery videos longer than this can still be picked and transcoded, "
+                        + "but sending stops at this length. Applies to the next video "
+                        + "you pick or send.",
                 seconds -> {
                     LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
                     rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));
