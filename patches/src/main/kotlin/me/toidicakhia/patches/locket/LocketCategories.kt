@@ -14,4 +14,5 @@ internal object LocketCategories {
     const val NETWORK = "Network"
     const val WIDGET = "Widget"
     const val FIXES = "Fixes"
+    const val SYSTEM = "System"
 }

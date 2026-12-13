@@ -3,6 +3,9 @@ package me.toidicakhia.extension.locket;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /** Persistent switches for the Locket Extra menu. */
@@ -49,6 +52,34 @@ public final class LocketSettings {
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
     public static final String KEY_BYPASS_RECAPTCHA = "locket_extra_bypass_recaptcha";
+    public static final String KEY_CATCH_UP_DECK = "locket_extra_catch_up_deck";
+    public static final String KEY_PRIVACY_CHOICES = "locket_extra_privacy_choices";
+    public static final String KEY_RAISE_FRIEND_LIMIT = "locket_extra_raise_friend_limit";
+    public static final String KEY_USERNAME_SUGGESTIONS = "locket_extra_username_suggestions";
+    public static final String KEY_ULTRAWIDE_CAMERA = "locket_extra_ultrawide_camera";
+    public static final String KEY_YEAR_OF_HORSE_ICON = "locket_extra_year_of_horse_icon";
+    public static final String KEY_UPLOAD_FAILURE_NOTIFICATIONS =
+            "locket_extra_upload_failure_notifications";
+    public static final String KEY_HQ_THUMBNAILS = "locket_extra_hq_thumbnails";
+    public static final String KEY_HISTORY_CACHE_BOOST = "locket_extra_history_cache_boost";
+    public static final String KEY_HIDE_TIPS = "locket_extra_hide_tips";
+    public static final String KEY_DAILY_REMINDER_SILENCER = "locket_extra_daily_reminder_silencer";
+    public static final String KEY_STORE_REVIEW_SILENCER = "locket_extra_store_review_silencer";
+    public static final String KEY_FOF_SUGGESTIONS = "locket_extra_fof_suggestions";
+    public static final String KEY_CUSTOM_QUICK_REACTIONS = "locket_extra_custom_quick_reactions";
+    public static final String KEY_CUSTOM_QUICK_REACTIONS_ENABLED =
+            "locket_extra_custom_quick_reactions_enabled";
+    public static final String KEY_UNLOCK_ALL_OVERLAYS = "locket_extra_unlock_all_overlays";
+    public static final String KEY_HIDE_REFERRAL_POPUPS = "locket_extra_hide_referral_popups";
+    public static final String KEY_HIDE_GOLD_BUTTON = "locket_extra_hide_gold_button";
+    public static final String KEY_ALL_SHARE_DESTINATIONS =
+            "locket_extra_all_share_destinations";
+    public static final String KEY_FRESHER_CACHE = "locket_extra_fresher_cache";
+    public static final String KEY_CAMERA_ROTATION = "locket_extra_camera_rotation";
+    public static final String KEY_GROUPS_HEARTBEAT = "locket_extra_groups_heartbeat";
+    public static final String KEY_AUTO_SAVE_SENT = "locket_extra_auto_save_sent";
+    public static final String KEY_BIOMETRIC_LOCK = "locket_extra_biometric_lock";
+    public static final String KEY_BIOMETRIC_TIMEOUT = "locket_extra_biometric_timeout_sec";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -88,6 +119,31 @@ public final class LocketSettings {
     private static volatile boolean accountDataExportPatchApplied;
     private static volatile boolean monthlyRewindPatchApplied;
     private static volatile boolean bypassRecaptchaPatchApplied;
+    private static volatile boolean catchUpDeckPatchApplied;
+    private static volatile boolean privacyChoicesPatchApplied;
+    private static volatile boolean raiseFriendLimitPatchApplied;
+    private static volatile boolean usernameSuggestionsPatchApplied;
+    private static volatile boolean ultrawideCameraPatchApplied;
+    private static volatile boolean yearOfHorseIconPatchApplied;
+    private static volatile boolean uploadFailureNotificationsPatchApplied;
+    private static volatile boolean hqThumbnailsPatchApplied;
+    private static volatile boolean historyCacheBoostPatchApplied;
+    private static volatile boolean hideTipsPatchApplied;
+    private static volatile boolean dailyReminderSilencerPatchApplied;
+    private static volatile boolean storeReviewSilencerPatchApplied;
+    private static volatile boolean fofSuggestionsPatchApplied;
+    private static volatile boolean customQuickReactionsPatchApplied;
+    private static volatile boolean unlockAllOverlaysPatchApplied;
+    private static volatile boolean hideReferralPopupsPatchApplied;
+    private static volatile boolean hideGoldButtonPatchApplied;
+    private static volatile boolean allShareDestinationsPatchApplied;
+    private static volatile boolean fresherCachePatchApplied;
+    private static volatile boolean cameraRotationPatchApplied;
+    private static volatile boolean groupsHeartbeatPatchApplied;
+    private static volatile boolean remoteConfigExplorerPatchApplied;
+    private static volatile boolean autoSaveSentPatchApplied;
+    private static volatile boolean biometricLockPatchApplied;
+    private static volatile java.util.Map<String, String> lastSnapshot;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -217,6 +273,233 @@ public final class LocketSettings {
     /** Whether the native reCAPTCHA config hook exists in this APK. */
     public static boolean isBypassRecaptchaPatchApplied() {
         return bypassRecaptchaPatchApplied;
+    }
+
+    /** Called only by the Unlock Catch Up deck patch. */
+    public static void markCatchUpDeckPatchApplied() {
+        catchUpDeckPatchApplied = true;
+    }
+
+    public static boolean isCatchUpDeckPatchApplied() {
+        return catchUpDeckPatchApplied;
+    }
+
+    /** Called only by the Privacy Choices setting patch. */
+    public static void markPrivacyChoicesPatchApplied() {
+        privacyChoicesPatchApplied = true;
+    }
+
+    public static boolean isPrivacyChoicesPatchApplied() {
+        return privacyChoicesPatchApplied;
+    }
+
+    /** Called only by the Raise friend limit patch. */
+    public static void markRaiseFriendLimitPatchApplied() {
+        raiseFriendLimitPatchApplied = true;
+    }
+
+    public static boolean isRaiseFriendLimitPatchApplied() {
+        return raiseFriendLimitPatchApplied;
+    }
+
+    /** Called only by the Username suggestions patch. */
+    public static void markUsernameSuggestionsPatchApplied() {
+        usernameSuggestionsPatchApplied = true;
+    }
+
+    public static boolean isUsernameSuggestionsPatchApplied() {
+        return usernameSuggestionsPatchApplied;
+    }
+
+    /** Called only by the Ultrawide camera patch. */
+    public static void markUltrawideCameraPatchApplied() {
+        ultrawideCameraPatchApplied = true;
+    }
+
+    public static boolean isUltrawideCameraPatchApplied() {
+        return ultrawideCameraPatchApplied;
+    }
+
+    /** Called only by the Year of the Horse icon patch. */
+    public static void markYearOfHorseIconPatchApplied() {
+        yearOfHorseIconPatchApplied = true;
+    }
+
+    public static boolean isYearOfHorseIconPatchApplied() {
+        return yearOfHorseIconPatchApplied;
+    }
+
+    /** Called only by the Upload failure notifications patch. */
+    public static void markUploadFailureNotificationsPatchApplied() {
+        uploadFailureNotificationsPatchApplied = true;
+    }
+
+    public static boolean isUploadFailureNotificationsPatchApplied() {
+        return uploadFailureNotificationsPatchApplied;
+    }
+
+    /** Called only by the High-quality JPEG thumbnails patch. */
+    public static void markHqThumbnailsPatchApplied() {
+        hqThumbnailsPatchApplied = true;
+    }
+
+    public static boolean isHqThumbnailsPatchApplied() {
+        return hqThumbnailsPatchApplied;
+    }
+
+    /** Called only by the Larger History cache & pages patch. */
+    public static void markHistoryCacheBoostPatchApplied() {
+        historyCacheBoostPatchApplied = true;
+    }
+
+    public static boolean isHistoryCacheBoostPatchApplied() {
+        return historyCacheBoostPatchApplied;
+    }
+
+    /** Called only by the Hide tips & discovery popups patch. */
+    public static void markHideTipsPatchApplied() {
+        hideTipsPatchApplied = true;
+    }
+
+    public static boolean isHideTipsPatchApplied() {
+        return hideTipsPatchApplied;
+    }
+
+    /** Called only by the Disable daily reminders patch. */
+    public static void markDailyReminderSilencerPatchApplied() {
+        dailyReminderSilencerPatchApplied = true;
+    }
+
+    public static boolean isDailyReminderSilencerPatchApplied() {
+        return dailyReminderSilencerPatchApplied;
+    }
+
+    /** Called only by the Disable store review prompts patch. */
+    public static void markStoreReviewSilencerPatchApplied() {
+        storeReviewSilencerPatchApplied = true;
+    }
+
+    public static boolean isStoreReviewSilencerPatchApplied() {
+        return storeReviewSilencerPatchApplied;
+    }
+
+    /** Called only by the Friends-of-friends suggestions patch. */
+    public static void markFofSuggestionsPatchApplied() {
+        fofSuggestionsPatchApplied = true;
+    }
+
+    public static boolean isFofSuggestionsPatchApplied() {
+        return fofSuggestionsPatchApplied;
+    }
+
+    /** Called only by the Custom quick reactions patch. */
+    public static void markCustomQuickReactionsPatchApplied() {
+        customQuickReactionsPatchApplied = true;
+    }
+
+    public static boolean isCustomQuickReactionsPatchApplied() {
+        return customQuickReactionsPatchApplied;
+    }
+
+    /** Called only by the Unlock all caption overlays patch. */
+    public static void markUnlockAllOverlaysPatchApplied() {
+        unlockAllOverlaysPatchApplied = true;
+    }
+
+    public static boolean isUnlockAllOverlaysPatchApplied() {
+        return unlockAllOverlaysPatchApplied;
+    }
+
+    /** Called only by the Hide rewarded referral popups patch. */
+    public static void markHideReferralPopupsPatchApplied() {
+        hideReferralPopupsPatchApplied = true;
+    }
+
+    public static boolean isHideReferralPopupsPatchApplied() {
+        return hideReferralPopupsPatchApplied;
+    }
+
+    /** Called only by the Hide Gold subscribe button patch. */
+    public static void markHideGoldButtonPatchApplied() {
+        hideGoldButtonPatchApplied = true;
+    }
+
+    public static boolean isHideGoldButtonPatchApplied() {
+        return hideGoldButtonPatchApplied;
+    }
+
+    /** Called only by the All History share destinations patch. */
+    public static void markAllShareDestinationsPatchApplied() {
+        allShareDestinationsPatchApplied = true;
+    }
+
+    public static boolean isAllShareDestinationsPatchApplied() {
+        return allShareDestinationsPatchApplied;
+    }
+
+    /** Called only by the Fresher friend & profile cache patch. */
+    public static void markFresherCachePatchApplied() {
+        fresherCachePatchApplied = true;
+    }
+
+    public static boolean isFresherCachePatchApplied() {
+        return fresherCachePatchApplied;
+    }
+
+    /** Called only by the Camera orientation rotation patch. */
+    public static void markCameraRotationPatchApplied() {
+        cameraRotationPatchApplied = true;
+    }
+
+    public static boolean isCameraRotationPatchApplied() {
+        return cameraRotationPatchApplied;
+    }
+
+    /** Called only by the Groups heartbeat (data saver) patch. */
+    public static void markGroupsHeartbeatPatchApplied() {
+        groupsHeartbeatPatchApplied = true;
+    }
+
+    public static boolean isGroupsHeartbeatPatchApplied() {
+        return groupsHeartbeatPatchApplied;
+    }
+
+    /** Called only by the Remote Config explorer patch. */
+    public static void markRemoteConfigExplorerPatchApplied() {
+        remoteConfigExplorerPatchApplied = true;
+    }
+
+    public static boolean isRemoteConfigExplorerPatchApplied() {
+        return remoteConfigExplorerPatchApplied;
+    }
+
+    /** Called only by the Auto-save sent moments patch. */
+    public static void markAutoSaveSentPatchApplied() {
+        autoSaveSentPatchApplied = true;
+    }
+
+    public static boolean isAutoSaveSentPatchApplied() {
+        return autoSaveSentPatchApplied;
+    }
+
+    /** Called only by the App biometric lock patch. */
+    public static void markBiometricLockPatchApplied() {
+        biometricLockPatchApplied = true;
+    }
+
+    public static boolean isBiometricLockPatchApplied() {
+        return biometricLockPatchApplied;
+    }
+
+    /** Retains a copy of the latest feature-config snapshot for the explorer. */
+    public static void captureSnapshot(java.util.Map<String, String> values) {
+        if (values != null) {
+            lastSnapshot = java.util.Collections.unmodifiableMap(new java.util.HashMap<>(values));
+        }
+    }
+
+    public static java.util.Map<String, String> getLastSnapshot() {
+        return lastSnapshot;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -930,6 +1213,377 @@ public final class LocketSettings {
     /** True when supported native reCAPTCHA actions should be skipped. */
     public static boolean isBypassRecaptchaActive() {
         return bypassRecaptchaPatchApplied && !isPaused() && isBypassRecaptchaEnabled();
+    }
+
+    public static boolean isCatchUpDeckEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_CATCH_UP_DECK, true);
+    }
+
+    public static void setCatchUpDeckEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CATCH_UP_DECK, enabled);
+    }
+
+    public static boolean isCatchUpDeckActive() {
+        return catchUpDeckPatchApplied && !isPaused() && isCatchUpDeckEnabled();
+    }
+
+    public static boolean isPrivacyChoicesEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_PRIVACY_CHOICES, true);
+    }
+
+    public static void setPrivacyChoicesEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_PRIVACY_CHOICES, enabled);
+    }
+
+    public static boolean isPrivacyChoicesActive() {
+        return privacyChoicesPatchApplied && !isPaused() && isPrivacyChoicesEnabled();
+    }
+
+    public static boolean isRaiseFriendLimitEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_RAISE_FRIEND_LIMIT, true);
+    }
+
+    public static void setRaiseFriendLimitEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_RAISE_FRIEND_LIMIT, enabled);
+    }
+
+    public static boolean isRaiseFriendLimitActive() {
+        return raiseFriendLimitPatchApplied && !isPaused() && isRaiseFriendLimitEnabled();
+    }
+
+    public static boolean isUsernameSuggestionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_USERNAME_SUGGESTIONS, true);
+    }
+
+    public static void setUsernameSuggestionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_USERNAME_SUGGESTIONS, enabled);
+    }
+
+    public static boolean isUsernameSuggestionsActive() {
+        return usernameSuggestionsPatchApplied && !isPaused() && isUsernameSuggestionsEnabled();
+    }
+
+    public static boolean isUltrawideCameraEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_ULTRAWIDE_CAMERA, true);
+    }
+
+    public static void setUltrawideCameraEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_ULTRAWIDE_CAMERA, enabled);
+    }
+
+    public static boolean isUltrawideCameraActive() {
+        return ultrawideCameraPatchApplied && !isPaused() && isUltrawideCameraEnabled();
+    }
+
+    public static boolean isYearOfHorseIconEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_YEAR_OF_HORSE_ICON, true);
+    }
+
+    public static void setYearOfHorseIconEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_YEAR_OF_HORSE_ICON, enabled);
+    }
+
+    public static boolean isYearOfHorseIconActive() {
+        return yearOfHorseIconPatchApplied && !isPaused() && isYearOfHorseIconEnabled();
+    }
+
+    public static boolean isUploadFailureNotificationsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null
+                || preferences.getBoolean(KEY_UPLOAD_FAILURE_NOTIFICATIONS, true);
+    }
+
+    public static void setUploadFailureNotificationsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UPLOAD_FAILURE_NOTIFICATIONS, enabled);
+    }
+
+    public static boolean isUploadFailureNotificationsActive() {
+        return uploadFailureNotificationsPatchApplied
+                && !isPaused() && isUploadFailureNotificationsEnabled();
+    }
+
+    public static boolean isHqThumbnailsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HQ_THUMBNAILS, true);
+    }
+
+    public static void setHqThumbnailsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HQ_THUMBNAILS, enabled);
+    }
+
+    public static boolean isHqThumbnailsActive() {
+        return hqThumbnailsPatchApplied && !isPaused() && isHqThumbnailsEnabled();
+    }
+
+    public static boolean isHistoryCacheBoostEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HISTORY_CACHE_BOOST, true);
+    }
+
+    public static void setHistoryCacheBoostEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HISTORY_CACHE_BOOST, enabled);
+    }
+
+    public static boolean isHistoryCacheBoostActive() {
+        return historyCacheBoostPatchApplied && !isPaused() && isHistoryCacheBoostEnabled();
+    }
+
+    public static boolean isHideTipsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_TIPS, true);
+    }
+
+    public static void setHideTipsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_TIPS, enabled);
+    }
+
+    public static boolean isHideTipsActive() {
+        return hideTipsPatchApplied && !isPaused() && isHideTipsEnabled();
+    }
+
+    public static boolean isDailyReminderSilencerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_DAILY_REMINDER_SILENCER, true);
+    }
+
+    public static void setDailyReminderSilencerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_DAILY_REMINDER_SILENCER, enabled);
+    }
+
+    public static boolean isDailyReminderSilencerActive() {
+        return dailyReminderSilencerPatchApplied
+                && !isPaused() && isDailyReminderSilencerEnabled();
+    }
+
+    public static boolean isStoreReviewSilencerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_STORE_REVIEW_SILENCER, true);
+    }
+
+    public static void setStoreReviewSilencerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STORE_REVIEW_SILENCER, enabled);
+    }
+
+    public static boolean isStoreReviewSilencerActive() {
+        return storeReviewSilencerPatchApplied
+                && !isPaused() && isStoreReviewSilencerEnabled();
+    }
+
+    public static boolean isFofSuggestionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_FOF_SUGGESTIONS, true);
+    }
+
+    public static void setFofSuggestionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FOF_SUGGESTIONS, enabled);
+    }
+
+    public static boolean isFofSuggestionsActive() {
+        return fofSuggestionsPatchApplied && !isPaused() && isFofSuggestionsEnabled();
+    }
+
+    public static boolean isCustomQuickReactionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null
+                && preferences.getBoolean(KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false);
+    }
+
+    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, enabled);
+    }
+
+    /** Splits the stored custom-reaction text into a deduped emoji list (max 20). */
+    public static List<String> getCustomQuickReactionsList() {
+        List<String> reactions = new ArrayList<>();
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return reactions;
+        }
+        String stored = preferences.getString(KEY_CUSTOM_QUICK_REACTIONS, "");
+        if (stored == null) {
+            return reactions;
+        }
+        for (String token : stored.split("[\\s,]+")) {
+            if (token.isEmpty() || token.length() > 64 || reactions.contains(token)) {
+                continue;
+            }
+            reactions.add(token);
+            if (reactions.size() >= 20) {
+                break;
+            }
+        }
+        return reactions;
+    }
+
+    public static void setCustomQuickReactions(Context context, String text) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            List<String> reactions = new ArrayList<>();
+            if (text != null) {
+                for (String token : text.split("[\\s,]+")) {
+                    if (!token.isEmpty() && token.length() <= 64
+                            && !reactions.contains(token) && reactions.size() < 20) {
+                        reactions.add(token);
+                    }
+                }
+            }
+            preferences.edit()
+                    .putString(KEY_CUSTOM_QUICK_REACTIONS, String.join(" ", reactions))
+                    .apply();
+        }
+    }
+
+    public static boolean isCustomQuickReactionsActive() {
+        return customQuickReactionsPatchApplied && !isPaused()
+                && isCustomQuickReactionsEnabled() && !getCustomQuickReactionsList().isEmpty();
+    }
+
+    public static boolean isUnlockAllOverlaysEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLOCK_ALL_OVERLAYS, true);
+    }
+
+    public static void setUnlockAllOverlaysEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_ALL_OVERLAYS, enabled);
+    }
+
+    public static boolean isUnlockAllOverlaysActive() {
+        return unlockAllOverlaysPatchApplied && !isPaused() && isUnlockAllOverlaysEnabled();
+    }
+
+    public static boolean isHideReferralPopupsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_REFERRAL_POPUPS, true);
+    }
+
+    public static void setHideReferralPopupsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_REFERRAL_POPUPS, enabled);
+    }
+
+    public static boolean isHideReferralPopupsActive() {
+        return hideReferralPopupsPatchApplied && !isPaused() && isHideReferralPopupsEnabled();
+    }
+
+    public static boolean isHideGoldButtonEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_HIDE_GOLD_BUTTON, true);
+    }
+
+    public static void setHideGoldButtonEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_GOLD_BUTTON, enabled);
+    }
+
+    public static boolean isHideGoldButtonActive() {
+        return hideGoldButtonPatchApplied && !isPaused() && isHideGoldButtonEnabled();
+    }
+
+    public static boolean isAllShareDestinationsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_ALL_SHARE_DESTINATIONS, true);
+    }
+
+    public static void setAllShareDestinationsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_ALL_SHARE_DESTINATIONS, enabled);
+    }
+
+    public static boolean isAllShareDestinationsActive() {
+        return allShareDestinationsPatchApplied && !isPaused()
+                && isAllShareDestinationsEnabled();
+    }
+
+    public static boolean isFresherCacheEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_FRESHER_CACHE, true);
+    }
+
+    public static void setFresherCacheEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FRESHER_CACHE, enabled);
+    }
+
+    public static boolean isFresherCacheActive() {
+        return fresherCachePatchApplied && !isPaused() && isFresherCacheEnabled();
+    }
+
+    public static boolean isCameraRotationEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_CAMERA_ROTATION, true);
+    }
+
+    public static void setCameraRotationEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_ROTATION, enabled);
+    }
+
+    public static boolean isCameraRotationActive() {
+        return cameraRotationPatchApplied && !isPaused() && isCameraRotationEnabled();
+    }
+
+    public static boolean isGroupsHeartbeatEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_GROUPS_HEARTBEAT, true);
+    }
+
+    public static void setGroupsHeartbeatEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_GROUPS_HEARTBEAT, enabled);
+    }
+
+    public static boolean isGroupsHeartbeatActive() {
+        return groupsHeartbeatPatchApplied && !isPaused() && isGroupsHeartbeatEnabled();
+    }
+
+    public static boolean isAutoSaveSentEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_AUTO_SAVE_SENT, false);
+    }
+
+    public static void setAutoSaveSentEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_AUTO_SAVE_SENT, enabled);
+    }
+
+    public static boolean isAutoSaveSentActive() {
+        return autoSaveSentPatchApplied && !isPaused() && isAutoSaveSentEnabled();
+    }
+
+    /**
+     * Hook used by the Auto-save sent moments patch after a moment file
+     * is written: copies main uploads into DCIM/Locket.
+     */
+    public static void saveSentMomentPath(java.nio.file.Path path) {
+        if (path != null && isAutoSaveSentActive()) {
+            me.toidicakhia.extension.locket.camera.LocketAutoSave.save(path);
+        }
+    }
+
+    public static boolean isBiometricLockEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_BIOMETRIC_LOCK, false);
+    }
+
+    public static void setBiometricLockEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_BIOMETRIC_LOCK, enabled);
+    }
+
+    public static boolean isBiometricLockActive() {
+        return biometricLockPatchApplied && !isPaused() && isBiometricLockEnabled();
+    }
+
+    public static int getBiometricTimeoutSec() {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? 60 : preferences.getInt(KEY_BIOMETRIC_TIMEOUT, 60);
+    }
+
+    public static void setBiometricTimeoutSec(Context context, int seconds) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(KEY_BIOMETRIC_TIMEOUT, seconds).apply();
+        }
     }
 
     public static boolean isKeepScreenAwakeEnabled() {

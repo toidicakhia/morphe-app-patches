@@ -176,7 +176,10 @@ public final class LocketExtraDialog extends Dialog {
 
         // These switches only work when the Unlock Locket Gold patch is part
         // of the APK; hide them instead of exposing dead controls.
-        if (LocketSettings.isGoldPatchApplied() || LocketSettings.isGoldColorPatchApplied()) {
+        if (LocketSettings.isGoldPatchApplied()
+                || LocketSettings.isGoldColorPatchApplied()
+                || LocketSettings.isHideGoldButtonPatchApplied()
+                || LocketSettings.isYearOfHorseIconPatchApplied()) {
             LinearLayout gold = rows.card();
             if (LocketSettings.isGoldPatchApplied()) {
                 rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
@@ -192,13 +195,30 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(gold, android.R.drawable.ic_menu_edit, "Gold colour",
                         goldColorDescription(LocketSettings.getGoldColor()), this::showGoldColorDialog);
             }
+            if (LocketSettings.isHideGoldButtonPatchApplied()) {
+                rows.switchRow(gold, android.R.drawable.btn_star_big_on,
+                        "Hide Gold subscribe button",
+                        "Hides the Subscribe-to-Gold button in menus. "
+                                + "Applies after restart.",
+                        LocketSettings.isHideGoldButtonEnabled(),
+                        enabled -> LocketSettings.setHideGoldButtonEnabled(activity, enabled));
+            }
+            if (LocketSettings.isYearOfHorseIconPatchApplied()) {
+                rows.switchRow(gold, android.R.drawable.btn_star_big_on,
+                        "Year of the Horse icon",
+                        "Enables the seasonal Year of the Horse app icon. "
+                                + "Applies after restart.",
+                        LocketSettings.isYearOfHorseIconEnabled(),
+                        enabled -> LocketSettings.setYearOfHorseIconEnabled(activity, enabled));
+            }
             addSection(column, "Gold", gold);
         }
 
         if (LocketSettings.isCustomFontPatchApplied()
                 || LocketSettings.isDisableHapticsPatchApplied()
                 || LocketSettings.isHighRefreshRatePatchApplied()
-                || LocketSettings.isHideClutterPatchApplied()) {
+                || LocketSettings.isHideClutterPatchApplied()
+                || LocketSettings.isHideTipsPatchApplied()) {
             LinearLayout appearance = rows.card();
             if (LocketSettings.isCustomFontPatchApplied()) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
@@ -223,6 +243,14 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isHideUiClutterEnabled(),
                         enabled -> LocketSettings.setHideUiClutterEnabled(activity, enabled));
             }
+            if (LocketSettings.isHideTipsPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_view,
+                        "Hide tips & discovery popups",
+                        "Hides caption tips, the username tip, QR discovery tooltips and "
+                                + "feature-discovery popups. Applies after restart.",
+                        LocketSettings.isHideTipsEnabled(),
+                        enabled -> LocketSettings.setHideTipsEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
 
@@ -235,6 +263,10 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isCameraBrightnessBoostPatchApplied()
                 || LocketSettings.isCameraGridOverlayPatchApplied()
                 || LocketSettings.isVideoCropPatchApplied()
+                || LocketSettings.isUltrawideCameraPatchApplied()
+                || LocketSettings.isHqThumbnailsPatchApplied()
+                || LocketSettings.isCameraRotationPatchApplied()
+                || LocketSettings.isAutoSaveSentPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isMirrorFrontPatchApplied()) {
@@ -308,11 +340,43 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isRemoveShareWatermarksEnabled(),
                         enabled -> LocketSettings.setRemoveShareWatermarksEnabled(activity, enabled));
             }
+            if (LocketSettings.isUltrawideCameraPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Ultrawide camera",
+                        "Enables the standalone ultrawide lens mode where the device offers one. "
+                                + "Applies after restart.",
+                        LocketSettings.isUltrawideCameraEnabled(),
+                        enabled -> LocketSettings.setUltrawideCameraEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHqThumbnailsPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_gallery,
+                        "High-quality JPEG thumbnails",
+                        "Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. "
+                                + "Applies after restart.",
+                        LocketSettings.isHqThumbnailsEnabled(),
+                        enabled -> LocketSettings.setHqThumbnailsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isCameraRotationPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera,
+                        "Camera orientation rotation",
+                        "Lets the camera viewfinder rotate with the device. "
+                                + "Applies after restart.",
+                        LocketSettings.isCameraRotationEnabled(),
+                        enabled -> LocketSettings.setCameraRotationEnabled(activity, enabled));
+            }
+            if (LocketSettings.isAutoSaveSentPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_save,
+                        "Auto-save sent moments",
+                        "Copies every photo moment you send into DCIM/Locket. "
+                                + "Takes effect immediately.",
+                        LocketSettings.isAutoSaveSentEnabled(),
+                        enabled -> LocketSettings.setAutoSaveSentEnabled(activity, enabled));
+            }
             addSection(column, "Camera", camera);
         }
 
         if (LocketSettings.isUnsendMessagePatchApplied()
-                || LocketSettings.isDefaultReactionPatchApplied()) {
+                || LocketSettings.isDefaultReactionPatchApplied()
+                || LocketSettings.isCustomQuickReactionsPatchApplied()) {
             LinearLayout chat = rows.card();
             if (LocketSettings.isUnsendMessagePatchApplied()) {
                 rows.switchRow(chat, android.R.drawable.ic_menu_send, "Unsend message",
@@ -326,6 +390,19 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(chat, android.R.drawable.ic_menu_send, "Default reaction",
                         emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
                         this::showDefaultReactionDialog);
+            }
+            if (LocketSettings.isCustomQuickReactionsPatchApplied()) {
+                rows.switchRow(chat, android.R.drawable.ic_menu_send, "Custom quick reactions",
+                        "Replaces the quick-reaction row with your own emojis. "
+                                + "Applies after restart.",
+                        LocketSettings.isCustomQuickReactionsEnabled(),
+                        enabled -> LocketSettings.setCustomQuickReactionsEnabled(
+                                activity, enabled));
+                java.util.List<String> reactions =
+                        LocketSettings.getCustomQuickReactionsList();
+                rows.actionRow(chat, android.R.drawable.ic_menu_edit, "Reaction emojis",
+                        reactions.isEmpty() ? "Not set" : String.join(" ", reactions),
+                        this::showCustomQuickReactionsDialog);
             }
             addSection(column, "Chat", chat);
         }
@@ -348,15 +425,64 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.isQrScannerEnabled(),
                     enabled -> LocketSettings.setQrScannerEnabled(activity, enabled));
         }
+        if (LocketSettings.isRaiseFriendLimitPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda, "Raise friend limit",
+                    "Raises the client-side friend cap from 20 to 1000. The server limit "
+                            + "may still apply. Applies after restart.",
+                    LocketSettings.isRaiseFriendLimitEnabled(),
+                    enabled -> LocketSettings.setRaiseFriendLimitEnabled(activity, enabled));
+        }
+        if (LocketSettings.isUsernameSuggestionsPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_edit, "Username suggestions",
+                    "Shows username suggestions while claiming a username. "
+                            + "Applies after restart.",
+                    LocketSettings.isUsernameSuggestionsEnabled(),
+                    enabled -> LocketSettings.setUsernameSuggestionsEnabled(activity, enabled));
+        }
+        if (LocketSettings.isFofSuggestionsPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda,
+                    "Friends-of-friends suggestions",
+                    "Shows people your friends know in the friends list so you can add "
+                            + "new friends. Applies after restart.",
+                    LocketSettings.isFofSuggestionsEnabled(),
+                    enabled -> LocketSettings.setFofSuggestionsEnabled(activity, enabled));
+        }
+        if (LocketSettings.isFresherCachePatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda,
+                    "Fresher friend & profile cache",
+                    "Refreshes friends and profiles in 1 hour instead of 1-7 days. "
+                            + "Applies after restart.",
+                    LocketSettings.isFresherCacheEnabled(),
+                    enabled -> LocketSettings.setFresherCacheEnabled(activity, enabled));
+        }
+        if (LocketSettings.isGroupsHeartbeatPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_agenda,
+                    "Groups heartbeat (data saver)",
+                    "Sets the Groups websocket heartbeat to 5 minutes instead of 30 "
+                            + "seconds. Applies after restart.",
+                    LocketSettings.isGroupsHeartbeatEnabled(),
+                    enabled -> LocketSettings.setGroupsHeartbeatEnabled(activity, enabled));
+        }
         addSection(column, "Friends", friends);
 
-        if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
+        if (LocketSettings.isUnlimitedCaptionsPatchApplied()
+                || LocketSettings.isUnlockAllOverlaysPatchApplied()) {
             LinearLayout captions = rows.card();
-            rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
-                    "Raises the Moment caption limit to 1000 characters / 100 lines. " +
-                            "Applies after restart.",
-                    LocketSettings.isUnlimitedCaptionsEnabled(),
-                    enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
+            if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
+                rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
+                        "Raises the Moment caption limit to 1000 characters / 100 lines. " +
+                                "Applies after restart.",
+                        LocketSettings.isUnlimitedCaptionsEnabled(),
+                        enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
+                rows.switchRow(captions, android.R.drawable.ic_menu_edit,
+                        "Unlock all caption overlays",
+                        "Enables every caption overlay kind (polls, weather, location, "
+                                + "review, streak, star sign and more). Applies after restart.",
+                        LocketSettings.isUnlockAllOverlaysEnabled(),
+                        enabled -> LocketSettings.setUnlockAllOverlaysEnabled(activity, enabled));
+            }
             addSection(column, "Captions", captions);
         }
 
@@ -369,14 +495,45 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Widget", widget);
         }
 
-        if (LocketSettings.isMonthlyRewindPatchApplied()) {
+        if (LocketSettings.isMonthlyRewindPatchApplied()
+                || LocketSettings.isCatchUpDeckPatchApplied()
+                || LocketSettings.isAllShareDestinationsPatchApplied()
+                || LocketSettings.isHistoryCacheBoostPatchApplied()) {
             LinearLayout history = rows.card();
-            rows.switchRow(history, android.R.drawable.ic_menu_recent_history,
-                    "Monthly Rewind 24/7",
-                    "Keeps the monthly recap window open throughout the month. "
-                            + "Applies after restart; recap availability still depends on Locket.",
-                    LocketSettings.isMonthlyRewindEnabled(),
-                    enabled -> LocketSettings.setMonthlyRewindEnabled(activity, enabled));
+            if (LocketSettings.isMonthlyRewindPatchApplied()) {
+                rows.switchRow(history, android.R.drawable.ic_menu_recent_history,
+                        "Monthly Rewind 24/7",
+                        "Keeps the monthly recap window open throughout the month. "
+                                + "Applies after restart; recap availability still depends on Locket.",
+                        LocketSettings.isMonthlyRewindEnabled(),
+                        enabled -> LocketSettings.setMonthlyRewindEnabled(activity, enabled));
+            }
+            if (LocketSettings.isCatchUpDeckPatchApplied()) {
+                rows.switchRow(history, android.R.drawable.ic_menu_recent_history,
+                        "Unlock Catch Up deck",
+                        "Shows the Catch Up swipe deck for moments you missed. "
+                                + "Applies after restart.",
+                        LocketSettings.isCatchUpDeckEnabled(),
+                        enabled -> LocketSettings.setCatchUpDeckEnabled(activity, enabled));
+            }
+            if (LocketSettings.isHistoryCacheBoostPatchApplied()) {
+                rows.switchRow(history, android.R.drawable.ic_menu_recent_history,
+                        "Larger History cache & pages",
+                        "Fetches 48 moments per History page, caches 12 months of journal "
+                                + "and batches friend lookups. Applies after restart.",
+                        LocketSettings.isHistoryCacheBoostEnabled(),
+                        enabled -> LocketSettings.setHistoryCacheBoostEnabled(activity, enabled));
+            }
+            if (LocketSettings.isAllShareDestinationsPatchApplied()) {
+                rows.switchRow(history, android.R.drawable.ic_menu_share,
+                        "All History share destinations",
+                        "Offers every share destination (WhatsApp, Telegram, Messenger, "
+                                + "Line, KakaoTalk, Zalo, Instagram and more) when sharing "
+                                + "from History. Applies after restart.",
+                        LocketSettings.isAllShareDestinationsEnabled(),
+                        enabled -> LocketSettings.setAllShareDestinationsEnabled(
+                                activity, enabled));
+            }
             addSection(column, "History", history);
         }
 
@@ -388,6 +545,12 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isGhostLocketsPatchApplied()
                 || LocketSettings.isHideFromRecentsPatchApplied()
                 || LocketSettings.isStreakSilencerPatchApplied()
+                || LocketSettings.isPrivacyChoicesPatchApplied()
+                || LocketSettings.isUploadFailureNotificationsPatchApplied()
+                || LocketSettings.isDailyReminderSilencerPatchApplied()
+                || LocketSettings.isStoreReviewSilencerPatchApplied()
+                || LocketSettings.isHideReferralPopupsPatchApplied()
+                || LocketSettings.isBiometricLockPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isAccountDataExportPatchApplied()) {
@@ -464,6 +627,60 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isStreakSilencerEnabled(),
                         enabled -> LocketSettings.setStreakSilencerEnabled(activity, enabled));
             }
+            if (LocketSettings.isPrivacyChoicesPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_manage,
+                        "Privacy Choices setting",
+                        "Shows the Privacy Choices row in Locket settings. "
+                                + "Applies after restart.",
+                        LocketSettings.isPrivacyChoicesEnabled(),
+                        enabled -> LocketSettings.setPrivacyChoicesEnabled(activity, enabled));
+            }
+            if (LocketSettings.isUploadFailureNotificationsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_send,
+                        "Upload failure notifications",
+                        "Notifies you when a moment upload fails. Applies after restart.",
+                        LocketSettings.isUploadFailureNotificationsEnabled(),
+                        enabled -> LocketSettings.setUploadFailureNotificationsEnabled(
+                                activity, enabled));
+            }
+            if (LocketSettings.isDailyReminderSilencerPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Disable daily reminders",
+                        "Stops Locket's scheduled daily reminder notifications. "
+                                + "Applies after restart.",
+                        LocketSettings.isDailyReminderSilencerEnabled(),
+                        enabled -> LocketSettings.setDailyReminderSilencerEnabled(
+                                activity, enabled));
+            }
+            if (LocketSettings.isStoreReviewSilencerPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Disable store review prompts",
+                        "Stops Locket asking you to review it on the Play Store. "
+                                + "Applies after restart.",
+                        LocketSettings.isStoreReviewSilencerEnabled(),
+                        enabled -> LocketSettings.setStoreReviewSilencerEnabled(
+                                activity, enabled));
+            }
+            if (LocketSettings.isHideReferralPopupsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Hide rewarded referral popups",
+                        "Stops rewarded-referral popups from appearing. "
+                                + "Applies after restart.",
+                        LocketSettings.isHideReferralPopupsEnabled(),
+                        enabled -> LocketSettings.setHideReferralPopupsEnabled(
+                                activity, enabled));
+            }
+            if (LocketSettings.isBiometricLockPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_manage,
+                        "App biometric lock",
+                        "Asks for fingerprint, face, or device PIN after the timeout "
+                                + "in the background. Applies after restart.",
+                        LocketSettings.isBiometricLockEnabled(),
+                        enabled -> LocketSettings.setBiometricLockEnabled(activity, enabled));
+                rows.actionRow(privacy, android.R.drawable.ic_menu_manage, "Lock timeout",
+                        biometricTimeoutDescription(LocketSettings.getBiometricTimeoutSec()),
+                        this::showBiometricTimeoutDialog);
+            }
             addSection(column, "Privacy", privacy);
         }
 
@@ -481,6 +698,13 @@ public final class LocketExtraDialog extends Dialog {
         String lastExit = LocketLogger.getLastExitSummary();
         if (lastExit != null) {
             rows.infoRow(debug, android.R.drawable.stat_notify_error, "Last exit", lastExit);
+        }
+        if (LocketSettings.isRemoteConfigExplorerPatchApplied()) {
+            java.util.Map<String, String> snapshot = LocketSettings.getLastSnapshot();
+            rows.actionRow(debug, android.R.drawable.ic_menu_info_details, "Remote Config",
+                    snapshot == null ? "No snapshot captured yet"
+                            : snapshot.size() + " feature-config keys from the last snapshot",
+                    this::showRemoteConfigDialog);
         }
         rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
                 "Saved extension messages plus recent native logcat.",
@@ -509,6 +733,19 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(about, android.R.drawable.ic_menu_share, "Donate",
                 "Supports development via Ko-fi. Opens in your browser.",
                 this::openDonationLink);
+        rows.actionRow(about, android.R.drawable.ic_menu_agenda, "Owner",
+                "toidicakhia — official repository. Opens in your browser.",
+                () -> openExternalUrl("https://github.com/toidicakhia/morphe-app-patches"));
+        rows.actionRow(about, android.R.drawable.ic_menu_manage, "Collaborator / Maintainer",
+                "dinokhoa. Opens in your browser.",
+                () -> openExternalUrl("https://github.com/n0td1n0kh0a"));
+        rows.actionRow(about, android.R.drawable.ic_menu_edit, "Patches",
+                "Adapted from Akira (RyuuseiAkira/locket-patches). Opens in your browser.",
+                () -> openExternalUrl("https://github.com/RyuuseiAkira/locket-patches"));
+        rows.infoRow(about, android.R.drawable.ic_menu_info_details, "Disclaimer",
+                "If you paid for this build, or got it from anywhere other than the "
+                        + "owner's official repository above, you are using a fake or "
+                        + "replica version. Only download from the official source.");
         addSection(column, "About", about);
 
         return column;
@@ -657,6 +894,30 @@ public final class LocketExtraDialog extends Dialog {
                             .show();
                     refreshContent();
                 })
+                .show();
+    }
+
+    private void showCustomQuickReactionsDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("💛 🔥 😂 👍 💀");
+        input.setText(String.join(
+                " ", LocketSettings.getCustomQuickReactionsList()));
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Custom quick reactions")
+                .setMessage("Enter up to 20 emojis separated by spaces. They replace "
+                        + "the whole quick-reaction row.")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    LocketSettings.setCustomQuickReactions(
+                            activity, input.getText().toString());
+                    LocketSettings.setCustomQuickReactionsEnabled(activity, true);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Reactions apply after restart",
+                            Toast.LENGTH_SHORT).show();
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -985,6 +1246,74 @@ public final class LocketExtraDialog extends Dialog {
         activity.startActivity(launch);
         activity.finishAffinity();
         Runtime.getRuntime().exit(0);
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException ignored) {
+            Toast.makeText(activity, "Couldn't open the link.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showRemoteConfigDialog() {
+        java.util.Map<String, String> snapshot = LocketSettings.getLastSnapshot();
+        TextView body = new TextView(activity);
+        body.setTextSize(11);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        body.setTextColor(style.primaryText);
+        body.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
+        if (snapshot == null || snapshot.isEmpty()) {
+            body.setText("No feature-config snapshot captured yet. "
+                    + "Restart Locket once with this patch applied, then check again.");
+        } else {
+            StringBuilder text = new StringBuilder();
+            java.util.List<String> keys =
+                    new java.util.ArrayList<>(snapshot.keySet());
+            java.util.Collections.sort(keys);
+            for (String key : keys) {
+                String value = snapshot.get(key);
+                if (value != null && value.length() > 160) {
+                    value = value.substring(0, 160) + "…";
+                }
+                text.append(key).append(" = ").append(value).append("\n\n");
+            }
+            body.setText(text.toString().trim());
+        }
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(body);
+        new AlertDialog.Builder(activity)
+                .setTitle("Remote Config snapshot")
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private String biometricTimeoutDescription(int seconds) {
+        if (seconds <= 0) {
+            return "Immediately";
+        }
+        if (seconds < 60) {
+            return seconds + " seconds";
+        }
+        if (seconds == 60) {
+            return "1 minute";
+        }
+        return (seconds / 60) + " minutes";
+    }
+
+    private void showBiometricTimeoutDialog() {
+        String[] labels = {"Immediately", "30 seconds", "1 minute", "5 minutes", "15 minutes"};
+        int[] values = {0, 30, 60, 300, 900};
+        new AlertDialog.Builder(activity)
+                .setTitle("Lock timeout")
+                .setItems(labels, (dialog, which) -> {
+                    LocketSettings.setBiometricTimeoutSec(activity, values[which]);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Lock timeout updated", Toast.LENGTH_SHORT).show();
+                    refreshContent();
+                })
+                .show();
     }
 
     private void openDonationLink() {
