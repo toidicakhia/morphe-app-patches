@@ -17,7 +17,7 @@ private const val CAMERA_CONTROLS =
  * microphone permission is requested when audio is enabled. The button
  * only shows in video mode and hides and shows together with Locket's
  * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`zj1.a`) and the capture UI's video-mode flag.
+ * state (`ck1.a`) and the capture UI's video-mode flag.
  *
  * <p>Depends on the Record video patch, which provides the video mode and
  * the permission prompt.

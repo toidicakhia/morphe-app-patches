@@ -60,7 +60,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
                     invoke-static {}, $SETTINGS->isGhostChatActive()Z
                     move-result v$scratch
                     if-eqz v$scratch, :send
-                    sget-object v$scratch, Lyc6;->a:Lyc6;
+                    sget-object v$scratch, Lkd6;->a:Lkd6;
                     return-object v$scratch
                     :send
                     nop

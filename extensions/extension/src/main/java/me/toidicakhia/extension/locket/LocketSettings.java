@@ -360,7 +360,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) 24-hour-window override: while the Unsend any message
+     * Native (2.2.3) 24-hour-window override: while the Unsend any message
      * patch is applied, eligibility is just message ownership (sender field
      * `b` equals the current uid), ignoring the timestamp window. Returns
      * null when the stock window check should run.
@@ -442,7 +442,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) Gold badge state: while the local toggle is pending,
+     * Native (2.2.3) Gold badge state: while the local toggle is pending,
      * the server value must not overwrite it, so the badge keeps showing
      * the locally chosen state (which also works without a subscription).
      */
@@ -978,7 +978,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) share-watermark gate: swaps the watermark bitmap for a
+     * Native (2.2.3) share-watermark gate: swaps the watermark bitmap for a
      * 1x1 transparent bitmap while the switch is on, so the stock
      * drawBitmap call draws nothing. Pausing Extra restores the watermark.
      */
@@ -1212,7 +1212,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) gate for chat message actions: the Undo Send action
+     * Native (2.2.3) gate for chat message actions: the Undo Send action
      * ("unsend" id) follows the Extra switch while every other action keeps
      * its stock enabled state.
      */

@@ -22,7 +22,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * sizes the encoder output so recorded videos stay below Locket's practical
  * Firebase Storage upload ceiling (about 10 MB).
  *
- * <p>The native transformer (`pfe.g`) always re-encodes through Media3 with
+ * <p>The native transformer (`ege.g`) always re-encodes through Media3 with
  * a square presentation. When the recorded video already has exactly the
  * requested displayed size, that effect is a no-op, so copying the file
  * (and writing the poster frame the stock path would extract) preserves the
@@ -183,7 +183,7 @@ public final class LocketVideoCrop {
     }
 
     /**
-     * Native (2.2.0) identity check at the transformer entry point: copies
+     * Native (2.2.3) identity check at the transformer entry point: copies
      * {@code source} to {@code output} (and writes the poster frame) when
      * the video already has exactly the square target size and stays under
      * the upload limit. Returns false when the stock transformer path must
@@ -332,7 +332,7 @@ public final class LocketVideoCrop {
 
     /**
      * Applies the staged adaptive bitrate to a Media3 video encoder settings
-     * object (2.2.0 flattens it to a data class whose first int field is the
+     * object (2.2.3 flattens it to a data class whose first int field is the
      * bitrate). Returns a modified copy, or the original object when no fresh
      * plan exists.
      */
@@ -458,7 +458,7 @@ public final class LocketVideoCrop {
 
     /**
      * Applies the staged audio bitrate to the Media3 audio format the
-     * encoder factory is about to build from (2.2.0: the format's builder
+     * encoder factory is about to build from (2.2.3: the format's builder
      * method `a()` returns a builder whose int field `h` is the bitrate,
      * and the format constructor takes that builder). Returns a rebuilt
      * format, or the original when no fresh plan exists or rebuilding
