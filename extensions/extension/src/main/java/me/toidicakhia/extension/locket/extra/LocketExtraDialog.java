@@ -465,16 +465,8 @@ public final class LocketExtraDialog extends Dialog {
         }
         addSection(column, "Friends", friends);
 
-        if (LocketSettings.isUnlimitedCaptionsPatchApplied()
-                || LocketSettings.isUnlockAllOverlaysPatchApplied()) {
+        if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
             LinearLayout captions = rows.card();
-            if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
-                rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
-                        "Raises the Moment caption limit to 1000 characters / 100 lines. " +
-                                "Applies after restart.",
-                        LocketSettings.isUnlimitedCaptionsEnabled(),
-                        enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
-            }
             if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
                 rows.switchRow(captions, android.R.drawable.ic_menu_edit,
                         "Unlock all caption overlays",
@@ -605,7 +597,8 @@ public final class LocketExtraDialog extends Dialog {
             if (LocketSettings.isTelemetryPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_view, "Disable telemetry",
                         "Stops Firebase, Sentry, AppsFlyer and Amplitude analytics. " +
-                                "Firebase applies immediately; other SDKs after restart.",
+                                "Firebase follows this switch immediately; the other SDKs " +
+                                "stay off while the patch is applied.",
                         LocketSettings.isTelemetryDisabled(activity), disabled -> {
                             LocketSettings.setTelemetryDisabled(activity, disabled);
                             LocketTelemetry.apply(activity);
@@ -1493,6 +1486,7 @@ public final class LocketExtraDialog extends Dialog {
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
             onSave.save(min + seek.getProgress() * step);
+            LocketSettings.flush(activity);
             qualityDialog.dismiss();
         });
         actions.addView(save);

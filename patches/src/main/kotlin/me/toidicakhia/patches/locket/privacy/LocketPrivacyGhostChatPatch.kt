@@ -26,7 +26,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPrivacyGhostChatPatch = bytecodePatch(
     name = "Ghost mode for chat",
     description = "Stops Locket from telling the other person that you read their chat " +
-        "messages. Your own unread state still updates. Applies after restart.",
+        "messages. Your own unread state still updates. Off by default; enable it in " +
+        "Locket Extra. Applies after restart.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

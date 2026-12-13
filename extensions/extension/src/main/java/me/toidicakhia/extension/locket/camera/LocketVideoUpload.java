@@ -529,7 +529,8 @@ public final class LocketVideoUpload {
         // left the review screen's send actions permanently disabled.
         int keepMask = 2 | 4 | 16 | 32 | 4096 | 32768 | 131072;
         Object next = copy.invoke(null, current, false, draft,
-                null, preview, null, null, false, keepMask);
+                durationMs > 0L ? Long.valueOf(durationMs) : null,
+                preview, null, null, false, keepMask);
         Method set = stateFlow.getClass().getMethod("m", Object.class, Object.class);
         set.invoke(stateFlow, null, next);
     }

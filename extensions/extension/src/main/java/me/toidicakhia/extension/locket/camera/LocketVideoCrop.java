@@ -190,6 +190,9 @@ public final class LocketVideoCrop {
      * run, including every failure while reading metadata or copying.
      */
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return false;
+        }
         try {
             if (source == null || output == null || size <= 0
                     || !source.isFile() || !source.canRead()
@@ -256,7 +259,8 @@ public final class LocketVideoCrop {
 
     /** Stages a bitrate plan for a file-based transformer call. */
     public static void stagePlanFile(File source, int size) {
-        if (source == null || size <= 0) {
+        if (source == null || size <= 0
+                || !LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return;
         }
         try {
@@ -337,6 +341,9 @@ public final class LocketVideoCrop {
      * plan exists.
      */
     public static Object applyPendingBitrate(Object settings) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return settings;
+        }
         int bitrate = consumePendingBitrateBps();
         if (settings == null || bitrate <= 0) {
             LocketLogger.w(TAG, "Video bitrate plan not applied (bitrate=" + bitrate + ")");
@@ -465,6 +472,9 @@ public final class LocketVideoCrop {
      * fails for any reason.
      */
     public static Object applyPendingAudioBitrate(Object format) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return format;
+        }
         int bitrate = consumePendingAudioBitrateBps();
         if (format == null || bitrate <= 0) {
             LocketLogger.w(TAG, "Audio bitrate plan not applied (bitrate=" + bitrate + ")");

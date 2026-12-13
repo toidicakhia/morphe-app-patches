@@ -85,9 +85,9 @@ public final class LocketMicrophone {
      * audio when the Record video switch is on, so the mic toggle decides
      * whether the recorder actually opens an audio track.
      */
-    public static Boolean audioEnabled() {
+    public static boolean audioEnabled() {
         if (!LocketSettings.isRecordVideoActive()) {
-            return Boolean.TRUE;
+            return true;
         }
         return LocketSettings.isMicrophoneEnabled();
     }
