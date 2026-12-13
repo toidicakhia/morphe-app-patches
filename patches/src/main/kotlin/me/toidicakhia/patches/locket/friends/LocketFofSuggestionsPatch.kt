@@ -16,7 +16,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
  * Applies after restart.
  *
  * Migrated from the iOS 2.77.0 friend-suggestion updates to the
- * Android 2.2.0 config gate.
+ * Android 2.2.3 config gate.
  */
 @Suppress("unused")
 val locketFofSuggestionsPatch = bytecodePatch(
