@@ -2,10 +2,14 @@ package me.toidicakhia.extension.locket.lock;
 
 import android.app.Activity;
 import android.app.Application;
+import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.security.keystore.KeyProperties;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +19,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -28,6 +38,9 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketBiometricLock {
 
     private static final Object TAG = new Object();
+    private static final String KEY_ALIAS = "LocketBiometricLockKey";
+    private static final byte[] UNLOCK_PROOF_PLAINTEXT =
+            "LocketBiometricLock.unlock".getBytes(StandardCharsets.UTF_8);
     private static boolean callbacksRegistered;
     private static volatile long lastUnlockAtMs;
     private static volatile long lastBackgroundAtMs;
@@ -177,21 +190,94 @@ public final class LocketBiometricLock {
                 .setTitle("Unlock Locket")
                 .setSubtitle("Use fingerprint, face, or device PIN");
         if (Build.VERSION.SDK_INT >= 30) {
+            // The Keystore key below can only be gated by a strong biometric
+            // or the device credential (KeyProperties has no weak-biometric
+            // auth type). When neither is usable, a prompt allowing a weak
+            // biometric would succeed but never authorize the cipher, so
+            // mirror the no-authenticator handling further down instead of
+            // trapping the user behind the overlay.
+            BiometricManager biometricManager =
+                    activity.getSystemService(BiometricManager.class);
+            if (biometricManager != null
+                    && biometricManager.canAuthenticate(
+                            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                    | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                            != android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS) {
+                LocketLogger.w("LocketBiometricLock",
+                        "No strong biometric or device credential to gate the"
+                                + " keystore key; disabling biometric lock");
+                LocketSettings.setBiometricLockEnabled(activity, false);
+                activity.runOnUiThread(() -> unlock(activity));
+                return;
+            }
             builder.setAllowedAuthenticators(
-                    android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+                    android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
                             | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         } else {
             builder.setNegativeButton("Cancel", activity.getMainExecutor(),
                     (executor, click) -> {
                     });
         }
-        builder.build().authenticate(new CancellationSignal(),
+
+        Cipher cipher;
+        try {
+            cipher = createAuthCipher();
+        } catch (Exception e) {
+            // Without a usable CryptoObject there is no secure way to unlock,
+            // and keeping the overlay would trap the user in the app, so take
+            // the same way out as the no-authenticator case below.
+            LocketLogger.w("LocketBiometricLock", "Cipher setup failed: " + e);
+            LocketSettings.setBiometricLockEnabled(activity, false);
+            activity.runOnUiThread(() -> unlock(activity));
+            return;
+        }
+
+        builder.build().authenticate(new BiometricPrompt.CryptoObject(cipher),
+                new CancellationSignal(),
                 activity.getMainExecutor(),
                 new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(
                             BiometricPrompt.AuthenticationResult result) {
-                        activity.runOnUiThread(() -> unlock(activity));
+                        try {
+                            if (result.getCryptoObject() == null
+                                    || result.getCryptoObject().getCipher() == null) {
+                                LocketLogger.w("LocketBiometricLock",
+                                        "Auth succeeded without a crypto object;"
+                                                + " not unlocking");
+                                return;
+                            }
+                            // The cipher wraps an AndroidKeyStore key that
+                            // requires user authentication for every use, so
+                            // this succeeds only when the system really
+                            // authorized it during the prompt. A hooked
+                            // callback alone cannot produce the proof.
+                            byte[] proof = result.getCryptoObject().getCipher()
+                                    .doFinal(UNLOCK_PROOF_PLAINTEXT);
+                            if (proof != null && proof.length > 0) {
+                                activity.runOnUiThread(() -> unlock(activity));
+                            } else {
+                                LocketLogger.w("LocketBiometricLock",
+                                        "Empty cipher proof; not unlocking");
+                            }
+                        } catch (Exception e) {
+                            if (e instanceof KeyPermanentlyInvalidatedException) {
+                                // e.g. a new biometric was enrolled: drop the
+                                // dead key so the next prompt generates a fresh
+                                // one.
+                                LocketLogger.w("LocketBiometricLock",
+                                        "Auth key invalidated: " + e);
+                                deleteKeyQuietly();
+                                activity.runOnUiThread(() -> prompt(activity));
+                            } else {
+                                // Authentication did not authorize the key (for
+                                // example the authenticator strength does not
+                                // match the key). Stay locked; the Unlock button
+                                // can retry the prompt.
+                                LocketLogger.w("LocketBiometricLock",
+                                        "Cipher proof failed: " + e);
+                            }
+                        }
                     }
 
                     @Override
@@ -217,5 +303,65 @@ public final class LocketBiometricLock {
                         }
                     }
                 });
+    }
+
+    /**
+     * Cipher over an AndroidKeyStore key that requires user authentication
+     * for every use. It is passed to the prompt as a CryptoObject, so the
+     * system only authorizes the cryptographic operation after a real
+     * successful authentication; encrypting the known sentinel in the
+     * callback is the unlock proof.
+     */
+    private static Cipher createAuthCipher() throws Exception {
+        Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
+                + KeyProperties.BLOCK_MODE_GCM + "/"
+                + KeyProperties.ENCRYPTION_PADDING_NONE);
+        try {
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
+        } catch (KeyPermanentlyInvalidatedException e) {
+            // Key died since it was created (new biometric enrolled, lock
+            // screen reset, ...): replace it and bind a fresh cipher.
+            deleteKeyQuietly();
+            cipher.init(Cipher.ENCRYPT_MODE, generateKey());
+        }
+        return cipher;
+    }
+
+    private static SecretKey getOrCreateKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        SecretKey key = (SecretKey) keyStore.getKey(KEY_ALIAS, null);
+        return key != null ? key : generateKey();
+    }
+
+    private static SecretKey generateKey() throws Exception {
+        KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setInvalidatedByBiometricEnrollment(true);
+        if (Build.VERSION.SDK_INT >= 30) {
+            spec.setUserAuthenticationParameters(0,
+                    KeyProperties.AUTH_BIOMETRIC_STRONG
+                            | KeyProperties.AUTH_DEVICE_CREDENTIAL);
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(spec.build());
+        return (SecretKey) generator.generateKey();
+    }
+
+    private static void deleteKeyQuietly() {
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                keyStore.deleteEntry(KEY_ALIAS);
+            }
+        } catch (Exception e) {
+            LocketLogger.w("LocketBiometricLock", "Failed to delete auth key: " + e);
+        }
     }
 }
