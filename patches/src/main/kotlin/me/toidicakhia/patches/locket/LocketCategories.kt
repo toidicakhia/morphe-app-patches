@@ -9,6 +9,7 @@ internal object LocketCategories {
     const val DEBUG = "Debug"
     const val FRIENDS = "Friends"
     const val GOLD = "Gold"
+    const val HISTORY = "History"
     const val PRIVACY = "Privacy"
     const val NETWORK = "Network"
     const val WIDGET = "Widget"

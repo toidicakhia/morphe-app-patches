@@ -1,3 +1,16 @@
+## [1.14.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.3...v1.14.4) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **locket:** limit Max video length option to 60 seconds ([6449bf0](https://github.com/toidicakhia/morphe-app-patches/commit/6449bf07913ac88922bbbfdc5cdb3e8197c46f29))
+* **locket:** pack Gold colour through Compose colour conversion ([#102](https://github.com/toidicakhia/morphe-app-patches/issues/102)) ([c6da89e](https://github.com/toidicakhia/morphe-app-patches/commit/c6da89e572785676118770f226a677efb0bbbccc)), closes [#FFD871](https://github.com/toidicakhia/morphe-app-patches/issues/FFD871) [#FFB703](https://github.com/toidicakhia/morphe-app-patches/issues/FFB703) [#FFD871](https://github.com/toidicakhia/morphe-app-patches/issues/FFD871)
+
+### ✨ New Features
+
+* **locket:** add max video length option to Skip redundant video crop ([a569815](https://github.com/toidicakhia/morphe-app-patches/commit/a569815f1cc29a63279005361c091151f6338963))
+* **locket:** migrate three native Akira patches ([#100](https://github.com/toidicakhia/morphe-app-patches/issues/100)) ([a610287](https://github.com/toidicakhia/morphe-app-patches/commit/a6102872457d0fe488c0d9c8d1f52cf1ecb8e137))
+* **locket:** move Gold, widget and video options to Locket Extra ([#101](https://github.com/toidicakhia/morphe-app-patches/issues/101)) ([7da6cb9](https://github.com/toidicakhia/morphe-app-patches/commit/7da6cb9f14cef175f1218142d2e1f11c124378ba))
+
 ## [1.14.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.2...v1.14.3) (2026-12-12)
 
 ### ✨ New Features

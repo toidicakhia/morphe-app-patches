@@ -14,6 +14,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -21,7 +22,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * sizes the encoder output so recorded videos stay below Locket's practical
  * Firebase Storage upload ceiling (about 10 MB).
  *
- * <p>The native transformer (`pfe.g`) always re-encodes through Media3 with
+ * <p>The native transformer (`ege.g`) always re-encodes through Media3 with
  * a square presentation. When the recorded video already has exactly the
  * requested displayed size, that effect is a no-op, so copying the file
  * (and writing the poster frame the stock path would extract) preserves the
@@ -64,19 +65,25 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
+    /** Maximum length used when the video-crop patch (or Extra) is inactive. */
+    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 60_000L;
 
     private static volatile BitratePlan pendingPlan;
-    private static volatile int forcedSize;
 
     private LocketVideoCrop() {
     }
 
     /**
-     * Pins the square output size selected by the Video size patch option,
-     * or 0 to keep the adaptive sizing for the clip length.
+     * Returns the maximum video length chosen in Locket Extra, in
+     * milliseconds. The send-time allowance reads the same value through
+     * {@link LocketSettings#effectiveMaxVideoLengthMs(long)}; gallery
+     * imports longer than it are rejected before transcoding.
      */
-    public static void setForcedSize(int size) {
-        forcedSize = size > 0 ? size : 0;
+    public static long maxVideoLengthMs() {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return DEFAULT_MAX_VIDEO_LENGTH_MS;
+        }
+        return LocketSettings.getMaxVideoLengthSeconds() * 1000L;
     }
 
     private static final class BitratePlan {
@@ -176,7 +183,7 @@ public final class LocketVideoCrop {
     }
 
     /**
-     * Native (2.2.0) identity check at the transformer entry point: copies
+     * Native (2.2.3) identity check at the transformer entry point: copies
      * {@code source} to {@code output} (and writes the poster frame) when
      * the video already has exactly the square target size and stays under
      * the upload limit. Returns false when the stock transformer path must
@@ -231,7 +238,9 @@ public final class LocketVideoCrop {
      * allows still yields a valid encode; short clips keep the full 720 px.
      */
     public static int targetSizeForDurationMs(long durationMs) {
-        int forced = forcedSize;
+        int forced = LocketSettings.isVideoCropPatchApplied() && !LocketSettings.isPaused()
+                ? LocketSettings.getVideoSizePx()
+                : 0;
         if (forced > 0) {
             return forced;
         }
@@ -323,7 +332,7 @@ public final class LocketVideoCrop {
 
     /**
      * Applies the staged adaptive bitrate to a Media3 video encoder settings
-     * object (2.2.0 flattens it to a data class whose first int field is the
+     * object (2.2.3 flattens it to a data class whose first int field is the
      * bitrate). Returns a modified copy, or the original object when no fresh
      * plan exists.
      */
@@ -449,7 +458,7 @@ public final class LocketVideoCrop {
 
     /**
      * Applies the staged audio bitrate to the Media3 audio format the
-     * encoder factory is about to build from (2.2.0: the format's builder
+     * encoder factory is about to build from (2.2.3: the format's builder
      * method `a()` returns a builder whose int field `h` is the bitrate,
      * and the format constructor takes that builder). Returns a rebuilt
      * format, or the original when no fresh plan exists or rebuilding

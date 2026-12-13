@@ -69,11 +69,18 @@ val locketRecordVideoPatch = bytecodePatch(
 
         // Raise the capture state's video duration limit (its long parameter
         // third from the end of the parameter registers: ..., J, Z) to 60s.
-        // Every stock construction path defaults it to 2500ms.
+        // Every stock construction path defaults it to 2500ms. The register
+        // is derived from the actual parameter widths (`this` plus the
+        // parameters before the duration long) so parameter-list changes
+        // cannot silently shift it.
         val captureStateInit = LocketCaptureStateInitFingerprint.matchSingle().method
         val captureRegisters = captureStateInit.implementation?.registerCount
             ?: throw PatchException("CaptureState constructor has no body.")
-        val durationRegister = captureRegisters - 3
+        val captureWidths = captureStateInit.parameters.map {
+            if (it.type == "J" || it.type == "D") 2 else 1
+        }
+        val durationRegister = captureRegisters - captureWidths.sum() - 1 +
+            captureWidths.subList(0, captureWidths.lastIndex - 1).sum() + 1
         captureStateInit.addInstructions(
             0,
             "const-wide v$durationRegister, 0xea60"
@@ -87,7 +94,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ldv4;->W(J)V") == true
+                    ?.contains("Lgv4;->W(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -133,13 +140,21 @@ val locketRecordVideoPatch = bytecodePatch(
 
         // Raise both video duration limits at GoldAccess construction so
         // every instance (including the stock 2500ms default used as the
-        // initial state) carries 60s. The duration parameters are the two
-        // wide longs fifth and sixth from the end of the parameter registers.
+        // initial state) carries 60s. The duration parameters are the fifth
+        // and sixth constructor parameters (indexes 4 and 5); their
+        // registers are derived from the actual parameter widths (`this`
+        // plus the preceding parameters) so trailing parameter changes —
+        // 2.2.3 adds a boolean after the Long — cannot silently shift them
+        // onto neighbouring registers.
         val goldAccessInit = LocketGoldAccessInitFingerprint.matchSingle().method
         val paramRegisters = goldAccessInit.implementation?.registerCount
             ?: throw PatchException("GoldAccess constructor has no body.")
-        val standardRegister = paramRegisters - 7
-        val goldRegister = paramRegisters - 5
+        val goldWidths = goldAccessInit.parameters.map {
+            if (it.type == "J" || it.type == "D") 2 else 1
+        }
+        val standardRegister = paramRegisters - goldWidths.sum() - 1 +
+            goldWidths.subList(0, 4).sum() + 1
+        val goldRegister = standardRegister + goldWidths[4]
         goldAccessInit.addInstructions(
             0,
             """

@@ -42,6 +42,13 @@ public final class LocketSettings {
     public static final String KEY_HIDE_FROM_RECENTS = "locket_extra_hide_from_recents";
     public static final String KEY_HIDE_UI_CLUTTER = "locket_extra_hide_ui_clutter";
     public static final String KEY_STREAK_SILENCER = "locket_extra_streak_silencer";
+    public static final String KEY_GOLD_COLOR = "locket_extra_gold_color";
+    public static final String KEY_WIDGET_REFRESH_MINUTES = "locket_extra_widget_refresh_minutes";
+    public static final String KEY_VIDEO_SIZE = "locket_extra_video_size";
+    public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
+    public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
+    public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
+    public static final String KEY_BYPASS_RECAPTCHA = "locket_extra_bypass_recaptcha";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -52,6 +59,25 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
+    /**
+     * Stock Gold accent as raw ARGB. The theme initializer packs the stock
+     * colour (`#FFB703`) through Compose's colour conversion before storing
+     * it, and the Gold colour patch packs this value the same way.
+     */
+    public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
+    public static final String STOCK_GOLD_COLOR = "#FFB703";
+
+    public static final int MIN_WIDGET_REFRESH_MINUTES = 1;
+    public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
+    public static final int DEFAULT_WIDGET_REFRESH_MINUTES = 8;
+
+    /** Square video side 0 keeps the adaptive (Auto) sizing. */
+    public static final int VIDEO_SIZE_AUTO = 0;
+
+    public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
+    public static final int MAX_MAX_VIDEO_LENGTH_SECONDS = 60;
+    public static final int DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 60;
+
 
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
@@ -59,6 +85,9 @@ public final class LocketSettings {
     private static volatile boolean hideFromRecentsPatchApplied;
     private static volatile boolean hideClutterPatchApplied;
     private static volatile boolean streakSilencerPatchApplied;
+    private static volatile boolean accountDataExportPatchApplied;
+    private static volatile boolean monthlyRewindPatchApplied;
+    private static volatile boolean bypassRecaptchaPatchApplied;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -92,6 +121,9 @@ public final class LocketSettings {
     private static volatile boolean historyReactionPatchApplied;
     private static volatile boolean historyReactionPending;
     private static volatile boolean goldBadgePatchApplied;
+    private static volatile boolean goldColorPatchApplied;
+    private static volatile boolean widgetRefreshPatchApplied;
+    private static volatile boolean videoCropPatchApplied;
 
     private LocketSettings() {
     }
@@ -155,6 +187,36 @@ public final class LocketSettings {
     /** Whether the streak-silencer hook exists in this APK. */
     public static boolean isStreakSilencerPatchApplied() {
         return streakSilencerPatchApplied;
+    }
+
+    /** Called only by the Account data export patch. */
+    public static void markAccountDataExportPatchApplied() {
+        accountDataExportPatchApplied = true;
+    }
+
+    /** Whether the account-export config hook exists in this APK. */
+    public static boolean isAccountDataExportPatchApplied() {
+        return accountDataExportPatchApplied;
+    }
+
+    /** Called only by the Monthly Rewind 24/7 patch. */
+    public static void markMonthlyRewindPatchApplied() {
+        monthlyRewindPatchApplied = true;
+    }
+
+    /** Whether the monthly-rewind config hook exists in this APK. */
+    public static boolean isMonthlyRewindPatchApplied() {
+        return monthlyRewindPatchApplied;
+    }
+
+    /** Called only by the Bypass reCAPTCHA gates patch. */
+    public static void markBypassRecaptchaPatchApplied() {
+        bypassRecaptchaPatchApplied = true;
+    }
+
+    /** Whether the native reCAPTCHA config hook exists in this APK. */
+    public static boolean isBypassRecaptchaPatchApplied() {
+        return bypassRecaptchaPatchApplied;
     }
 
     /** Called only by the Faster camera shutter patch. */
@@ -298,7 +360,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) 24-hour-window override: while the Unsend any message
+     * Native (2.2.3) 24-hour-window override: while the Unsend any message
      * patch is applied, eligibility is just message ownership (sender field
      * `b` equals the current uid), ignoring the timestamp window. Returns
      * null when the stock window check should run.
@@ -380,7 +442,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) Gold badge state: while the local toggle is pending,
+     * Native (2.2.3) Gold badge state: while the local toggle is pending,
      * the server value must not overwrite it, so the badge keeps showing
      * the locally chosen state (which also works without a subscription).
      */
@@ -389,6 +451,205 @@ public final class LocketSettings {
             return pending;
         }
         return server;
+    }
+
+    /** Called only by the Gold colour patch. */
+    public static void markGoldColorPatchApplied() {
+        goldColorPatchApplied = true;
+    }
+
+    /** Whether the Gold colour hook exists in this APK. */
+    public static boolean isGoldColorPatchApplied() {
+        return goldColorPatchApplied;
+    }
+
+    /** Gold accent colour chosen in Locket Extra; stock yellow by default. */
+    public static String getGoldColor() {
+        SharedPreferences preferences = preferences();
+        String color = preferences == null
+                ? null
+                : preferences.getString(KEY_GOLD_COLOR, STOCK_GOLD_COLOR);
+        return isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR;
+    }
+
+    public static void setGoldColor(Context context, String color) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putString(KEY_GOLD_COLOR, isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR)
+                    .apply();
+        }
+    }
+
+    private static boolean isAllowedGoldColor(String color) {
+        if (color == null) {
+            return false;
+        }
+        switch (color.toUpperCase(java.util.Locale.US)) {
+            case "#FFB703":
+            case "#FFD871":
+            case "#FF2D65":
+            case "#19F1FF":
+            case "#88FF6A":
+            case "#EAAAFF":
+            case "#FFB800":
+            case "#FFFFFF":
+            case "#000000":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Raw ARGB Gold accent chosen in Locket Extra, packed into Compose's
+     * colour format by the patch during theme class initialization.
+     * Pausing Extra (or a missing preference store before {@link #init} has
+     * run) keeps the stock colour.
+     */
+    public static long goldAccentArgb() {
+        if (isPaused()) {
+            return STOCK_GOLD_ARGB;
+        }
+        String color = getGoldColor();
+        try {
+            long rgb = Long.parseLong(color.substring(1), 16);
+            return 0xFF000000L | rgb;
+        } catch (RuntimeException ignored) {
+            return STOCK_GOLD_ARGB;
+        }
+    }
+
+    /** Called only by the Widget refresh interval patch. */
+    public static void markWidgetRefreshPatchApplied() {
+        widgetRefreshPatchApplied = true;
+    }
+
+    /** Whether the widget-refresh hooks exist in this APK. */
+    public static boolean isWidgetRefreshPatchApplied() {
+        return widgetRefreshPatchApplied;
+    }
+
+    /** Widget polling interval chosen in Locket Extra, in minutes. */
+    public static int getWidgetRefreshMinutes() {
+        SharedPreferences preferences = preferences();
+        int minutes = preferences == null
+                ? DEFAULT_WIDGET_REFRESH_MINUTES
+                : preferences.getInt(KEY_WIDGET_REFRESH_MINUTES, DEFAULT_WIDGET_REFRESH_MINUTES);
+        return Math.max(MIN_WIDGET_REFRESH_MINUTES,
+                Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes));
+    }
+
+    public static void setWidgetRefreshMinutes(Context context, int minutes) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_WIDGET_REFRESH_MINUTES,
+                    Math.max(MIN_WIDGET_REFRESH_MINUTES,
+                            Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes))
+            ).apply();
+        }
+    }
+
+    /** Widget polling interval in milliseconds; stock eight minutes while paused. */
+    public static long getWidgetRefreshIntervalMs() {
+        if (isPaused()) {
+            return DEFAULT_WIDGET_REFRESH_MINUTES * 60_000L;
+        }
+        return getWidgetRefreshMinutes() * 60_000L;
+    }
+
+    /** Called only by the Skip redundant video crop patch. */
+    public static void markVideoCropPatchApplied() {
+        videoCropPatchApplied = true;
+    }
+
+    /** Whether the video-crop hooks exist in this APK. */
+    public static boolean isVideoCropPatchApplied() {
+        return videoCropPatchApplied;
+    }
+
+    /** Square video side chosen in Locket Extra, or 0 for Auto. */
+    public static int getVideoSizePx() {
+        SharedPreferences preferences = preferences();
+        int size = preferences == null
+                ? VIDEO_SIZE_AUTO
+                : preferences.getInt(KEY_VIDEO_SIZE, VIDEO_SIZE_AUTO);
+        return isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO;
+    }
+
+    public static void setVideoSizePx(Context context, int size) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_VIDEO_SIZE, isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO)
+                    .apply();
+        }
+    }
+
+    private static boolean isAllowedVideoSize(int size) {
+        switch (size) {
+            case VIDEO_SIZE_AUTO:
+            case 720:
+            case 576:
+            case 480:
+            case 368:
+            case 256:
+            case 176:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Video size for the transformer entry: the Extra choice when set,
+     * otherwise the stock parameter (the caller's size on first entry, 0 on
+     * coroutine resumes). Pausing Extra keeps the stock parameter.
+     */
+    public static int effectiveVideoSize(int stock) {
+        if (isPaused()) {
+            return stock;
+        }
+        int size = getVideoSizePx();
+        return size > 0 ? size : stock;
+    }
+
+    /** Maximum sendable video length chosen in Locket Extra, in seconds. */
+    public static int getMaxVideoLengthSeconds() {
+        SharedPreferences preferences = preferences();
+        int seconds = preferences == null
+                ? DEFAULT_MAX_VIDEO_LENGTH_SECONDS
+                : preferences.getInt(KEY_MAX_VIDEO_LENGTH_SECONDS,
+                        DEFAULT_MAX_VIDEO_LENGTH_SECONDS);
+        return Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
+                Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds));
+    }
+
+    public static void setMaxVideoLengthSeconds(Context context, int seconds) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_MAX_VIDEO_LENGTH_SECONDS,
+                    Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
+                            Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds))
+            ).apply();
+        }
+    }
+
+    /**
+     * Send-time video allowance: the Extra maximum while Extra is active,
+     * otherwise the stock Gold/standard allowance already in the register.
+     */
+    public static long effectiveMaxVideoLengthMs(long stockMs) {
+        if (isPaused()) {
+            return stockMs;
+        }
+        return getMaxVideoLengthSeconds() * 1000L;
     }
 
     /** Called only by the Disable all telemetry patch. */
@@ -629,6 +890,48 @@ public final class LocketSettings {
         setBoolean(context, KEY_STREAK_SILENCER, enabled);
     }
 
+    public static boolean isAccountDataExportEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_ACCOUNT_DATA_EXPORT, true);
+    }
+
+    public static void setAccountDataExportEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_ACCOUNT_DATA_EXPORT, enabled);
+    }
+
+    /** True when the native account-export gate should be unlocked. */
+    public static boolean isAccountDataExportActive() {
+        return accountDataExportPatchApplied && !isPaused() && isAccountDataExportEnabled();
+    }
+
+    public static boolean isMonthlyRewindEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_MONTHLY_REWIND, true);
+    }
+
+    public static void setMonthlyRewindEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MONTHLY_REWIND, enabled);
+    }
+
+    /** True when the native monthly schedule should use the 24/7 window. */
+    public static boolean isMonthlyRewindActive() {
+        return monthlyRewindPatchApplied && !isPaused() && isMonthlyRewindEnabled();
+    }
+
+    public static boolean isBypassRecaptchaEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_BYPASS_RECAPTCHA, true);
+    }
+
+    public static void setBypassRecaptchaEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_BYPASS_RECAPTCHA, enabled);
+    }
+
+    /** True when supported native reCAPTCHA actions should be skipped. */
+    public static boolean isBypassRecaptchaActive() {
+        return bypassRecaptchaPatchApplied && !isPaused() && isBypassRecaptchaEnabled();
+    }
+
     public static boolean isKeepScreenAwakeEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_KEEP_SCREEN_AWAKE, true);
@@ -675,7 +978,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) share-watermark gate: swaps the watermark bitmap for a
+     * Native (2.2.3) share-watermark gate: swaps the watermark bitmap for a
      * 1x1 transparent bitmap while the switch is on, so the stock
      * drawBitmap call draws nothing. Pausing Extra restores the watermark.
      */
@@ -909,7 +1212,7 @@ public final class LocketSettings {
     }
 
     /**
-     * Native (2.2.0) gate for chat message actions: the Undo Send action
+     * Native (2.2.3) gate for chat message actions: the Undo Send action
      * ("unsend" id) follows the Extra switch while every other action keeps
      * its stock enabled state.
      */

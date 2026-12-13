@@ -64,7 +64,7 @@ public final class LocketUsernameLookup {
 
     /**
      * Called from the flattened Firebase Functions token provider
-     * ({@code Lt25;->e0}) before it starts a Play Integrity exchange. The
+     * ({@code Lw25;->e0}) before it starts a Play Integrity exchange. The
      * first call only kicks off a one-time background probe and lets the
      * stock exchange run; once the probe has seen that no usable App Check
      * token can be issued, later calls return true so the caller answers
@@ -184,7 +184,7 @@ public final class LocketUsernameLookup {
     }
 
     /**
-     * Native (2.2.0) entry point called from the callable invoker with the
+     * Native (2.2.3) entry point called from the callable invoker with the
      * callable name and its serialized JSON payload. Returns the raw JSON
      * response string the stock invoker would produce, or null when the
      * stock callable should run (not a username lookup, App Check works, or
@@ -204,7 +204,7 @@ public final class LocketUsernameLookup {
         if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
             return null;
         }
-        // The callable invoker runs on the main thread in 2.2.0; run the
+        // The callable invoker runs on the main thread in 2.2.3; run the
         // blocking fallback on the background executor and wait briefly.
         try {
             return EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username)).get(
