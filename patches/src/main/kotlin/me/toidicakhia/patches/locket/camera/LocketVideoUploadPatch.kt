@@ -24,7 +24,7 @@ private const val VIDEO_UPLOAD =
  * (`PickVisualMediaRequest(ImageOnly)` built by `n5a.c()` at the camera
  * import launch site in `h7`); widening that one request to
  * images+videos is enough to offer videos. A picked video is intercepted
- * in the result dispatcher (`hl.d`, mode 6) before the stock handler
+ * in the result dispatcher (`gl.d`, mode 6) before the stock handler
  * would launch the image cropper: the extension copies it into a fresh
  * draft directory, writes the poster frame, finalizes the draft through
  * the stock draft store and installs it as the capture state's draft, so
@@ -48,8 +48,11 @@ val locketVideoUploadPatch = bytecodePatch(
         }
 
         // Widen only the camera import request to images+videos: the
-        // returned request's media type is swapped from ImageOnly (wn) to
-        // ImageAndVideo (vn) right before the launch call.
+        // returned request's media type is swapped from ImageOnly (vn) to
+        // ImageAndVideo (un) right before the launch call. (In 2.2.3 the
+        // contract's mime-type mapper returns "image/*" for vn and null
+        // for un, so vn is ImageOnly and un is ImageAndVideo; setting vn
+        // here would be a no-op identical to the stock request.)
         val launchMethod = LocketLibraryImportLaunchFingerprint.matchSingle().method
         val launchImplementation = launchMethod.implementation
             ?: throw PatchException("Library import launch has no mutable implementation.")
@@ -75,7 +78,7 @@ val locketVideoUploadPatch = bytecodePatch(
         launchMethod.addInstructions(
             callIndex + 2,
             """
-                sget-object v2, Lvn;->a:Lvn;
+                sget-object v2, Lun;->a:Lun;
                 iput-object v2, v$requestRegister, Lata;->a:Lwn;
             """.trimIndent()
         )

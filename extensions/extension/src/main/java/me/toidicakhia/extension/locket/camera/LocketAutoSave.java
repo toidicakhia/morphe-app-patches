@@ -36,9 +36,10 @@ public final class LocketAutoSave {
             File source = path.toFile();
             String name = source.getName();
             boolean mainUpload = name.contains("-main.");
-            boolean draftMedia = "media".equals(path.getParent() != null
-                    ? path.getParent().getFileName().toString() : "");
-            if (!mainUpload && !draftMedia) {
+            if (!mainUpload) {
+                // The draft-media writer fires for the same send before the
+                // main upload writer; saving both left two copies in the
+                // gallery (one named "media.*").
                 return;
             }
             Context context = LocketSettings.getAppContext();
@@ -71,6 +72,14 @@ public final class LocketAutoSave {
             try (OutputStream out = context.getContentResolver().openOutputStream(uri);
                  FileInputStream in = new FileInputStream(source)) {
                 copy(in, out);
+            } catch (Exception copyError) {
+                // Do not leave an empty gallery entry behind.
+                try {
+                    context.getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {
+                    // Nothing else to clean up.
+                }
+                throw copyError;
             }
             return uri;
         }

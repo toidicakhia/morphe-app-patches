@@ -1529,7 +1529,7 @@
     },
     {
       "name": "Disable all telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on.",
+      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2269,7 +2269,7 @@
     },
     {
       "name": "Ghost mode for Lockets",
-      "description": "Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart.",
+      "description": "Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Off by default; enable it in Locket Extra. Applies after restart.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -2303,7 +2303,7 @@
     },
     {
       "name": "Ghost mode for chat",
-      "description": "Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart.",
+      "description": "Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Off by default; enable it in Locket Extra. Applies after restart.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -4764,8 +4764,8 @@
     },
     {
       "name": "Upload size debug",
-      "description": "Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending.",
-      "default": true,
+      "description": "Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra.",
+      "default": false,
       "category": "Debug",
       "compatiblePackages": [
         {

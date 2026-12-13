@@ -30,6 +30,7 @@ public final class LocketBiometricLock {
     private static final Object TAG = new Object();
     private static boolean callbacksRegistered;
     private static volatile long lastUnlockAtMs;
+    private static volatile long lastBackgroundAtMs;
     private static volatile WeakReference<Activity> lockedActivity;
 
     private LocketBiometricLock() {
@@ -63,6 +64,7 @@ public final class LocketBiometricLock {
 
                             @Override
                             public void onActivityStopped(Activity a) {
+                                lastBackgroundAtMs = System.currentTimeMillis();
                             }
 
                             @Override
@@ -85,8 +87,14 @@ public final class LocketBiometricLock {
         }
         long timeoutMs = Math.max(0, LocketSettings.getBiometricTimeoutSec()) * 1000L;
         long now = System.currentTimeMillis();
-        if (lastUnlockAtMs != 0 && now - lastUnlockAtMs <= timeoutMs) {
-            return;
+        if (lastUnlockAtMs != 0) {
+            // Only lock again after the app was actually backgrounded for
+            // longer than the timeout. A resume that never backgrounded the
+            // app (rotation, returning from the biometric prompt, an
+            // incidental activity switch) must not re-lock mid-session.
+            if (lastBackgroundAtMs == 0 || now - lastBackgroundAtMs <= timeoutMs) {
+                return;
+            }
         }
         if (lockedActivity != null && lockedActivity.get() == activity
                 && findOverlay(activity) != null) {
@@ -152,6 +160,7 @@ public final class LocketBiometricLock {
 
     private static void unlock(Activity activity) {
         lastUnlockAtMs = System.currentTimeMillis();
+        lastBackgroundAtMs = 0;
         lockedActivity = new WeakReference<>(activity);
         View overlay = findOverlay(activity);
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {
@@ -187,9 +196,25 @@ public final class LocketBiometricLock {
 
                     @Override
                     public void onAuthenticationError(int errorCode, CharSequence errString) {
-                        // Keep the lock screen up; the Unlock button retries.
                         LocketLogger.w("LocketBiometricLock",
                                 "Auth error " + errorCode + ": " + errString);
+                        // With no usable authenticator the prompt can never
+                        // succeed; keeping the overlay would trap the user
+                        // out of the app. Drop the lock and turn the switch
+                        // off (the unlock button can retry for transient
+                        // errors such as cancel or lockout).
+                        // Error codes with no usable authenticator (the
+                        // NONE_ENROLLED/NO_HARDWARE constants live on
+                        // BiometricManager, not BiometricPrompt).
+                        boolean noAuthenticator = errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE
+                                || errorCode == 11 // NONE_ENROLLED
+                                || errorCode == 12 // NO_HARDWARE
+                                || errorCode == BiometricPrompt.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED
+                                || (Build.VERSION.SDK_INT >= 30 && errorCode == 14); // NO_DEVICE_CREDENTIAL
+                        if (noAuthenticator) {
+                            LocketSettings.setBiometricLockEnabled(activity, false);
+                            activity.runOnUiThread(() -> unlock(activity));
+                        }
                     }
                 });
     }

@@ -23,6 +23,7 @@ public final class LocketMirror {
     public static void applyToConfig(Object configBuilder) {
         if (configBuilder == null
                 || !LocketSettings.isMirrorFrontPatchApplied()
+                || LocketSettings.isPaused()
                 || LocketSettings.isMirrorFrontActive()) {
             return;
         }
@@ -31,11 +32,28 @@ public final class LocketMirror {
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
-            Method setOption = configBuilder.getClass().getMethod(
-                    "n", Class.forName("co0"), Object.class);
+            Method setOption = findSetOption(configBuilder.getClass());
             setOption.invoke(configBuilder, mirrorOption, Integer.valueOf(0));
         } catch (Throwable ignored) {
             // Keep the stock mirrored behaviour.
+        }
+    }
+
+    private static Method findSetOption(Class<?> builderClass) throws Exception {
+        try {
+            return builderClass.getMethod("n", Class.forName("co0"), Object.class);
+        } catch (NoSuchMethodException ignored) {
+            for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
+                try {
+                    Method method = type.getDeclaredMethod(
+                            "n", Class.forName("co0"), Object.class);
+                    method.setAccessible(true);
+                    return method;
+                } catch (NoSuchMethodException ignored2) {
+                    // Keep walking up the hierarchy.
+                }
+            }
+            throw new NoSuchMethodException("mirror-mode setter n(co0, Object)");
         }
     }
 }

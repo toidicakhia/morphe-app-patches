@@ -120,10 +120,6 @@ public final class LocketRuntime {
     private static final String GHOST_CHAT_KEY = "android_ghost_chat";
     /** False stops the client from marking Lockets as viewed. */
     private static final String GHOST_LOCKETS_KEY = "android_mark_moment_as_viewed";
-    /** True lets the Moment caption input use the raised limits. */
-    private static final String UNLIMITED_CAPTIONS_KEY = "android_unlimited_captions";
-    /** True adds the friend's @username under their display name. */
-    private static final String USERNAME_UNDER_NAME_KEY = "android_username_under_name";
     /** Stock JSON config for the QR scanner and the profile QR sheet. */
     private static final String QR_SCANNER_KEY = "android_qr_code_config";
     /** True shows the uploaded file size while sending. */
@@ -193,8 +189,6 @@ public final class LocketRuntime {
         addUnsendMessageConfigConstant(values);
         addGhostChatConfigConstant(values);
         addGhostLocketsConfigConstant(values);
-        addUnlimitedCaptionsConfigConstant(values);
-        addUsernameUnderNameConfigConstant(values);
         addQrScannerConfigConstant(values);
         addMusicCaptionConfigConstant(values);
         addEmailLoginConfigConstant(values);
@@ -462,10 +456,36 @@ public final class LocketRuntime {
         StringBuilder escaped = new StringBuilder();
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c == '"' || c == '\\') {
-                escaped.append('\\');
+            switch (c) {
+                case '"':
+                    escaped.append("\\\"");
+                    break;
+                case '\\':
+                    escaped.append("\\\\");
+                    break;
+                case '\b':
+                    escaped.append("\\b");
+                    break;
+                case '\f':
+                    escaped.append("\\f");
+                    break;
+                case '\n':
+                    escaped.append("\\n");
+                    break;
+                case '\r':
+                    escaped.append("\\r");
+                    break;
+                case '\t':
+                    escaped.append("\\t");
+                    break;
+                default:
+                    if (c < 0x20) {
+                        escaped.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        escaped.append(c);
+                    }
+                    break;
             }
-            escaped.append(c);
         }
         return escaped.toString();
     }
@@ -493,9 +513,13 @@ public final class LocketRuntime {
 
         boolean enabled = !LocketSettings.isPaused() && LocketSettings.isHideUiClutterEnabled();
         values.put(HISTORY_FRIEND_CARD_KEY, bool(!enabled));
-        // Empty object parses to an empty feature set in the native reader,
-        // which keeps upsell surfaces off while this patch is applied.
-        values.put(UPSELL_FEATURES_KEY, "{}");
+        if (enabled) {
+            // Empty object parses to an empty feature set in the native reader,
+            // which keeps upsell surfaces off while this patch is applied.
+            // When the switch is off, leave the stock value untouched so the
+            // upsell surfaces come back.
+            values.put(UPSELL_FEATURES_KEY, "{}");
+        }
     }
 
     /** Streak reminder/noise config (Streak silencer patch). Field a=false disables reminders. */
@@ -587,24 +611,6 @@ public final class LocketRuntime {
         values.put(GHOST_LOCKETS_KEY, bool(!LocketSettings.isGhostLocketsActive()));
     }
 
-    /** Publishes whether the caption input should use the raised limits. */
-    public static void addUnlimitedCaptionsConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isUnlimitedCaptionsPatchApplied()) {
-            return;
-        }
-
-        values.put(UNLIMITED_CAPTIONS_KEY, bool(LocketSettings.isUnlimitedCaptionsActive()));
-    }
-
-    /** Publishes whether friend rows should show the @username. */
-    public static void addUsernameUnderNameConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isUsernameUnderNamePatchApplied()) {
-            return;
-        }
-
-        values.put(USERNAME_UNDER_NAME_KEY, bool(LocketSettings.isUsernameUnderNameActive()));
-    }
-
     /**
      * Publishes the QR scanner config when the QR patch is present. The
      * native snapshot carries the stock JSON shape
@@ -623,7 +629,8 @@ public final class LocketRuntime {
 
     /** Publishes the Music caption gate when the Music caption patch is present. */
     public static void addMusicCaptionConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isMusicCaptionPatchApplied()) {
+        if (values == null || !LocketSettings.isMusicCaptionPatchApplied()
+                || LocketSettings.isPaused()) {
             return;
         }
 
@@ -651,6 +658,9 @@ public final class LocketRuntime {
      */
     public static void addOverlayItemsConfigConstant(Map<String, String> values) {
         if (values == null) {
+            return;
+        }
+        if (LocketSettings.isPaused()) {
             return;
         }
         boolean presets = LocketSettings.isPresetCaptionsPatchApplied();
@@ -755,7 +765,7 @@ public final class LocketRuntime {
             if (added > 0) {
                 reactions.append(',');
             }
-            reactions.append('"').append(emoji).append('"');
+            reactions.append('"').append(escapeJson(emoji)).append('"');
             added++;
         }
         reactions.append(']');

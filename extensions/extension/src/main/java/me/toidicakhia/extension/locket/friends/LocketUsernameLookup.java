@@ -53,6 +53,9 @@ public final class LocketUsernameLookup {
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
+    private static final ExecutorService WARMUP_EXECUTOR =
+            Executors.newSingleThreadExecutor();
+
     private static final ExecutorService APPCHECK_PROBE_EXECUTOR =
             Executors.newSingleThreadExecutor();
     private static final AtomicBoolean APPCHECK_PROBE_STARTED = new AtomicBoolean(false);
@@ -64,7 +67,7 @@ public final class LocketUsernameLookup {
 
     /**
      * Called from the flattened Firebase Functions token provider
-     * ({@code Lw25;->e0}) before it starts a Play Integrity exchange. The
+     * ({@code Lw25;->W}) before it starts a Play Integrity exchange. The
      * first call only kicks off a one-time background probe and lets the
      * stock exchange run; once the probe has seen that no usable App Check
      * token can be issued, later calls return true so the caller answers
@@ -132,10 +135,14 @@ public final class LocketUsernameLookup {
             if (TextUtils.isEmpty(authToken)) {
                 return null;
             }
+            JSONObject data = new JSONObject();
+            data.put("user_uid", userId);
+            JSONObject body = new JSONObject();
+            body.put("data", data);
             JSONObject response = postJson(
                     new URL("https://" + functionsHost() + "/fetchUserV2"),
                     authToken,
-                    "{\"data\":{\"user_uid\":\"" + userId + "\"}}");
+                    body.toString());
             JSONObject result = response.optJSONObject("result");
             JSONObject user = result == null ? null : result.optJSONObject("data");
             if (user == null) {
@@ -228,7 +235,12 @@ public final class LocketUsernameLookup {
                 return null;
             }
             JSONObject lastResult = null;
+            long deadlineMs = System.currentTimeMillis() + 20000L;
             for (String uid : candidates) {
+                if (System.currentTimeMillis() > deadlineMs) {
+                    LocketLogger.w(TAG, "Username fallback deadline exceeded for @" + username);
+                    return null;
+                }
                 LocketLogger.d(TAG, "fetchUserV2 try " + uid + " via " + functionsHost());
                 JSONObject response = postJson(
                         new URL("https://" + functionsHost() + "/fetchUserV2"),
@@ -264,11 +276,19 @@ public final class LocketUsernameLookup {
 
     /** Functions host for the default region, from the Firebase project id. */
     private static String functionsHost() throws Exception {
-        Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
-        Object app = appClass.getMethod("getInstance").invoke(null);
-        Object options = appClass.getMethod("getOptions").invoke(app);
-        Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
-        return "us-central1-" + projectId + ".cloudfunctions.net";
+        try {
+            Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
+            Object app = appClass.getMethod("getInstance").invoke(null);
+            Object options = appClass.getMethod("getOptions").invoke(app);
+            Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
+            return "us-central1-" + projectId + ".cloudfunctions.net";
+        } catch (Throwable ignored) {
+            // In the flattened 2.2.3 build FirebaseApp/FirebaseOptions are
+            // R8-renamed (no class under that name exists), so reflection
+            // always fails. The production project id is pinned by the
+            // patch compatibility target (Locket 2.2.3); fall back to it.
+            return "us-central1-locket-4252a.cloudfunctions.net";
+        }
     }
 
     /**
@@ -305,6 +325,8 @@ public final class LocketUsernameLookup {
     }
 
     private static volatile String cachedAuthToken;
+    private static volatile long cachedAuthTokenAtMs;
+    private static final long AUTH_TOKEN_TTL_MS = 45 * 60 * 1000L;
 
     /**
      * Warms the cached Firebase ID token on a background thread at process
@@ -315,13 +337,14 @@ public final class LocketUsernameLookup {
         if (cachedAuthToken != null) {
             return;
         }
-        EXECUTOR.submit(() -> {
+        WARMUP_EXECUTOR.submit(() -> {
             // FirebaseApp initializes lazily in this build; retry until it
             // is ready or the process has had ample time to initialize it.
             for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
                 String token = fetchAuthTokenBlocking();
                 if (token != null && !token.isEmpty()) {
                     cachedAuthToken = token;
+                    cachedAuthTokenAtMs = System.currentTimeMillis();
                     LocketLogger.d(TAG, "Warmed Firebase ID token cache");
                     return;
                 }
@@ -337,10 +360,19 @@ public final class LocketUsernameLookup {
 
     private static String authToken() {
         String cached = cachedAuthToken;
-        if (cached != null && !cached.isEmpty()) {
+        // Firebase ID tokens expire after about an hour; never hand out a
+        // stale cached token (the fallback would answer 401 forever until
+        // the process restarts).
+        if (cached != null && !cached.isEmpty()
+                && System.currentTimeMillis() - cachedAuthTokenAtMs < AUTH_TOKEN_TTL_MS) {
             return cached;
         }
-        return fetchAuthTokenBlocking();
+        String fresh = fetchAuthTokenBlocking();
+        if (fresh != null && !fresh.isEmpty()) {
+            cachedAuthToken = fresh;
+            cachedAuthTokenAtMs = System.currentTimeMillis();
+        }
+        return fresh;
     }
 
     private static String fetchAuthTokenBlocking() {
@@ -472,8 +504,9 @@ public final class LocketUsernameLookup {
      */
     private static java.util.List<String> resolveUidCandidates(String username) throws Exception {
         java.util.List<String> candidates = new java.util.ArrayList<>();
-        URL url = new URL(PUBLIC_PROFILE + URLEncoder.encode(username, "UTF-8")
-                .replace("+", "%20"));
+        URL url = new URL(PUBLIC_PROFILE
+                + URLEncoder.encode(username.toLowerCase(java.util.Locale.US), "UTF-8")
+                        .replace("+", "%20"));
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(12000);

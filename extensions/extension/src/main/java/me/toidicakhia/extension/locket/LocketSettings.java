@@ -34,8 +34,6 @@ public final class LocketSettings {
     public static final String KEY_GHOST_CHAT = "locket_extra_ghost_chat";
     public static final String KEY_GHOST_LOCKETS = "locket_extra_ghost_lockets";
     public static final String KEY_SCREENSHOT_PRIVACY = "locket_extra_screenshot_privacy";
-    public static final String KEY_UNLIMITED_CAPTIONS = "locket_extra_unlimited_captions";
-    public static final String KEY_USERNAME_UNDER_NAME = "locket_extra_username_under_name";
     public static final String KEY_QR_SCANNER = "locket_extra_qr_scanner";
     public static final String KEY_UPLOAD_DEBUG = "locket_extra_upload_debug";
     public static final String KEY_CUSTOM_FONT = "locket_extra_custom_font";
@@ -160,8 +158,6 @@ public final class LocketSettings {
     private static volatile boolean ghostChatPatchApplied;
     private static volatile boolean ghostLocketsPatchApplied;
     private static volatile boolean screenshotPrivacyPatchApplied;
-    private static volatile boolean unlimitedCaptionsPatchApplied;
-    private static volatile boolean usernameUnderNamePatchApplied;
     private static volatile boolean qrScannerPatchApplied;
     private static volatile boolean uploadDebugPatchApplied;
     private static volatile boolean customFontPatchApplied;
@@ -653,7 +649,9 @@ public final class LocketSettings {
             return null;
         }
         try {
-            Object sender = message.getClass().getDeclaredField("b").get(message);
+            java.lang.reflect.Field senderField = message.getClass().getDeclaredField("b");
+            senderField.setAccessible(true);
+            Object sender = senderField.get(message);
             return Boolean.valueOf(uid.equals(sender));
         } catch (Throwable ignored) {
             return null;
@@ -993,26 +991,6 @@ public final class LocketSettings {
     /** Whether the screenshot-privacy hooks exist in this APK. */
     public static boolean isScreenshotPrivacyPatchApplied() {
         return screenshotPrivacyPatchApplied;
-    }
-
-    /** Called only by the Unlimited captions patch. */
-    public static void markUnlimitedCaptionsPatchApplied() {
-        unlimitedCaptionsPatchApplied = true;
-    }
-
-    /** Whether the unlimited-caption hook exists in this APK. */
-    public static boolean isUnlimitedCaptionsPatchApplied() {
-        return unlimitedCaptionsPatchApplied;
-    }
-
-    /** Called only by the Username under name patch. */
-    public static void markUsernameUnderNamePatchApplied() {
-        usernameUnderNamePatchApplied = true;
-    }
-
-    /** Whether the username-under-name hook exists in this APK. */
-    public static boolean isUsernameUnderNamePatchApplied() {
-        return usernameUnderNamePatchApplied;
     }
 
     /** Called only by the QR scanner patch. */
@@ -1880,7 +1858,7 @@ public final class LocketSettings {
     /** Whether chat read receipts should be suppressed. */
     public static boolean isGhostChatEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_GHOST_CHAT, false);
+        return preferences != null && preferences.getBoolean(KEY_GHOST_CHAT, false);
     }
 
     public static void setGhostChatEnabled(Context context, boolean enabled) {
@@ -1895,7 +1873,7 @@ public final class LocketSettings {
     /** Whether Locket view receipts should be suppressed. */
     public static boolean isGhostLocketsEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_GHOST_LOCKETS, false);
+        return preferences != null && preferences.getBoolean(KEY_GHOST_LOCKETS, false);
     }
 
     public static void setGhostLocketsEnabled(Context context, boolean enabled) {
@@ -1910,7 +1888,7 @@ public final class LocketSettings {
     /** Whether screenshots and screen recording should be allowed everywhere. */
     public static boolean isScreenshotPrivacyEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, false);
+        return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, true);
     }
 
     public static void setScreenshotPrivacyEnabled(Context context, boolean enabled) {
@@ -1922,40 +1900,10 @@ public final class LocketSettings {
         return screenshotPrivacyPatchApplied && !isPaused() && isScreenshotPrivacyEnabled();
     }
 
-    /** Whether Moment captions use the raised length limits. */
-    public static boolean isUnlimitedCaptionsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNLIMITED_CAPTIONS, false);
-    }
-
-    public static void setUnlimitedCaptionsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNLIMITED_CAPTIONS, enabled);
-    }
-
-    /** True when the caption limit hook should use the raised values. */
-    public static boolean isUnlimitedCaptionsActive() {
-        return unlimitedCaptionsPatchApplied && !isPaused() && isUnlimitedCaptionsEnabled();
-    }
-
-    /** Whether friend rows show the friend's @username under their name. */
-    public static boolean isUsernameUnderNameEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_USERNAME_UNDER_NAME, false);
-    }
-
-    public static void setUsernameUnderNameEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_USERNAME_UNDER_NAME, enabled);
-    }
-
-    /** True when the username row should be added to friend lists. */
-    public static boolean isUsernameUnderNameActive() {
-        return usernameUnderNamePatchApplied && !isPaused() && isUsernameUnderNameEnabled();
-    }
-
     /** Whether uploads show their file size while sending. */
     public static boolean isUploadDebugEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UPLOAD_DEBUG, false);
+        return preferences != null && preferences.getBoolean(KEY_UPLOAD_DEBUG, false);
     }
 
     public static void setUploadDebugEnabled(Context context, boolean enabled) {
@@ -1970,7 +1918,7 @@ public final class LocketSettings {
     /** Whether the in-camera QR scanner and profile QR sheet are enabled. */
     public static boolean isQrScannerEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_QR_SCANNER, false);
+        return preferences == null || preferences.getBoolean(KEY_QR_SCANNER, true);
     }
 
     public static void setQrScannerEnabled(Context context, boolean enabled) {

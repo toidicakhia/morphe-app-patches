@@ -943,3 +943,21 @@ internal object LocketDraftMediaWriteFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(string(".pending"))
 )
+
+/**
+ * CameraX PendingRecording start (`xp.A` in 2.2.3): creates the recording
+ * record and forces its audio-enabled flag to false (the stock app never
+ * calls the audio-enable API, so R8 folded the flag to a constant). The
+ * Microphone toggle patch replaces that constant with the Extra switch
+ * value so the toggle decides whether the recorder opens an audio track.
+ */
+internal object LocketPendingRecordingStartFingerprint : Fingerprint(
+    definingClass = "Lxp;",
+    name = "A",
+    parameters = listOf(
+        "Ljava/util/concurrent/Executor;",
+        "Lfr1;"
+    ),
+    returnType = "Lqtb;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)

@@ -26,8 +26,15 @@ public final class LocketHighRefreshRate {
         if (display == null) {
             return;
         }
+        Display.Mode current = display.getMode();
         Display.Mode best = null;
         for (Display.Mode mode : display.getSupportedModes()) {
+            // Switching modes can also switch resolution; only consider
+            // modes at the panel's current size.
+            if (current != null && (mode.getPhysicalWidth() != current.getPhysicalWidth()
+                    || mode.getPhysicalHeight() != current.getPhysicalHeight())) {
+                continue;
+            }
             if (best == null || mode.getRefreshRate() > best.getRefreshRate()) {
                 best = mode;
             }

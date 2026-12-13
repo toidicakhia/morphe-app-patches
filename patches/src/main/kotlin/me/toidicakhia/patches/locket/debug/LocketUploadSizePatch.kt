@@ -22,8 +22,9 @@ private const val UPLOAD_DEBUG =
 val locketUploadSizePatch = bytecodePatch(
     name = "Upload size debug",
     description = "Shows the size of the file being uploaded as a toast and in logcat. " +
-        "Useful for checking photo/video compression before sending.",
-    default = true
+        "Useful for checking photo/video compression before sending. Off by default; " +
+        "enable it in Locket Extra.",
+    default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.DEBUG)

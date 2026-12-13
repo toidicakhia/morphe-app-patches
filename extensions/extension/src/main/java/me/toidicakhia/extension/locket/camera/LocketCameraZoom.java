@@ -168,7 +168,7 @@ public final class LocketCameraZoom {
                     break;
                 }
             }
-            if (!live) {
+            if (!live && TRACKED.size() <= MAX_TRACKED) {
                 return;
             }
             for (int i = TRACKED.size() - 1; i >= 0; i--) {

@@ -59,8 +59,10 @@ val locketWidgetRefreshPatch = bytecodePatch(
                 instruction.opcode == Opcode.CONST_WIDE_32 &&
                 instruction.wideLiteral == STOCK_INTERVAL_MS.toLong()
         }
-        if (sites.isEmpty()) {
-            throw PatchException("Could not find the widget alarm interval literals.")
+        if (sites.size != 3) {
+            throw PatchException(
+                "Expected 3 widget alarm interval literals, found ${sites.size}."
+            )
         }
         val intervalReference = ImmutableMethodReference(
             SETTINGS,

@@ -465,16 +465,8 @@ public final class LocketExtraDialog extends Dialog {
         }
         addSection(column, "Friends", friends);
 
-        if (LocketSettings.isUnlimitedCaptionsPatchApplied()
-                || LocketSettings.isUnlockAllOverlaysPatchApplied()) {
+        if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
             LinearLayout captions = rows.card();
-            if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
-                rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
-                        "Raises the Moment caption limit to 1000 characters / 100 lines. " +
-                                "Applies after restart.",
-                        LocketSettings.isUnlimitedCaptionsEnabled(),
-                        enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
-            }
             if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
                 rows.switchRow(captions, android.R.drawable.ic_menu_edit,
                         "Unlock all caption overlays",
@@ -605,7 +597,8 @@ public final class LocketExtraDialog extends Dialog {
             if (LocketSettings.isTelemetryPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_view, "Disable telemetry",
                         "Stops Firebase, Sentry, AppsFlyer and Amplitude analytics. " +
-                                "Firebase applies immediately; other SDKs after restart.",
+                                "Firebase follows this switch immediately; the other SDKs " +
+                                "stay off while the patch is applied.",
                         LocketSettings.isTelemetryDisabled(activity), disabled -> {
                             LocketSettings.setTelemetryDisabled(activity, disabled);
                             LocketTelemetry.apply(activity);
@@ -1058,7 +1051,7 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private static String maxVideoLengthDescription(int seconds) {
-        return seconds + " seconds. Longer gallery videos are rejected. "
+        return seconds + " seconds. Longer videos stop at sending. "
                 + "Applies to the next video.";
     }
 
@@ -1070,8 +1063,9 @@ public final class LocketExtraDialog extends Dialog {
                 1,
                 LocketSettings.getMaxVideoLengthSeconds(),
                 " seconds",
-                "Gallery videos longer than this are rejected instead of being transcoded "
-                        + "for upload. Applies to the next video you pick or send.",
+                "Gallery videos longer than this can still be picked and transcoded, "
+                        + "but sending stops at this length. Applies to the next video "
+                        + "you pick or send.",
                 seconds -> {
                     LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
                     rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));
@@ -1493,6 +1487,7 @@ public final class LocketExtraDialog extends Dialog {
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
             onSave.save(min + seek.getProgress() * step);
+            LocketSettings.flush(activity);
             qualityDialog.dismiss();
         });
         actions.addView(save);

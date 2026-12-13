@@ -65,25 +65,10 @@ public final class LocketVideoCrop {
     private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
-    /** Maximum length used when the video-crop patch (or Extra) is inactive. */
-    private static final long DEFAULT_MAX_VIDEO_LENGTH_MS = 60_000L;
 
     private static volatile BitratePlan pendingPlan;
 
     private LocketVideoCrop() {
-    }
-
-    /**
-     * Returns the maximum video length chosen in Locket Extra, in
-     * milliseconds. The send-time allowance reads the same value through
-     * {@link LocketSettings#effectiveMaxVideoLengthMs(long)}; gallery
-     * imports longer than it are rejected before transcoding.
-     */
-    public static long maxVideoLengthMs() {
-        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
-            return DEFAULT_MAX_VIDEO_LENGTH_MS;
-        }
-        return LocketSettings.getMaxVideoLengthSeconds() * 1000L;
     }
 
     private static final class BitratePlan {
@@ -190,6 +175,9 @@ public final class LocketVideoCrop {
      * run, including every failure while reading metadata or copying.
      */
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return false;
+        }
         try {
             if (source == null || output == null || size <= 0
                     || !source.isFile() || !source.canRead()
@@ -256,7 +244,8 @@ public final class LocketVideoCrop {
 
     /** Stages a bitrate plan for a file-based transformer call. */
     public static void stagePlanFile(File source, int size) {
-        if (source == null || size <= 0) {
+        if (source == null || size <= 0
+                || !LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return;
         }
         try {
@@ -337,6 +326,9 @@ public final class LocketVideoCrop {
      * plan exists.
      */
     public static Object applyPendingBitrate(Object settings) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return settings;
+        }
         int bitrate = consumePendingBitrateBps();
         if (settings == null || bitrate <= 0) {
             LocketLogger.w(TAG, "Video bitrate plan not applied (bitrate=" + bitrate + ")");
@@ -465,6 +457,9 @@ public final class LocketVideoCrop {
      * fails for any reason.
      */
     public static Object applyPendingAudioBitrate(Object format) {
+        if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
+            return format;
+        }
         int bitrate = consumePendingAudioBitrateBps();
         if (format == null || bitrate <= 0) {
             LocketLogger.w(TAG, "Audio bitrate plan not applied (bitrate=" + bitrate + ")");

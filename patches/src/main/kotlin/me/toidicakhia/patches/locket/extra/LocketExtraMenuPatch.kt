@@ -90,8 +90,8 @@ internal val locketExtraMenuPatch = bytecodePatch(
                 const/4 v13, 0x0
                 const-string v14, "Locket Extra"
                 const-wide/16 v15, 0x0
-                const/4 v17, 0x0
-                const/4 v18, 0x0
+                const/16 v17, 0x0
+                const/16 v18, 0x0
                 move-object/from16 v19, v0
                 const/16 v20, 0xd86
                 const/16 v21, 0x3a0

@@ -22,8 +22,12 @@ public final class LocketFonts {
         }
         int style = Typeface.NORMAL;
         try {
-            Object weight = resourceFont.getClass().getDeclaredField("b").get(resourceFont);
-            Object value = weight.getClass().getDeclaredField("a").get(weight);
+            java.lang.reflect.Field weightField = resourceFont.getClass().getDeclaredField("b");
+            weightField.setAccessible(true);
+            Object weight = weightField.get(resourceFont);
+            java.lang.reflect.Field valueField = weight.getClass().getDeclaredField("a");
+            valueField.setAccessible(true);
+            Object value = valueField.get(weight);
             if (value instanceof Number && ((Number) value).intValue() >= 600) {
                 style = Typeface.BOLD;
             }
