@@ -333,27 +333,40 @@ public final class LocketUsernameLookup {
      * start. The token task needs the main thread to complete, so fetching
      * it lazily inside the (main-thread) callable hook would deadlock.
      */
+    private static final AtomicBoolean WARMUP_IN_FLIGHT = new AtomicBoolean(false);
+
     public static void warmUp() {
         if (cachedAuthToken != null) {
             return;
         }
+        // install() calls this on every resume. Without the in-flight gate,
+        // each resume queued another 30 s retry chain on the single-thread
+        // executor while logged out, so token fetches ran back to back for
+        // minutes. Only one chain may run at a time.
+        if (!WARMUP_IN_FLIGHT.compareAndSet(false, true)) {
+            return;
+        }
         WARMUP_EXECUTOR.submit(() -> {
-            // FirebaseApp initializes lazily in this build; retry until it
-            // is ready or the process has had ample time to initialize it.
-            for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
-                String token = fetchAuthTokenBlocking();
-                if (token != null && !token.isEmpty()) {
-                    cachedAuthToken = token;
-                    cachedAuthTokenAtMs = System.currentTimeMillis();
-                    LocketLogger.d(TAG, "Warmed Firebase ID token cache");
-                    return;
+            try {
+                // FirebaseApp initializes lazily in this build; retry until it
+                // is ready or the process has had ample time to initialize it.
+                for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
+                    String token = fetchAuthTokenBlocking();
+                    if (token != null && !token.isEmpty()) {
+                        cachedAuthToken = token;
+                        cachedAuthTokenAtMs = System.currentTimeMillis();
+                        LocketLogger.d(TAG, "Warmed Firebase ID token cache");
+                        return;
+                    }
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
                 }
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
+            } finally {
+                WARMUP_IN_FLIGHT.set(false);
             }
         });
     }

@@ -122,8 +122,16 @@ public final class LocketExtraEntry {
         }
     }
 
+    private static volatile boolean legacyShortcutRemovalAttempted;
+
     /** Removes the shortcut published by older builds of this bundle. */
     private static void removeLegacyShortcut(Context context) {
+        // install() runs on every resume; the removal IPC only needs to
+        // happen once per process.
+        if (legacyShortcutRemovalAttempted) {
+            return;
+        }
+        legacyShortcutRemovalAttempted = true;
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);
         if (manager == null) {
             return;

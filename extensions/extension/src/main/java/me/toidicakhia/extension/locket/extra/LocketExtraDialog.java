@@ -18,6 +18,7 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.text.InputType;
+import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -75,6 +76,11 @@ public final class LocketExtraDialog extends Dialog {
     private LinearLayout videoQualityRow;
     private LinearLayout maxVideoLengthRow;
     private LinearLayout widgetRefreshRow;
+    private java.util.List<Runnable> pendingSections;
+    private int pendingSectionIndex;
+    private int pendingRestoreScrollY;
+    private long sectionBuildStartMs;
+    private int sectionBuildFrames;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -90,6 +96,7 @@ public final class LocketExtraDialog extends Dialog {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        long showStartMs = System.nanoTime() / 1_000_000L;
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -106,7 +113,9 @@ public final class LocketExtraDialog extends Dialog {
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
-        scroll.addView(createContent(), new ScrollView.LayoutParams(
+        LinearLayout column = createColumn();
+        beginSectionBuild(column, 0);
+        scroll.addView(column, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
@@ -120,6 +129,9 @@ public final class LocketExtraDialog extends Dialog {
         setContentView(root);
         styleWindow();
         super.show();
+        scheduleRemainingSections();
+        LocketLogger.d("LocketExtraDialog", "Synchronous build before first frame took "
+                + (System.nanoTime() / 1_000_000L - showStartMs) + " ms");
     }
 
     private View appBar() {
@@ -169,7 +181,7 @@ public final class LocketExtraDialog extends Dialog {
         return view;
     }
 
-    private View createContent() {
+    private LinearLayout createColumn() {
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(
@@ -178,7 +190,82 @@ public final class LocketExtraDialog extends Dialog {
                 style.dp(SettingsStyle.SCREEN_INSET_DP),
                 style.dp(CONTENT_BOTTOM_PADDING_DP)
         );
+        return column;
+    }
 
+    private java.util.List<Runnable> sectionBuilders(LinearLayout column) {
+        java.util.List<Runnable> sections = new java.util.ArrayList<>();
+        sections.add(() -> addGoldSection(column));
+        sections.add(() -> addAppearanceSection(column));
+        sections.add(() -> addCameraSection(column));
+        sections.add(() -> addChatSection(column));
+        sections.add(() -> addFriendsSection(column));
+        sections.add(() -> addCaptionsSection(column));
+        sections.add(() -> addWidgetSection(column));
+        sections.add(() -> addHistorySection(column));
+        sections.add(() -> addPrivacySection(column));
+        sections.add(() -> addDebugSection(column));
+        sections.add(() -> addExtraSection(column));
+        sections.add(() -> addAboutSection(column));
+        return sections;
+    }
+
+    /**
+     * Builds the first sections synchronously so the first frame already
+     * shows content, and queues the rest to be added one per frame. Building
+     * all ~60 rows (536 views) in show() used to block the UI thread through
+     * the first traversal; spreading the off-screen sections over the next
+     * frames keeps the open animation smooth while the tail still appears
+     * below the fold within a few frames.
+     */
+    private void beginSectionBuild(LinearLayout column, int restoreScrollY) {
+        photoQualityRow = null;
+        videoQualityRow = null;
+        maxVideoLengthRow = null;
+        widgetRefreshRow = null;
+        java.util.List<Runnable> sections = sectionBuilders(column);
+        int index = 0;
+        while (index < sections.size()
+                && (index < 2 || column.getChildCount() == 0)) {
+            sections.get(index++).run();
+        }
+        pendingSections = sections;
+        pendingSectionIndex = index;
+        pendingRestoreScrollY = restoreScrollY;
+        sectionBuildStartMs = System.nanoTime() / 1_000_000L;
+        sectionBuildFrames = 0;
+    }
+
+    private void scheduleRemainingSections() {
+        if (pendingSections != null && pendingSectionIndex < pendingSections.size()) {
+            Choreographer.getInstance().postFrameCallback(frameTimeNanos -> {
+                java.util.List<Runnable> sections = pendingSections;
+                if (sections == null || !isShowing()) {
+                    pendingSections = null;
+                    return;
+                }
+                if (pendingSectionIndex < sections.size()) {
+                    sections.get(pendingSectionIndex++).run();
+                    sectionBuildFrames++;
+                }
+                if (pendingSectionIndex < sections.size()) {
+                    scheduleRemainingSections();
+                } else {
+                    pendingSections = null;
+                    LocketLogger.d("LocketExtraDialog", "All sections built in "
+                            + (System.nanoTime() / 1_000_000L - sectionBuildStartMs)
+                            + " ms over " + sectionBuildFrames + " frames");
+                    if (pendingRestoreScrollY > 0 && contentScroll != null) {
+                        contentScroll.scrollTo(0, pendingRestoreScrollY);
+                    }
+                    pendingRestoreScrollY = 0;
+                }
+            });
+        }
+    }
+
+
+    private void addGoldSection(LinearLayout column) {
         // These switches only work when the Unlock Locket Gold patch is part
         // of the APK; hide them instead of exposing dead controls.
         if (LocketSettings.isGoldPatchApplied()
@@ -218,7 +305,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Gold", gold);
         }
+    }
 
+    private void addAppearanceSection(LinearLayout column) {
         if (LocketSettings.isCustomFontPatchApplied()
                 || LocketSettings.isDisableHapticsPatchApplied()
                 || LocketSettings.isHighRefreshRatePatchApplied()
@@ -262,7 +351,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Appearance", appearance);
         }
+    }
 
+    private void addCameraSection(LinearLayout column) {
         if (LocketSettings.isFastCameraPatchApplied()
                 || LocketSettings.isBackCameraPatchApplied()
                 || LocketSettings.isRecordVideoPatchApplied()
@@ -391,7 +482,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Camera", camera);
         }
+    }
 
+    private void addChatSection(LinearLayout column) {
         if (LocketSettings.isUnsendMessagePatchApplied()
                 || LocketSettings.isDefaultReactionPatchApplied()
                 || LocketSettings.isCustomQuickReactionsPatchApplied()) {
@@ -424,7 +517,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Chat", chat);
         }
+    }
 
+    private void addFriendsSection(LinearLayout column) {
         LinearLayout friends = rows.card();
         rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
                 "Find a public celebrity by @username and open their invite.",
@@ -482,7 +577,9 @@ public final class LocketExtraDialog extends Dialog {
                     enabled -> LocketSettings.setGroupsHeartbeatEnabled(activity, enabled));
         }
         addSection(column, "Friends", friends);
+    }
 
+    private void addCaptionsSection(LinearLayout column) {
         if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
             LinearLayout captions = rows.card();
             if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
@@ -495,7 +592,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Captions", captions);
         }
+    }
 
+    private void addWidgetSection(LinearLayout column) {
         if (LocketSettings.isWidgetRefreshPatchApplied()) {
             LinearLayout widget = rows.card();
             widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
@@ -504,7 +603,9 @@ public final class LocketExtraDialog extends Dialog {
                     this::showWidgetRefreshDialog);
             addSection(column, "Widget", widget);
         }
+    }
 
+    private void addHistorySection(LinearLayout column) {
         if (LocketSettings.isMonthlyRewindPatchApplied()
                 || LocketSettings.isCatchUpDeckPatchApplied()
                 || LocketSettings.isAllShareDestinationsPatchApplied()
@@ -546,7 +647,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "History", history);
         }
+    }
 
+    private void addPrivacySection(LinearLayout column) {
         if (LocketSettings.isAccountDataExportPatchApplied()
                 || LocketSettings.isBypassRecaptchaPatchApplied()
                 || LocketSettings.isHistoryAdsPatchApplied()
@@ -695,7 +798,9 @@ public final class LocketExtraDialog extends Dialog {
             }
             addSection(column, "Privacy", privacy);
         }
+    }
 
+    private void addDebugSection(LinearLayout column) {
         LinearLayout debug = rows.card();
         if (LocketSettings.isUploadDebugPatchApplied()) {
             rows.switchRow(debug, android.R.drawable.ic_menu_info_details,
@@ -725,7 +830,9 @@ public final class LocketExtraDialog extends Dialog {
                 "Saves a report with native logcat and opens the share sheet.",
                 () -> LocketLogger.exportReport(activity));
         addSection(column, "Debug", debug);
+    }
 
+    private void addExtraSection(LinearLayout column) {
         LinearLayout extra = rows.card();
         rows.switchRow(extra, android.R.drawable.ic_media_pause, "Pause Locket Extra",
                 "Skips runtime hooks. Applies after refresh/restart.",
@@ -735,7 +842,9 @@ public final class LocketExtraDialog extends Dialog {
                 "Closes and reopens Locket so changed settings take effect.",
                 this::restartLocket);
         addSection(column, "Locket Extra", extra);
+    }
 
+    private void addAboutSection(LinearLayout column) {
         LinearLayout about = rows.card();
         rows.actionRow(about, android.R.drawable.ic_menu_revert, "Reset settings",
                 "Clears the menu's saved settings.", this::confirmReset);
@@ -759,8 +868,6 @@ public final class LocketExtraDialog extends Dialog {
                         + "owner's official repository above, you are using a fake or "
                         + "replica version. Only download from the official source.");
         addSection(column, "About", about);
-
-        return column;
     }
 
     /** Rebuilds the rows in place, so resetting does not flash Locket's settings. */
@@ -768,11 +875,15 @@ public final class LocketExtraDialog extends Dialog {
         if (contentScroll == null) {
             return;
         }
+        int restoreScrollY = contentScroll.getScrollY();
         contentScroll.removeAllViews();
-        contentScroll.addView(createContent(), new ScrollView.LayoutParams(
+        LinearLayout column = createColumn();
+        beginSectionBuild(column, restoreScrollY);
+        contentScroll.addView(column, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+        scheduleRemainingSections();
     }
 
     private void showLogsDialog() {
@@ -1573,18 +1684,36 @@ public final class LocketExtraDialog extends Dialog {
         }
     }
 
+    private static volatile Typeface cachedRegularTypeface;
+    private static volatile Typeface cachedMediumTypeface;
+    private static volatile boolean typefacesLoaded;
+
     private static SettingsStyle createStyle(Activity activity) {
-        Typeface regular = null;
-        Typeface medium = null;
-        try {
-            regular = Typeface.createFromAsset(activity.getAssets(), "fonts/ProximaSoft.otf");
-        } catch (RuntimeException ignored) {
-            // Fall back to the platform font.
-        }
-        try {
-            medium = Typeface.createFromAsset(activity.getAssets(), "fonts/ProximaSoftMedium.otf");
-        } catch (RuntimeException ignored) {
-            // Fall back to the platform font.
+        Typeface regular = cachedRegularTypeface;
+        Typeface medium = cachedMediumTypeface;
+        if (!typefacesLoaded) {
+            synchronized (LocketExtraDialog.class) {
+                if (!typefacesLoaded) {
+                    try {
+                        regular = Typeface.createFromAsset(
+                                activity.getAssets(), "fonts/ProximaSoft.otf");
+                    } catch (RuntimeException ignored) {
+                        // Fall back to the platform font.
+                    }
+                    try {
+                        medium = Typeface.createFromAsset(
+                                activity.getAssets(), "fonts/ProximaSoftMedium.otf");
+                    } catch (RuntimeException ignored) {
+                        // Fall back to the platform font.
+                    }
+                    cachedRegularTypeface = regular;
+                    cachedMediumTypeface = medium;
+                    typefacesLoaded = true;
+                } else {
+                    regular = cachedRegularTypeface;
+                    medium = cachedMediumTypeface;
+                }
+            }
         }
         if (medium == null) {
             medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);

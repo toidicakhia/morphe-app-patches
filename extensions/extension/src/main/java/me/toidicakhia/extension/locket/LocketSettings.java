@@ -114,6 +114,7 @@ public final class LocketSettings {
 
 
     private static volatile Context appContext;
+    private static volatile SharedPreferences cachedPreferences;
     private static volatile boolean goldPatchApplied;
     private static volatile boolean unlockSocialPatchApplied;
     private static volatile boolean hideFromRecentsPatchApplied;
@@ -187,7 +188,11 @@ public final class LocketSettings {
 
     public static void init(Context context) {
         Context application = context.getApplicationContext();
-        appContext = application != null ? application : context;
+        Context resolved = application != null ? application : context;
+        if (appContext != resolved) {
+            appContext = resolved;
+            cachedPreferences = null;
+        }
         LocketLogger.init(appContext);
     }
 
@@ -1982,9 +1987,19 @@ public final class LocketSettings {
     }
 
     private static SharedPreferences preferences() {
+        SharedPreferences preferences = cachedPreferences;
+        if (preferences != null) {
+            return preferences;
+        }
         Context context = appContext;
-        return context == null
-                ? null
-                : context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+        if (context == null) {
+            return null;
+        }
+        // Cache the store: the menu reads ~150 keys per open and several
+        // hooks read on camera compositions, so avoid the per-call
+        // getSharedPreferences lookup on those paths.
+        preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+        cachedPreferences = preferences;
+        return preferences;
     }
 }

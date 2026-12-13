@@ -153,7 +153,14 @@ public final class LocketMicrophone {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        View host = LocketCameraControls.findPreviewHost(decor);
+        // Fast path: once embedded, the button's parent is the preview host.
+        // Reuse it until it leaves the window instead of walking the whole
+        // decor tree on every 200 ms poll.
+        View parent = button.getParent() instanceof View ? (View) button.getParent() : null;
+        View host = parent != null && parent.isAttachedToWindow()
+                && parent.getWidth() > 0 && parent.getHeight() > 0
+                ? parent
+                : LocketCameraControls.findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(button);
         } else {
@@ -176,9 +183,12 @@ public final class LocketMicrophone {
             // Mirror the stock controls and only appear in video mode:
             // hidden while Locket hides its camera chrome or while the
             // camera is in photo mode, back as soon as both allow it.
-            button.setVisibility(LocketCameraControls.isControlsVisible()
+            int wantVisibility = LocketCameraControls.isControlsVisible()
                     && LocketCameraControls.isVideoMode()
-                    ? View.VISIBLE : View.GONE);
+                    ? View.VISIBLE : View.GONE;
+            if (button.getVisibility() != wantVisibility) {
+                button.setVisibility(wantVisibility);
+            }
         }
         decor.postDelayed(() -> embedInPreview(activity, decor, button), POSITION_POLL_MS);
     }
@@ -211,6 +221,7 @@ public final class LocketMicrophone {
         private final RectF body = new RectF();
         private final RectF cradle = new RectF();
         private final Path slashGap = new Path();
+        private final float density;
         private boolean micEnabled = true;
 
         MicButtonView(Context context) {
@@ -218,7 +229,7 @@ public final class LocketMicrophone {
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
 
-            float density = getResources().getDisplayMetrics().density;
+            density = getResources().getDisplayMetrics().density;
             int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
             Drawable circle = oval(BUTTON_BACKGROUND);
             Drawable mask = oval(Color.WHITE);
@@ -276,7 +287,6 @@ public final class LocketMicrophone {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float density = getResources().getDisplayMetrics().density;
             float scale = Math.min(
                     ICON_WIDTH_DP * density / GLYPH_WIDTH,
                     ICON_HEIGHT_DP * density / GLYPH_HEIGHT);
