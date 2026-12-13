@@ -16,7 +16,7 @@ private const val VIDEO_QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo
 @Suppress("unused")
 val vtvgoHideUpgradePromptsPatch = bytecodePatch(
     name = "Hide upgrade prompts",
-    description = "Automatically dismisses premium upgrade sheets and popup dialogs such as event popups. Server-side entitlements are unchanged.",
+    description = "Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged.",
     default = true
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)

@@ -124,6 +124,8 @@ public final class VideoQualityControl {
     private static boolean premiumPrompt;
 
     private static volatile boolean dismissPrompts;
+    private static final Rect errorDismiss = new Rect();
+    private static boolean errorPopover;
     private static final Rect modalClose = new Rect();
     private static final Rect modalBounds = new Rect();
     private static boolean modalPresent;
@@ -250,6 +252,10 @@ public final class VideoQualityControl {
         boolean fromModal = false;
         if (prompt) {
             target = upsellDismiss.isEmpty() ? null : upsellDismiss;
+        } else if (errorPopover && !errorDismiss.isEmpty()) {
+            // Error popovers (e.g. catch-up window expired) are bottom-anchored
+            // cards, outside the centred-modal heuristic above.
+            target = errorDismiss;
         } else if (modalPresent) {
             fromModal = true;
             if (!modalClose.isEmpty()) {
@@ -679,6 +685,8 @@ public final class VideoQualityControl {
         modalClose.setEmpty();
         modalPresent = false;
         modalBounds.setEmpty();
+        errorDismiss.setEmpty();
+        errorPopover = false;
         ensureSemantics(activity);
         if (semanticsBridge == null) {
             return;
@@ -752,6 +760,12 @@ public final class VideoQualityControl {
                         || text.equals("Skip")
                         || text.equals("Close")) {
                         upsellDismiss.set(rect);
+                    }
+                    if (text.contains("ErrorPopoverDialog")) {
+                        errorPopover = true;
+                    }
+                    if (text.equals("Đã hiểu")) {
+                        errorDismiss.set(rect);
                     }
                     if (!node.isClickable()) {
                         continue;
