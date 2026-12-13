@@ -907,38 +907,39 @@ internal object LocketZoomButtonFingerprint : Fingerprint(
 )
 
 /**
- * Upload-preparation bitmap writer (`kc7.U` in 2.2.0): scales the bitmap,
- * writes it to a `.pending` file and compresses it to JPEG/WebP. Used for
- * both the full-size upload and its thumbnail. The Auto-save sent
- * moments patch copies the finished main file after this writer moves
- * it into place.
+ * Upload-preparation bitmap writer (`zc7.U` in 2.2.3; `kc7.U` in 2.2.0):
+ * scales the bitmap, writes it to a `.pending` file and compresses it to
+ * JPEG/WebP. Used for both the full-size upload and its thumbnail. The
+ * Auto-save sent moments patch copies the finished main file after this
+ * writer moves it into place.
  */
 internal object LocketUploadBitmapWriteFingerprint : Fingerprint(
-    definingClass = "Lkc7;",
+    definingClass = "Lzc7;",
     name = "U",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Ljava/lang/String;",
         "Landroid/graphics/Bitmap;",
-        "Lbqc;"
+        "Lqqc;"
     ),
-    returnType = "Lnmc;",
+    returnType = "Lcnc;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(string(".pending"))
 )
 
 /**
- * Draft-media processor (`w8d.c` in 2.2.0): decodes the captured media
- * file, applies orientation/crop, scales it square and compresses it to
- * a `.pending` file for upload. The Auto-save sent moments patch copies
- * the finished file after this writer moves it into place.
+ * Draft-media processor (`m9d.c` in 2.2.3; `w8d.c` in 2.2.0): decodes the
+ * captured media file, applies orientation/crop, scales it square and
+ * compresses it to a `.pending` file for upload. The Auto-save sent
+ * moments patch copies the finished file after this writer moves it
+ * into place.
  */
 internal object LocketDraftMediaWriteFingerprint : Fingerprint(
-    definingClass = "Lw8d;",
+    definingClass = "Lm9d;",
     name = "c",
-    parameters = listOf("Lsn8;", "Lyra;"),
-    returnType = "Lv8d;",
+    parameters = listOf("Lgo8;", "Lmsa;"),
+    returnType = "Ll9d;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(string(".pending"))
 )
