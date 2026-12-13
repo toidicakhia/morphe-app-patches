@@ -522,6 +522,40 @@
     },
     {
       "name": "Bypass forced updates",
+      "description": "Spoofs the app version reported to VTVGo's force-update check (shows as 99.99.99) so the mandatory-update screen never blocks this build.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
       "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
       "category": "System",
@@ -1460,6 +1494,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -2575,6 +2643,40 @@
     },
     {
       "name": "Hide upgrade prompts",
+      "description": "Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide upgrade prompts",
       "description": "Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
       "category": "Interface",
@@ -2872,6 +2974,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
+      "description": "Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -3653,6 +3789,40 @@
       "options": []
     },
     {
+      "name": "Remove phone-state and legacy storage permissions",
+      "description": "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove share watermarks",
       "description": "Strips Locket overlays when sharing images. A Locket Extra switch can turn it off.",
       "default": true,
@@ -3964,6 +4134,50 @@
           "required": true,
           "type": "kotlin.String",
           "default": "187A27D3D7364A044307F56E66230F973DCCD5B7",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of VTVGo's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4A659E758C7170C3A2252F21FAC6362DFA353FF5",
           "values": null
         }
       ]
