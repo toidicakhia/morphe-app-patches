@@ -319,6 +319,38 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass Play Integrity",
       "description": "Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.",
       "default": true,
@@ -3520,7 +3552,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -4062,7 +4094,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and max length can be changed in Locket Extra.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and the maximum recording time can be changed in Locket Extra.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -4747,7 +4779,7 @@
     },
     {
       "name": "Unlock VIP",
-      "description": "Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP.",
+      "description": "Unlocks permanent VIP, removes ads and upgrade prompts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4755,18 +4787,18 @@
           "packageName": "com.anetcapture.mock",
           "name": "HTTP Sniffer",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#673AB7",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.6-ad_mob",
+              "version": "3.1.1-ad_mob",
               "versionCodes": {
-                "ARM64_V8A": 181,
-                "ARMEABI_V7A": 181,
-                "X86_64": 181,
-                "X86": 181
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
               },
               "isExperimental": false,
               "minSdk": 29,
