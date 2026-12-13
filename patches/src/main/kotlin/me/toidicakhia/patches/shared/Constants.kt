@@ -109,17 +109,21 @@ object Constants {
         )
     )
 
-    // Locket Widget 2.2.0 (version code 661), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits. APKMirror publishes two
-    // Android variants of this build: Android 12L+ (API 32, 120-480dpi) and
-    // Android 8.1+ (API 27, 480-640dpi). The two base APKs carry identical DEX
-    // code and resource IDs (only the manifest minSdk and density resources
-    // differ) and the signing certificate is unchanged, so a single target
-    // covers both: every fingerprint was verified against both APKM bundles
-    // (…_4arch_6dpi_…_a1a060f369a8fd62f97e3536e317437f… and
-    // …_4arch_2dpi_…_d384d5cc708aaf0f27dc998964e63439…). This is a native
-    // Kotlin/Compose rewrite of the app: no React Native/Hermes bundle ships
-    // in the APK any more.
+    // Locket Widget 2.2.3 (version code 671), distributed as an APKM bundle
+    // with a base APK plus ABI/locale/density splits. APKMirror publishes
+    // three variants of this build: universal Android 12L+ (API 32,
+    // 120-480dpi), universal Android 8.1+ (API 27, 480-640dpi) and arm64-v8a
+    // Android 10+ (API 29, 480-640dpi). All three base APKs carry byte-identical
+    // DEX code (verified by MD5: classes.dex
+    // 26f55a62ecfa41d9c90432f7d120bc23, classes2.dex
+    // f149f828fb0014bac52d85da4d337acd, classes3.dex
+    // 39fe483a4e9c5f5aaa69f598fe7d8bc2); only the manifest minSdk and density
+    // resources differ, and the signing certificate is unchanged, so a single
+    // target covers all of them: every fingerprint was verified against all
+    // three APKM bundles
+    // (…_4arch_6dpi_…_23ec46ea80d74f392e0759dcf7ab6f02…,
+    // …_4arch_2dpi_…_c2691f395cfd5cad161eb346790cd4fa… and
+    // …_1arch_2dpi_…_92c9dc06900c32743cafa23f46935d48…).
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",
@@ -130,8 +134,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.2.0",
-                versionCode = 661,
+                version = "2.2.3",
+                versionCode = 671,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )

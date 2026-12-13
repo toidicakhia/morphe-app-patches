@@ -12,8 +12,8 @@ import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
  * Publishes Locket Extra switch values into Locket's native feature
  * configuration snapshot.
  *
- * <p>Locket 2.2.0 reads every feature flag from a native snapshot map built
- * from FirebaseRemoteConfig (`mq4.a(key)` / `mq4.b(key)`). The config
+ * <p>Locket 2.2.3 reads every feature flag from a native snapshot map built
+ * from FirebaseRemoteConfig (`pq4.a(key)` / `pq4.b(key)`). The config
  * constants patch calls {@link #addConfigConstants(Map)} while that map is
  * being built, before the snapshot object is constructed. Map values are
  * strings in the native snapshot, so booleans are published as
@@ -39,7 +39,7 @@ public final class LocketRuntime {
     private static final String ACCOUNT_DATA_EXPORT_KEY = "android_user_data_export_enabled";
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
-    /** Native 2.2.0 action names corresponding to Akira's five Hermes gates. */
+    /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
     private static final String RECAPTCHA_DISABLED_ACTIONS_JSON =
             "[\"signup\",\"send_friend_request\",\"group_membership\","
                     + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
@@ -182,7 +182,7 @@ public final class LocketRuntime {
         addCustomQuickReactionsConfigConstant(values);
     }
 
-    /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.0. */
+    /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.3. */
     public static void addAccountDataExportConfigConstant(Map<String, String> values) {
         if (values == null || !LocketSettings.isAccountDataExportActive()) {
             return;
@@ -199,7 +199,7 @@ public final class LocketRuntime {
     }
 
     /**
-     * Uses Locket 2.2.0's native disabled-actions JSON list. The old Hermes
+     * Uses Locket 2.2.3's native disabled-actions JSON list. The old Hermes
      * per-flow Remote Config flags do not exist in the native rewrite.
      * Disabled or paused settings deliberately leave the stock value intact.
      */

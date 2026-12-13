@@ -10,7 +10,7 @@ import java.util.Map;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
- * Native hooks for the Record video patch in Locket 2.2.0.
+ * Native hooks for the Record video patch in Locket 2.2.3.
  *
  * <p>The feature-gate map and the GoldAccess value are R8-flattened data
  * carriers. Both helpers stay reflective (and fail open to the stock object)

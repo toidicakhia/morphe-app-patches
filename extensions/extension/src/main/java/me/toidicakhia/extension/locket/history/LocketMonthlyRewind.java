@@ -2,7 +2,7 @@ package me.toidicakhia.extension.locket.history;
 
 import java.util.Calendar;
 
-/** Builds the native Locket 2.2.0 Monthly Rewind schedule. */
+/** Builds the native Locket 2.2.3 Monthly Rewind schedule. */
 public final class LocketMonthlyRewind {
 
     private static final int HOURS_PER_DAY = 24;
@@ -16,7 +16,7 @@ public final class LocketMonthlyRewind {
      * Keeps the current month's recap window open without overlapping the next
      * month. Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
      *
-     * <p>The six field names match Locket 2.2.0's native RewindSchedule codec.
+     * <p>The six field names match Locket 2.2.3's native RewindSchedule codec.
      */
     public static String buildScheduleJson(int dayOfMonth) {
         int clampedDay = Math.max(1, Math.min(31, dayOfMonth));

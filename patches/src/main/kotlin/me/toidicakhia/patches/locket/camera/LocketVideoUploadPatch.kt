@@ -21,7 +21,7 @@ private const val VIDEO_UPLOAD =
  * through the recorded-video pipeline.
  *
  * <p>The stock camera picker requests images only
- * (`PickVisualMediaRequest(ImageOnly)` built by `y4a.c()` at the camera
+ * (`PickVisualMediaRequest(ImageOnly)` built by `n5a.c()` at the camera
  * import launch site in `h7`); widening that one request to
  * images+videos is enough to offer videos. A picked video is intercepted
  * in the result dispatcher (`hl.d`, mode 6) before the stock handler
@@ -58,7 +58,7 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ly4a;->c()") == true
+                ?.contains("Ln5a;->c()") == true
         }
         if (launchSites.size != 1) {
             throw PatchException(
@@ -76,7 +76,7 @@ val locketVideoUploadPatch = bytecodePatch(
             callIndex + 2,
             """
                 sget-object v2, Lvn;->a:Lvn;
-                iput-object v2, v$requestRegister, Lmsa;->a:Lxn;
+                iput-object v2, v$requestRegister, Lata;->a:Lwn;
             """.trimIndent()
         )
 

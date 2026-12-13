@@ -10,7 +10,7 @@ public final class LocketFonts {
     }
 
     /**
-     * Native (2.2.0) entry point called from the Compose resource-font
+     * Native (2.2.3) entry point called from the Compose resource-font
      * resolver. When a custom font is selected, returns a system Typeface
      * for the requested weight instead of the bundled font; otherwise null
      * keeps the stock resolution. The font object is the app's flattened
