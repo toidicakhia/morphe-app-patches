@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.4** (`main`) · **111 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.4** (`feat/calc991-unlock-premium`) · **114 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -131,6 +131,20 @@
 | Patch | Details |
 |---|---|
 | **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+
+---
+
+<a id="scientific-calculator-991-advancedscientificcalculatorcalc991plus"></a>
+
+## <img src=".github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
+
+**Supported versions:** `7.7.8.345`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP** | Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks. |
+| **Disable AppLovin crash reporter** | Prevents the AppLovin native crash reporter library and its signal handlers from being installed. |
+| **Unlock Premium** | Unlocks all premium features and removes ads. |
 
 ---
 
