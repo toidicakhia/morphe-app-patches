@@ -97,6 +97,29 @@ object Constants {
         )
     )
 
+    // Universal Copy 7.2.3 distributed as an APKM bundle (APKMirror,
+    // Android 12L+) with a base APK plus
+    // arch/density/locale splits. This build carries version code 110 instead
+    // of the XAPK's 111, but the signing certificate is unchanged and every
+    // fingerprint was verified against its base APK (SHA-256
+    // 6f715dfe5119a3a9f24c1fb0813dc5078360e8b61c83ee439945eef1dabc3dcc).
+    val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
+        name = "Universal Copy",
+        packageName = "com.camel.corp.universalcopy",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4B5CBA,
+        signatures = setOf(
+            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "7.2.3",
+                versionCode = 110,
+                minSdk = 32
+            )
+        )
+    )
+
     // VTVGo 12.12.10 (version code 260946), distributed as XAPK/APKM bundles with
     // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
     val VTVGO_COMPATIBILITY = Compatibility(
