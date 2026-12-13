@@ -5,18 +5,21 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
-    // NetMonster 5.4.0 (version code 287), distributed as an XAPK.
-    // Keep the version pinned to the build the fingerprints were verified against.
+    // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
+    // a base APK plus ABI/density splits (Android 12L+). Keep the version
+    // pinned to the build the fingerprints were verified against (base APK
+    // SHA-256 ef3280991d5a71a19c1f70f8c86b568f364e062b24ad49165bdbf8e21457d64a).
     val NETMONSTER_COMPATIBILITY = Compatibility(
         name = "NetMonster",
         packageName = "cz.mroczis.netmonster",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0x0A995B,
         targets = listOf(
             AppTarget(
-                version = "5.4.0",
-                versionCode = 287,
-                minSdk = 29
+                version = "5.5.0",
+                versionCode = 289,
+                minSdk = 32,
+                description = "Requires Android 12L+."
             )
         )
     )
