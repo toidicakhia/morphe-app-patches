@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.3** (`main`) · **109 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.3** (`feat/calc991-unlock-premium`) · **111 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -139,7 +139,9 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features, removes ads, and bypasses PairIP (signature, installer and Play redirect checks). |
+| **Bypass PairIP** | Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks. |
+| **Disable AppLovin crash reporter** | Prevents the AppLovin native crash reporter library and its signal handlers from being installed. |
+| **Unlock Premium** | Unlocks all premium features and removes ads. |
 
 ---
 

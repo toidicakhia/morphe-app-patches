@@ -1,6 +1,9 @@
 package me.toidicakhia.patches.calc991
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.matchSingle
 
 /**
  * Central entitlement check used by every feature gate and ad loader. It
@@ -95,3 +98,16 @@ internal object ApplovinNativeLoadFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "Z"
 )
+
+/**
+ * Prepends [instructions] to the single method matched by [fingerprint].
+ * The original body remains after the prepended return as dead code, which
+ * keeps the register allocation and try ranges of the original method
+ * untouched.
+ */
+internal fun BytecodePatchContext.prependInstructions(
+    fingerprint: Fingerprint,
+    instructions: String
+) {
+    fingerprint.matchSingle().method.addInstructions(0, instructions)
+}
