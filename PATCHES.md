@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **149 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **151 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -141,11 +141,13 @@
 
 ## <img src=".github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
 
-**Supported versions:** `5.4.0`
+**Supported versions:** `5.5.0` (Requires Android 12L+.)
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features.<br><sub>Options: Google Maps API key</sub> |
+| **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
+| **Fix Google Maps** | Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.<br><sub>Options: Google Maps API key</sub> |
+| **Unlock Premium** | Unlocks all premium features. |
 
 ---
 
