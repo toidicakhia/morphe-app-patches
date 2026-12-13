@@ -8,13 +8,27 @@ import android.view.Display;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/** Applies the High refresh rate switch when MainActivity is created. */
+/** Applies the High refresh rate switch to the main window. */
 public final class LocketHighRefreshRate {
+
+    private static int previousModeId;
+    private static boolean applied;
+
     private LocketHighRefreshRate() {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isHighRefreshRateEnabled()) {
+        if (activity == null) {
+            return;
+        }
+        if (LocketSettings.isPaused() || !LocketSettings.isHighRefreshRateEnabled()) {
+            if (applied) {
+                android.view.WindowManager.LayoutParams attributes =
+                        activity.getWindow().getAttributes();
+                attributes.preferredDisplayModeId = previousModeId;
+                activity.getWindow().setAttributes(attributes);
+                applied = false;
+            }
             return;
         }
         DisplayManager manager = (DisplayManager)
@@ -41,6 +55,10 @@ public final class LocketHighRefreshRate {
         }
         if (best != null) {
             android.view.WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
+            if (!applied) {
+                previousModeId = attributes.preferredDisplayModeId;
+                applied = true;
+            }
             attributes.preferredDisplayModeId = best.getModeId();
             activity.getWindow().setAttributes(attributes);
             Log.i("LocketExtra", "Preferred display mode " + best.getModeId()

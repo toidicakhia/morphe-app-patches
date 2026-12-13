@@ -36,6 +36,11 @@ import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
+import me.toidicakhia.extension.locket.camera.LocketDisableHaptics;
+import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
+import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
+import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
@@ -226,15 +231,19 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.isDisableHapticsPatchApplied()) {
                 rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "Disable haptic feedback",
-                        "Turns off vibration feedback on taps and gestures. Applies after restart.",
-                        LocketSettings.isDisableHapticsEnabled(),
-                        enabled -> LocketSettings.setDisableHapticsEnabled(activity, enabled));
+                        "Turns off vibration feedback on taps and gestures. Takes effect immediately.",
+                        LocketSettings.isDisableHapticsEnabled(), enabled -> {
+                            LocketSettings.setDisableHapticsEnabled(activity, enabled);
+                            LocketDisableHaptics.apply(activity);
+                        });
             }
             if (LocketSettings.isHighRefreshRatePatchApplied()) {
                 rows.switchRow(appearance, android.R.drawable.ic_menu_manage, "High refresh rate (120Hz)",
-                        "Uses the highest display refresh rate while Locket is open. Applies after restart.",
-                        LocketSettings.isHighRefreshRateEnabled(),
-                        enabled -> LocketSettings.setHighRefreshRateEnabled(activity, enabled));
+                        "Uses the highest display refresh rate while Locket is open. Takes effect immediately.",
+                        LocketSettings.isHighRefreshRateEnabled(), enabled -> {
+                            LocketSettings.setHighRefreshRateEnabled(activity, enabled);
+                            LocketHighRefreshRate.apply(activity);
+                        });
             }
             if (LocketSettings.isHideClutterPatchApplied()) {
                 rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Hide UI clutter",
@@ -321,21 +330,27 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.isKeepScreenAwakePatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Keep screen awake",
-                        "Keeps the screen on while Locket is open. Applies after restart.",
-                        LocketSettings.isKeepScreenAwakeEnabled(),
-                        enabled -> LocketSettings.setKeepScreenAwakeEnabled(activity, enabled));
+                        "Keeps the screen on while Locket is open. Takes effect immediately.",
+                        LocketSettings.isKeepScreenAwakeEnabled(), enabled -> {
+                            LocketSettings.setKeepScreenAwakeEnabled(activity, enabled);
+                            LocketKeepAwake.apply(activity);
+                        });
             }
             if (LocketSettings.isCameraBrightnessBoostPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera brightness boost",
-                        "Raises screen brightness to full while Locket is open. Applies after restart.",
-                        LocketSettings.isCameraBrightnessBoostEnabled(),
-                        enabled -> LocketSettings.setCameraBrightnessBoostEnabled(activity, enabled));
+                        "Raises screen brightness to full while Locket is open. Takes effect immediately.",
+                        LocketSettings.isCameraBrightnessBoostEnabled(), enabled -> {
+                            LocketSettings.setCameraBrightnessBoostEnabled(activity, enabled);
+                            LocketBrightnessBoost.apply(activity);
+                        });
             }
             if (LocketSettings.isCameraGridOverlayPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera grid overlay",
-                        "Draws a rule-of-thirds grid over the viewfinder. Applies after restart.",
-                        LocketSettings.isCameraGridOverlayEnabled(),
-                        enabled -> LocketSettings.setCameraGridOverlayEnabled(activity, enabled));
+                        "Draws a rule-of-thirds grid over the viewfinder. Takes effect immediately.",
+                        LocketSettings.isCameraGridOverlayEnabled(), enabled -> {
+                            LocketSettings.setCameraGridOverlayEnabled(activity, enabled);
+                            LocketGridOverlay.apply(activity);
+                        });
             }
             if (LocketSettings.isRemoveShareWatermarksPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_share, "Remove share watermarks",
@@ -610,7 +625,8 @@ public final class LocketExtraDialog extends Dialog {
             if (LocketSettings.isHideFromRecentsPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
                         "Hide Locket in recents",
-                        "Blanks Locket's card in the recents/overview screen. Applies immediately.",
+                        "Blanks Locket's card in the recents/overview screen. "
+                                + "Applies immediately on Android 14+.",
                         LocketSettings.isHideFromRecentsEnabled(), enabled -> {
                             LocketSettings.setHideFromRecentsEnabled(activity, enabled);
                             LocketHideFromRecents.apply(activity);
@@ -670,7 +686,7 @@ public final class LocketExtraDialog extends Dialog {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_manage,
                         "App biometric lock",
                         "Asks for fingerprint, face, or device PIN after the timeout "
-                                + "in the background. Applies after restart.",
+                                + "in the background. Takes effect immediately.",
                         LocketSettings.isBiometricLockEnabled(),
                         enabled -> LocketSettings.setBiometricLockEnabled(activity, enabled));
                 rows.actionRow(privacy, android.R.drawable.ic_menu_manage, "Lock timeout",
@@ -1206,11 +1222,13 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private static String photoQualityDescription(int percent) {
-        return percent + "%. Full-photo quality; lower is smaller and faster.";
+        return percent + "%. Full-photo quality; lower is smaller and faster. "
+                + "Applies to the next photo.";
     }
 
     private static String videoQualityDescription(int kbps) {
-        return kbps + " kbps. Higher keeps more detail but uploads a larger file.";
+        return kbps + " kbps. Higher keeps more detail but uploads a larger file. "
+                + "Applies to the next video.";
     }
 
     private void addSection(LinearLayout column, String title, LinearLayout card) {

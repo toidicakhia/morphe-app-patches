@@ -2,14 +2,30 @@ package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.addPermission
+
+private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val BIOMETRIC_LOCK =
     "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;"
+
+/**
+ * BiometricPrompt.authenticate() throws SecurityException without the
+ * USE_BIOMETRIC permission, which stock Locket never declares.
+ */
+private val locketBiometricPermissionPatch = resourcePatch {
+    execute {
+        document(ANDROID_MANIFEST).use { manifest ->
+            manifest.addPermission("android.permission.USE_BIOMETRIC")
+        }
+    }
+}
 
 /**
  * Locks Locket behind fingerprint, face, or device PIN after the
@@ -28,6 +44,7 @@ val locketBiometricLockPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
+    dependsOn(locketBiometricPermissionPatch)
     dependsOn(locketExtraMenuPatch)
     extendWith("extensions/extension.mpe")
 

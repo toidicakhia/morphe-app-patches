@@ -31,11 +31,21 @@ public final class LocketGridOverlay {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isCameraGridOverlayEnabled()) {
+        if (activity == null) {
             return;
         }
         FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+            View grid = decor.findViewWithTag(TAG);
+            if (grid != null && grid.getParent() instanceof ViewGroup) {
+                ((ViewGroup) grid.getParent()).removeView(grid);
+            }
+            return;
+        }
         decor.post(() -> {
+            if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+                return;
+            }
             if (decor.findViewWithTag(TAG) == null) {
                 GridView grid = new GridView(activity);
                 grid.setTag(TAG);
