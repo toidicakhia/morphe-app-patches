@@ -168,3 +168,32 @@ internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
         strings != null && "getAll" in strings && "version" in strings && "buildNumber" in strings
     }
 )
+
+/**
+ * The single producer of the signing-certificate SHA-1 digest in 12.12.10
+ * (GMS/Firebase common util, obfuscated to Lx25;). Every consumer (Firebase
+ * Installations, Remote Config fetch, FCM, Firebase Auth) reads the digest
+ * from this method and hex-encodes it into the X-Android-Cert header, so
+ * replacing its result covers all of them. Pinned by the "SHA1" digest
+ * algorithm literal and the PackageInfo.signatures field read.
+ */
+internal object FirebaseCertDigestFingerprint : Fingerprint(
+    definingClass = "Lx25;",
+    name = "c",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "[B",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        val hasSha1Literal = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "SHA1"
+        } == true
+        val readsSignatures = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
+                    reference.name == "signatures"
+            } == true
+        } == true
+        hasSha1Literal && readsSignatures
+    }
+)
