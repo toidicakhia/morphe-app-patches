@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.4** (`main`) · **140 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.4** (`main`) · **141 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -40,7 +40,8 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP. |
+| **Bypass PairIP** | Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks. |
+| **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts. |
 
 ---
 

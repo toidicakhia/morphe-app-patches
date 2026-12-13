@@ -39,8 +39,8 @@ object Constants {
     // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
     // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
     // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
-    // assets/aiaso_hardening/payload.bin; the Unlock VIP patch decrypts,
-    // patches and re-encrypts them (see httpmock/UnlockVipPatch.kt). All
+    // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
+    // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
     // fingerprints were verified against this exact build (base APK SHA-256
     // 0d8cacdbf5b74663c5377c7147006b478dcc9471c3162035ab31d787eaece74e).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
