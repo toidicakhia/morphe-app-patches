@@ -99,12 +99,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -175,12 +175,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -209,12 +209,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -252,6 +252,65 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
+      "description": "Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -676,12 +735,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1274,6 +1333,65 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable AppLovin crash reporter",
+      "description": "Prevents the AppLovin native crash reporter library and its signal handlers from being installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -2099,12 +2217,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2269,12 +2387,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2303,12 +2421,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2405,12 +2523,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3185,12 +3303,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3384,12 +3502,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4282,6 +4400,65 @@
     },
     {
       "name": "Unlock Premium",
+      "description": "Unlocks all premium features and removes ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.7.8.345",
+              "versionCodes": {
+                "ARM64_V8A": 20261210,
+                "ARMEABI_V7A": 20261210,
+                "X86_64": 20261210,
+                "X86": 20261210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
       "description": "Unlocks all premium features.",
       "default": true,
       "category": null,
@@ -4404,12 +4581,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.2.3",
               "versionCodes": {
-                "ARM64_V8A": 661,
-                "ARMEABI_V7A": 661,
-                "X86_64": 661,
-                "X86": 661
+                "ARM64_V8A": 671,
+                "ARMEABI_V7A": 671,
+                "X86_64": 671,
+                "X86": 671
               },
               "isExperimental": false,
               "minSdk": 27,
