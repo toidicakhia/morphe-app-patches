@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **147 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **149 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -195,7 +195,9 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Plus** | Unlocks Plus, removes ads and the Internet permission, and bypasses PairIP. |
+| **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
+| **Remove Internet permission** | Removes the INTERNET permission. Network features and ads will no longer work. |
+| **Unlock Plus** | Unlocks Plus. |
 
 ---
 
