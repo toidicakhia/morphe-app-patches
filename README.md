@@ -76,6 +76,14 @@ Feature requests and bug reports go through [Issues](https://github.com/toidicak
 for code changes, see [CONTRIBUTING.md](docs/CONTRIBUTING.md) for prerequisites, the
 development workflow, and tips for working with patches.
 
+## Donation
+
+These patches are maintained for free in spare time. If they are useful to you and you
+would like to support the work, you can donate via
+[Ko-fi](https://ko-fi.com/toidicakhia). Donations help cover the time spent updating
+fingerprints for new app versions. Donating is completely optional — using the patches
+and reporting bugs or feature requests is already a great way to help.
+
 ## Credits
 
 - [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — for some very cool fixes!

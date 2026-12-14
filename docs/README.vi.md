@@ -78,6 +78,14 @@ Muốn đề xuất tính năng hoặc báo lỗi, hãy mở [issue](https://git
 nếu đóng góp code, xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát
 triển và các mẹo làm việc với patch.
 
+## Quyên góp
+
+Các patch này được duy trì miễn phí trong thời gian rảnh. Nếu thấy hữu ích và muốn ủng hộ
+công việc này, bạn có thể quyên góp qua [Ko-fi](https://ko-fi.com/toidicakhia). Khoản
+ủng hộ giúp trang trải thời gian cập nhật fingerprint cho các phiên bản ứng dụng mới.
+Việc quyên góp hoàn toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng cũng đã
+là cách giúp đỡ rất quý.
+
 ## Ghi công
 
 - [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — nguồn của nhiều bản fix rất thú vị!
