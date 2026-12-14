@@ -85,10 +85,10 @@ Donating is completely optional — using the patches and reporting bugs or feat
 requests is already a great way to help.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
-- **MoMo:** `TODO` (display name: `TODO`)
-- **Bank transfer (VietQR):** `TODO`
-  - Account number: `TODO`
-  - Account holder: `TODO`
+- **MoMo:**<br>
+  <img src=".github/assets/momo-qr.svg" alt="MoMo QR code" width="180">
+- **Bank transfer (VietQR):**<br>
+  <img src=".github/assets/vietqr-qr.svg" alt="VietQR code" width="180">
 
 ## Credits
 

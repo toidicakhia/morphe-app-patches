@@ -87,10 +87,10 @@ toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng 
 rất quý.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
-- **MoMo:** `TODO` (tên hiển thị: `TODO`)
-- **Chuyển khoản ngân hàng (VietQR):** `TODO`
-  - Số tài khoản: `TODO`
-  - Chủ tài khoản: `TODO`
+- **MoMo:**<br>
+  <img src="../.github/assets/momo-qr.svg" alt="Mã QR MoMo" width="180">
+- **Chuyển khoản ngân hàng (VietQR):**<br>
+  <img src="../.github/assets/vietqr-qr.svg" alt="Mã QR VietQR" width="180">
 
 ## Ghi công
 
