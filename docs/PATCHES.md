@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **155 patches** across **13 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **164 patches** across **14 apps** · back to [README](../README.md)
 
 ---
 
@@ -15,6 +15,26 @@
 | **Disable analytics / telemetry** | Disables Cloudflare analytics and Firebase event logging. |
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
 | **Spoof WARP+ unlimited UI** | Shows every account as WARP+ unlimited. |
+
+---
+
+<a id="claude-comanthropicclaude"></a>
+
+## 📦 Claude (com.anthropic.claude)
+
+**Supported versions:** `1.261211.51`
+
+| Patch | Details |
+|---|---|
+| **Allow screenshots** | Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. |
+| **Bypass forced updates** | Prevents the server-mandated update screen from blocking this build. |
+| **Disable Play prompts** | Stops the flexible in-app update prompt and the Play in-app review prompt from appearing. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Disable telemetry** | Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging). |
+| **Enable internal settings** | Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account. |
+| **Force OkHttp engine** | Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well. |
 
 ---
 
