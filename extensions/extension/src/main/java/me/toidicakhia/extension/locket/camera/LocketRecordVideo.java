@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles record video for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import java.lang.reflect.Constructor;
@@ -9,31 +29,14 @@ import java.util.Map;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Native hooks for the Record video patch in Locket 2.2.3.
- *
- * <p>The feature-gate map and the GoldAccess value are R8-flattened data
- * carriers. Both helpers stay reflective (and fail open to the stock object)
- * so a future rename only loses the override, not the app.
- */
 @SuppressWarnings("unused")
 public final class LocketRecordVideo {
 
-    /**
-     * Recording limit used when Extra is paused (60 seconds). While the
-     * Record video switch is on, the actual limit is the maximum recording
-     * time chosen in Locket Extra (see LocketSettings).
-     */
     private static final long VIDEO_DURATION_MS = 60_000L;
 
     private LocketRecordVideo() {
     }
 
-    /**
-     * Marks the `video` and `longer_video` feature gates as enabled (the
-     * gate enum's first constant) while the Extra switch is on. The map is
-     * mutated in place and returned.
-     */
     public static Object enableVideoGates(Object gatesMap) {
         if (!(gatesMap instanceof Map)) {
             return gatesMap;
@@ -64,21 +67,16 @@ public final class LocketRecordVideo {
                 }
             }
         } catch (Throwable ignored) {
-            // Keep the stock gate map.
+
         }
         return gatesMap;
     }
 
-    /**
-     * Raises both video duration limits in the GoldAccess value to the
-     * maximum recording time chosen in Locket Extra (60 seconds by
-     * default) while the Extra switch is on. Returns a modified copy, or
-     * the original instance when nothing changes.
-     */
     public static Object extendDurations(Object goldAccess) {
         me.toidicakhia.extension.locket.debug.LocketLogger.i(
                 "LocketRecordVideo", "extendDurations called, active="
                         + LocketSettings.isRecordVideoActive());
+                        // 🐉 record-video-05b25f
         if (goldAccess == null) {
             return null;
         }
@@ -104,7 +102,7 @@ public final class LocketRecordVideo {
             for (int i = 0; i < fields.size(); i++) {
                 values[i] = fields.get(i).get(goldAccess);
             }
-            // Fields e (standardVideoMillis) and f (goldVideoMillis).
+
             long durationMs = LocketSettings.effectiveRecordingDurationMs(VIDEO_DURATION_MS);
             boolean changed = false;
             for (int index : new int[]{4, 5}) {
