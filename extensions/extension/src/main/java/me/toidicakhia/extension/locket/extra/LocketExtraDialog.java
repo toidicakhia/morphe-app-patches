@@ -268,8 +268,17 @@ public final class LocketExtraDialog extends Dialog {
         if (LocketSettings.isGoldPatchApplied()
                 || LocketSettings.isGoldColorPatchApplied()
                 || LocketSettings.isHideGoldButtonPatchApplied()
-                || LocketSettings.isYearOfHorseIconPatchApplied()) {
+                || LocketSettings.isYearOfHorseIconPatchApplied()
+                || LocketSettings.isUnlockAllGatedPatchApplied()) {
             LinearLayout gold = rows.card();
+            if (LocketSettings.isUnlockAllGatedPatchApplied()) {
+                rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock all gated features",
+                        "Turns on every switched-off feature gate in the app config, including "
+                                + "gates added by future updates. Ads/telemetry keys are skipped "
+                                + "and specific toggles below still win. Applies after refresh/restart.",
+                        LocketSettings.isUnlockAllGatedEnabled(),
+                        enabled -> LocketSettings.setUnlockAllGatedEnabled(activity, enabled));
+            }
             if (LocketSettings.isGoldPatchApplied()) {
                 rows.switchRow(gold, android.R.drawable.btn_star_big_on, "Unlock Locket Gold",
                         "Treats this account as Gold. Applies after refresh/restart.",

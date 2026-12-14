@@ -152,11 +152,51 @@ public final class LocketRuntime {
         return value ? "true" : "false";
     }
 
+    private static final String[] UNLOCK_ALL_SKIP_SUBSTRINGS = {
+            "ads", "telemetry", "analytics", "tracking", "reporting",
+            "debug", "kill_switch", "emergency", "disabled", "opt_out",
+            "subscribe_gold_button"
+    };
+
+    static boolean shouldUnlock(String rawKey, String value) {
+        if (rawKey == null || (!"false".equals(value) && !"0".equals(value))) {
+            return false;
+        }
+        String key = rawKey.toLowerCase(java.util.Locale.ROOT);
+        for (String bad : UNLOCK_ALL_SKIP_SUBSTRINGS) {
+            if (key.contains(bad)) {
+                return false;
+            }
+        }
+        return key.contains("enabled") || key.contains("unlock")
+                || key.endsWith("_override");
+    }
+
+    // Catch-all for gated features added by future app updates: flip every
+    // remaining boolean feature switch that is off. Runs before the
+    // specific overrides above so deliberate settings still win.
+    public static void unlockAllGated(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUnlockAllGatedActive()) {
+            return;
+        }
+        int flipped = 0;
+        for (Map.Entry<String, String> entry :
+                new java.util.ArrayList<>(values.entrySet())) {
+            if (shouldUnlock(entry.getKey(), entry.getValue())) {
+                values.put(entry.getKey(), "true");
+                flipped++;
+            }
+        }
+        me.toidicakhia.extension.locket.debug.LocketLogger.d(
+                "LocketRuntime", "Unlock-all-gated flipped " + flipped + " feature switches");
+    }
+
     public static void addConfigConstants(Map<String, String> values) {
         if (values == null) {
             return;
         }
 
+        unlockAllGated(values);
         addGoldConfigConstants(values);
         addUnlockSocialConfigConstants(values);
         addAccountDataExportConfigConstant(values);

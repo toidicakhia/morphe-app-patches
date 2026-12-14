@@ -82,6 +82,7 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
+            LocketLogger.d(TAG, "Gallery pick result type=" + type + " uri=" + uri);
             if (type == null || !type.startsWith("video/")) {
                 return handleMotionPhoto(context, uri, dispatcher);
             }
@@ -111,10 +112,12 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
-            if (type == null || !type.startsWith("image/")) {
+            if (type != null && !type.startsWith("image/")) {
                 return false;
             }
             long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);
+            LocketLogger.d(TAG, "Motion photo probe type=" + type
+                    + " declaredLength=" + declaredLength + " uri=" + uri);
             if (declaredLength == -2) {
                 return false;
             }
@@ -616,10 +619,80 @@ public final class LocketVideoUpload {
     private static Object findCaptureViewModel(Object dispatcher) {
         try {
             Object state = readField(dispatcher, "b");
-            Object callback = state != null ? invokeNoArg(state, "getValue") : null;
-            return findTyped(callback, "ql2", 3);
+            Object callback = null;
+            try {
+                callback = state != null ? invokeNoArg(state, "getValue") : null;
+            } catch (Throwable ignored) {
+
+            }
+            Object found = findTyped(callback, "ql2", 3);
+            if (found != null) {
+                return found;
+            }
+            // Version-drift fallback: locate the capture view-model
+            // structurally — an object whose "b" field is a draft store
+            // whose "a" function returns the draft root directory.
+            return findCaptureViewModelStructural(state != null ? state : dispatcher);
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    private static Object findCaptureViewModelStructural(Object root) {
+        java.util.ArrayDeque<Object[]> queue = new java.util.ArrayDeque<>();
+        java.util.Set<Object> visited =
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        queue.add(new Object[]{root, 0});
+        int budget = 600;
+        while (!queue.isEmpty() && budget-- > 0) {
+            Object[] entry = queue.poll();
+            Object node = entry[0];
+            int depth = (Integer) entry[1];
+            if (node == null || depth > 5 || !visited.add(node)) {
+                continue;
+            }
+            if (isCaptureViewModel(node)) {
+                LocketLogger.d(TAG, "Capture view-model located structurally: "
+                        + node.getClass().getSimpleName());
+                return node;
+            }
+            if (depth == 5) {
+                continue;
+            }
+            Class<?> type = node.getClass();
+            while (type != null && type != Object.class) {
+                for (Field field : type.getDeclaredFields()) {
+                    Object value;
+                    try {
+                        field.setAccessible(true);
+                        value = field.get(node);
+                    } catch (Throwable ignored) {
+                        continue;
+                    }
+                    if (value == null || value instanceof CharSequence
+                            || value instanceof Number || value instanceof Boolean
+                            || value instanceof java.util.Collection
+                            || value.getClass().isArray()) {
+                        continue;
+                    }
+                    queue.add(new Object[]{value, depth + 1});
+                }
+                type = type.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static boolean isCaptureViewModel(Object node) {
+        try {
+            Object store = readField(node, "b");
+            if (store == null) {
+                return false;
+            }
+            Object root = invokeFunction0(readField(store, "a"));
+            return root instanceof File;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

@@ -68,6 +68,7 @@ public final class LocketSettings {
     public static final String KEY_VIDEO_NO_CROP = "locket_extra_video_no_crop";
     public static final String KEY_PHOTO_NO_CROP = "locket_extra_photo_no_crop";
     public static final String KEY_MOTION_PHOTO_VIDEO = "locket_extra_motion_photo_video";
+    public static final String KEY_UNLOCK_ALL_GATED = "locket_extra_unlock_all_gated";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -873,7 +874,7 @@ public final class LocketSettings {
 
     public static boolean isMotionPhotoVideoEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, false);
+        return preferences == null || preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, true);
     }
 
     public static void setMotionPhotoVideoEnabled(Context context, boolean enabled) {
@@ -882,6 +883,29 @@ public final class LocketSettings {
 
     public static boolean isMotionPhotoVideoActive() {
         return motionPhotoVideoPatchApplied && !isPaused() && isMotionPhotoVideoEnabled();
+    }
+
+    private static volatile boolean unlockAllGatedPatchApplied;
+
+    public static void markUnlockAllGatedPatchApplied() {
+        unlockAllGatedPatchApplied = true;
+    }
+
+    public static boolean isUnlockAllGatedPatchApplied() {
+        return unlockAllGatedPatchApplied;
+    }
+
+    public static boolean isUnlockAllGatedEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLOCK_ALL_GATED, true);
+    }
+
+    public static void setUnlockAllGatedEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_ALL_GATED, enabled);
+    }
+
+    public static boolean isUnlockAllGatedActive() {
+        return unlockAllGatedPatchApplied && !isPaused() && isUnlockAllGatedEnabled();
     }
 
     public static int effectiveVideoSize(int stock) {
