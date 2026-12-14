@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Light yellow.
+
 package me.toidicakhia.extension.locket.extra;
 
 import android.annotation.TargetApi;
@@ -51,20 +71,11 @@ import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
-/**
- * Full-screen Locket Extra menu, built in the compact card/section style used by
- * hxreborn's patches menu.
- *
- * <p>It is a Dialog rather than an Activity: Locket is a single React Native
- * activity, and a dialog needs no manifest component. The dialog opens over
- * MainActivity from the Locket Extra row in Locket's settings (profile menu).
- */
 public final class LocketExtraDialog extends Dialog {
 
     private static final int CONTENT_BOTTOM_PADDING_DP = 24;
     private static final float FALLBACK_BACK_ICON_SIZE_SP = 28f;
 
-    /** Display name from patches/build.gradle.kts. */
     private static final String BUNDLE_NAME = "toidicakhia's patches";
     private static final String DONATION_URL = "https://ko-fi.com/toidicakhia";
 
@@ -156,10 +167,6 @@ public final class LocketExtraDialog extends Dialog {
         return bar;
     }
 
-    /**
-     * Uses Locket's own Material back vector so the arrow matches the native
-     * screens, falling back to the old glyph only if the drawable is missing.
-     */
     private View backButton() {
         int iconId = activity.getResources().getIdentifier(
                 "ic_arrow_back_24", "drawable", activity.getPackageName());
@@ -210,14 +217,6 @@ public final class LocketExtraDialog extends Dialog {
         return sections;
     }
 
-    /**
-     * Builds the first sections synchronously so the first frame already
-     * shows content, and queues the rest to be added one per frame. Building
-     * all ~60 rows (536 views) in show() used to block the UI thread through
-     * the first traversal; spreading the off-screen sections over the next
-     * frames keeps the open animation smooth while the tail still appears
-     * below the fold within a few frames.
-     */
     private void beginSectionBuild(LinearLayout column, int restoreScrollY) {
         photoQualityRow = null;
         videoQualityRow = null;
@@ -264,10 +263,8 @@ public final class LocketExtraDialog extends Dialog {
         }
     }
 
-
     private void addGoldSection(LinearLayout column) {
-        // These switches only work when the Unlock Locket Gold patch is part
-        // of the APK; hide them instead of exposing dead controls.
+
         if (LocketSettings.isGoldPatchApplied()
                 || LocketSettings.isGoldColorPatchApplied()
                 || LocketSettings.isHideGoldButtonPatchApplied()
@@ -904,7 +901,6 @@ public final class LocketExtraDialog extends Dialog {
         addSection(column, "About", about);
     }
 
-    /** Rebuilds the rows in place, so resetting does not flash Locket's settings. */
     private void refreshContent() {
         if (contentScroll == null) {
             return;
@@ -917,6 +913,7 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+        // 🐉 extra-dialog-469495
         scheduleRemainingSections();
     }
 
@@ -1409,10 +1406,6 @@ public final class LocketExtraDialog extends Dialog {
         column.addView(card);
     }
 
-    /**
-     * Relaunches Locket in a fresh process. The launcher intent is submitted
-     * before this process exits, so the system starts the new process for it.
-     */
     private void restartLocket() {
         if (!LocketSettings.flush(activity)) {
             Toast.makeText(activity, "Couldn't save settings. Try again.", Toast.LENGTH_SHORT)
@@ -1757,13 +1750,13 @@ public final class LocketExtraDialog extends Dialog {
                         regular = Typeface.createFromAsset(
                                 activity.getAssets(), "fonts/ProximaSoft.otf");
                     } catch (RuntimeException ignored) {
-                        // Fall back to the platform font.
+
                     }
                     try {
                         medium = Typeface.createFromAsset(
                                 activity.getAssets(), "fonts/ProximaSoftMedium.otf");
                     } catch (RuntimeException ignored) {
-                        // Fall back to the platform font.
+
                     }
                     cachedRegularTypeface = regular;
                     cachedMediumTypeface = medium;
@@ -1792,12 +1785,6 @@ public final class LocketExtraDialog extends Dialog {
         );
     }
 
-    /**
-     * API 30 (Android 11) system-bar handling kept separate so devices below
-     * Android 11 (down to Locket's Android 8.1 floor) never load the
-     * {@code WindowInsets} type helpers or {@code WindowInsetsController}.
-     * Only called behind an {@code SDK_INT >= R} check.
-     */
     @TargetApi(Build.VERSION_CODES.R)
     private static final class ModernSystemBars {
         static void applyInsets(View root) {
