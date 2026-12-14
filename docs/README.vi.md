@@ -81,10 +81,16 @@ triển và các mẹo làm việc với patch.
 ## Quyên góp
 
 Các patch này được duy trì miễn phí trong thời gian rảnh. Nếu thấy hữu ích và muốn ủng hộ
-công việc này, bạn có thể quyên góp qua [Ko-fi](https://ko-fi.com/toidicakhia). Khoản
-ủng hộ giúp trang trải thời gian cập nhật fingerprint cho các phiên bản ứng dụng mới.
-Việc quyên góp hoàn toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng cũng đã
-là cách giúp đỡ rất quý.
+công việc này, bạn có thể quyên góp qua một trong các kênh sau. Khoản ủng hộ giúp trang
+trải thời gian cập nhật fingerprint cho các phiên bản ứng dụng mới. Việc quyên góp hoàn
+toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng cũng đã là cách giúp đỡ
+rất quý.
+
+- **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
+- **MoMo:** `TODO` (tên hiển thị: `TODO`)
+- **Chuyển khoản ngân hàng (VietQR):** `TODO`
+  - Số tài khoản: `TODO`
+  - Chủ tài khoản: `TODO`
 
 ## Ghi công
 

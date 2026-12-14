@@ -79,10 +79,16 @@ development workflow, and tips for working with patches.
 ## Donation
 
 These patches are maintained for free in spare time. If they are useful to you and you
-would like to support the work, you can donate via
-[Ko-fi](https://ko-fi.com/toidicakhia). Donations help cover the time spent updating
-fingerprints for new app versions. Donating is completely optional — using the patches
-and reporting bugs or feature requests is already a great way to help.
+would like to support the work, you can donate through any of the following channels.
+Donations help cover the time spent updating fingerprints for new app versions.
+Donating is completely optional — using the patches and reporting bugs or feature
+requests is already a great way to help.
+
+- **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
+- **MoMo:** `TODO` (display name: `TODO`)
+- **Bank transfer (VietQR):** `TODO`
+  - Account number: `TODO`
+  - Account holder: `TODO`
 
 ## Credits
 
