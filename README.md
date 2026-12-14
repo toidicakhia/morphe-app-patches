@@ -89,6 +89,10 @@ requests is already a great way to help.
   <img src=".github/assets/momo-qr.svg" alt="MoMo QR code" width="180">
 - **Bank transfer (VietQR):**<br>
   <img src=".github/assets/vietqr-qr.svg" alt="VietQR code" width="180">
+- **Crypto:** (make sure to use the correct network for each address)
+  - BTC: `TODO`
+  - ETH: `TODO`
+  - USDT (TRC20): `TODO`
 
 ## Credits
 

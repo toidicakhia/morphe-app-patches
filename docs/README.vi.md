@@ -91,6 +91,10 @@ rất quý.
   <img src="../.github/assets/momo-qr.svg" alt="Mã QR MoMo" width="180">
 - **Chuyển khoản ngân hàng (VietQR):**<br>
   <img src="../.github/assets/vietqr-qr.svg" alt="Mã QR VietQR" width="180">
+- **Crypto:** (nhớ chọn đúng mạng/network tương ứng với từng địa chỉ)
+  - BTC: `TODO`
+  - ETH: `TODO`
+  - USDT (TRC20): `TODO`
 
 ## Ghi công
 
