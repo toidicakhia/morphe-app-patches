@@ -411,6 +411,11 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(camera, android.R.drawable.ic_menu_slideshow, "Video size",
                         videoSizeDescription(LocketSettings.getVideoSizePx()),
                         this::showVideoSizeDialog);
+                rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "Fit videos uncropped",
+                        "Fits portrait/landscape videos inside the square upload instead of "
+                                + "centre-cropping them. Applies to subsequent uploads.",
+                        LocketSettings.isVideoNoCropEnabled(),
+                        enabled -> LocketSettings.setVideoNoCropEnabled(activity, enabled));
             }
             if (LocketSettings.isRecordVideoPatchApplied()) {
                 maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,

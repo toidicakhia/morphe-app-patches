@@ -151,6 +151,11 @@ public final class LocketVideoCrop {
                 + " kbps audio for " + durationMs + " ms");
     }
 
+    // Media3 Presentation layouts: 0 = SCALE_TO_FIT (fit uncropped), 1 = SCALE_TO_FIT_WITH_CROPPING.
+    public static int noCropLayout(int layout) {
+        return LocketSettings.isVideoNoCropActive() ? 0 : layout;
+    }
+
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
         if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return false;
