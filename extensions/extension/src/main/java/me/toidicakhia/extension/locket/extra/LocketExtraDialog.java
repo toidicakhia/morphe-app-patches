@@ -412,8 +412,7 @@ public final class LocketExtraDialog extends Dialog {
                         videoSizeDescription(LocketSettings.getVideoSizePx()),
                         this::showVideoSizeDialog);
             }
-            if (LocketSettings.isVideoCropPatchApplied()
-                    || LocketSettings.isRecordVideoPatchApplied()) {
+            if (LocketSettings.isRecordVideoPatchApplied()) {
                 maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,
                         "Max recording time",
                         maxVideoLengthDescription(LocketSettings.getMaxVideoLengthSeconds()),
@@ -1181,8 +1180,8 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private static String maxVideoLengthDescription(int seconds) {
-        return seconds + " seconds. Recordings stop at this length; longer "
-                + "gallery videos stop at sending. Applies to the next video.";
+        return seconds + " seconds. Recordings stop at this length. Applies to "
+                + "the next video you record.";
     }
 
     private void showMaxVideoLengthDialog() {
@@ -1193,10 +1192,9 @@ public final class LocketExtraDialog extends Dialog {
                 1,
                 LocketSettings.getMaxVideoLengthSeconds(),
                 " seconds",
-                "Camera recordings stop at this length. Gallery videos longer "
-                        + "than this can still be picked and transcoded, but sending "
-                        + "stops at this length. Applies to the next video you "
-                        + "record, pick or send.",
+                "Camera recordings stop at this length. Gallery videos are not "
+                        + "limited by this value. Applies to the next video you "
+                        + "record.",
                 seconds -> {
                     LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
                     rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));

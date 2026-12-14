@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -27,6 +28,13 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+
+/**
+ * Send-time allowance used to disable the length check: one day in
+ * milliseconds, above any clip Locket can produce or import, so the stock
+ * comparison never fails.
+ */
+private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 
 /**
  * The native video transformer always re-encodes through Media3 with a
@@ -49,8 +57,8 @@ val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
         "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
-        "and allows videos up to a maximum length. Video size and the maximum recording " +
-        "time can be changed in Locket Extra.",
+        "and removes the video length limit when sending. Video size can be changed in Locket " +
+        "Extra; the maximum recording time only caps camera clips.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -96,14 +104,12 @@ val locketVideoCropPatch = bytecodePatch(
         // compares it with the Gold allowance stored in the GoldAccess value
         // (gold `f` when the Gold feature is present, standard `e`
         // otherwise), aborting with "Gold access changed" above that cap.
-        // The camera recording limit is driven by the same Extra maximum
-        // (the Record video patch), so pinning this send-time allowance —
-        // both branches, keeping the stock +100 ms tolerance that follows
-        // the loads — to the maximum recording time chosen in Locket Extra
-        // lets long gallery imports pass up to exactly the length a fresh
-        // recording may reach. The allowance load stays in place and its
-        // register is overwritten with the Extra value right after, which
-        // keeps the stock allowance when Extra is paused.
+        // Gallery picks are not bounded by the Extra maximum recording time
+        // (that slider only caps camera clips), so the allowance is widened to
+        // a day: every real clip stays under it, which keeps the stock
+        // comparison and its +100 ms tolerance intact while making the
+        // send-time length check unreachable. The shared GoldAccess fields the
+        // camera reads are left alone.
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
@@ -129,9 +135,9 @@ val locketVideoCropPatch = bytecodePatch(
         }
 
         // The same send pipeline also reports the standard Gold length to the
-        // backend as part of the upload metadata. Pin that report to the
-        // same maximum length so the backend allowance matches the local
-        // check, matching the GoldAccess limit the camera reads.
+        // backend as part of the upload metadata. Widen that report to the
+        // same allowance so the backend does not apply the stock cap while the
+        // local check is disabled.
         val reportedLimitIndex = sendBody.indexOfLast { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "Lz56;->e:J"
         }
@@ -145,25 +151,14 @@ val locketVideoCropPatch = bytecodePatch(
         // Insert from the last site so earlier indices stay valid. Builder
         // instructions are used because the allowance register pair can sit
         // above v15, which the inline smali text parser rejects.
-        val effectiveLengthReference = ImmutableMethodReference(
-            SETTINGS,
-            "effectiveMaxVideoLengthMs",
-            listOf("J"),
-            "J"
-        )
-        for ((siteIndex, allowanceRegister) in allowanceSites.sortedByDescending { it.first }) {
+        for ((siteIndex, allowanceRegister) in allowanceSites
+                .distinctBy { it.first }
+                .sortedByDescending { it.first }) {
             val sendImplementation = sendCheck.implementation
                 ?: throw PatchException("Send-time duration check has no mutable implementation.")
-            sendImplementation.addInstruction(
-                siteIndex + 1,
-                BuilderInstruction3rc(
-                    Opcode.INVOKE_STATIC_RANGE, allowanceRegister, 2,
-                    effectiveLengthReference
-                )
-            )
-            sendImplementation.addInstruction(
-                siteIndex + 2,
-                BuilderInstruction11x(Opcode.MOVE_RESULT_WIDE, allowanceRegister)
+            sendImplementation.replaceInstruction(
+                siteIndex,
+                BuilderInstruction51l(Opcode.CONST_WIDE, allowanceRegister, UNRESTRICTED_SEND_LENGTH_MS)
             )
         }
 

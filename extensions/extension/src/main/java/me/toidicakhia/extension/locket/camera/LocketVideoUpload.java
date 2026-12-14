@@ -52,13 +52,14 @@ public final class LocketVideoUpload {
     /**
      * The stock recorder caps video at 60 s and the send backend applies the
      * same limit to the draft metadata it receives. Long gallery imports keep
-     * their real media length (the client check is raised separately) but must
-     * report this cap to the backend or the upload is rejected. This backend
-     * metadata cap is independent of the configured maximum length in
-     * Locket Extra, which gates the send-time allowance locally. Gallery
-     * picks are deliberately not rejected by length at import time; a long
-     * pick still transcodes under the size budget and only stops at the
-     * configured maximum when sending.
+     * their real media length (the send-time length limit is removed by the
+     * Skip redundant video crop patch, which widens the local allowance) but
+     * must still report this cap in the draft metadata or the upload is
+     * rejected. This backend metadata cap is unchanged by that widening and
+     * is independent of the maximum recording time in Locket Extra, which
+     * only caps camera recordings. Gallery picks are deliberately not
+     * rejected by length at import time; a long pick still transcodes under
+     * the size budget and sends without a length limit.
      */
     private static final long MAX_DRAFT_DURATION_MS = 60_000L;
     /** `hl` mode byte for the camera-library-import result callback. */
@@ -134,7 +135,9 @@ public final class LocketVideoUpload {
             long durationMs = probeDurationMs(rawVideo);
             // Deliberately no length rejection here: picking a long gallery
             // video imports and transcodes it under the size budget. The
-            // configured maximum length only gates the send-time allowance.
+            // send-time length limit is removed by the Skip redundant video
+            // crop patch, and the Extra maximum recording time only caps
+            // camera recordings, so no length gate applies to gallery picks.
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
             boolean transcoded = false;
             try {
