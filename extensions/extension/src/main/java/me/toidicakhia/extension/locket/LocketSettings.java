@@ -1835,6 +1835,29 @@ public final class LocketSettings {
         return ghostLocketsPatchApplied && !isPaused() && isGhostLocketsEnabled();
     }
 
+    private static volatile boolean exifScrubberPatchApplied;
+
+    public static void markExifScrubberPatchApplied() {
+        exifScrubberPatchApplied = true;
+    }
+
+    public static boolean isExifScrubberPatchApplied() {
+        return exifScrubberPatchApplied;
+    }
+
+    public static boolean isExifScrubberEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean("exif_scrubber", false);
+    }
+
+    public static void setExifScrubberEnabled(Context context, boolean enabled) {
+        setBoolean(context, "exif_scrubber", enabled);
+    }
+
+    public static boolean isExifScrubberActive() {
+        return exifScrubberPatchApplied && !isPaused() && isExifScrubberEnabled();
+    }
+
     public static boolean isScreenshotPrivacyEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, true);

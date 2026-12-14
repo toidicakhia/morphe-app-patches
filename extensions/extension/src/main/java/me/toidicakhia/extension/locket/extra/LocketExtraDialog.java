@@ -685,7 +685,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isHideReferralPopupsPatchApplied()
                 || LocketSettings.isBiometricLockPatchApplied()
                 || LocketSettings.isNotificationShieldPatchApplied()
-                || LocketSettings.isScreenshotPrivacyPatchApplied()) {
+                || LocketSettings.isScreenshotPrivacyPatchApplied()
+                || LocketSettings.isExifScrubberPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isAccountDataExportPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_save,
@@ -718,6 +719,14 @@ public final class LocketExtraDialog extends Dialog {
                                 "Applies after restart.",
                         LocketSettings.isGhostLocketsEnabled(),
                         enabled -> LocketSettings.setGhostLocketsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isExifScrubberPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces,
+                        "Strip upload metadata",
+                        "Removes JPEG metadata and MP4/MOV GPS tags from local upload files. "
+                                + "Preserves photo orientation. Applies to subsequent uploads.",
+                        LocketSettings.isExifScrubberEnabled(),
+                        enabled -> LocketSettings.setExifScrubberEnabled(activity, enabled));
             }
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_camera,

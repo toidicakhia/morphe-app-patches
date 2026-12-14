@@ -46,6 +46,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
 
     execute {
 
+        // 🐉 bypass-play-integrity-e538ca
         LocketAppCheckTokenFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
@@ -55,7 +56,6 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     if-eqz v0, :stock_token
                     const-string v0, "$PLACEHOLDER_TOKEN"
                     invoke-static {v0}, Lcom/google/android/gms/tasks/Tasks;->forResult(Ljava/lang/Object;)Lcom/google/android/gms/tasks/Task;
-                    // 🐉 bypass-play-integrity-e538ca
                     move-result-object v0
                     return-object v0
                     :stock_token
