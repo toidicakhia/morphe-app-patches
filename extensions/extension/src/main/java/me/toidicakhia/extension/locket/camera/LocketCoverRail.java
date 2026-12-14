@@ -91,17 +91,6 @@ public final class LocketCoverRail {
         }
     }
 
-    private static int dockLogCount;
-
-    /** Called from the navigation dock entry; logs the cover state. */
-    public static boolean shouldHideDock() {
-        boolean cover = LocketCompactPreviewScale.isCoverLayout();
-        if (dockLogCount++ < 6) {
-            Log.i(TAG, "shouldHideDock cover=" + cover);
-        }
-        return cover;
-    }
-
     /** Called from the right-controls button construction. */
     public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunction,
                                       Object flipFunctionValue, Object gl2, boolean flag,

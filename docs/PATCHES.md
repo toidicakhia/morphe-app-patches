@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **156 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.1** (`main`) · **156 patches** across **13 apps** · back to [README](../README.md)
 
 ---
 
 <a id="1111-comcloudflareonedotonedotonedotone"></a>
 
-## <img src=".github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
+## <img src="../.github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
 
 **Supported versions:** `6.38.12`
 
@@ -20,7 +20,7 @@
 
 <a id="ezviz-comezviz"></a>
 
-## <img src=".github/assets/apps/com.ezviz.png" alt="" height="24"> EZVIZ (com.ezviz)
+## <img src="../.github/assets/apps/com.ezviz.png" alt="" height="24"> EZVIZ (com.ezviz)
 
 **Supported versions:** `7.6.11.1125`
 
@@ -34,7 +34,7 @@
 
 <a id="http-sniffer-comanetcapturemock"></a>
 
-## <img src=".github/assets/apps/com.anetcapture.mock.png" alt="" height="24"> HTTP Sniffer (com.anetcapture.mock)
+## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
 **Supported versions:** `3.1.1-ad_mob`
 
@@ -47,7 +47,7 @@
 
 <a id="locket-widget-comlocketlocket"></a>
 
-## <img src=".github/assets/apps/com.locket.Locket.png" alt="" height="24"> Locket Widget (com.locket.Locket)
+## <img src="../.github/assets/apps/com.locket.Locket.png" alt="" height="24"> Locket Widget (com.locket.Locket)
 
 **Supported versions:** `2.4.1` (Requires Android 8.1+.)
 
@@ -144,7 +144,7 @@
 
 <a id="netmonster-czmroczisnetmonster"></a>
 
-## <img src=".github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
+## <img src="../.github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
 
 **Supported versions:** `5.5.0` (Requires Android 12L+.)
 
@@ -158,7 +158,7 @@
 
 <a id="proxyman-comproxymanproxymanandroid"></a>
 
-## <img src=".github/assets/apps/com.proxyman.proxymanandroid.png" alt="" height="24"> Proxyman (com.proxyman.proxymanandroid)
+## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
 **Supported versions:** `1.33.0`
 
@@ -170,7 +170,7 @@
 
 <a id="scientific-calculator-991-advancedscientificcalculatorcalc991plus"></a>
 
-## <img src=".github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
+## <img src="../.github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
 
 **Supported versions:** `7.7.8.345`
 
@@ -184,7 +184,7 @@
 
 <a id="terabox-comduboxdrive"></a>
 
-## <img src=".github/assets/apps/com.dubox.drive.png" alt="" height="24"> TeraBox (com.dubox.drive)
+## <img src="../.github/assets/apps/com.dubox.drive.png" alt="" height="24"> TeraBox (com.dubox.drive)
 
 **Supported versions:** `4.30.0`
 
@@ -196,7 +196,7 @@
 
 <a id="universal-copy-comcamelcorpuniversalcopy"></a>
 
-## <img src=".github/assets/apps/com.camel.corp.universalcopy.png" alt="" height="24"> Universal Copy (com.camel.corp.universalcopy)
+## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
 **Supported versions:** `7.2.3`
 
@@ -210,7 +210,7 @@
 
 <a id="vtvgo-vnvtvvtvgo"></a>
 
-## <img src=".github/assets/apps/vn.vtv.vtvgo.png" alt="" height="24"> VTVGo (vn.vtv.vtvgo)
+## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" height="24"> VTVGo (vn.vtv.vtvgo)
 
 **Supported versions:** `12.12.10`
 
@@ -234,7 +234,7 @@
 
 <a id="w3schools-comw3schoolsappprod"></a>
 
-## <img src=".github/assets/apps/com.w3schools.app.prod.png" alt="" height="24"> W3Schools (com.w3schools.app.prod)
+## <img src="../.github/assets/apps/com.w3schools.app.prod.png" alt="" height="24"> W3Schools (com.w3schools.app.prod)
 
 **Supported versions:** `1.0.11`
 
@@ -276,7 +276,7 @@
 
 <a id="wedj-compioneerdjwedj"></a>
 
-## <img src=".github/assets/apps/com.pioneerdj.WeDJ.png" alt="" height="24"> WeDJ (com.pioneerdj.WeDJ)
+## <img src="../.github/assets/apps/com.pioneerdj.WeDJ.png" alt="" height="24"> WeDJ (com.pioneerdj.WeDJ)
 
 **Supported versions:** `1.1.4.5` (Requires Android 13+.)
 
@@ -289,7 +289,7 @@
 
 <a id="wifi-master-comhalowifikeywifilocating"></a>
 
-## <img src=".github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
+## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
 
 **Supported versions:** `5.6.7`
 

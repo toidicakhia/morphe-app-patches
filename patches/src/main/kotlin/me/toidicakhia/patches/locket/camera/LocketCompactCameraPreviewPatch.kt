@@ -21,7 +21,6 @@ import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
-import me.toidicakhia.patches.locket.LocketNavDockFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketShutterRowFingerprint
@@ -46,8 +45,6 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the preview aligns to the start edge and takes 75% of the
  *       width instead of the full width (upstream Split Studio
  *       cameraWidth at cover sizes);</li>
- *   <li>the bottom navigation dock is hidden, reclaiming the space
- *       the upstream design reserves for the viewfinder;</li>
  *   <li>the capture footer column aligns its content to the end edge,
  *       moving the controls under the right side of the preview;</li>
  *   <li>the capture footer row in `lj2.f` switches from its Row policy
@@ -107,21 +104,6 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             }
             return found.single()
         }
-
-        // Hide the bottom navigation dock on cover screens (upstream
-        // FloatingNavBar auto-hide); tab switching still works by
-        // swiping between screens.
-        LocketNavDockFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-static {}, $COVER_RAIL->shouldHideDock()Z
-                move-result v0
-                if-eqz v0, :cover_dock_stock
-                return-void
-                :cover_dock_stock
-                nop
-            """.trimIndent()
-        )
 
         // Capture row: Box policy -> Column policy on cover screens so the
         // gallery/shutter/flip stack vertically in the side rail. The
