@@ -1422,8 +1422,8 @@ public final class LocketFilmStyle {
 
         /**
          * Live Fisheye geometry on API 33+ via a RuntimeShader
-         * RenderEffect on the stock preview TextureView (the approach
-         * used by kazexor-patches): applies immediately when the style
+         * RenderEffect on the stock preview TextureView (based on
+         * Dino's private locketwidget research): applies immediately when the style
          * changes, with no surface-provider interposition. On older
          * API levels the GLES surface warp in LocketPreviewWarp is the
          * fallback, so this is a no-op there.

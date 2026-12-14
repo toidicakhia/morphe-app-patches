@@ -24,8 +24,8 @@ Metal shaders (`cameraRefinement`, `lofiGrid`, VHS tape stages).
   vignette overlay (approximates the grade). **Fisheye additionally
   warps live frames**: on API 33+ via a RuntimeShader `RenderEffect`
   on the stock preview TextureView (same remap as the still warp;
-  applies immediately on style change, following the kazexor-patches
-  approach); on older API levels the PreviewView surface provider is
+  applies immediately on style change; based on Dino's private
+  locketwidget research); on older API levels the PreviewView surface provider is
   wrapped at the controller's delegation site (`o82.c` in 2.4.1) and
   frames are rendered through a GLES shader (lens warp + mode-12
   grade + tone curve) on an overlay TextureView while Fisheye is
