@@ -573,6 +573,9 @@ public final class LocketRuntime {
         }
 
         values.put(HISTORY_ADS_KEY, bool(!LocketSettings.isHistoryAdsBlocked()));
+        // No ad reporting either while History ads are blocked.
+        values.put("android_history_ads_reporting_enabled",
+                bool(!LocketSettings.isHistoryAdsBlocked()));
     }
 
     /** Publishes whether the video gates should be forced on. */

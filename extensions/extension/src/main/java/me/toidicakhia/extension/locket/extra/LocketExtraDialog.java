@@ -367,6 +367,9 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isHqThumbnailsPatchApplied()
                 || LocketSettings.isCameraRotationPatchApplied()
                 || LocketSettings.isAutoSaveSentPatchApplied()
+                || LocketSettings.isZoomTapStopsPatchApplied()
+                || LocketSettings.isVolumeZoomPatchApplied()
+                || LocketSettings.isFlashlightPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isMirrorFrontPatchApplied()) {
@@ -479,6 +482,27 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Takes effect immediately.",
                         LocketSettings.isAutoSaveSentEnabled(),
                         enabled -> LocketSettings.setAutoSaveSentEnabled(activity, enabled));
+            }
+            if (LocketSettings.isZoomTapStopsPatchApplied()) {
+                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "Zoom tap stops",
+                        zoomTapStopsDescription(), this::showZoomTapStopsDialog);
+            }
+            if (LocketSettings.isVolumeZoomPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Volume key zoom",
+                        "Volume up/down step zoom stops while the camera is open. "
+                                + "Takes effect immediately.",
+                        LocketSettings.isVolumeZoomEnabled(),
+                        enabled -> LocketSettings.setVolumeZoomEnabled(activity, enabled));
+            }
+            if (LocketSettings.isFlashlightPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Flashlight",
+                        "Keeps the LED torch on while the camera is open. "
+                                + "Takes effect immediately.",
+                        LocketSettings.isFlashlightEnabled(), enabled -> {
+                            LocketSettings.setFlashlightEnabled(activity, enabled);
+                            me.toidicakhia.extension.locket.camera.LocketFlashlight
+                                    .apply(activity);
+                        });
             }
             addSection(column, "Camera", camera);
         }
@@ -664,6 +688,7 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isStoreReviewSilencerPatchApplied()
                 || LocketSettings.isHideReferralPopupsPatchApplied()
                 || LocketSettings.isBiometricLockPatchApplied()
+                || LocketSettings.isNotificationShieldPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isAccountDataExportPatchApplied()) {
@@ -795,6 +820,16 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(privacy, android.R.drawable.ic_menu_manage, "Lock timeout",
                         biometricTimeoutDescription(LocketSettings.getBiometricTimeoutSec()),
                         this::showBiometricTimeoutDialog);
+            }
+            if (LocketSettings.isNotificationShieldPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_manage,
+                        "Notification privacy shield",
+                        "Silences push notifications (no sender or message previews) "
+                                + "while on; widget updates pause too. Takes effect "
+                                + "immediately.",
+                        LocketSettings.isNotificationShieldEnabled(),
+                        enabled -> LocketSettings.setNotificationShieldEnabled(
+                                activity, enabled));
             }
             addSection(column, "Privacy", privacy);
         }
@@ -1017,6 +1052,32 @@ public final class LocketExtraDialog extends Dialog {
                             .show();
                     refreshContent();
                 })
+                .show();
+    }
+
+    private String zoomTapStopsDescription() {
+        String custom = LocketSettings.getZoomTapStopsText();
+        return custom.isEmpty() ? "Default (0.5, 1, 2, 3, 5)" : custom;
+    }
+
+    private void showZoomTapStopsDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("0.5 1 2 3 5");
+        input.setText(LocketSettings.getZoomTapStopsText());
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Zoom tap stops")
+                .setMessage("Enter up to 8 zoom ratios separated by spaces "
+                        + "(for example: 0.5 1 1.5 2 3 5). Stored stops cycle "
+                        + "in order, limited to the lens range.")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    LocketSettings.setZoomTapStops(activity, input.getText().toString());
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Zoom stops updated", Toast.LENGTH_SHORT).show();
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 

@@ -962,3 +962,17 @@ internal object LocketPendingRecordingStartFingerprint : Fingerprint(
     returnType = "Lqtb;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Push-message handler (`WidgetPushService.d(Map)` in 2.2.0): processes
+ * incoming FCM data payloads into widget updates and notifications.
+ * The Notification privacy shield patch returns early here while its
+ * switch is on, so no notification previews are shown.
+ */
+internal object LocketWidgetPushHandlerFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/data/firebase/WidgetPushService;",
+    name = "d",
+    parameters = listOf("Ljava/util/Map;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
