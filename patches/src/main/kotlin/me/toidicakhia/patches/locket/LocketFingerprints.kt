@@ -977,3 +977,176 @@ internal object LocketWidgetPushHandlerFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Camera screen layout calculation in 2.4.1 (`fj2.a`, the BoxWithConstraints
+ * content lambda): derives the preview side and the leftover spacing from
+ * the maximum width/height budget. The Compact camera layout patch shrinks
+ * the preview side when the budget goes negative on short cover displays.
+ */
+internal object LocketCameraLayoutFingerprint : Fingerprint(
+    definingClass = "Lfj2;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Capture controls row in 2.4.1 (`cl2.a`): the gallery, shutter and flip
+ * buttons laid out in a Box. The Compact camera layout patch substitutes
+ * a Column policy on cover screens so the buttons stack vertically in
+ * the side rail instead.
+ */
+/**
+ * Capture footer content in 2.4.1 (`lj2.f`, the capture footer
+ * AnimatedVisibility content): its root Column policy is created here.
+ * The Compact camera layout patch flips the footer alignment to the
+ * end edge on cover screens.
+ */
+internal object LocketCaptureFooterFingerprint : Fingerprint(
+    definingClass = "Llj2;",
+    name = "f",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Right-controls button construction in 2.4.1 (`oj2.<init>` with the
+ * flip/captions callbacks). The Compact camera layout patch captures
+ * the flip callback from here for its cover rail overlay.
+ */
+internal object LocketFlipButtonInitFingerprint : Fingerprint(
+    definingClass = "Loj2;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lgl2;",
+        "Z",
+        "Lvvc;",
+        "Li50;",
+        "Li50;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
+/**
+ * Host activity result callback in 2.4.1 (`j83.onActivityResult`, the
+ * obfuscated ComponentActivity base of MainActivity). The Compact
+ * camera layout patch intercepts the cover rail picker's request code
+ * here and forwards the picked Uri to the captured stock callbacks.
+ */
+internal object LocketActivityResultFingerprint : Fingerprint(
+    definingClass = "Lj83;",
+    name = "onActivityResult",
+    parameters = listOf(
+        "I",
+        "I",
+        "Landroid/content/Intent;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/**
+ * Preview-side controls construction in 2.4.1 (`rhg.<init>` carrying
+ * the flash/retake/gallery callbacks). The Compact camera layout
+ * patch captures those callbacks for its cover rail overlay.
+ */
+internal object LocketPreviewControlsInitFingerprint : Fingerprint(
+    definingClass = "Lrhg;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Lgl2;",
+        "Lvvc;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Ljava/util/List;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ln09;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
+/**
+ * Picker result dispatcher constructions in 2.4.1 (`gm.<init>` merged
+ * synthetic callbacks). The Compact camera layout patch captures the
+ * mode 6 (camera library import) instance from these constructors so
+ * its cover rail picker can deliver picks to the stock handler.
+ */
+internal object LocketGmObjectInitFingerprint : Fingerprint(
+    definingClass = "Lgm;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "B"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
+internal object LocketGmZuInitFingerprint : Fingerprint(
+    definingClass = "Lgm;",
+    name = "<init>",
+    parameters = listOf(
+        "Lzu;",
+        "Ljava/lang/Object;",
+        "B"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
+/**
+ * Bottom navigation pill in 2.4.1 (`ck2.a`, the Journal/Camera/Chat
+ * dock). The Compact camera layout patch hides it on cover screens,
+ * mirroring the upstream FloatingNavBar auto-hide behaviour.
+ */
+internal object LocketNavDockFingerprint : Fingerprint(
+    definingClass = "Lck2;",
+    name = "a",
+    parameters = listOf(
+        "I",
+        "Ltl6;",
+        "La0a;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+internal object LocketShutterRowFingerprint : Fingerprint(
+    definingClass = "Lcl2;",
+    name = "a",
+    parameters = listOf(
+        "F",
+        "Lgl2;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lvf2;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ltl6;",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)

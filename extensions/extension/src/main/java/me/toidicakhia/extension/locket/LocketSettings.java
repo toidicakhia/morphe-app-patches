@@ -162,6 +162,7 @@ public final class LocketSettings {
     private static volatile boolean highRefreshRatePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
@@ -610,6 +611,16 @@ public final class LocketSettings {
     /** Whether the grid-overlay hook exists in this APK. */
     public static boolean isCameraGridOverlayPatchApplied() {
         return cameraGridOverlayPatchApplied;
+    }
+
+    /** Called only by the Compact camera layout patch. */
+    public static void markCompactPreviewPatchApplied() {
+        compactPreviewPatchApplied = true;
+    }
+
+    /** Whether the compact camera layout hook exists in this APK. */
+    public static boolean isCompactPreviewPatchApplied() {
+        return compactPreviewPatchApplied;
     }
 
     /** Called only by the Remove share watermarks patch. */
