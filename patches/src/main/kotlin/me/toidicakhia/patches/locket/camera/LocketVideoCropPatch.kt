@@ -74,7 +74,7 @@ val locketVideoCropPatch = bytecodePatch(
 
         // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
         // several stages: the post-transform validation, the review/send
-        // media preparation (`m9d.d`) and the upload stage (`ud2`). Gallery
+        // media preparation (`tvd.d`) and the upload stage (`ju2`). Gallery
         // imports are transcoded under the 6 MiB Storage rule, but raise the
         // client checks anyway so encoder overshoot is not rejected locally
         // before the server sees it.
@@ -113,7 +113,7 @@ val locketVideoCropPatch = bytecodePatch(
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
-            (instruction as? ReferenceInstruction)?.reference?.toString() == "Ley8;->d(J)Z"
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lsh9;->d(J)Z"
         }
         if (durationCheckIndex < 0) {
             throw PatchException("Could not locate the send-time video duration check.")
@@ -123,7 +123,7 @@ val locketVideoCropPatch = bytecodePatch(
             throw PatchException("Send-time video duration check has no move-result.")
         }
         val allowanceSites = mutableListOf<Pair<Int, Int>>()
-        for ((label, reference) in listOf("gold" to "Lz56;->f:J", "standard" to "Lz56;->e:J")) {
+        for ((label, reference) in listOf("gold" to "Lep6;->f:J", "standard" to "Lep6;->e:J")) {
             val allowanceIndex =
                 (durationCheckIndex - 1 downTo maxOf(0, durationCheckIndex - 16)).firstOrNull { candidate ->
                     (sendBody[candidate] as? ReferenceInstruction)?.reference?.toString() == reference
@@ -139,7 +139,7 @@ val locketVideoCropPatch = bytecodePatch(
         // same allowance so the backend does not apply the stock cap while the
         // local check is disabled.
         val reportedLimitIndex = sendBody.indexOfLast { instruction ->
-            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lz56;->e:J"
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lep6;->e:J"
         }
         if (reportedLimitIndex < 0) {
             throw PatchException("Could not locate the reported Gold video duration.")
@@ -205,7 +205,7 @@ val locketVideoCropPatch = bytecodePatch(
             (instruction as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Lplf;-><init>") == true
+                ?.contains("Ln8g;-><init>") == true
         }
         if (encoderInitIndex < 0) {
             throw PatchException("Could not locate the encoder settings construction.")
@@ -221,7 +221,7 @@ val locketVideoCropPatch = bytecodePatch(
             """
                 invoke-static/range {v$encoderRegister .. v$encoderRegister}, $VIDEO_CROP->applyPendingBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v$encoderRegister
-                check-cast v$encoderRegister, Lplf;
+                check-cast v$encoderRegister, Ln8g;
             """.trimIndent()
         )
 
@@ -234,20 +234,20 @@ val locketVideoCropPatch = bytecodePatch(
                 """
                     invoke-static {p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p1
-                    check-cast p1, Lem5;
+                    check-cast p1, Lr56;
                 """.trimIndent()
             )
         }
 
         // Identity guard at the first-entry branch: the state-0 block starts
-        // by wrapping the continuation result (Lpfd;->c). Parameters still
+        // by wrapping the continuation result (Lu1e;->c). Parameters still
         // hold (input, output, poster, duration, size, continuation) there,
         // and v9 is dead (its dispatch constant is overwritten by the MIME
         // check result before any read on this path).
         val stateZeroSites = body.indices.filter { index ->
             val reference = (body[index] as? ReferenceInstruction)?.reference
             reference is MethodReference &&
-                reference.definingClass == "Lpfd;" &&
+                reference.definingClass == "Lu1e;" &&
                 reference.name == "c"
         }
         if (stateZeroSites.size != 1) {
