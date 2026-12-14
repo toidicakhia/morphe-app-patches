@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "photo-quality-patch-4de95e": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,14 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Adds a "JPEG quality" row to Locket Extra and makes the native photo
- * capture use it. The resolved camera settings get speed prioritization from
- * the shared camera-settings helper (so the faster capture pipeline is
- * selected when Locket's config omits the tuning), and the hardcoded stock
- * JPEG quality in the capture-session setup is replaced by the Extra
- * percentage when the user has set one.
- */
 @Suppress("unused")
 val locketPhotoQualityPatch = bytecodePatch(
     name = "Faster photo fallback",
@@ -51,10 +47,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                 if (!reference.toString().contains("Lsx7;->X")) {
                     continue
                 }
-                // Right after the option is loaded, the stock quality (95,
-                // loaded for the preceding validation call) is boxed with
-                // Integer.valueOf. Rewrite that register with the Extra
-                // percentage just before boxing.
+
                 val valueOfIndex = (index + 1..minOf(body.lastIndex, index + 3)).firstOrNull { candidate ->
                     (body[candidate] as? ReferenceInstruction)?.reference
                         ?.toString()?.contains("Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;") == true
@@ -64,7 +57,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                 val register = (body[valueOfIndex] as FiveRegisterInstruction).registerC
                 insertions += valueOfIndex to register
             }
-            // Insert from the end so earlier indices stay valid.
+
             for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
                 method.addInstruction(
                     insertIndex,

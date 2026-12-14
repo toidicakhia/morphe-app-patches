@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "hide-ui-clutter-040e85": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Hides Gold upsell surfaces and History friend-suggestion cards in 2.4.1
- * by publishing an empty `android_upsell_features` set and
- * `android_history_friend_card_enabled=false` into the native
- * feature-configuration snapshot (see `LocketRuntime`).
- */
 @Suppress("unused")
 val locketHideUiClutterPatch = bytecodePatch(
     name = "Hide UI clutter & prompts",

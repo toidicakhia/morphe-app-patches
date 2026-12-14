@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "flashlight-4b27f4": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
@@ -10,11 +14,6 @@ import android.os.Bundle;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * LED torch toggle for the camera screen. While the switch is on, the
- * back-camera torch lights whenever the camera controls are visible and
- * turns off when the camera closes or the app backgrounds.
- */
 public final class LocketFlashlight {
 
     private static boolean callbacksRegistered;

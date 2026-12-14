@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "hide-from-recents-5947c4": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -10,11 +14,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val HIDE_FROM_RECENTS = "Lme/toidicakhia/extension/locket/privacy/LocketHideFromRecents;"
 
-/**
- * Adds a Locket Extra → Privacy switch that excludes Locket from the
- * recents/overview screen. Applied in `MainActivity.onCreate` and again
- * live when the switch flips.
- */
 @Suppress("unused")
 val locketHideFromRecentsPatch = bytecodePatch(
     name = "Hide Locket in recents",

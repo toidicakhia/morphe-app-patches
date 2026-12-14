@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "qr-scanner-patch-0d0ada": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Enables Locket's built-in QR scanner and profile QR share sheet. Both are
- * gated by the `android_qr_code_config` Remote Config JSON
- * (`profile_enabled` / `scanning_enabled`), which the Extra switch now
- * publishes into the native feature configuration. Applies after restart.
- */
 @Suppress("unused")
 val locketQrScannerPatch = bytecodePatch(
     name = "QR code scanner",

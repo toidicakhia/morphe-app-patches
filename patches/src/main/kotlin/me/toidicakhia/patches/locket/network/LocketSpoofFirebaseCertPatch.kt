@@ -1,8 +1,10 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "spoof-firebase-cert-782887": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.network
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
@@ -15,15 +17,6 @@ private const val CERT_SPOOF = "Lme/toidicakhia/extension/locket/network/LocketC
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
 private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 
-/**
- * Morphe re-signs the APK, so Firebase sees a different X-Android-Cert and
- * rejects requests (notably firebaseinstallations.googleapis.com) with 403.
- *
- * <p>In 2.4.1 every Firebase SDK obtains the certificate SHA-1 from one
- * digest producer. Replacing that method's result with the digest of the
- * original Locket certificate covers Firebase Installations, Remote Config,
- * App Check and Firebase Auth at once.
- */
 @Suppress("unused")
 val locketSpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
@@ -50,9 +43,6 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")
         }
 
-        // Prepend the spoofed digest return instead of replacing the body:
-        // the stock method carries try/catch entries that would otherwise
-        // point outside the rewritten instruction range.
         LocketCertDigestFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,

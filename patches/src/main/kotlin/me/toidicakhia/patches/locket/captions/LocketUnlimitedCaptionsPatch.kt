@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unlimited-captions-patch-679360": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.patch.PatchException
@@ -16,15 +20,6 @@ private const val RAISED_CHAR_LIMIT = 1000
 private const val STOCK_LINE_LIMIT = 4
 private const val RAISED_LINE_LIMIT = 100
 
-/**
- * Raises the Moment caption limits in 2.4.1. The shared validator (`p0a.a`)
- * hoists two literals: the character limit (200) and the multi-line line
- * limit (4), which it copies into the comparison registers. The input
- * sanitizer (`tbb.invoke`) additionally pre-caps incoming text at
- * `Math.max(200, currentLength)`. All three literals are raised; the
- * hoisted line-limit register itself is left alone because a trailing
- * `StringsKt.O` call reuses it as its default-arguments mask.
- */
 @Suppress("unused")
 val locketUnlimitedCaptionsPatch = bytecodePatch(
     name = "Unlimited captions",

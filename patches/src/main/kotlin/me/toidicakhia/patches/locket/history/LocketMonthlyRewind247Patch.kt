@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "monthly-rewind-247-02198f": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.history
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Keeps the Monthly Rewind recap window available throughout the month. Native
- * 2.4.1 reads `widget_rewind_monthly_schedule` through its `RewindSchedule`
- * codec. Server availability still applies. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches.
- */
 @Suppress("unused")
 val locketMonthlyRewind247Patch = bytecodePatch(
     name = "Monthly Rewind 24/7",

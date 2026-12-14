@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "camera-brightness-boost-e337c7": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,12 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val BRIGHTNESS_BOOST = "Lme/toidicakhia/extension/locket/camera/LocketBrightnessBoost;"
 
-/**
- * `MainActivity` owns the window the camera preview renders into. Raising that
- * window's brightness to full during `onCreate` (gated by the Locket Extra
- * switch) acts as a fill light for selfies and helps with QR scanning,
- * without changing the system brightness setting.
- */
 @Suppress("unused")
 val locketCameraBrightnessBoostPatch = bytecodePatch(
     name = "Camera brightness boost",

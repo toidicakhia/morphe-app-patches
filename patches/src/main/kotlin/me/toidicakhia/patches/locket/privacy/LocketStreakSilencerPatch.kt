@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "streak-silencer-patch-988452": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Silences streak reminders in 2.4.1 by publishing
- * `streak_config = {"a":false,"b":1}` into the native
- * feature-configuration snapshot (see `LocketRuntime`). The stock
- * default for field `a` is true (reminders on).
- */
 @Suppress("unused")
 val locketStreakSilencerPatch = bytecodePatch(
     name = "Streak & nudge silencer",

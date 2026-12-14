@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unlock-all-overlays-fd366c": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Enables every caption overlay kind (polls, weather, location, review,
- * streak, star sign and more) by publishing the full
- * `android_overlay_items_enabled` list. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketUnlockAllOverlaysPatch = bytecodePatch(
     name = "Unlock all caption overlays",

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "quick-settings-tile-1f3bc8": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.patch.PatchException
@@ -37,13 +41,6 @@ private val quickSettingsTileResourcePatch = resourcePatch {
     }
 }
 
-/**
- * Registers a Quick Settings "Locket Snap" tile that opens the camera.
- * The tile service lives in the extension; it is declared here in the
- * manifest. Add it from the Quick Settings edit panel.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketQuickSettingsTilePatch = bytecodePatch(
     name = "Quick Settings tile",
@@ -56,6 +53,6 @@ val locketQuickSettingsTilePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Manifest-only feature; the tile service ships in the extension.
+
     }
 }

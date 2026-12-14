@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "upload-failure-notifications-ba3fc7": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Lets Locket post a notification when a moment upload fails by publishing
- * `android_upload_failure_notification_enabled`. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketUploadFailureNotificationsPatch = bytecodePatch(
     name = "Upload failure notifications",

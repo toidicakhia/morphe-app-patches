@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "remote-config-explorer-dc8915": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.debug
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,14 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Adds a Remote Config viewer to Locket Extra (Debug section) showing
- * the latest native feature-configuration snapshot the app built,
- * including Extra overrides. Read-only; values are truncated for
- * display. Garbage-collected snapshot is refreshed on each rebuild.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketRemoteConfigExplorerPatch = bytecodePatch(
     name = "Remote Config explorer",

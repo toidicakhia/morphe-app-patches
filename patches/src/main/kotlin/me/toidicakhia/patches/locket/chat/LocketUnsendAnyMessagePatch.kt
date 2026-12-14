@@ -1,8 +1,11 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unsend-any-message-0ed16d": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
@@ -10,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Removes Locket's 24-hour check from the message action sheet. The sender
- * ownership check remains, so this only widens the set of the user's own
- * messages that can offer Undo Send. This is a build-time change, so pausing
- * Locket Extra does not restore the 24-hour limit. Experimental: the server
- * may still refuse older messages.
- */
 @Suppress("unused")
 val locketUnsendAnyMessagePatch = bytecodePatch(
     name = "Unsend any message",
@@ -37,8 +33,7 @@ val locketUnsendAnyMessagePatch = bytecodePatch(
         }
 
         val method = LocketUnsendWindowFingerprint.matchSingle().method
-        // At method entry every local register is uninitialized, so v0 is a
-        // safe scratch (parameters occupy the top registers).
+
         val scratch = 0
         method.addInstructions(
             0,

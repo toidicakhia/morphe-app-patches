@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "history-cache-boost-854b5e": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.history
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,14 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Fetches larger History pages (48 per page, 96 minimum results), caches
- * 12 months of journal locally and uses the maximum friend-fetch batch,
- * by publishing the native history-manager, journaling and fetch-batch
- * config values. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketHistoryCacheBoostPatch = bytecodePatch(
     name = "Larger History cache & pages",

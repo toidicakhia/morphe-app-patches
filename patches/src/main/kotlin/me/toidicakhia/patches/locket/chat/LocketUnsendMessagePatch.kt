@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unsend-message-patch-c68b2b": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -10,13 +14,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Adds an "Unsend message" switch to Locket Extra. The switch defaults to on;
- * turning it off disables the Undo Send action in a chat message's long-press
- * menu. In 2.4.1 the action is a native menu item whose enabled flag follows
- * this switch; the stock 24-hour window and the server-side acceptance are
- * unchanged, so the patch remains experimental.
- */
 @Suppress("unused")
 val locketUnsendMessagePatch = bytecodePatch(
     name = "Enable unsend message",
@@ -36,7 +33,6 @@ val locketUnsendMessagePatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markUnsendMessagePatchApplied()V")
         }
 
-        // p1 is the action id, p5 its enabled flag.
         LocketMessageActionInitFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,

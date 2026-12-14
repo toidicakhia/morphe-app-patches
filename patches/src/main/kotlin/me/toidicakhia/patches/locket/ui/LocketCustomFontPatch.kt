@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "custom-font-patch-3bdecc": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -11,12 +15,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 
-/**
- * Compose resolves every bundled `font/...` resource through one resolver
- * method. Returning the chosen system Typeface there replaces all of
- * Locket's text (defined from those bundled fonts) without touching each
- * component. Applies after restart because resolved faces are cached.
- */
 @Suppress("unused")
 val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",

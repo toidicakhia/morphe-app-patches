@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "mirror-front-patch-81260e": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -14,13 +18,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val MIRROR = "Lme/toidicakhia/extension/locket/LocketMirror;"
 
-/**
- * Stock CameraX mirrors front-camera photos. While the Extra switch is on
- * that behaviour is kept; turning it off sets the still-capture config's
- * `mirrorMode` option to OFF so photos keep the unmirrored camera
- * orientation. The hook lands on the same capture-config builders that carry
- * the JPEG quality option.
- */
 @Suppress("unused")
 val locketMirrorFrontPatch = bytecodePatch(
     name = "Mirror front camera",
@@ -49,8 +46,7 @@ val locketMirrorFrontPatch = bytecodePatch(
                 if (!reference.toString().contains("Lsx7;->X")) {
                     continue
                 }
-                // The builder store for the JPEG option is the next
-                // invoke-virtual on the config builder (`n(option, value)`).
+
                 val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 4)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
                     ref?.toString()?.contains("Lh9a;->n(Lk31;Ljava/lang/Object;)V") == true

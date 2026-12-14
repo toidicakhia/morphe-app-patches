@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "grid-overlay-e7b20e": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
@@ -19,12 +23,6 @@ import java.util.ArrayDeque;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Draws a rule-of-thirds grid over the camera preview when the switch is on.
- * The grid itself covers the whole window, but the lines are clipped to the
- * preview view's visible rect, so nothing is drawn over the status bar, the
- * capture controls, or any other screen.
- */
 public final class LocketGridOverlay {
     private static final Object TAG = new Object();
 
@@ -97,11 +95,6 @@ public final class LocketGridOverlay {
             super.onDetachedFromWindow();
         }
 
-        /**
-         * Global layout fires for every layout pass in the window (camera UI
-         * animations included). Only redraw when the preview actually moved
-         * or (dis)appeared, instead of invalidating on each pass.
-         */
         private void onGlobalLayout() {
             Rect current = currentPreviewRect();
             boolean changed = (current == null) != !lastDrawnValid
@@ -130,24 +123,14 @@ public final class LocketGridOverlay {
             }
         }
 
-        /**
-         * Visible rect of the camera preview in this view's coordinates, or
-         * null when no preview is on screen. The preview view is located
-         * once and cached; the full decor walk only repeats when that view
-         * leaves the window, so steady-state draws allocate nothing.
-         */
         private Rect currentPreviewRect() {
             if (previewView != null && previewView.isAttachedToWindow()) {
                 if (previewView.getGlobalVisibleRect(previewRect) && !previewRect.isEmpty()) {
                     return offsetToLocal(previewRect);
                 }
-                // Attached but not visible right now (lens flip keeps the
-                // other preview attached): fall through to the throttled
-                // search so a different visible preview can take over.
+
             }
-            // No preview on screen (other tabs): the layout listener runs
-            // often, so throttle the full-tree search instead of walking
-            // the decor hierarchy on every pass.
+
             long now = SystemClock.uptimeMillis();
             if (now - lastSearchUptimeMs < 200L) {
                 return null;
@@ -169,11 +152,6 @@ public final class LocketGridOverlay {
             return rect;
         }
 
-        /**
-         * Locates the camera preview view in the decor hierarchy. Named
-         * VisionCamera/CameraX preview views win; otherwise the largest
-         * texture/surface view is used.
-         */
         private View findPreviewView() {
             if (!(getParent() instanceof ViewGroup) || getWidth() == 0 || getHeight() == 0) {
                 return null;
@@ -240,7 +218,6 @@ public final class LocketGridOverlay {
                     || view instanceof GLSurfaceView;
         }
 
-        /** Video players also use texture/surface views; they are not the camera. */
         private static boolean hasPlayerAncestor(View view) {
             ViewParent parent = view.getParent();
             while (parent instanceof View) {

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "disable-haptics-patch-f56f73": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,12 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val DISABLE_HAPTICS = "Lme/toidicakhia/extension/locket/camera/LocketDisableHaptics;"
 
-/**
- * `MainActivity` owns the decor view every screen is attached to. Turning off
- * haptic feedback on it during `onCreate` (gated by the Locket Extra switch)
- * stops vibration feedback from taps and gestures without touching the
- * system-wide haptics setting.
- */
 @Suppress("unused")
 val locketDisableHapticsPatch = bytecodePatch(
     name = "Disable haptic feedback",

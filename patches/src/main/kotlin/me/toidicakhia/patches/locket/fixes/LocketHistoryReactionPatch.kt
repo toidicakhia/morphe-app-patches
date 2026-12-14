@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "history-reaction-patch-ab1f5d": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -6,7 +10,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -14,17 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Moments opened from History are past moments ("memory recap"), so a
- * reaction sent from History must carry `from_memory: true`; without the
- * flag the server treats it as a live reaction and the reaction is not
- * registered for the recipient. The native request builder supports the
- * flag but the History sender never sets it.
- *
- * <p>The History sender marks the next request before launching the shared
- * reactToMoment coroutine, and the request constructor consumes the mark
- * by setting its `from_memory` field.
- */
 @Suppress("unused")
 val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
@@ -43,8 +35,6 @@ val locketHistoryReactionPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markHistoryReactionPatchApplied()V")
         }
 
-        // Mark History origin right before the shared reaction coroutine is
-        // constructed by the History sender.
         val senderMethod = LocketHistoryReactionSenderFingerprint.matchSingle().method
         val senderBody = senderMethod.instructions.toList()
         val launchIndex = senderBody.indexOfFirst { instruction ->
@@ -59,8 +49,6 @@ val locketHistoryReactionPatch = bytecodePatch(
             "invoke-static {}, $SETTINGS->markHistoryReactionContext()V"
         )
 
-        // Consume the mark in the request constructor: set the from_memory
-        // mask bit and supply Boolean.TRUE as the wrapped value.
         LocketReactToMomentRequestFingerprint.matchSingle().method.addInstructions(
             0,
             """

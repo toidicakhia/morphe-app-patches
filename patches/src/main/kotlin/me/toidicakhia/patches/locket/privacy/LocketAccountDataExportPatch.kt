@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "account-data-export-7ea97d": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Enables Locket's built-in account data export in Privacy settings. Native
- * 2.4.1 gates this feature with `android_user_data_export_enabled`.
- * Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches.
- */
 @Suppress("unused")
 val locketAccountDataExportPatch = bytecodePatch(
     name = "Account data export",

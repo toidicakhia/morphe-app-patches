@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "auto-save-74e012": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.ContentValues;
@@ -11,18 +15,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Copies finished moment uploads into DCIM/Locket. Wired into the stock
- * bitmap writers by the Auto-save sent moments patch (storage writer
- * main files and draft-media outputs only, never thumbnails).
- */
 public final class LocketAutoSave {
 
     private LocketAutoSave() {
@@ -37,9 +35,7 @@ public final class LocketAutoSave {
             String name = source.getName();
             boolean mainUpload = name.contains("-main.");
             if (!mainUpload) {
-                // The draft-media writer fires for the same send before the
-                // main upload writer; saving both left two copies in the
-                // gallery (one named "media.*").
+
                 return;
             }
             Context context = LocketSettings.getAppContext();
@@ -73,11 +69,11 @@ public final class LocketAutoSave {
                  FileInputStream in = new FileInputStream(source)) {
                 copy(in, out);
             } catch (Exception copyError) {
-                // Do not leave an empty gallery entry behind.
+
                 try {
                     context.getContentResolver().delete(uri, null, null);
                 } catch (Throwable ignored) {
-                    // Nothing else to clean up.
+
                 }
                 throw copyError;
             }

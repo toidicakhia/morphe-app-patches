@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "keep-unsent-messages-72acf8": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,21 +16,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * The direct-message mapper (`go5.d`) stamps a message as deleted when the
- * server record's `deleted_moment` flag is true: the UI model gets the
- * deleted flag and drops the thumbnail, so the chat shows the blurred
- * "unsent" card instead of the text. Comparing the flag against
- * `Boolean.FALSE` instead never matches, so the cached text and thumbnail
- * stay attached to the message.
- *
- * <p>Group messages arrive as ledger commands applied by `e87`: its
- * `messageDeleted` branch loads the stored message, stamps `deletedAt`
- * and writes it back (or creates a tombstone). Zeroing the branch's
- * `instanceof` result skips that update entirely, so the cached group
- * message keeps its text. The sender's own client still unsends locally,
- * so this only preserves the copy on the receiving device.
- */
 @Suppress("unused")
 val locketKeepUnsentMessagesPatch = bytecodePatch(
     name = "Keep unsent messages",
@@ -70,8 +59,6 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
             )
         }
 
-        // Group side: skip the messageDeleted branch in the ledger applier
-        // by zeroing its instanceof result before the branch test.
         val applier = LocketGroupUpdateApplierFingerprint.matchSingle().method
         val applierImplementation = applier.implementation
             ?: throw PatchException("Group update applier has no mutable implementation.")

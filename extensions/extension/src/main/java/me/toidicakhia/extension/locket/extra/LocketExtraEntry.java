@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "extra-entry-4a6dfd": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
@@ -13,19 +17,6 @@ import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Opens the Locket Extra dialog from a row in Locket's profile menu.
- *
- * <p>Locket 2.2.3 renders the profile/settings sheet with Jetpack Compose.
- * {@code LocketExtraMenuPatch} inserts an extra {@code adf.c} row call into
- * the Support section lambda, after "Report a problem", with
- * {@link #menuAction()} as its click handler. The row uses the same
- * icon/text/tint path as the stock rows and opens the native Extra dialog.
- *
- * <p>The {@code com.locket.locket://x/extras} deep link is kept as a fallback
- * entry point. The activity reference set by {@link #install(Activity)} is
- * needed because the menu click arrives outside the extension's own views.
- */
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
 
@@ -42,7 +33,6 @@ public final class LocketExtraEntry {
     private LocketExtraEntry() {
     }
 
-    /** Called from MainActivity.onResume by the bytecode patch. */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing()) {
             return;
@@ -50,17 +40,15 @@ public final class LocketExtraEntry {
         activityRef = new WeakReference<>(activity);
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
-        // Firebase is initialized by the time the activity resumes; warm the
-        // username-search auth token cache on a background thread.
+
         try {
             me.toidicakhia.extension.locket.friends.LocketUsernameLookup.warmUp();
         } catch (Throwable ignored) {
-            // Username lookup patch absent or already warm.
+
         }
         handleIntent(activity, activity.getIntent());
     }
 
-    /** Click handler for the injected Locket Extra menu row. */
     public static Function1<Object, Object> menuAction() {
         return MENU_ACTION;
     }
@@ -72,7 +60,6 @@ public final class LocketExtraEntry {
         }
     }
 
-    /** Called from MainActivity.onNewIntent and from install() on a cold start. */
     public static void handleIntent(Activity activity, Intent intent) {
         if (activity == null || intent == null) {
             return;
@@ -87,14 +74,11 @@ public final class LocketExtraEntry {
             return;
         }
 
-        // Clear the synthetic URL before MainActivity.onNewIntent calls super,
-        // so React Native's Linking module does not also process it.
         intent.setData(null);
         intent.setAction(null);
         show(activity);
     }
 
-    /** Shows the menu unless a dialog for this activity is already open. */
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -124,10 +108,8 @@ public final class LocketExtraEntry {
 
     private static volatile boolean legacyShortcutRemovalAttempted;
 
-    /** Removes the shortcut published by older builds of this bundle. */
     private static void removeLegacyShortcut(Context context) {
-        // install() runs on every resume; the removal IPC only needs to
-        // happen once per process.
+
         if (legacyShortcutRemovalAttempted) {
             return;
         }
@@ -139,7 +121,7 @@ public final class LocketExtraEntry {
         try {
             manager.removeDynamicShortcuts(Collections.singletonList(LEGACY_SHORTCUT_ID));
         } catch (RuntimeException ignored) {
-            // The shortcut was already gone, or the launcher does not support them.
+
         }
     }
 
@@ -147,9 +129,7 @@ public final class LocketExtraEntry {
         @Override
         public Object invoke(Object argument) {
             showCurrentActivity();
-            // The row composable ignores the handler's return value, and
-            // returning kotlin.Unit.INSTANCE can fail when R8 strips the
-            // field, so null is enough.
+
             return null;
         }
     }

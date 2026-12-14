@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "volume-zoom-patch-1258d7": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -11,13 +15,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val VOLUME_ZOOM =
     "Lme/toidicakhia/extension/locket/camera/LocketVolumeZoom;"
 
-/**
- * Makes the volume keys step through zoom stops while the camera
- * controls are visible (switch in Locket Extra, off by default);
- * outside the camera they keep controlling media volume.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketVolumeZoomPatch = bytecodePatch(
     name = "Volume key zoom",

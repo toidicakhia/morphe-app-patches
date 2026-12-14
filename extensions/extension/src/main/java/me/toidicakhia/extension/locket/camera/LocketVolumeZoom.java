@@ -1,20 +1,16 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "volume-zoom-1011d6": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
 import android.view.KeyEvent;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Volume-key zoom for the camera: while the camera controls are on
- * screen (and the switch is on), VOLUME_UP/DOWN step through the zoom
- * tap stops instead of changing media volume. Registered on the
- * MainActivity decor view by the Volume key zoom patch.
- */
 public final class LocketVolumeZoom {
 
     private static final Object TAG = new Object();

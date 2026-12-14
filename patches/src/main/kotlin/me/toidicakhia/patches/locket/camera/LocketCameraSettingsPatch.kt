@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "camera-settings-patch-6292ed": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,13 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val CAMERA_SETTINGS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraSettings;"
 
-/**
- * Runs every resolved camera-settings value through the Extra-aware helper
- * before it is returned by the native config resolver. The helper only
- * changes fields whose owning patch is applied and whose Extra switch is on,
- * so this hook is shared by the shutter, fast-capture, photo-quality,
- * photo-resolution and record-video patches.
- */
 internal val locketCameraSettingsPatch = bytecodePatch(
     description = "Adjusts the resolved camera settings for the Locket Extra switches."
 ) {
@@ -31,9 +28,6 @@ internal val locketCameraSettingsPatch = bytecodePatch(
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("Camera settings resolver has no body.")
 
-        // Collect (return index, register) for every return of a freshly
-        // constructed settings object, then insert from the end so earlier
-        // indices stay valid.
         val returns = mutableListOf<Pair<Int, Int>>()
         for (index in instructions.indices) {
             val instruction = instructions[index]

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "bypass-ssl-pinning-5da34a": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.network
 
 import app.morphe.patcher.patch.bytecodePatch
@@ -15,14 +19,6 @@ private val trustUserCertificatesPatch = resourcePatch(
     }
 }
 
-/**
- * Locket 1.247.3 does not configure its own certificate pins; the practical
- * obstacle to TLS inspection is that user-installed CAs are not trusted.
- *
- * This patch adds that trust and additionally makes the bundled OkHttp pinner
- * and hostname verifier no-ops, so a debugging proxy with any certificate can
- * be used.
- */
 @Suppress("unused")
 val locketBypassSslPinningPatch = bytecodePatch(
     name = "Bypass SSL pinning",

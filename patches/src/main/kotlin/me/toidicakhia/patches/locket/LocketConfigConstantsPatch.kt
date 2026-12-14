@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "config-constants-patch-3dfe5f": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,20 +16,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Injects the Locket Extra switch values into the native feature-configuration
- * snapshot as it is built from FirebaseRemoteConfig.
- *
- * <p>In 2.4.1 every native feature read goes through the snapshot map
- * (`q85.a(key)` / `q85.b(key)`), so putting the Extra values into that map
- * before the snapshot object is constructed replaces the React Native
- * `getConstants()` bridge used by 1.247.3. The map values are strings in the
- * native snapshot; [me.toidicakhia.extension.locket.LocketRuntime] publishes
- * "true"/"false" for boolean gates.
- *
- * <p>Settings are initialized in `LocketApplication.onCreate` first so the
- * snapshot builder can read the switches whenever it runs.
- */
 internal val locketConfigConstantsPatch = bytecodePatch(
     description = "Publishes the Locket Extra switch values to the native feature configuration."
 ) {
@@ -45,8 +35,7 @@ internal val locketConfigConstantsPatch = bytecodePatch(
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
             if (reference.toString().contains("Lq85;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
-                // 35c registers are {instance, timeLow, timeHigh, map}: the
-                // map is the fourth register (F), not the third.
+
                 mapRegister = (instruction as FiveRegisterInstruction).registerF
                 break
             }

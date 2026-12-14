@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "default-reaction-patch-6a60de": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,11 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * The quick-reaction row is driven by the `quick_reaction_params` Remote
- * Config JSON. Replacing that value in the native feature configuration puts
- * the chosen emoji first, exactly as the React Native build did.
- */
 @Suppress("unused")
 val locketDefaultReactionPatch = bytecodePatch(
     name = "Default quick reaction",

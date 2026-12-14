@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "groups-heartbeat-patch-92dc77": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,14 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Sets the Groups websocket heartbeat to the native maximum of 300
- * seconds (stock default 30) by publishing
- * `websocket_groups_heartbeat_interval`, saving data and battery.
- * Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketGroupsHeartbeatPatch = bytecodePatch(
     name = "Groups heartbeat (data saver)",

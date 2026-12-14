@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "custom-quick-reactions-4ffc95": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,15 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Replaces the whole quick-reaction row with a custom emoji list chosen
- * in Locket Extra, by publishing `quick_reaction_params` with the custom
- * `default_reactions`. Defaults off until emojis are saved. Applies
- * after restart.
- *
- * Migrated from the iOS 2.77.0 chat-reactions updates to the
- * Android 2.4.1 config gate.
- */
 @Suppress("unused")
 val locketCustomQuickReactionsPatch = bytecodePatch(
     name = "Custom quick reactions",

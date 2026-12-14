@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "disable-telemetry-patch-6d9c8d": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -24,18 +28,12 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val TELEMETRY = "Lme/toidicakhia/extension/locket/privacy/LocketTelemetry;"
 
-/**
- * Firebase reads these switches before the app can run any code. They default
- * to off; the Extra switch calls the public SDK APIs to turn them back on.
- * Collection deactivation stays false because it is a permanent kill switch
- * that the runtime API cannot undo.
- */
 private val TELEMETRY_META_DATA = mapOf(
     "firebase_analytics_collection_enabled" to "false",
     "firebase_analytics_collection_deactivated" to "false",
     "firebase_crashlytics_collection_enabled" to "false",
     "firebase_performance_collection_enabled" to "false",
-    // Locket 2.4.1 gates its third-party SDKs behind these manifest flags.
+
     "com.locket.sdk.amplitude" to "false",
     "com.locket.sdk.sentry" to "false",
     "com.locket.sdk.nimbus" to "false",
@@ -60,14 +58,6 @@ private enum class BlockedReturn {
     NULL_OBJECT
 }
 
-/**
- * Prepends a guard that calls [LocketSettings.isTelemetryBlocked] and leaves
- * the original method body untouched for the unblocked path.
- *
- * @param promiseParameter zero-based index of a React Promise parameter to
- * resolve in the blocked path, or null when no callback is expected.
- * @param promiseHelper static helper that resolves that Promise.
- */
 private fun MutableMethod.prependTelemetryGuard(
     blockedReturn: BlockedReturn,
     promiseParameter: Int? = null,
@@ -78,12 +68,6 @@ private fun MutableMethod.prependTelemetryGuard(
 
     val parameterCount = parameters.size + 1
 
-    // v0 is a local register because parameters occupy the top registers.
-    // Methods without locals (parameterCount == registerCount) reuse their
-    // last parameter register as the scratch when it is a single-width
-    // primitive: on the unblocked path it is overwritten with false (0),
-    // which for synthetic default-argument stubs (the only such callers)
-    // is equivalent to the flag they passed.
     val scratch = if (implementation.registerCount > parameterCount) {
         0
     } else {
@@ -174,8 +158,7 @@ private fun MutableMethod.prependTelemetryGuard(
                 BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
             )
             implementation.addInstruction(index++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
-            // The helper returns Object; cast to the declared return type so
-            // the verifier accepts the guarded return.
+
             implementation.addInstruction(
                 index++,
                 BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType))
@@ -215,27 +198,19 @@ val locketDisableTelemetryPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Initialize the switches and apply the Firebase collection state at
-        // process start. The manifest starts the Firebase SDKs disabled; this
-        // call turns them back on when the Extra switch enables telemetry.
+
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markTelemetryPatchApplied()V")
             addInstruction(2, "invoke-static {p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
         }
 
-        // Amplitude events are dropped at the SDK track entry point while
-        // telemetry is blocked; initialization itself stays harmless.
         LocketAmplitudeTrackFingerprint.matchSingle().method
             .prependTelemetryGuard(BlockedReturn.VOID)
 
-        // AppsFlyer's native init returns the SDK instance; returning the
-        // uninitialized instance keeps every later call standalone-safe.
         LocketAppsFlyerInitFingerprint.matchSingle().method
             .prependTelemetryGuard(BlockedReturn.SELF)
 
-        // Sentry's Android init is skipped entirely while blocked (the
-        // manifest also disables its auto-init provider).
         LocketSentryAndroidInitFingerprint.matchSingle().method
             .prependTelemetryGuard(BlockedReturn.NULL_OBJECT)
     }

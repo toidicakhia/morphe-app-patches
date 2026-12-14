@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "keep-screen-awake-876d1b": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,11 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val KEEP_AWAKE = "Lme/toidicakhia/extension/locket/camera/LocketKeepAwake;"
 
-/**
- * `MainActivity` owns the window the camera preview renders into. Asking it to keep the
- * screen on during `onCreate` (gated by the Locket Extra switch in the extension) stops
- * the display sleeping while framing a shot, without changing any system setting.
- */
 @Suppress("unused")
 val locketKeepScreenAwakePatch = bytecodePatch(
     name = "Keep screen awake",

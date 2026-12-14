@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "keep-deleted-lockets-51cdab": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.patch.PatchException
@@ -9,14 +13,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * In 2.4.1 the History loader fetches the `deleted_moments` Firestore
- * subcollection for each batch of moments and filters the returned ids out
- * (`yf4` case 3 builds the id set). Removing the loop body that copies each
- * document id into that set makes the loader keep every already-cached
- * Moment, matching the 1.247.3 behaviour of no-oping the local delete
- * mutators. Media already removed server-side may still fail to load.
- */
 @Suppress("unused")
 val locketKeepDeletedLocketsPatch = bytecodePatch(
     name = "Keep deleted Lockets",
@@ -44,10 +40,6 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
             )
         }
 
-        // In the loop over the query snapshot the only instructions between
-        // `iterator.next()` and `set.add(id)` are the document-id getter and
-        // its move-result. Removing those three keeps the iterator advancing
-        // while the returned set stays empty.
         val addIndex = (stringSites.single() + 1..body.lastIndex).firstOrNull { index ->
             (body[index] as? ReferenceInstruction)
                 ?.reference
@@ -57,7 +49,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
 
         val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
             ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-        if (getter.reference?.toString()?.contains("Lcl4;->f()Ljava/lang/String;") != true ||
+        if (getter.reference.toString().contains("Lcl4;->f()Ljava/lang/String;") != true ||
             body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
         ) {
             throw PatchException("Unexpected deleted-moment id loop shape.")

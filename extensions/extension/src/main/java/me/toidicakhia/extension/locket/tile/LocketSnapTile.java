@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "snap-tile-2bceb7": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.tile;
 
 import android.app.PendingIntent;
@@ -7,10 +11,6 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-/**
- * Quick Settings tile that opens Locket's camera (the stock main screen).
- * Declared in the manifest by the Quick Settings tile patch.
- */
 public final class LocketSnapTile extends TileService {
 
     @Override

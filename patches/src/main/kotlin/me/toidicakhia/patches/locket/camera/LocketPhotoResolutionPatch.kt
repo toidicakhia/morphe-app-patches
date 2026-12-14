@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "photo-resolution-patch-5c7191": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -8,14 +12,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Caps Locket's default camera photo output at 1440x1920 instead of the
- * sensor's full resolution. In 2.4.1 the resolved photo resolution comes
- * from the native camera config; the shared camera-settings helper lowers
- * anything above the 1920x1440 landscape equivalent, avoiding the
- * full-resolution intermediate bitmap. An explicit smaller config resolution
- * is left untouched.
- */
 @Suppress("unused")
 val locketPhotoResolutionPatch = bytecodePatch(
     name = "Cap camera photo resolution",

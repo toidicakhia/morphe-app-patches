@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "hq-thumbnails-patch-9dc7b8": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,14 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Uploads JPEG thumbnails at 1440px / 92% quality instead of the stock
- * WebP conversion, by publishing `android_upload_use_webp_thumbnail`,
- * `android_upload_thumbnail_image_size` and
- * `android_upload_thumbnail_image_quality`. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketHqThumbnailsPatch = bytecodePatch(
     name = "High-quality JPEG thumbnails",

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "brightness-boost-7a107f": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
@@ -5,7 +9,6 @@ import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/** Applies the Camera brightness boost switch to the main window. */
 public final class LocketBrightnessBoost {
 
     private static float previousBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;

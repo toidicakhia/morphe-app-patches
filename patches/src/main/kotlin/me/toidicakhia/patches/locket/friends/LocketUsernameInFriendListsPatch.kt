@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "username-in-friend-fa1554": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.patch.PatchException
@@ -10,14 +14,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * The friend-row subtitle in 2.4.1 (`sn1.i`) shows the mutual-friends line
- * whenever the mutual count is at least 1 and only falls back to the username
- * when there are no mutual friends. Replacing the `<` branch with an
- * always-taken equality branch on the same registers sends every row to the
- * username branch, so search results and friend suggestions always show the
- * handle used to add that person.
- */
 @Suppress("unused")
 val locketUsernameInFriendListsPatch = bytecodePatch(
     name = "Show usernames in friend lists",
@@ -34,9 +30,6 @@ val locketUsernameInFriendListsPatch = bytecodePatch(
             ?: throw PatchException("Friend-row composable has no mutable implementation.")
         val body = implementation.instructions.toList()
 
-        // The mutual-friends subtitle is the only text followed by the
-        // sparkle suffix; the branch guarding it is the nearest `if-lt`
-        // above that string constant.
         val sparkleIndex = body.indexOfFirst { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? StringReference)
                 ?.string

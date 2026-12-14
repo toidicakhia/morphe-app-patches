@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "high-refresh-rate-a58d7c": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
@@ -8,7 +12,6 @@ import android.view.Display;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/** Applies the High refresh rate switch to the main window. */
 public final class LocketHighRefreshRate {
 
     private static int previousModeId;
@@ -43,8 +46,7 @@ public final class LocketHighRefreshRate {
         Display.Mode current = display.getMode();
         Display.Mode best = null;
         for (Display.Mode mode : display.getSupportedModes()) {
-            // Switching modes can also switch resolution; only consider
-            // modes at the panel's current size.
+
             if (current != null && (mode.getPhysicalWidth() != current.getPhysicalWidth()
                     || mode.getPhysicalHeight() != current.getPhysicalHeight())) {
                 continue;

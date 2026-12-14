@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "celeb-finder-36c698": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.friends;
 
 import android.os.Handler;
@@ -13,11 +17,6 @@ import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Looks up a public Locket celebrity page by username and extracts the
- * dynamic-link invite URL from it. This uses only the public locket.cam page,
- * so it needs no Locket account or App Check token.
- */
 @SuppressWarnings("unused")
 public final class LocketCelebFinder {
 

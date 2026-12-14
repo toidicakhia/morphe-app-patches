@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "fof-suggestions-patch-087982": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,15 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Enables friends-of-friends suggestions ("add new friends") in the
- * friends list by publishing a valid `android_fof_config` JSON (sort
- * weights + caps) into the native feature-configuration snapshot.
- * Applies after restart.
- *
- * Migrated from the iOS 2.77.0 friend-suggestion updates to the
- * Android 2.4.1 config gate.
- */
 @Suppress("unused")
 val locketFofSuggestionsPatch = bytecodePatch(
     name = "Friends-of-friends suggestions",

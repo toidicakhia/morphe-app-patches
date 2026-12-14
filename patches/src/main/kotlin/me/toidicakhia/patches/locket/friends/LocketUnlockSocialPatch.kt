@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unlock-social-patch-80ca30": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,16 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Unlocks Groups chat/creation, Rollcall and Birthday frames in 2.4.1.
- *
- * The native gates read `groups_feature_mode` ("enabled" allows creation),
- * `android_rollcall_enabled` and the `birthday_feature_config` JSON
- * (`profile_menu` / `show_frame`) from the feature-configuration snapshot.
- * [locketConfigConstantsPatch] publishes those keys through
- * `LocketRuntime.addUnlockSocialConfigConstants` while this patch is
- * applied and Locket Extra is not paused.
- */
 @Suppress("unused")
 val locketUnlockSocialPatch = bytecodePatch(
     name = "Unlock Groups, Rollcall & Birthday",

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "remove-share-watermarks-4cea1d": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,12 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Strips Locket overlays when sharing images. The native share composer
- * draws a scaled watermark bitmap onto the shared image; while the Extra
- * switch is on, that bitmap is swapped for a transparent 1x1 bitmap before
- * the draw call, leaving the rest of the share pipeline untouched.
- */
 @Suppress("unused")
 val locketRemoveShareWatermarksPatch = bytecodePatch(
     name = "Remove share watermarks",
@@ -51,8 +49,6 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
                 ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true
         } ?: throw PatchException("Could not locate the watermark draw call.")
 
-        // drawBitmap(canvas, watermark, x, y, paint): the watermark bitmap
-        // is the second argument register.
         val bitmapRegister = (body[drawIndex] as FiveRegisterInstruction).registerD
         method.addInstruction(
             drawIndex,

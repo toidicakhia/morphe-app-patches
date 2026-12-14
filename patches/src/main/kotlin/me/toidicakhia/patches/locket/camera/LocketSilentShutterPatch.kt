@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "silent-shutter-patch-ad57b8": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * The native camera config carries a shutter-sound mode (`on`, `off` or
- * `regional`). The Extra helper forces it to `off` in the resolved camera
- * settings, silencing the click on every capture including regions where
- * Android forces it (for example Japan and Korea).
- */
 @Suppress("unused")
 val locketSilentShutterPatch = bytecodePatch(
     name = "Force-silent shutter",

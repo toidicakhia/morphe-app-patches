@@ -1,6 +1,9 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "categories-9e0e8a": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket
 
-/** Category labels used by the Locket patches in the patch selector. */
 internal object LocketCategories {
     const val APPEARANCE = "Appearance"
     const val CAMERA = "Camera"

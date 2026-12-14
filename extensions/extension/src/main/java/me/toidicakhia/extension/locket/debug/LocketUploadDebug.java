@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "upload-debug-fdc94b": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.debug;
 
 import android.content.ContentResolver;
@@ -14,10 +18,6 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Diagnostic helper for Locket's Firebase Storage uploads. It reads the local
- * file size before the upload starts and reports it as a toast and a log line.
- */
 @SuppressWarnings("unused")
 public final class LocketUploadDebug {
 
@@ -27,12 +27,6 @@ public final class LocketUploadDebug {
     private LocketUploadDebug() {
     }
 
-    /** Called from ReactNativeFirebaseStorageModule.putFile() (1.247.3). */
-    public static void onPutFile(String appName, String storageUrl, String localPath) {
-        onPutFilePath(storageUrl, localPath);
-    }
-
-    /** Called from Firebase Storage's putFile entry point (2.2.3). */
     public static void onPutFilePath(String storageUrl, String localPath) {
         if (!LocketSettings.isUploadDebugActive()) {
             return;
@@ -53,7 +47,6 @@ public final class LocketUploadDebug {
         );
     }
 
-    /** Last upload line for the Locket Extra debug row. */
     public static String getLastUpload() {
         return lastUpload;
     }
@@ -86,7 +79,7 @@ public final class LocketUploadDebug {
                 }
             }
         } catch (RuntimeException ignored) {
-            // Fall through to the plain file path below.
+
         }
         try {
             return new File(path).length();

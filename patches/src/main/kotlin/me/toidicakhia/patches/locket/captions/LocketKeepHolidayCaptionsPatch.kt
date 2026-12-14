@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "keep-holiday-captions-72e006": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Keeps holiday and other dated Remote Config captions available outside
- * their date window. The date-window fields are stripped from the native
- * overlay catalog while this patch is applied (see
- * `LocketRuntime.addOverlayItemsConfigConstant`), so the catalog's own date
- * filter no longer excludes them. Applies after restart.
- */
 @Suppress("unused")
 val locketKeepHolidayCaptionsPatch = bytecodePatch(
     name = "Keep holiday captions",

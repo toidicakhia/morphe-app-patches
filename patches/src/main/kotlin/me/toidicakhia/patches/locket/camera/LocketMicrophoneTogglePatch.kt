@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "microphone-toggle-patch-91e254": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -15,18 +19,6 @@ private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMi
 private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
-/**
- * Adds a mic button embedded in the camera preview (top-right corner,
- * mirroring the flash button). Tap it to record the next video with or
- * without sound; the state is kept in the Locket Extra preference and the
- * microphone permission is requested when audio is enabled. The button
- * only shows in video mode and hides and shows together with Locket's
- * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`e02.a`) and the capture UI's video-mode flag.
- *
- * <p>Depends on the Record video patch, which provides the video mode and
- * the permission prompt.
- */
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
     name = "Microphone toggle",
@@ -40,9 +32,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Insert before the final return-void: 2.4.1 appends a cold
-        // null-check branch after it that overwrites p0 with a String, so
-        // the old "before the last instruction" index would land there.
+
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = onCreate.implementation!!.instructions
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
@@ -51,10 +41,6 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             "invoke-static {p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
         )
 
-        // Gate the recorder's audio track on the toggle: PendingRecording
-        // start stores the (R8-folded constant false) audio-enabled flag on
-        // the new recording record via AtomicBoolean.set(false). Replace
-        // that constant with the switch value read at recording start.
         val startMethod = LocketPendingRecordingStartFingerprint.matchSingle().method
         val startImplementation = startMethod.implementation
             ?: throw PatchException("PendingRecording start has no mutable implementation.")
@@ -83,8 +69,6 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // p0 is the visibility flag, p3 the (remembered) content lambda:
-        // the extension only reacts to the flash button's content.
         LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
             addInstruction(
                 0,

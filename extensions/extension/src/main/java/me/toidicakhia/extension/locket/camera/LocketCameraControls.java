@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "camera-controls-cd50be": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.view.TextureView;
@@ -8,47 +12,21 @@ import java.lang.reflect.Field;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Shared camera-control state for the extension overlays embedded in the
- * capture preview (microphone toggle, zoom button).
- *
- * <p>Called from the camera-control visibility animator (`e02.a`) on every
- * composition of the flash and zoom buttons. Only the flash button's
- * content updates the mirrored state; anything unrecognized leaves the
- * previous state untouched. The flash lambda also captures the capture UI
- * state, whose fields tell photo and video modes apart, which lens is
- * active and that lens's zoom range and current ratio.
- */
 @SuppressWarnings("unused")
 public final class LocketCameraControls {
 
     private static final String TAG = "LocketCameraControls";
 
-    /**
-     * Compose source-group key of the flash button's content lambda in
-     * 2.2.3 (the zoom button uses a different key). Read back from the
-     * remembered-lambda wrapper (`wa3.a`) the visibility animator receives.
-     */
     private static final int FLASH_CONTENT_KEY = 1392318011;
 
-    /**
-     * R8 name of CameraX's PreviewView in 2.4.1 (`bpb`, the FrameLayout host
-     * the camera session keeps its capture surface in). Matching it keeps
-     * overlays off the History review player, whose surface host has a
-     * different name.
-     */
     private static final String PREVIEW_HOST_CLASS = "bpb";
 
-    /** Last visibility state reported for the flash camera control. */
     private static volatile boolean controlsVisible = true;
 
-    /** Last video-mode state reported by the flash button's captured UI state. */
     private static volatile boolean videoMode;
 
-    /** Last front-facing state reported by the flash button's captured UI state. */
     private static volatile boolean frontFacing;
 
-    /** Zoom range and current ratio of the active lens, or NaN when unknown. */
     private static volatile float zoomMinRatio = Float.NaN;
     private static volatile float zoomMaxRatio = Float.NaN;
     private static volatile float zoomRatio = Float.NaN;
@@ -85,22 +63,18 @@ public final class LocketCameraControls {
         return videoMode;
     }
 
-    /** Whether the camera preview is using the front lens. */
     public static boolean isFrontFacing() {
         return frontFacing;
     }
 
-    /** Minimum zoom of the active lens, or NaN when unknown. */
     public static float zoomMinRatio() {
         return zoomMinRatio;
     }
 
-    /** Maximum zoom of the active lens, or NaN when unknown. */
     public static float zoomMaxRatio() {
         return zoomMaxRatio;
     }
 
-    /** Current zoom ratio of the active lens, or NaN when unknown. */
     public static float zoomRatio() {
         return zoomRatio;
     }
@@ -109,10 +83,6 @@ public final class LocketCameraControls {
         controlsVisible = visible;
     }
 
-    /**
-     * Called from the camera-control visibility animator (`e02.a`) on every
-     * composition of the flash and zoom buttons.
-     */
     public static void onCameraControlVisibility(boolean visible, Object content) {
         if (content == null) {
             return;
@@ -132,11 +102,10 @@ public final class LocketCameraControls {
                 readZoom(lambda);
             }
         } catch (Throwable ignored) {
-            // Fail open: keep the last known state.
+
         }
     }
 
-    /** Returns the flash button's lambda instance, or null for other controls. */
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
         if ("wa3".equals(content.getClass().getSimpleName())) {
@@ -162,7 +131,6 @@ public final class LocketCameraControls {
         return tag != null && tag.getByte(lambda) == 0;
     }
 
-    /** CaptureUi state captured by the flash lambda, or null for other lambdas. */
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
@@ -171,7 +139,6 @@ public final class LocketCameraControls {
                 : null;
     }
 
-    /** Reads `videoMode` from the CaptureUi state captured by the flash lambda. */
     private static Boolean readVideoMode(Object lambda) throws Exception {
         Object uiState = captureUiState(lambda);
         Field modeField = uiState != null ? uiStateVideoModeField(uiState.getClass()) : null;
@@ -180,7 +147,6 @@ public final class LocketCameraControls {
                 : null;
     }
 
-    /** Reads `frontFacing` from the CaptureUi state captured by the flash lambda. */
     private static Boolean readFrontFacing(Object lambda) throws Exception {
         Object uiState = captureUiState(lambda);
         Field facingField = uiState != null ? uiStateFrontFacingField(uiState.getClass()) : null;
@@ -189,7 +155,6 @@ public final class LocketCameraControls {
                 : null;
     }
 
-    /** Mirrors the active lens's zoom state (`hs1`) from the CaptureUi. */
     private static void readZoom(Object lambda) throws Exception {
         Object uiState = captureUiState(lambda);
         Field field = uiState != null ? uiStateZoomField(uiState.getClass()) : null;
@@ -308,13 +273,6 @@ public final class LocketCameraControls {
         }
     }
 
-    /**
-     * Finds the visible CameraX preview host in the window hierarchy. Falls
-     * back to the parent of a lone visible TextureView (CameraX's
-     * compatible surface) when the host class was renamed again; playback
-     * surfaces are SurfaceViews, so the fallback never embeds into History
-     * review.
-     */
     public static View findPreviewHost(View root) {
         View host = findInTree(root, true);
         if (host != null) {

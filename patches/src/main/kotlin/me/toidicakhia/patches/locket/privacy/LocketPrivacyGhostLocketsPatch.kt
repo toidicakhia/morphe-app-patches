@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "privacy-ghost-lockets-269c43": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -14,13 +18,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Suppresses Locket's "viewed" receipt. The app still shows the Locket, but
- * the sender does not get a new view. In 2.4.1 the receipt is sent by a
- * merged coroutine lambda on behalf of the `markMomentAsViewed` callable;
- * Ghost mode returns before that callable is built. The switch defaults
- * to off.
- */
 @Suppress("unused")
 val locketPrivacyGhostLocketsPatch = bytecodePatch(
     name = "Ghost mode for Lockets",
@@ -49,8 +46,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
         if (index < 0) {
             throw PatchException("Could not locate the markMomentAsViewed callable load.")
         }
-        // The const-string at the insertion point writes its destination
-        // register next, so that register is dead there and safe as scratch.
+
         val scratch = (body[index] as? OneRegisterInstruction)?.registerA
             ?: throw PatchException("Viewed-receipt lambda has no body.")
         method.addInstructions(

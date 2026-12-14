@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "biometric-lock-patch-bf6d6f": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -15,10 +19,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val BIOMETRIC_LOCK =
     "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;"
 
-/**
- * BiometricPrompt.authenticate() throws SecurityException without the
- * USE_BIOMETRIC permission, which stock Locket never declares.
- */
 private val locketBiometricPermissionPatch = resourcePatch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
@@ -27,14 +27,6 @@ private val locketBiometricPermissionPatch = resourcePatch {
     }
 }
 
-/**
- * Locks Locket behind fingerprint, face, or device PIN after the
- * configured timeout in the background (default 1 minute, adjustable
- * in Locket Extra). Off by default until enabled in Locket Extra.
- * Requires Android 8.1+ with biometric support; no-op below that.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketBiometricLockPatch = bytecodePatch(
     name = "App biometric lock",

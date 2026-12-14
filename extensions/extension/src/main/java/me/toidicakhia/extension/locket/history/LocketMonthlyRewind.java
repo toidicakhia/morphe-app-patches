@@ -1,8 +1,11 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "monthly-rewind-d9daeb": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.history;
 
 import java.util.Calendar;
 
-/** Builds the native Locket 2.2.3 Monthly Rewind schedule. */
 public final class LocketMonthlyRewind {
 
     private static final int HOURS_PER_DAY = 24;
@@ -12,12 +15,6 @@ public final class LocketMonthlyRewind {
     private LocketMonthlyRewind() {
     }
 
-    /**
-     * Keeps the current month's recap window open without overlapping the next
-     * month. Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
-     *
-     * <p>The six field names match Locket 2.2.3's native RewindSchedule codec.
-     */
     public static String buildScheduleJson(int dayOfMonth) {
         int clampedDay = Math.max(1, Math.min(31, dayOfMonth));
         int closesHours = Math.min(MAX_CLOSES_HOURS,
@@ -30,7 +27,6 @@ public final class LocketMonthlyRewind {
                 + ",\"playback_config\":{}}";
     }
 
-    /** Builds a fresh schedule whenever the native config snapshot is rebuilt. */
     public static String buildScheduleJsonNow() {
         return buildScheduleJson(Calendar.getInstance().get(Calendar.DAY_OF_MONTH));
     }

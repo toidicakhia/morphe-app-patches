@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "music-caption-patch-93fa75": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,12 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Music captions were gated to iOS by the
- * `android_music_caption_send_enabled` Remote Config flag. This patch keeps
- * the Now Playing card in the Android caption picker by publishing the flag
- * as true into the native feature configuration. Applies after restart.
- */
 @Suppress("unused")
 val locketMusicCaptionPatch = bytecodePatch(
     name = "Music caption",

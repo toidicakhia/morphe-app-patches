@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "widget-refresh-patch-66b1e9": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.widget
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -21,16 +25,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 private const val STOCK_INTERVAL_MS = 0x75300
 
-/**
- * The widget-refresh alarm scheduler (`dd0.invokeSuspend`) stores the stock
- * eight-minute interval as a wide literal three times: once before the
- * branch dispatch (the first-trigger offset shared by both scheduling
- * branches) and once per branch (the repeat interval passed to
- * `AlarmManager.setRepeating`). Each literal is overwritten with the
- * interval chosen in Locket Extra right after it loads, so the polling rate
- * can be changed without re-patching. Applies after restart, when the alarm
- * is rescheduled.
- */
 @Suppress("unused")
 val locketWidgetRefreshPatch = bytecodePatch(
     name = "Widget refresh interval",
@@ -70,9 +64,7 @@ val locketWidgetRefreshPatch = bytecodePatch(
             emptyList(),
             "J"
         )
-        // Insert from the last site so earlier indices stay valid. Builder
-        // instructions are used because the wide register pairs can sit
-        // above v15, which the inline smali text forms reject.
+
         for (index in sites.sortedDescending()) {
             val register = (body[index] as OneRegisterInstruction).registerA
             implementation.addInstruction(

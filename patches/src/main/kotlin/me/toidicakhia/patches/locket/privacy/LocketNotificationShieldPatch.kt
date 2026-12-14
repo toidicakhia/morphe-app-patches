@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "notification-shield-patch-49ded6": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -10,15 +14,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Notification privacy shield (switch in Locket Extra, off by default):
- * while on, incoming push payloads are dropped at the
- * `WidgetPushService` handler, so no sender/message previews are shown.
- * Widget live updates pause too while the shield is on. Takes effect
- * immediately.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketNotificationShieldPatch = bytecodePatch(
     name = "Notification privacy shield",

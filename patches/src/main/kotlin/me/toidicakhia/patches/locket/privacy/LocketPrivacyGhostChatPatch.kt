@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "privacy-ghost-chat-b11c7f": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -15,13 +19,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Suppresses group-chat read receipts. The mark-as-read flow builds its
- * `markAsRead` command at two sites and sends it through the generic command
- * sender; while Ghost mode is on, both sites return CONFIRMED instead, so
- * the other person is not told the messages were read. The switch defaults
- * to off.
- */
 @Suppress("unused")
 val locketPrivacyGhostChatPatch = bytecodePatch(
     name = "Ghost mode for chat",
@@ -52,8 +49,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             throw PatchException("Could not locate the markAsRead command sites.")
         }
         for (index in insertions.sortedDescending()) {
-            // The new-instance at the insertion point writes its destination
-            // register next, so that register is dead there and safe as scratch.
+
             val scratch = (body[index] as OneRegisterInstruction).registerA
             method.addInstructions(
                 index,

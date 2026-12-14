@@ -1,21 +1,17 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "fonts-a7ddf0": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket;
 
 import android.graphics.Typeface;
 
-/** Replaces Locket's bundled font families with a system font when selected. */
 @SuppressWarnings("unused")
 public final class LocketFonts {
 
     private LocketFonts() {
     }
 
-    /**
-     * Native (2.2.3) entry point called from the Compose resource-font
-     * resolver. When a custom font is selected, returns a system Typeface
-     * for the requested weight instead of the bundled font; otherwise null
-     * keeps the stock resolution. The font object is the app's flattened
-     * ResourceFont (weight in field `b`), handled reflectively.
-     */
     public static Typeface overrideForResource(Object resourceFont) {
         if (resourceFont == null || !LocketSettings.isCustomFontActive()) {
             return null;
@@ -32,7 +28,7 @@ public final class LocketFonts {
                 style = Typeface.BOLD;
             }
         } catch (Throwable ignored) {
-            // Fall through with the normal style.
+
         }
         try {
             return Typeface.create(LocketSettings.getCustomFont(), style);
@@ -41,10 +37,6 @@ public final class LocketFonts {
         }
     }
 
-    /**
-     * Called from React Native's font loader. Returning null keeps the stock
-     * family so the switch only affects the request when a font is selected.
-     */
     public static Typeface override(int style) {
         if (!LocketSettings.isCustomFontActive()) {
             return null;

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "video-crop-c263a9": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import android.graphics.Bitmap;
@@ -17,28 +21,6 @@ import java.io.OutputStream;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Bypasses Media3's crop encoder when the crop is already the identity, and
- * sizes the encoder output so recorded videos stay below Locket's practical
- * Firebase Storage upload ceiling (about 10 MB).
- *
- * <p>The native transformer (`ege.g`) always re-encodes through Media3 with
- * a square presentation. When the recorded video already has exactly the
- * requested displayed size, that effect is a no-op, so copying the file
- * (and writing the poster frame the stock path would extract) preserves the
- * same output without the decode/encode pass.
- *
- * <p>When a real transcode is needed, the source duration and audio bitrate
- * are probed before the stock transformer starts. A conservative 5.6 MB
- * total budget is split between audio and video: audio keeps its probed
- * rate while it leaves room for the minimum video tuning bitrate, then
- * shrinks toward the audio floor, and only then does the video bitrate
- * drop below that tuning floor (never below an absolute encoder floor).
- * The planned rates are applied to the encoder settings / audio format
- * the transformer builds. The 5.6 MB passthrough check keeps the output
- * under the 6 MiB Firebase Storage rule enforced for videos (verified
- * server-side: ~5.7 MB uploads pass, >= 6.75 MB uploads are rejected).
- */
 @SuppressWarnings("unused")
 public final class LocketVideoCrop {
 
@@ -104,20 +86,6 @@ public final class LocketVideoCrop {
         }
     }
 
-    /**
-     * Probes the source video and stages an adaptive bitrate/resolution plan
-     * for the upcoming Media3 transcode. Runs before the stock crop method
-     * converts its double dimensions to ints.
-     */
-    public static void stagePlan(String uriString, double requestedWidth, double requestedHeight) {
-        try {
-            stagePlanInternal(uriString, requestedWidth, requestedHeight);
-        } catch (Throwable error) {
-            pendingPlan = null;
-            LocketLogger.w(TAG, "Could not stage the video crop plan", error);
-        }
-    }
-
     private static void stagePlanInternal(
             String uriString,
             double requestedWidth,
@@ -167,13 +135,6 @@ public final class LocketVideoCrop {
                 + " kbps audio for " + durationMs + " ms");
     }
 
-    /**
-     * Native (2.2.3) identity check at the transformer entry point: copies
-     * {@code source} to {@code output} (and writes the poster frame) when
-     * the video already has exactly the square target size and stays under
-     * the upload limit. Returns false when the stock transformer path must
-     * run, including every failure while reading metadata or copying.
-     */
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
         if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return false;
@@ -220,11 +181,6 @@ public final class LocketVideoCrop {
         }
     }
 
-    /**
-     * Picks the square side the encoder should target for a clip of the given
-     * duration. Long clips get a small side so the low bitrate the size budget
-     * allows still yields a valid encode; short clips keep the full 720 px.
-     */
     public static int targetSizeForDurationMs(long durationMs) {
         int forced = LocketSettings.isVideoCropPatchApplied() && !LocketSettings.isPaused()
                 ? LocketSettings.getVideoSizePx()
@@ -242,7 +198,6 @@ public final class LocketVideoCrop {
         }
     }
 
-    /** Stages a bitrate plan for a file-based transformer call. */
     public static void stagePlanFile(File source, int size) {
         if (source == null || size <= 0
                 || !LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
@@ -319,12 +274,6 @@ public final class LocketVideoCrop {
         }
     }
 
-    /**
-     * Applies the staged adaptive bitrate to a Media3 video encoder settings
-     * object (2.2.3 flattens it to a data class whose first int field is the
-     * bitrate). Returns a modified copy, or the original object when no fresh
-     * plan exists.
-     */
     public static Object applyPendingBitrate(Object settings) {
         if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return settings;
@@ -338,9 +287,7 @@ public final class LocketVideoCrop {
             Class<?> type = settings.getClass();
             java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
-                // Static fields (the settings class carries a shared default
-                // instance) are not constructor parameters; including them
-                // made the constructor lookup below always fail.
+
                 if (!field.isSynthetic()
                         && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
@@ -364,10 +311,7 @@ public final class LocketVideoCrop {
             try {
                 constructor = type.getConstructor(paramTypes);
             } catch (NoSuchMethodException ignored) {
-                // The settings constructor can differ from the field types
-                // (e.g. an int parameter backing a boolean field). Fall
-                // back to the constructor with matching arity, coercing
-                // each value to the parameter type.
+
                 constructor = null;
                 for (java.lang.reflect.Constructor<?> candidate : type.getConstructors()) {
                     if (candidate.getParameterCount() == fields.size()) {
@@ -420,7 +364,6 @@ public final class LocketVideoCrop {
         return value;
     }
 
-    /** Returns the staged video bitrate once, or 0 when no fresh plan exists. */
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();
         if (plan == null || plan.videoConsumed) {
@@ -431,7 +374,6 @@ public final class LocketVideoCrop {
         return plan.bitrateBps;
     }
 
-    /** Returns the staged audio bitrate once, or 0 when no fresh plan exists. */
     public static int consumePendingAudioBitrateBps() {
         BitratePlan plan = freshPlan();
         if (plan == null || plan.audioConsumed) {
@@ -448,14 +390,6 @@ public final class LocketVideoCrop {
         }
     }
 
-    /**
-     * Applies the staged audio bitrate to the Media3 audio format the
-     * encoder factory is about to build from (2.2.3: the format's builder
-     * method `a()` returns a builder whose int field `h` is the bitrate,
-     * and the format constructor takes that builder). Returns a rebuilt
-     * format, or the original when no fresh plan exists or rebuilding
-     * fails for any reason.
-     */
     public static Object applyPendingAudioBitrate(Object format) {
         if (!LocketSettings.isVideoCropPatchApplied() || LocketSettings.isPaused()) {
             return format;
@@ -505,7 +439,7 @@ public final class LocketVideoCrop {
                 return durationMs;
             }
         } catch (Throwable ignored) {
-            // Fall through to MediaExtractor.
+
         } finally {
             releaseQuietly(metadata);
         }
@@ -556,7 +490,7 @@ public final class LocketVideoCrop {
                 }
             }
         } catch (Throwable ignored) {
-            // Fall back to a conservative audio allowance.
+
         } finally {
             releaseQuietly(extractor);
         }
@@ -585,17 +519,6 @@ public final class LocketVideoCrop {
                 / AUDIO_OVERHEAD_DENOMINATOR;
     }
 
-    /**
-     * Splits the total budget between audio and video for a clip of the
-     * given duration. Audio first keeps its probed rate; when that would
-     * starve video below the tuning floor, audio shrinks toward
-     * {@link #MIN_AUDIO_BITRATE_BPS} (and the plan's audio rate drops with
-     * it, so the encoder factory must apply it); only when even that
-     * leaves video below the tuning floor does the video rate fall toward
-     * {@link #ABSOLUTE_MIN_VIDEO_BITRATE_BPS}. The old hard floor at the
-     * tuning minimum overshot the byte budget on long clips (300 kbps
-     * for 300 s is 11.25 MB before any audio).
-     */
     private static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
         long safeMs = Math.max(durationMs, 1_000L);
         long safeAudioBps = Math.max(0L, Math.min(audioBitrateBps, MAX_AUDIO_BITRATE_BPS));
@@ -682,7 +605,7 @@ public final class LocketVideoCrop {
                 return path == null || path.isEmpty() ? null : new File(path);
             }
         } catch (Throwable ignored) {
-            // Not a local file URI.
+
         }
         return null;
     }
@@ -719,7 +642,7 @@ public final class LocketVideoCrop {
         try {
             metadata.release();
         } catch (Throwable ignored) {
-            // Nothing to release.
+
         }
     }
 
@@ -729,7 +652,7 @@ public final class LocketVideoCrop {
                 extractor.release();
             }
         } catch (Throwable ignored) {
-            // Nothing to release.
+
         }
     }
 
@@ -737,7 +660,7 @@ public final class LocketVideoCrop {
         try {
             file.delete();
         } catch (Throwable ignored) {
-            // Best effort.
+
         }
     }
 }

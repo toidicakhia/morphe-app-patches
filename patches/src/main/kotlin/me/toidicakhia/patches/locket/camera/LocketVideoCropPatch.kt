@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "video-crop-patch-acc154": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -29,29 +33,8 @@ private const val VIDEO_CROP =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoCrop;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Send-time allowance used to disable the length check: one day in
- * milliseconds, above any clip Locket can produce or import, so the stock
- * comparison never fails.
- */
 private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 
-/**
- * The native video transformer always re-encodes through Media3 with a
- * square presentation. When the source already has the requested square
- * size (and stays under Locket's ~10 MB upload ceiling) the helper
- * stream-copies the file, writes the poster frame and removes the source,
- * and the transformer call is skipped entirely. Otherwise a bitrate plan
- * is staged from the source metadata and applied to the encoder settings
- * the transformer builds, so the output stays under the upload ceiling.
- *
- * <p>The identity guard sits at the start of the transformer's
- * first-entry (state 0) branch only: returning there completes the call
- * synchronously without disturbing the coroutine resume paths (an
- * entry-point guard that also fired on resumes corrupted locals and
- * discarded clips in an earlier attempt), and the poster is generated
- * before returning because the caller pipeline expects it.
- */
 @Suppress("unused")
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
@@ -72,12 +55,6 @@ val locketVideoCropPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markVideoCropPatchApplied()V")
         }
 
-        // The stock pipeline rejects videos at or above 6 MB (`6291456`) at
-        // several stages: the post-transform validation, the review/send
-        // media preparation (`tvd.d`) and the upload stage (`ju2`). Gallery
-        // imports are transcoded under the 6 MiB Storage rule, but raise the
-        // client checks anyway so encoder overshoot is not rejected locally
-        // before the server sees it.
         fun raiseVideoLimit(fingerprint: app.morphe.patcher.Fingerprint, label: String) {
             val method = fingerprint.matchSingle().method
             val body = method.implementation?.instructions?.toList()
@@ -100,16 +77,6 @@ val locketVideoCropPatch = bytecodePatch(
         raiseVideoLimit(LocketVideoMediaPrepCheckFingerprint, "video media preparation")
         raiseVideoLimit(LocketVideoUploadCheckFingerprint, "video upload")
 
-        // The send pipeline extracts the media file's real duration and
-        // compares it with the Gold allowance stored in the GoldAccess value
-        // (gold `f` when the Gold feature is present, standard `e`
-        // otherwise), aborting with "Gold access changed" above that cap.
-        // Gallery picks are not bounded by the Extra maximum recording time
-        // (that slider only caps camera clips), so the allowance is widened to
-        // a day: every real clip stays under it, which keeps the stock
-        // comparison and its +100 ms tolerance intact while making the
-        // send-time length check unreachable. The shared GoldAccess fields the
-        // camera reads are left alone.
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
@@ -134,10 +101,6 @@ val locketVideoCropPatch = bytecodePatch(
             allowanceSites += allowanceIndex to allowanceRegister
         }
 
-        // The same send pipeline also reports the standard Gold length to the
-        // backend as part of the upload metadata. Widen that report to the
-        // same allowance so the backend does not apply the stock cap while the
-        // local check is disabled.
         val reportedLimitIndex = sendBody.indexOfLast { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "Lep6;->e:J"
         }
@@ -148,9 +111,6 @@ val locketVideoCropPatch = bytecodePatch(
             (sendBody[reportedLimitIndex] as OneRegisterInstruction).registerA
         allowanceSites += reportedLimitIndex to reportedRegister
 
-        // Insert from the last site so earlier indices stay valid. Builder
-        // instructions are used because the allowance register pair can sit
-        // above v15, which the inline smali text parser rejects.
         for ((siteIndex, allowanceRegister) in allowanceSites
                 .distinctBy { it.first }
                 .sortedByDescending { it.first }) {
@@ -172,14 +132,7 @@ val locketVideoCropPatch = bytecodePatch(
             paramRegs += paramRegs.last() + previousWidth
             previousWidth = width
         }
-        // Pin the size parameter at the method entry to the size chosen in
-        // Locket Extra: the first block copies it into v3 before the state
-        // dispatch, and resume entries pass 0 for it. Passing the stock
-        // parameter through the helper keeps Auto (and paused Extra) on the
-        // stock sizing, while a forced size overrides both entry kinds so
-        // the identity guard, the plan and the stock transformer agree.
-        // Builder instructions for the same reason as the send-time sites:
-        // the size parameter register sits above v15.
+
         implementation.addInstruction(
             0,
             BuilderInstruction3rc(
@@ -198,9 +151,6 @@ val locketVideoCropPatch = bytecodePatch(
         )
         val body = implementation.instructions.toList()
 
-        // Apply the staged bitrate to the encoder settings the transformer
-        // constructs (only present when the stock path customizes them).
-        // Done first so the earlier guard insertion cannot shift indices.
         val encoderInitIndex = body.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)
                 ?.reference
@@ -225,9 +175,6 @@ val locketVideoCropPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // Apply the staged adaptive audio rate to the format the audio
-        // encoder factory builds from. The factory method's first
-        // parameter register (p1, after `this`) holds the format.
         LocketAudioEncoderFactoryFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,
@@ -239,11 +186,6 @@ val locketVideoCropPatch = bytecodePatch(
             )
         }
 
-        // Identity guard at the first-entry branch: the state-0 block starts
-        // by wrapping the continuation result (Lu1e;->c). Parameters still
-        // hold (input, output, poster, duration, size, continuation) there,
-        // and v9 is dead (its dispatch constant is overwritten by the MIME
-        // check result before any read on this path).
         val stateZeroSites = body.indices.filter { index ->
             val reference = (body[index] as? ReferenceInstruction)?.reference
             reference is MethodReference &&
@@ -252,7 +194,7 @@ val locketVideoCropPatch = bytecodePatch(
         }
         if (stateZeroSites.size != 1) {
             val samples = body.filterIsInstance<ReferenceInstruction>()
-                .mapNotNull { it.reference?.toString() }
+                .mapNotNull { it.reference.toString() }
                 .filter { it.contains("zed") }
                 .distinct()
             throw PatchException(
@@ -260,15 +202,7 @@ val locketVideoCropPatch = bytecodePatch(
                     "zed references: $samples"
             )
         }
-        // Inserted with builder instructions: the parameter registers sit
-        // above v15 here, so they are first copied into dead low registers
-        // (v11-v14 are only assigned later on this path). v9 is also dead
-        // at the first-entry branch (its dispatch constant is overwritten
-        // by the MIME check result before any read). Instructions are
-        // inserted in reverse order at the same index.
-        // Insert after the invoke + move-result pair: the first-entry label
-        // stays on the invoke itself, so inserting before it would leave
-        // the guard unreachable (dispatch jumps straight to the invoke).
+
         val insertIndex = stateZeroSites.single() + 2
         if (body[insertIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected instruction after the first-entry invoke.")
@@ -290,8 +224,7 @@ val locketVideoCropPatch = bytecodePatch(
             listOf("Ljava/io/File;", "I"),
             "V"
         )
-        // Stage first and label it, so the guard's false branch lands on the
-        // staging call (later insertions before it keep the label attached).
+
         implementation.addInstruction(
             insertIndex,
             BuilderInstruction35c(

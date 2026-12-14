@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "high-refresh-rate-405df3": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,12 +17,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val HIGH_REFRESH = "Lme/toidicakhia/extension/locket/camera/LocketHighRefreshRate;"
 
-/**
- * `MainActivity` owns the window the camera preview renders into. Preferring
- * the display's highest-refresh-rate mode during `onCreate` (gated by the
- * Locket Extra switch) keeps preview and scrolling at the panel's maximum
- * rate instead of the system default.
- */
 @Suppress("unused")
 val locketHighRefreshRatePatch = bytecodePatch(
     name = "High refresh rate (120Hz)",

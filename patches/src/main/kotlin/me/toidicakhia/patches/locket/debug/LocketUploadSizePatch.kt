@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "upload-size-patch-360075": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.debug
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,12 +16,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val UPLOAD_DEBUG =
     "Lme/toidicakhia/extension/locket/debug/LocketUploadDebug;"
 
-/**
- * Shows the local file size just before Locket starts a Firebase Storage
- * upload. In 2.4.1 the upload entry point is Firebase Storage's
- * `putFile(Uri, metadata)` (`wpe.h`); the size is read from the Uri and shown
- * as a toast plus a `LocketUpload` log line when the Extra switch is on.
- */
 @Suppress("unused")
 val locketUploadSizePatch = bytecodePatch(
     name = "Upload size debug",
@@ -37,8 +35,6 @@ val locketUploadSizePatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markUploadDebugPatchApplied()V")
         }
 
-        // p0 is the storage reference, p1 the local file Uri. v0/v1 are the
-        // method's only locals and are written before any later read.
         LocketStoragePutFileFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,

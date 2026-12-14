@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "email-login-patch-03cdb7": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Keeps the email sign-in and sign-up options visible even when Remote
- * Config selects a phone-only login screen. The native auth parser falls
- * back to its bundled email-first config when the `android_auth_config`
- * value is absent, so the patch drops that key from the feature
- * configuration snapshot. Applies after restart.
- */
 @Suppress("unused")
 val locketEmailLoginPatch = bytecodePatch(
     name = "Show email login",

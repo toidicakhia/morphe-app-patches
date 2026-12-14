@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "camera-settings-3d82ca": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.camera;
 
 import java.lang.reflect.Constructor;
@@ -8,27 +12,12 @@ import java.util.List;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Adjusts Locket's resolved device camera settings ({@code DeviceCameraSettings}
- * in 2.4.1) before the camera pipeline consumes them.
- *
- * <p>The settings object is an R8-flattened data class with thirteen fields
- * (a..m). This helper reads them reflectively, applies the Extra switches
- * that map onto individual fields, and constructs a replacement instance.
- * When nothing changes, the original instance is returned untouched.
- *
- * <p>Field map (2.2.3): a=videoResolution, b=videoAspect, c=previewWidth,
- * d=previewHeight, e=videoOutputSize, f=recordingBitrate, g=photoResolution,
- * h=photoPriority (SPEED/BALANCED/QUALITY), i=preferStill, j=videoExposure,
- * k=shutterSound (REGIONAL/ON/OFF), l=standaloneUltrawide, m=overrideLabel.
- */
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
 
     private LocketCameraSettings() {
     }
 
-    /** Returns the settings to use, possibly a modified copy. */
     public static Object adjust(Object settings) {
         if (settings == null) {
             return null;
@@ -55,7 +44,6 @@ public final class LocketCameraSettings {
             boolean changed = false;
             boolean paused = LocketSettings.isPaused();
 
-            // Force-silent shutter: f = OFF (ordinal 2), k field index 10.
             if (!paused && LocketSettings.isSilentShutterPatchApplied() && values[10] != null) {
                 Object off = enumConstant(values[10], 2);
                 if (off != null && off != values[10]) {
@@ -64,8 +52,6 @@ public final class LocketCameraSettings {
                 }
             }
 
-            // Faster camera shutter: preferStill (index 8) off when the fast
-            // snapshot path is selected.
             if (!paused
                     && LocketSettings.isFastCameraPatchApplied()
                     && LocketSettings.isFastCamera()
@@ -74,7 +60,6 @@ public final class LocketCameraSettings {
                 changed = true;
             }
 
-            // Faster photo fallback: speed prioritization (ordinal 0).
             if (!paused
                     && LocketSettings.isPhotoQualityPatchApplied()
                     && LocketSettings.isPhotoQualityOverridden()
@@ -86,7 +71,6 @@ public final class LocketCameraSettings {
                 }
             }
 
-            // Cap camera photo resolution at 1440x1920 (1920x1440 landscape).
             if (!paused && LocketSettings.isPhotoResolutionPatchApplied() && values[6] != null) {
                 Object capped = capResolution(values[6]);
                 if (capped != null && capped != values[6]) {
@@ -95,7 +79,6 @@ public final class LocketCameraSettings {
                 }
             }
 
-            // Record video bitrate slider, when the config carries a bitrate.
             if (!paused
                     && LocketSettings.isRecordVideoPatchApplied()
                     && LocketSettings.isRecordVideoActive()
@@ -137,10 +120,6 @@ public final class LocketCameraSettings {
         }
     }
 
-    /**
-     * Returns the 1920x1440 resolution constant when the given resolution
-     * exceeds the cap, the original value when within it, or null on failure.
-     */
     private static Object capResolution(Object resolution) {
         try {
             Class<?> type = resolution.getClass();

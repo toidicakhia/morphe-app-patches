@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "username-lookup-df2ef3": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.extension.locket.friends;
 
 import android.text.TextUtils;
@@ -30,18 +34,6 @@ import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Username-search fallback for modified builds where Play Integrity cannot
- * provide a Firebase App Check token.
- *
- * <p>Locket's {@code getUserByUsername} callable is App Check gated. The
- * public profile at {@code https://locket.cam/<username>} and the
- * {@code fetchUserV2} callable are not. When the Functions dispatcher runs
- * without an App Check token, this helper resolves the username through those
- * two public paths and returns the same callable result shape the stock
- * endpoint uses. A genuine build with a working App Check token never enters
- * this path.
- */
 @SuppressWarnings("unused")
 public final class LocketUsernameLookup {
 
@@ -59,22 +51,12 @@ public final class LocketUsernameLookup {
     private static final ExecutorService APPCHECK_PROBE_EXECUTOR =
             Executors.newSingleThreadExecutor();
     private static final AtomicBoolean APPCHECK_PROBE_STARTED = new AtomicBoolean(false);
-    // 0 = unknown, 1 = usable token observed, 2 = no usable token observed.
+
     private static volatile int appCheckState;
 
     private LocketUsernameLookup() {
     }
 
-    /**
-     * Called from the flattened Firebase Functions token provider
-     * ({@code Lw25;->W}) before it starts a Play Integrity exchange. The
-     * first call only kicks off a one-time background probe and lets the
-     * stock exchange run; once the probe has seen that no usable App Check
-     * token can be issued, later calls return true so the caller answers
-     * with the placeholder token immediately instead of paying a doomed
-     * exchange (challenge request, integrity token, exchange POST) for
-     * every callable. A build whose exchange works is never short-circuited.
-     */
     public static boolean shouldShortCircuitAppCheck() {
         if (appCheckState == 2) {
             return true;
@@ -95,15 +77,6 @@ public final class LocketUsernameLookup {
         return false;
     }
 
-    /**
-     * Friendship-status fallback for modified builds where Play Integrity
-     * cannot provide a Firebase App Check token. {@code fetchUserV2} is not
-     * App Check gated and its user object carries {@code friendship_status}
-     * (the same enum {@code getFriendshipStatus} returns), so this resolves
-     * the status through it and returns the stock callable envelope.
-     * Returns null when this is not a friendship-status lookup, App Check
-     * works, or the fallback cannot answer, so the stock callable runs.
-     */
     public static String lookupFriendshipJson(String callableName, String dataJson) {
         if (!"getFriendshipStatus".equals(callableName) || dataJson == null) {
             return null;
@@ -162,11 +135,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    /**
-     * Called from {@code com.google.firebase.functions.b.j}. Returns null when
-     * this is not a username lookup or the request already has an App Check
-     * token, so the stock callable runs unchanged.
-     */
     public static Task<Object> lookup(URL url, Object data, String authToken) {
         if (url == null || TextUtils.isEmpty(authToken)) {
             return null;
@@ -190,13 +158,6 @@ public final class LocketUsernameLookup {
         });
     }
 
-    /**
-     * Native (2.2.3) entry point called from the callable invoker with the
-     * callable name and its serialized JSON payload. Returns the raw JSON
-     * response string the stock invoker would produce, or null when the
-     * stock callable should run (not a username lookup, App Check works, or
-     * the fallback failed).
-     */
     public static String lookupUsernameJson(String callableName, String dataJson) {
         if (!"getUserByUsername".equals(callableName) || dataJson == null) {
             return null;
@@ -211,8 +172,7 @@ public final class LocketUsernameLookup {
         if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
             return null;
         }
-        // The callable invoker runs on the main thread in 2.4.1; run the
-        // blocking fallback on the background executor and wait briefly.
+
         try {
             return EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username)).get(
                     45, java.util.concurrent.TimeUnit.SECONDS);
@@ -274,7 +234,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    /** Functions host for the default region, from the Firebase project id. */
     private static String functionsHost() throws Exception {
         try {
             Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");
@@ -283,20 +242,11 @@ public final class LocketUsernameLookup {
             Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
             return "us-central1-" + projectId + ".cloudfunctions.net";
         } catch (Throwable ignored) {
-            // In the flattened 2.2.3 build FirebaseApp/FirebaseOptions are
-            // R8-renamed (no class under that name exists), so reflection
-            // always fails. The production project id is pinned by the
-            // patch compatibility target (Locket 2.2.3); fall back to it.
+
             return "us-central1-locket-4252a.cloudfunctions.net";
         }
     }
 
-    /**
-     * True only when Firebase App Check returns a real Play Integrity token
-     * (a long three-segment JWT). Modified/emulator builds often receive a
-     * short placeholder or debug token that the server rejects, which the
-     * stock callable would send anyway and fail with 401.
-     */
     private static boolean hasAppCheckToken() {
         return hasAppCheckToken(3);
     }
@@ -328,28 +278,19 @@ public final class LocketUsernameLookup {
     private static volatile long cachedAuthTokenAtMs;
     private static final long AUTH_TOKEN_TTL_MS = 45 * 60 * 1000L;
 
-    /**
-     * Warms the cached Firebase ID token on a background thread at process
-     * start. The token task needs the main thread to complete, so fetching
-     * it lazily inside the (main-thread) callable hook would deadlock.
-     */
     private static final AtomicBoolean WARMUP_IN_FLIGHT = new AtomicBoolean(false);
 
     public static void warmUp() {
         if (cachedAuthToken != null) {
             return;
         }
-        // install() calls this on every resume. Without the in-flight gate,
-        // each resume queued another 30 s retry chain on the single-thread
-        // executor while logged out, so token fetches ran back to back for
-        // minutes. Only one chain may run at a time.
+
         if (!WARMUP_IN_FLIGHT.compareAndSet(false, true)) {
             return;
         }
         WARMUP_EXECUTOR.submit(() -> {
             try {
-                // FirebaseApp initializes lazily in this build; retry until it
-                // is ready or the process has had ample time to initialize it.
+
                 for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
                     String token = fetchAuthTokenBlocking();
                     if (token != null && !token.isEmpty()) {
@@ -373,9 +314,7 @@ public final class LocketUsernameLookup {
 
     private static String authToken() {
         String cached = cachedAuthToken;
-        // Firebase ID tokens expire after about an hour; never hand out a
-        // stale cached token (the fallback would answer 401 forever until
-        // the process restarts).
+
         if (cached != null && !cached.isEmpty()
                 && System.currentTimeMillis() - cachedAuthTokenAtMs < AUTH_TOKEN_TTL_MS) {
             return cached;
@@ -392,7 +331,7 @@ public final class LocketUsernameLookup {
         try {
             Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
             Object instance = auth.getMethod("getInstance").invoke(null);
-            // Current user lives in field "f" in the flattened build.
+
             java.lang.reflect.Field userField = auth.getDeclaredField("f");
             userField.setAccessible(true);
             Object user = userField.get(instance);
@@ -400,10 +339,7 @@ public final class LocketUsernameLookup {
                 LocketLogger.d(TAG, "No current Firebase user for fetchUserV2");
                 return null;
             }
-            // FirebaseAuth.d(FirebaseUser, boolean) is getAccessToken in the
-            // flattened build. Do not call the user's no-arg "e": that is
-            // sendEmailVerification, and the warm-up retry loop would mail a
-            // verification link on every attempt.
+
             Object task = getAccessTokenTask(auth, instance, user);
             Object result = Tasks.await((Task<?>) task, 20, java.util.concurrent.TimeUnit.SECONDS);
             if (result == null) {
@@ -417,14 +353,14 @@ public final class LocketUsernameLookup {
                 Object token = result.getClass().getMethod("getToken").invoke(result);
                 return token == null ? null : String.valueOf(token);
             } catch (NoSuchMethodException ignored) {
-                // Flattened GetTokenResult keeps the string in field "a".
+
                 java.lang.reflect.Field tokenField = result.getClass().getDeclaredField("a");
                 tokenField.setAccessible(true);
                 Object token = tokenField.get(result);
                 return token == null ? null : String.valueOf(token);
             }
         } catch (IllegalStateException notReady) {
-            // FirebaseApp initializes lazily; warm-up retries handle this.
+
             LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());
             return null;
         } catch (Throwable error) {
@@ -433,10 +369,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    /**
-     * Invokes the flattened FirebaseAuth getAccessToken method, whose
-     * parameter names and user type differ per Locket build.
-     */
     private static Object getAccessTokenTask(Class<?> authClass, Object auth, Object user)
             throws Exception {
         for (java.lang.reflect.Method method : authClass.getDeclaredMethods()) {
@@ -509,12 +441,6 @@ public final class LocketUsernameLookup {
     private static final Pattern INVITE_TOKEN = Pattern.compile(
             "invites(?:%2F|/)([A-Za-z0-9]{16,64})");
 
-    /**
-     * Collects uid candidates from the public profile page. Older pages
-     * embedded `users/<uid>`; current pages redirect through an invite link
-     * whose token starts with the uid, so several prefixes are tried in
-     * order against `fetchUserV2`.
-     */
     private static java.util.List<String> resolveUidCandidates(String username) throws Exception {
         java.util.List<String> candidates = new java.util.ArrayList<>();
         URL url = new URL(PUBLIC_PROFILE
@@ -562,7 +488,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    /** First candidate only; kept for the legacy Task-based fallback. */
     private static String resolveUid(String username) throws Exception {
         java.util.List<String> candidates = resolveUidCandidates(username);
         return candidates.isEmpty() ? null : candidates.get(0);
@@ -605,11 +530,6 @@ public final class LocketUsernameLookup {
         return text.toString();
     }
 
-    /**
-     * Wraps the callable result in Firebase Functions' response holder.
-     * Reflection keeps the extension independent of the app's obfuscated
-     * class names at compile time.
-     */
     private static Object wrap(Map<String, Object> result) throws Exception {
         Class<?> response = Class.forName("Cd.s");
         return response.getConstructor(Object.class).newInstance(result);

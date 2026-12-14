@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "flashlight-patch-b6fd06": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -11,14 +15,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val FLASHLIGHT =
     "Lme/toidicakhia/extension/locket/camera/LocketFlashlight;"
 
-/**
- * LED torch toggle for the camera screen (switch in Locket Extra, off
- * by default): lights the back-camera torch while the camera controls
- * are visible, and turns it off on pause. Uses the platform
- * CameraManager torch mode, so it also lights while Locket previews.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketFlashlightPatch = bytecodePatch(
     name = "Flashlight toggle",

@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "unlock-gold-patch-dc4565": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.gold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,22 +13,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Treats the account as a Locket Gold subscriber and unlocks subscriber-level
- * feature gates.
- *
- * <p>In 2.4.1 the native Gold decision reads the
- * `android_gold_subscription_override` Remote Config flag while building the
- * subscriber-facing GoldAccess value, and `android_feature_gates_override`
- * forces every feature gate to its subscriber state. Those flags live in the
- * native feature-configuration snapshot, so [locketConfigConstantsPatch]
- * publishes the Extra switch values into the snapshot map (see
- * `LocketRuntime.addGoldConfigConstants`). When Extra is paused, both values
- * are false.
- *
- * <p>`LocketApplication.onCreate` initializes the settings and marks this
- * patch as applied before the snapshot is built.
- */
 @Suppress("unused")
 val locketUnlockGoldPatch = bytecodePatch(
     name = "Unlock Locket Gold",

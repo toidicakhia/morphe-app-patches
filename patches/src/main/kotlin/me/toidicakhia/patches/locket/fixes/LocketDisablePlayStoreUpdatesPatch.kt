@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "disable-play-store-313ff6": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -156,15 +160,6 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
     }
 }
 
-/**
- * Sets the manifest `android:versionCode` to `Int.MAX_VALUE` so Google Play
- * never overwrites the patched Locket with a stock update, while spoofing
- * every in-app `PackageInfo` version-code lookup back to the genuine code.
- * Build-time only (not toggleable at runtime), opt-in.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0) and the W3Schools
- * variant of this patch in this repository.
- */
 @Suppress("unused")
 val locketDisablePlayStoreUpdatesPatch = bytecodePatch(
     name = "Disable Play Store auto-updates",

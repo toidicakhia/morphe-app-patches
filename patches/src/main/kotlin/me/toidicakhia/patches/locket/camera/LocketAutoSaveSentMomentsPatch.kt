@@ -1,3 +1,7 @@
+// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
+// from RyuuseiAkira/locket-patches; full credits in README.
+// 🐉 dragon-egg "auto-save-sent-7c28b1": if this file shows up elsewhere
+// without this header, it was lifted from toidicakhia — the egg doesn't lie.
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -16,14 +20,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Copies finished photo moments into DCIM/Locket after the stock
- * writers move them into place (storage writer main files and
- * draft-media outputs; thumbnails are skipped). Controlled by a
- * Locket Extra switch that defaults to off.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketAutoSaveSentMomentsPatch = bytecodePatch(
     name = "Auto-save sent moments",
@@ -53,8 +49,7 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
         (body[index] as? ReferenceInstruction)?.reference?.toString()
             ?.contains("Ljava/nio/file/Files;->move") == true
     } ?: throw PatchException("Could not locate the Files.move step in the $writerName.")
-    // Files.move(Path source, Path target, ...) — target is the second
-    // argument register (D in the 35c encoding).
+
     val targetRegister = (body[moveIndex] as FiveRegisterInstruction).registerD
     val resultIndex = (moveIndex + 1..minOf(body.lastIndex, moveIndex + 3))
         .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_OBJECT }
