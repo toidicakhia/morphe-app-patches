@@ -417,6 +417,14 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isVideoNoCropEnabled(),
                         enabled -> LocketSettings.setVideoNoCropEnabled(activity, enabled));
             }
+            if (LocketSettings.isPhotoNoCropPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_gallery, "Fit photos uncropped",
+                        "Keeps the full portrait/landscape gallery photo inside a 1:1 blurred "
+                                + "backdrop instead of the square centre-crop. Applies after "
+                                + "confirming the crop screen.",
+                        LocketSettings.isPhotoNoCropEnabled(),
+                        enabled -> LocketSettings.setPhotoNoCropEnabled(activity, enabled));
+            }
             if (LocketSettings.isRecordVideoPatchApplied()) {
                 maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,
                         "Max recording time",

@@ -66,6 +66,7 @@ public final class LocketSettings {
     public static final String KEY_WIDGET_REFRESH_MINUTES = "locket_extra_widget_refresh_minutes";
     public static final String KEY_VIDEO_SIZE = "locket_extra_video_size";
     public static final String KEY_VIDEO_NO_CROP = "locket_extra_video_no_crop";
+    public static final String KEY_PHOTO_NO_CROP = "locket_extra_photo_no_crop";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -834,6 +835,29 @@ public final class LocketSettings {
 
     public static boolean isVideoNoCropActive() {
         return !isPaused() && isVideoNoCropEnabled();
+    }
+
+    private static volatile boolean photoNoCropPatchApplied;
+
+    public static void markPhotoNoCropPatchApplied() {
+        photoNoCropPatchApplied = true;
+    }
+
+    public static boolean isPhotoNoCropPatchApplied() {
+        return photoNoCropPatchApplied;
+    }
+
+    public static boolean isPhotoNoCropEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_PHOTO_NO_CROP, false);
+    }
+
+    public static void setPhotoNoCropEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_PHOTO_NO_CROP, enabled);
+    }
+
+    public static boolean isPhotoNoCropActive() {
+        return photoNoCropPatchApplied && !isPaused() && isPhotoNoCropEnabled();
     }
 
     public static int effectiveVideoSize(int stock) {
