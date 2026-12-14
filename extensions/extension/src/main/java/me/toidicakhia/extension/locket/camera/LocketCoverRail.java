@@ -24,6 +24,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -31,16 +32,18 @@ import java.lang.reflect.Method;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
- * Side rail gallery/flip buttons for cover screens.
+ * Right-hand rail overlay for cover screens, mirroring the Split
+ * Studio layout: media preview on the left, a vertical button rail
+ * beside it.
  *
- * <p>The capture footer stack (gallery, shutter, flip) collapses its
- * AnimatedVisibility children when the footer becomes a vertical
- * column, leaving only the shutter visible. This overlay restores the
- * two missing buttons beside the preview, invoking the same callbacks
- * the stock buttons captured from the capture row (`cl2.a`) and the
- * right-controls button (`oj2`). The shutter itself stays native.
- * Shown only on short cover viewports while the camera controls are
- * visible, mirroring the zoom/mic button embedding pattern.
+ * <p>Camera mode shows gallery / shutter / flip, invoking the stock
+ * callbacks captured from the capture row (`cl2.a`) and the
+ * right-controls button (`oj2`). Compose mode (detected from the
+ * captured flags on `gl2`) swaps the same three slots to
+ * close / send / captions: close dispatches back, captions invokes
+ * the stock captions callback, and send replicates the stock send
+ * click on the send holder reached from the compose slot. Shown
+ * only on short cover viewports.
  */
 @SuppressWarnings("unused")
 public final class LocketCoverRail {
@@ -56,6 +59,9 @@ public final class LocketCoverRail {
     private static volatile Object pickFunctionA;
     private static volatile Object pickFunctionB;
     private static volatile Object flipFunction;
+    private static volatile Object captionsFunction;
+    private static volatile Object sendSlot;
+    private static volatile Object cameraState;
     private static volatile Object pickDispatcher;
     private static volatile Object previewFunctionA;
     private static volatile Object previewFunctionB;
@@ -74,6 +80,7 @@ public final class LocketCoverRail {
         galleryFunctionB = function0B;
         pickFunctionA = function1;
         pickFunctionB = function1B;
+        cameraState = gl2;
     }
 
     /** Called from the preview-side controls construction. */
@@ -83,6 +90,7 @@ public final class LocketCoverRail {
         previewFunctionA = function0A;
         previewFunctionB = function0B;
         previewFunctionC = function0C;
+        cameraState = gl2;
     }
 
     /** Called from the picker result dispatcher entry and constructors. */
@@ -98,10 +106,20 @@ public final class LocketCoverRail {
         }
     }
 
+    /** Called from the capture footer construction. */
+    public static void captureSendCandidates(Object thiz, boolean a, boolean b, Object gl2,
+                                             Object slot, Object modifier, boolean flag,
+                                             Object yme, Object functionV, Object functionW,
+                                             Object functionX) {
+        sendSlot = slot;
+        cameraState = gl2;
+    }
+
     /** Called from the right-controls button construction. */
-    public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunction,
+    public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunctionValue,
                                       Object flipFunctionValue, Object gl2, boolean flag,
                                       Object vvc, Object i50A, Object i50B) {
+        captionsFunction = captionsFunctionValue;
         flipFunction = flipFunctionValue;
     }
 
@@ -135,6 +153,9 @@ public final class LocketCoverRail {
         final ImageView galleryButton;
         final ShutterView shutterButton;
         final ImageView flipButton;
+        final TextView closeButton;
+        final ImageView sendButton;
+        final TextView captionsButton;
 
         RailViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -157,11 +178,24 @@ public final class LocketCoverRail {
             flipButton.setOnClickListener(ignored -> invokeFunction0(flipFunction, "flip"));
             shutterButton = new ShutterView(context);
             shutterButton.setContentDescription("Take photo");
+            closeButton = textButton(context, "\u2715", 22f);
+            closeButton.setContentDescription("Close");
+            closeButton.setOnClickListener(ignored -> dispatchBack(context));
+            sendButton = sendButton(context);
+            sendButton.setContentDescription("Send");
+            sendButton.setOnClickListener(ignored -> invokeSend());
+            captionsButton = textButton(context, "Aa", 18f);
+            captionsButton.setContentDescription("Captions");
+            captionsButton.setOnClickListener(
+                    ignored -> invokeFunction0(captionsFunction, "captions"));
 
             int target = Math.round(TOUCH_TARGET_DP * density);
             container.addView(galleryButton, new FrameLayout.LayoutParams(target, target));
             container.addView(shutterButton, new FrameLayout.LayoutParams(target, target));
             container.addView(flipButton, new FrameLayout.LayoutParams(target, target));
+            container.addView(closeButton, new FrameLayout.LayoutParams(target, target));
+            container.addView(sendButton, new FrameLayout.LayoutParams(target, target));
+            container.addView(captionsButton, new FrameLayout.LayoutParams(target, target));
         }
 
         ImageView galleryButton(Context context, float density) {
@@ -205,6 +239,130 @@ public final class LocketCoverRail {
             return view;
         }
 
+        TextView textButton(Context context, String text, float textSizeSp) {
+            TextView view = new TextView(context);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(android.graphics.Color.WHITE);
+            view.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), null, mask));
+            view.setText(text);
+            view.setTextColor(android.graphics.Color.WHITE);
+            view.setTextSize(textSizeSp);
+            view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            view.setGravity(Gravity.CENTER);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        ImageView sendButton(Context context) {
+            ImageView view = new ImageView(context);
+            float density = context.getResources().getDisplayMetrics().density;
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(0xFFFFB000);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(android.graphics.Color.WHITE);
+            view.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
+            view.setImageResource(android.R.drawable.ic_menu_send);
+            view.setColorFilter(android.graphics.Color.WHITE);
+            int padding = Math.round(12 * density);
+            view.setPadding(padding, padding, padding, padding);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+    }
+
+    private static void dispatchBack(Context context) {
+        if (!(context instanceof Activity)) {
+            return;
+        }
+        Activity activity = (Activity) context;
+        try {
+            activity.getClass().getMethod("onBackPressed").invoke(activity);
+            Log.i(TAG, "Cover rail close via onBackPressed");
+            return;
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "Cover rail close via onBackPressed failed", e);
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        activity.dispatchKeyEvent(new android.view.KeyEvent(
+                now, now, android.view.KeyEvent.ACTION_DOWN,
+                android.view.KeyEvent.KEYCODE_BACK, 0));
+        activity.dispatchKeyEvent(new android.view.KeyEvent(
+                now + 50, now + 50, android.view.KeyEvent.ACTION_UP,
+                android.view.KeyEvent.KEYCODE_BACK, 0));
+    }
+
+    private static void invokeSend() {
+        // The stock send click (`ace` case 1 in the send composable)
+        // calls `owd.e(owd.n, false)` on the send holder reached via
+        // slot.c.d. Replicate that call directly.
+        Object holder = findByClassName(sendSlot, "owd", 0,
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        if (holder == null) {
+            Log.w(TAG, "Cover rail send: send holder not reachable from slot");
+            return;
+        }
+        try {
+            java.lang.reflect.Field nField = holder.getClass().getField("n");
+            boolean n = nField.getBoolean(holder);
+            Method e = holder.getClass().getMethod("e", boolean.class, boolean.class);
+            e.setAccessible(true);
+            e.invoke(holder, n, false);
+            Log.i(TAG, "Cover rail send invoked via holder.e(n=" + n + ", false)");
+        } catch (Throwable e) {
+            Log.w(TAG, "Cover rail send holder invoke failed", e);
+        }
+    }
+
+    private static Object findByClassName(Object target, String simpleName, int depth,
+                                          java.util.Set<Object> seen) {
+        if (target == null || depth > 3 || !seen.add(target)) {
+            return null;
+        }
+        if (simpleName.equals(target.getClass().getSimpleName())) {
+            return target;
+        }
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                Object value;
+                try {
+                    field.setAccessible(true);
+                    value = field.get(target);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    continue;
+                }
+                if (value == null || value instanceof CharSequence
+                        || value instanceof Number || value instanceof Boolean
+                        || value instanceof Enum || value instanceof Class
+                        || value.getClass().getName().startsWith("java.")
+                        || value.getClass().getName().startsWith("kotlin.")) {
+                    continue;
+                }
+                Object found = findByClassName(value, simpleName, depth + 1, seen);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean readGl2Boolean(Object state, String name) {
+        if (state == null) {
+            return false;
+        }
+        try {
+            java.lang.reflect.Field field = state.getClass().getField(name);
+            return field.getType() == boolean.class && field.getBoolean(state);
+        } catch (ReflectiveOperationException ignored) {
+            return false;
+        }
     }
 
     /**
@@ -508,6 +666,20 @@ public final class LocketCoverRail {
                 && LocketSettings.isCompactPreviewPatchApplied()
                 && LocketCompactPreviewScale.isCoverLayout();
         Rect previewRect = show ? findPreviewRect(decor) : null;
+        if (previewRect == null && show) {
+            Object state = cameraState;
+            boolean captured = state != null
+                    && (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"));
+            if (captured) {
+                // Compose state: the preview host is gone once the
+                // captured media replaces it, so fall back to the
+                // media area implied by the rail layout fractions.
+                float density = activity.getResources().getDisplayMetrics().density;
+                previewRect = new Rect(0, Math.round(85 * density),
+                        Math.round(decor.getWidth() * 0.75f),
+                        decor.getHeight() - Math.round(140 * density));
+            }
+        }
         if (previewRect == null) {
             if (views.container.getVisibility() != View.GONE) {
                 views.container.setVisibility(View.GONE);
@@ -515,15 +687,25 @@ public final class LocketCoverRail {
         } else {
             float density = activity.getResources().getDisplayMetrics().density;
             int target = Math.round(TOUCH_TARGET_DP * density);
-            // Rail beside the preview: gallery near its top, shutter at
-            // its vertical centre, flip near its bottom (Split Studio).
+            // Rail beside the preview: top button near its top, middle
+            // button at its vertical centre, bottom button near its
+            // bottom (Split Studio). Camera mode shows
+            // gallery/shutter/flip; compose mode (live preview surface
+            // gone, captured media showing) shows close/send/captions
+            // in the same slots.
             int railCentreX = previewRect.right
                     + Math.max(0, decor.getWidth() - previewRect.right) / 2;
-            int galleryCentreY = previewRect.top + Math.round(64 * density);
-            int shutterCentreY = (previewRect.top + previewRect.bottom) / 2;
-            int flipCentreY = previewRect.bottom - Math.round(64 * density);
-            place(views.galleryButton, railCentreX - target / 2, galleryCentreY - target / 2);
-            place(views.flipButton, railCentreX - target / 2, flipCentreY - target / 2);
+            int topCentreY = previewRect.top + Math.round(64 * density);
+            int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
+            int bottomCentreY = previewRect.bottom - Math.round(64 * density);
+            Object state = cameraState;
+            boolean compose = state != null
+                    ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
+                    : !hasLiveSurface(cachedPreviewView);
+            place(views.galleryButton, railCentreX - target / 2, topCentreY - target / 2);
+            place(views.flipButton, railCentreX - target / 2, bottomCentreY - target / 2);
+            place(views.closeButton, railCentreX - target / 2, topCentreY - target / 2);
+            place(views.captionsButton, railCentreX - target / 2, bottomCentreY - target / 2);
             // Stock shutter ratio (maxHeight * 0.12), clamped to the
             // upstream cover range of 56-82dp.
             float maxHeightDp = decor.getHeight() / density;
@@ -537,13 +719,53 @@ public final class LocketCoverRail {
                 views.shutterButton.setLayoutParams(shutterParams);
             }
             place(views.shutterButton,
-                    railCentreX - shutterSize / 2, shutterCentreY - shutterSize / 2);
-            refreshGalleryThumbnail(activity, views.galleryButton);
+                    railCentreX - shutterSize / 2, middleCentreY - shutterSize / 2);
+            FrameLayout.LayoutParams sendParams =
+                    (FrameLayout.LayoutParams) views.sendButton.getLayoutParams();
+            if (sendParams.width != shutterSize || sendParams.height != shutterSize) {
+                sendParams.width = shutterSize;
+                sendParams.height = shutterSize;
+                views.sendButton.setLayoutParams(sendParams);
+            }
+            place(views.sendButton,
+                    railCentreX - shutterSize / 2, middleCentreY - shutterSize / 2);
+            views.galleryButton.setVisibility(compose ? View.GONE : View.VISIBLE);
+            views.shutterButton.setVisibility(compose ? View.GONE : View.VISIBLE);
+            views.flipButton.setVisibility(compose ? View.GONE : View.VISIBLE);
+            views.closeButton.setVisibility(compose ? View.VISIBLE : View.GONE);
+            views.sendButton.setVisibility(compose ? View.VISIBLE : View.GONE);
+            views.captionsButton.setVisibility(compose ? View.VISIBLE : View.GONE);
+            if (!compose) {
+                refreshGalleryThumbnail(activity, views.galleryButton);
+            }
             if (views.container.getVisibility() != View.VISIBLE) {
                 views.container.setVisibility(View.VISIBLE);
             }
         }
         decor.postDelayed(() -> poll(activity, decor, views), POSITION_POLL_MS);
+    }
+
+    private static boolean hasLiveSurface(View view) {
+        if (view == null) {
+            return false;
+        }
+        if ((view instanceof android.view.SurfaceView
+                        || view instanceof android.view.TextureView
+                        || view instanceof android.opengl.GLSurfaceView)
+                && view.isAttachedToWindow()
+                && view.getVisibility() == View.VISIBLE
+                && view.getWidth() > 0 && view.getHeight() > 0) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasLiveSurface(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static long lastThumbnailId;

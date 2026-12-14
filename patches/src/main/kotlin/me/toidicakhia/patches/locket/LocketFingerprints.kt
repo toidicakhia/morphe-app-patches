@@ -873,6 +873,30 @@ internal object LocketDockLg2Fingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
+/**
+ * Capture footer construction in 2.4.1 (`pj2.<init>` carrying the
+ * compose slot). The Compact camera layout patch captures that slot
+ * for its compose rail overlay.
+ */
+internal object LocketSendFooterInitFingerprint : Fingerprint(
+    definingClass = "Lpj2;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Z",
+        "Lgl2;",
+        "Lwa3;",
+        "La0a;",
+        "Z",
+        "Lyme;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
 internal object LocketShutterRowFingerprint : Fingerprint(
     definingClass = "Lcl2;",
     name = "a",

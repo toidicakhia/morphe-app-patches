@@ -24,6 +24,7 @@ import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
+import me.toidicakhia.patches.locket.LocketSendFooterInitFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketShutterRowFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -158,6 +159,20 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             previewSuperCall + 1,
             "invoke-static/range {p0 .. p9}, $COVER_RAIL->capturePreviewRow(Ljava/lang/Object;Z" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Z" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
+
+        val sendInitMethod = LocketSendFooterInitFingerprint.matchSingle().method
+        val sendSuperCall = sendInitMethod.instructions.toList().indices.firstOrNull { index ->
+            val instruction = sendInitMethod.instructions.toList()[index]
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        } ?: throw PatchException("Could not find the super call in Lpj2;-><init>.")
+        sendInitMethod.addInstruction(
+            sendSuperCall + 1,
+            "invoke-static/range {p0 .. p10}, $COVER_RAIL->captureSendCandidates(Ljava/lang/Object;ZZ" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
