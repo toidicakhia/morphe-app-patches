@@ -208,7 +208,7 @@ public final class LocketRuntime {
         LocketSettings.captureSnapshot(values);
     }
 
-    /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.2.3. */
+    /** Enables the native Account Data Export row without altering Copy Link, which is stock in 2.4.1. */
     public static void addAccountDataExportConfigConstant(Map<String, String> values) {
         if (values == null || !LocketSettings.isAccountDataExportActive()) {
             return;
