@@ -417,6 +417,14 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isVideoNoCropEnabled(),
                         enabled -> LocketSettings.setVideoNoCropEnabled(activity, enabled));
             }
+            if (LocketSettings.isMotionPhotoVideoPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "Upload motion photos as videos",
+                        "Extracts the embedded video from a gallery motion (live) photo and "
+                                + "sends it through the video pipeline instead of a still photo. "
+                                + "Requires the gallery videos patch. Applies to subsequent picks.",
+                        LocketSettings.isMotionPhotoVideoEnabled(),
+                        enabled -> LocketSettings.setMotionPhotoVideoEnabled(activity, enabled));
+            }
             if (LocketSettings.isPhotoNoCropPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_gallery, "Fit photos uncropped",
                         "Keeps the full portrait/landscape gallery photo inside a 1:1 blurred "

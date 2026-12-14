@@ -83,7 +83,7 @@ public final class LocketVideoUpload {
 
             }
             if (type == null || !type.startsWith("video/")) {
-                return false;
+                return handleMotionPhoto(context, uri, dispatcher);
             }
             Object captureVm = findCaptureViewModel(dispatcher);
             if (captureVm == null) {
@@ -100,7 +100,41 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static void buildDraft(Context context, Uri uri, Object captureVm) {
+    private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
+        try {
+            if (!LocketSettings.isMotionPhotoVideoActive()) {
+                return false;
+            }
+            String type = null;
+            try {
+                type = context.getContentResolver().getType(uri);
+            } catch (Throwable ignored) {
+
+            }
+            if (type == null || !type.startsWith("image/")) {
+                return false;
+            }
+            long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);
+            if (declaredLength == -2) {
+                return false;
+            }
+            Object captureVm = findCaptureViewModel(dispatcher);
+            if (captureVm == null) {
+                LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
+                return false;
+            }
+            Thread worker = new Thread(
+                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength),
+                    "locket-motion-photo");
+            worker.start();
+            return true;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Motion photo pick handling failed", error);
+            return false;
+        }
+    }
+
+    static void buildDraft(Context context, Uri uri, Object captureVm) {
         File draftDir = null;
         try {
             Object draftStore = readField(captureVm, "b");
