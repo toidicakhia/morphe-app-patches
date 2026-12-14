@@ -41,10 +41,11 @@ private const val PREVIEW_WARP = "Lme/toidicakhia/extension/locket/camera/Locket
 
 @Suppress("unused")
 val locketCameraFilmStylePatch = bytecodePatch(
-    name = "Camera Styles",
-    description = "Adds film, digital, instant and specialty camera effects (including a " +
+    name = "[Indev] Camera Styles",
+    description = "[Indev] Adds film, digital, instant and specialty camera effects (including a " +
         "live Fisheye preview warp), picked from the small button in the preview's " +
-        "bottom-left corner or Locket Extra.",
+        "bottom-left corner or Locket Extra. Preview framing on front/rear cameras " +
+        "still needs on-device verification.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

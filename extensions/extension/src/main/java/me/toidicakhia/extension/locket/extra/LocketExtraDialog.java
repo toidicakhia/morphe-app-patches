@@ -377,13 +377,28 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isVolumeZoomPatchApplied()
                 || LocketSettings.isFlashlightPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()
+                || LocketSettings.isCameraTimerPatchApplied()
                 || LocketSettings.isCameraFilmStylePatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isCameraFilmStylePatchApplied()) {
-                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "Camera film style",
+                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera film style",
                         me.toidicakhia.extension.locket.camera.LocketFilmStyle.labelFor(
                                 LocketSettings.getCameraFilmStyle()),
                         this::showCameraFilmStyleDialog);
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Show film button",
+                        "Shows the small film button in the preview's bottom-left corner. "
+                                + "Turning this off hides the button; styles can still be "
+                                + "picked here or in Locket Extra. Takes effect immediately.",
+                        LocketSettings.isFilmButtonEnabled(),
+                        enabled -> {
+                            LocketSettings.setFilmButtonEnabled(activity, enabled);
+                            View tint = activity.getWindow().getDecorView()
+                                    .findViewWithTag(me.toidicakhia.extension.locket.camera
+                                            .LocketFilmStyle.TINT_TAG);
+                            if (tint != null) {
+                                tint.invalidate();
+                            }
+                        });
             }
             if (LocketSettings.isMirrorFrontPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
@@ -440,6 +455,16 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Requires the gallery videos patch. Applies to subsequent picks.",
                         LocketSettings.isMotionPhotoVideoEnabled(),
                         enabled -> LocketSettings.setMotionPhotoVideoEnabled(activity, enabled));
+            }
+            if (LocketSettings.isCameraTimerPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera timer",
+                        "Shows a timer button in the preview's bottom-right corner. "
+                                + "Tap to count down (3s, long-press cycles 3/5/10s), then "
+                                + "it taps the shutter for you. Takes effect immediately.",
+                        LocketSettings.isCameraTimerEnabled(), enabled -> {
+                            LocketSettings.setCameraTimerEnabled(activity, enabled);
+                            me.toidicakhia.extension.locket.camera.LocketTimer.refresh(activity);
+                        });
             }
             if (LocketSettings.isPhotoNoCropPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_gallery, "Fit photos uncropped",
@@ -581,6 +606,9 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
                 "Find a public celebrity by @username and open their invite.",
                 this::showCelebFinder);
+        rows.actionRow(friends, android.R.drawable.ic_menu_info_details, "Friend info",
+                "Look up a user by @username or uid: name, Gold status and more.",
+                this::showFriendInfoDialog);
         if (LocketSettings.isUnlockSocialPatchApplied()) {
             rows.switchRow(friends, android.R.drawable.ic_menu_agenda, "Unlock Groups, Rollcall & Birthday",
                     "Enables Groups chat and creation, Rollcall and Birthday frames. " +
@@ -723,7 +751,11 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isBiometricLockPatchApplied()
                 || LocketSettings.isNotificationShieldPatchApplied()
                 || LocketSettings.isScreenshotPrivacyPatchApplied()
-                || LocketSettings.isExifScrubberPatchApplied()) {
+                || LocketSettings.isExifScrubberPatchApplied()
+                || LocketSettings.isStreakSpoofPatchApplied()
+                || LocketSettings.isLocationSpoofPatchApplied()
+                || LocketSettings.isTimeSpoofPatchApplied()
+                || LocketSettings.isHideAccountDetailsPatchApplied()) {
             LinearLayout privacy = rows.card();
             if (LocketSettings.isAccountDataExportPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_save,
@@ -764,6 +796,47 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Preserves photo orientation. Applies to subsequent uploads.",
                         LocketSettings.isExifScrubberEnabled(),
                         enabled -> LocketSettings.setExifScrubberEnabled(activity, enabled));
+            }
+            if (LocketSettings.isStreakSpoofPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof streak",
+                        "Shows a custom streak count instead of the real one. "
+                                + "Applies to streaks fetched after the change.",
+                        LocketSettings.isStreakSpoofEnabled(),
+                        enabled -> LocketSettings.setStreakSpoofEnabled(activity, enabled));
+                rows.actionRow(privacy, android.R.drawable.ic_menu_recent_history, "Streak days",
+                        LocketSettings.getStreakSpoofDays() + " days",
+                        this::showStreakDaysDialog);
+            }
+            if (LocketSettings.isLocationSpoofPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof location",
+                        "Reports custom coordinates to the weather/location overlays, "
+                                + "so weather shows for the spoofed place. Applies after restart.",
+                        LocketSettings.isLocationSpoofEnabled(),
+                        enabled -> LocketSettings.setLocationSpoofEnabled(activity, enabled));
+                rows.actionRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof coordinates",
+                        String.format(java.util.Locale.US, "%.4f, %.4f",
+                                LocketSettings.getSpoofLatitude(),
+                                LocketSettings.getSpoofLongitude()),
+                        this::showSpoofCoordinatesDialog);
+            }
+            if (LocketSettings.isTimeSpoofPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof time",
+                        "Freezes the app clock at a custom date/time for time-based "
+                                + "overlays. Applies after restart; may affect cache timing.",
+                        LocketSettings.isTimeSpoofEnabled(),
+                        enabled -> LocketSettings.setTimeSpoofEnabled(activity, enabled));
+                rows.actionRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoofed time",
+                        spoofTimeDescription(),
+                        this::showTimeSpoofDialog);
+            }
+            if (LocketSettings.isHideAccountDetailsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_lock_lock,
+                        "[Indev] Hide email & phone in settings",
+                        "[Indev] Covers your email address and phone number on the "
+                                + "settings screen. Best effort; may not apply everywhere. "
+                                + "Applies immediately.",
+                        LocketSettings.isHideAccountDetailsEnabled(),
+                        enabled -> LocketSettings.setHideAccountDetailsEnabled(activity, enabled));
             }
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_camera,
@@ -1094,6 +1167,125 @@ public final class LocketExtraDialog extends Dialog {
                             .show();
                     refreshContent();
                 })
+                .show();
+    }
+
+    private String spoofTimeDescription() {
+        long millis = LocketSettings.getTimeSpoofMillis();
+        if (millis <= 0) {
+            return "Not set";
+        }
+        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                .format(new java.util.Date(millis));
+    }
+
+    private void showStreakDaysDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("365");
+        input.setText(String.valueOf(LocketSettings.getStreakSpoofDays()));
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        new AlertDialog.Builder(activity)
+                .setTitle("Spoofed streak days")
+                .setMessage("Enter the streak count to display (0-36500).")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    try {
+                        int days = Integer.parseInt(input.getText().toString().trim());
+                        LocketSettings.setStreakSpoofDays(activity, days);
+                        LocketSettings.flush(activity);
+                    } catch (NumberFormatException ignored) {
+                    }
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showSpoofCoordinatesDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("35.6762, 139.6503");
+        input.setText(String.format(java.util.Locale.US, "%.4f, %.4f",
+                LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude()));
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Spoof coordinates")
+                .setMessage("Enter latitude, longitude (e.g. 35.6762, 139.6503 for Tokyo).")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String[] parts = input.getText().toString().split("[,\\s]+");
+                    if (parts.length == 2) {
+                        try {
+                            LocketSettings.setSpoofCoordinates(activity,
+                                    Double.parseDouble(parts[0]),
+                                    Double.parseDouble(parts[1]));
+                            LocketSettings.flush(activity);
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showTimeSpoofDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("2026-12-25 09:30");
+        if (LocketSettings.getTimeSpoofMillis() > 0) {
+            input.setText(spoofTimeDescription());
+        }
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Spoofed time")
+                .setMessage("Enter a date and time (yyyy-MM-dd HH:mm, device timezone). "
+                        + "Leave empty and Save to clear.")
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    long millis = 0;
+                    if (!text.isEmpty()) {
+                        try {
+                            millis = new java.text.SimpleDateFormat(
+                                    "yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                    .parse(text).getTime();
+                        } catch (Exception ignored) {
+                            millis = 0;
+                        }
+                    }
+                    LocketSettings.setTimeSpoofMillis(activity, millis);
+                    LocketSettings.flush(activity);
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showFriendInfoDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("@username or user id");
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(activity)
+                .setTitle("Friend info")
+                .setMessage("Enter a username or user id to look up.")
+                .setView(input)
+                .setPositiveButton("Look up", (dialog, which) -> {
+                    String query = input.getText().toString().trim();
+                    if (query.isEmpty()) {
+                        return;
+                    }
+                    Toast.makeText(activity, "Looking up " + query + "…",
+                            Toast.LENGTH_SHORT).show();
+                    new Thread(() -> {
+                        String info = me.toidicakhia.extension.locket.friends
+                                .LocketUsernameLookup.describeUserBlocking(query);
+                        activity.runOnUiThread(() -> new AlertDialog.Builder(activity)
+                                .setTitle("Friend info")
+                                .setMessage(info)
+                                .setPositiveButton("Close", null)
+                                .show());
+                    }, "locket-friend-info").start();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 

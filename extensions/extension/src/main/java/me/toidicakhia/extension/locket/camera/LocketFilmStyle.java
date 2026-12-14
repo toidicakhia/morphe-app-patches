@@ -239,7 +239,8 @@ public final class LocketFilmStyle {
         presetFor("kx_golden_hour").bloom = 0.25;
     }
 
-    private static final Object TAG = new Object();
+    public static final Object TINT_TAG = new Object();
+    private static final Object TAG = TINT_TAG;
     private static final Object BUTTON_TAG = new Object();
     private static final Object CAROUSEL_TAG = new Object();
 
@@ -1391,7 +1392,8 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null ? View.VISIBLE : View.GONE;
+            int desired = preview != null && LocketSettings.isFilmButtonEnabled()
+                    ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);
             }

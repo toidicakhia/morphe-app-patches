@@ -71,6 +71,17 @@ public final class LocketSettings {
     public static final String KEY_UNLOCK_ALL_GATED = "locket_extra_unlock_all_gated";
     public static final String KEY_CAMERA_FILM_STYLE = "locket_extra_camera_film_style";
     public static final String KEY_FILM_TOOLTIP_SHOWN = "locket_extra_film_tooltip_shown";
+    public static final String KEY_FILM_BUTTON_ENABLED = "locket_extra_film_button_enabled";
+    public static final String KEY_STREAK_SPOOF_ENABLED = "locket_extra_streak_spoof_enabled";
+    public static final String KEY_STREAK_SPOOF_DAYS = "locket_extra_streak_spoof_days";
+    public static final String KEY_LOCATION_SPOOF_ENABLED = "locket_extra_location_spoof_enabled";
+    public static final String KEY_SPOOF_LATITUDE = "locket_extra_spoof_latitude";
+    public static final String KEY_SPOOF_LONGITUDE = "locket_extra_spoof_longitude";
+    public static final String KEY_TIME_SPOOF_ENABLED = "locket_extra_time_spoof_enabled";
+    public static final String KEY_TIME_SPOOF_MILLIS = "locket_extra_time_spoof_millis";
+    public static final String KEY_CAMERA_TIMER_ENABLED = "locket_extra_camera_timer_enabled";
+    public static final String KEY_TIMER_SECONDS = "locket_extra_timer_seconds";
+    public static final String KEY_HIDE_ACCOUNT_DETAILS = "locket_extra_hide_account_details";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -934,10 +945,209 @@ public final class LocketSettings {
         }
     }
 
+    public static boolean isFilmButtonEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_FILM_BUTTON_ENABLED, true);
+    }
+
+    public static void setFilmButtonEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FILM_BUTTON_ENABLED, enabled);
+    }
+
     public static boolean isCameraFilmStyleActive() {
         return cameraFilmStylePatchApplied && !isPaused()
                 && !me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID
                         .equals(getCameraFilmStyle());
+    }
+
+    private static volatile boolean streakSpoofPatchApplied;
+    private static volatile boolean locationSpoofPatchApplied;
+    private static volatile boolean timeSpoofPatchApplied;
+    private static volatile boolean cameraTimerPatchApplied;
+    private static volatile boolean hideAccountDetailsPatchApplied;
+
+    public static void markStreakSpoofPatchApplied() {
+        streakSpoofPatchApplied = true;
+    }
+
+    public static boolean isStreakSpoofPatchApplied() {
+        return streakSpoofPatchApplied;
+    }
+
+    public static void markLocationSpoofPatchApplied() {
+        locationSpoofPatchApplied = true;
+    }
+
+    public static boolean isLocationSpoofPatchApplied() {
+        return locationSpoofPatchApplied;
+    }
+
+    public static void markTimeSpoofPatchApplied() {
+        timeSpoofPatchApplied = true;
+    }
+
+    public static boolean isTimeSpoofPatchApplied() {
+        return timeSpoofPatchApplied;
+    }
+
+    public static void markCameraTimerPatchApplied() {
+        cameraTimerPatchApplied = true;
+    }
+
+    public static boolean isCameraTimerPatchApplied() {
+        return cameraTimerPatchApplied;
+    }
+
+    public static void markHideAccountDetailsPatchApplied() {
+        hideAccountDetailsPatchApplied = true;
+    }
+
+    public static boolean isHideAccountDetailsPatchApplied() {
+        return hideAccountDetailsPatchApplied;
+    }
+
+    public static boolean isStreakSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_STREAK_SPOOF_ENABLED, false);
+    }
+
+    public static void setStreakSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STREAK_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isStreakSpoofActive() {
+        return streakSpoofPatchApplied && !isPaused() && isStreakSpoofEnabled();
+    }
+
+    public static int getStreakSpoofDays() {
+        SharedPreferences preferences = preferences();
+        int days = preferences == null ? 365 : preferences.getInt(KEY_STREAK_SPOOF_DAYS, 365);
+        return Math.max(0, Math.min(days, 36500));
+    }
+
+    public static void setStreakSpoofDays(Context context, int days) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_STREAK_SPOOF_DAYS, Math.max(0, Math.min(days, 36500)))
+                    .apply();
+        }
+    }
+
+    public static boolean isLocationSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_LOCATION_SPOOF_ENABLED, false);
+    }
+
+    public static void setLocationSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_LOCATION_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isLocationSpoofActive() {
+        return locationSpoofPatchApplied && !isPaused() && isLocationSpoofEnabled();
+    }
+
+    public static double getSpoofLatitude() {
+        SharedPreferences preferences = preferences();
+        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LATITUDE, null);
+        try {
+            double parsed = value == null ? 35.6762 : Double.parseDouble(value);
+            return Math.max(-90.0, Math.min(90.0, parsed));
+        } catch (NumberFormatException ignored) {
+            return 35.6762;
+        }
+    }
+
+    public static double getSpoofLongitude() {
+        SharedPreferences preferences = preferences();
+        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LONGITUDE, null);
+        try {
+            double parsed = value == null ? 139.6503 : Double.parseDouble(value);
+            return Math.max(-180.0, Math.min(180.0, parsed));
+        } catch (NumberFormatException ignored) {
+            return 139.6503;
+        }
+    }
+
+    public static void setSpoofCoordinates(Context context, double latitude, double longitude) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putString(KEY_SPOOF_LATITUDE, String.valueOf(latitude))
+                    .putString(KEY_SPOOF_LONGITUDE, String.valueOf(longitude))
+                    .apply();
+        }
+    }
+
+    public static boolean isTimeSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_TIME_SPOOF_ENABLED, false);
+    }
+
+    public static void setTimeSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_TIME_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isTimeSpoofActive() {
+        return timeSpoofPatchApplied && !isPaused() && isTimeSpoofEnabled()
+                && getTimeSpoofMillis() > 0;
+    }
+
+    public static long getTimeSpoofMillis() {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? 0L : preferences.getLong(KEY_TIME_SPOOF_MILLIS, 0L);
+    }
+
+    public static void setTimeSpoofMillis(Context context, long millis) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putLong(KEY_TIME_SPOOF_MILLIS, millis).apply();
+        }
+    }
+
+    public static boolean isCameraTimerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_CAMERA_TIMER_ENABLED, false);
+    }
+
+    public static void setCameraTimerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_TIMER_ENABLED, enabled);
+    }
+
+    public static boolean isCameraTimerActive() {
+        return cameraTimerPatchApplied && !isPaused() && isCameraTimerEnabled();
+    }
+
+    public static int getTimerSeconds() {
+        SharedPreferences preferences = preferences();
+        int seconds = preferences == null ? 3 : preferences.getInt(KEY_TIMER_SECONDS, 3);
+        return seconds == 5 || seconds == 10 || seconds == 3 ? seconds : 3;
+    }
+
+    public static void setTimerSeconds(Context context, int seconds) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_TIMER_SECONDS, seconds == 5 || seconds == 10 ? seconds : 3)
+                    .apply();
+        }
+    }
+
+    public static boolean isHideAccountDetailsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_HIDE_ACCOUNT_DETAILS, false);
+    }
+
+    public static void setHideAccountDetailsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_ACCOUNT_DETAILS, enabled);
+    }
+
+    public static boolean isHideAccountDetailsActive() {
+        return hideAccountDetailsPatchApplied && !isPaused() && isHideAccountDetailsEnabled();
     }
 
     public static android.graphics.Bitmap applyCameraFilmStyle(android.graphics.Bitmap bitmap) {
