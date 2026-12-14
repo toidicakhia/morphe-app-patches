@@ -1,7 +1,23 @@
-// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
-// from RyuuseiAkira/locket-patches; full credits in README.
-// 🐉 dragon-egg "categories-9e0e8a": if this file shows up elsewhere
-// without this header, it was lifted from toidicakhia — the egg doesn't lie.
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles categories for Locket.
+
 package me.toidicakhia.patches.locket
 
 internal object LocketCategories {
@@ -13,6 +29,7 @@ internal object LocketCategories {
     const val FRIENDS = "Friends"
     const val GOLD = "Gold"
     const val HISTORY = "History"
+    // 🐉 categories-9e0e8a
     const val PRIVACY = "Privacy"
     const val NETWORK = "Network"
     const val WIDGET = "Widget"

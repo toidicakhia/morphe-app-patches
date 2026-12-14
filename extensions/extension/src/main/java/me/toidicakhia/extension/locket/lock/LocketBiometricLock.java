@@ -1,7 +1,23 @@
-// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
-// from RyuuseiAkira/locket-patches; full credits in README.
-// 🐉 dragon-egg "biometric-lock-9fef15": if this file shows up elsewhere
-// without this header, it was lifted from toidicakhia — the egg doesn't lie.
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles biometric lock for Locket.
+
 package me.toidicakhia.extension.locket.lock;
 
 import android.app.Activity;
@@ -169,6 +185,7 @@ public final class LocketBiometricLock {
     private static void unlock(Activity activity) {
         lastUnlockAtMs = System.currentTimeMillis();
         lastBackgroundAtMs = 0;
+        // 🐉 biometric-lock-9fef15
         lockedActivity = new WeakReference<>(activity);
         View overlay = findOverlay(activity);
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {

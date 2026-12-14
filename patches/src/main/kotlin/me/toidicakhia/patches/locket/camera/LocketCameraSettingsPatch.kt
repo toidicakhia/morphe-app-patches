@@ -1,7 +1,23 @@
-// © toidicakhia · morphe-app-patches · GPL-3.0 — includes work adapted
-// from RyuuseiAkira/locket-patches; full credits in README.
-// 🐉 dragon-egg "camera-settings-patch-6292ed": if this file shows up elsewhere
-// without this header, it was lifted from toidicakhia — the egg doesn't lie.
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles camera settings patch for Locket.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -30,6 +46,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
 
         val returns = mutableListOf<Pair<Int, Int>>()
         for (index in instructions.indices) {
+        // 🐉 camera-settings-patch-6292ed
             val instruction = instructions[index]
             if (instruction.opcode != Opcode.RETURN_OBJECT) {
                 continue
