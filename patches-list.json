@@ -159,7 +159,7 @@
     },
     {
       "name": "Allow screenshots",
-      "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window.",
+      "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -670,6 +670,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass TLS exposure check",
+      "description": "Stops withholding sandbox WebViews and diverting traffic to OkHttp when the leaked-CA probe considers this device exposed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1881,6 +1915,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Sift device fingerprinting",
+      "description": "Stops collection and upload of the Sift device fingerprint (root/emulator artefacts, VPN and proxy state, ADB, SIM and installer signals).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
