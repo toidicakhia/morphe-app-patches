@@ -16,6 +16,8 @@ import me.toidicakhia.patches.locket.LocketActivityResultFingerprint
 import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCaptureFooterFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDockLg2Fingerprint
+import me.toidicakhia.patches.locket.LocketDockOq7Fingerprint
 import me.toidicakhia.patches.locket.LocketFlipButtonInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
@@ -45,6 +47,8 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the preview aligns to the start edge and takes 75% of the
  *       width instead of the full width (upstream Split Studio
  *       cameraWidth at cover sizes);</li>
+ *   <li>the bottom navigation dock pill collapses to zero width
+ *       (upstream FloatingNavBar auto-hide);</li>
  *   <li>the capture footer column aligns its content to the end edge,
  *       moving the controls under the right side of the preview;</li>
  *   <li>the capture footer row in `lj2.f` switches from its Row policy
@@ -318,6 +322,56 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 nop
             """.trimIndent()
         )
+
+        // Hide the bottom navigation dock on cover screens (upstream
+        // FloatingNavBar auto-hide): its 203dp pill width constant in
+        // the inlined dock copies becomes zero.
+        listOf(LocketDockOq7Fingerprint, LocketDockLg2Fingerprint).forEach { fingerprint ->
+            val dockMethod = fingerprint.matchSingle().method
+            val dockInstructions = dockMethod.instructions.toList()
+            val dockInvoke = dockInstructions.indices.singleOrNull { index ->
+                val instruction = dockInstructions[index]
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    (instruction as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("Liee;->n(La0a;FF)La0a;") == true &&
+                    (maxOf(0, index - 6)..index - 1).any { windowIndex ->
+                        val windowInstruction = dockInstructions[windowIndex]
+                        windowInstruction.opcode == Opcode.CONST_HIGH16 &&
+                            (windowInstruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
+                    }
+            } ?: throw PatchException("Could not find the dock width constant in a dock copy.")
+            val dockConstant = (maxOf(0, dockInvoke - 6)..dockInvoke - 1).singleOrNull { index ->
+                val instruction = dockInstructions[index]
+                instruction.opcode == Opcode.CONST_HIGH16 &&
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
+            } ?: throw PatchException("Could not find the dock width constant in a dock copy.")
+            val dockRegister = dockInstructions[dockConstant].javaClass
+                .getMethod("getRegisterA").invoke(dockInstructions[dockConstant]) as Int
+            val dockHeightConstant = (dockConstant + 1..dockInvoke - 1).firstOrNull { index ->
+                val instruction = dockInstructions[index]
+                instruction.opcode == Opcode.CONST_HIGH16 &&
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42580000
+            } ?: throw PatchException("Could not find the dock height constant in a dock copy.")
+            val dockHeightRegister = dockInstructions[dockHeightConstant].javaClass
+                .getMethod("getRegisterA").invoke(dockInstructions[dockHeightConstant]) as Int
+            // Multiply the width by zero on cover screens instead of
+            // branching between two float constants: merging two
+            // const/high16 assignments confuses the verifier, while a
+            // computed float merges cleanly on both paths.
+            dockMethod.addInstructions(
+                dockInvoke,
+                """
+                    invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                    move-result v$dockHeightRegister
+                    if-eqz v$dockHeightRegister, :cover_dock203_stock
+                    const/high16 v$dockHeightRegister, 0x0
+                    mul-float v$dockRegister, v$dockRegister, v$dockHeightRegister
+                    :cover_dock203_stock
+                    const/high16 v$dockHeightRegister, 0x42580000
+                    nop
+                """.trimIndent()
+            )
+        }
 
         val layoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
 

@@ -823,6 +823,56 @@ internal object LocketGmZuInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
 )
 
+/**
+ * Root screen composables carrying an inlined copy of the bottom
+ * navigation dock in 2.4.1 (`oq7.c` and `lg2.n`, each sizing the dock
+ * pill with a 203dp width constant). The Compact camera layout patch
+ * zeroes that width on cover screens, hiding the dock.
+ */
+internal object LocketDockOq7Fingerprint : Fingerprint(
+    definingClass = "Loq7;",
+    name = "c",
+    parameters = listOf(
+        "Lrp7;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function0;",
+        "La0a;",
+        "F",
+        "Ljava/lang/Float;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Z",
+        "Z",
+        "Ltl6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+internal object LocketDockLg2Fingerprint : Fingerprint(
+    definingClass = "Llg2;",
+    name = "n",
+    parameters = listOf(
+        "La0a;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Lwa3;",
+        "Z",
+        "Z",
+        "Llm7;",
+        "Ltl6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
 internal object LocketShutterRowFingerprint : Fingerprint(
     definingClass = "Lcl2;",
     name = "a",
