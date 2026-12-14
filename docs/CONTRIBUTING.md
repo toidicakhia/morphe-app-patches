@@ -3,7 +3,7 @@
 Thanks for your interest in improving this patch bundle! This guide covers the local
 setup, build commands, project layout, and the workflow used for changes.
 
-For an overview of the project and the list of supported apps, see the [README](README.md).
+For an overview of the project and the list of supported apps, see the [README](../README.md).
 
 ## Prerequisites
 
@@ -36,22 +36,22 @@ java -jar morphe-desktop.jar patch \
 
 ## Regenerating generated files
 
-`patches-list.json`, `patches-bundle.json`, `PATCHES.md`, and `CHANGELOG.md` are generated.
+`patches-list.json`, `patches-bundle.json`, `docs/PATCHES.md`, and `CHANGELOG.md` are generated.
 Do not edit them by hand. To refresh the patch metadata and details locally:
 
 ```bash
 ./gradlew :patches:generatePatchesList
 python3 .github/scripts/generate_patches_md.py \
-  toidicakhia/morphe-app-patches main patches-list.json PATCHES.md
+  toidicakhia/morphe-app-patches main patches-list.json docs/PATCHES.md
 ```
 
-The script rewrites all of `PATCHES.md`, including the per-app anchors used by the
+The script rewrites all of `docs/PATCHES.md`, including the per-app anchors used by the
 app table in `README.md`. Keep those anchors stable when changing the generator.
 
 ## Releases
 
-Releases are created manually. Run the [release workflow](.github/workflows/release.yml)
-from the Actions tab (**Run workflow**) on `main`. [`.releaserc`](.releaserc) determines
+Releases are created manually. Run the [release workflow](../.github/workflows/release.yml)
+from the Actions tab (**Run workflow**) on `main`. [`.releaserc`](../.releaserc) determines
 the next version from the commit history and publishes the bundle with
 [semantic-release](https://semantic-release.gitbook.io/). The patch component is
 kept in `0..9`: a patch release after `1.13.9` becomes `1.14.0`, not `1.13.10`.
@@ -71,9 +71,9 @@ rewriting the old one.
   and shared patch helpers.
 - `extensions/extension/` — Java code injected into patched apps, grouped by app
   (`locket/`, `netmonster/`, `vtvgo/`) with shared UI helpers in `patchesmenu/`.
-- `.github/scripts/` — helper script that regenerates `PATCHES.md`.
+- `.github/scripts/` — helper script that regenerates `docs/PATCHES.md`.
 - `.github/workflows/` — CI and release automation.
-- `patches-list.json`, `patches-bundle.json`, `PATCHES.md`, `CHANGELOG.md` — generated
+- `patches-list.json`, `patches-bundle.json`, `docs/PATCHES.md`, `CHANGELOG.md` — generated
   metadata, patch details, and release history. Do not edit them by hand.
 
 ## Development workflow
@@ -99,4 +99,4 @@ rewriting the old one.
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[GNU General Public License v3.0](LICENSE).
+[GNU General Public License v3.0](../LICENSE).

@@ -1,11 +1,11 @@
 # toidicakhia's patches
 
-[English](README.md) · [Tiếng Việt](README.vi.md)
+[English](../README.md) · [Tiếng Việt](README.vi.md)
 
 Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+  <img src="../.github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 > [!NOTE]
@@ -39,7 +39,7 @@ Bộ patch hiện hỗ trợ **13 ứng dụng** với **155 patch**:
 Bộ patch chỉ hỗ trợ đúng các phiên bản nêu trên. Khi ứng dụng ra bản mới, thường phải cập
 nhật fingerprint thì patch mới áp dụng được. Danh sách patch, mô tả, tuỳ chọn và phiên bản
 hỗ trợ có trong [PATCHES.md](PATCHES.md); lịch sử phát hành nằm trong
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](../CHANGELOG.md).
 
 ## Cách sử dụng
 
@@ -85,4 +85,4 @@ triển và các mẹo làm việc với patch.
 
 ## Giấy phép
 
-toidicakhia's patches được phát hành theo [GNU General Public License v3.0](LICENSE).
+toidicakhia's patches được phát hành theo [GNU General Public License v3.0](../LICENSE).
