@@ -376,8 +376,15 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isZoomTapStopsPatchApplied()
                 || LocketSettings.isVolumeZoomPatchApplied()
                 || LocketSettings.isFlashlightPatchApplied()
-                || LocketSettings.isRemoveShareWatermarksPatchApplied()) {
+                || LocketSettings.isRemoveShareWatermarksPatchApplied()
+                || LocketSettings.isCameraFilmStylePatchApplied()) {
             LinearLayout camera = rows.card();
+            if (LocketSettings.isCameraFilmStylePatchApplied()) {
+                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "Camera film style",
+                        me.toidicakhia.extension.locket.camera.LocketFilmStyle.labelFor(
+                                LocketSettings.getCameraFilmStyle()),
+                        this::showCameraFilmStyleDialog);
+            }
             if (LocketSettings.isMirrorFrontPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
                         "Mirrors the front preview and photo. Turn off to keep the camera "
@@ -1085,6 +1092,25 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.flush(activity);
                     Toast.makeText(activity, "Reaction applies after restart", Toast.LENGTH_SHORT)
                             .show();
+                    refreshContent();
+                })
+                .show();
+    }
+
+    private void showCameraFilmStyleDialog() {
+        me.toidicakhia.extension.locket.camera.LocketFilmStyle.Preset[] presets =
+                me.toidicakhia.extension.locket.camera.LocketFilmStyle.presets();
+        String[] labels = new String[presets.length];
+        for (int i = 0; i < presets.length; i++) {
+            labels[i] = presets[i].label;
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Camera film style")
+                .setItems(labels, (dialog, which) -> {
+                    LocketSettings.setCameraFilmStyle(activity, presets[which].id);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Film style applies to new captures",
+                            Toast.LENGTH_SHORT).show();
                     refreshContent();
                 })
                 .show();

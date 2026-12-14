@@ -69,6 +69,8 @@ public final class LocketSettings {
     public static final String KEY_PHOTO_NO_CROP = "locket_extra_photo_no_crop";
     public static final String KEY_MOTION_PHOTO_VIDEO = "locket_extra_motion_photo_video";
     public static final String KEY_UNLOCK_ALL_GATED = "locket_extra_unlock_all_gated";
+    public static final String KEY_CAMERA_FILM_STYLE = "locket_extra_camera_film_style";
+    public static final String KEY_FILM_TOOLTIP_SHOWN = "locket_extra_film_tooltip_shown";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -883,6 +885,67 @@ public final class LocketSettings {
 
     public static boolean isMotionPhotoVideoActive() {
         return motionPhotoVideoPatchApplied && !isPaused() && isMotionPhotoVideoEnabled();
+    }
+
+    private static volatile boolean cameraFilmStylePatchApplied;
+
+    public static void markCameraFilmStylePatchApplied() {
+        cameraFilmStylePatchApplied = true;
+    }
+
+    public static boolean isCameraFilmStylePatchApplied() {
+        return cameraFilmStylePatchApplied;
+    }
+
+    public static String getCameraFilmStyle() {
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+        }
+        String style = preferences.getString(KEY_CAMERA_FILM_STYLE,
+                me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID);
+        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.isValidId(style)
+                ? style
+                : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+    }
+
+    public static void setCameraFilmStyle(Context context, String styleId) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            String valid = me.toidicakhia.extension.locket.camera.LocketFilmStyle
+                    .isValidId(styleId)
+                    ? styleId
+                    : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+            preferences.edit().putString(KEY_CAMERA_FILM_STYLE, valid).apply();
+        }
+    }
+
+    public static boolean isFilmTooltipShown() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_FILM_TOOLTIP_SHOWN, false);
+    }
+
+    public static void setFilmTooltipShown(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putBoolean(KEY_FILM_TOOLTIP_SHOWN, true).apply();
+        }
+    }
+
+    public static boolean isCameraFilmStyleActive() {
+        return cameraFilmStylePatchApplied && !isPaused()
+                && !me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID
+                        .equals(getCameraFilmStyle());
+    }
+
+    public static android.graphics.Bitmap applyCameraFilmStyle(android.graphics.Bitmap bitmap) {
+        if (bitmap == null || !isCameraFilmStyleActive()) {
+            return bitmap;
+        }
+        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.apply(
+                bitmap, getCameraFilmStyle());
     }
 
     private static volatile boolean unlockAllGatedPatchApplied;
