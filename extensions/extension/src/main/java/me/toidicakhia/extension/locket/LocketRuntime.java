@@ -238,8 +238,26 @@ public final class LocketRuntime {
         addFresherCacheConfigConstants(values);
         addCameraRotationConfigConstant(values);
         addGroupsHeartbeatConfigConstant(values);
+        applyUserConfigOverrides(values);
 
         LocketSettings.captureSnapshot(values);
+    }
+
+    /**
+     * User config-editor overrides: applied last so they win over every
+     * built-in toggle. Empty (the default) leaves stock values untouched.
+     */
+    public static void applyUserConfigOverrides(Map<String, String> values) {
+        if (values == null || !LocketSettings.isConfigOverridesActive()) {
+            return;
+        }
+        Map<String, String> overrides = LocketSettings.getConfigOverrides();
+        if (overrides.isEmpty()) {
+            return;
+        }
+        values.putAll(overrides);
+        me.toidicakhia.extension.locket.debug.LocketLogger.d(
+                "LocketRuntime", "Applied " + overrides.size() + " user config overrides");
     }
 
     public static void addAccountDataExportConfigConstant(Map<String, String> values) {

@@ -1162,6 +1162,40 @@
       ]
     },
     {
+      "name": "Config editor",
+      "description": "Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used.",
+      "default": true,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Copy code button",
       "description": "Adds a one-tap Copy button to lesson and quiz code blocks so snippets copy cleanly on mobile. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,

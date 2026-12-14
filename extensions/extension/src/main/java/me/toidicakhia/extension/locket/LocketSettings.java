@@ -82,6 +82,8 @@ public final class LocketSettings {
     public static final String KEY_CAMERA_TIMER_ENABLED = "locket_extra_camera_timer_enabled";
     public static final String KEY_TIMER_SECONDS = "locket_extra_timer_seconds";
     public static final String KEY_HIDE_ACCOUNT_DETAILS = "locket_extra_hide_account_details";
+    public static final String KEY_CONFIG_OVERRIDES = "locket_extra_config_overrides";
+    public static final String KEY_CONFIG_OVERRIDES_ENABLED = "locket_extra_config_overrides_enabled";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -1161,6 +1163,90 @@ public final class LocketSettings {
 
     public static boolean isHideAccountDetailsActive() {
         return hideAccountDetailsPatchApplied && !isPaused() && isHideAccountDetailsEnabled();
+    }
+
+    private static volatile boolean configEditorPatchApplied;
+
+    public static void markConfigEditorPatchApplied() {
+        configEditorPatchApplied = true;
+    }
+
+    public static boolean isConfigEditorPatchApplied() {
+        return configEditorPatchApplied;
+    }
+
+    public static boolean isConfigOverridesEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_CONFIG_OVERRIDES_ENABLED, true);
+    }
+
+    public static void setConfigOverridesEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CONFIG_OVERRIDES_ENABLED, enabled);
+    }
+
+    public static boolean isConfigOverridesActive() {
+        return configEditorPatchApplied && !isPaused() && isConfigOverridesEnabled();
+    }
+
+    static java.util.Map<String, String> parseConfigOverrides(String stored) {
+        java.util.LinkedHashMap<String, String> overrides = new java.util.LinkedHashMap<>();
+        if (stored == null || stored.isEmpty()) {
+            return overrides;
+        }
+        for (String line : stored.split("\n")) {
+            int separator = line.indexOf('=');
+            if (separator <= 0) {
+                continue;
+            }
+            String key = line.substring(0, separator).trim();
+            String value = line.substring(separator + 1);
+            if (key.matches("[A-Za-z0-9_.\\-]{1,128}")) {
+                overrides.put(key, value);
+            }
+        }
+        return overrides;
+    }
+
+    static String serializeConfigOverrides(java.util.Map<String, String> overrides) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.Map.Entry<String, String> entry : overrides.entrySet()) {
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(entry.getKey()).append('=').append(entry.getValue());
+        }
+        return out.toString();
+    }
+
+    public static java.util.Map<String, String> getConfigOverrides() {
+        SharedPreferences preferences = preferences();
+        return parseConfigOverrides(
+                preferences == null ? null : preferences.getString(KEY_CONFIG_OVERRIDES, null));
+    }
+
+    public static void setConfigOverride(Context context, String key, String value) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences == null || key == null) {
+            return;
+        }
+        java.util.Map<String, String> overrides = getConfigOverrides();
+        if (value == null) {
+            overrides.remove(key);
+        } else {
+            String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
+            overrides.put(key, trimmed.replace("\n", " "));
+        }
+        preferences.edit().putString(KEY_CONFIG_OVERRIDES,
+                serializeConfigOverrides(overrides)).apply();
+    }
+
+    public static void clearConfigOverrides(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().remove(KEY_CONFIG_OVERRIDES).apply();
+        }
     }
 
     public static android.graphics.Bitmap applyCameraFilmStyle(android.graphics.Bitmap bitmap) {

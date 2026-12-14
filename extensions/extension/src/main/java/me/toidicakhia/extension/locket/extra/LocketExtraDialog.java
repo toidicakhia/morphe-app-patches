@@ -977,6 +977,18 @@ public final class LocketExtraDialog extends Dialog {
                             : snapshot.size() + " feature-config keys from the last snapshot",
                     this::showRemoteConfigDialog);
         }
+        if (LocketSettings.isConfigEditorPatchApplied()) {
+            int overrideCount = LocketSettings.getConfigOverrides().size();
+            rows.switchRow(debug, android.R.drawable.ic_menu_edit, "Config overrides",
+                    "Applies your edited feature-config values on top of everything else. "
+                            + "With none set, stock values are used. Applies after restart.",
+                    LocketSettings.isConfigOverridesEnabled(),
+                    enabled -> LocketSettings.setConfigOverridesEnabled(activity, enabled));
+            rows.actionRow(debug, android.R.drawable.ic_menu_edit, "Edit hidden config",
+                    overrideCount == 0 ? "No overrides — stock values"
+                            : overrideCount + " override(s) active",
+                    this::showConfigEditorDialog);
+        }
         rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
                 "Saved extension messages plus recent native logcat.",
                 this::showLogsDialog);
@@ -1738,6 +1750,247 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Remote Config snapshot")
                 .setView(scroll)
                 .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showConfigEditorDialog() {
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(style.dp(20), style.dp(20), style.dp(20), style.dp(12));
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("Config editor", 22f, style.primaryText, style.mediumTypeface);
+        content.addView(title);
+        TextView hint = style.text(
+                "Every hidden feature-config key from the last snapshot. Tap a key to edit "
+                        + "its value — your overrides win over all other toggles and apply "
+                        + "after restart. Unedited keys keep stock values.",
+                13f, style.secondaryText, null);
+        hint.setPadding(0, style.dp(6), 0, style.dp(12));
+        content.addView(hint);
+
+        EditText search = new EditText(activity);
+        search.setHint("Search keys");
+        search.setSingleLine(true);
+        search.setInputType(InputType.TYPE_CLASS_TEXT);
+        search.setTextColor(style.primaryText);
+        search.setHintTextColor(style.secondaryText);
+        search.setBackground(style.rounded(0x22FFFFFF, 12));
+        search.setPadding(style.dp(14), style.dp(10), style.dp(14), style.dp(10));
+        content.addView(search, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout rowsBox = new LinearLayout(activity);
+        rowsBox.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(rowsBox);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = style.dp(12);
+        content.addView(scroll, scrollParams);
+
+        Runnable rebuild = () -> rebuildConfigRows(rowsBox, search);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                rebuild.run();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+            }
+        });
+        rebuild.run();
+
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setPadding(0, style.dp(12), 0, 0);
+        TextView addKey = style.text("Add key", 14f, style.accent, style.mediumTypeface);
+        addKey.setPadding(style.dp(8), style.dp(10), style.dp(20), style.dp(10));
+        addKey.setOnClickListener(view -> {
+            EditText keyInput = new EditText(activity);
+            keyInput.setHint("android_some_feature_enabled");
+            keyInput.setSingleLine(true);
+            new AlertDialog.Builder(activity)
+                    .setTitle("New config key")
+                    .setView(keyInput)
+                    .setPositiveButton("Next", (d, which) -> {
+                        String newKey = keyInput.getText().toString().trim();
+                        if (newKey.matches("[A-Za-z0-9_.\\-]{1,128}")) {
+                            showConfigValueEditor(newKey, rebuild);
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        footer.addView(addKey);
+        TextView clearAll = style.text("Clear overrides", 14f, style.secondaryText,
+                style.mediumTypeface);
+        clearAll.setPadding(style.dp(8), style.dp(10), style.dp(20), style.dp(10));
+        clearAll.setOnClickListener(view -> new AlertDialog.Builder(activity)
+                .setTitle("Clear all overrides?")
+                .setMessage("Removes every edited config value. Stock values apply again after restart.")
+                .setPositiveButton("Clear", (d, which) -> {
+                    LocketSettings.clearConfigOverrides(activity);
+                    LocketSettings.flush(activity);
+                    rebuild.run();
+                    Toast.makeText(activity, "Overrides cleared. Restart Locket to apply.",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show());
+        footer.addView(clearAll);
+        TextView close = style.text("Close", 14f, style.accent, style.mediumTypeface);
+        close.setPadding(style.dp(8), style.dp(10), style.dp(8), style.dp(10));
+        close.setOnClickListener(view -> dialog.dismiss());
+        footer.addView(close);
+        content.addView(footer);
+
+        dialog.setContentView(content);
+        dialog.getWindow().setLayout(
+                (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94),
+                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.82));
+        dialog.show();
+    }
+
+    private static String configValuePreview(String value) {
+        if (value == null || value.isEmpty()) {
+            return "(empty)";
+        }
+        String flat = value.replace('\n', ' ');
+        return flat.length() > 90 ? flat.substring(0, 90) + "…" : flat;
+    }
+
+    private void rebuildConfigRows(LinearLayout rowsBox, EditText search) {
+        String filter = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+        rowsBox.removeAllViews();
+        java.util.Map<String, String> snapshot = LocketSettings.getLastSnapshot();
+        java.util.Map<String, String> overrides = LocketSettings.getConfigOverrides();
+        java.util.TreeSet<String> keys = new java.util.TreeSet<>();
+        if (snapshot != null) {
+            keys.addAll(snapshot.keySet());
+        }
+        keys.addAll(overrides.keySet());
+        int shown = 0;
+        for (String key : keys) {
+            if (!filter.isEmpty() && !key.toLowerCase(java.util.Locale.ROOT).contains(filter)) {
+                continue;
+            }
+            if (++shown > 300) {
+                TextView more = style.text("…refine search to see more", 13f,
+                        style.secondaryText, null);
+                more.setPadding(0, style.dp(8), 0, style.dp(8));
+                rowsBox.addView(more);
+                break;
+            }
+            boolean overridden = overrides.containsKey(key);
+            String effective = overridden ? overrides.get(key)
+                    : snapshot == null ? "" : snapshot.get(key);
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(style.dp(10), style.dp(8), style.dp(10), style.dp(8));
+            row.setBackground(style.rounded(overridden ? 0x33FFB000 : 0x18FFFFFF, 10));
+            TextView keyView = style.text(key, 13f,
+                    overridden ? style.accent : style.primaryText, style.mediumTypeface);
+            row.addView(keyView);
+            TextView valueView = style.text(
+                    configValuePreview(effective)
+                            + (overridden ? "  • overridden" : ""),
+                    12f, style.secondaryText, null);
+            row.addView(valueView);
+            row.setOnClickListener(view -> showConfigValueEditor(key, () -> rebuildConfigRows(rowsBox, search)));
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = style.dp(6);
+            rowsBox.addView(row, rowParams);
+        }
+        if (shown == 0) {
+            TextView empty = style.text(
+                    "No keys yet. Restart Locket once so a config snapshot is captured, "
+                            + "or tap Add key to create an override by hand.",
+                    13f, style.secondaryText, null);
+            empty.setPadding(0, style.dp(12), 0, style.dp(12));
+            rowsBox.addView(empty);
+        }
+    }
+
+    private void showConfigValueEditor(String key, Runnable onChanged) {
+        java.util.Map<String, String> snapshot = LocketSettings.getLastSnapshot();
+        java.util.Map<String, String> overrides = LocketSettings.getConfigOverrides();
+        String snapshotValue = snapshot == null ? null : snapshot.get(key);
+        String current = overrides.containsKey(key) ? overrides.get(key) : snapshotValue;
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(style.dp(16), style.dp(4), style.dp(16), 0);
+        EditText input = new EditText(activity);
+        input.setText(current == null ? "" : current);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setTextColor(style.primaryText);
+        box.addView(input);
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, style.dp(10), 0, 0);
+        String trimmed = current == null ? "" : current.trim();
+        if ("true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed)
+                || "1".equals(trimmed) || "0".equals(trimmed)) {
+            TextView toggle = style.text("Toggle", 14f, style.accent, style.mediumTypeface);
+            toggle.setPadding(style.dp(8), style.dp(8), style.dp(20), style.dp(8));
+            toggle.setOnClickListener(view -> {
+                String flipped;
+                if ("true".equalsIgnoreCase(trimmed)) {
+                    flipped = "false";
+                } else if ("false".equalsIgnoreCase(trimmed)) {
+                    flipped = "true";
+                } else {
+                    flipped = "1".equals(trimmed) ? "0" : "1";
+                }
+                LocketSettings.setConfigOverride(activity, key, flipped);
+                LocketSettings.flush(activity);
+                onChanged.run();
+                Toast.makeText(activity, key + " = " + flipped + " (applies after restart)",
+                        Toast.LENGTH_SHORT).show();
+            });
+            actions.addView(toggle);
+        }
+        if (overrides.containsKey(key)) {
+            TextView remove = style.text("Remove override", 14f, style.secondaryText,
+                    style.mediumTypeface);
+            remove.setPadding(style.dp(8), style.dp(8), style.dp(20), style.dp(8));
+            remove.setOnClickListener(view -> {
+                LocketSettings.setConfigOverride(activity, key, null);
+                LocketSettings.flush(activity);
+                onChanged.run();
+            });
+            actions.addView(remove);
+        }
+        box.addView(actions);
+
+        String message = snapshotValue == null
+                ? "Not present in the last snapshot; saving creates an override."
+                : "Stock value: " + configValuePreview(snapshotValue)
+                        + (overrides.containsKey(key) ? "\nCurrently overridden." : "");
+        new AlertDialog.Builder(activity)
+                .setTitle(key)
+                .setMessage(message)
+                .setView(box)
+                .setPositiveButton("Save override", (d, which) -> {
+                    LocketSettings.setConfigOverride(activity, key,
+                            input.getText().toString());
+                    LocketSettings.flush(activity);
+                    onChanged.run();
+                    Toast.makeText(activity, "Saved. Restart Locket to apply.",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
