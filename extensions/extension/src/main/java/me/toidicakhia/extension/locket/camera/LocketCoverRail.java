@@ -1,9 +1,12 @@
 package me.toidicakhia.extension.locket.camera;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.graphics.Rect;
@@ -13,8 +16,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
@@ -126,7 +133,7 @@ public final class LocketCoverRail {
     private static final class RailViews {
         final FrameLayout container;
         final ImageView galleryButton;
-        final ImageView shutterButton;
+        final ShutterView shutterButton;
         final ImageView flipButton;
 
         RailViews(Context context) {
@@ -148,13 +155,8 @@ public final class LocketCoverRail {
             }
             flipButton.setContentDescription("Flip camera");
             flipButton.setOnClickListener(ignored -> invokeFunction0(flipFunction, "flip"));
-            shutterButton = shutterButton(context, density);
+            shutterButton = new ShutterView(context);
             shutterButton.setContentDescription("Take photo");
-            shutterButton.setOnClickListener(ignored -> invokeShutterPress(false));
-            shutterButton.setOnLongClickListener(view -> {
-                invokeShutterPress(true);
-                return true;
-            });
 
             int target = Math.round(TOUCH_TARGET_DP * density);
             container.addView(galleryButton, new FrameLayout.LayoutParams(target, target));
@@ -203,27 +205,175 @@ public final class LocketCoverRail {
             return view;
         }
 
-        ImageView shutterButton(Context context, float density) {
-            ImageView view = new ImageView(context);
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(android.graphics.Color.WHITE);
-            circle.setStroke(Math.max(1, Math.round(4 * density)), 0xFFFFB000);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(android.graphics.Color.WHITE);
-            view.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
-            view.setClickable(true);
-            view.setFocusable(true);
-            return view;
+    }
+
+    /**
+     * Shutter button matching the stock Locket button: white fill,
+     * thin black gap, ~4dp gold ring. Pressing scales it down with a
+     * spring back on release; holding starts video with the ring
+     * filling clockwise over the effective recording duration while
+     * the inner circle shrinks.
+     */
+    private static final class ShutterView extends View {
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint gapPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float pressScale = 1f;
+        private float innerScale = 1f;
+        private float progress;
+        private boolean recording;
+        private ValueAnimator scaleAnimator;
+        private ValueAnimator innerAnimator;
+        private ValueAnimator progressAnimator;
+
+        private final Runnable longPressRunnable = () -> {
+            recording = true;
+            invokeShutterPress(true);
+            animateInnerScale(0.55f);
+            startProgress();
+        };
+
+        ShutterView(Context context) {
+            super(context);
+            setClickable(true);
+            setFocusable(true);
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setColor(0xFFFFB000);
+            progressPaint.setStyle(Paint.Style.STROKE);
+            progressPaint.setColor(0xFFFFB000);
+            progressPaint.setStrokeCap(Paint.Cap.ROUND);
+            gapPaint.setStyle(Paint.Style.FILL);
+            gapPaint.setColor(0xFF000000);
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(0xFFFFFFFF);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float density = getResources().getDisplayMetrics().density;
+            float ringWidth = 4 * density;
+            ringPaint.setStrokeWidth(ringWidth);
+            progressPaint.setStrokeWidth(ringWidth);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float outer = Math.min(getWidth(), getHeight()) / 2f;
+            canvas.save();
+            canvas.scale(pressScale, pressScale, cx, cy);
+            canvas.drawCircle(cx, cy, outer - ringWidth / 2, ringPaint);
+            if (progress > 0f) {
+                float inset = ringWidth / 2;
+                canvas.drawArc(cx - outer + inset, cy - outer + inset,
+                        cx + outer - inset, cy + outer - inset,
+                        -90f, progress * 360f, false, progressPaint);
+            }
+            float gapRadius = outer - ringWidth - 2 * density;
+            canvas.drawCircle(cx, cy, gapRadius, gapPaint);
+            float fillRadius = Math.max(0f, gapRadius - 2 * density) * innerScale;
+            canvas.drawCircle(cx, cy, fillRadius, fillPaint);
+            canvas.restore();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    removeCallbacks(longPressRunnable);
+                    postDelayed(longPressRunnable,
+                            ViewConfiguration.getLongPressTimeout());
+                    animatePressScale(0.88f, 120);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    removeCallbacks(longPressRunnable);
+                    animatePressScale(1f, 260);
+                    if (recording) {
+                        stopRecording();
+                    } else {
+                        invokeShutterPress(false);
+                    }
+                    performClick();
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    removeCallbacks(longPressRunnable);
+                    animatePressScale(1f, 260);
+                    if (recording) {
+                        stopRecording();
+                    }
+                    return true;
+                default:
+                    return super.onTouchEvent(event);
+            }
+        }
+
+        private void stopRecording() {
+            recording = false;
+            if (progressAnimator != null) {
+                progressAnimator.cancel();
+            }
+            progress = 0f;
+            animateInnerScale(1f);
+            invokeShutterStop();
+            invalidate();
+        }
+
+        private void animatePressScale(float target, long durationMs) {
+            if (scaleAnimator != null) {
+                scaleAnimator.cancel();
+            }
+            scaleAnimator = ValueAnimator.ofFloat(pressScale, target);
+            scaleAnimator.setDuration(durationMs);
+            scaleAnimator.setInterpolator(target < 1f
+                    ? new DecelerateInterpolator()
+                    : new OvershootInterpolator(2f));
+            scaleAnimator.addUpdateListener(animation -> {
+                pressScale = (Float) animation.getAnimatedValue();
+                invalidate();
+            });
+            scaleAnimator.start();
+        }
+
+        private void animateInnerScale(float target) {
+            if (innerAnimator != null) {
+                innerAnimator.cancel();
+            }
+            innerAnimator = ValueAnimator.ofFloat(innerScale, target);
+            innerAnimator.setDuration(300);
+            innerAnimator.setInterpolator(new DecelerateInterpolator());
+            innerAnimator.addUpdateListener(animation -> {
+                innerScale = (Float) animation.getAnimatedValue();
+                invalidate();
+            });
+            innerAnimator.start();
+        }
+
+        private void startProgress() {
+            if (progressAnimator != null) {
+                progressAnimator.cancel();
+            }
+            long durationMs = LocketSettings.effectiveRecordingDurationMs(10_000L);
+            progressAnimator = ValueAnimator.ofFloat(0f, 1f);
+            progressAnimator.setDuration(durationMs);
+            progressAnimator.setInterpolator(new DecelerateInterpolator());
+            progressAnimator.addUpdateListener(animation -> {
+                progress = (Float) animation.getAnimatedValue();
+                invalidate();
+            });
+            progressAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (recording) {
+                        stopRecording();
+                    }
+                }
+            });
+            progressAnimator.start();
         }
     }
 
     private static volatile Object shutterTrigger;
 
-    private static void invokeShutterPress(boolean longPress) {
-        Object function = longPress ? pickFunctionB : pickFunctionA;
+    private static Object shutterTrigger() {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
@@ -231,12 +381,27 @@ public final class LocketCoverRail {
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
                 Log.w(TAG, "Cover rail shutter trigger unavailable", e);
-                return;
             }
+        }
+        return trigger;
+    }
+
+    private static void invokeShutterPress(boolean longPress) {
+        Object function = longPress ? pickFunctionB : pickFunctionA;
+        Object trigger = shutterTrigger();
+        if (trigger == null) {
+            return;
         }
         if (!invokeFunction1(function, trigger, longPress ? "videoPress" : "shutter")
                 && !longPress) {
             invokeFunction1(pickFunctionB, trigger, "videoPressFallback");
+        }
+    }
+
+    private static void invokeShutterStop() {
+        Object trigger = shutterTrigger();
+        if (trigger != null) {
+            invokeFunction1(pickFunctionB, trigger, "videoStop");
         }
     }
 
