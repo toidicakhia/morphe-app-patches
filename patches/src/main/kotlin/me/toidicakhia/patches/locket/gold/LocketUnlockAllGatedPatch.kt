@@ -15,7 +15,7 @@ val locketUnlockAllGatedPatch = bytecodePatch(
     description = "Unlocks every RemoteConfig-gated feature that is switched off, including " +
         "gates added by future Locket updates. Ads, telemetry, debug and kill-switch keys are " +
         "left alone, and specific Locket Extra toggles still win. Controlled by a Locket Extra " +
-        "switch (on by default).",
+        "switch (off by default, like stock).",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

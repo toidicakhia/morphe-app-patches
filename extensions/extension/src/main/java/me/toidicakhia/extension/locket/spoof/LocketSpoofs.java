@@ -20,10 +20,11 @@ public final class LocketSpoofs {
 
     /** PastMomentStreak.count deserialization hook (m1b.c). */
     public static double spoofStreakCount(double original) {
-        if (!LocketSettings.isStreakSpoofActive()) {
+        int days = LocketSettings.getStreakSpoofDays();
+        if (!LocketSettings.isStreakSpoofActive() || days <= 0) {
             return original;
         }
-        return LocketSettings.getStreakSpoofDays();
+        return days;
     }
 
     /** Clock-reference hook: every System.currentTimeMillis callable ref. */
@@ -50,7 +51,8 @@ public final class LocketSpoofs {
             InvocationHandler handler = (proxy, method, args) -> {
                 if ("accept".equals(method.getName()) && args != null && args.length == 1
                         && args[0] instanceof Location
-                        && LocketSettings.isLocationSpoofActive()) {
+                        && LocketSettings.isLocationSpoofActive()
+                        && LocketSettings.hasSpoofCoordinates()) {
                     Location location = (Location) args[0];
                     try {
                         location.setLatitude(LocketSettings.getSpoofLatitude());

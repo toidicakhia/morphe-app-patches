@@ -804,7 +804,9 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isStreakSpoofEnabled(),
                         enabled -> LocketSettings.setStreakSpoofEnabled(activity, enabled));
                 rows.actionRow(privacy, android.R.drawable.ic_menu_recent_history, "Streak days",
-                        LocketSettings.getStreakSpoofDays() + " days",
+                        LocketSettings.getStreakSpoofDays() > 0
+                                ? LocketSettings.getStreakSpoofDays() + " days"
+                                : "Real streak",
                         this::showStreakDaysDialog);
             }
             if (LocketSettings.isLocationSpoofPatchApplied()) {
@@ -814,9 +816,11 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isLocationSpoofEnabled(),
                         enabled -> LocketSettings.setLocationSpoofEnabled(activity, enabled));
                 rows.actionRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof coordinates",
-                        String.format(java.util.Locale.US, "%.4f, %.4f",
-                                LocketSettings.getSpoofLatitude(),
-                                LocketSettings.getSpoofLongitude()),
+                        LocketSettings.hasSpoofCoordinates()
+                                ? String.format(java.util.Locale.US, "%.4f, %.4f",
+                                        LocketSettings.getSpoofLatitude(),
+                                        LocketSettings.getSpoofLongitude())
+                                : "Real location",
                         this::showSpoofCoordinatesDialog);
             }
             if (LocketSettings.isTimeSpoofPatchApplied()) {
@@ -1181,20 +1185,26 @@ public final class LocketExtraDialog extends Dialog {
 
     private void showStreakDaysDialog() {
         EditText input = new EditText(activity);
-        input.setHint("365");
-        input.setText(String.valueOf(LocketSettings.getStreakSpoofDays()));
+        input.setHint("0 = real streak");
+        input.setText(LocketSettings.getStreakSpoofDays() > 0
+                ? String.valueOf(LocketSettings.getStreakSpoofDays()) : "");
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         new AlertDialog.Builder(activity)
                 .setTitle("Spoofed streak days")
-                .setMessage("Enter the streak count to display (0-36500).")
+                .setMessage("Enter the streak count to display (0-36500). 0 or empty = your real streak.")
                 .setView(input)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    try {
-                        int days = Integer.parseInt(input.getText().toString().trim());
-                        LocketSettings.setStreakSpoofDays(activity, days);
-                        LocketSettings.flush(activity);
-                    } catch (NumberFormatException ignored) {
+                    String text = input.getText().toString().trim();
+                    int days = 0;
+                    if (!text.isEmpty()) {
+                        try {
+                            days = Integer.parseInt(text);
+                        } catch (NumberFormatException ignored) {
+                            days = 0;
+                        }
                     }
+                    LocketSettings.setStreakSpoofDays(activity, days);
+                    LocketSettings.flush(activity);
                     refreshContent();
                 })
                 .setNegativeButton("Cancel", null)
@@ -1203,17 +1213,23 @@ public final class LocketExtraDialog extends Dialog {
 
     private void showSpoofCoordinatesDialog() {
         EditText input = new EditText(activity);
-        input.setHint("35.6762, 139.6503");
-        input.setText(String.format(java.util.Locale.US, "%.4f, %.4f",
-                LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude()));
+        input.setHint("35.6762, 139.6503 for Tokyo");
+        if (LocketSettings.hasSpoofCoordinates()) {
+            input.setText(String.format(java.util.Locale.US, "%.4f, %.4f",
+                    LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude()));
+        }
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         new AlertDialog.Builder(activity)
                 .setTitle("Spoof coordinates")
-                .setMessage("Enter latitude, longitude (e.g. 35.6762, 139.6503 for Tokyo).")
+                .setMessage("Enter latitude, longitude. Leave empty and Save to use your real location.")
                 .setView(input)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    String[] parts = input.getText().toString().split("[,\\s]+");
-                    if (parts.length == 2) {
+                    String text = input.getText().toString().trim();
+                    String[] parts = text.split("[,\\s]+");
+                    if (text.isEmpty()) {
+                        LocketSettings.setSpoofCoordinates(activity, Double.NaN, Double.NaN);
+                        LocketSettings.flush(activity);
+                    } else if (parts.length == 2) {
                         try {
                             LocketSettings.setSpoofCoordinates(activity,
                                     Double.parseDouble(parts[0]),

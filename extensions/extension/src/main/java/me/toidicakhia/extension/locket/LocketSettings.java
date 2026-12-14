@@ -887,7 +887,7 @@ public final class LocketSettings {
 
     public static boolean isMotionPhotoVideoEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, true);
+        return preferences != null && preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, false);
     }
 
     public static void setMotionPhotoVideoEnabled(Context context, boolean enabled) {
@@ -1019,9 +1019,10 @@ public final class LocketSettings {
         return streakSpoofPatchApplied && !isPaused() && isStreakSpoofEnabled();
     }
 
+    /** 0 = unset: show the user's real streak count. */
     public static int getStreakSpoofDays() {
         SharedPreferences preferences = preferences();
-        int days = preferences == null ? 365 : preferences.getInt(KEY_STREAK_SPOOF_DAYS, 365);
+        int days = preferences == null ? 0 : preferences.getInt(KEY_STREAK_SPOOF_DAYS, 0);
         return Math.max(0, Math.min(days, 36500));
     }
 
@@ -1048,26 +1049,38 @@ public final class LocketSettings {
         return locationSpoofPatchApplied && !isPaused() && isLocationSpoofEnabled();
     }
 
+    /** NaN = unset: use the user's real location. */
     public static double getSpoofLatitude() {
         SharedPreferences preferences = preferences();
         String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LATITUDE, null);
         try {
-            double parsed = value == null ? 35.6762 : Double.parseDouble(value);
+            if (value == null || value.isEmpty()) {
+                return Double.NaN;
+            }
+            double parsed = Double.parseDouble(value);
             return Math.max(-90.0, Math.min(90.0, parsed));
         } catch (NumberFormatException ignored) {
-            return 35.6762;
+            return Double.NaN;
         }
     }
 
+    /** NaN = unset: use the user's real location. */
     public static double getSpoofLongitude() {
         SharedPreferences preferences = preferences();
         String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LONGITUDE, null);
         try {
-            double parsed = value == null ? 139.6503 : Double.parseDouble(value);
+            if (value == null || value.isEmpty()) {
+                return Double.NaN;
+            }
+            double parsed = Double.parseDouble(value);
             return Math.max(-180.0, Math.min(180.0, parsed));
         } catch (NumberFormatException ignored) {
-            return 139.6503;
+            return Double.NaN;
         }
+    }
+
+    public static boolean hasSpoofCoordinates() {
+        return !Double.isNaN(getSpoofLatitude()) && !Double.isNaN(getSpoofLongitude());
     }
 
     public static void setSpoofCoordinates(Context context, double latitude, double longitude) {
@@ -1170,7 +1183,7 @@ public final class LocketSettings {
 
     public static boolean isUnlockAllGatedEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNLOCK_ALL_GATED, true);
+        return preferences != null && preferences.getBoolean(KEY_UNLOCK_ALL_GATED, false);
     }
 
     public static void setUnlockAllGatedEnabled(Context context, boolean enabled) {
