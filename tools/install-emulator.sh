@@ -45,4 +45,10 @@ PY
 done
 
 adb -s "$SERIAL" install-multiple "$WORK/base.apk" "$WORK/split-x86_64.apk" "$WORK/split-xxhdpi.apk"
+
+# Video recording needs the mic permission declared + granted; the
+# declared permission lets the in-app prompt work on real devices.
+adb -s "$SERIAL" shell pm grant com.locket.Locket android.permission.RECORD_AUDIO || true
+adb -s "$SERIAL" shell pm grant com.locket.Locket android.permission.CAMERA || true
+
 echo "Installed. Staged APKs in $WORK"
