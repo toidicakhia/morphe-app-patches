@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -101,11 +102,12 @@ val locketRecordVideoPatch = bytecodePatch(
                 throw PatchException("Feature-gates builder has no object return.")
             }
             val register = (implementation!!.instructions[returnIndex] as OneRegisterInstruction).registerA
-            addInstruction(
+            addInstructions(
                 returnIndex,
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->enableVideoGates(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
+                    check-cast v$register, Ljava/util/LinkedHashMap;
                 """.trimIndent()
             )
         }
@@ -190,11 +192,12 @@ val locketRecordVideoPatch = bytecodePatch(
                 throw PatchException("GoldAccess builder has no object return.")
             }
             val register = (implementation!!.instructions[returnIndex] as OneRegisterInstruction).registerA
-            addInstruction(
+            addInstructions(
                 returnIndex,
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
+                    check-cast v$register, Lep6;
                 """.trimIndent()
             )
         }

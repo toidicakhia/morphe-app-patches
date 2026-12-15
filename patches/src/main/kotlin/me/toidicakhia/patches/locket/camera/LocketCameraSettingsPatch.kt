@@ -20,7 +20,7 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
@@ -64,11 +64,12 @@ internal val locketCameraSettingsPatch = bytecodePatch(
         }
 
         for ((index, register) in returns.sortedByDescending { it.first }) {
-            method.addInstruction(
+            method.addInstructions(
                 index,
                 """
                     invoke-static/range {v$register .. v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
+                    check-cast v$register, Lva4;
                 """.trimIndent()
             )
         }
