@@ -1106,3 +1106,74 @@ internal object LocketShutterRowFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
+
+/**
+ * Stock Photo/Video mode pill (`yz1.b`, tagged `"camera-mode-selector"` /
+ * `"camera-mode-knob"`). Skipped on cover screens because the cover rail
+ * overlay draws its own Photo/Video pill synced with tap-to-record.
+ */
+internal object LocketCameraModeSelectorFingerprint : Fingerprint(
+    definingClass = "Lyz1;",
+    name = "b",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("camera-mode-selector"),
+        string("camera-mode-knob")
+    )
+)
+
+/**
+ * History viewer BoxWithConstraints body (`il7.a`). Computes the card side
+ * length (`cardSize`) from width only and places the reply/activity bar at
+ * `navBar + 102dp`. On cover screens the Compact camera layout patch clamps
+ * `cardSize` to the available height and tightens the reply bar offset.
+ */
+internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
+    definingClass = "Lil7;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("history-viewer-pager"),
+        string("history-reply-closed-bar")
+    )
+)
+
+/**
+ * History card composable (`ci7.c`, tagged `"history-card-photo"` and
+ * `"history-card-byline"`). Reserves `navBar + 158dp` at the bottom of its
+ * Column; on cover screens the Compact camera layout patch tightens this to
+ * match the lowered reply bar.
+ */
+internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
+    definingClass = "Lci7;",
+    name = "c",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("history-card-photo"),
+        string("history-card-byline")
+    )
+)
+
+/**
+ * History bottom accessories row (`fq7.a`, tagged `"home-history-accessories"`).
+ * Renders the Gallery (view all lockets) and Share buttons at the bottom of the
+ * History viewer. On Z Flip cover screens, the Compact camera layout patch moves
+ * Share next to Gallery and adds a Move-to-top button on the right.
+ */
+internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
+    definingClass = "Lfq7;",
+    name = "a",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("home-history-accessories")
+    )
+)

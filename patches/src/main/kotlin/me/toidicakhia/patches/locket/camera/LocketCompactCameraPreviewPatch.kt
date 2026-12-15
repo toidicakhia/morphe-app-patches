@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketActivityResultFingerprint
 import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
+import me.toidicakhia.patches.locket.LocketCameraModeSelectorFingerprint
 import me.toidicakhia.patches.locket.LocketCaptureFooterFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDockLg2Fingerprint
@@ -23,6 +24,9 @@ import me.toidicakhia.patches.locket.LocketFlashButtonFingerprint
 import me.toidicakhia.patches.locket.LocketFlipButtonInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
+import me.toidicakhia.patches.locket.LocketHistoryAccessoriesFingerprint
+import me.toidicakhia.patches.locket.LocketHistoryCardLayoutFingerprint
+import me.toidicakhia.patches.locket.LocketHistoryViewerLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
@@ -657,6 +661,197 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/high16 v3, 0x42700000
                 :cover_preview_shape_ready
                 nop
+            """.trimIndent()
+        )
+
+        // Stock Photo/Video mode selector (`yz1.b`): skipped on cover
+        // screens because LocketCoverRail renders its own ModePillView
+        // synced with cover tap-to-record. Without this, two Photo/Video
+        // pills stack on top of each other inside the preview.
+        LocketCameraModeSelectorFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v0
+                if-eqz v0, :cover_mode_selector_stock
+                return-void
+                :cover_mode_selector_stock
+                nop
+            """.trimIndent()
+        )
+
+        // History viewer (`il7.a`): on cover screens, tighten the bottom
+        // offset of the reply/activity bar (102dp -> 76dp) and clamp the
+        // photo card side length (`v25`) to fit the remaining vertical
+        // height so the photo stays a 1:1 square and the sender byline
+        // below it is never crushed to 0px.
+        val historyViewerMethod = LocketHistoryViewerLayoutFingerprint.matchSingle().method
+        val historyViewerInstructions = historyViewerMethod.instructions.toList()
+        val replyOffsetIndex = historyViewerInstructions.indices.singleOrNull { index ->
+            val instruction = historyViewerInstructions[index]
+            instruction.opcode == Opcode.CONST_HIGH16 &&
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42cc0000
+        } ?: throw PatchException("Could not find the 102dp reply bar offset in Lil7;->a.")
+        val replyOffsetReg = historyViewerInstructions[replyOffsetIndex].javaClass
+            .getMethod("getRegisterA").invoke(historyViewerInstructions[replyOffsetIndex]) as Int
+        val nl7InitIndex = historyViewerInstructions.indices.singleOrNull { index ->
+            val instruction = historyViewerInstructions[index]
+            instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Lnl7;-><init>(") == true
+        } ?: throw PatchException("Could not find the Lnl7;-><init> call in Lil7;->a.")
+
+        // Patch the higher-index site first so nl7InitIndex stays valid.
+        historyViewerMethod.addInstructions(
+            replyOffsetIndex + 1,
+            """
+                invoke-static/range {v$replyOffsetReg .. v$replyOffsetReg}, $COMPACT_SCALE->historyReplyBottomOffset(F)F
+                move-result v$replyOffsetReg
+            """.trimIndent()
+        )
+        historyViewerMethod.addInstructions(
+            nl7InitIndex,
+            """
+                invoke-virtual {v2}, Lto1;->c()F
+                move-result v1
+                invoke-static {v1}, $COMPACT_SCALE->setHistoryViewportHeight(F)V
+                invoke-static/range {v25 .. v28}, $COMPACT_SCALE->clampHistoryCardSize(FFFF)F
+                move-result v25
+            """.trimIndent()
+        )
+
+        // History card (`ci7.c`): tighten the card Column's bottom reserve
+        // (158dp -> 136dp) on cover screens to match the lowered reply bar.
+        val historyCardMethod = LocketHistoryCardLayoutFingerprint.matchSingle().method
+        val historyCardInstructions = historyCardMethod.instructions.toList()
+        val cardBottomIndex = historyCardInstructions.indices.singleOrNull { index ->
+            val instruction = historyCardInstructions[index]
+            instruction.opcode == Opcode.CONST_HIGH16 &&
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x431e0000
+        } ?: throw PatchException("Could not find the 158dp card bottom reserve in Lci7;->c.")
+        val cardBottomReg = historyCardInstructions[cardBottomIndex].javaClass
+            .getMethod("getRegisterA").invoke(historyCardInstructions[cardBottomIndex]) as Int
+        historyCardMethod.addInstructions(
+            cardBottomIndex + 1,
+            """
+                invoke-static {v$cardBottomReg}, $COMPACT_SCALE->historyCardBottomOffset(F)F
+                move-result v$cardBottomReg
+            """.trimIndent()
+        )
+        // Capture the stock floating dock's Home/Camera return callback (`oq7.c`
+        // arg 2) so the Z Flip cover History bar's Move-to-top button can jump
+        // back to the Camera while the dock itself is collapsed.
+        LocketDockOq7Fingerprint.matchSingle().method.addInstruction(
+            0,
+            "invoke-static/range {p2 .. p2}, $COMPACT_SCALE->captureReturnToCamera(Ljava/lang/Object;)V"
+        )
+
+        // History bottom accessories (`fq7.a`): on Z Flip cover screens ONLY,
+        // place Gallery (`start = 20dp`), Share (`start = 86dp`), and a native
+        // circular Move-to-top button (`start = 152dp`, `ic_history_chevron`
+        // rotated 180deg) side-by-side on the bottom-left so all three stay
+        // clear of the Z Flip cover camera cutout. Tall screens are untouched.
+        val historyAccessoriesMethod = LocketHistoryAccessoriesFingerprint.matchSingle().method
+        val accessoriesInstructions = historyAccessoriesMethod.instructions.toList()
+        val lg2KCalls = accessoriesInstructions.indices.filter { index ->
+            val instruction = accessoriesInstructions[index]
+            instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Llg2;->k(") == true
+        }
+        if (lg2KCalls.size != 2) {
+            throw PatchException("Expected two Llg2;->k calls in Lfq7;->a, found ${lg2KCalls.size}.")
+        }
+        val galleryCallIndex = lg2KCalls[0]
+        val shareAlignIndex = (galleryCallIndex + 1 until lg2KCalls[1]).singleOrNull { index ->
+            val instruction = accessoriesInstructions[index]
+            instruction.opcode == Opcode.SGET_OBJECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Lws;->i:Lch1;") == true
+        } ?: throw PatchException("Could not find the Share button CenterEnd alignment in Lfq7;->a.")
+        if (accessoriesInstructions.getOrNull(shareAlignIndex + 8)?.opcode != Opcode.INVOKE_STATIC_RANGE ||
+            (accessoriesInstructions[shareAlignIndex + 8] as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Lgla;->U(La0a;FFFFI)La0a;") != true ||
+            accessoriesInstructions.getOrNull(shareAlignIndex + 9)?.opcode != Opcode.MOVE_RESULT_OBJECT
+        ) {
+            throw PatchException("Unexpected Share button padding sequence in Lfq7;->a.")
+        }
+        val accessoriesImpl = historyAccessoriesMethod.implementation!!
+        // Patch the higher-index Share placement site first so galleryCallIndex stays valid.
+        repeat(10) { accessoriesImpl.removeInstruction(shareAlignIndex) }
+        historyAccessoriesMethod.addInstructions(
+            shareAlignIndex,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v3
+                if-eqz v3, :cover_share_stock
+                sget-object v3, Lws;->e:Lch1;
+                invoke-virtual {v2, v10, v3}, Lro1;->a(La0a;Lxs;)La0a;
+                move-result-object v18
+                const/high16 v19, 0x42ac0000
+                const/16 v20, 0x0
+                const/16 v21, 0x0
+                const/16 v22, 0x0
+                const/16 v23, 0xe
+                invoke-static/range {v18 .. v23}, Lgla;->U(La0a;FFFFI)La0a;
+                move-result-object v2
+                goto :cover_share_ready
+                :cover_share_stock
+                sget-object v3, Lws;->i:Lch1;
+                invoke-virtual {v2, v10, v3}, Lro1;->a(La0a;Lxs;)La0a;
+                move-result-object v18
+                const/16 v19, 0x0
+                const/16 v20, 0x0
+                move/from16 v21, v5
+                const/16 v22, 0x0
+                const/16 v23, 0xb
+                invoke-static/range {v18 .. v23}, Lgla;->U(La0a;FFFFI)La0a;
+                move-result-object v2
+                :cover_share_ready
+                nop
+            """.trimIndent()
+        )
+        // Insert the Z Flip cover Move-to-top button right after Gallery (`galleryCallIndex + 2`,
+        // right after `move-object/from16 v9, v21` where v3 and v14..v23 except v17 are dead).
+        historyAccessoriesMethod.addInstructions(
+            galleryCallIndex + 2,
+            """
+                const v3, 0x5f3759df
+                invoke-virtual {v9, v3}, Ltl6;->g0(I)V
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v3
+                if-eqz v3, :cover_top_btn_done
+                sget-object v3, Lws;->e:Lch1;
+                invoke-virtual {v2, v10, v3}, Lro1;->a(La0a;Lxs;)La0a;
+                move-result-object v18
+                const/high16 v19, 0x43180000
+                const/16 v20, 0x0
+                const/16 v21, 0x0
+                const/16 v22, 0x0
+                const/16 v23, 0xe
+                invoke-static/range {v18 .. v23}, Lgla;->U(La0a;FFFFI)La0a;
+                move-result-object v3
+                invoke-interface {v3, v1}, La0a;->G(La0a;)La0a;
+                move-result-object v18
+                const/16 v19, 0x0
+                const/high16 v20, 0x43340000
+                const/16 v21, 0x0
+                const/16 v22, 0x1804
+                invoke-static/range {v18 .. v22}, Lhs0;->K(La0a;FFLx6e;I)La0a;
+                move-result-object v16
+                const v14, 0x7f070172
+                const-string v15, "Move to top"
+                const/16 v18, 0x0
+                const/16 v19, 0x0
+                invoke-static {}, $COMPACT_SCALE->getReturnToCameraAction()Lkotlin/jvm/functions/Function0;
+                move-result-object v20
+                move-object/from16 v21, v9
+                const/16 v22, 0x0
+                const/16 v23, 0x30
+                invoke-static/range {v14 .. v23}, Llg2;->k(ILjava/lang/String;La0a;ZZLlm7;Lkotlin/jvm/functions/Function0;Ltl6;II)V
+                :cover_top_btn_done
+                const/4 v3, 0x0
+                invoke-virtual {v9, v3}, Ltl6;->q(Z)V
             """.trimIndent()
         )
     }

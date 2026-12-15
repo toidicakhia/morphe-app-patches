@@ -7,6 +7,12 @@ import android.content.res.Resources;
 import android.util.DisplayMetrics;
 import android.util.Log;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
+
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -24,8 +30,119 @@ public final class LocketCompactPreviewScale {
     private static boolean callbacksRegistered;
     private static int appliedDensityDpi;
     private static volatile boolean coverLayout;
+    private static volatile float historyViewportHeightDp;
+    private static volatile Function0<?> returnToCameraAction;
+    private static volatile Object cachedKotlinUnit;
+
+    /**
+     * Resolves Kotlin's Unit singleton reflectively so the extension does not
+     * hardcode `Lkotlin/Unit;->INSTANCE` (which R8 minifies to `a` in release APKs).
+     */
+    private static Object resolveKotlinUnit() {
+        Object unit = cachedKotlinUnit;
+        if (unit != null) {
+            return unit;
+        }
+        try {
+            for (Field field : Unit.class.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())
+                        && field.getType() == Unit.class) {
+                    field.setAccessible(true);
+                    unit = field.get(null);
+                    cachedKotlinUnit = unit;
+                    return unit;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static final Function0<Object> RETURN_TO_CAMERA_DISPATCHER = new Function0<Object>() {
+        @Override
+        public Object invoke() {
+            Function0<?> action = returnToCameraAction;
+            if (action != null) {
+                try {
+                    return action.invoke();
+                } catch (Throwable t) {
+                    Log.w("LocketExtra", "Failed to invoke return-to-camera action", t);
+                }
+            }
+            return resolveKotlinUnit();
+        }
+    };
+
+    private static final float COVER_HISTORY_REPLY_BOTTOM_DP = 76.0f;
+    private static final float COVER_HISTORY_CARD_BOTTOM_DP = 136.0f;
+    private static final float COVER_HISTORY_BYLINE_RESERVE_DP = 48.0f;
+    private static final float COVER_HISTORY_MIN_CARD_DP = 120.0f;
 
     private LocketCompactPreviewScale() {
+    }
+
+    /**
+     * Captures the stock floating dock's Home/Camera callback (`oq7.c` arg 2)
+     * so the Z Flip cover History bar's Move-to-top button can jump back to
+     * the top (Camera) while the floating dock itself is collapsed.
+     */
+    public static void captureReturnToCamera(Object action) {
+        if (action instanceof Function0<?>) {
+            returnToCameraAction = (Function0<?>) action;
+        }
+    }
+
+    /** Stable Function0 dispatcher for the Z Flip cover Move-to-top button. */
+    public static Function0<?> getReturnToCameraAction() {
+        return RETURN_TO_CAMERA_DISPATCHER;
+    }
+
+    /**
+     * Records the current History viewer BoxWithConstraints height (in dp)
+     * so {@link #clampHistoryCardSize} can size the square photo card to fit
+     * above the byline and reply bar on short cover screens.
+     */
+    public static void setHistoryViewportHeight(float maxHeightDp) {
+        historyViewportHeightDp = maxHeightDp;
+    }
+
+    /**
+     * Clamps the History photo card side length on cover screens so the 1:1
+     * square photo and the sender byline below it fit inside the vertical
+     * budget instead of squishing the photo and crushing the byline to 0px.
+     */
+    public static float clampHistoryCardSize(
+            float cardSizeDp,
+            float statusBarDp,
+            float headerDp,
+            float navBarDp) {
+        if (!coverLayout) {
+            return cardSizeDp;
+        }
+        float maxHeightDp = historyViewportHeightDp;
+        if (maxHeightDp <= 0.0f) {
+            return cardSizeDp;
+        }
+        float available = maxHeightDp
+                - statusBarDp
+                - headerDp
+                - navBarDp
+                - COVER_HISTORY_CARD_BOTTOM_DP
+                - COVER_HISTORY_BYLINE_RESERVE_DP;
+        if (available < COVER_HISTORY_MIN_CARD_DP) {
+            available = COVER_HISTORY_MIN_CARD_DP;
+        }
+        return Math.min(cardSizeDp, available);
+    }
+
+    /** Bottom reserve above navBar for the History card column (158dp stock). */
+    public static float historyCardBottomOffset(float stockDp) {
+        return coverLayout ? COVER_HISTORY_CARD_BOTTOM_DP : stockDp;
+    }
+
+    /** Bottom offset above navBar for the History reply/activity bar (102dp stock). */
+    public static float historyReplyBottomOffset(float stockDp) {
+        return coverLayout ? COVER_HISTORY_REPLY_BOTTOM_DP : stockDp;
     }
 
     /**

@@ -436,6 +436,7 @@ public final class LocketCoverRail {
             container.addView(sendButton, new FrameLayout.LayoutParams(target, target));
             container.addView(captionsButton, new FrameLayout.LayoutParams(target, target));
             int flashTarget = Math.round(40 * density);
+            flashButton.setVisibility(View.GONE);
             container.addView(flashButton, new FrameLayout.LayoutParams(flashTarget, flashTarget));
             modePill = new ModePillView(context, density);
             modePillView = modePill;
@@ -1693,7 +1694,11 @@ public final class LocketCoverRail {
                     previewRect.bottom - pillBottomMargin - pillHeight);
             views.modePill.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.modePill.setEnabled(!railRecording);
-            views.flashButton.setVisibility(compose ? View.GONE : View.VISIBLE);
+            // Stock Compose renders its own preview flash button at TopStart
+            // (matching the TopEnd 1x zoom button, with active gold tint and
+            // front-camera disable), so keep the overlay flash button hidden
+            // to avoid drawing two overlapping flash buttons.
+            views.flashButton.setVisibility(View.GONE);
             views.galleryButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.shutterButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.flipButton.setVisibility(compose ? View.GONE : View.VISIBLE);
