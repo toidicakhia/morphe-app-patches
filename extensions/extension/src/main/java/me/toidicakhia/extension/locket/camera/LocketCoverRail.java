@@ -118,6 +118,9 @@ public final class LocketCoverRail {
     private static volatile Object s79Holder;
     private static volatile Object sendReactor;
     private static volatile Object sendFunctionW;
+    private static volatile boolean selectedVideoMode;
+    private static volatile boolean railRecording;
+    private static volatile ModePillView modePillView;
     private static volatile RailViews.SendButtonView sendButtonView;
 
     /** Called from the send-action lambda construction (`sy6` kind 22). */
@@ -189,6 +192,83 @@ public final class LocketCoverRail {
             } catch (Throwable e) {
                 Log.w(TAG, "stock mode gate set failed", e);
             }
+        }
+    }
+
+    /**
+     * Photo/Video switch: records the selection, updates the pill,
+     * and switches the capture mode through the stock mode holders
+     * plus `i92.d1` (with the direct field fallback if the switch
+     * refused, mirroring the long-press flow).
+     */
+    private static void setSelectedVideoMode(boolean video) {
+        if (railRecording) {
+            return;
+        }
+        selectedVideoMode = video;
+        ModePillView pill = modePillView;
+        if (pill != null) {
+            pill.setVideoSelected(video);
+        }
+        setVideoModeHolder(video);
+        setCaptureModeViaD1(video);
+        Log.i(TAG, "Cover rail mode selected: " + (video ? "VIDEO" : "PHOTO"));
+        android.view.View decor = pickerActivity != null
+                ? pickerActivity.getWindow().getDecorView() : null;
+        if (decor != null) {
+            decor.postDelayed(() -> {
+                if (selectedVideoMode == video && isVideoMode() != video) {
+                    mutateModeField(video);
+                }
+            }, 900);
+        }
+    }
+
+    /** Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP). */
+    private static void invokeShutterToggleStart() {
+        videoWanted = true;
+        railRecording = true;
+        Object trigger = shutterTrigger();
+        if (trigger == null) {
+            return;
+        }
+        setVideoModeHolder(true);
+        // The starter duration also becomes the recorder duration
+        // limit, so tap-recorded clips use the configured maximum
+        // instead of the 1s long-press gate value.
+        nudgeVideoGates(Math.min(
+                LocketSettings.effectiveRecordingDurationMs(10_000L), 9999L));
+        if (isVideoMode()) {
+            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            return;
+        }
+        setCaptureModeViaD1(true);
+        android.view.View decor = pickerActivity != null
+                ? pickerActivity.getWindow().getDecorView() : null;
+        if (decor != null) {
+            decor.postDelayed(() -> {
+                if (videoWanted) {
+                    if (!isVideoMode()) {
+                        mutateModeField(true);
+                    }
+                    nudgeVideoGates(Math.min(
+                            LocketSettings.effectiveRecordingDurationMs(10_000L),
+                            9999L));
+                    invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+                }
+            }, 900);
+        } else {
+            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+        }
+    }
+
+    /** Tap-stopped recording in VIDEO mode; selection stays VIDEO. */
+    private static void invokeShutterToggleStop() {
+        videoWanted = false;
+        railRecording = false;
+        Object trigger = shutterTrigger();
+        if (trigger != null) {
+            invokeFunction1(pickFunctionB, trigger, "videoToggleStop");
         }
     }
 
@@ -279,6 +359,7 @@ public final class LocketCoverRail {
         final SendButtonView sendButton;
         final ImageView captionsButton;
         final ImageView flashButton;
+        final ModePillView modePill;
 
         RailViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -327,6 +408,11 @@ public final class LocketCoverRail {
             container.addView(captionsButton, new FrameLayout.LayoutParams(target, target));
             int flashTarget = Math.round(40 * density);
             container.addView(flashButton, new FrameLayout.LayoutParams(flashTarget, flashTarget));
+            modePill = new ModePillView(context, density);
+            modePillView = modePill;
+            container.addView(modePill, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         ImageView galleryButton(Context context, float density) {
@@ -581,6 +667,96 @@ public final class LocketCoverRail {
         }
     }
 
+    /**
+     * Photo/Video mode switch pill inside the preview (upstream
+     * cover design): a dark pill with two circular segments; the
+     * selected segment is a gold circle with a black icon
+     * (`ic_photo_camera` / `ic_videocam`), the other is bare on the
+     * pill with a white icon.
+     */
+    private static final class ModePillView extends FrameLayout {
+        static final int SEGMENT_DP = 40;
+        static final int WIDTH_DP = SEGMENT_DP * 2;
+        private static final int GOLD = 0xFFFCB503;
+
+        private final ImageView photoSegment;
+        private final ImageView videoSegment;
+        private final GradientDrawable photoCircle;
+        private final GradientDrawable videoCircle;
+        private boolean videoSelected;
+
+        ModePillView(Context context, float density) {
+            super(context);
+            int seg = Math.round(SEGMENT_DP * density);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setShape(GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(seg / 2f);
+            pill.setColor(0xFF3A3A3A);
+            setBackground(pill);
+
+            photoCircle = segmentCircle();
+            videoCircle = segmentCircle();
+            photoSegment = segment(context, "ic_photo_camera", "Photo",
+                    photoCircle, density);
+            videoSegment = segment(context, "ic_videocam", "Video",
+                    videoCircle, density);
+            FrameLayout.LayoutParams photoParams =
+                    new FrameLayout.LayoutParams(seg, seg);
+            photoParams.gravity = Gravity.TOP | Gravity.START;
+            photoSegment.setLayoutParams(photoParams);
+            FrameLayout.LayoutParams videoParams =
+                    new FrameLayout.LayoutParams(seg, seg);
+            videoParams.gravity = Gravity.TOP | Gravity.START;
+            videoParams.leftMargin = seg;
+            videoSegment.setLayoutParams(videoParams);
+            addView(photoSegment);
+            addView(videoSegment);
+            photoSegment.setOnClickListener(ignored -> setSelectedVideoMode(false));
+            videoSegment.setOnClickListener(ignored -> setSelectedVideoMode(true));
+            setVideoSelected(false);
+        }
+
+        private GradientDrawable segmentCircle() {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(android.graphics.Color.TRANSPARENT);
+            return circle;
+        }
+
+        private ImageView segment(Context context, String drawableName,
+                                  String description, GradientDrawable circle,
+                                  float density) {
+            ImageView view = new ImageView(context);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(android.graphics.Color.WHITE);
+            view.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
+            int icon = context.getResources().getIdentifier(
+                    drawableName, "drawable", context.getPackageName());
+            view.setImageResource(icon != 0
+                    ? icon : android.R.drawable.ic_menu_camera);
+            int padding = Math.round(10 * density);
+            view.setPadding(padding, padding, padding, padding);
+            view.setContentDescription(description);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        void setVideoSelected(boolean video) {
+            videoSelected = video;
+            photoCircle.setColor(video
+                    ? android.graphics.Color.TRANSPARENT : GOLD);
+            videoCircle.setColor(video
+                    ? GOLD : android.graphics.Color.TRANSPARENT);
+            photoSegment.setColorFilter(video
+                    ? android.graphics.Color.WHITE : android.graphics.Color.BLACK);
+            videoSegment.setColorFilter(video
+                    ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+        }
+    }
+
     private static void dispatchBack(Context context) {
         if (!(context instanceof Activity)) {
             return;
@@ -722,7 +898,12 @@ public final class LocketCoverRail {
         private ValueAnimator innerAnimator;
         private ValueAnimator progressAnimator;
 
+        private boolean toggleRecording;
+
         private final Runnable longPressRunnable = () -> {
+            if (toggleRecording) {
+                return;
+            }
             recording = true;
             invokeShutterPress(true);
             animateInnerScale(0.55f);
@@ -784,6 +965,12 @@ public final class LocketCoverRail {
                     animatePressScale(1f, 260);
                     if (recording) {
                         stopRecording();
+                    } else if (selectedVideoMode) {
+                        toggleRecording = true;
+                        recording = true;
+                        invokeShutterToggleStart();
+                        animateInnerScale(0.55f);
+                        startProgress();
                     } else {
                         invokeShutterPress(false);
                     }
@@ -801,6 +988,25 @@ public final class LocketCoverRail {
             }
         }
 
+        /**
+         * Clears the recording visuals without invoking any stock
+         * callbacks (used when compose opens after a stock-side
+         * auto-stop, so the next shutter tap captures normally).
+         */
+        void resetRecordingVisual() {
+            if (!recording && !toggleRecording) {
+                return;
+            }
+            recording = false;
+            toggleRecording = false;
+            if (progressAnimator != null) {
+                progressAnimator.cancel();
+            }
+            progress = 0f;
+            animateInnerScale(1f);
+            invalidate();
+        }
+
         private void stopRecording() {
             recording = false;
             if (progressAnimator != null) {
@@ -808,7 +1014,12 @@ public final class LocketCoverRail {
             }
             progress = 0f;
             animateInnerScale(1f);
-            invokeShutterStop();
+            if (toggleRecording) {
+                toggleRecording = false;
+                invokeShutterToggleStop();
+            } else {
+                invokeShutterStop();
+            }
             invalidate();
         }
 
@@ -915,6 +1126,7 @@ public final class LocketCoverRail {
             return;
         }
         videoWanted = true;
+        railRecording = true;
         invokeFunction2(videoFunction2, true, trigger, "videoPressState");
         setVideoModeHolder(true);
         nudgeVideoGates();
@@ -937,6 +1149,10 @@ public final class LocketCoverRail {
     }
 
     private static void nudgeVideoGates() {
+        nudgeVideoGates(1000L);
+    }
+
+    private static void nudgeVideoGates(long durationMs) {
         // The stock video starter (`xh2`, reached through the `zh2`
         // Function1's holder) gates on the press duration captured
         // at composition time and on `gl2.c`. In cover mode the
@@ -955,7 +1171,7 @@ public final class LocketCoverRail {
                     java.lang.reflect.Field duration =
                             starter.getClass().getField("i");
                     duration.setAccessible(true);
-                    duration.setLong(starter, 1000L);
+                    duration.setLong(starter, durationMs);
                     nudgeGl2C(starter.getClass().getField("d").get(starter));
                 }
             } catch (ReflectiveOperationException e) {
@@ -1083,6 +1299,7 @@ public final class LocketCoverRail {
 
     private static void invokeShutterStop() {
         videoWanted = false;
+        railRecording = false;
         Object trigger = longPressTrigger();
         if (trigger != null) {
             invokeFunction1(pickFunctionB, trigger, "videoStop");
@@ -1092,9 +1309,10 @@ public final class LocketCoverRail {
                 ? pickerActivity.getWindow().getDecorView() : null;
         if (decor != null) {
             decor.postDelayed(() -> {
-                setVideoModeHolder(false);
-                setCaptureModeViaD1(false);
-                mutateModeField(false);
+                boolean restoreVideo = selectedVideoMode;
+                setVideoModeHolder(restoreVideo);
+                setCaptureModeViaD1(restoreVideo);
+                mutateModeField(restoreVideo);
             }, 1500);
         }
     }
@@ -1341,6 +1559,23 @@ public final class LocketCoverRail {
                 flashParams.height = flashTarget;
                 views.flashButton.setLayoutParams(flashParams);
             }
+            // Photo/Video mode switch pill at the preview's bottom.
+            int pillWidth = Math.round(ModePillView.WIDTH_DP * density);
+            int pillHeight = Math.round(ModePillView.SEGMENT_DP * density);
+            FrameLayout.LayoutParams pillParams =
+                    (FrameLayout.LayoutParams) views.modePill.getLayoutParams();
+            if (pillParams.width != pillWidth || pillParams.height != pillHeight) {
+                pillParams.width = pillWidth;
+                pillParams.height = pillHeight;
+                views.modePill.setLayoutParams(pillParams);
+            }
+            int pillLeft = previewRect.left
+                    + (previewRect.width() - pillWidth) / 2;
+            int pillBottomMargin = Math.round(20 * density);
+            place(views.modePill, pillLeft,
+                    previewRect.bottom - pillBottomMargin - pillHeight);
+            views.modePill.setVisibility(compose ? View.GONE : View.VISIBLE);
+            views.modePill.setEnabled(!railRecording);
             views.flashButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.galleryButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.shutterButton.setVisibility(compose ? View.GONE : View.VISIBLE);
@@ -1348,6 +1583,9 @@ public final class LocketCoverRail {
             views.closeButton.setVisibility(compose ? View.VISIBLE : View.GONE);
             views.sendButton.setVisibility(compose ? View.VISIBLE : View.GONE);
             views.captionsButton.setVisibility(compose ? View.VISIBLE : View.GONE);
+            if (compose) {
+                views.shutterButton.resetRecordingVisual();
+            }
             if (!compose) {
                 // Left compose (sent or closed): restore the send
                 // button's plane-on-dark resting state.
