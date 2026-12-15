@@ -78,6 +78,21 @@ Muốn đề xuất tính năng hoặc báo lỗi, hãy mở [issue](https://git
 nếu đóng góp code, xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết yêu cầu, quy trình phát
 triển và các mẹo làm việc với patch.
 
+## Quyên góp
+
+Các patch này được duy trì miễn phí trong thời gian rảnh. Nếu thấy hữu ích và muốn ủng hộ
+công việc này, bạn có thể quyên góp qua một trong các kênh sau. Khoản ủng hộ giúp trang
+trải thời gian cập nhật fingerprint cho các phiên bản ứng dụng mới. Việc quyên góp hoàn
+toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng cũng đã là cách giúp đỡ
+rất quý.
+
+- **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
+- **MoMo / VietQR:**<br>
+  <img src="../.github/assets/momo.webp" alt="MoMo QR code" width="180">
+- **Crypto:** (nhớ chọn đúng mạng/network tương ứng với từng địa chỉ)
+  - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
+  - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`
+
 ## Ghi công
 
 - [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — nguồn của nhiều bản fix rất thú vị!
