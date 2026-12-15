@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.1",
+  "version": "1.15.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -156,6 +156,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Allow screenshots",
+      "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "App biometric lock",
@@ -636,6 +670,74 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass TLS exposure check",
+      "description": "Stops withholding sandbox WebViews and diverting traffic to OkHttp when the leaked-CA probe considers this device exposed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Prevents the server-mandated update screen from blocking this build.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1659,6 +1761,40 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "System",
@@ -1747,6 +1883,40 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play prompts",
+      "description": "Stops the flexible in-app update prompt and the Play in-app review prompt from appearing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2086,6 +2256,40 @@
       "options": []
     },
     {
+      "name": "Disable telemetry",
+      "description": "Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable tracking and analytics",
       "description": "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).",
       "default": true,
@@ -2180,6 +2384,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Enable internal settings",
+      "description": "Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Enable pinch-to-zoom",
@@ -2287,6 +2525,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fake clean Sift device signals",
+      "description": "Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -2494,6 +2766,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force OkHttp engine",
+      "description": "Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -4456,6 +4762,50 @@
     },
     {
       "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of Claude's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
       "default": true,
       "category": "Network",
@@ -4636,6 +4986,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261211.51",
+              "versionCodes": {
+                "ARM64_V8A": 26121151,
+                "ARMEABI_V7A": 26121151,
+                "X86_64": 26121151,
+                "X86": 26121151
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
