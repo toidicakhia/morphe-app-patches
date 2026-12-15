@@ -9,6 +9,7 @@ import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGExactStringReplacements
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
@@ -137,6 +138,30 @@ class ClaudeMicroGPatchTest {
         assertEquals("com.anthropic.claude", meta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
         assertEquals(CLAUDE_ORIGINAL_CERT_SHA1, meta["org.microg.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
         assertEquals("org.microg.android.gms", meta["org.microg.MICROG_PACKAGE_NAME"])
+    }
+
+    @Test
+    fun `exact replacements rewrite the Google ID credential type to the vendor prefix`() {
+        // Regression test: GmsCore's credential chooser compares the
+        // option type against "${BASE_PACKAGE_NAME}.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL".
+        // Leaving the stock "com.google..." type in place made sign-in
+        // finish immediately with NoCredentialException("Unsupported type")
+        // on device, before any account was consulted. The bundle keys
+        // and the SIWG subtype keep their stock names on both sides.
+        val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
+        val replacements = microGExactStringReplacements("app.revanced", permReplacements)
+
+        assertEquals(
+            "app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+            replacements["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
+        )
+        assertEquals(
+            "org.microg.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+            microGExactStringReplacements("org.microg", permReplacements)["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
+        )
+        assertNull(replacements["com.google.android.libraries.identity.googleid.BUNDLE_KEY_SERVER_CLIENT_ID"])
+        assertNull(replacements["com.google.android.libraries.identity.googleid.siwg.BUNDLE_KEY_SERVER_CLIENT_ID"])
+        assertNull(replacements["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL"])
     }
 
     @Test
