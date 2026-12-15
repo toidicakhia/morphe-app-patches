@@ -31,7 +31,10 @@ public final class LocketTimer {
     private static final String TAG = "LocketTimer";
     private static final Object BUTTON_TAG = new Object();
     private static final Object COUNTDOWN_TAG = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static final class MainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
 
     private static volatile boolean countdownRunning;
 
@@ -88,7 +91,7 @@ public final class LocketTimer {
                     (FrameLayout.LayoutParams) button.getLayoutParams();
             int[] location = new int[2];
             decor.getLocationInWindow(location);
-            int right = preview.right - location[0] - margin;
+            int right = computeRightMargin(decor.getWidth(), location[0], preview.right, margin);
             int top = preview.top - location[1] + preview.height() - margin - size;
             if (params.rightMargin != right || params.topMargin != top) {
                 params.gravity = Gravity.RIGHT | Gravity.TOP;
@@ -99,6 +102,10 @@ public final class LocketTimer {
         if (button instanceof TextView) {
             ((TextView) button).setText(LocketSettings.getTimerSeconds() + "s");
         }
+    }
+
+    static int computeRightMargin(int decorWidth, int decorLocX, int previewRight, int margin) {
+        return Math.max(0, decorWidth - (previewRight - decorLocX) + margin);
     }
 
     private static TextView createTimerButton(Activity activity) {
@@ -129,7 +136,7 @@ public final class LocketTimer {
     }
 
     private static void startCountdown(Activity activity) {
-        if (countdownRunning || activity == null || activity.isFinishing()) {
+        if (countdownRunning || activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         countdownRunning = true;
@@ -148,6 +155,10 @@ public final class LocketTimer {
         Runnable tick = new Runnable() {
             @Override
             public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    countdownRunning = false;
+                    return;
+                }
                 long remaining = deadline - SystemClock.uptimeMillis();
                 if (remaining <= 0) {
                     decor.removeView(display);
@@ -156,7 +167,7 @@ public final class LocketTimer {
                     return;
                 }
                 display.setText(String.valueOf((remaining + 999) / 1000));
-                MAIN.postDelayed(this, 120);
+                MainHandlerHolder.INSTANCE.postDelayed(this, 120);
             }
         };
         tick.run();
@@ -182,8 +193,21 @@ public final class LocketTimer {
                         : decor.getHeight() * 0.72f;
             }
             long now = SystemClock.uptimeMillis();
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0));
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0));
+            MotionEvent down = null;
+            MotionEvent up = null;
+            try {
+                down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+                up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
+                decor.dispatchTouchEvent(down);
+                decor.dispatchTouchEvent(up);
+            } finally {
+                if (down != null) {
+                    down.recycle();
+                }
+                if (up != null) {
+                    up.recycle();
+                }
+            }
             LocketLogger.d(TAG, "Timer tap dispatched at " + (int) x + "," + (int) y);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Timer shutter tap failed", error);

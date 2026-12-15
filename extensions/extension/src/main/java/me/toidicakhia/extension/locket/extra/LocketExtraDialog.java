@@ -65,6 +65,7 @@ import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
@@ -839,8 +840,10 @@ public final class LocketExtraDialog extends Dialog {
                         "[Indev] Covers your email address and phone number on the "
                                 + "settings screen. Best effort; may not apply everywhere. "
                                 + "Applies immediately.",
-                        LocketSettings.isHideAccountDetailsEnabled(),
-                        enabled -> LocketSettings.setHideAccountDetailsEnabled(activity, enabled));
+                        LocketSettings.isHideAccountDetailsEnabled(), enabled -> {
+                            LocketSettings.setHideAccountDetailsEnabled(activity, enabled);
+                            LocketAccountPrivacy.invalidate(activity);
+                        });
             }
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_camera,
