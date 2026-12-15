@@ -17,12 +17,12 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **178 patches** across **14 apps**:
+This bundle currently contains **180 patches** across **14 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
 | 1 | [**1.1.1.1**](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone) | 3 | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
-| 2 | [**Claude**](docs/PATCHES.md#claude-comanthropicclaude) | 11 | `1.261211.51` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 2 | [**Claude**](docs/PATCHES.md#claude-comanthropicclaude) | 12 | `1.261211.51` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 3 | [**EZVIZ**](docs/PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | [**HTTP Sniffer**](docs/PATCHES.md#http-sniffer-comanetcapturemock) | 2 | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 5 | [**Locket Widget**](docs/PATCHES.md#locket-widget-comlocketlocket) | 97 | `2.4.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
