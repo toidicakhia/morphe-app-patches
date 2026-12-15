@@ -82,7 +82,16 @@ public final class LocketMicrophone {
         if (!LocketSettings.isRecordVideoActive()) {
             return true;
         }
-        return LocketSettings.isMicrophoneEnabled();
+        if (!LocketSettings.isMicrophoneEnabled()) {
+            return false;
+        }
+        // Fail safe: an audio-enabled recording spec without the mic
+        // permission fails to start on real devices (issue #125), so
+        // record silent instead until permission is granted.
+        android.content.Context context = LocketSettings.getAppContext();
+        return context == null
+                || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED;
     }
 
     private static final String BUTTON_TAG = "locket_microphone_button";

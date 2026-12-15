@@ -93,30 +93,46 @@ public final class LocketRecordVideo {
                 }
             }
             fields.sort(Comparator.comparing(Field::getName));
-            if (fields.size() != 9) {
+            // 2.4.1 GoldAccess has 10 fields (a..j); older builds had 9.
+            // In both layouts the duration longs sort to indexes 4 and 5.
+            if (fields.size() < 6
+                    || !(fields.get(4).getType() == long.class
+                            || fields.get(4).getType() == Long.class)
+                    || !(fields.get(5).getType() == long.class
+                            || fields.get(5).getType() == Long.class)) {
                 me.toidicakhia.extension.locket.debug.LocketLogger.w(
-                        "LocketRecordVideo", "Unexpected GoldAccess field count: " + fields.size());
+                        "LocketRecordVideo", "Unexpected GoldAccess layout: " + fields.size()
+                                + " fields");
                 return goldAccess;
+            }
+            long durationMs = LocketSettings.effectiveRecordingDurationMs(VIDEO_DURATION_MS);
+            long before4 = ((Number) fields.get(4).get(goldAccess)).longValue();
+            long before5 = ((Number) fields.get(5).get(goldAccess)).longValue();
+            if (before4 == durationMs && before5 == durationMs) {
+                me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                        "LocketRecordVideo", "GoldAccess durations already " + durationMs + "ms");
+                return goldAccess;
+            }
+            // Prefer in-place mutation: avoids constructor-copy shape
+            // mismatches across versions and preserves object identity
+            // for equals/hashCode consumers.
+            try {
+                fields.get(4).setLong(goldAccess, durationMs);
+                fields.get(5).setLong(goldAccess, durationMs);
+                me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                        "LocketRecordVideo", "GoldAccess durations extended in place "
+                                + before4 + "/" + before5 + " -> " + durationMs + "ms");
+                return goldAccess;
+            } catch (Throwable setError) {
+                me.toidicakhia.extension.locket.debug.LocketLogger.w(
+                        "LocketRecordVideo", "In-place duration set failed, trying copy", setError);
             }
             Object[] values = new Object[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
                 values[i] = fields.get(i).get(goldAccess);
             }
-
-            long durationMs = LocketSettings.effectiveRecordingDurationMs(VIDEO_DURATION_MS);
-            boolean changed = false;
-            for (int index : new int[]{4, 5}) {
-                if (values[index] instanceof Number
-                        && ((Number) values[index]).longValue() != durationMs) {
-                    values[index] = Long.valueOf(durationMs);
-                    changed = true;
-                }
-            }
-            if (!changed) {
-                return goldAccess;
-            }
-            me.toidicakhia.extension.locket.debug.LocketLogger.i(
-                    "LocketRecordVideo", "Video duration limits set to " + durationMs + "ms");
+            values[4] = Long.valueOf(durationMs);
+            values[5] = Long.valueOf(durationMs);
             Class<?>[] paramTypes = new Class<?>[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
@@ -125,9 +141,11 @@ public final class LocketRecordVideo {
             constructor.setAccessible(true);
             Object copy = constructor.newInstance(values);
             me.toidicakhia.extension.locket.debug.LocketLogger.i(
-                    "LocketRecordVideo", "GoldAccess copy created");
+                    "LocketRecordVideo", "GoldAccess copy created with durations " + durationMs + "ms");
             return copy;
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            me.toidicakhia.extension.locket.debug.LocketLogger.w(
+                    "LocketRecordVideo", "extendDurations failed", error);
             return goldAccess;
         }
     }

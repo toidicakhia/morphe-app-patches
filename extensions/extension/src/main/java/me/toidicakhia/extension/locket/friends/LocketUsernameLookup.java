@@ -250,6 +250,77 @@ public final class LocketUsernameLookup {
         }
     }
 
+    /**
+     * Friend-info lookup for the Extra dialog: accepts a username
+     * (@name or bare) or a uid, fetches the public user document, and
+     * formats the interesting fields (including Gold badge state).
+     */
+    public static String describeUserBlocking(String input) {
+        try {
+            String query = input == null ? "" : input.trim().replaceFirst("^@", "");
+            if (query.isEmpty()) {
+                return "Enter a username or user id first.";
+            }
+            java.util.List<String> candidates = new java.util.ArrayList<>();
+            if (query.matches("[A-Za-z0-9_-]{20,}")) {
+                candidates.add(query);
+            } else {
+                if (!HANDLE.matcher(query).matches()) {
+                    return "That does not look like a username or user id.";
+                }
+                candidates.addAll(resolveUidCandidates(query));
+            }
+            if (candidates.isEmpty()) {
+                return "No Locket user named @" + query + ".";
+            }
+            String authToken = authToken();
+            if (TextUtils.isEmpty(authToken)) {
+                return "Sign in to Locket first, then try again.";
+            }
+            for (String uid : candidates) {
+                JSONObject response = postJson(
+                        new URL("https://" + functionsHost() + "/fetchUserV2"),
+                        authToken,
+                        "{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                JSONObject result = response.optJSONObject("result");
+                JSONObject user = result == null ? null : result.optJSONObject("data");
+                if (user == null) {
+                    continue;
+                }
+                StringBuilder out = new StringBuilder();
+                String name = (user.optString("first_name", "") + " "
+                        + user.optString("last_name", "")).trim();
+                out.append(name.isEmpty() ? "(no display name)" : name).append('\n');
+                String username = user.optString("username", "");
+                if (!username.isEmpty()) {
+                    out.append('@').append(username).append('\n');
+                }
+                out.append("UID: ").append(uid).append('\n');
+                String badge = user.optString("badge", "");
+                out.append("Locket Gold: ")
+                        .append("locket_gold".equals(badge) ? "Yes (badge: locket_gold)"
+                                : badge.isEmpty() ? "No" : "Unknown (badge: " + badge + ")")
+                        .append('\n');
+                if (user.has("temp")) {
+                    out.append("Temporary account: ").append(user.optBoolean("temp"))
+                            .append('\n');
+                }
+                String friendship = user.optString("friendship_status", "");
+                if (!friendship.isEmpty()) {
+                    out.append("Friendship: ").append(friendship).append('\n');
+                }
+                out.append("Profile picture: ")
+                        .append(user.optString("profile_picture_url", "").isEmpty()
+                                ? "none" : "set");
+                return out.toString();
+            }
+            return "Locket returned no user data for " + query + ".";
+        } catch (Exception error) {
+            LocketLogger.w(TAG, "Friend info lookup failed", error);
+            return "Lookup failed: " + error.getMessage();
+        }
+    }
+
     private static String functionsHost() throws Exception {
         try {
             Class<?> appClass = Class.forName("com.google.firebase.FirebaseApp");

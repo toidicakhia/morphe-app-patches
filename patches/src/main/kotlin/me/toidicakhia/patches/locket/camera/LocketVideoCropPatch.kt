@@ -57,7 +57,8 @@ val locketVideoCropPatch = bytecodePatch(
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
         "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
         "and removes the video length limit when sending. Video size can be changed in Locket " +
-        "Extra; the maximum recording time only caps camera clips.",
+        "Extra; the maximum recording time only caps camera clips. An optional toggle fits " +
+        "videos uncropped inside the square instead of centre-cropping.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -293,6 +294,28 @@ val locketVideoCropPatch = bytecodePatch(
         implementation.addInstruction(
             insertIndex,
             BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 11, paramRegs[1])
+        )
+
+        // Optional no-crop fit: rewrite the Media3 Presentation layout argument
+        // (1 = scale-to-fit-with-cropping) when the toggle is on.
+        val presentationSites = implementation.instructions.withIndex().filter { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Laob;->f(III)Laob;"
+        }
+        if (presentationSites.size != 1) {
+            throw PatchException(
+                "Expected 1 Presentation creation in the video transformer, found ${presentationSites.size}."
+            )
+        }
+        val (presentationIndex, presentationInstruction) = presentationSites.single()
+        val presentationInvoke = presentationInstruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            ?: throw PatchException("Presentation creation is not a five-register invoke.")
+        val layoutRegister = presentationInvoke.registerE
+        method.addInstructions(
+            presentationIndex,
+            """
+                invoke-static {v$layoutRegister}, $VIDEO_CROP->noCropLayout(I)I
+                move-result v$layoutRegister
+            """.trimIndent()
         )
     }
 }

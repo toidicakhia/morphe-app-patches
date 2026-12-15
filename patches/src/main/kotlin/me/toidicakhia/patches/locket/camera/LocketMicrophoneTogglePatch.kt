@@ -24,12 +24,27 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.addPermission
+
+private const val ANDROID_MANIFEST = "AndroidManifest.xml"
+
+// Locket 2.4.1 does not declare RECORD_AUDIO, so the runtime request in
+// LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
+// recordings fail to start on real devices (issue #125).
+private val locketMicrophonePermissionPatch = resourcePatch {
+    execute {
+        document(ANDROID_MANIFEST).use { manifest ->
+            manifest.addPermission("android.permission.RECORD_AUDIO")
+        }
+    }
+}
 
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
 private const val CAMERA_CONTROLS =
@@ -44,7 +59,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketRecordVideoPatch)
+    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
