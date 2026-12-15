@@ -116,6 +116,53 @@
       "options": []
     },
     {
+      "name": "Allow multi-window mode",
+      "description": "Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait lock, and handling resize configuration changes without restarting the activity. Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "orientationMode",
+          "title": "Orientation",
+          "description": "Android screenOrientation value applied to MainActivity.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "unspecified",
+          "values": {
+            "Follow system Auto-Rotate (Recommended)": "unspecified",
+            "Keep portrait": "sensorPortrait"
+          }
+        }
+      ]
+    },
+    {
       "name": "Allow screen rotation",
       "description": "Removes the portrait orientation lock on MainActivity in AndroidManifest.xml so W3Schools can rotate to landscape and display its responsive side navigation. Applied at APK build time (not runtime-toggleable).",
       "default": false,
