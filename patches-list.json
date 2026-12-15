@@ -1217,6 +1217,59 @@
       ]
     },
     {
+      "name": "Clone app",
+      "description": "Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Use a unique Android package name. Keep it unchanged to update an existing clone.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.locket.Locket.morphe",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown in the launcher for every Locket icon.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Locket Clone",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Code syntax theme",
       "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> W3Schools patches.",
       "default": false,
@@ -3957,6 +4010,63 @@
       ]
     },
     {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of WiFi Master's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "0227113ec27989fcf07860430d8d7fb2adb5e150",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Microphone toggle",
       "description": "Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound.",
       "default": true,
@@ -5083,6 +5193,50 @@
           "required": true,
           "type": "kotlin.String",
           "default": "4A659E758C7170C3A2252F21FAC6362DFA353FF5",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of WiFi Master's original signing certificate, sent as X-Android-Cert. Keep in sync with the MicroG-RE support patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "0227113EC27989FCF07860430D8D7FB2ADB5E150",
           "values": null
         }
       ]
