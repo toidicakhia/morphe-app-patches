@@ -26,7 +26,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 
@@ -41,7 +40,6 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
-    dependsOn(locketExtraMenuPatch)
     extendWith("extensions/extension.mpe")
 
     val originalCert by stringOption(

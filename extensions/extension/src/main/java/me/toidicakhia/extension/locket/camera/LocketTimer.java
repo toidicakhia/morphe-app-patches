@@ -13,10 +13,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -80,7 +78,7 @@ public final class LocketTimer {
         if (button == null) {
             return;
         }
-        Rect preview = findPreviewRect(decor, button);
+        Rect preview = LocketCameraControls.findPreviewRect(decor, button);
         boolean show = LocketSettings.isCameraTimerActive() && preview != null;
         button.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
@@ -186,7 +184,7 @@ public final class LocketTimer {
                 y = location[1] + shutter.getHeight() / 2f;
             } else {
                 // Fallback: centre of the shutter row below the preview.
-                Rect preview = findPreviewRect(decor, null);
+                Rect preview = LocketCameraControls.findPreviewRect(decor, null);
                 x = decor.getWidth() / 2f;
                 y = preview != null
                         ? preview.bottom + (decor.getHeight() - preview.bottom) / 2f
@@ -244,61 +242,5 @@ public final class LocketTimer {
             }
         }
         return best;
-    }
-
-    private static Rect findPreviewRect(View decor, View exclude) {
-        Rect best = null;
-        long bestArea = 0;
-        ArrayDeque<View> stack = new ArrayDeque<>();
-        stack.push(decor);
-        while (!stack.isEmpty()) {
-            View view = stack.pop();
-            if (view == exclude) {
-                continue;
-            }
-            if (view instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) view;
-                for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                    stack.push(group.getChildAt(i));
-                }
-            }
-            boolean named = false;
-            for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-                String name = type.getName();
-                if (name.contains("PreviewView") || name.contains("CameraView")) {
-                    named = true;
-                    break;
-                }
-            }
-            boolean surface = !named && (view instanceof TextureView
-                    || view instanceof android.view.SurfaceView)
-                    && !hasPlayerAncestor(view);
-            if (!named && !surface) {
-                continue;
-            }
-            Rect rect = new Rect();
-            if (!view.getGlobalVisibleRect(rect) || rect.isEmpty()) {
-                continue;
-            }
-            long area = (long) rect.width() * rect.height();
-            if (area > bestArea) {
-                bestArea = area;
-                best = rect;
-            }
-        }
-        return best;
-    }
-
-    private static boolean hasPlayerAncestor(View view) {
-        ViewParent parent = view.getParent();
-        while (parent instanceof View) {
-            for (Class<?> type = parent.getClass(); type != null; type = type.getSuperclass()) {
-                if (type.getName().toLowerCase().contains("player")) {
-                    return true;
-                }
-            }
-            parent = ((View) parent).getParent();
-        }
-        return false;
     }
 }

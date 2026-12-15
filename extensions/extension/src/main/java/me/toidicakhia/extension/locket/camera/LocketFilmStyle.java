@@ -15,13 +15,9 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.os.Build;
 import android.graphics.drawable.GradientDrawable;
-import android.opengl.GLSurfaceView;
 import android.view.Gravity;
-import android.view.SurfaceView;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -33,7 +29,6 @@ import android.widget.Toast;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -1613,75 +1608,16 @@ public final class LocketFilmStyle {
             if (!(getParent() instanceof ViewGroup) || getWidth() == 0) {
                 return null;
             }
-            Rect best = null;
-            View bestView = null;
-            long bestArea = 0;
-            ArrayDeque<View> stack = new ArrayDeque<>();
-            stack.push((View) getParent());
-            while (!stack.isEmpty()) {
-                View view = stack.pop();
-                if (view == this) {
-                    continue;
-                }
-                if (view instanceof ViewGroup) {
-                    ViewGroup group = (ViewGroup) view;
-                    for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                        stack.push(group.getChildAt(i));
-                    }
-                }
-                boolean named = isNamedCameraView(view);
-                boolean surface = !named && isSurfaceView(view) && !hasPlayerAncestor(view);
-                if (!named && !surface) {
-                    continue;
-                }
-                Rect rect = new Rect();
-                if (!view.getGlobalVisibleRect(rect) || rect.isEmpty()) {
-                    continue;
-                }
-                long area = (long) rect.width() * rect.height();
-                if (area > bestArea) {
-                    bestArea = area;
-                    best = rect;
-                    bestView = view;
-                }
-            }
+            Rect best = new Rect();
+            View bestView = LocketCameraControls.findPreviewView((View) getParent(), this, best);
             lastPreviewView = bestView;
-            if (best == null) {
+            if (bestView == null) {
                 return null;
             }
             int[] location = new int[2];
             getLocationInWindow(location);
             best.offset(-location[0], -location[1]);
             return best;
-        }
-
-        private static boolean isNamedCameraView(View view) {
-            for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-                String name = type.getName();
-                if (name.contains("PreviewView") || name.contains("CameraView")) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static boolean isSurfaceView(View view) {
-            return view instanceof TextureView
-                    || view instanceof SurfaceView
-                    || view instanceof GLSurfaceView;
-        }
-
-        private static boolean hasPlayerAncestor(View view) {
-            ViewParent parent = view.getParent();
-            while (parent instanceof View) {
-                for (Class<?> type = parent.getClass(); type != null; type = type.getSuperclass()) {
-                    if (type.getName().toLowerCase().contains("player")) {
-                        return true;
-                    }
-                }
-                parent = ((View) parent).getParent();
-            }
-            return false;
         }
     }
 }

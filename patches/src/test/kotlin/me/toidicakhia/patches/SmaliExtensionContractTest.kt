@@ -11,6 +11,10 @@ class SmaliExtensionContractTest {
     private val constDescriptorRegex = Regex(
         """(?:const\s+)?val\s+([A-Za-z0-9_]+)\s*=\s*"Lme/toidicakhia/extension/([^;\s"${'$'}]+);"""",
     )
+    private val markMethodRegex = Regex("""markMethod\s*=\s*"([A-Za-z0-9_]+)"""")
+    private val helperClassRegex = Regex(
+        """helperClass\s*=\s*"Lme/toidicakhia/extension/([^;\s"${'$'}]+);"""",
+    )
     private val blockCommentRegex = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
     private val lineCommentRegex = Regex("""//[^\r\n]*""")
 
@@ -87,6 +91,14 @@ class SmaliExtensionContractTest {
                 for (match in callRegex.findAll(text)) {
                     verifyMethod(relPath, classPath, match.groupValues[1])
                 }
+            }
+
+            // 4. Locket factory calls (markMethod -> LocketSettings, helperClass -> apply).
+            for (match in markMethodRegex.findAll(text)) {
+                verifyMethod(relPath, "locket/LocketSettings", match.groupValues[1])
+            }
+            for (match in helperClassRegex.findAll(text)) {
+                verifyMethod(relPath, match.groupValues[1], "apply")
             }
         }
 
