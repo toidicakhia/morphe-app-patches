@@ -527,7 +527,14 @@ public final class LocketRuntime {
         }
 
         boolean silenced = !LocketSettings.isPaused() && LocketSettings.isStreakSilencerEnabled();
-        values.put(STREAK_CONFIG_KEY, silenced ? "{\"a\":false,\"b\":1}" : "{}");
+        if (silenced) {
+            values.put(STREAK_CONFIG_KEY, "{\"a\":false,\"b\":1}");
+        } else {
+            // Leave the stock/server streak config untouched. Writing
+            // "{}" here parsed to streak-disabled defaults and hid the
+            // streak on the widget (issue #126).
+            values.remove(STREAK_CONFIG_KEY);
+        }
     }
 
     public static void addGoldConfigConstants(Map<String, String> values) {

@@ -93,9 +93,16 @@ public final class LocketRecordVideo {
                 }
             }
             fields.sort(Comparator.comparing(Field::getName));
-            if (fields.size() != 9) {
+            // 2.4.1 GoldAccess has 10 fields (a..j); older builds had 9.
+            // In both layouts the duration longs sort to indexes 4 and 5.
+            if (fields.size() < 6
+                    || !(fields.get(4).getType() == long.class
+                            || fields.get(4).getType() == Long.class)
+                    || !(fields.get(5).getType() == long.class
+                            || fields.get(5).getType() == Long.class)) {
                 me.toidicakhia.extension.locket.debug.LocketLogger.w(
-                        "LocketRecordVideo", "Unexpected GoldAccess field count: " + fields.size());
+                        "LocketRecordVideo", "Unexpected GoldAccess layout: " + fields.size()
+                                + " fields");
                 return goldAccess;
             }
             Object[] values = new Object[fields.size()];
