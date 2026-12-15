@@ -691,7 +691,9 @@ public final class LocketCoverRail {
             GradientDrawable pill = new GradientDrawable();
             pill.setShape(GradientDrawable.RECTANGLE);
             pill.setCornerRadius(seg / 2f);
-            pill.setColor(0xFF3A3A3A);
+            // Translucent track (~40% dark gray) so the preview
+            // shows through, matching the upstream design.
+            pill.setColor(0x663A3A3A);
             setBackground(pill);
 
             photoCircle = segmentCircle();
