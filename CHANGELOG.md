@@ -1,3 +1,13 @@
+## [1.15.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.1...v1.15.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **locket:** move dragon egg comment out of inline smali string ([#123](https://github.com/toidicakhia/morphe-app-patches/issues/123)) ([debbd66](https://github.com/toidicakhia/morphe-app-patches/commit/debbd66f0d9da67287821d5a5767c7a455246dbc)), closes [#121](https://github.com/toidicakhia/morphe-app-patches/issues/121)
+
+### ✨ New Features
+
+* **claude:** add patches for Claude 1.261211.51 ([#119](https://github.com/toidicakhia/morphe-app-patches/issues/119)) ([bdc0d14](https://github.com/toidicakhia/morphe-app-patches/commit/bdc0d141bc6d4086c8c66ba203bc4e7587b024a9))
+
 ## [1.15.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.0...v1.15.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
