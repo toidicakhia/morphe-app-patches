@@ -41,6 +41,7 @@ public final class LocketCameraZoom {
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> SESSION_FIELDS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Field[]> STATE_SESSION_FIELDS = new ConcurrentHashMap<>();
     private static final Field[] NO_FIELDS = new Field[0];
 
     private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
@@ -396,45 +397,33 @@ public final class LocketCameraZoom {
         return controller != null && hasOpenSession(controller.instance());
     }
 
-    private static boolean hasOpenSession(Object controller) {
+    static boolean hasOpenSession(Object controller) {
         if (controller == null) {
             return false;
         }
         try {
             Class<?> controllerClass = controller.getClass();
-            Field[] fields = SESSION_FIELDS.get(controllerClass);
-            if (fields == null) {
+            Field[] stateFields = SESSION_FIELDS.get(controllerClass);
+            if (stateFields == null) {
                 Field stateField = findField(controllerClass, "i");
-                if (stateField == null) {
-                    SESSION_FIELDS.put(controllerClass, NO_FIELDS);
-                    return false;
-                }
-                Field sessionField = findField(stateField.getType(), "Z");
-                fields = sessionField != null
-                        ? new Field[]{stateField, sessionField}
-                        : new Field[]{stateField};
-                SESSION_FIELDS.put(controllerClass, fields);
+                stateFields = stateField != null ? new Field[]{stateField} : NO_FIELDS;
+                SESSION_FIELDS.put(controllerClass, stateFields);
             }
-            if (fields.length == 0) {
+            if (stateFields.length == 0) {
                 return false;
             }
-            Object state = fields[0].get(controller);
+            Object state = stateFields[0].get(controller);
             if (state == null) {
                 return false;
             }
-            Field sessionField;
-            if (fields.length >= 2 && fields[1].getDeclaringClass().isInstance(state)) {
-                sessionField = fields[1];
-            } else {
-                sessionField = findField(state.getClass(), "Z");
-                SESSION_FIELDS.put(controllerClass, sessionField != null
-                        ? new Field[]{fields[0], sessionField}
-                        : NO_FIELDS);
-                if (sessionField == null) {
-                    return false;
-                }
+            Class<?> stateClass = state.getClass();
+            Field[] sessionFields = STATE_SESSION_FIELDS.get(stateClass);
+            if (sessionFields == null) {
+                Field sessionField = findField(stateClass, "Z");
+                sessionFields = sessionField != null ? new Field[]{sessionField} : NO_FIELDS;
+                STATE_SESSION_FIELDS.put(stateClass, sessionFields);
             }
-            return sessionField.get(state) != null;
+            return sessionFields.length > 0 && sessionFields[0].get(state) != null;
         } catch (Throwable ignored) {
             return false;
         }

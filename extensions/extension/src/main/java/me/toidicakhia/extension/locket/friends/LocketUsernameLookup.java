@@ -366,20 +366,20 @@ public final class LocketUsernameLookup {
         }
     }
 
-    private static volatile String cachedAuthToken;
-    private static volatile String cachedAuthUid;
-    private static volatile long cachedAuthTokenAtMs;
+    private static volatile AuthTokenEntry cachedAuth;
     private static final long AUTH_TOKEN_TTL_MS = 45 * 60 * 1000L;
 
     private static final AtomicBoolean WARMUP_IN_FLIGHT = new AtomicBoolean(false);
 
     private static final class AuthTokenEntry {
-        final String uid;
-        final String token;
+        final String cachedAuthUid;
+        final String cachedAuthToken;
+        final long cachedAtMs;
 
-        AuthTokenEntry(String uid, String token) {
-            this.uid = uid;
-            this.token = token;
+        AuthTokenEntry(String uid, String token, long cachedAtMs) {
+            this.cachedAuthUid = uid;
+            this.cachedAuthToken = token;
+            this.cachedAtMs = cachedAtMs;
         }
     }
 
@@ -394,13 +394,11 @@ public final class LocketUsernameLookup {
     }
 
     private static void clearAuthTokenCache() {
-        cachedAuthToken = null;
-        cachedAuthUid = null;
-        cachedAuthTokenAtMs = 0L;
+        cachedAuth = null;
     }
 
     public static void warmUp() {
-        if (cachedAuthToken != null) {
+        if (cachedAuth != null) {
             return;
         }
 
@@ -410,12 +408,10 @@ public final class LocketUsernameLookup {
         WARMUP_EXECUTOR.submit(() -> {
             try {
 
-                for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
+                for (int attempt = 0; attempt < 15 && cachedAuth == null; attempt++) {
                     AuthTokenEntry entry = fetchAuthTokenBlocking(false);
                     if (entry != null) {
-                        cachedAuthUid = entry.uid;
-                        cachedAuthTokenAtMs = System.currentTimeMillis();
-                        cachedAuthToken = entry.token;
+                        cachedAuth = entry;
                         LocketLogger.d(TAG, "Warmed Firebase ID token cache");
                         return;
                     }
@@ -446,23 +442,23 @@ public final class LocketUsernameLookup {
         if (forceRefresh) {
             clearAuthTokenCache();
         } else {
-            String cached = cachedAuthToken;
-            String cachedUid = cachedAuthUid;
-            if (cached != null && !cached.isEmpty()
-                    && currentUid.equals(cachedUid)
-                    && System.currentTimeMillis() - cachedAuthTokenAtMs < AUTH_TOKEN_TTL_MS) {
-                return cached;
-            }
-            if (cachedUid != null && !currentUid.equals(cachedUid)) {
-                clearAuthTokenCache();
+            AuthTokenEntry entry = cachedAuth;
+            if (entry != null) {
+                if (currentUid.equals(entry.cachedAuthUid)
+                        && !entry.cachedAuthToken.isEmpty()
+                        && System.currentTimeMillis() - entry.cachedAtMs < AUTH_TOKEN_TTL_MS) {
+                    return entry.cachedAuthToken;
+                }
+                if (!currentUid.equals(entry.cachedAuthUid)) {
+                    clearAuthTokenCache();
+                }
             }
         }
         AuthTokenEntry fresh = fetchAuthTokenBlocking(forceRefresh);
-        if (fresh != null && fresh.token != null && !fresh.token.isEmpty()) {
-            cachedAuthUid = fresh.uid != null ? fresh.uid : currentUid;
-            cachedAuthTokenAtMs = System.currentTimeMillis();
-            cachedAuthToken = fresh.token;
-            return fresh.token;
+        if (fresh != null && fresh.cachedAuthToken != null && !fresh.cachedAuthToken.isEmpty()) {
+            String uid = fresh.cachedAuthUid != null ? fresh.cachedAuthUid : currentUid;
+            cachedAuth = new AuthTokenEntry(uid, fresh.cachedAuthToken, fresh.cachedAtMs);
+            return fresh.cachedAuthToken;
         }
         return null;
     }
@@ -535,7 +531,8 @@ public final class LocketUsernameLookup {
                     token = value == null ? null : String.valueOf(value);
                 }
             }
-            return token == null || token.isEmpty() ? null : new AuthTokenEntry(uid, token);
+            return token == null || token.isEmpty()
+                    ? null : new AuthTokenEntry(uid, token, System.currentTimeMillis());
         } catch (IllegalStateException notReady) {
 
             LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());
