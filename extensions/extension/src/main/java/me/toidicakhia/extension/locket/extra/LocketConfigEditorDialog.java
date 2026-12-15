@@ -193,7 +193,8 @@ final class LocketConfigEditorDialog {
         content.addView(footer);
 
         dialog.setOnDismissListener(d -> {
-            if (modified[0] && onOverridesChanged != null) {
+            if (modified[0] && onOverridesChanged != null
+                    && !activity.isFinishing() && !activity.isDestroyed()) {
                 onOverridesChanged.run();
             }
         });
@@ -257,11 +258,8 @@ final class LocketConfigEditorDialog {
                             + (overridden ? "  • overridden" : ""),
                     12f, style.secondaryText, null);
             row.addView(valueView);
-            Runnable refreshCallback = onChanged != null
-                    ? onChanged
-                    : () -> rebuildConfigRows(activity, style, rowsBox, search, null);
             row.setOnClickListener(view -> showConfigValueEditor(
-                    activity, style, key, refreshCallback));
+                    activity, style, key, onChanged));
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rowParams.topMargin = style.dp(6);

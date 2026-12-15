@@ -633,6 +633,11 @@ public final class LocketFilmStyle {
         button.setBackground(background);
     }
 
+    static boolean hasFisheyeRenderEffectHandles() {
+        TintView.ensureRenderEffectReflection();
+        return TintView.hasRenderEffectHandles();
+    }
+
     private static final class TintView extends View {
         private static volatile boolean reflectionInitialized;
         private static Constructor<?> runtimeShaderCtor;
@@ -855,11 +860,7 @@ public final class LocketFilmStyle {
                 effectApplied = false;
             }
             ensureRenderEffectReflection();
-            if (runtimeShaderCtor == null
-                    || setUniform1fMethod == null
-                    || setUniform2fMethod == null
-                    || createRuntimeShaderEffectMethod == null
-                    || setRenderEffectMethod == null) {
+            if (!hasRenderEffectHandles()) {
                 fisheyeShaderFailed = true;
                 return;
             }
@@ -894,6 +895,14 @@ public final class LocketFilmStyle {
             }
         }
 
+        private static boolean hasRenderEffectHandles() {
+            return runtimeShaderCtor != null
+                    && setUniform1fMethod != null
+                    && setUniform2fMethod != null
+                    && createRuntimeShaderEffectMethod != null
+                    && setRenderEffectMethod != null;
+        }
+
         private static void ensureRenderEffectReflection() {
             if (reflectionInitialized) {
                 return;
@@ -909,9 +918,9 @@ public final class LocketFilmStyle {
                     Class<?> runtimeShaderClass = Class.forName("android.graphics.RuntimeShader");
                     runtimeShaderCtor = runtimeShaderClass.getConstructor(String.class);
                     setUniform1fMethod = runtimeShaderClass.getMethod(
-                            "setUniformValue", String.class, float.class);
+                            "setFloatUniform", String.class, float.class);
                     setUniform2fMethod = runtimeShaderClass.getMethod(
-                            "setUniformValue", String.class, float.class, float.class);
+                            "setFloatUniform", String.class, float.class, float.class);
                     createRuntimeShaderEffectMethod = renderEffectClass.getMethod(
                             "createRuntimeShaderEffect", runtimeShaderClass, String.class);
                 } catch (Throwable ignored) {

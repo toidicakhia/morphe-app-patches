@@ -24,7 +24,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.cloneMutable
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -65,16 +67,17 @@ internal val locketTelemetryManifestPatch = resourcePatch {
     }
 }
 
-private enum class BlockedReturn {
+internal enum class BlockedReturn {
     VOID,
     SELF,
     NULL_OBJECT
 }
 
-private fun MutableMethod.prependTelemetryGuard(
+internal fun MutableMethod.prependTelemetryGuard(
+    mutableClass: MutableClass,
     blockedReturn: BlockedReturn
-) {
-    val implementation = implementation
+): MutableMethod {
+    val initialImpl = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
 
     val isStatic = AccessFlags.STATIC.isSet(accessFlags)
@@ -82,41 +85,43 @@ private fun MutableMethod.prependTelemetryGuard(
         if (param.type == "J" || param.type == "D") 2 else 1
     }
 
-    val scratch = if (implementation.registerCount > paramRegisterWidth) {
-        0
+    val targetMethod = if (initialImpl.registerCount > paramRegisterWidth) {
+        this
     } else {
-        val lastType = parameters.lastOrNull()?.type
-        if (lastType != null && lastType in setOf("I", "Z", "B", "S", "C", "F")) {
-            implementation.registerCount - 1
-        } else {
-            throw PatchException(
-                "$definingClass->$name has no local register for the telemetry guard"
-            )
+        cloneMutable(additionalRegisters = 1).also { cloned ->
+            mutableClass.methods.remove(this)
+            mutableClass.methods.add(cloned)
         }
     }
-    val originalStart = implementation.newLabelForIndex(0)
+    val targetImpl = targetMethod.implementation
+        ?: throw PatchException("${targetMethod.definingClass}->${targetMethod.name} has no mutable implementation")
+
+    // v0 is guaranteed to be a local register (< targetImpl.registerCount - paramRegisterWidth),
+    // so writing the isTelemetryBlocked() result never clobbers any live parameter register.
+    val scratch = 0
+    val originalStart = targetImpl.newLabelForIndex(0)
     val isBlocked = ImmutableMethodReference(SETTINGS, "isTelemetryBlocked", emptyList(), "Z")
 
-    implementation.addInstruction(
+    targetImpl.addInstruction(
         0,
         BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, isBlocked)
     )
-    implementation.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, scratch))
-    implementation.addInstruction(2, BuilderInstruction21t(Opcode.IF_EQZ, scratch, originalStart))
+    targetImpl.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, scratch))
+    targetImpl.addInstruction(2, BuilderInstruction21t(Opcode.IF_EQZ, scratch, originalStart))
 
     val index = 3
 
     when (blockedReturn) {
-    // 🐉 disable-telemetry-patch-6d9c8d
+        // 🐉 disable-telemetry-patch-6d9c8d
         BlockedReturn.VOID ->
-            implementation.addInstruction(index, BuilderInstruction10x(Opcode.RETURN_VOID))
+            targetImpl.addInstruction(index, BuilderInstruction10x(Opcode.RETURN_VOID))
 
         BlockedReturn.SELF -> {
             if (isStatic) {
-                throw PatchException("$definingClass->$name is static and cannot return self (p0)")
+                throw PatchException("${targetMethod.definingClass}->${targetMethod.name} is static and cannot return self (p0)")
             }
-            val p0 = implementation.registerCount - paramRegisterWidth
-            implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, p0))
+            val p0 = targetImpl.registerCount - paramRegisterWidth
+            targetImpl.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, p0))
         }
 
         BlockedReturn.NULL_OBJECT -> {
@@ -127,19 +132,21 @@ private fun MutableMethod.prependTelemetryGuard(
                 "Ljava/lang/Object;"
             )
             var currentIndex = index
-            implementation.addInstruction(
+            targetImpl.addInstruction(
                 currentIndex++,
                 BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
             )
-            implementation.addInstruction(currentIndex++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
+            targetImpl.addInstruction(currentIndex++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
 
-            implementation.addInstruction(
+            targetImpl.addInstruction(
                 currentIndex++,
                 BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType))
             )
-            implementation.addInstruction(currentIndex, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
+            targetImpl.addInstruction(currentIndex, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
         }
     }
+
+    return targetMethod
 }
 
 @Suppress("unused")
@@ -164,13 +171,16 @@ val locketDisableTelemetryPatch = bytecodePatch(
             addInstruction(2, "invoke-static {p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
         }
 
-        LocketAmplitudeTrackFingerprint.matchSingle().method
-            .prependTelemetryGuard(BlockedReturn.VOID)
+        LocketAmplitudeTrackFingerprint.matchSingle().let { match ->
+            match.method.prependTelemetryGuard(match.classDef, BlockedReturn.VOID)
+        }
 
-        LocketAppsFlyerInitFingerprint.matchSingle().method
-            .prependTelemetryGuard(BlockedReturn.SELF)
+        LocketAppsFlyerInitFingerprint.matchSingle().let { match ->
+            match.method.prependTelemetryGuard(match.classDef, BlockedReturn.SELF)
+        }
 
-        LocketSentryAndroidInitFingerprint.matchSingle().method
-            .prependTelemetryGuard(BlockedReturn.NULL_OBJECT)
+        LocketSentryAndroidInitFingerprint.matchSingle().let { match ->
+            match.method.prependTelemetryGuard(match.classDef, BlockedReturn.NULL_OBJECT)
+        }
     }
 }

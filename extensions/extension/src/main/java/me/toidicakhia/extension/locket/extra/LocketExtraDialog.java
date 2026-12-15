@@ -405,7 +405,8 @@ public final class LocketExtraDialog extends Dialog {
                                 + "unmirrored. Applies after restart.",
                         LocketSettings.isMirrorFrontEnabled(),
                         enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
-            }            if (LocketSettings.isBackCameraPatchApplied()) {
+            }
+            if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
                         "Starts the camera with the rear lens. Turn off to start with the "

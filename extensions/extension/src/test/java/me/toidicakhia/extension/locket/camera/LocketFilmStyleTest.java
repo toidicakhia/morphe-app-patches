@@ -279,4 +279,11 @@ class LocketFilmStyleTest {
         assertTrue(r > g && g > b,
                 "positive halation on bright pixel should warm highlights: r=" + r + " g=" + g + " b=" + b);
     }
+
+    @Test
+    void fisheyeRenderEffectReflectionResolvesRuntimeShaderMethods() {
+        assertTrue(
+                LocketFilmStyle.hasFisheyeRenderEffectHandles(),
+                "RuntimeShader.setFloatUniform and RenderEffect.createRuntimeShaderEffect handles must resolve");
+    }
 }
