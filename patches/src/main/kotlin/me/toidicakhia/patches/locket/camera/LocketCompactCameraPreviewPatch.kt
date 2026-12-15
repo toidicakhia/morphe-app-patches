@@ -9,6 +9,7 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -19,12 +20,14 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDockLg2Fingerprint
 import me.toidicakhia.patches.locket.LocketDockOq7Fingerprint
 import me.toidicakhia.patches.locket.LocketFlashButtonFingerprint
+import me.toidicakhia.patches.locket.LocketFloatingHeaderFingerprint
 import me.toidicakhia.patches.locket.LocketFlipButtonInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
+import me.toidicakhia.patches.locket.LocketPreviewShapeFingerprint
 import me.toidicakhia.patches.locket.LocketPreparedMediaReadFingerprint
 import me.toidicakhia.patches.locket.LocketSendReactorInitFingerprint
 import me.toidicakhia.patches.locket.LocketVideoModeEffectInitFingerprint
@@ -53,8 +56,15 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the preview aligns to the start edge and takes 75% of the
  *       width instead of the full width (upstream Split Studio
  *       cameraWidth at cover sizes);</li>
- *   <li>the bottom navigation dock pill collapses to zero width
- *       (upstream FloatingNavBar auto-hide);</li>
+ *   <li>the floating top bar (`jy7.q`) is skipped and the 45dp header
+ *       slot in `fj2.a` collapses to zero, so the viewfinder starts
+ *       directly under the status bar (upstream headerHeight = 0);</li>
+ *   <li>the stock square viewfinder clip drops from a 60% corner
+ *       radius (a circle on the square cover preview) to 15%, giving
+ *       the rounded-rectangle viewfinder of the Split Studio design
+ *       (upstream borderRadius = cameraWidth / 6.9);</li>
+ *   <li>the bottom navigation dock pill collapses to zero width and
+ *       height (upstream FloatingNavBar auto-hide, 6dp reserved);</li>
  *   <li>the capture footer column aligns its content to the end edge,
  *       moving the controls under the right side of the preview;</li>
  *   <li>the capture footer row in `lj2.f` switches from its Row policy
@@ -367,6 +377,40 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
 
+        // Top bar: skip both header emits (`ck2.d`, the camera top bar
+        // and its compose variant) on cover screens. The overlay already
+        // hides them with an opaque strip, but the stock header still
+        // occupies ~48dp in the root column; skipping the calls removes
+        // that row entirely so the viewfinder can grow (upstream
+        // headerHeight = 0).
+        val headerLayoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
+        val headerInstructions = headerLayoutMethod.instructions.toList()
+        val headerInvokes = headerInstructions.indices.filter { index ->
+            val instruction = headerInstructions[index]
+            instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Lck2;->d(") == true
+        }
+        if (headerInvokes.size != 2) {
+            throw PatchException(
+                "Expected two cover header emits in Lfj2;->a, found ${headerInvokes.size}."
+            )
+        }
+        headerInvokes.reversed().forEach { index ->
+            headerLayoutMethod.implementation!!.removeInstruction(index)
+            headerLayoutMethod.addInstructions(
+                index,
+                """
+                    invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                    move-result v11
+                    if-eqz v11, :cover_header_stock
+                    invoke-static/range {v14 .. v29}, Lck2;->d(ZFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLwa3;Lwa3;ZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltl6;II)V
+                    :cover_header_stock
+                    nop
+                """.trimIndent()
+            )
+        }
+
         // Capture footer row: Row policy -> Column policy on cover
         // screens so gallery, shutter and flip stack vertically. The
         // stock branch keeps the original Row factory call untouched.
@@ -459,7 +503,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             // Multiply the width by zero on cover screens instead of
             // branching between two float constants: merging two
             // const/high16 assignments confuses the verifier, while a
-            // computed float merges cleanly on both paths.
+            // computed float merges cleanly on both paths. The height is
+            // folded to zero as well (upstream reserves only 6dp for the
+            // hidden nav bar): a zero-width dock still occupies its 54dp
+            // row in the root column, stealing height from the preview.
             dockMethod.addInstructions(
                 dockInvoke,
                 """
@@ -468,8 +515,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     if-eqz v$dockHeightRegister, :cover_dock203_stock
                     const/high16 v$dockHeightRegister, 0x0
                     mul-float v$dockRegister, v$dockRegister, v$dockHeightRegister
+                    goto :cover_dock203_ready
                     :cover_dock203_stock
                     const/high16 v$dockHeightRegister, 0x42580000
+                    :cover_dock203_ready
                     nop
                 """.trimIndent()
             )
@@ -599,6 +648,75 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sub-float v7, v7, v19
                 const/high16 v4, 0x41800000
                 :cover_budget_done
+            """.trimIndent()
+        )
+
+        // Header slot height: the root column's first child reserves
+        // 45dp (cover) / 72dp (tall) for the top bar. With the header
+        // emit skipped, that row would stay as empty space; zero it on
+        // cover so the viewfinder moves up and the layout budget grows.
+        val headerHeightMove = headerInstructions.indices.singleOrNull { index ->
+            val instruction = headerInstructions[index]
+            instruction.opcode == Opcode.MOVE_FROM16 &&
+                (instruction as? BuilderInstruction22x)?.registerA == 15 &&
+                (instruction as? BuilderInstruction22x)?.registerB == 18
+        } ?: throw PatchException("Could not find the cover header height in Lfj2;->a.")
+        headerLayoutMethod.addInstructions(
+            headerHeightMove + 1,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v18
+                if-eqz v18, :cover_header_height_stock
+                const/high16 v15, 0x0
+                :cover_header_height_stock
+                nop
+            """.trimIndent()
+        )
+
+        // Floating top bar: return before the first compose group so
+        // the Rollcall / Friends / Profile header is not emitted at all
+        // on cover screens. The overlay strip already hides it, but
+        // its 48dp slot in the root column still pushed the viewfinder
+        // down; skipping the emit reclaims that row (upstream
+        // headerHeight = 0).
+        val floatingHeaderMethod = LocketFloatingHeaderFingerprint.matchSingle().method
+        floatingHeaderMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v7
+                if-eqz v7, :cover_header_visible
+                return-void
+                :cover_header_visible
+                nop
+            """.trimIndent()
+        )
+
+        // Preview shape: stock clips the square viewfinder with a 60%
+        // rounded-corner shape, which renders as a circle on cover
+        // screens. Split Studio uses a rounded rectangle (upstream
+        // borderRadius = cameraWidth / 6.9, about 15% of the viewfinder
+        // side), so the corner percentage drops to 15% while folded.
+        val previewShapeMethod = LocketPreviewShapeFingerprint.matchSingle().method
+        val previewShapeInstructions = previewShapeMethod.instructions.toList()
+        val previewShapeConstant = previewShapeInstructions.indices.singleOrNull { index ->
+            val instruction = previewShapeInstructions[index]
+            instruction.opcode == Opcode.CONST_HIGH16 &&
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42700000
+        } ?: throw PatchException("Could not find the preview corner percentage in Lne7;->a.")
+        previewShapeMethod.implementation!!.removeInstruction(previewShapeConstant)
+        previewShapeMethod.addInstructions(
+            previewShapeConstant,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v22
+                if-eqz v22, :cover_preview_shape_stock
+                const/high16 v3, 0x41700000
+                goto :cover_preview_shape_ready
+                :cover_preview_shape_stock
+                const/high16 v3, 0x42700000
+                :cover_preview_shape_ready
+                nop
             """.trimIndent()
         )
     }

@@ -717,6 +717,66 @@ internal object LocketCameraLayoutFingerprint : Fingerprint(
 )
 
 /**
+ * Floating top bar composable in 2.4.1 (`jy7.q`): the home header
+ * (Rollcall / Friends pill / Profile avatar) drawn above the camera.
+ * The Compact camera layout patch returns early on cover screens so
+ * the header leaves the root column entirely instead of only being
+ * covered by an opaque strip (upstream `headerHeight = 0`).
+ */
+internal object LocketFloatingHeaderFingerprint : Fingerprint(
+    definingClass = "Ljy7;",
+    name = "q",
+    parameters = listOf(
+        "Z",
+        "Ljava/lang/String;",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "La0a;",
+        "Z",
+        "Z",
+        "Lwa3;",
+        "Lwa3;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ljava/lang/Integer;",
+        "I",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ltl6;",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Camera viewfinder composable in 2.4.1 (`ne7.a`, the synthetic
+ * lambda invoked by the preview Box): its `AndroidView` modifier
+ * clips the preview with a 60% `RoundedCornerShape`, which renders
+ * as a circle on the square cover viewfinder. The Compact camera
+ * layout patch lowers that corner percentage on cover screens so
+ * the viewfinder is a rounded rectangle like the Split Studio
+ * design (upstream `borderRadius = cameraWidth / 6.9`).
+ */
+internal object LocketPreviewShapeFingerprint : Fingerprint(
+    definingClass = "Lne7;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(literal(0x42700000))
+)
+
+/**
  * Capture controls row in 2.4.1 (`cl2.a`): the gallery, shutter and flip
  * buttons laid out in a Box. The Compact camera layout patch substitutes
  * a Column policy on cover screens so the buttons stack vertically in

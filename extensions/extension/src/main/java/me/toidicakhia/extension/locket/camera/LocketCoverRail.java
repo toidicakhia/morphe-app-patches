@@ -45,6 +45,15 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * send reactor (`jf` kind 3), which runs the full stock send
  * sequence and enqueues the upload. Shown only on short cover
  * viewports.
+ *
+ * <p>Opaque strips hide the pieces the stock Compose layout still
+ * draws on cover: the top bar zone and the footer column beside the
+ * preview (duplicated flash / send / captions / close controls) and
+ * the corner below it (the History up/down arrows). The strips are
+ * added before the rail container so the rail buttons stay above
+ * them and remain tappable. The shutter size follows the upstream
+ * Split Studio formula so it grows with the viewfinder instead of
+ * staying at the 56dp floor.
  */
 @SuppressWarnings("unused")
 public final class LocketCoverRail {
@@ -333,9 +342,6 @@ public final class LocketCoverRail {
             }
             pickerActivity = activity;
             RailViews views = new RailViews(activity);
-            decor.addView(views.container, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
             // Opaque strip hiding the stock top bar (Rollcall /
             // Friends / Profile) on cover screens, matching the
             // upstream headerHeight = 0. It also swallows touches so
@@ -360,7 +366,27 @@ public final class LocketCoverRail {
             decor.addView(cornerStrip, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
-            poll(activity, decor, views, topBarStrip, cornerStrip);
+            // Opaque strip over the bottom-right corner below the rail:
+            // the stock History up/down arrows sit there on cover
+            // screens and would otherwise float beside the History
+            // label. The History label itself is centred and stays
+            // clear of this corner.
+            View bottomRightStrip = new View(activity);
+            bottomRightStrip.setTag("locket_cover_bottom_right_strip2");
+            bottomRightStrip.setBackgroundColor(android.graphics.Color.BLACK);
+            bottomRightStrip.setClickable(true);
+            bottomRightStrip.setVisibility(View.GONE);
+            decor.addView(bottomRightStrip, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            // Rail container last so its buttons draw (and receive
+            // touches) above the masking strips. The strips have an
+            // opaque black background; the transparent rail container
+            // on top must not block touches outside its buttons.
+            decor.addView(views.container, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            poll(activity, decor, views, topBarStrip, cornerStrip, bottomRightStrip);
         });
     }
 
@@ -1502,7 +1528,7 @@ public final class LocketCoverRail {
     }
 
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
-                             View topBarStrip, View cornerStrip) {
+                             View topBarStrip, View cornerStrip, View bottomRightStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -1555,6 +1581,7 @@ public final class LocketCoverRail {
         topBarStrip.setVisibility(show ? View.VISIBLE : View.GONE);
         if (previewRect == null) {
             cornerStrip.setVisibility(View.GONE);
+            bottomRightStrip.setVisibility(View.GONE);
             if (views.container.getVisibility() != View.GONE) {
                 views.container.setVisibility(View.GONE);
             }
@@ -1582,12 +1609,17 @@ public final class LocketCoverRail {
             int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
             int bottomCentreY = previewRect.top + bottomOffset;
-            // Cover the stock footer overflow below the bottom rail
-            // slot at the right edge (duplicated flash/captions/
-            // close buttons peeking out of the end-aligned column).
-            int cornerWidth = Math.round(70 * density);
-            int cornerTop = bottomCentreY + halfTarget + Math.round(12 * density);
-            int cornerHeight = Math.max(0, decor.getHeight() - cornerTop);
+            // Cover the whole stock footer column beside the preview
+            // (end-aligned capture row and compose send/captions/
+            // close controls). It is drawn under the rail container,
+            // so the overlay buttons stay visible and tappable while
+            // the duplicated stock controls are hidden. The strip
+            // stops at the preview's bottom edge so the History row
+            // underneath remains visible.
+            int cornerLeft = previewRect.right;
+            int cornerWidth = Math.max(0, decor.getWidth() - cornerLeft);
+            int cornerTop = previewRect.top;
+            int cornerHeight = previewRect.height();
             FrameLayout.LayoutParams cornerParams =
                     (FrameLayout.LayoutParams) cornerStrip.getLayoutParams();
             if (cornerParams.width != cornerWidth
@@ -1596,8 +1628,25 @@ public final class LocketCoverRail {
                 cornerParams.height = cornerHeight;
                 cornerStrip.setLayoutParams(cornerParams);
             }
-            place(cornerStrip, decor.getWidth() - cornerWidth, cornerTop);
+            place(cornerStrip, cornerLeft, cornerTop);
             cornerStrip.setVisibility(View.VISIBLE);
+            // Bottom-right corner below the preview: hide the stock
+            // History navigation arrows while leaving the centred
+            // History label untouched.
+            int bottomStripLeft = railCentreX + target / 2 + Math.round(8 * density);
+            int bottomStripWidth = Math.max(0, decor.getWidth() - bottomStripLeft);
+            int bottomStripTop = previewRect.bottom;
+            int bottomStripHeight = Math.max(0, decor.getHeight() - bottomStripTop);
+            FrameLayout.LayoutParams bottomStripParams =
+                    (FrameLayout.LayoutParams) bottomRightStrip.getLayoutParams();
+            if (bottomStripParams.width != bottomStripWidth
+                    || bottomStripParams.height != bottomStripHeight) {
+                bottomStripParams.width = bottomStripWidth;
+                bottomStripParams.height = bottomStripHeight;
+                bottomRightStrip.setLayoutParams(bottomStripParams);
+            }
+            place(bottomRightStrip, bottomStripLeft, bottomStripTop);
+            bottomRightStrip.setVisibility(View.VISIBLE);
             Object state = cameraState;
             boolean compose = state != null
                     ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
@@ -1606,10 +1655,18 @@ public final class LocketCoverRail {
             place(views.flipButton, railCentreX - target / 2, bottomCentreY - target / 2);
             place(views.closeButton, railCentreX - target / 2, topCentreY - target / 2);
             place(views.captionsButton, railCentreX - target / 2, bottomCentreY - target / 2);
-            // Stock shutter ratio (maxHeight * 0.12), clamped to the
-            // upstream cover range of 56-82dp.
-            float maxHeightDp = decor.getHeight() / density;
-            float shutterDp = Math.max(56f, Math.min(82f, maxHeightDp * 0.12f));
+            // Upstream Split Studio shutter size:
+            // clamp(min(railWidth * 0.85, cameraWidth * 0.28), 56, 82)
+            // where railWidth = clamp(round(appWidth * 0.235), 84, 102).
+            // It grows with the viewfinder, so a larger cover preview
+            // gets the bolder 72dp thumb shutter of the design instead
+            // of the 56dp floor.
+            float appWidthDp = decor.getWidth() / density;
+            float railWidthDp = Math.max(84f,
+                    Math.min(102f, Math.round(appWidthDp * 0.235f)));
+            float previewWidthDp = previewRect.width() / density;
+            float shutterDp = Math.max(56f, Math.min(82f,
+                    Math.min(railWidthDp * 0.85f, previewWidthDp * 0.28f)));
             int shutterSize = Math.round(shutterDp * density);
             FrameLayout.LayoutParams shutterParams =
                     (FrameLayout.LayoutParams) views.shutterButton.getLayoutParams();
@@ -1679,7 +1736,7 @@ public final class LocketCoverRail {
             }
         }
         decor.postDelayed(
-                () -> poll(activity, decor, views, topBarStrip, cornerStrip),
+                () -> poll(activity, decor, views, topBarStrip, cornerStrip, bottomRightStrip),
                 POSITION_POLL_MS);
     }
 
