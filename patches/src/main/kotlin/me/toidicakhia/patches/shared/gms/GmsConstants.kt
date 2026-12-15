@@ -81,6 +81,20 @@ internal object GmsConstants {
         "com.google.iid.TOKEN_REQUEST",
     )
 
+    // AndroidX Credentials Google ID token credential option type. The
+    // GmsCore chooser/provider compares the option type against a constant
+    // built from its own BASE_PACKAGE_NAME (e.g.
+    // "app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"),
+    // so the stock "com.google..." type must be rewritten to the vendor
+    // prefix or sign-in finishes immediately with NoCredentialException
+    // ("Unsupported type") before any account is consulted. The bundle
+    // keys (BUNDLE_KEY_SERVER_CLIENT_ID etc.) are intentionally NOT
+    // rewritten: GmsCore reads them under their stock "com.google..."
+    // names, and the SIWG subtype constant is likewise stock.
+    val CREDENTIAL_TYPES = setOf(
+        "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+    )
+
     val AUTHORITIES = setOf(
         "com.google.android.gms.auth.accounts",
         "com.google.android.gms.chimera",
