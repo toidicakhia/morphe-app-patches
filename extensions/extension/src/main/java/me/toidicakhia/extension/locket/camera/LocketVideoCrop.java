@@ -26,6 +26,7 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 
 import java.io.File;
@@ -232,8 +233,8 @@ public final class LocketVideoCrop {
         }
     }
 
-    private static boolean writePoster(
-            File source, File poster, int size, int rotation, long durationMs) {
+    static boolean writePoster(
+            File source, File poster, int maxSize, int rotation, long durationMs) {
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         Bitmap frame = null;
         Bitmap oriented = null;
@@ -241,8 +242,21 @@ public final class LocketVideoCrop {
         Bitmap scaled = null;
         try {
             metadata.setDataSource(source.getAbsolutePath());
+            if (rotation < 0) {
+                rotation = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            }
+            rotation = ((rotation % 360) + 360) % 360;
+            if (durationMs <= 0L) {
+                durationMs = parseDuration(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+            }
+            int metaWidth = parseDimension(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int metaHeight = parseDimension(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-            if (frame == null && durationMs > 0) {
+            if (frame == null && durationMs > 0L) {
                 frame = metadata.getFrameAtTime(
                         durationMs * 500L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             }
@@ -250,8 +264,22 @@ public final class LocketVideoCrop {
                 return false;
             }
             oriented = frame;
-            if ((rotation == 90 || rotation == 270)
-                    && frame.getWidth() != size && frame.getHeight() == size) {
+            boolean shouldRotate = false;
+            if (rotation == 90 || rotation == 270) {
+                if (metaWidth > 0 && metaHeight > 0 && metaWidth != metaHeight) {
+                    // Rotated display dimensions swap width and height; rotate only when
+                    // the returned frame aspect disagrees with the rotated metadata dimensions.
+                    shouldRotate = (frame.getWidth() > frame.getHeight())
+                            != (metaHeight > metaWidth);
+                } else if (metaWidth <= 0 || metaHeight <= 0) {
+                    shouldRotate = frame.getWidth() > frame.getHeight();
+                }
+            } else if (rotation == 180) {
+                // Aspect ratio cannot distinguish 0° from 180°; Android API 27+ applies
+                // rotation inside getFrameAtTime while older devices may return raw frames.
+                shouldRotate = Build.VERSION.SDK_INT < 27;
+            }
+            if (shouldRotate) {
                 Matrix matrix = new Matrix();
                 matrix.postRotate(rotation);
                 oriented = Bitmap.createBitmap(frame, 0, 0,
@@ -262,15 +290,12 @@ public final class LocketVideoCrop {
             if (side > 0 && (square.getWidth() != side || square.getHeight() != side)) {
                 int left = (square.getWidth() - side) / 2;
                 int top = (square.getHeight() - side) / 2;
-                Bitmap cropped = Bitmap.createBitmap(square, left, top, side, side);
-                if (cropped != square && square != frame && square != oriented) {
-                    square.recycle();
-                }
-                square = cropped;
+                square = Bitmap.createBitmap(square, left, top, side, side);
             }
-            scaled = square.getWidth() == size && square.getHeight() == size
-                    ? square
-                    : Bitmap.createScaledBitmap(square, size, size, true);
+            scaled = maxSize > 0
+                    && (square.getWidth() > maxSize || square.getHeight() > maxSize)
+                    ? Bitmap.createScaledBitmap(square, maxSize, maxSize, true)
+                    : square;
             try (OutputStream out = new FileOutputStream(poster)) {
                 boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
                 out.flush();
@@ -282,7 +307,7 @@ public final class LocketVideoCrop {
             if (scaled != null && scaled != frame && scaled != oriented && scaled != square) {
                 scaled.recycle();
             }
-            if (square != null && square != frame && square != oriented && square != scaled) {
+            if (square != null && square != frame && square != oriented) {
                 square.recycle();
             }
             if (oriented != null && oriented != frame) {

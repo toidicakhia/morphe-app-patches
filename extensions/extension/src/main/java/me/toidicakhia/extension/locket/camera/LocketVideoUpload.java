@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
@@ -38,6 +37,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -178,7 +178,8 @@ public final class LocketVideoUpload {
                     throw new IllegalStateException("Video could not be prepared for upload");
                 }
                 moveFile(rawVideo, pendingVideo);
-                if (!writePoster(pendingVideo, pendingPoster)) {
+                if (!LocketVideoCrop.writePoster(
+                        pendingVideo, pendingPoster, 720, -1, durationMs)) {
                     throw new IllegalStateException("Could not extract a poster frame");
                 }
             }
@@ -568,70 +569,6 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static boolean writePoster(File video, File poster) {
-        MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-        Bitmap frame = null;
-        Bitmap oriented = null;
-        Bitmap scaled = null;
-        try {
-            metadata.setDataSource(video.getAbsolutePath());
-            int rotation = 0;
-            try {
-                String value = metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
-                if (value != null) {
-                    rotation = Integer.parseInt(value);
-                }
-            } catch (Throwable ignored) {
-
-            }
-            frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-            if (frame == null) {
-                return false;
-            }
-            oriented = frame;
-            if ((rotation == 90 || rotation == 270)
-                    && frame.getWidth() > frame.getHeight()) {
-                Matrix matrix = new Matrix();
-                matrix.postRotate(rotation);
-                oriented = Bitmap.createBitmap(frame, 0, 0,
-                        frame.getWidth(), frame.getHeight(), matrix, true);
-            }
-            int side = Math.min(oriented.getWidth(), oriented.getHeight());
-            Bitmap square = oriented;
-            if (oriented.getWidth() != side || oriented.getHeight() != side) {
-                square = Bitmap.createBitmap(oriented,
-                        (oriented.getWidth() - side) / 2,
-                        (oriented.getHeight() - side) / 2, side, side);
-            }
-            scaled = side > 720
-                    ? Bitmap.createScaledBitmap(square, 720, 720, true)
-                    : square;
-            try (OutputStream out = new FileOutputStream(poster)) {
-                boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
-                out.flush();
-                return ok;
-            }
-        } catch (Throwable ignored) {
-            return false;
-        } finally {
-            if (scaled != null && scaled != frame && scaled != oriented) {
-                scaled.recycle();
-            }
-            if (oriented != null && oriented != frame) {
-                oriented.recycle();
-            }
-            if (frame != null) {
-                frame.recycle();
-            }
-            try {
-                metadata.release();
-            } catch (Throwable ignored) {
-
-            }
-        }
-    }
-
     private static Object findCaptureViewModel(Object dispatcher) {
         try {
             Object state = readField(dispatcher, "b");
@@ -713,15 +650,28 @@ public final class LocketVideoUpload {
     }
 
     private static Object findTyped(Object root, String simpleName, int depth) {
-        if (root == null || depth < 0) {
+        java.util.Set<Object> visited =
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        return findTyped(root, simpleName, depth, visited);
+    }
+
+    private static Object findTyped(
+            Object root, String simpleName, int depth, java.util.Set<Object> visited) {
+        if (root == null || depth < 0 || !visited.add(root)) {
             return null;
         }
         if (simpleName.equals(root.getClass().getSimpleName())) {
             return root;
         }
+        if (depth == 0) {
+            return null;
+        }
         Class<?> type = root.getClass();
         while (type != null && type != Object.class) {
             for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
                 Object value;
                 try {
                     field.setAccessible(true);
@@ -733,7 +683,7 @@ public final class LocketVideoUpload {
                         || value instanceof Number || value instanceof Boolean) {
                     continue;
                 }
-                Object found = findTyped(value, simpleName, depth - 1);
+                Object found = findTyped(value, simpleName, depth - 1, visited);
                 if (found != null) {
                     return found;
                 }

@@ -8,6 +8,7 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
@@ -30,6 +31,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -622,6 +625,7 @@ public final class LocketFilmStyle {
         if (bitmap == null || preset == PRESETS[0] || bitmap.isRecycled()) {
             return bitmap;
         }
+        Bitmap work = null;
         try {
             int width = bitmap.getWidth();
             int height = bitmap.getHeight();
@@ -630,7 +634,7 @@ public final class LocketFilmStyle {
             }
             // Software copy first (Canvas draw works for hardware-backed
             // snapshot sources where pixel reads would throw).
-            Bitmap work = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            work = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             new Canvas(work).drawBitmap(bitmap, 0, 0, null);
 
             if ("lofi".equals(preset.id)) {
@@ -652,6 +656,9 @@ public final class LocketFilmStyle {
                     "Applied " + preset.id + " to " + width + "x" + height + " capture");
             return work;
         } catch (Throwable error) {
+            if (work != null && work != bitmap && !work.isRecycled()) {
+                work.recycle();
+            }
             LocketLogger.e("LocketFilmStyle", "Failed to apply film style", error);
             return bitmap;
         }
@@ -681,23 +688,26 @@ public final class LocketFilmStyle {
         }
         int half = Math.max(1, (int) Math.round(radius));
         double sigma = Math.max(0.5, radius);
-        double[] weights = new double[half * 2 + 1];
+        float[] weights = new float[half * 2 + 1];
         double sum = 0;
         for (int i = -half; i <= half; i++) {
             double w = Math.exp(-(i * i) / (2.0 * sigma * sigma));
-            weights[i + half] = w;
+            weights[i + half] = (float) w;
             sum += w;
         }
+        float invSum = (float) (1.0 / sum);
         for (int i = 0; i < weights.length; i++) {
-            weights[i] /= sum;
+            weights[i] *= invSum;
         }
+        int n = width * height;
+        float[] horizontal = new float[n];
+        float[] blurred = new float[n];
+        float amountF = (float) amount;
         for (int shift : new int[]{16, 8, 0}) {
-            double[] horizontal = new double[width * height];
-            double[] blurred = new double[width * height];
             for (int y = 0; y < height; y++) {
                 int row = y * width;
                 for (int x = 0; x < width; x++) {
-                    double acc = 0;
+                    float acc = 0f;
                     for (int k = -half; k <= half; k++) {
                         int sx = Math.min(width - 1, Math.max(0, x + k));
                         acc += weights[k + half] * ((src[row + sx] >> shift) & 0xFF);
@@ -706,18 +716,19 @@ public final class LocketFilmStyle {
                 }
             }
             for (int y = 0; y < height; y++) {
+                int row = y * width;
                 for (int x = 0; x < width; x++) {
-                    double acc = 0;
+                    float acc = 0f;
                     for (int k = -half; k <= half; k++) {
                         int sy = Math.min(height - 1, Math.max(0, y + k));
                         acc += weights[k + half] * horizontal[sy * width + x];
                     }
-                    blurred[y * width + x] = acc;
+                    blurred[row + x] = acc;
                 }
             }
             for (int i = 0; i < dst.length; i++) {
                 int original = (src[i] >> shift) & 0xFF;
-                int value = clamp(original + amount * (original - blurred[i]));
+                int value = clamp(original + amountF * (original - blurred[i]));
                 dst[i] = (dst[i] & ~(0xFF << shift)) | (value << shift);
             }
         }
@@ -831,6 +842,17 @@ public final class LocketFilmStyle {
         bitmap.getPixels(orig, 0, width, 0, 0, width, height);
         blurred.getPixels(blur, 0, width, 0, 0, width, height);
         blurred.recycle();
+        blurMixPixelsInPlace(orig, blur, width, height, preset);
+        bitmap.setPixels(orig, 0, width, 0, 0, width, height);
+    }
+
+    static void blurMixPixelsInPlace(int[] orig, int[] blur, int width, int height,
+                                     Preset preset) {
+        if (width <= 0 || height <= 0
+                || (preset.halation <= 0 && preset.bloom <= 0
+                        && preset.centerBlur <= 0 && preset.cornerBlur <= 0)) {
+            return;
+        }
         double minDim = Math.min(width, height);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -856,17 +878,17 @@ public final class LocketFilmStyle {
                 int br = (blur[i] >> 16) & 0xFF;
                 int bg = (blur[i] >> 8) & 0xFF;
                 int bb = blur[i] & 0xFF;
-                // Halation tint: crimson spread for the red component.
-                br = clamp(br * (1.0 + 0.5 * Math.min(1.0, wHal * 2.0)));
-                bg = clamp(bg * 0.9);
-                bb = clamp(bb * 0.85);
+                // Halation tint: crimson spread scaled by wHal (neutral when wHal == 0).
+                double halTint = Math.min(1.0, wHal * 2.0);
+                br = clamp(br * (1.0 + 0.5 * halTint));
+                bg = clamp(bg * (1.0 - 0.1 * halTint));
+                bb = clamp(bb * (1.0 - 0.15 * halTint));
                 orig[i] = (alpha << 24)
                         | (clamp(r + (br - r) * w) << 16)
                         | (clamp(g + (bg - g) * w) << 8)
                         | clamp(b + (bb - b) * w);
             }
         }
-        bitmap.setPixels(orig, 0, width, 0, 0, width, height);
     }
 
     /** Super 8 / VHS still artifacts: warm edge leak + seeded dust specks. */
@@ -921,35 +943,48 @@ public final class LocketFilmStyle {
         double lift = preset.brightness / 255.0;
         double steps = Math.max(1.0, preset.posterizeSteps);
         for (int y = 0; y < height; y++) {
+            int row = y * width;
+            int rowUp = Math.max(0, y - 1) * width;
+            int rowDown = Math.min(height - 1, y + 1) * width;
+            int bayerRow = (y & 3) * 4;
             for (int x = 0; x < width; x++) {
-                double[] center = channels(src, width, height, x, y);
-                double[] right = channels(src, width, height, x + 1, y);
-                double[] left = channels(src, width, height, x - 1, y);
-                double[] down = channels(src, width, height, x, y + 1);
-                double[] up = channels(src, width, height, x, y - 1);
-                int[] out = new int[3];
-                double threshold = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16.0;
-                for (int c = 0; c < 3; c++) {
-                    double neighbors = right[c] + left[c] + down[c] + up[c];
-                    double sharp = center[c] + sharpen * (center[c] - 0.25 * neighbors);
-                    double color = sharp / 255.0;
-                    color = Math.min(1.0, Math.max(0.0,
-                            (color - 0.5) * contrast + 0.5 + lift));
-                    double quantized = Math.floor(color * steps + threshold) / steps;
-                    out[c] = clamp((0.06 + 0.9 * Math.min(1.0, Math.max(0.0, quantized))) * 255.0);
-                }
-                dst[y * width + x] = 0xFF000000 | (out[0] << 16) | (out[1] << 8) | out[2];
+                int xLeft = Math.max(0, x - 1);
+                int xRight = Math.min(width - 1, x + 1);
+                int c = src[row + x];
+                int rPx = src[row + xRight];
+                int lPx = src[row + xLeft];
+                int dPx = src[rowDown + x];
+                int uPx = src[rowUp + x];
+                double threshold = (bayer[bayerRow + (x & 3)] + 0.5) / 16.0;
+                int outR = lofiChannel(
+                        (c >> 16) & 0xFF,
+                        ((rPx >> 16) & 0xFF) + ((lPx >> 16) & 0xFF)
+                                + ((dPx >> 16) & 0xFF) + ((uPx >> 16) & 0xFF),
+                        sharpen, contrast, lift, steps, threshold);
+                int outG = lofiChannel(
+                        (c >> 8) & 0xFF,
+                        ((rPx >> 8) & 0xFF) + ((lPx >> 8) & 0xFF)
+                                + ((dPx >> 8) & 0xFF) + ((uPx >> 8) & 0xFF),
+                        sharpen, contrast, lift, steps, threshold);
+                int outB = lofiChannel(
+                        c & 0xFF,
+                        (rPx & 0xFF) + (lPx & 0xFF)
+                                + (dPx & 0xFF) + (uPx & 0xFF),
+                        sharpen, contrast, lift, steps, threshold);
+                dst[row + x] = 0xFF000000 | (outR << 16) | (outG << 8) | outB;
             }
         }
         bitmap.setPixels(dst, 0, width, 0, 0, width, height);
     }
 
-    private static double[] channels(int[] pixels, int width, int height, int x, int y) {
-        int cx = Math.min(width - 1, Math.max(0, x));
-        int cy = Math.min(height - 1, Math.max(0, y));
-        int argb = pixels[cy * width + cx];
-        return new double[]{
-                (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF};
+    private static int lofiChannel(int center, int neighbors,
+                                   double sharpen, double contrast,
+                                   double lift, double steps, double threshold) {
+        double sharp = center + sharpen * (center - 0.25 * neighbors);
+        double color = sharp / 255.0;
+        color = Math.min(1.0, Math.max(0.0, (color - 0.5) * contrast + 0.5 + lift));
+        double quantized = Math.floor(color * steps + threshold) / steps;
+        return clamp((0.06 + 0.9 * Math.min(1.0, Math.max(0.0, quantized))) * 255.0);
     }
 
     /** Quantizes a software bitmap (created by {@link #apply}) in place. */
@@ -1120,7 +1155,10 @@ public final class LocketFilmStyle {
         LocketSettings.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
         View tint = activity.getWindow().getDecorView().findViewWithTag(TAG);
-        if (tint != null) {
+        if (tint instanceof TintView) {
+            ((TintView) tint).syncFisheyeRenderEffect();
+            tint.invalidate();
+        } else if (tint != null) {
             tint.invalidate();
         }
         View button = activity.getWindow().getDecorView().findViewWithTag(BUTTON_TAG);
@@ -1249,7 +1287,7 @@ public final class LocketFilmStyle {
 
     private static FrameLayout.LayoutParams filmButtonParams(Activity activity) {
         // Initial placement only: the TintView repositions the button
-        // into the preview's bottom-left corner on every draw (see
+        // into the preview's bottom-left corner on layout (see
         // syncFilmButtonVisibility), following the live preview rect.
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1296,12 +1334,34 @@ public final class LocketFilmStyle {
     }
 
     private static final class TintView extends View {
+        private static volatile boolean reflectionInitialized;
+        private static Constructor<?> runtimeShaderCtor;
+        private static Method setUniform1fMethod;
+        private static Method setUniform2fMethod;
+        private static Method createRuntimeShaderEffectMethod;
+        private static Method setRenderEffectMethod;
+
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::invalidate;
+        private final Matrix grainMatrix = new Matrix();
+        private final Rect cachedShaderRect = new Rect();
+        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener =
+                this::syncPreviewLayout;
         private boolean lastButtonActive;
+        private boolean lastDrawnActive;
         private View lastPreviewView;
+        private Rect cachedPreviewRect;
+        private Preset cachedShaderPreset;
+        private boolean hasCachedShaderRect;
+        private RadialGradient cachedVignetteShader;
+        private BitmapShader cachedGrainShader;
         private Object fisheyeShader;
         private boolean fisheyeShaderFailed;
+        private View effectTarget;
+        private Preset effectPreset;
+        private int effectWidth;
+        private int effectHeight;
+        private Object cachedRenderEffect;
+        private boolean effectApplied;
 
         TintView(Context context) {
             super(context);
@@ -1334,43 +1394,78 @@ public final class LocketFilmStyle {
             return value * getResources().getDisplayMetrics().density;
         }
 
-        @Override
-        protected void onDraw(Canvas canvas) {
+        private void syncPreviewLayout() {
             Rect preview = findPreviewRect();
+            boolean changed = (cachedPreviewRect == null) != (preview == null)
+                    || (preview != null && !preview.equals(cachedPreviewRect));
+            cachedPreviewRect = preview;
             syncFilmButtonVisibility(preview);
             syncFisheyeRenderEffect();
-            if (preview == null) {
+            if (changed || LocketSettings.isCameraFilmStyleActive() || lastDrawnActive) {
+                invalidate();
+            }
+        }
+
+        private void ensureShadersFor(Preset preset, Rect preview) {
+            if (preset == cachedShaderPreset
+                    && hasCachedShaderRect
+                    && cachedShaderRect.equals(preview)) {
+                return;
+            }
+            cachedShaderPreset = preset;
+            cachedShaderRect.set(preview);
+            hasCachedShaderRect = true;
+            if (preset.vignette > 0) {
+                float radius = Math.max(preview.width(), preview.height()) * 0.75f;
+                int edgeAlpha = (int) (preset.vignette * 190);
+                cachedVignetteShader = radius > 0f
+                        ? new RadialGradient(
+                                preview.centerX(), preview.centerY(), radius,
+                                0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP)
+                        : null;
+            } else {
+                cachedVignetteShader = null;
+            }
+            if (preset.grain > 0) {
+                grainMatrix.setTranslate(preview.left, preview.top);
+                cachedGrainShader = new BitmapShader(
+                        noiseTile(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+                cachedGrainShader.setLocalMatrix(grainMatrix);
+            } else {
+                cachedGrainShader = null;
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            syncFisheyeRenderEffect();
+            Rect preview = cachedPreviewRect;
+            boolean active = LocketSettings.isCameraFilmStyleActive();
+            lastDrawnActive = active && preview != null;
+            if (preview == null || !active) {
                 return;
             }
             Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
-            if (LocketSettings.isCameraFilmStyleActive()) {
-                paint.setShader(null);
-                // Faded presets lift the blacks: white wash over the preview.
-                if (preset.fade > 0) {
-                    paint.setColor(((int) (preset.fade * 110) << 24) | 0xFFFFFF);
-                    canvas.drawRect(preview, paint);
-                }
-                int color = previewTintColor(preset);
-                if ((color >>> 24) > 0) {
-                    paint.setColor(color);
-                    canvas.drawRect(preview, paint);
-                }
-                if (preset.vignette > 0) {
-                    float radius = Math.max(preview.width(), preview.height()) * 0.75f;
-                    int edgeAlpha = (int) (preset.vignette * 190);
-                    paint.setShader(new RadialGradient(
-                            preview.centerX(), preview.centerY(), radius,
-                            0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP));
+            paint.setShader(null);
+            // Faded presets lift the blacks: white wash over the preview.
+            if (preset.fade > 0) {
+                paint.setColor(((int) (preset.fade * 110) << 24) | 0xFFFFFF);
+                canvas.drawRect(preview, paint);
+            }
+            int color = previewTintColor(preset);
+            if ((color >>> 24) > 0) {
+                paint.setColor(color);
+                canvas.drawRect(preview, paint);
+            }
+            if (preset.vignette > 0 || preset.grain > 0) {
+                ensureShadersFor(preset, preview);
+                if (cachedVignetteShader != null) {
+                    paint.setShader(cachedVignetteShader);
                     canvas.drawRect(preview, paint);
                     paint.setShader(null);
                 }
-                if (preset.grain > 0) {
-                    android.graphics.Matrix matrix = new android.graphics.Matrix();
-                    matrix.setTranslate(preview.left, preview.top);
-                    BitmapShader shader = new BitmapShader(
-                            noiseTile(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
-                    shader.setLocalMatrix(matrix);
-                    paint.setShader(shader);
+                if (cachedGrainShader != null) {
+                    paint.setShader(cachedGrainShader);
                     paint.setAlpha(Math.min(130, (int) (preset.grain * 3.0)));
                     canvas.drawRect(preview, paint);
                     paint.setShader(null);
@@ -1430,59 +1525,116 @@ public final class LocketFilmStyle {
          */
         private void syncFisheyeRenderEffect() {
             View target = lastPreviewView;
-            if (target == null) {
-                return;
-            }
             Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
-            boolean want = Build.VERSION.SDK_INT >= 33 && !fisheyeShaderFailed
+            boolean want = target != null
+                    && Build.VERSION.SDK_INT >= 33 && !fisheyeShaderFailed
                     && LocketSettings.isCameraFilmStyleActive()
                     && "fisheye".equals(preset.id);
             if (!want) {
-                setRenderEffectReflective(target, null);
+                if (effectApplied && effectTarget != null) {
+                    setRenderEffectReflective(effectTarget, null);
+                    effectApplied = false;
+                    effectTarget = null;
+                    effectPreset = null;
+                    effectWidth = 0;
+                    effectHeight = 0;
+                    cachedRenderEffect = null;
+                }
                 return;
             }
-            if (target.getWidth() == 0 || target.getHeight() == 0) {
+            int width = target.getWidth();
+            int height = target.getHeight();
+            if (width == 0 || height == 0) {
+                return;
+            }
+            if (effectApplied
+                    && target == effectTarget
+                    && preset == effectPreset
+                    && width == effectWidth
+                    && height == effectHeight) {
+                return;
+            }
+            if (effectApplied && effectTarget != null && effectTarget != target) {
+                setRenderEffectReflective(effectTarget, null);
+                effectApplied = false;
+            }
+            ensureRenderEffectReflection();
+            if (runtimeShaderCtor == null
+                    || setUniform1fMethod == null
+                    || setUniform2fMethod == null
+                    || createRuntimeShaderEffectMethod == null
+                    || setRenderEffectMethod == null) {
+                fisheyeShaderFailed = true;
                 return;
             }
             try {
-                if (fisheyeShader == null) {
-                    fisheyeShader = Class.forName("android.graphics.RuntimeShader")
-                            .getConstructor(String.class)
-                            .newInstance(FISHEYE_AGSL);
+                if (cachedRenderEffect == null
+                        || preset != effectPreset
+                        || width != effectWidth
+                        || height != effectHeight) {
+                    if (fisheyeShader == null) {
+                        fisheyeShader = runtimeShaderCtor.newInstance(FISHEYE_AGSL);
+                    }
+                    setUniform1fMethod.invoke(fisheyeShader, "uK", (float) preset.fisheyeK);
+                    setUniform1fMethod.invoke(fisheyeShader, "uCA", (float) preset.ca);
+                    setUniform2fMethod.invoke(
+                            fisheyeShader, "uSize", (float) width, (float) height);
+                    cachedRenderEffect = createRuntimeShaderEffectMethod.invoke(
+                            null, fisheyeShader, "uInput");
+                    effectPreset = preset;
+                    effectWidth = width;
+                    effectHeight = height;
                 }
-                setUniform(fisheyeShader, "uK", (float) preset.fisheyeK);
-                setUniform(fisheyeShader, "uCA", (float) preset.ca);
-                setUniform(fisheyeShader, "uSize",
-                        (float) target.getWidth(), (float) target.getHeight());
-                Object effect = Class.forName("android.graphics.RenderEffect")
-                        .getMethod("createRuntimeShaderEffect",
-                                Class.forName("android.graphics.RuntimeShader"), String.class)
-                        .invoke(null, fisheyeShader, "uInput");
-                setRenderEffectReflective(target, effect);
+                setRenderEffectReflective(target, cachedRenderEffect);
+                effectTarget = target;
+                effectApplied = true;
             } catch (Throwable error) {
                 fisheyeShaderFailed = true;
                 LocketLogger.w("LocketFilmStyle", "Fisheye RenderEffect failed", error);
                 setRenderEffectReflective(target, null);
+                effectApplied = false;
+                effectTarget = null;
+                cachedRenderEffect = null;
             }
         }
 
-        private static void setUniform(Object shader, String name, float value)
-                throws Exception {
-            shader.getClass().getMethod("setUniformValue", String.class, float.class)
-                    .invoke(shader, name, value);
-        }
-
-        private static void setUniform(Object shader, String name, float x, float y)
-                throws Exception {
-            shader.getClass().getMethod("setUniformValue", String.class, float.class, float.class)
-                    .invoke(shader, name, x, y);
+        private static void ensureRenderEffectReflection() {
+            if (reflectionInitialized) {
+                return;
+            }
+            synchronized (TintView.class) {
+                if (reflectionInitialized) {
+                    return;
+                }
+                try {
+                    Class<?> renderEffectClass = Class.forName("android.graphics.RenderEffect");
+                    setRenderEffectMethod = View.class.getMethod(
+                            "setRenderEffect", renderEffectClass);
+                    Class<?> runtimeShaderClass = Class.forName("android.graphics.RuntimeShader");
+                    runtimeShaderCtor = runtimeShaderClass.getConstructor(String.class);
+                    setUniform1fMethod = runtimeShaderClass.getMethod(
+                            "setUniformValue", String.class, float.class);
+                    setUniform2fMethod = runtimeShaderClass.getMethod(
+                            "setUniformValue", String.class, float.class, float.class);
+                    createRuntimeShaderEffectMethod = renderEffectClass.getMethod(
+                            "createRuntimeShaderEffect", runtimeShaderClass, String.class);
+                } catch (Throwable ignored) {
+                    // Older API level than the compile SDK advertises; callers
+                    // check cached handles and guard on SDK_INT >= 33.
+                } finally {
+                    reflectionInitialized = true;
+                }
+            }
         }
 
         private static void setRenderEffectReflective(View target, Object effect) {
+            ensureRenderEffectReflection();
+            Method method = setRenderEffectMethod;
+            if (method == null) {
+                return;
+            }
             try {
-                target.getClass().getMethod("setRenderEffect",
-                                Class.forName("android.graphics.RenderEffect"))
-                        .invoke(target, effect);
+                method.invoke(target, effect);
             } catch (Throwable ignored) {
                 // Older API level than the compile SDK advertises; the
                 // caller already guards on SDK_INT >= 33.
