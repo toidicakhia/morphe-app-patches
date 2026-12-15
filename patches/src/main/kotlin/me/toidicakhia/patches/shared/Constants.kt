@@ -5,6 +5,8 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
+    const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
+
     // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
     // a base APK plus ABI/density splits (Android 12L+). Keep the version
     // pinned to the build the fingerprints were verified against (base APK
@@ -157,7 +159,7 @@ object Constants {
     // …_1arch_2dpi_…_012c85887ee3e544bfd1e25180c90193437c126a076cfcf2cdb477209…).
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
-        packageName = "com.locket.Locket",
+        packageName = LOCKET_PACKAGE_NAME,
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFFB000,
         signatures = setOf(
