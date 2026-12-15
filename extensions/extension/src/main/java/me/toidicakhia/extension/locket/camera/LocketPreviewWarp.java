@@ -434,10 +434,10 @@ public final class LocketPreviewWarp {
 
         boolean failEngage() {
             synchronized (this) {
-                failed = true;
                 if (provided || delegated) {
                     return false;
                 }
+                failed = true;
                 delegated = true;
             }
             try {

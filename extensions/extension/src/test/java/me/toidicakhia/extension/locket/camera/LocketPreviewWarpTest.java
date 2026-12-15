@@ -128,6 +128,9 @@ class LocketPreviewWarpTest {
                         "exactly one of provideOnce or failEngage must win");
                 assertEquals(1, warpCalls.get() + stockCalls.get(),
                         "SurfaceRequest must be provided exactly once");
+                assertEquals(failWon, session.isFailed(),
+                        "failEngage must not poison an already-provided session");
+                assertEquals(warpWon, session.isProvided());
             }
         } finally {
             pool.shutdownNow();
@@ -151,5 +154,22 @@ class LocketPreviewWarpTest {
         assertTrue(session.failEngage());
         assertFalse(session.failEngage(), "second failEngage must not double-delegate");
         assertEquals(1, stockCalls.get());
+    }
+
+    @Test
+    void sessionFailEngageDoesNotPoisonProvidedSession() throws Exception {
+        Method method = FakeSurfaceProvider.class.getMethod("onSurfaceRequested", Object.class);
+        AtomicInteger stockCalls = new AtomicInteger();
+        AtomicInteger warpCalls = new AtomicInteger();
+        FakeSurfaceProvider provider = request -> stockCalls.incrementAndGet();
+        LocketPreviewWarp.Session session = new LocketPreviewWarp.Session(
+                new Object(), provider, method, new Object());
+
+        assertTrue(session.provideOnce(warpCalls::incrementAndGet));
+        assertFalse(session.failEngage());
+        assertTrue(session.isProvided());
+        assertFalse(session.isFailed(), "failEngage after provideOnce must leave isFailed false");
+        assertEquals(1, warpCalls.get());
+        assertEquals(0, stockCalls.get());
     }
 }
