@@ -1408,6 +1408,7 @@ public final class LocketCoverRail {
         if (resultCode != android.app.Activity.RESULT_OK || uri == null) {
             return;
         }
+        cachePickedThumbnail(uri);
         Object dispatcher = pickDispatcher;
         if (dispatcher != null) {
             try {
@@ -1573,7 +1574,7 @@ public final class LocketCoverRail {
             }
             int pillLeft = previewRect.left
                     + (previewRect.width() - pillWidth) / 2;
-            int pillBottomMargin = Math.round(20 * density);
+            int pillBottomMargin = Math.round(30 * density);
             place(views.modePill, pillLeft,
                     previewRect.bottom - pillBottomMargin - pillHeight);
             views.modePill.setVisibility(compose ? View.GONE : View.VISIBLE);
@@ -1626,6 +1627,48 @@ public final class LocketCoverRail {
 
     private static long lastThumbnailId;
     private static long lastThumbnailAtMs;
+    // Thumbnail decoded from the last picker Uri (grant-scoped, so
+    // it works even when whole-library media access is denied or
+    // limited to selected photos, where the MediaStore query in
+    // refreshGalleryThumbnail returns nothing).
+    private static android.graphics.Bitmap pickedThumbnail;
+    private static String pickedThumbnailUri;
+    private static String appliedPickedUri;
+
+    private static void cachePickedThumbnail(Uri uri) {
+        Activity activity = pickerActivity;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        try {
+            android.graphics.BitmapFactory.Options bounds =
+                    new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream input =
+                         activity.getContentResolver().openInputStream(uri)) {
+                android.graphics.BitmapFactory.decodeStream(input, null, bounds);
+            }
+            int sample = 1;
+            int maxDimension = Math.max(bounds.outWidth, bounds.outHeight);
+            while (maxDimension / (sample * 2) >= 160) {
+                sample *= 2;
+            }
+            android.graphics.BitmapFactory.Options options =
+                    new android.graphics.BitmapFactory.Options();
+            options.inSampleSize = sample;
+            android.graphics.Bitmap bitmap;
+            try (java.io.InputStream input =
+                         activity.getContentResolver().openInputStream(uri)) {
+                bitmap = android.graphics.BitmapFactory.decodeStream(input, null, options);
+            }
+            if (bitmap != null) {
+                pickedThumbnail = bitmap;
+                pickedThumbnailUri = uri.toString();
+            }
+        } catch (Exception ignored) {
+            // Picker Uri unreadable: keep the fallback gallery icon.
+        }
+    }
 
     private static void refreshGalleryThumbnail(Activity activity, ImageView galleryButton) {
         long now = SystemClock.uptimeMillis();
@@ -1633,8 +1676,8 @@ public final class LocketCoverRail {
             return;
         }
         lastThumbnailAtMs = now;
+        long id = -1;
         try {
-            long id = -1;
             try (android.database.Cursor cursor = activity.getContentResolver().query(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     new String[]{MediaStore.Images.Media._ID},
@@ -1644,21 +1687,33 @@ public final class LocketCoverRail {
                     id = cursor.getLong(0);
                 }
             }
-            if (id < 0 || id == lastThumbnailId) {
-                return;
-            }
-            Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    String.valueOf(id));
-            android.graphics.Bitmap bitmap = activity.getContentResolver().loadThumbnail(
-                    uri, new android.util.Size(160, 160), null);
-            if (bitmap != null) {
-                lastThumbnailId = id;
-                galleryButton.setImageBitmap(bitmap);
-                galleryButton.setColorFilter(null);
-                galleryButton.setPadding(0, 0, 0, 0);
-            }
         } catch (Exception ignored) {
-            // No media yet: keep the fallback gallery icon.
+            // No whole-library access (denied / selected photos only):
+            // fall through to the picker thumbnail below.
+        }
+        if (id >= 0 && id != lastThumbnailId) {
+            try {
+                Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        String.valueOf(id));
+                android.graphics.Bitmap bitmap = activity.getContentResolver().loadThumbnail(
+                        uri, new android.util.Size(160, 160), null);
+                if (bitmap != null) {
+                    lastThumbnailId = id;
+                    galleryButton.setImageBitmap(bitmap);
+                    galleryButton.setColorFilter(null);
+                    galleryButton.setPadding(0, 0, 0, 0);
+                    return;
+                }
+            } catch (Exception ignored) {
+                // Fall through to the picker thumbnail below.
+            }
+        }
+        if (pickedThumbnail != null
+                && !pickedThumbnailUri.equals(appliedPickedUri)) {
+            appliedPickedUri = pickedThumbnailUri;
+            galleryButton.setImageBitmap(pickedThumbnail);
+            galleryButton.setColorFilter(null);
+            galleryButton.setPadding(0, 0, 0, 0);
         }
     }
 
