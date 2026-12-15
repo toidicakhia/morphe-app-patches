@@ -205,6 +205,7 @@ public final class LocketSettings {
     private static volatile boolean highRefreshRatePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
@@ -605,6 +606,15 @@ public final class LocketSettings {
     public static boolean isCameraGridOverlayPatchApplied() {
         return cameraGridOverlayPatchApplied;
     }
+
+    public static void markCompactPreviewPatchApplied() {
+        compactPreviewPatchApplied = true;
+    }
+
+    public static boolean isCompactPreviewPatchApplied() {
+        return compactPreviewPatchApplied;
+    }
+
 
     public static void markRemoveShareWatermarksPatchApplied() {
         removeShareWatermarksPatchApplied = true;
