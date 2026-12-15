@@ -51,7 +51,9 @@ public final class LocketCoverRail {
     private static final String TAG = "LocketCoverRail";
     private static final String CONTAINER_TAG = "locket_cover_rail";
     private static final float TOUCH_TARGET_DP = 48f;
-    private static final long POSITION_POLL_MS = 200L;
+    private static final long POSITION_POLL_MS = 80L;
+    private static volatile boolean gl2ReadySeen;
+    private static int lastPreviewTopPx;
 
     private static final int PICKER_REQUEST_CODE = 0xC0DE;
 
@@ -880,6 +882,27 @@ public final class LocketCoverRail {
         return null;
     }
 
+    /**
+     * Whether the stock History viewer is currently expanded.
+     * Empirically gl2.F goes true once the camera becomes ready and
+     * flips false the moment the viewer opens (before the expand
+     * animation and preview-host detachment), while the compose
+     * flags a/g stay false. The ready latch ignores the startup
+     * phase where F is still false.
+     */
+    private static boolean isHistoryViewerOpen(Object state) {
+        if (state == null) {
+            return false;
+        }
+        if (readGl2Boolean(state, "F")) {
+            gl2ReadySeen = true;
+            return false;
+        }
+        return gl2ReadySeen
+                && !readGl2Boolean(state, "a")
+                && !readGl2Boolean(state, "g");
+    }
+
     private static boolean readGl2Boolean(Object state, String name) {
         if (state == null) {
             return false;
@@ -1487,8 +1510,21 @@ public final class LocketCoverRail {
                 && LocketSettings.isCompactPreviewPatchApplied()
                 && LocketCompactPreviewScale.isCoverLayout();
         float density = activity.getResources().getDisplayMetrics().density;
+        // History viewer open: stock sets gl2.F false while the viewer
+        // is expanded (it flips at tap time, before the expand
+        // animation runs and before the preview host detaches).
+        // Hiding the rail/strips on this flag avoids the overlay
+        // peeking through the camera->History transition.
+        boolean viewerOpen = isHistoryViewerOpen(cameraState);
         Rect previewRect = show ? findPreviewRect(decor) : null;
-        if (previewRect == null && show) {
+        if (previewRect != null) {
+            lastPreviewTopPx = previewRect.top;
+        }
+        if (viewerOpen) {
+            // Rail and corner strip hide with the viewer; the top
+            // strip below keeps covering the stock header zone.
+            previewRect = null;
+        } else if (previewRect == null && show) {
             Object state = cameraState;
             boolean captured = state != null
                     && (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"));
@@ -1506,7 +1542,10 @@ public final class LocketCoverRail {
         // History viewer) so the hidden header never peeks out.
         int stripHeight = previewRect != null
                 ? previewRect.top
-                : Math.round(decor.getHeight() * 0.132f);
+                : (viewerOpen
+                        ? (lastPreviewTopPx > 0 ? lastPreviewTopPx
+                                : Math.round(85 * density))
+                        : Math.round(decor.getHeight() * 0.132f));
         FrameLayout.LayoutParams stripParams =
                 (FrameLayout.LayoutParams) topBarStrip.getLayoutParams();
         if (stripParams != null && stripParams.height != stripHeight) {
