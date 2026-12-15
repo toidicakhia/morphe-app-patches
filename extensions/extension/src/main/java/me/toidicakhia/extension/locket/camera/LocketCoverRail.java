@@ -1516,9 +1516,20 @@ public final class LocketCoverRail {
             // in the same slots.
             int railCentreX = previewRect.right
                     + Math.max(0, decor.getWidth() - previewRect.right) / 2;
-            int topCentreY = previewRect.top + Math.round(64 * density);
+            // Spread the three rail slots evenly over the preview
+            // height (21% / 50% / 79%), clamped so the 48dp buttons
+            // stay fully inside the preview on short cover screens
+            // instead of bunching up in the middle.
+            int previewHeight = previewRect.height();
+            int halfTarget = target / 2;
+            int topOffset = Math.max(halfTarget,
+                    Math.min(Math.round(previewHeight * 0.21f), previewHeight / 2));
+            int bottomOffset = Math.max(previewHeight / 2,
+                    Math.min(Math.round(previewHeight * 0.79f),
+                            previewHeight - halfTarget));
+            int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
-            int bottomCentreY = previewRect.bottom - Math.round(64 * density);
+            int bottomCentreY = previewRect.top + bottomOffset;
             Object state = cameraState;
             boolean compose = state != null
                     ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
