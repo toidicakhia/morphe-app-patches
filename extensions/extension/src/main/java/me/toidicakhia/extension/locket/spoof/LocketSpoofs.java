@@ -36,6 +36,25 @@ public final class LocketSpoofs {
     }
 
     /**
+     * Rewrites a Location's coordinates when location spoofing is active.
+     * Synthesizes a fused Location if the incoming one is null.
+     */
+    public static Location spoofLocation(Location location) {
+        if (!LocketSettings.isLocationSpoofActive() || !LocketSettings.hasSpoofCoordinates()) {
+            return location;
+        }
+        Location target = location != null ? location : new Location("fused");
+        try {
+            target.setLatitude(LocketSettings.getSpoofLatitude());
+            target.setLongitude(LocketSettings.getSpoofLongitude());
+            target.setTime(System.currentTimeMillis());
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Failed to apply spoofed coordinates", error);
+        }
+        return target;
+    }
+
+    /**
      * Wraps the LocationManagerCompat consumer so delivered locations
      * carry the spoofed coordinates when the toggle is on.
      */

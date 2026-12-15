@@ -13,6 +13,14 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
+// Main Streak deserializer (field names "count" / "last_updated_yyyymmdd" / "past_streak").
+private object StreakSerializerFingerprint : Fingerprint(
+    definingClass = "Lg2a;",
+    name = "c",
+    parameters = listOf("Loy3;"),
+    returnType = "Ljava/lang/Object;"
+)
+
 // PastMomentStreak deserializer (field names "count" / "last_updated_yyyymmdd").
 private object PastMomentStreakSerializerFingerprint : Fingerprint(
     definingClass = "Lm1b;",
@@ -42,22 +50,27 @@ val locketStreakSpoofPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markStreakSpoofPatchApplied()V")
         }
 
-        val method = PastMomentStreakSerializerFingerprint.matchSingle().method
-        val body = method.instructions.toList()
-        val ctorIndex = body.indices.firstOrNull { index ->
-            (body[index] as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("Lo1b;-><init>(IDD)V") == true
-        } ?: throw PatchException("Could not locate PastMomentStreak construction.")
-        val ctorInvoke = body[ctorIndex] as? RegisterRangeInstruction
-            ?: throw PatchException("PastMomentStreak construction is not a range invoke.")
-        // Range layout: {this, flags, countLo, countHi, dateLo, dateHi}.
-        val countRegister = ctorInvoke.startRegister + 2
-        method.addInstructions(
-            ctorIndex,
-            """
-                invoke-static/range {v$countRegister .. v${countRegister + 1}}, $SPOOFS->spoofStreakCount(D)D
-                move-result-wide v$countRegister
-            """.trimIndent()
-        )
+        listOf(
+            StreakSerializerFingerprint to "Li2a;-><init>(IDDLfog;)V",
+            PastMomentStreakSerializerFingerprint to "Lo1b;-><init>(IDD)V"
+        ).forEach { (fingerprint, ctorSig) ->
+            val method = fingerprint.matchSingle().method
+            val body = method.instructions.toList()
+            val ctorIndex = body.indices.firstOrNull { index ->
+                (body[index] as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains(ctorSig) == true
+            } ?: throw PatchException("Could not locate streak construction ($ctorSig).")
+            val ctorInvoke = body[ctorIndex] as? RegisterRangeInstruction
+                ?: throw PatchException("Streak construction ($ctorSig) is not a range invoke.")
+            // Range layout: {this, flags, countLo, countHi, dateLo, dateHi, ...}.
+            val countRegister = ctorInvoke.startRegister + 2
+            method.addInstructions(
+                ctorIndex,
+                """
+                    invoke-static/range {v$countRegister .. v${countRegister + 1}}, $SPOOFS->spoofStreakCount(D)D
+                    move-result-wide v$countRegister
+                """.trimIndent()
+            )
+        }
     }
 }

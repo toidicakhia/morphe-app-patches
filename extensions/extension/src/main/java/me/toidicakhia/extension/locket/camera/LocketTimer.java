@@ -1,18 +1,14 @@
 // Camera self-timer: small button in the preview's bottom-right corner.
-// Tap starts a countdown (selected duration); long-press cycles
-// 3s -> 5s -> 10s. When the countdown finishes a tap is dispatched at
-// the shutter button's location.
+// Tap cycles timer duration (3s -> 5s -> 10s -> Off -> 3s); tapping the
+// shutter button starts the countdown and snaps when it finishes.
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,7 +16,14 @@ import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
+import java.util.WeakHashMap;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -32,25 +35,52 @@ public final class LocketTimer {
     private static final Object BUTTON_TAG = new Object();
     private static final Object COUNTDOWN_TAG = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final WeakHashMap<Object, Function1<Object, Object>> WRAPPED_SHUTTERS =
+            new WeakHashMap<>();
 
+    private static volatile WeakReference<Activity> hostActivity;
+    private static volatile Object latestCameraState;
+    private static volatile Object cachedKotlinUnit;
     private static volatile boolean countdownRunning;
+    private static volatile Runnable activeCancelCallback;
 
     private LocketTimer() {
+    }
+
+    private static Object resolveKotlinUnit() {
+        Object unit = cachedKotlinUnit;
+        if (unit != null) {
+            return unit;
+        }
+        try {
+            for (Field field : Unit.class.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())
+                        && field.getType() == Unit.class) {
+                    field.setAccessible(true);
+                    unit = field.get(null);
+                    cachedKotlinUnit = unit;
+                    return unit;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     public static void apply(Activity activity) {
         if (activity == null || !LocketSettings.isCameraTimerPatchApplied()) {
             return;
         }
+        hostActivity = new WeakReference<>(activity);
         FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
         decor.post(() -> {
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 TextView button = createTimerButton(activity);
                 float density = activity.getResources().getDisplayMetrics().density;
+                int touchSize = Math.round(48f * density);
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                        (int) (44 * density), (int) (44 * density),
-                        Gravity.RIGHT | Gravity.TOP);
-                params.setMargins(0, 0, (int) (12 * density), (int) (200 * density));
+                        touchSize, touchSize,
+                        Gravity.LEFT | Gravity.TOP);
                 decor.addView(button, params);
             }
             syncVisibility(decor);
@@ -64,6 +94,7 @@ public final class LocketTimer {
         if (activity == null) {
             return;
         }
+        hostActivity = new WeakReference<>(activity);
         View decor = activity.getWindow().getDecorView();
         decor.post(() -> {
             if (decor instanceof ViewGroup) {
@@ -72,154 +103,208 @@ public final class LocketTimer {
         });
     }
 
+    /**
+     * Wraps the stock shutter action (`cl2.a` param 5) so tapping the Snap
+     * button runs the selected countdown before firing the real capture.
+     * Cached per raw callback instance to preserve Compose skip-equality.
+     */
+    @SuppressWarnings("unchecked")
+    public static Function1<?, ?> wrapPhotoShutter(Object cameraState, Function1<?, ?> rawShutter) {
+        latestCameraState = cameraState;
+        if (rawShutter == null) {
+            return null;
+        }
+        synchronized (WRAPPED_SHUTTERS) {
+            Function1<Object, Object> existing = WRAPPED_SHUTTERS.get(rawShutter);
+            if (existing != null) {
+                return existing;
+            }
+            final Function1<Object, Object> delegate = (Function1<Object, Object>) rawShutter;
+            Function1<Object, Object> wrapped = new Function1<Object, Object>() {
+                @Override
+                public Object invoke(Object trigger) {
+                    int seconds = LocketSettings.getTimerSeconds();
+                    Activity activity = hostActivity != null ? hostActivity.get() : null;
+                    if (!LocketSettings.isCameraTimerActive()
+                            || seconds <= 0
+                            || isRecording(latestCameraState)
+                            || activity == null
+                            || activity.isFinishing()) {
+                        return delegate.invoke(trigger);
+                    }
+                    if (countdownRunning) {
+                        return resolveKotlinUnit();
+                    }
+                    startCountdown(activity, seconds, () -> delegate.invoke(trigger));
+                    return resolveKotlinUnit();
+                }
+            };
+            WRAPPED_SHUTTERS.put(rawShutter, wrapped);
+            return wrapped;
+        }
+    }
+
+    private static boolean readGl2Boolean(Object gl2, String name) {
+        if (gl2 == null) {
+            return false;
+        }
+        try {
+            Field f = gl2.getClass().getField(name);
+            return f.getType() == boolean.class && f.getBoolean(gl2);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isRecording(Object gl2) {
+        return readGl2Boolean(gl2, "d");
+    }
+
+    private static boolean isReviewOpen(Object gl2) {
+        return readGl2Boolean(gl2, "a") || readGl2Boolean(gl2, "g");
+    }
+
     private static void syncVisibility(ViewGroup decor) {
         View button = decor.findViewWithTag(BUTTON_TAG);
         if (button == null) {
             return;
         }
         Rect preview = findPreviewRect(decor, button);
-        boolean show = LocketSettings.isCameraTimerActive() && preview != null;
+        boolean show = LocketSettings.isCameraTimerActive()
+                && preview != null
+                && !isReviewOpen(latestCameraState);
         button.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             float density = button.getResources().getDisplayMetrics().density;
-            int margin = (int) (12 * density);
-            int size = (int) (44 * density);
+            float touchTargetDp = 48f;
+            float buttonDiameterDp = 34f;
+            float previewInsetDp = 24f;
+            int targetInset = Math.round(
+                    (previewInsetDp - (touchTargetDp - buttonDiameterDp) / 2f) * density);
+            int size = Math.round(touchTargetDp * density);
+            int gap = Math.round(0f * density);
+            int topOffset = targetInset
+                    + (LocketCameraControls.isVideoMode()
+                    ? Math.round((touchTargetDp + 8f) * density) : 0);
             FrameLayout.LayoutParams params =
                     (FrameLayout.LayoutParams) button.getLayoutParams();
             int[] location = new int[2];
             decor.getLocationInWindow(location);
-            int right = preview.right - location[0] - margin;
-            int top = preview.top - location[1] + preview.height() - margin - size;
-            if (params.rightMargin != right || params.topMargin != top) {
-                params.gravity = Gravity.RIGHT | Gravity.TOP;
-                params.setMargins(0, top, right, 0);
+            // Place immediately to the left of the top-right zoom pill.
+            int left = preview.right - location[0] - targetInset - size - gap - size;
+            int top = preview.top - location[1] + topOffset;
+            if (params.gravity != (Gravity.LEFT | Gravity.TOP)
+                    || params.width != size || params.height != size
+                    || params.leftMargin != left || params.topMargin != top) {
+                params.gravity = Gravity.LEFT | Gravity.TOP;
+                params.width = size;
+                params.height = size;
+                params.setMargins(left, top, 0, 0);
                 button.setLayoutParams(params);
             }
         }
         if (button instanceof TextView) {
-            ((TextView) button).setText(LocketSettings.getTimerSeconds() + "s");
+            styleTimerButton((TextView) button, LocketSettings.getTimerSeconds());
         }
+    }
+
+    private static void styleTimerButton(TextView button, int seconds) {
+        button.setText(seconds > 0 ? (seconds + "s") : "Off");
+        button.setTextColor(seconds > 0 ? 0xFFFFC700 : android.graphics.Color.WHITE);
+        float density = button.getResources().getDisplayMetrics().density;
+        int inset = Math.round((48f - 34f) * density / 2f);
+        android.graphics.drawable.GradientDrawable circle =
+                new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circle.setColor(0x33000000);
+        android.graphics.drawable.GradientDrawable mask =
+                new android.graphics.drawable.GradientDrawable();
+        mask.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        mask.setColor(android.graphics.Color.WHITE);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x1FFFFFFF),
+                new android.graphics.drawable.InsetDrawable(circle, inset, inset, inset, inset),
+                new android.graphics.drawable.InsetDrawable(mask, inset, inset, inset, inset)));
     }
 
     private static TextView createTimerButton(Activity activity) {
         TextView button = new TextView(activity);
         button.setTag(BUTTON_TAG);
-        button.setText(LocketSettings.getTimerSeconds() + "s");
-        button.setTextSize(13);
-        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(11f);
         button.setGravity(Gravity.CENTER);
-        float density = activity.getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable background =
-                new android.graphics.drawable.GradientDrawable();
-        background.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        background.setColor(0xB3000000);
-        background.setStroke(Math.max(1, (int) (2 * density)), 0xFFFFFFFF);
-        button.setBackground(background);
+        button.setFocusable(true);
+        styleTimerButton(button, LocketSettings.getTimerSeconds());
         button.setClickable(true);
-        button.setOnClickListener(view -> startCountdown(activity));
-        button.setOnLongClickListener(view -> {
+        button.setOnClickListener(view -> {
+            if (countdownRunning) {
+                if (activeCancelCallback != null) {
+                    activeCancelCallback.run();
+                }
+                return;
+            }
             int current = LocketSettings.getTimerSeconds();
-            int next = current == 3 ? 5 : current == 5 ? 10 : 3;
+            int next = current == 3 ? 5 : current == 5 ? 10 : current == 10 ? 0 : 3;
             LocketSettings.setTimerSeconds(activity, next);
-            ((TextView) view).setText(next + "s");
-            LocketLogger.d(TAG, "Timer duration set to " + next + "s");
+            styleTimerButton((TextView) view, next);
+            LocketLogger.d(TAG, "Timer duration set to " + (next > 0 ? next + "s" : "Off"));
+        });
+        button.setOnLongClickListener(view -> {
+            LocketSettings.setTimerSeconds(activity, 0);
+            styleTimerButton((TextView) view, 0);
+            LocketLogger.d(TAG, "Timer reset to Off");
             return true;
         });
         return button;
     }
 
-    private static void startCountdown(Activity activity) {
+    private static void startCountdown(Activity activity, int seconds, Runnable onComplete) {
         if (countdownRunning || activity == null || activity.isFinishing()) {
             return;
         }
         countdownRunning = true;
-        final int seconds = LocketSettings.getTimerSeconds();
         FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
         TextView display = new TextView(activity);
         display.setTag(COUNTDOWN_TAG);
         display.setTextSize(72);
         display.setTextColor(0xFFFFFFFF);
+        display.setShadowLayer(8f, 0f, 2f, 0xCC000000);
         display.setGravity(Gravity.CENTER);
         display.setClickable(false);
         decor.addView(display, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         long deadline = SystemClock.uptimeMillis() + seconds * 1000L;
+        final Runnable[] tickHolder = new Runnable[1];
+        activeCancelCallback = () -> {
+            if (tickHolder[0] != null) {
+                MAIN.removeCallbacks(tickHolder[0]);
+            }
+            decor.removeView(display);
+            countdownRunning = false;
+            activeCancelCallback = null;
+            LocketLogger.d(TAG, "Timer countdown cancelled");
+        };
         Runnable tick = new Runnable() {
             @Override
             public void run() {
+                if (!countdownRunning) {
+                    return;
+                }
                 long remaining = deadline - SystemClock.uptimeMillis();
                 if (remaining <= 0) {
                     decor.removeView(display);
                     countdownRunning = false;
-                    dispatchShutterTap(activity);
+                    activeCancelCallback = null;
+                    LocketLogger.d(TAG, "Timer countdown complete; firing shutter");
+                    onComplete.run();
                     return;
                 }
                 display.setText(String.valueOf((remaining + 999) / 1000));
-                MAIN.postDelayed(this, 120);
+                MAIN.postDelayed(this, 100);
             }
         };
+        tickHolder[0] = tick;
         tick.run();
-    }
-
-    private static void dispatchShutterTap(Activity activity) {
-        try {
-            View decor = activity.getWindow().getDecorView();
-            View shutter = findShutterCandidate(decor);
-            float x;
-            float y;
-            if (shutter != null) {
-                int[] location = new int[2];
-                shutter.getLocationInWindow(location);
-                x = location[0] + shutter.getWidth() / 2f;
-                y = location[1] + shutter.getHeight() / 2f;
-            } else {
-                // Fallback: centre of the shutter row below the preview.
-                Rect preview = findPreviewRect(decor, null);
-                x = decor.getWidth() / 2f;
-                y = preview != null
-                        ? preview.bottom + (decor.getHeight() - preview.bottom) / 2f
-                        : decor.getHeight() * 0.72f;
-            }
-            long now = SystemClock.uptimeMillis();
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0));
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0));
-            LocketLogger.d(TAG, "Timer tap dispatched at " + (int) x + "," + (int) y);
-        } catch (Throwable error) {
-            LocketLogger.w(TAG, "Timer shutter tap failed", error);
-        }
-    }
-
-    private static View findShutterCandidate(View root) {
-        View best = null;
-        long bestArea = 0;
-        ArrayDeque<View> stack = new ArrayDeque<>();
-        stack.push(root);
-        Rect visible = new Rect();
-        while (!stack.isEmpty()) {
-            View view = stack.pop();
-            if (view instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) view;
-                for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                    stack.push(group.getChildAt(i));
-                }
-            }
-            if (!view.isClickable() || !view.isShown()
-                    || !view.getGlobalVisibleRect(visible) || visible.isEmpty()) {
-                continue;
-            }
-            int size = Math.min(visible.width(), visible.height());
-            long area = (long) visible.width() * visible.height();
-            // Shutter is a squarish button in the lower centre of the screen.
-            float centerX = visible.centerX() / (float) Math.max(1, root.getWidth());
-            if (size >= 80 && size <= 400 && area > bestArea
-                    && centerX > 0.35f && centerX < 0.65f
-                    && visible.centerY() > root.getHeight() * 0.55f) {
-                bestArea = area;
-                best = view;
-            }
-        }
-        return best;
     }
 
     private static Rect findPreviewRect(View decor, View exclude) {

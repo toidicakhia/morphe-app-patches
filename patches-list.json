@@ -6440,7 +6440,7 @@
     },
     {
       "name": "[Indev] Camera timer",
-      "description": "[Indev] Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
+      "description": "[Indev] Adds a countdown timer selector button (3s/5s/10s/Off) in the preview's bottom-right corner. Tap the timer button to pick the duration, then tap the shutter button to start the countdown and snap. Controlled by a Locket Extra switch.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -6474,7 +6474,7 @@
     },
     {
       "name": "[Indev] Hide email & phone in settings",
-      "description": "[Indev] Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
+      "description": "[Indev] Covers your email address and phone number on the stock settings screen. Controlled by a Locket Extra switch (off by default).",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [

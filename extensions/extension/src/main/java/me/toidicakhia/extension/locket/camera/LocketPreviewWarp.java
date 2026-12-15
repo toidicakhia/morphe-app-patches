@@ -180,12 +180,7 @@ public final class LocketPreviewWarp {
     private static Object handleRequest(Object previewView, Object provider,
                                         Method method, Object request) {
         try {
-            // On API 33+ the live Fisheye preview is handled by a
-            // RenderEffect RuntimeShader on the stock TextureView (see
-            // LocketFilmStyle); engaging the surface warp there would
-            // double-warp and churn sessions, so delegate to stock.
-            if (android.os.Build.VERSION.SDK_INT >= 33
-                    || !"fisheye".equals(LocketSettings.getCameraFilmStyle())
+            if (!"fisheye".equals(LocketSettings.getCameraFilmStyle())
                     || GL_UNAVAILABLE.get()
                     || !(previewView instanceof ViewGroup)) {
                 return delegate(provider, method, request);
@@ -303,8 +298,10 @@ public final class LocketPreviewWarp {
                 previewView.addView(textureView, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
+                textureView.bringToFront();
                 overlay = textureView;
             }
+            overlay.bringToFront();
             session.overlayReady(overlay);
         });
     }
@@ -360,6 +357,7 @@ public final class LocketPreviewWarp {
         final Object request;
         volatile boolean provided;
         volatile boolean failed;
+        boolean streamNotified;
         // Renderer-thread confined below.
         SurfaceTexture inputTexture;
         Surface inputSurface;
@@ -679,6 +677,9 @@ public final class LocketPreviewWarp {
                 }
                 Class<?> callbackType = setter.getParameterTypes()[1];
                 InvocationHandler callbackHandler = (proxy, method, args) -> {
+                    if (args != null && args.length > 0) {
+                        return null;
+                    }
                     handler.post(() -> {
                         if (current == session) {
                             cleanupSession(session);
@@ -788,6 +789,13 @@ public final class LocketPreviewWarp {
                         GLES20.glGetUniformLocation(programWarp, "uGrade"), values.grade);
                 drawQuad(GLES20.glGetAttribLocation(programWarp, "aPos"));
                 EGL14.eglSwapBuffers(eglDisplay, eglSurface);
+                if (!session.streamNotified) {
+                    session.streamNotified = true;
+                    LocketLogger.d(TAG, "First fisheye frame drawn ("
+                            + fboWidth + "x" + fboHeight + " -> "
+                            + session.displayWidth + "x" + session.displayHeight + ")");
+                    notifyPreviewStreaming(session.previewView());
+                }
             } catch (Throwable error) {
                 LocketLogger.e(TAG, "Preview warp draw failed", error);
             }
@@ -989,12 +997,62 @@ public final class LocketPreviewWarp {
         return true;
     }
 
-    /** Converts a column-major mat4 to the 3x3 texture matrix (column-major). */
+    /** Notifies PreviewView's stream-state LiveData that frames are streaming. */
+    private static void notifyPreviewStreaming(Object previewView) {
+        if (previewView == null) {
+            return;
+        }
+        try {
+            Object liveData = previewView.getClass()
+                    .getMethod("getPreviewStreamState")
+                    .invoke(previewView);
+            if (liveData == null) {
+                return;
+            }
+            Object currentVal = null;
+            for (Method m : liveData.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == Object.class
+                        && ("getValue".equals(m.getName()) || "d".equals(m.getName()))) {
+                    currentVal = m.invoke(liveData);
+                    if (currentVal != null) {
+                        break;
+                    }
+                }
+            }
+            Object streaming = null;
+            Class<?> enumClass = currentVal != null && currentVal.getClass().isEnum()
+                    ? currentVal.getClass() : Class.forName("apb");
+            Object[] constants = enumClass.getEnumConstants();
+            if (constants != null) {
+                for (Object c : constants) {
+                    if ("STREAMING".equals(String.valueOf(c))) {
+                        streaming = c;
+                        break;
+                    }
+                }
+            }
+            if (streaming == null) {
+                return;
+            }
+            for (Method m : liveData.getClass().getDeclaredMethods()) {
+                Class<?>[] params = m.getParameterTypes();
+                if (params.length == 1 && params[0] == Object.class
+                        && m.getReturnType() == void.class) {
+                    m.invoke(liveData, streaming);
+                    return;
+                }
+            }
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not update preview stream state", error);
+        }
+    }
+
+    /** Converts a column-major 4x4 SurfaceTexture matrix to a 3x3 UV matrix (column-major). */
     private static float[] toMat3(float[] m) {
         return new float[]{
-                m[0], m[1], m[2],
-                m[4], m[5], m[6],
-                m[8], m[9], m[10]};
+                m[0], m[1], m[3],
+                m[4], m[5], m[7],
+                m[12], m[13], m[15]};
     }
 
     /** Oriented (post-transform) frame size for a stream of w x h. */
@@ -1005,8 +1063,8 @@ public final class LocketPreviewWarp {
         float maxY = -Float.MAX_VALUE;
         float[][] corners = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
         for (float[] corner : corners) {
-            float x = m[0] * corner[0] + m[4] * corner[1] + m[8];
-            float y = m[1] * corner[0] + m[5] * corner[1] + m[9];
+            float x = m[0] * corner[0] + m[4] * corner[1] + m[12];
+            float y = m[1] * corner[0] + m[5] * corner[1] + m[13];
             minX = Math.min(minX, x);
             maxX = Math.max(maxX, x);
             minY = Math.min(minY, y);
@@ -1058,7 +1116,7 @@ public final class LocketPreviewWarp {
             Class<?>[] params = method.getParameterTypes();
             if (params.length == 2
                     && Executor.class.isAssignableFrom(params[0])
-                    && params[1].isInterface()) {
+                    && params[1] == Runnable.class) {
                 candidates.add(method);
             }
         }

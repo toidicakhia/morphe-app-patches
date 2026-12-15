@@ -210,6 +210,7 @@ public final class LocketRuntime {
         addYearOfHorseIconConfigConstant(values);
         addUploadFailureNotificationsConfigConstant(values);
         addHqThumbnailsConfigConstants(values);
+        me.toidicakhia.extension.locket.network.LocketDataSaver.applyConfigConstants(values);
         addHistoryCacheBoostConfigConstants(values);
         addHideTipsConfigConstants(values);
         addDailyReminderSilencerConfigConstant(values);
@@ -706,6 +707,36 @@ public final class LocketRuntime {
                     .put("overlay_id", "caption:" + preset[0])
                     .put("source", "remote")
                     .put("caption", caption));
+        }
+        try {
+            JSONArray custom = new JSONArray(LocketSettings.getCustomCaptionPresetsJson());
+            for (int i = 0; i < custom.length(); i++) {
+                JSONObject c = custom.optJSONObject(i);
+                if (c == null) continue;
+                String emoji = c.optString("emoji", "✨");
+                String text = c.optString("text", "").trim();
+                if (text.isEmpty()) continue;
+                String bg1 = c.optString("bg1", "#FF6B6B");
+                String bg2 = c.optString("bg2", "#5F27CD");
+                String textColor = c.optString("textColor", "#FFFFFF");
+                JSONObject background = new JSONObject()
+                        .put("colors", new JSONArray().put(bg1).put(bg2));
+                JSONObject icon = new JSONObject()
+                        .put("data", emoji)
+                        .put("type", "emoji");
+                JSONObject caption = new JSONObject()
+                        .put("background", background)
+                        .put("icon", icon)
+                        .put("max_lines", 1)
+                        .put("text", text)
+                        .put("text_color", textColor)
+                        .put("type", "static_content");
+                items.put(new JSONObject()
+                        .put("overlay_id", "caption:custom_" + i)
+                        .put("source", "remote")
+                        .put("caption", caption));
+            }
+        } catch (Throwable ignored) {
         }
         return new JSONObject()
                 .put("section", "✨ Ideas")

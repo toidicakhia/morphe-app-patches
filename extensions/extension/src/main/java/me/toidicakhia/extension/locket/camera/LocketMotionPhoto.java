@@ -127,15 +127,27 @@ public final class LocketMotionPhoto {
         return false;
     }
 
-    // The embedded MP4 begins right after the JPEG EOI marker (FF D9);
-    // entropy-coded data cannot contain that pair (FF is byte-stuffed).
+    private static final byte[] SAMSUNG_MARKER =
+            "MotionPhoto_Data".getBytes(StandardCharsets.US_ASCII);
+
+    private static boolean matchesAt(byte[] bytes, int offset, byte[] pattern) {
+        if (offset < 0 || offset + pattern.length > bytes.length) {
+            return false;
+        }
+        for (int i = 0; i < pattern.length; i++) {
+            if (bytes[offset + i] != pattern[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The embedded MP4 begins right after the JPEG EOI marker (FF D9) or
+    // Samsung's MotionPhoto_Data marker; entropy-coded data cannot contain FF D9.
     private static boolean hasAppendedVideoTail(Context context, Uri uri) {
         try {
             long total = fileSize(context, uri);
-            if (total <= HEAD_BYTES) {
-                return false;
-            }
-            long tailStart = Math.max(0, total - 2L * 1024 * 1024);
+            long tailStart = total > HEAD_BYTES ? Math.max(0, total - 2L * 1024 * 1024) : 0L;
             try (InputStream in = context.getContentResolver().openInputStream(uri)) {
                 if (in == null) {
                     return false;
@@ -159,6 +171,9 @@ public final class LocketMotionPhoto {
                 }
                 byte[] bytes = tail.toByteArray();
                 for (int i = 0; i + 10 < bytes.length; i++) {
+                    if (matchesAt(bytes, i, SAMSUNG_MARKER)) {
+                        return true;
+                    }
                     if ((bytes[i] & 0xff) == 0xff && (bytes[i + 1] & 0xff) == 0xd9
                             && isMp4BoxType(new byte[]{bytes[i + 6], bytes[i + 7], bytes[i + 8], bytes[i + 9]})) {
                         long boxSize = ((bytes[i + 2] & 0xffL) << 24) | ((bytes[i + 3] & 0xffL) << 16)
@@ -178,20 +193,39 @@ public final class LocketMotionPhoto {
     public static void extractAndSubmit(
             Context context, Uri uri, Object captureVm, long declaredLength) {
         File extracted = null;
+        File tempCopy = null;
         try {
-            long total = fileSize(context, uri);
-            long start = declaredLength > 0 && total > declaredLength
-                    ? total - declaredLength
-                    : scanForVideoStart(context, uri, total);
-            if (start < 0 || start >= total) {
-                throw new IllegalStateException("No embedded video found");
-            }
             File dir = new File(context.getCacheDir(), "locket_motion");
             if (!dir.exists()) {
                 dir.mkdirs();
             }
+            Uri sourceUri = uri;
+            long total = fileSize(context, sourceUri);
+            if (total <= 0) {
+                tempCopy = new File(dir, "motion_src_" + System.currentTimeMillis() + ".jpg");
+                try (InputStream in = context.getContentResolver().openInputStream(uri);
+                     OutputStream out = new FileOutputStream(tempCopy)) {
+                    if (in == null) {
+                        throw new IllegalStateException("Could not open photo");
+                    }
+                    byte[] buf = new byte[64 * 1024];
+                    int r;
+                    while ((r = in.read(buf)) != -1) {
+                        out.write(buf, 0, r);
+                    }
+                    out.flush();
+                }
+                total = tempCopy.length();
+                sourceUri = Uri.fromFile(tempCopy);
+            }
+            long start = declaredLength > 0 && total > declaredLength
+                    ? total - declaredLength
+                    : scanForVideoStart(context, sourceUri, total);
+            if (start < 0 || start >= total) {
+                throw new IllegalStateException("No embedded video found");
+            }
             extracted = new File(dir, "motion_" + System.currentTimeMillis() + ".mp4");
-            copyRange(context, uri, start, total, extracted);
+            copyRange(context, sourceUri, start, total, extracted);
             if (!isMp4File(extracted)) {
                 throw new IllegalStateException("Extracted segment is not an MP4");
             }
@@ -203,6 +237,10 @@ public final class LocketMotionPhoto {
             if (extracted != null && extracted.exists()) {
                 extracted.delete();
             }
+        } finally {
+            if (tempCopy != null && tempCopy.exists()) {
+                tempCopy.delete();
+            }
         }
     }
 
@@ -211,6 +249,18 @@ public final class LocketMotionPhoto {
             if (descriptor != null && descriptor.getLength() > 0) {
                 return descriptor.getLength();
             }
+        } catch (Throwable ignored) {
+        }
+        try (android.database.Cursor cursor = context.getContentResolver().query(
+                uri, new String[]{android.provider.OpenableColumns.SIZE},
+                null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
+                long size = cursor.getLong(0);
+                if (size > 0) {
+                    return size;
+                }
+            }
+        } catch (Throwable ignored) {
         }
         if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
             return new File(uri.getPath()).length();
@@ -300,6 +350,9 @@ public final class LocketMotionPhoto {
                 System.arraycopy(buffer, 0, window, tail.length, read);
                 long windowStart = consumed - tail.length;
                 for (int i = 0; i + 8 <= window.length; i++) {
+                    if (matchesAt(window, i, SAMSUNG_MARKER)) {
+                        return windowStart + i + SAMSUNG_MARKER.length;
+                    }
                     if ((window[i] & 0xff) == 0xff && (window[i + 1] & 0xff) == 0xd9
                             && i + 10 <= window.length
                             && isMp4BoxType(new byte[]{window[i + 6], window[i + 7], window[i + 8], window[i + 9]})) {

@@ -1344,6 +1344,14 @@ public final class LocketFilmStyle {
             }
             Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
             if (LocketSettings.isCameraFilmStyleActive()) {
+                int save = canvas.save();
+                float radius = preview.width() / 6.9f;
+                android.graphics.Path clip = new android.graphics.Path();
+                clip.addRoundRect(
+                        new android.graphics.RectF(preview),
+                        radius, radius,
+                        android.graphics.Path.Direction.CW);
+                canvas.clipPath(clip);
                 paint.setShader(null);
                 // Faded presets lift the blacks: white wash over the preview.
                 if (preset.fade > 0) {
@@ -1356,10 +1364,10 @@ public final class LocketFilmStyle {
                     canvas.drawRect(preview, paint);
                 }
                 if (preset.vignette > 0) {
-                    float radius = Math.max(preview.width(), preview.height()) * 0.75f;
+                    float vRadius = Math.max(preview.width(), preview.height()) * 0.75f;
                     int edgeAlpha = (int) (preset.vignette * 190);
                     paint.setShader(new RadialGradient(
-                            preview.centerX(), preview.centerY(), radius,
+                            preview.centerX(), preview.centerY(), vRadius,
                             0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP));
                     canvas.drawRect(preview, paint);
                     paint.setShader(null);
@@ -1376,6 +1384,7 @@ public final class LocketFilmStyle {
                     paint.setShader(null);
                     paint.setAlpha(255);
                 }
+                canvas.restoreToCount(save);
             }
         }
 
@@ -1429,52 +1438,25 @@ public final class LocketFilmStyle {
          * fallback, so this is a no-op there.
          */
         private void syncFisheyeRenderEffect() {
+            // Live Fisheye geometry is handled by LocketPreviewWarp's GLES2
+            // TextureView surface provider across all API levels; applying
+            // RenderEffect to a SurfaceView-backed PreviewView blanks the
+            // punch-hole on API 33+.
             View target = lastPreviewView;
-            if (target == null) {
-                return;
-            }
-            Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
-            boolean want = Build.VERSION.SDK_INT >= 33 && !fisheyeShaderFailed
-                    && LocketSettings.isCameraFilmStyleActive()
-                    && "fisheye".equals(preset.id);
-            if (!want) {
-                setRenderEffectReflective(target, null);
-                return;
-            }
-            if (target.getWidth() == 0 || target.getHeight() == 0) {
-                return;
-            }
-            try {
-                if (fisheyeShader == null) {
-                    fisheyeShader = Class.forName("android.graphics.RuntimeShader")
-                            .getConstructor(String.class)
-                            .newInstance(FISHEYE_AGSL);
-                }
-                setUniform(fisheyeShader, "uK", (float) preset.fisheyeK);
-                setUniform(fisheyeShader, "uCA", (float) preset.ca);
-                setUniform(fisheyeShader, "uSize",
-                        (float) target.getWidth(), (float) target.getHeight());
-                Object effect = Class.forName("android.graphics.RenderEffect")
-                        .getMethod("createRuntimeShaderEffect",
-                                Class.forName("android.graphics.RuntimeShader"), String.class)
-                        .invoke(null, fisheyeShader, "uInput");
-                setRenderEffectReflective(target, effect);
-            } catch (Throwable error) {
-                fisheyeShaderFailed = true;
-                LocketLogger.w("LocketFilmStyle", "Fisheye RenderEffect failed", error);
+            if (target != null) {
                 setRenderEffectReflective(target, null);
             }
         }
 
         private static void setUniform(Object shader, String name, float value)
                 throws Exception {
-            shader.getClass().getMethod("setUniformValue", String.class, float.class)
+            shader.getClass().getMethod("setFloatUniform", String.class, float.class)
                     .invoke(shader, name, value);
         }
 
         private static void setUniform(Object shader, String name, float x, float y)
                 throws Exception {
-            shader.getClass().getMethod("setUniformValue", String.class, float.class, float.class)
+            shader.getClass().getMethod("setFloatUniform", String.class, float.class, float.class)
                     .invoke(shader, name, x, y);
         }
 

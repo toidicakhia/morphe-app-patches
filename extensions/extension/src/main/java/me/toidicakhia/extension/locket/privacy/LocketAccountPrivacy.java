@@ -34,6 +34,24 @@ public final class LocketAccountPrivacy {
     private LocketAccountPrivacy() {
     }
 
+    /** Returns true when a settings row item represents EMAIL or PHONE. */
+    public static boolean isSensitiveSettingItem(Object item) {
+        if (!(item instanceof Enum<?>)) {
+            return false;
+        }
+        String name = ((Enum<?>) item).name();
+        return "EMAIL".equals(name) || "PHONE".equals(name);
+    }
+
+    /** Masks email/phone subtitle values on the Compose settings screen. */
+    public static String maskSettingValue(String original) {
+        if (!LocketSettings.isHideAccountDetailsActive()
+                || original == null || original.isEmpty()) {
+            return original;
+        }
+        return "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+    }
+
     public static void apply(Activity activity) {
         if (activity == null || !LocketSettings.isHideAccountDetailsPatchApplied()) {
             return;
