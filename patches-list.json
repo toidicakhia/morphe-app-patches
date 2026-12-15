@@ -3754,6 +3754,63 @@
     },
     {
       "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.10",
+              "versionCodes": {
+                "ARM64_V8A": 260946,
+                "ARMEABI_V7A": 260946,
+                "X86_64": 260946,
+                "X86": 260946
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of VTVGo's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4a659e758c7170c3a2252f21fac6362dfa353ff5",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
       "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "Integrations",

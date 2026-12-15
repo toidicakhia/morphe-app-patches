@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.2** (`main`) · **177 patches** across **14 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.2** (`main`) · **178 patches** across **14 apps** · back to [README](../README.md)
 
 ---
 
@@ -254,6 +254,7 @@
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Hide upgrade prompts** | Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged. |
 | **Keep screen awake** | Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove calendar permissions** | Removes calendar permissions. Programme reminders will no longer work. |
 | **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+. |
