@@ -87,14 +87,11 @@ toàn tự nguyện — dùng patch và báo lỗi hay đề xuất tính năng 
 rất quý.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
-- **MoMo:**<br>
-  <img src="../.github/assets/momo-qr.svg" alt="Mã QR MoMo" width="180">
-- **Chuyển khoản ngân hàng (VietQR):**<br>
-  <img src="../.github/assets/vietqr-qr.svg" alt="Mã QR VietQR" width="180">
+- **MoMo / VietQR:**<br>
+  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180">
 - **Crypto:** (nhớ chọn đúng mạng/network tương ứng với từng địa chỉ)
-  - BTC: `TODO`
-  - ETH: `TODO`
-  - USDT (TRC20): `TODO`
+  - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
+  - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`
 
 ## Ghi công
 
