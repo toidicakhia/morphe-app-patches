@@ -956,6 +956,40 @@
       "options": []
     },
     {
+      "name": "Camera Pro Mode",
+      "description": "Adds a PRO button on the camera preview to adjust exposure (EV), focus, ISO, shutter speed, and white balance.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Camera brightness boost",
       "description": "Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.",
       "default": true,
@@ -1330,40 +1364,6 @@
       ]
     },
     {
-      "name": "Compact camera layout for cover screens",
-      "description": "Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged.",
-      "default": false,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.1",
-              "versionCodes": {
-                "ARM64_V8A": 676,
-                "ARMEABI_V7A": 676,
-                "X86_64": 676,
-                "X86": 676
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Config editor",
       "description": "Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used.",
       "default": true,
@@ -1515,6 +1515,74 @@
           }
         }
       ]
+    },
+    {
+      "name": "Custom friend nicknames",
+      "description": "Lets you set custom display nicknames for friends in Locket Extra.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom friend widget filter",
+      "description": "Lets you filter the home-screen widget to only show Lockets from specific friend(s) configured in Locket Extra.",
+      "default": false,
+      "category": "Widget",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Custom quick reactions",
@@ -1685,6 +1753,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Data saver",
+      "description": "Renders friends' Lockets at lower image quality to save mobile data. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Default quick reaction",
@@ -3043,6 +3145,40 @@
       "options": []
     },
     {
+      "name": "Friend last locket timestamp",
+      "description": "Tracks and displays the date and relative time ago of your friends' latest Lockets.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Friends-of-friends suggestions",
       "description": "Shows people your friends know in the friends list so you can add new friends. Applies after restart.",
       "default": true,
@@ -4334,6 +4470,40 @@
       "options": []
     },
     {
+      "name": "Pure black for OLED screens",
+      "description": "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "QR code scanner",
       "description": "Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart.",
       "default": true,
@@ -4372,6 +4542,40 @@
       "description": "Registers a Quick Settings 'Locket Snap' tile that opens the camera.",
       "default": true,
       "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quick snap",
+      "description": "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -5410,6 +5614,40 @@
       "options": []
     },
     {
+      "name": "Thumbnail and cache cleaner",
+      "description": "Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Trust user certificates",
       "description": "Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.",
       "default": false,
@@ -6369,6 +6607,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Watermark-free download",
+      "description": "Downloads Locket photos and videos at full quality without watermarks directly to DCIM/Locket and Movies/Locket.",
+      "default": false,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Widget refresh interval",

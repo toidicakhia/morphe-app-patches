@@ -17,7 +17,7 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **184 patches** across **14 apps**:
+This bundle currently contains **192 patches** across **14 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
@@ -25,7 +25,7 @@ This bundle currently contains **184 patches** across **14 apps**:
 | 2 | [**Claude**](docs/PATCHES.md#claude-comanthropicclaude) | 12 | `1.261211.51` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 3 | [**EZVIZ**](docs/PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | [**HTTP Sniffer**](docs/PATCHES.md#http-sniffer-comanetcapturemock) | 2 | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 5 | [**Locket Widget**](docs/PATCHES.md#locket-widget-comlocketlocket) | 99 | `2.4.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 5 | [**Locket Widget**](docs/PATCHES.md#locket-widget-comlocketlocket) | 107 | `2.4.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 6 | [**NetMonster**](docs/PATCHES.md#netmonster-czmroczisnetmonster) | 3 | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 7 | [**Proxyman**](docs/PATCHES.md#proxyman-comproxymanproxymanandroid) | 1 | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 8 | [**Scientific Calculator 991+**](docs/PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus) | 3 | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
