@@ -16,7 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import org.w3c.dom.Element
+import me.toidicakhia.patches.util.addUserTrustAnchors
 
 private const val PATCH = "Bypass SSL pinning"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"
@@ -24,24 +24,7 @@ private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml
 private val trustUserCertificatesPatch = resourcePatch(description = "Trust user-added certificates") {
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->
-            val root = config.documentElement
-                ?: throw PatchException("$PATCH: $NETWORK_SECURITY_CONFIG has no root element")
-            val anchors = root.getElementsByTagName("trust-anchors")
-            if (anchors.length == 0) {
-                throw PatchException("$PATCH: $NETWORK_SECURITY_CONFIG has no trust-anchors element")
-            }
-            for (index in 0 until anchors.length) {
-                val set = anchors.item(index) as? Element ?: continue
-                val certificates = set.getElementsByTagName("certificates")
-                val user = (0 until certificates.length)
-                    .mapNotNull { certificates.item(it) as? Element }
-                    .firstOrNull { it.getAttribute("src") == "user" }
-                    ?: config.createElement("certificates").also {
-                        it.setAttribute("src", "user")
-                        set.appendChild(it)
-                    }
-                user.setAttribute("overridePins", "true")
-            }
+            config.addUserTrustAnchors(createIfMissing = false)
         }
     }
 }

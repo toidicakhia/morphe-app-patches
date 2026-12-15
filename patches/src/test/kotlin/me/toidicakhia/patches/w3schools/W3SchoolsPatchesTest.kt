@@ -80,10 +80,10 @@ import me.toidicakhia.patches.w3schools.misc.update.bypassForcedUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
-import me.toidicakhia.patches.w3schools.misc.gms.GmsConstants
-import me.toidicakhia.patches.w3schools.misc.gms.MicroGREResourceSession
-import me.toidicakhia.patches.w3schools.misc.gms.applyMicroGManifestEdits
-import me.toidicakhia.patches.w3schools.misc.gms.rewriteGmsString
+import me.toidicakhia.patches.shared.gms.GmsConstants
+import me.toidicakhia.patches.shared.gms.MicroGResourceSession
+import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.rewriteGmsString
 import me.toidicakhia.patches.w3schools.misc.privacy.DisableTelemetryResourceSession
 import me.toidicakhia.patches.w3schools.misc.privacy.applyAdServicesOptOut
 import me.toidicakhia.patches.w3schools.misc.privacy.applyMetaOptOutToManifest
@@ -587,7 +587,13 @@ class W3SchoolsPatchesTest {
             </manifest>""".trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(gmsManifest, "org.microg", permReplacements)
+        applyMicroGManifestEdits(
+            gmsManifest,
+            "org.microg",
+            permReplacements,
+            Constants.W3S_PACKAGE_NAME,
+            Constants.W3S_SIGNATURE_SHA1,
+        )
         val usesPerm = gmsManifest.getElementsByTagName("uses-permission").item(0) as org.w3c.dom.Element
         assertEquals("org.microg.android.c2dm.permission.RECEIVE", usesPerm.getAttribute("android:name"))
         val receiver = gmsManifest.getElementsByTagName("receiver").item(0) as org.w3c.dom.Element
@@ -602,7 +608,13 @@ class W3SchoolsPatchesTest {
         assertEquals("org.microg.android.gms", gmsMeta["org.microg.MICROG_PACKAGE_NAME"])
 
         val revancedPerms = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
-        applyMicroGManifestEdits(gmsManifest, "app.revanced", revancedPerms)
+        applyMicroGManifestEdits(
+            gmsManifest,
+            "app.revanced",
+            revancedPerms,
+            Constants.W3S_PACKAGE_NAME,
+            Constants.W3S_SIGNATURE_SHA1,
+        )
         val updatedMeta = (0 until gmsManifest.getElementsByTagName("meta-data").length)
             .map { gmsManifest.getElementsByTagName("meta-data").item(it) as org.w3c.dom.Element }
             .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
@@ -612,9 +624,9 @@ class W3SchoolsPatchesTest {
         DisableTelemetryResourceSession.reset()
         assertFalse(DisableTelemetryResourceSession.applyMetaXml)
 
-        MicroGREResourceSession.pending = "org.microg" to permReplacements
-        MicroGREResourceSession.reset()
-        assertNull(MicroGREResourceSession.pending)
+        MicroGResourceSession.pending = "org.microg" to permReplacements
+        MicroGResourceSession.reset()
+        assertNull(MicroGResourceSession.pending)
 
         DisablePlayStoreUpdatesSession.originalVersionCode = 860
         DisablePlayStoreUpdatesSession.bytecodeSucceeded = true

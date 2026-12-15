@@ -2,13 +2,17 @@ package me.toidicakhia.patches.claude
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.claude.system.CLAUDE_CERT_SHA1_HEX
+import me.toidicakhia.patches.claude.network.claudeSpoofFirebaseCertPatch
 import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.claude.system.claudeMicroGSupportPatch
+import me.toidicakhia.patches.locket.network.locketSpoofFirebaseCertPatch
+import me.toidicakhia.patches.shared.gms.CERT_SHA1_HEX
 import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import me.toidicakhia.patches.shared.gms.microGExactStringReplacements
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -166,8 +170,37 @@ class ClaudeMicroGPatchTest {
 
     @Test
     fun `original cert SHA-1 constant is well-formed`() {
-        assertTrue(CLAUDE_CERT_SHA1_HEX.matches(CLAUDE_ORIGINAL_CERT_SHA1))
+        assertTrue(CERT_SHA1_HEX.matches(CLAUDE_ORIGINAL_CERT_SHA1))
+        assertTrue(isValidSha1Hex(CLAUDE_ORIGINAL_CERT_SHA1))
+        assertFalse(isValidSha1Hex("short"))
+        assertFalse(isValidSha1Hex(null))
         assertEquals(CLAUDE_ORIGINAL_CERT_SHA1.lowercase(), CLAUDE_ORIGINAL_CERT_SHA1)
+        assertTrue(microGResourcePatch in claudeMicroGSupportPatch.dependencies)
+    }
+
+    @Test
+    fun `Firebase cert spoof patches enforce SHA-1 option validation`() {
+        @Suppress("UNCHECKED_CAST")
+        val claudeOpt = claudeSpoofFirebaseCertPatch.options["originalCertSha1"] as Option<String>
+        assertEquals(CLAUDE_ORIGINAL_CERT_SHA1.uppercase(), claudeOpt.default)
+        try {
+            assertFailsWith<OptionException.ValueValidationException> {
+                claudeOpt.value = "not-a-sha1"
+            }
+        } finally {
+            claudeOpt.reset()
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        val locketOpt = locketSpoofFirebaseCertPatch.options["originalCertSha1"] as Option<String>
+        assertTrue(isValidSha1Hex(locketOpt.default))
+        try {
+            assertFailsWith<OptionException.ValueValidationException> {
+                locketOpt.value = "ZZ7A27D3D7364A044307F56E66230F973DCCD5B7"
+            }
+        } finally {
+            locketOpt.reset()
+        }
     }
 
     @Test
