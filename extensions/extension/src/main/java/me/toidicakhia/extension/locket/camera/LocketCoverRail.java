@@ -58,6 +58,7 @@ public final class LocketCoverRail {
     private static volatile Object galleryFunctionB;
     private static volatile Object pickFunctionA;
     private static volatile Object pickFunctionB;
+    private static volatile Object videoFunction2;
     private static volatile Object flipFunction;
     private static volatile Object captionsFunction;
     private static volatile Object sendSlot;
@@ -80,6 +81,7 @@ public final class LocketCoverRail {
         galleryFunctionB = function0B;
         pickFunctionA = function1;
         pickFunctionB = function1B;
+        videoFunction2 = function2;
         cameraState = gl2;
     }
 
@@ -618,22 +620,242 @@ public final class LocketCoverRail {
         return trigger;
     }
 
+    private static Object longPressTrigger() {
+        try {
+            return Class.forName("fl2").getField("d").get(null);
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "Cover rail long-press trigger unavailable", e);
+            return null;
+        }
+    }
+
     private static void invokeShutterPress(boolean longPress) {
-        Object function = longPress ? pickFunctionB : pickFunctionA;
-        Object trigger = shutterTrigger();
+        if (!longPress) {
+            Object trigger = shutterTrigger();
+            if (trigger == null) {
+                return;
+            }
+            if (!invokeFunction1(pickFunctionA, trigger, "shutter")) {
+                invokeFunction1(pickFunctionB, trigger, "shutterFallback");
+            }
+            return;
+        }
+        // Stock long-press (`oae`): the press-state Function2 fires
+        // with (true, SOFTWARE_LONG_PRESS), the capture mode switches
+        // to VIDEO, and the long-press Function1 (`zh2`) starts the
+        // recording once the video session is previewing. The mode
+        // switch rebinds the camera, so the starter call is delayed
+        // until the preview is back; releasing early cancels it.
+        Object trigger = longPressTrigger();
         if (trigger == null) {
             return;
         }
-        if (!invokeFunction1(function, trigger, longPress ? "videoPress" : "shutter")
-                && !longPress) {
-            invokeFunction1(pickFunctionB, trigger, "videoPressFallback");
+        videoWanted = true;
+        invokeFunction2(videoFunction2, true, trigger, "videoPressState");
+        nudgeVideoGates();
+        setCaptureModeViaD1(true);
+        android.view.View decor = pickerActivity != null
+                ? pickerActivity.getWindow().getDecorView() : null;
+        if (decor != null) {
+            decor.postDelayed(() -> {
+                if (videoWanted) {
+                    if (!isVideoMode()) {
+                        mutateModeField(true);
+                    }
+                    nudgeVideoGates();
+                    invokeFunction1(pickFunctionB, trigger, "videoPress");
+                }
+            }, 900);
+        } else {
+            invokeFunction1(pickFunctionB, trigger, "videoPress");
+        }
+    }
+
+    private static void nudgeVideoGates() {
+        // The stock video starter (`xh2`, reached through the `zh2`
+        // Function1's holder) gates on the press duration captured
+        // at composition time and on `gl2.c`. In cover mode the
+        // native gesture handler never runs, so neither advances;
+        // nudge them on the live instances before invoking.
+        Object fn = pickFunctionB;
+        if (fn != null) {
+            try {
+                Object holder = fn.getClass().getField("w").get(fn);
+                Object starter = holder.getClass().getMethod("getValue").invoke(holder);
+                nudgeBoolean(fn, "b");
+                nudgeBoolean(fn, "c");
+                if (starter != null) {
+                    nudgeBoolean(starter, "b");
+                    nudgeBoolean(starter, "c");
+                    java.lang.reflect.Field duration =
+                            starter.getClass().getField("i");
+                    duration.setAccessible(true);
+                    duration.setLong(starter, 1000L);
+                    nudgeGl2C(starter.getClass().getField("d").get(starter));
+                }
+            } catch (ReflectiveOperationException e) {
+                Log.w(TAG, "video starter nudge failed", e);
+            }
+            try {
+                nudgeGl2C(fn.getClass().getField("d").get(fn));
+            } catch (ReflectiveOperationException e) {
+                Log.w(TAG, "videoPressB gl2 nudge failed", e);
+            }
+        }
+        nudgeGl2C(cameraState);
+    }
+
+    private static void nudgeBoolean(Object target, String name) {
+        if (target == null) {
+            return;
+        }
+        try {
+            java.lang.reflect.Field field = target.getClass().getField(name);
+            if (field.getType() == boolean.class && !field.getBoolean(target)) {
+                field.setAccessible(true);
+                field.setBoolean(target, true);
+            }
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "gate nudge failed " + name, e);
+        }
+    }
+
+    private static void nudgeGl2C(Object gl2) {
+        if (gl2 == null) {
+            return;
+        }
+        try {
+            java.lang.reflect.Field c = gl2.getClass().getField("c");
+            if (c.getType() == boolean.class && !c.getBoolean(gl2)) {
+                c.setAccessible(true);
+                c.setBoolean(gl2, true);
+            }
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "gl2.c nudge failed", e);
+        }
+    }
+
+    private static volatile boolean videoWanted;
+
+    private static Object captureController() {
+        try {
+            Object fn = pickFunctionB;
+            if (fn == null) {
+                return null;
+            }
+            Object holder = fn.getClass().getField("w").get(fn);
+            Object starter = holder.getClass().getMethod("getValue").invoke(holder);
+            return starter != null
+                    ? starter.getClass().getField("e").get(starter) : null;
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "capture controller unavailable", e);
+            return null;
+        }
+    }
+
+    private static Object captureState() {
+        Object controller = captureController();
+        if (controller == null) {
+            return null;
+        }
+        try {
+            Object stateFlow = controller.getClass().getField("I0").get(controller);
+            Object line = stateFlow.getClass().getField("a").get(stateFlow);
+            return line.getClass().getMethod("getValue").invoke(line);
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "capture state unavailable", e);
+            return null;
+        }
+    }
+
+    private static boolean isVideoMode() {
+        Object state = captureState();
+        if (state == null) {
+            return false;
+        }
+        try {
+            Object mode = state.getClass().getField("b").get(state);
+            Object video = Class.forName("t22").getField("b").get(null);
+            return mode == video;
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "capture mode read failed", e);
+            return false;
+        }
+    }
+
+    private static void setCaptureModeViaD1(boolean video) {
+        Object controller = captureController();
+        if (controller == null) {
+            return;
+        }
+        try {
+            Class<?> modeClass = Class.forName("t22");
+            Object mode = modeClass.getField(video ? "b" : "a").get(null);
+            controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "capture mode switch failed", e);
+        }
+    }
+
+    private static void mutateModeField(boolean video) {
+        // Fallback when `i92.d1` refuses VIDEO for the shrunken cover
+        // preview (supported-combo check `i92.H`): switch the mode
+        // field of the live capture state directly.
+        Object state = captureState();
+        if (state == null) {
+            return;
+        }
+        try {
+            Class<?> modeClass = Class.forName("t22");
+            Object mode = modeClass.getField(video ? "b" : "a").get(null);
+            java.lang.reflect.Field modeField = state.getClass().getField("b");
+            modeField.setAccessible(true);
+            modeField.set(state, mode);
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "capture mode field switch failed", e);
         }
     }
 
     private static void invokeShutterStop() {
-        Object trigger = shutterTrigger();
+        videoWanted = false;
+        Object trigger = longPressTrigger();
         if (trigger != null) {
             invokeFunction1(pickFunctionB, trigger, "videoStop");
+            invokeFunction2(videoFunction2, false, trigger, "videoStopState");
+        }
+        android.view.View decor = pickerActivity != null
+                ? pickerActivity.getWindow().getDecorView() : null;
+        if (decor != null) {
+            decor.postDelayed(() -> {
+                setCaptureModeViaD1(false);
+                mutateModeField(false);
+            }, 1500);
+        }
+    }
+
+    private static boolean invokeFunction2(Object function, boolean pressed,
+                                           Object trigger, String label) {
+        if (function == null) {
+            Log.w(TAG, "Cover rail " + label + " has no captured callback yet");
+            return false;
+        }
+        try {
+            for (Method method : function.getClass().getMethods()) {
+                if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
+                    method.setAccessible(true);
+                    method.invoke(function, pressed, trigger);
+                    Log.i(TAG, "Cover rail " + label + " invoked");
+                    return true;
+                }
+            }
+            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            return false;
+        } catch (InvocationTargetException e) {
+            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            return false;
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            return false;
         }
     }
 
