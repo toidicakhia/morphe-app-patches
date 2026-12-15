@@ -7,10 +7,12 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -74,6 +76,33 @@ private fun ReferenceInstruction.isCallTo(owner: String, name: String): Boolean 
     return reference.definingClass == owner && reference.name == name
 }
 
+internal fun MutableMethod.injectLegacySslBeforeBuild() {
+    val buildIndex = instructions.indexOfFirst {
+        it is ReferenceInstruction && it.isCallTo("Lokhttp3/OkHttpClient\$Builder;", "build")
+    }
+    if (buildIndex == -1) {
+        throw PatchException("$PATCH: ${definingClass}-><init> never calls OkHttpClient.Builder.build()")
+    }
+    val builderReg = (instructions[buildIndex] as? FiveRegisterInstruction)?.registerC
+        ?: throw PatchException("$PATCH: ${definingClass}-><init> OkHttpClient.Builder.build() is not a FiveRegisterInstruction")
+    val registerProvider = getFreeRegisterProvider(buildIndex, 2, builderReg)
+    val sslReg = registerProvider.getFreeRegister4Bit()
+    val trustManagerReg = registerProvider.getFreeRegister4Bit()
+
+    addInstructions(
+        buildIndex,
+        """
+            invoke-static {}, Lcom/videogo/util/HttpsUtils;->a()Lcom/videogo/util/HttpsUtils${'$'}SSLParams;
+            move-result-object v$sslReg
+            iget-object v$sslReg, v$sslReg, Lcom/videogo/util/HttpsUtils${'$'}SSLParams;->a:Ljavax/net/ssl/SSLSocketFactory;
+            sget-object v$trustManagerReg, Lcom/videogo/util/HttpsUtils;->a:Ljavax/net/ssl/X509TrustManager;
+            invoke-virtual {v$builderReg, v$sslReg, v$trustManagerReg}, Lokhttp3/OkHttpClient${'$'}Builder;->sslSocketFactory(Ljavax/net/ssl/SSLSocketFactory;Ljavax/net/ssl/X509TrustManager;)Lokhttp3/OkHttpClient${'$'}Builder;
+            sget-object v$sslReg, Lcom/videogo/util/HttpsUtils;->b:Ljavax/net/ssl/HostnameVerifier;
+            invoke-virtual {v$builderReg, v$sslReg}, Lokhttp3/OkHttpClient${'$'}Builder;->hostnameVerifier(Ljavax/net/ssl/HostnameVerifier;)Lokhttp3/OkHttpClient${'$'}Builder;
+        """.trimIndent()
+    )
+}
+
 @Suppress("unused")
 val ezvizSslUnpinningPatch = bytecodePatch(
     name = PATCH,
@@ -113,25 +142,6 @@ val ezvizSslUnpinningPatch = bytecodePatch(
             replaceMethodBody(this, registers = 3, smali = "return-void")
         }
 
-        EzvizLegacyHttpClientConstructorFingerprint.match().method.apply {
-            val builderIndex = instructions.indexOfFirst {
-                it is ReferenceInstruction && it.isCallTo("Lokhttp3/OkHttpClient\$Builder;", "<init>")
-            }
-            if (builderIndex == -1) {
-                throw PatchException("$PATCH: ${definingClass}-><init> never creates an OkHttpClient.Builder")
-            }
-            addInstructions(
-                builderIndex + 1,
-                """
-                    invoke-static {}, Lcom/videogo/util/HttpsUtils;->a()Lcom/videogo/util/HttpsUtils${'$'}SSLParams;
-                    move-result-object v1
-                    iget-object v1, v1, Lcom/videogo/util/HttpsUtils${'$'}SSLParams;->a:Ljavax/net/ssl/SSLSocketFactory;
-                    sget-object v2, Lcom/videogo/util/HttpsUtils;->a:Ljavax/net/ssl/X509TrustManager;
-                    invoke-virtual {v0, v1, v2}, Lokhttp3/OkHttpClient${'$'}Builder;->sslSocketFactory(Ljavax/net/ssl/SSLSocketFactory;Ljavax/net/ssl/X509TrustManager;)Lokhttp3/OkHttpClient${'$'}Builder;
-                    sget-object v1, Lcom/videogo/util/HttpsUtils;->b:Ljavax/net/ssl/HostnameVerifier;
-                    invoke-virtual {v0, v1}, Lokhttp3/OkHttpClient${'$'}Builder;->hostnameVerifier(Ljavax/net/ssl/HostnameVerifier;)Lokhttp3/OkHttpClient${'$'}Builder;
-                """.trimIndent()
-            )
-        }
+        EzvizLegacyHttpClientConstructorFingerprint.match().method.injectLegacySslBeforeBuild()
     }
 }
