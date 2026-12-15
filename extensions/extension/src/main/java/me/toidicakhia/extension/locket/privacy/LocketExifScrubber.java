@@ -1,11 +1,13 @@
 // Adapted from RyuuseiAkira/locket-patches LocketExifScrubber (2026), GPL-3.0.
 package me.toidicakhia.extension.locket.privacy;
 
+import android.annotation.SuppressLint;
 import android.media.ExifInterface;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import android.net.Uri;
+import android.os.Build;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -19,6 +21,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -201,7 +205,7 @@ public final class LocketExifScrubber {
             if (!strippedAny) {
                 return false;
             }
-            if (tmp.renameTo(file)) {
+            if (replaceFile(tmp, file)) {
                 replaced = true;
             } else {
                 throw new IOException("Could not atomically replace upload file");
@@ -213,6 +217,22 @@ public final class LocketExifScrubber {
                 tmp.delete();
             }
         }
+    }
+
+    @SuppressLint("NewApi")
+    private static boolean replaceFile(File tmp, File file) throws IOException {
+        if (tmp.renameTo(file)) {
+            return true;
+        }
+        if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= 26) {
+            try {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (LinkageError | UnsupportedOperationException ignored) {
+                // Fall back to delete-then-rename when java.nio.file is unavailable.
+            }
+        }
+        return file.delete() && tmp.renameTo(file);
     }
 
     static byte[] buildMinimalExifApp1(int orientation, String make, String model) {

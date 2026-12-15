@@ -385,7 +385,7 @@ public final class LocketVideoCrop {
         }
     }
 
-    private static Object coerceValue(Object value, Class<?> targetType) {
+    static Object coerceValue(Object value, Class<?> targetType) {
         if (value == null || targetType.isInstance(value)) {
             return value;
         }
@@ -558,7 +558,7 @@ public final class LocketVideoCrop {
         return Math.max(MIN_AUDIO_BITRATE_BPS, Math.min(detectedAudioBps, MAX_AUDIO_BITRATE_BPS));
     }
 
-    private static final class BitrateRates {
+    static final class BitrateRates {
         final int videoBps;
         final int audioBps;
 
@@ -574,7 +574,7 @@ public final class LocketVideoCrop {
                 / AUDIO_OVERHEAD_DENOMINATOR;
     }
 
-    private static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
+    static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
         long safeMs = Math.max(durationMs, 1_000L);
         long safeAudioBps = Math.max(0L, Math.min(audioBitrateBps, MAX_AUDIO_BITRATE_BPS));
         if (safeMs > MAX_SAFE_DURATION_MS) {
@@ -607,7 +607,7 @@ public final class LocketVideoCrop {
         return new BitrateRates(videoBps, (int) safeAudioBps);
     }
 
-    private static int resolveMaxEdgeForBitrate(int bitrateBps) {
+    static int resolveMaxEdgeForBitrate(int bitrateBps) {
         if (bitrateBps <= 0 || bitrateBps > RES_TIER_720_MAX_BPS) {
             return 0;
         }

@@ -23,6 +23,7 @@ package me.toidicakhia.extension.locket.camera;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -105,6 +106,82 @@ class LocketVideoCropTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void targetSizeForDurationMsCoversEdgeDurations() {
+        assertEquals(720, LocketVideoCrop.targetSizeForDurationMs(0L));
+        assertEquals(720, LocketVideoCrop.targetSizeForDurationMs(1_000L));
+        assertEquals(720, LocketVideoCrop.targetSizeForDurationMs(10_000L));
+        assertEquals(480, LocketVideoCrop.targetSizeForDurationMs(60_000L));
+        assertEquals(176, LocketVideoCrop.targetSizeForDurationMs(86_400_001L));
+    }
+
+    @Test
+    void computeAdaptiveBitratesKeepsClipsWithinBudgetUpToSixtySeconds() {
+        long[] durationsMs = {0L, 1_000L, 10_000L, 60_000L};
+        long[] audioInputsBps = {0L, 256_000L, 512_000L};
+
+        for (long durationMs : durationsMs) {
+            long effectiveMs = Math.max(durationMs, 1_000L);
+            for (long audioInputBps : audioInputsBps) {
+                LocketVideoCrop.BitrateRates rates =
+                        LocketVideoCrop.computeAdaptiveBitrates(durationMs, audioInputBps);
+                assertTrue(rates.videoBps >= 50_000 && rates.videoBps <= 8_000_000,
+                        "Video bitrate out of bounds for " + durationMs + " ms");
+                if (audioInputBps == 0L) {
+                    assertEquals(0, rates.audioBps);
+                } else {
+                    assertTrue(rates.audioBps >= 64_000 && rates.audioBps <= audioInputBps,
+                            "Audio bitrate out of bounds for " + durationMs + " ms");
+                }
+
+                long videoBytes = ((long) rates.videoBps * effectiveMs) / 8_000L;
+                long audioBytes = (((long) rates.audioBps * effectiveMs) / 8_000L) * 105L / 100L;
+                long totalEstimatedBytes = videoBytes + audioBytes + 80_000L;
+                assertTrue(totalEstimatedBytes <= 5_600_000L,
+                        "Estimated size " + totalEstimatedBytes + " exceeds 5.6 MB budget for "
+                                + durationMs + " ms at audio " + audioInputBps);
+            }
+        }
+
+        LocketVideoCrop.BitrateRates overMaxWithAudio =
+                LocketVideoCrop.computeAdaptiveBitrates(86_400_001L, 256_000L);
+        assertEquals(50_000, overMaxWithAudio.videoBps);
+        assertEquals(64_000, overMaxWithAudio.audioBps);
+
+        LocketVideoCrop.BitrateRates overMaxSilent =
+                LocketVideoCrop.computeAdaptiveBitrates(86_400_001L, 0L);
+        assertEquals(50_000, overMaxSilent.videoBps);
+        assertEquals(0, overMaxSilent.audioBps);
+    }
+
+    @Test
+    void resolveMaxEdgeForBitrateMapsAllResolutionTiers() {
+        assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(0));
+        assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(1_600_001));
+        assertEquals(720, LocketVideoCrop.resolveMaxEdgeForBitrate(1_600_000));
+        assertEquals(720, LocketVideoCrop.resolveMaxEdgeForBitrate(850_001));
+        assertEquals(576, LocketVideoCrop.resolveMaxEdgeForBitrate(850_000));
+        assertEquals(480, LocketVideoCrop.resolveMaxEdgeForBitrate(520_000));
+        assertEquals(368, LocketVideoCrop.resolveMaxEdgeForBitrate(360_000));
+        assertEquals(256, LocketVideoCrop.resolveMaxEdgeForBitrate(250_000));
+        assertEquals(176, LocketVideoCrop.resolveMaxEdgeForBitrate(120_000));
+        assertEquals(176, LocketVideoCrop.resolveMaxEdgeForBitrate(50_000));
+    }
+
+    @Test
+    void coerceValueConvertsNumbersAndBooleans() {
+        assertNull(LocketVideoCrop.coerceValue(null, int.class));
+        assertEquals("keep", LocketVideoCrop.coerceValue("keep", String.class));
+        assertEquals(Boolean.TRUE, LocketVideoCrop.coerceValue(1, boolean.class));
+        assertEquals(Boolean.FALSE, LocketVideoCrop.coerceValue(0, boolean.class));
+        assertEquals(1, LocketVideoCrop.coerceValue(Boolean.TRUE, int.class));
+        assertEquals(0, LocketVideoCrop.coerceValue(Boolean.FALSE, int.class));
+        assertEquals(42, LocketVideoCrop.coerceValue(42L, int.class));
+        assertEquals(42L, LocketVideoCrop.coerceValue(42, long.class));
+        assertEquals(12.5f, LocketVideoCrop.coerceValue(12.5d, float.class));
+        assertEquals(12.5d, LocketVideoCrop.coerceValue(12.5f, double.class));
     }
 
     private static void stageTestPlan(int videoBps, int audioBps) throws Exception {
