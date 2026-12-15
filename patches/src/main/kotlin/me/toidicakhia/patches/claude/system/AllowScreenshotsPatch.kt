@@ -103,7 +103,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             storeIndex + 1,
             """
                 const/4 v$zeroRegister, 0x0
-                iput-boolean v$zeroRegister, p0, Lj29/b6;->D:Z
+                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, Lj29/b6;->D:Z
             """.trimIndent()
         )
     }
