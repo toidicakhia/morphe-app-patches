@@ -28,7 +28,6 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
@@ -68,16 +67,11 @@ internal val locketTelemetryManifestPatch = resourcePatch {
 private enum class BlockedReturn {
     VOID,
     SELF,
-    BOOLEAN_FALSE,
-    BOOLEAN_FALSE_PRIMITIVE,
-    DOUBLE_ZERO,
     NULL_OBJECT
 }
 
 private fun MutableMethod.prependTelemetryGuard(
-    blockedReturn: BlockedReturn,
-    promiseParameter: Int? = null,
-    promiseHelper: String? = null
+    blockedReturn: BlockedReturn
 ) {
     val implementation = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
@@ -106,29 +100,7 @@ private fun MutableMethod.prependTelemetryGuard(
     implementation.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, scratch))
     implementation.addInstruction(2, BuilderInstruction21t(Opcode.IF_EQZ, scratch, originalStart))
 
-    var index = 3
-    if (promiseParameter != null && promiseHelper != null) {
-        val promiseRegister = implementation.registerCount - parameters.size + promiseParameter
-        val helper = ImmutableMethodReference(
-            TELEMETRY,
-            promiseHelper,
-            listOf("Ljava/lang/Object;"),
-            "V"
-        )
-        implementation.addInstruction(
-            index++,
-            BuilderInstruction35c(
-                Opcode.INVOKE_STATIC,
-                1,
-                promiseRegister,
-                0,
-                0,
-                0,
-                0,
-                helper
-            )
-        )
-    }
+    val index = 3
 
     when (blockedReturn) {
     // 🐉 disable-telemetry-patch-6d9c8d
@@ -140,29 +112,6 @@ private fun MutableMethod.prependTelemetryGuard(
             implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, p0))
         }
 
-        BlockedReturn.BOOLEAN_FALSE -> {
-            val helper = ImmutableMethodReference(
-                TELEMETRY,
-                "disabledSessionEnabled",
-                emptyList(),
-                "Ljava/lang/Boolean;"
-            )
-            implementation.addInstruction(
-                index++,
-                BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
-            )
-            implementation.addInstruction(index++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
-            implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
-        }
-
-        BlockedReturn.BOOLEAN_FALSE_PRIMITIVE -> {
-            implementation.addInstruction(
-                index++,
-                BuilderInstruction11n(Opcode.CONST_4, scratch, 0)
-            )
-            implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN, scratch))
-        }
-
         BlockedReturn.NULL_OBJECT -> {
             val helper = ImmutableMethodReference(
                 TELEMETRY,
@@ -170,32 +119,18 @@ private fun MutableMethod.prependTelemetryGuard(
                 emptyList(),
                 "Ljava/lang/Object;"
             )
+            var currentIndex = index
             implementation.addInstruction(
-                index++,
+                currentIndex++,
                 BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
             )
-            implementation.addInstruction(index++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
+            implementation.addInstruction(currentIndex++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
 
             implementation.addInstruction(
-                index++,
+                currentIndex++,
                 BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType))
             )
-            implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
-        }
-
-        BlockedReturn.DOUBLE_ZERO -> {
-            val helper = ImmutableMethodReference(
-                TELEMETRY,
-                "disabledSessionSamplingRate",
-                emptyList(),
-                "Ljava/lang/Double;"
-            )
-            implementation.addInstruction(
-                index++,
-                BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
-            )
-            implementation.addInstruction(index++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
-            implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
+            implementation.addInstruction(currentIndex, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
         }
     }
 }

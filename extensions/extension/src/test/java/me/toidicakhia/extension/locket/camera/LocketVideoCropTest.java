@@ -188,11 +188,10 @@ class LocketVideoCropTest {
         Class<?> planClass = Class.forName(
                 "me.toidicakhia.extension.locket.camera.LocketVideoCrop$BitratePlan");
         Constructor<?> ctor = planClass.getDeclaredConstructor(
-                int.class, int.class, int.class, int.class,
-                int.class, int.class, int.class, long.class);
+                int.class, int.class, long.class);
         ctor.setAccessible(true);
         Object plan = ctor.newInstance(
-                videoBps, audioBps, 720, 720, 720, 720, 720, System.nanoTime() / 1_000_000L);
+                videoBps, audioBps, System.nanoTime() / 1_000_000L);
         setPendingPlan(plan);
     }
 

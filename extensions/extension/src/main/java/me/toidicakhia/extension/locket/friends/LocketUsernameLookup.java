@@ -37,11 +37,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -153,29 +149,6 @@ public final class LocketUsernameLookup {
             LocketLogger.w(TAG, "Friendship fallback failed", error);
             return null;
         }
-    }
-
-    public static Task<Object> lookup(URL url, Object data, String authToken) {
-        if (url == null || TextUtils.isEmpty(authToken)) {
-            return null;
-        }
-        if (!"/getUserByUsername".equals(url.getPath())) {
-            return null;
-        }
-        String username = username(data);
-        if (TextUtils.isEmpty(username) || !HANDLE.matcher(username).matches()) {
-            return null;
-        }
-        return Tasks.call(EXECUTOR, () -> {
-            Map<String, Object> result;
-            try {
-                result = lookupBlocking(url, username, authToken);
-            } catch (Exception error) {
-                LocketLogger.w(TAG, "Username fallback failed for @" + username, error);
-                result = error(message(error), 502);
-            }
-            return wrap(result);
-        });
     }
 
     public static String lookupUsernameJson(String callableName, String dataJson) {
@@ -592,47 +565,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    private static String username(Object data) {
-        Object value = null;
-        if (data instanceof Map) {
-            value = ((Map<?, ?>) data).get("username");
-        } else if (data instanceof JSONObject) {
-            value = ((JSONObject) data).opt("username");
-        }
-        if (value == null || value == JSONObject.NULL) {
-            return null;
-        }
-        return String.valueOf(value).trim().replaceFirst("^@", "");
-    }
-
-    private static Map<String, Object> lookupBlocking(URL callUrl, String username,
-                                                      String authToken) throws Exception {
-        String uid = resolveUid(username);
-        if (uid == null) {
-            return error("No Locket user named @" + username + ".", 404);
-        }
-
-        URL userUrl = new URL(callUrl, "fetchUserV2");
-        String body = "{\"data\":{\"user_uid\":\"" + uid + "\"}}";
-        JSONObject response = postJson(userUrl, authToken, body);
-        JSONObject result = response.optJSONObject("result");
-        if (result == null) {
-            return error("Locket returned an invalid user response.", 502);
-        }
-
-        int status = result.optInt("status", 0);
-        JSONObject user = result.optJSONObject("data");
-        if (status != 200 || user == null) {
-            return error(errorText(result, "Locket could not load @" + username + "."),
-                    status == 0 ? 502 : status);
-        }
-
-        Map<String, Object> out = new HashMap<>();
-        out.put("data", toMap(user));
-        out.put("status", 200);
-        return out;
-    }
-
     private static final Pattern INVITE_TOKEN = Pattern.compile(
             "invites(?:%2F|/)([A-Za-z0-9]{16,64})");
 
@@ -681,15 +613,6 @@ public final class LocketUsernameLookup {
         if (value != null && !value.isEmpty() && !candidates.contains(value)) {
             candidates.add(value);
         }
-    }
-
-    private static String resolveUid(String username) throws Exception {
-        java.util.List<String> candidates = resolveUidCandidates(username);
-        return candidates.isEmpty() ? null : candidates.get(0);
-    }
-
-    private static JSONObject postJson(URL url, String authToken, String body) throws Exception {
-        return postJsonWithStatus(url, authToken, body).body;
     }
 
     private static HttpJsonResponse postJsonWithStatus(URL url, String authToken, String body)
@@ -746,18 +669,6 @@ public final class LocketUsernameLookup {
         return text.toString();
     }
 
-    private static Object wrap(Map<String, Object> result) throws Exception {
-        Class<?> response = Class.forName("Cd.s");
-        return response.getConstructor(Object.class).newInstance(result);
-    }
-
-    private static Map<String, Object> error(String message, int status) {
-        Map<String, Object> result = new HashMap<>();
-        result.put("errors", Collections.singletonList(message));
-        result.put("status", status);
-        return result;
-    }
-
     private static String errorText(JSONObject result, String fallback) {
         JSONArray errors = result.optJSONArray("errors");
         if (errors == null || errors.length() == 0) {
@@ -776,39 +687,5 @@ public final class LocketUsernameLookup {
     private static String message(Exception error) {
         String message = error.getMessage();
         return TextUtils.isEmpty(message) ? error.getClass().getSimpleName() : message;
-    }
-
-    private static Map<String, Object> toMap(JSONObject json) throws Exception {
-        Map<String, Object> map = new HashMap<>();
-        Iterator<String> keys = json.keys();
-        while (keys.hasNext()) {
-            String key = keys.next();
-            Object value = json.get(key);
-            if (value == JSONObject.NULL) {
-                value = null;
-            } else if (value instanceof JSONObject) {
-                value = toMap((JSONObject) value);
-            } else if (value instanceof JSONArray) {
-                value = toList((JSONArray) value);
-            }
-            map.put(key, value);
-        }
-        return map;
-    }
-
-    private static List<Object> toList(JSONArray array) throws Exception {
-        List<Object> list = new ArrayList<>();
-        for (int i = 0; i < array.length(); i++) {
-            Object value = array.get(i);
-            if (value == JSONObject.NULL) {
-                value = null;
-            } else if (value instanceof JSONObject) {
-                value = toMap((JSONObject) value);
-            } else if (value instanceof JSONArray) {
-                value = toList((JSONArray) value);
-            }
-            list.add(value);
-        }
-        return list;
     }
 }

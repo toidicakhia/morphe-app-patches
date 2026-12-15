@@ -25,10 +25,10 @@ class LocketExifScrubberTest {
         input.write(bytes(255, 216, 255, 225, 0, 5, 1, 2, 3));
         input.write(scan);
         Files.write(file, input.toByteArray());
-        assertTrue(LocketExifScrubber.scrubJpegFile(file.toFile(), 6, null, null));
+        assertTrue(LocketExifScrubber.scrubJpegFile(file.toFile(), 6));
         ByteArrayOutputStream expected = new ByteArrayOutputStream();
         expected.write(bytes(255, 216));
-        expected.write(LocketExifScrubber.buildMinimalExifApp1(6, null, null));
+        expected.write(LocketExifScrubber.buildMinimalExifApp1(6));
         expected.write(scan);
         assertArrayEquals(expected.toByteArray(), Files.readAllBytes(file));
     }
@@ -37,7 +37,7 @@ class LocketExifScrubberTest {
         Path file = directory.resolve("broken.jpg");
         byte[] original = bytes(255, 216, 255, 225, 0, 5, 1, 2, 3);
         Files.write(file, original);
-        assertFalse(LocketExifScrubber.scrubJpegFile(file.toFile(), 1, null, null));
+        assertFalse(LocketExifScrubber.scrubJpegFile(file.toFile(), 1));
         assertArrayEquals(original, Files.readAllBytes(file));
         try (var files = Files.list(directory)) { assertEquals(1, files.count()); }
     }
@@ -206,7 +206,7 @@ class LocketExifScrubberTest {
 
         Files.write(file, concat(soi, app1Gps, app2Icc, app14Adobe, comSeg, scan));
 
-        assertTrue(LocketExifScrubber.scrubJpegFile(file.toFile(), 1, null, null));
+        assertTrue(LocketExifScrubber.scrubJpegFile(file.toFile(), 1));
         byte[] expected = concat(soi, app2Icc, app14Adobe, scan);
         assertArrayEquals(expected, Files.readAllBytes(file));
     }

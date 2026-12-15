@@ -987,27 +987,6 @@ public final class LocketFilmStyle {
         return clamp((0.06 + 0.9 * Math.min(1.0, Math.max(0.0, quantized))) * 255.0);
     }
 
-    /** Quantizes a software bitmap (created by {@link #apply}) in place. */
-    private static void posterizeInPlace(Bitmap bitmap, int steps) {
-        int width = bitmap.getWidth();
-        int height = bitmap.getHeight();
-        int[] pixels = new int[width * height];
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-        double levels = steps - 1;
-        for (int i = 0; i < pixels.length; i++) {
-            int argb = pixels[i];
-            int r = quantize((argb >> 16) & 0xFF, levels);
-            int g = quantize((argb >> 8) & 0xFF, levels);
-            int b = quantize(argb & 0xFF, levels);
-            pixels[i] = (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
-        }
-        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
-    }
-
-    private static int quantize(int value, double levels) {
-        return (int) (Math.round(value / 255.0 * levels) * 255.0 / levels);
-    }
-
     private static int clamp(double value) {
         if (value < 0) {
             return 0;
@@ -1281,10 +1260,6 @@ public final class LocketFilmStyle {
         return button;
     }
 
-    private static View decorTintView(View from) {
-        return from.getRootView().findViewWithTag(TAG);
-    }
-
     private static FrameLayout.LayoutParams filmButtonParams(Activity activity) {
         // Initial placement only: the TintView repositions the button
         // into the preview's bottom-left corner on layout (see
@@ -1305,32 +1280,6 @@ public final class LocketFilmStyle {
         background.setStroke(Math.max(1, (int) (2 * density)),
                 active ? 0xFFFFB000 : 0xFFFFFFFF);
         button.setBackground(background);
-    }
-
-    /** Opens the preset list; {@code onApplied} runs after a selection. */
-    public static void showFilmPicker(Activity activity, Runnable onApplied) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-        String[] labels = new String[PRESETS.length];
-        for (int i = 0; i < PRESETS.length; i++) {
-            labels[i] = PRESETS[i].label;
-        }
-        LocketLogger.d("LocketFilmStyle", "Opening film style picker");
-        new AlertDialog.Builder(activity)
-                .setTitle("Camera film style")
-                .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setCameraFilmStyle(activity, PRESETS[which].id);
-                    LocketSettings.flush(activity);
-                    LocketLogger.d("LocketFilmStyle",
-                            "Selected film style: " + PRESETS[which].id);
-                    // Redraw now so the preview tint reflects the new
-                    // style immediately, without a restart.
-                    if (onApplied != null) {
-                        onApplied.run();
-                    }
-                })
-                .show();
     }
 
     private static final class TintView extends View {
@@ -1388,10 +1337,6 @@ public final class LocketFilmStyle {
                 observer.removeOnGlobalLayoutListener(layoutListener);
             }
             super.onDetachedFromWindow();
-        }
-
-        private float dp(float value) {
-            return value * getResources().getDisplayMetrics().density;
         }
 
         private void syncPreviewLayout() {

@@ -77,13 +77,10 @@ public final class LocketExifScrubber {
             return;
         }
 
-        boolean stripDeviceModel = true;
         try {
             if (isJpegFile(file)) {
                 int orientation = readOrientationSafe(file);
-                String make = stripDeviceModel ? null : readTagSafe(file, ExifInterface.TAG_MAKE);
-                String model = stripDeviceModel ? null : readTagSafe(file, ExifInterface.TAG_MODEL);
-                if (scrubJpegFile(file, orientation, make, model)) {
+                if (scrubJpegFile(file, orientation)) {
                     LocketLogger.d("ExifScrubber", "Scrubbed JPEG metadata segments from " + file.getName());
                 }
             } else if (isMp4OrMovFile(file)) {
@@ -96,7 +93,7 @@ public final class LocketExifScrubber {
         }
     }
 
-    static boolean scrubJpegFile(File file, int orientation, String preserveMake, String preserveModel) throws IOException {
+    static boolean scrubJpegFile(File file, int orientation) throws IOException {
         File parent = file.getParentFile();
         File tmp = File.createTempFile(".locket_scrub_", ".tmp", parent != null ? parent : file.getAbsoluteFile().getParentFile());
         boolean replaced = false;
@@ -112,7 +109,7 @@ public final class LocketExifScrubber {
                 out.write(0xFF);
                 out.write(0xD8);
 
-                byte[] syntheticApp1 = buildMinimalExifApp1(orientation, preserveMake, preserveModel);
+                byte[] syntheticApp1 = buildMinimalExifApp1(orientation);
                 boolean emittedApp1 = false;
 
                 while (true) {
@@ -235,43 +232,27 @@ public final class LocketExifScrubber {
         return file.delete() && tmp.renameTo(file);
     }
 
-    static byte[] buildMinimalExifApp1(int orientation, String make, String model) {
-        boolean writeOrient = orientation >= 2 && orientation <= 8;
-        byte[] makeBytes = toNullTerminatedAscii(make);
-        byte[] modelBytes = toNullTerminatedAscii(model);
-        int entryCount = (writeOrient ? 1 : 0) + (makeBytes != null ? 1 : 0) + (modelBytes != null ? 1 : 0);
-        if (entryCount == 0) {
+    static byte[] buildMinimalExifApp1(int orientation) {
+        if (orientation < 2 || orientation > 8) {
             return null;
         }
 
-        int ifdDataStart = 8 + 2 + (entryCount * 12) + 4;
-        ByteArrayOutputStream tiff = new ByteArrayOutputStream(ifdDataStart + 64);
-        ByteArrayOutputStream extra = new ByteArrayOutputStream(64);
+        ByteArrayOutputStream tiff = new ByteArrayOutputStream(26);
 
         tiff.write('M');
         tiff.write('M');
         writeU16BE(tiff, 0x002A);
         writeU32BE(tiff, 8);
 
-        writeU16BE(tiff, entryCount);
+        writeU16BE(tiff, 1);
 
-        if (makeBytes != null) {
-            writeAsciiIfdEntry(tiff, extra, 0x010F, makeBytes, ifdDataStart);
-        }
-        if (modelBytes != null) {
-            writeAsciiIfdEntry(tiff, extra, 0x0110, modelBytes, ifdDataStart);
-        }
-        if (writeOrient) {
-            writeU16BE(tiff, 0x0112);
-            writeU16BE(tiff, 3);
-            writeU32BE(tiff, 1);
-            writeU16BE(tiff, orientation);
-            writeU16BE(tiff, 0);
-        }
+        writeU16BE(tiff, 0x0112);
+        writeU16BE(tiff, 3);
+        writeU32BE(tiff, 1);
+        writeU16BE(tiff, orientation);
+        writeU16BE(tiff, 0);
 
         writeU32BE(tiff, 0);
-        byte[] extraBytes = extra.toByteArray();
-        tiff.write(extraBytes, 0, extraBytes.length);
         byte[] tiffBytes = tiff.toByteArray();
 
         int segLen = 2 + EXIF_HEADER.length + tiffBytes.length;
@@ -285,49 +266,6 @@ public final class LocketExifScrubber {
         seg.write(EXIF_HEADER, 0, EXIF_HEADER.length);
         seg.write(tiffBytes, 0, tiffBytes.length);
         return seg.toByteArray();
-    }
-
-    private static void writeAsciiIfdEntry(
-            ByteArrayOutputStream tiff,
-            ByteArrayOutputStream extra,
-            int tagId,
-            byte[] asciiBytes,
-            int ifdDataStart
-    ) {
-        writeU16BE(tiff, tagId);
-        writeU16BE(tiff, 2);
-        writeU32BE(tiff, asciiBytes.length);
-        if (asciiBytes.length <= 4) {
-            tiff.write(asciiBytes, 0, asciiBytes.length);
-            for (int i = asciiBytes.length; i < 4; i++) {
-                tiff.write(0);
-            }
-        } else {
-            int offset = ifdDataStart + extra.size();
-            writeU32BE(tiff, offset);
-            extra.write(asciiBytes, 0, asciiBytes.length);
-            if ((asciiBytes.length & 1) != 0) {
-                extra.write(0);
-            }
-        }
-    }
-
-    private static byte[] toNullTerminatedAscii(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (trimmed.length() > 64) {
-            trimmed = trimmed.substring(0, 64);
-        }
-        byte[] src = trimmed.getBytes(StandardCharsets.US_ASCII);
-        byte[] out = new byte[src.length + 1];
-        System.arraycopy(src, 0, out, 0, src.length);
-        out[src.length] = 0;
-        return out;
     }
 
     static boolean scrubMp4LocationAtoms(File file) throws IOException {
@@ -550,15 +488,6 @@ public final class LocketExifScrubber {
             return exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
         } catch (Throwable ignored) {
             return ExifInterface.ORIENTATION_NORMAL;
-        }
-    }
-
-    private static String readTagSafe(File file, String tag) {
-        try {
-            ExifInterface exif = new ExifInterface(file.getAbsolutePath());
-            return exif.getAttribute(tag);
-        } catch (Throwable ignored) {
-            return null;
         }
     }
 

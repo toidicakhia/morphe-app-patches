@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketGoldAccessFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val videoDurationParserFingerprint = Fingerprint(
@@ -39,13 +40,6 @@ private val videoDurationParserFingerprint = Fingerprint(
     name = "m0",
     parameters = listOf("Lq85;", "Ljava/lang/String;", "J"),
     returnType = "J"
-)
-
-private val goldAccessBuilderFingerprint = Fingerprint(
-    definingClass = "Lmpg;",
-    name = "S",
-    parameters = listOf("Lq85;", "Lzp6;"),
-    returnType = "Lep6;"
 )
 
 private fun replaceWideConstant(
@@ -99,7 +93,7 @@ val locketLongerVideoRecordingPatch = bytecodePatch(
             throw PatchException("Expected 1 duration bound in the video duration validator, found $boundCount.")
         }
 
-        val builderMethod = goldAccessBuilderFingerprint.matchSingle().method
+        val builderMethod = LocketGoldAccessFingerprint.matchSingle().method
         val goldDefaultCount = replaceWideConstant(
             builderMethod,
             from = 10000L,

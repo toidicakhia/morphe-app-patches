@@ -38,7 +38,6 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketCameraZoom {
 
     private static final String TAG = "LocketCameraZoom";
-    private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> SESSION_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field[]> STATE_SESSION_FIELDS = new ConcurrentHashMap<>();
@@ -508,55 +507,6 @@ public final class LocketCameraZoom {
             field.setAccessible(true);
             return field;
         } catch (NoSuchFieldException | SecurityException e) {
-            return null;
-        }
-    }
-
-    public static double clamp(Object controller, double requested) {
-        if (controller == null || Double.isNaN(requested) || Double.isInfinite(requested)) {
-            return requested;
-        }
-
-        Method[] methods = methodsFor(controller.getClass());
-        if (methods == null) {
-            return requested;
-        }
-
-        try {
-            double minZoom = ((Double) methods[0].invoke(controller)).doubleValue();
-            double maxZoom = ((Double) methods[1].invoke(controller)).doubleValue();
-            if (!(maxZoom > 1.0) || !(minZoom >= 0.0) || !(maxZoom >= minZoom)) {
-                return requested;
-            }
-            if (requested < minZoom) {
-                LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + minZoom
-                        + " (range " + minZoom + "-" + maxZoom + ")");
-                return minZoom;
-            }
-            if (requested > maxZoom) {
-                LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + maxZoom
-                        + " (range " + minZoom + "-" + maxZoom + ")");
-                return maxZoom;
-            }
-            return requested;
-        } catch (Throwable ignored) {
-            return requested;
-        }
-    }
-
-    private static Method[] methodsFor(Class<?> type) {
-        Method[] cached = METHODS.get(type);
-        if (cached != null) {
-            return cached.length == 0 ? null : cached;
-        }
-        try {
-            Method min = type.getMethod("getMinZoom");
-            Method max = type.getMethod("getMaxZoom");
-            Method[] methods = new Method[]{min, max};
-            METHODS.put(type, methods);
-            return methods;
-        } catch (Throwable ignored) {
-            METHODS.put(type, new Method[0]);
             return null;
         }
     }

@@ -61,8 +61,6 @@ public final class LocketVideoCrop {
     private static final int RES_TIER_368_MAX_BPS = 360_000;
     private static final int RES_TIER_256_MAX_BPS = 250_000;
     private static final int RES_TIER_176_MAX_BPS = 120_000;
-    private static final int MACROBLOCK_ALIGNMENT = 16;
-    private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
 
@@ -74,11 +72,6 @@ public final class LocketVideoCrop {
     private static final class BitratePlan {
         final int bitrateBps;
         final int audioBitrateBps;
-        final int maxEdge;
-        final int originalWidth;
-        final int originalHeight;
-        final int scaledWidth;
-        final int scaledHeight;
         final long stagedAtMs;
         final AtomicBoolean videoConsumed = new AtomicBoolean();
         final AtomicBoolean audioConsumed = new AtomicBoolean();
@@ -86,38 +79,18 @@ public final class LocketVideoCrop {
         BitratePlan(
                 int bitrateBps,
                 int audioBitrateBps,
-                int maxEdge,
-                int originalWidth,
-                int originalHeight,
-                int scaledWidth,
-                int scaledHeight,
                 long stagedAtMs
         ) {
             this.bitrateBps = bitrateBps;
             this.audioBitrateBps = audioBitrateBps;
-            this.maxEdge = maxEdge;
-            this.originalWidth = originalWidth;
-            this.originalHeight = originalHeight;
-            this.scaledWidth = scaledWidth;
-            this.scaledHeight = scaledHeight;
             this.stagedAtMs = stagedAtMs;
         }
     }
 
-    private static void stagePlanInternal(
-            String uriString,
-            double requestedWidth,
-            double requestedHeight
-    ) {
+    private static void stagePlanInternal(String uriString) {
         pendingPlan = null;
         File source = sourceFile(uriString);
         if (source == null || !source.isFile() || !source.canRead()) {
-            return;
-        }
-
-        int width = (int) Math.round(requestedWidth);
-        int height = (int) Math.round(requestedHeight);
-        if (width <= 0 || height <= 0) {
             return;
         }
 
@@ -129,26 +102,13 @@ public final class LocketVideoCrop {
         long audioBitrateBps = probeAudioBitrateBps(source);
         BitrateRates rates = computeAdaptiveBitrates(durationMs, audioBitrateBps);
         int bitrateBps = rates.videoBps;
-        int maxEdge = resolveMaxEdgeForBitrate(bitrateBps);
-        int scaledWidth = width;
-        int scaledHeight = height;
-        if (maxEdge > 0 && Math.max(width, height) > maxEdge) {
-            scaledWidth = alignDown(scale(width, height, maxEdge), width);
-            scaledHeight = alignDown(scale(height, width, maxEdge), height);
-        }
 
         pendingPlan = new BitratePlan(
                 bitrateBps,
                 rates.audioBps,
-                maxEdge,
-                width,
-                height,
-                scaledWidth,
-                scaledHeight,
                 elapsedRealtimeMs()
         );
-        LocketLogger.i(TAG, "Video plan: " + width + "x" + height + " -> "
-                + scaledWidth + "x" + scaledHeight + " at " + (bitrateBps / 1000)
+        LocketLogger.i(TAG, "Video plan: " + (bitrateBps / 1000)
                 + " kbps video, " + (rates.audioBps / 1000)
                 + " kbps audio for " + durationMs + " ms");
     }
@@ -228,7 +188,7 @@ public final class LocketVideoCrop {
             return;
         }
         try {
-            stagePlanInternal(source.getAbsolutePath(), size, size);
+            stagePlanInternal(source.getAbsolutePath());
         } catch (Throwable error) {
             pendingPlan = null;
             LocketLogger.w(TAG, "Could not stage the video crop plan", error);
@@ -627,28 +587,6 @@ public final class LocketVideoCrop {
             return 256;
         }
         return 176;
-    }
-
-    private static int scale(int dimension, int otherDimension, int maxEdge) {
-        int longEdge = Math.max(dimension, otherDimension);
-        if (longEdge <= maxEdge) {
-            return dimension;
-        }
-        return (int) Math.floor((double) dimension * maxEdge / longEdge);
-    }
-
-    private static int alignDown(int value, int originalDimension) {
-        if (originalDimension <= MIN_DIMENSION_PX) {
-            return originalDimension;
-        }
-        int aligned = (value / MACROBLOCK_ALIGNMENT) * MACROBLOCK_ALIGNMENT;
-        if (aligned < MIN_DIMENSION_PX) {
-            aligned = MIN_DIMENSION_PX;
-        }
-        if (aligned > originalDimension) {
-            aligned = (originalDimension / MACROBLOCK_ALIGNMENT) * MACROBLOCK_ALIGNMENT;
-        }
-        return aligned <= 0 ? originalDimension : aligned;
     }
 
     private static File sourceFile(String uriString) {
