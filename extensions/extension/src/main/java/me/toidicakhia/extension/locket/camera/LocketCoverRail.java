@@ -144,7 +144,19 @@ public final class LocketCoverRail {
             decor.addView(views.container, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            poll(activity, decor, views);
+            // Opaque strip hiding the stock top bar (Rollcall /
+            // Friends / Profile) on cover screens, matching the
+            // upstream headerHeight = 0. It also swallows touches so
+            // the hidden controls stay unreachable while folded.
+            View topBarStrip = new View(activity);
+            topBarStrip.setTag("locket_cover_topbar_strip");
+            topBarStrip.setBackgroundColor(android.graphics.Color.BLACK);
+            topBarStrip.setClickable(true);
+            topBarStrip.setVisibility(View.GONE);
+            decor.addView(topBarStrip, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            poll(activity, decor, views, topBarStrip);
         });
     }
 
@@ -155,7 +167,8 @@ public final class LocketCoverRail {
         final ImageView flipButton;
         final TextView closeButton;
         final ImageView sendButton;
-        final TextView captionsButton;
+        final ImageView captionsButton;
+        final ImageView flashButton;
 
         RailViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -184,10 +197,16 @@ public final class LocketCoverRail {
             sendButton = sendButton(context);
             sendButton.setContentDescription("Send");
             sendButton.setOnClickListener(ignored -> invokeSend());
-            captionsButton = textButton(context, "Aa", 18f);
+            captionsButton = captionsButton(context);
             captionsButton.setContentDescription("Captions");
             captionsButton.setOnClickListener(
                     ignored -> invokeFunction0(captionsFunction, "captions"));
+            flashButton = flashButton(context, density);
+            flashButton.setContentDescription("Toggle flash");
+            // Stock flash toggle captured from the preview-side
+            // controls (`rhg.d` via `capturePreviewRow`).
+            flashButton.setOnClickListener(
+                    ignored -> invokeFunction0(previewFunctionB, "flash"));
 
             int target = Math.round(TOUCH_TARGET_DP * density);
             container.addView(galleryButton, new FrameLayout.LayoutParams(target, target));
@@ -196,6 +215,8 @@ public final class LocketCoverRail {
             container.addView(closeButton, new FrameLayout.LayoutParams(target, target));
             container.addView(sendButton, new FrameLayout.LayoutParams(target, target));
             container.addView(captionsButton, new FrameLayout.LayoutParams(target, target));
+            int flashTarget = Math.round(40 * density);
+            container.addView(flashButton, new FrameLayout.LayoutParams(flashTarget, flashTarget));
         }
 
         ImageView galleryButton(Context context, float density) {
@@ -259,17 +280,70 @@ public final class LocketCoverRail {
         ImageView sendButton(Context context) {
             ImageView view = new ImageView(context);
             float density = context.getResources().getDisplayMetrics().density;
+            // Stock send button: dark circle with the outline plane
+            // icon (`ic_send` from the capture row in `cl2`).
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0xFFFFB000);
+            circle.setColor(0xFF262626);
             GradientDrawable mask = new GradientDrawable();
             mask.setShape(GradientDrawable.OVAL);
             mask.setColor(android.graphics.Color.WHITE);
             view.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), circle, mask));
-            view.setImageResource(android.R.drawable.ic_menu_send);
+            int nativeSend = context.getResources().getIdentifier(
+                    "ic_send", "drawable", context.getPackageName());
+            view.setImageResource(nativeSend != 0
+                    ? nativeSend : android.R.drawable.ic_menu_send);
             view.setColorFilter(android.graphics.Color.WHITE);
-            int padding = Math.round(12 * density);
+            int padding = Math.round(16 * density);
+            view.setPadding(padding, padding, padding, padding);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        ImageView flashButton(Context context, float density) {
+            ImageView view = new ImageView(context);
+            // Stock flash toggle pill: dark translucent circle with
+            // the filled bolt (`ic_flash_small`), overlaid at the
+            // preview's top-left like the upstream design.
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(0x66000000);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(android.graphics.Color.WHITE);
+            view.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
+            int nativeFlash = context.getResources().getIdentifier(
+                    "ic_flash_small", "drawable", context.getPackageName());
+            view.setImageResource(nativeFlash != 0
+                    ? nativeFlash : android.R.drawable.ic_menu_compass);
+            view.setColorFilter(android.graphics.Color.WHITE);
+            int padding = Math.round(10 * density);
+            view.setPadding(padding, padding, padding, padding);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        ImageView captionsButton(Context context) {
+            ImageView view = new ImageView(context);
+            float density = context.getResources().getDisplayMetrics().density;
+            // Stock captions icon (`ic_captions` from `oj2`), bare
+            // with no circle background like the stock footer button.
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(android.graphics.Color.WHITE);
+            view.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(0x33FFFFFF), null, mask));
+            int nativeCaptions = context.getResources().getIdentifier(
+                    "ic_captions", "drawable", context.getPackageName());
+            if (nativeCaptions != 0) {
+                view.setImageResource(nativeCaptions);
+                view.setColorFilter(android.graphics.Color.WHITE);
+            }
+            int padding = Math.round(10 * density);
             view.setPadding(padding, padding, padding, padding);
             view.setClickable(true);
             view.setFocusable(true);
@@ -658,13 +732,15 @@ public final class LocketCoverRail {
         }
     }
 
-    private static void poll(Activity activity, ViewGroup decor, RailViews views) {
+    private static void poll(Activity activity, ViewGroup decor, RailViews views,
+                             View topBarStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         boolean show = !LocketSettings.isPaused()
                 && LocketSettings.isCompactPreviewPatchApplied()
                 && LocketCompactPreviewScale.isCoverLayout();
+        float density = activity.getResources().getDisplayMetrics().density;
         Rect previewRect = show ? findPreviewRect(decor) : null;
         if (previewRect == null && show) {
             Object state = cameraState;
@@ -674,18 +750,29 @@ public final class LocketCoverRail {
                 // Compose state: the preview host is gone once the
                 // captured media replaces it, so fall back to the
                 // media area implied by the rail layout fractions.
-                float density = activity.getResources().getDisplayMetrics().density;
                 previewRect = new Rect(0, Math.round(85 * density),
                         Math.round(decor.getWidth() * 0.75f),
                         decor.getHeight() - Math.round(140 * density));
             }
         }
+        // Top-bar strip: cover everything above the preview (or the
+        // stock top-bar band when no preview is present, e.g. the
+        // History viewer) so the hidden header never peeks out.
+        int stripHeight = previewRect != null
+                ? previewRect.top
+                : Math.round(decor.getHeight() * 0.132f);
+        FrameLayout.LayoutParams stripParams =
+                (FrameLayout.LayoutParams) topBarStrip.getLayoutParams();
+        if (stripParams != null && stripParams.height != stripHeight) {
+            stripParams.height = stripHeight;
+            topBarStrip.setLayoutParams(stripParams);
+        }
+        topBarStrip.setVisibility(show ? View.VISIBLE : View.GONE);
         if (previewRect == null) {
             if (views.container.getVisibility() != View.GONE) {
                 views.container.setVisibility(View.GONE);
             }
         } else {
-            float density = activity.getResources().getDisplayMetrics().density;
             int target = Math.round(TOUCH_TARGET_DP * density);
             // Rail beside the preview: top button near its top, middle
             // button at its vertical centre, bottom button near its
@@ -729,6 +816,19 @@ public final class LocketCoverRail {
             }
             place(views.sendButton,
                     railCentreX - shutterSize / 2, middleCentreY - shutterSize / 2);
+            // Flash pill inside the preview's top-left corner.
+            int flashTarget = Math.round(40 * density);
+            int flashInset = Math.round(16 * density);
+            place(views.flashButton,
+                    previewRect.left + flashInset, previewRect.top + flashInset);
+            if (views.flashButton.getLayoutParams().width != flashTarget) {
+                FrameLayout.LayoutParams flashParams =
+                        (FrameLayout.LayoutParams) views.flashButton.getLayoutParams();
+                flashParams.width = flashTarget;
+                flashParams.height = flashTarget;
+                views.flashButton.setLayoutParams(flashParams);
+            }
+            views.flashButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.galleryButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.shutterButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.flipButton.setVisibility(compose ? View.GONE : View.VISIBLE);
@@ -742,7 +842,7 @@ public final class LocketCoverRail {
                 views.container.setVisibility(View.VISIBLE);
             }
         }
-        decor.postDelayed(() -> poll(activity, decor, views), POSITION_POLL_MS);
+        decor.postDelayed(() -> poll(activity, decor, views, topBarStrip), POSITION_POLL_MS);
     }
 
     private static boolean hasLiveSurface(View view) {
