@@ -45,6 +45,7 @@ public final class LocketSettings {
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
     public static final String KEY_MICROPHONE = "locket_extra_microphone";
+    public static final String KEY_MIC_PERMISSION_REQUESTED = "locket_extra_mic_permission_requested";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_VIDEO_BITRATE = "locket_extra_video_bitrate";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
@@ -188,6 +189,7 @@ public final class LocketSettings {
     private static volatile boolean highRefreshRatePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
@@ -579,6 +581,15 @@ public final class LocketSettings {
     public static boolean isCameraGridOverlayPatchApplied() {
         return cameraGridOverlayPatchApplied;
     }
+
+    public static void markCompactPreviewPatchApplied() {
+        compactPreviewPatchApplied = true;
+    }
+
+    public static boolean isCompactPreviewPatchApplied() {
+        return compactPreviewPatchApplied;
+    }
+
 
     public static void markRemoveShareWatermarksPatchApplied() {
         removeShareWatermarksPatchApplied = true;
@@ -2143,6 +2154,15 @@ public final class LocketSettings {
 
     public static boolean isRecordVideoActive() {
         return !isPaused() && isRecordVideoEnabled();
+    }
+
+    public static boolean hasRequestedMicPermission() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_MIC_PERMISSION_REQUESTED, false);
+    }
+
+    public static void markMicPermissionRequested(Context context) {
+        setBoolean(context, KEY_MIC_PERMISSION_REQUESTED, true);
     }
 
     public static boolean isMicrophoneEnabled() {
