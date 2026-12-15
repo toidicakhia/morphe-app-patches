@@ -1209,14 +1209,14 @@ public final class LocketExtraDialog extends Dialog {
 
     private static String videoSizeDescription(int size) {
         if (size <= 0) {
-            return "Auto (fit 6 MiB). Applies to the next video.";
+            return "Auto (fit 16 MiB). Applies to the next video.";
         }
         return size + "x" + size + ". Applies to the next video.";
     }
 
     private void showVideoSizeDialog() {
         String[] labels = {
-                "Auto (fit 6 MiB)",
+                "Auto (fit 16 MiB)",
                 "720x720",
                 "576x576",
                 "480x480",

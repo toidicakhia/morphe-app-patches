@@ -55,7 +55,7 @@ private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-        "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
+        "caps the remaining Media3 transcode so uploads stay under Locket's 16 MiB Storage limit, " +
         "and removes the video length limit when sending. Video size can be changed in Locket " +
         "Extra; the maximum recording time only caps camera clips.",
     default = true
@@ -86,7 +86,7 @@ val locketVideoCropPatch = bytecodePatch(
             val register = (body[index] as OneRegisterInstruction).registerA
             method.replaceInstruction(
                 index,
-                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 9_800_000)
+                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 16_777_216)
             )
         }
         raiseVideoLimit(LocketVideoCropOutputCheckFingerprint, "video output validation")

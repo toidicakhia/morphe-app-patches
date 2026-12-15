@@ -52,7 +52,7 @@ public final class LocketVideoUpload {
     private static final String TAG = "LocketVideoUpload";
     private static final long MAX_BYTES = 512L * 1024L * 1024L;
 
-    private static final long MAX_UPLOAD_BYTES = 5_600_000L;
+    private static final long MAX_UPLOAD_BYTES = 15_000_000L;
     private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
 
     private static final long MAX_DRAFT_DURATION_MS = 60_000L;

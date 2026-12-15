@@ -42,8 +42,8 @@ public final class LocketVideoCrop {
 
     private static final String TAG = "LocketVideoCrop";
     private static final int BUFFER_SIZE = 64 * 1024;
-    private static final long PASSTHROUGH_MAX_BYTES = 5_600_000L;
-    private static final long ADAPTIVE_TOTAL_BUDGET_BYTES = 5_600_000L;
+    private static final long PASSTHROUGH_MAX_BYTES = 15_000_000L;
+    private static final long ADAPTIVE_TOTAL_BUDGET_BYTES = 15_000_000L;
     private static final long CONTAINER_OVERHEAD_BYTES = 80_000L;
     private static final long AUDIO_OVERHEAD_NUMERATOR = 105L;
     private static final long AUDIO_OVERHEAD_DENOMINATOR = 100L;
