@@ -63,9 +63,11 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the layout budget shrink keeps preview + controls inside the
  *       available height: when the remaining budget goes negative the
  *       preview side loses the deficit plus a 48dp allowance (floored
- *       at 48dp), the leftover spacing and the footer horizontal
- *       padding are zeroed, and the shutter button size is clamped to
- *       at least 56dp like upstream.</li>
+ *       at 48dp), the leftover spacing becomes a fixed 16dp above and
+ *       below the preview (shrinking it by the same amount so the
+ *       History row sits 16dp lower instead of touching the preview),
+ *       the footer horizontal padding is zeroed, and the shutter
+ *       button size is clamped to at least 56dp like upstream.</li>
  * </ul>
  *
  * <p>The companion extension hook lowers the resource density to 80%
@@ -571,7 +573,9 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move/from16 v32, v19
                 :cover_shutter_ready
                 const/high16 v20, 0x0
-                const/high16 v4, 0x0
+                const/high16 v19, 0x41800000
+                sub-float v7, v7, v19
+                const/high16 v4, 0x41800000
                 :cover_budget_done
             """.trimIndent()
         )
