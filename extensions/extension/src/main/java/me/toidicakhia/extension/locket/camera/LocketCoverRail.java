@@ -346,7 +346,19 @@ public final class LocketCoverRail {
             decor.addView(topBarStrip, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
-            poll(activity, decor, views, topBarStrip);
+            // Opaque strip over the bottom-right corner: stock
+            // footer buttons (flash in camera, captions/close in
+            // compose) overflow the end-aligned footer column and
+            // peek out below the rail, duplicating rail controls.
+            View cornerStrip = new View(activity);
+            cornerStrip.setTag("locket_cover_bottom_right_strip");
+            cornerStrip.setBackgroundColor(android.graphics.Color.BLACK);
+            cornerStrip.setClickable(true);
+            cornerStrip.setVisibility(View.GONE);
+            decor.addView(cornerStrip, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            poll(activity, decor, views, topBarStrip, cornerStrip);
         });
     }
 
@@ -1467,7 +1479,7 @@ public final class LocketCoverRail {
     }
 
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
-                             View topBarStrip) {
+                             View topBarStrip, View cornerStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -1503,6 +1515,7 @@ public final class LocketCoverRail {
         }
         topBarStrip.setVisibility(show ? View.VISIBLE : View.GONE);
         if (previewRect == null) {
+            cornerStrip.setVisibility(View.GONE);
             if (views.container.getVisibility() != View.GONE) {
                 views.container.setVisibility(View.GONE);
             }
@@ -1530,6 +1543,22 @@ public final class LocketCoverRail {
             int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
             int bottomCentreY = previewRect.top + bottomOffset;
+            // Cover the stock footer overflow below the bottom rail
+            // slot at the right edge (duplicated flash/captions/
+            // close buttons peeking out of the end-aligned column).
+            int cornerWidth = Math.round(70 * density);
+            int cornerTop = bottomCentreY + halfTarget + Math.round(12 * density);
+            int cornerHeight = Math.max(0, decor.getHeight() - cornerTop);
+            FrameLayout.LayoutParams cornerParams =
+                    (FrameLayout.LayoutParams) cornerStrip.getLayoutParams();
+            if (cornerParams.width != cornerWidth
+                    || cornerParams.height != cornerHeight) {
+                cornerParams.width = cornerWidth;
+                cornerParams.height = cornerHeight;
+                cornerStrip.setLayoutParams(cornerParams);
+            }
+            place(cornerStrip, decor.getWidth() - cornerWidth, cornerTop);
+            cornerStrip.setVisibility(View.VISIBLE);
             Object state = cameraState;
             boolean compose = state != null
                     ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
@@ -1610,7 +1639,9 @@ public final class LocketCoverRail {
                 views.container.setVisibility(View.VISIBLE);
             }
         }
-        decor.postDelayed(() -> poll(activity, decor, views, topBarStrip), POSITION_POLL_MS);
+        decor.postDelayed(
+                () -> poll(activity, decor, views, topBarStrip, cornerStrip),
+                POSITION_POLL_MS);
     }
 
     private static boolean hasLiveSurface(View view) {

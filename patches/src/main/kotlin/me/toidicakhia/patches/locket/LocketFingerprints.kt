@@ -980,6 +980,24 @@ internal object LocketVideoModeEffectInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
 )
 
+/**
+ * Flash/retake button emit in 2.4.1 (`rhg.a`). On cover screens
+ * the Compact camera layout patch skips it: the stock footer
+ * column alignment leaves it peeking at the bottom-right corner
+ * while the rail overlay already provides the flash toggle.
+ */
+internal object LocketFlashButtonFingerprint : Fingerprint(
+    definingClass = "Lrhg;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketShutterRowFingerprint : Fingerprint(
     definingClass = "Lcl2;",
     name = "a",

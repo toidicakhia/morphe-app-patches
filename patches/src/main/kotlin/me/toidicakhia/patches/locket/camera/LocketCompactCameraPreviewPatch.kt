@@ -18,6 +18,7 @@ import me.toidicakhia.patches.locket.LocketCaptureFooterFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDockLg2Fingerprint
 import me.toidicakhia.patches.locket.LocketDockOq7Fingerprint
+import me.toidicakhia.patches.locket.LocketFlashButtonFingerprint
 import me.toidicakhia.patches.locket.LocketFlipButtonInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
@@ -59,7 +60,10 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the capture footer row in `lj2.f` switches from its Row policy
  *       to a Column policy, stacking gallery, shutter and flip
  *       vertically (the shutter button's own box in `cl2.a` likewise
- *       switches from Box to Column policy);</li>
+ *       switches from Box to Column policy), and the stock
+ *       flash/retake footer button (`rhg.a`) is silenced so it does
+ *       not peek out at the bottom-right corner (the rail overlay
+ *       provides its own flash toggle);</li>
  *   <li>the layout budget shrink keeps preview + controls inside the
  *       available height: when the remaining budget goes negative the
  *       preview side loses the deficit plus a 48dp allowance (floored
@@ -140,6 +144,24 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 nop
             """.trimIndent()
         )
+        // The stock flash/retake footer button is silenced on cover
+        // screens: the footer column alignment leaves it peeking
+        // at the bottom-right corner, and the rail overlay already
+        // provides the flash toggle inside the preview.
+        val flashButtonMethod = LocketFlashButtonFingerprint.matchSingle().method
+        flashButtonMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v0
+                if-eqz v0, :cover_flash_stock
+                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                return-object v0
+                :cover_flash_stock
+                nop
+            """.trimIndent()
+        )
+
         val flipInitMethod = LocketFlipButtonInitFingerprint.matchSingle().method
         val superCall = flipInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = flipInitMethod.instructions.toList()[index]
