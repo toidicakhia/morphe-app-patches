@@ -28,6 +28,7 @@ import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewShapeFingerprint
+import me.toidicakhia.patches.locket.LocketRightControlsContentFingerprint
 import me.toidicakhia.patches.locket.LocketPreparedMediaReadFingerprint
 import me.toidicakhia.patches.locket.LocketSendReactorInitFingerprint
 import me.toidicakhia.patches.locket.LocketVideoModeEffectInitFingerprint
@@ -688,6 +689,24 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 if-eqz v7, :cover_header_visible
                 return-void
                 :cover_header_visible
+                nop
+            """.trimIndent()
+        )
+
+        // Stock right-controls content (`oj2.a`): the end-aligned
+        // column renders a duplicated flip camera button at the
+        // bottom-right (beside History). The rail overlay provides the
+        // flip control, so skip the stock emit on cover. Its
+        // constructor still runs, keeping the rail's callbacks bound.
+        LocketRightControlsContentFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                move-result v0
+                if-eqz v0, :cover_stock_right_controls_visible
+                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                return-object v0
+                :cover_stock_right_controls_visible
                 nop
             """.trimIndent()
         )

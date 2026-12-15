@@ -717,6 +717,26 @@ internal object LocketCameraLayoutFingerprint : Fingerprint(
 )
 
 /**
+ * Stock right-controls content in 2.4.1 (`oj2.a`): the flip /
+ * captions / close column rendered inside the capture footer. The
+ * Compact camera layout patch skips its compose body on cover screens
+ * so the stock flip camera button (the duplicated rotate control at
+ * the bottom-right) is not emitted at all; the constructor still runs
+ * the callback captures the rail needs.
+ */
+internal object LocketRightControlsContentFingerprint : Fingerprint(
+    definingClass = "Loj2;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
  * Floating top bar composable in 2.4.1 (`jy7.q`): the home header
  * (Rollcall / Friends pill / Profile avatar) drawn above the camera.
  * The Compact camera layout patch returns early on cover screens so
