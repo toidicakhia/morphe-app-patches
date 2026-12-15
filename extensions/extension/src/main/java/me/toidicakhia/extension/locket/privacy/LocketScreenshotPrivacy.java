@@ -36,6 +36,9 @@ public final class LocketScreenshotPrivacy {
             return;
         }
         LocketSettings.init(activity);
+        if (LocketSettings.isPaused()) {
+            return;
+        }
         if (!LocketSettings.isScreenshotPrivacyActive()) {
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
 

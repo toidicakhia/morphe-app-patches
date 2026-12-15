@@ -25,6 +25,7 @@ import android.content.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -213,7 +214,7 @@ public final class LocketSettings {
     private static volatile boolean presetCaptionsPatchApplied;
     private static volatile boolean keepHolidayCaptionsPatchApplied;
     private static volatile boolean historyReactionPatchApplied;
-    private static volatile boolean historyReactionPending;
+    private static final AtomicBoolean historyReactionPending = new AtomicBoolean(false);
     private static volatile boolean goldBadgePatchApplied;
     private static volatile boolean goldColorPatchApplied;
     private static volatile boolean widgetRefreshPatchApplied;
@@ -223,6 +224,9 @@ public final class LocketSettings {
     }
 
     public static void init(Context context) {
+        if (context == null) {
+            return;
+        }
         Context application = context.getApplicationContext();
         Context resolved = application != null ? application : context;
         if (appContext != resolved) {
@@ -695,14 +699,12 @@ public final class LocketSettings {
 
     public static void markHistoryReactionContext() {
         if (historyReactionPatchApplied) {
-            historyReactionPending = true;
+            historyReactionPending.set(true);
         }
     }
 
     public static boolean consumeHistoryReaction() {
-        boolean pending = historyReactionPending;
-        historyReactionPending = false;
-        return pending;
+        return historyReactionPending.getAndSet(false);
     }
 
     public static void markGoldBadgePatchApplied() {
@@ -1460,12 +1462,22 @@ public final class LocketSettings {
         return customFontPatchApplied && !isPaused() && !getCustomFont().isEmpty();
     }
 
+    static volatile Boolean pausedOverrideForTest;
+
+    static void setPausedForTest(Boolean paused) {
+        pausedOverrideForTest = paused;
+    }
+
     public static boolean isPaused(Context context) {
         init(context);
         return isPaused();
     }
 
     public static boolean isPaused() {
+        Boolean override = pausedOverrideForTest;
+        if (override != null) {
+            return override;
+        }
         SharedPreferences preferences = preferences();
         return preferences != null && preferences.getBoolean(KEY_PAUSED, false);
     }
@@ -1495,6 +1507,10 @@ public final class LocketSettings {
 
     public static void setHideFromRecentsEnabled(Context context, boolean enabled) {
         setBoolean(context, KEY_HIDE_FROM_RECENTS, enabled);
+    }
+
+    public static boolean isHideFromRecentsActive() {
+        return hideFromRecentsPatchApplied && !isPaused() && isHideFromRecentsEnabled();
     }
 
     public static boolean isHideUiClutterEnabled() {
@@ -2277,11 +2293,11 @@ public final class LocketSettings {
     }
 
     public static boolean isUnsendMessageActive() {
-        return isPaused() || isUnsendMessageEnabled();
+        return !isPaused() && isUnsendMessageEnabled();
     }
 
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
-        if (!unsendMessagePatchApplied || !"unsend".equals(actionId)) {
+        if (isPaused() || !unsendMessagePatchApplied || !"unsend".equals(actionId)) {
             return enabled;
         }
         return isUnsendMessageActive();
