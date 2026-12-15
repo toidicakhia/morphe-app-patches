@@ -909,40 +909,6 @@
       "options": []
     },
     {
-      "name": "Camera timer",
-      "description": "Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.1",
-              "versionCodes": {
-                "ARM64_V8A": 676,
-                "ARMEABI_V7A": 676,
-                "X86_64": 676,
-                "X86": 676
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Camera zoom picker",
       "description": "Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
       "default": true,
@@ -4643,40 +4609,6 @@
       "options": []
     },
     {
-      "name": "Spoof location (weather)",
-      "description": "Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.1",
-              "versionCodes": {
-                "ARM64_V8A": 676,
-                "ARMEABI_V7A": 676,
-                "X86_64": 676,
-                "X86": 676
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Spoof purchase success",
       "description": "Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.",
       "default": true,
@@ -4704,74 +4636,6 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Spoof streak",
-      "description": "Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.1",
-              "versionCodes": {
-                "ARM64_V8A": 676,
-                "ARMEABI_V7A": 676,
-                "X86_64": 676,
-                "X86": 676
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Spoof time",
-      "description": "Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.4.1",
-              "versionCodes": {
-                "ARM64_V8A": 676,
-                "ARMEABI_V7A": 676,
-                "X86_64": 676,
-                "X86": 676
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -5876,8 +5740,144 @@
       "options": []
     },
     {
+      "name": "[Indev] Camera timer",
+      "description": "[Indev] Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "[Indev] Hide email & phone in settings",
       "description": "[Indev] Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "[Indev] Spoof location (weather)",
+      "description": "[Indev] Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "[Indev] Spoof streak",
+      "description": "[Indev] Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 676,
+                "ARMEABI_V7A": 676,
+                "X86_64": 676,
+                "X86": 676
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "[Indev] Spoof time",
+      "description": "[Indev] Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [

@@ -54,7 +54,11 @@
 | Patch | Details |
 |---|---|
 | **[Indev] Camera Styles** | [Indev] Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification. |
+| **[Indev] Camera timer** | [Indev] Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default). |
 | **[Indev] Hide email & phone in settings** | [Indev] Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default). |
+| **[Indev] Spoof location (weather)** | [Indev] Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra. |
+| **[Indev] Spoof streak** | [Indev] Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged. |
+| **[Indev] Spoof time** | [Indev] Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged. |
 | **[Indev] Upload motion photos as videos** | [Indev] Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
 | **Account data export** | Enables Locket's built-in account data export in Privacy settings. Applies after restart. |
 | **All History share destinations** | Offers every share destination (WhatsApp, Telegram, Messenger, Line, KakaoTalk, Zalo, Instagram and more) when sharing from History. Applies after restart. |
@@ -67,7 +71,6 @@
 | **Camera brightness boost** | Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it. |
 | **Camera grid overlay** | Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. |
 | **Camera orientation rotation** | Lets the camera viewfinder rotate with the device. Applies after restart. |
-| **Camera timer** | Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default). |
 | **Camera zoom picker** | Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
@@ -128,9 +131,6 @@
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. An optional toggle fits videos uncropped inside the square instead of centre-cropping. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
-| **Spoof location (weather)** | Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra. |
-| **Spoof streak** | Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged. |
-| **Spoof time** | Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged. |
 | **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Strip upload metadata** | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. |
 | **Ultrawide camera** | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. |

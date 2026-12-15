@@ -12,8 +12,8 @@ private const val TIMER = "Lme/toidicakhia/extension/locket/camera/LocketTimer;"
 
 @Suppress("unused")
 val locketCameraTimerPatch = bytecodePatch(
-    name = "Camera timer",
-    description = "Adds a countdown timer button in the preview's bottom-right corner. " +
+    name = "[Indev] Camera timer",
+    description = "[Indev] Adds a countdown timer button in the preview's bottom-right corner. " +
         "Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped " +
         "for you. Controlled by a Locket Extra switch (off by default).",
     default = true

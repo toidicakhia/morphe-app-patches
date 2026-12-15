@@ -949,7 +949,7 @@ public final class LocketSettings {
 
     public static boolean isFilmButtonEnabled() {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_FILM_BUTTON_ENABLED, true);
+        return preferences != null && preferences.getBoolean(KEY_FILM_BUTTON_ENABLED, false);
     }
 
     public static void setFilmButtonEnabled(Context context, boolean enabled) {

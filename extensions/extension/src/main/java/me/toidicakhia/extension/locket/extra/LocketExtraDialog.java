@@ -457,7 +457,7 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setMotionPhotoVideoEnabled(activity, enabled));
             }
             if (LocketSettings.isCameraTimerPatchApplied()) {
-                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera timer",
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera timer",
                         "Shows a timer button in the preview's bottom-right corner. "
                                 + "Tap to count down (3s, long-press cycles 3/5/10s), then "
                                 + "it taps the shutter for you. Takes effect immediately.",
@@ -798,7 +798,7 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setExifScrubberEnabled(activity, enabled));
             }
             if (LocketSettings.isStreakSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof streak",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "[Indev] Spoof streak",
                         "Shows a custom streak count instead of the real one. "
                                 + "Applies to streaks fetched after the change.",
                         LocketSettings.isStreakSpoofEnabled(),
@@ -810,7 +810,7 @@ public final class LocketExtraDialog extends Dialog {
                         this::showStreakDaysDialog);
             }
             if (LocketSettings.isLocationSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof location",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces, "[Indev] Spoof location",
                         "Reports custom coordinates to the weather/location overlays, "
                                 + "so weather shows for the spoofed place. Applies after restart.",
                         LocketSettings.isLocationSpoofEnabled(),
@@ -824,7 +824,7 @@ public final class LocketExtraDialog extends Dialog {
                         this::showSpoofCoordinatesDialog);
             }
             if (LocketSettings.isTimeSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof time",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "[Indev] Spoof time",
                         "Freezes the app clock at a custom date/time for time-based "
                                 + "overlays. Applies after restart; may affect cache timing.",
                         LocketSettings.isTimeSpoofEnabled(),

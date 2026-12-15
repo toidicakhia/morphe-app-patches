@@ -29,8 +29,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketLocationSpoofPatch = bytecodePatch(
-    name = "Spoof location (weather)",
-    description = "Reports custom coordinates to the weather/location overlays, so weather " +
+    name = "[Indev] Spoof location (weather)",
+    description = "[Indev] Reports custom coordinates to the weather/location overlays, so weather " +
         "and place names show for the spoofed location. Set coordinates in Locket Extra.",
     default = true
 ) {
