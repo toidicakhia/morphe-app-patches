@@ -20,10 +20,9 @@
 
 package me.toidicakhia.extension.locket;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.Map;
 
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
@@ -664,47 +663,46 @@ public final class LocketRuntime {
         }
         try {
             String existing = values.get(OVERLAY_ITEMS_KEY);
-            List<Object> catalog = existing == null || existing.isEmpty()
-                    ? new ArrayList<>()
-                    : parseJsonArray(existing);
+            JSONArray catalog = existing == null || existing.isEmpty()
+                    ? new JSONArray()
+                    : new JSONArray(existing);
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
             if (presets && !hasPresetSection(catalog)) {
-                catalog.add(presetSection());
+                catalog.put(presetSection());
             }
-            values.put(OVERLAY_ITEMS_KEY, toJsonString(catalog));
+            values.put(OVERLAY_ITEMS_KEY, catalog.toString());
         } catch (Throwable ignored) {
 
         }
     }
 
-    private static boolean hasPresetSection(List<Object> catalog) {
-        for (Object entry : catalog) {
-            if (entry instanceof Map<?, ?>) {
-                Object section = ((Map<?, ?>) entry).get("section");
-                if ("✨ Ideas".equals(section)) {
-                    return true;
-                }
+    private static boolean hasPresetSection(JSONArray catalog) {
+        for (int i = 0; i < catalog.length(); i++) {
+            JSONObject section = catalog.optJSONObject(i);
+            if (section != null && "✨ Ideas".equals(section.optString("section"))) {
+                return true;
             }
         }
         return false;
     }
 
-    private static void stripCaptionDateFields(List<Object> catalog) {
-        for (Object sectionObj : catalog) {
-            if (!(sectionObj instanceof Map<?, ?>)) {
+    private static void stripCaptionDateFields(JSONArray catalog) {
+        for (int sectionIndex = 0; sectionIndex < catalog.length(); sectionIndex++) {
+            JSONObject section = catalog.optJSONObject(sectionIndex);
+            if (section == null) {
                 continue;
             }
-            Object itemsObj = ((Map<?, ?>) sectionObj).get("items");
-            if (!(itemsObj instanceof List<?>)) {
+            JSONArray items = section.optJSONArray("items");
+            if (items == null) {
                 continue;
             }
-            for (Object itemObj : (List<?>) itemsObj) {
-                if (!(itemObj instanceof Map<?, ?>)) {
+            for (int itemIndex = 0; itemIndex < items.length(); itemIndex++) {
+                JSONObject item = items.optJSONObject(itemIndex);
+                if (item == null) {
                     continue;
                 }
-                Map<?, ?> item = (Map<?, ?>) itemObj;
                 for (String key : CAPTION_DATE_KEYS) {
                     item.remove(key);
                 }
@@ -712,323 +710,29 @@ public final class LocketRuntime {
         }
     }
 
-    private static Map<String, Object> presetSection() {
-        List<Object> items = new ArrayList<>(EXTRA_PRESETS.length);
+    private static JSONObject presetSection() throws Exception {
+        JSONArray items = new JSONArray();
         for (String[] preset : EXTRA_PRESETS) {
-            Map<String, Object> background = new LinkedHashMap<>();
-            background.put("colors", Arrays.asList(preset[3], preset[4]));
-
-            Map<String, Object> icon = new LinkedHashMap<>();
-            icon.put("data", preset[1]);
-            icon.put("type", "emoji");
-
-            Map<String, Object> caption = new LinkedHashMap<>();
-            caption.put("background", background);
-            caption.put("icon", icon);
-            caption.put("max_lines", 1);
-            caption.put("text", preset[2]);
-            caption.put("text_color", preset[5]);
-            caption.put("type", "static_content");
-
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("overlay_id", "caption:" + preset[0]);
-            item.put("source", "remote");
-            item.put("caption", caption);
-            items.add(item);
+            JSONObject background = new JSONObject()
+                    .put("colors", new JSONArray().put(preset[3]).put(preset[4]));
+            JSONObject icon = new JSONObject()
+                    .put("data", preset[1])
+                    .put("type", "emoji");
+            JSONObject caption = new JSONObject()
+                    .put("background", background)
+                    .put("icon", icon)
+                    .put("max_lines", 1)
+                    .put("text", preset[2])
+                    .put("text_color", preset[5])
+                    .put("type", "static_content");
+            items.put(new JSONObject()
+                    .put("overlay_id", "caption:" + preset[0])
+                    .put("source", "remote")
+                    .put("caption", caption));
         }
-        Map<String, Object> section = new LinkedHashMap<>();
-        section.put("section", "✨ Ideas");
-        section.put("items", items);
-        return section;
-    }
-
-    private static List<Object> parseJsonArray(String json) {
-        JsonParser parser = new JsonParser(json);
-        List<Object> array = parser.parseArray();
-        parser.skipWhitespace();
-        if (!parser.isAtEnd()) {
-            throw new IllegalArgumentException("Trailing JSON content");
-        }
-        return array;
-    }
-
-    private static String toJsonString(Object value) {
-        StringBuilder sb = new StringBuilder();
-        appendJsonValue(sb, value);
-        return sb.toString();
-    }
-
-    private static void appendJsonValue(StringBuilder sb, Object value) {
-        if (value == null) {
-            sb.append("null");
-        } else if (value instanceof Boolean || value instanceof Number) {
-            sb.append(value);
-        } else if (value instanceof JsonLiteral) {
-            sb.append(((JsonLiteral) value).raw);
-        } else if (value instanceof String) {
-            sb.append('"').append(escapeJson((String) value)).append('"');
-        } else if (value instanceof List<?>) {
-            sb.append('[');
-            List<?> list = (List<?>) value;
-            for (int i = 0; i < list.size(); i++) {
-                if (i > 0) {
-                    sb.append(',');
-                }
-                appendJsonValue(sb, list.get(i));
-            }
-            sb.append(']');
-        } else if (value instanceof Map<?, ?>) {
-            sb.append('{');
-            boolean first = true;
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-                if (!first) {
-                    sb.append(',');
-                }
-                first = false;
-                sb.append('"').append(escapeJson(String.valueOf(entry.getKey()))).append("\":");
-                appendJsonValue(sb, entry.getValue());
-            }
-            sb.append('}');
-        } else {
-            sb.append('"').append(escapeJson(String.valueOf(value))).append('"');
-        }
-    }
-
-    private static final class JsonLiteral {
-        final String raw;
-
-        JsonLiteral(String raw) {
-            this.raw = raw;
-        }
-    }
-
-    private static final class JsonParser {
-        private final String input;
-        private int pos;
-
-        JsonParser(String input) {
-            this.input = input;
-        }
-
-        boolean isAtEnd() {
-            return pos >= input.length();
-        }
-
-        void skipWhitespace() {
-            while (pos < input.length()) {
-                char c = input.charAt(pos);
-                if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
-                    pos++;
-                } else {
-                    break;
-                }
-            }
-        }
-
-        List<Object> parseArray() {
-            skipWhitespace();
-            expect('[');
-            skipWhitespace();
-            List<Object> list = new ArrayList<>();
-            if (peek() == ']') {
-                pos++;
-                return list;
-            }
-            while (true) {
-                skipWhitespace();
-                list.add(parseValue());
-                skipWhitespace();
-                char next = nextChar();
-                if (next == ']') {
-                    return list;
-                }
-                if (next != ',') {
-                    throw new IllegalArgumentException("Expected ',' or ']'");
-                }
-            }
-        }
-
-        Map<String, Object> parseObject() {
-            expect('{');
-            skipWhitespace();
-            Map<String, Object> map = new LinkedHashMap<>();
-            if (peek() == '}') {
-                pos++;
-                return map;
-            }
-            while (true) {
-                skipWhitespace();
-                String key = parseString();
-                skipWhitespace();
-                expect(':');
-                skipWhitespace();
-                map.put(key, parseValue());
-                skipWhitespace();
-                char next = nextChar();
-                if (next == '}') {
-                    return map;
-                }
-                if (next != ',') {
-                    throw new IllegalArgumentException("Expected ',' or '}'");
-                }
-            }
-        }
-
-        Object parseValue() {
-            skipWhitespace();
-            if (isAtEnd()) {
-                throw new IllegalArgumentException("Unexpected end of JSON");
-            }
-            char c = peek();
-            if (c == '{') {
-                return parseObject();
-            }
-            if (c == '[') {
-                return parseArray();
-            }
-            if (c == '"') {
-                return parseString();
-            }
-            if (c == 't') {
-                expectLiteral("true");
-                return Boolean.TRUE;
-            }
-            if (c == 'f') {
-                expectLiteral("false");
-                return Boolean.FALSE;
-            }
-            if (c == 'n') {
-                expectLiteral("null");
-                return null;
-            }
-            if (c == '-' || (c >= '0' && c <= '9')) {
-                return parseNumber();
-            }
-            throw new IllegalArgumentException("Unexpected JSON char: " + c);
-        }
-
-        String parseString() {
-            expect('"');
-            StringBuilder sb = new StringBuilder();
-            while (pos < input.length()) {
-                char c = input.charAt(pos++);
-                if (c == '"') {
-                    return sb.toString();
-                }
-                if (c == '\\') {
-                    if (isAtEnd()) {
-                        throw new IllegalArgumentException("Unterminated escape");
-                    }
-                    char esc = input.charAt(pos++);
-                    switch (esc) {
-                        case '"':
-                        case '\\':
-                        case '/':
-                            sb.append(esc);
-                            break;
-                        case 'b':
-                            sb.append('\b');
-                            break;
-                        case 'f':
-                            sb.append('\f');
-                            break;
-                        case 'n':
-                            sb.append('\n');
-                            break;
-                        case 'r':
-                            sb.append('\r');
-                            break;
-                        case 't':
-                            sb.append('\t');
-                            break;
-                        case 'u':
-                            if (pos + 4 > input.length()) {
-                                throw new IllegalArgumentException("Invalid unicode escape");
-                            }
-                            sb.append((char) Integer.parseInt(input.substring(pos, pos + 4), 16));
-                            pos += 4;
-                            break;
-                        default:
-                            throw new IllegalArgumentException("Invalid escape: \\" + esc);
-                    }
-                } else if (c < 0x20) {
-                    throw new IllegalArgumentException("Unescaped control char");
-                } else {
-                    sb.append(c);
-                }
-            }
-            throw new IllegalArgumentException("Unterminated string");
-        }
-
-        JsonLiteral parseNumber() {
-            int start = pos;
-            if (peek() == '-') {
-                pos++;
-            }
-            if (isAtEnd()) {
-                throw new IllegalArgumentException("Invalid number");
-            }
-            if (peek() == '0') {
-                pos++;
-            } else if (peek() >= '1' && peek() <= '9') {
-                consumeDigits();
-            } else {
-                throw new IllegalArgumentException("Invalid number");
-            }
-            if (!isAtEnd() && peek() == '.') {
-                pos++;
-                consumeRequiredDigits();
-            }
-            if (!isAtEnd() && (peek() == 'e' || peek() == 'E')) {
-                pos++;
-                if (!isAtEnd() && (peek() == '+' || peek() == '-')) {
-                    pos++;
-                }
-                consumeRequiredDigits();
-            }
-            return new JsonLiteral(input.substring(start, pos));
-        }
-
-        private void consumeDigits() {
-            while (!isAtEnd() && peek() >= '0' && peek() <= '9') {
-                pos++;
-            }
-        }
-
-        private void consumeRequiredDigits() {
-            int start = pos;
-            consumeDigits();
-            if (pos == start) {
-                throw new IllegalArgumentException("Expected digits");
-            }
-        }
-
-        private void expect(char expected) {
-            if (nextChar() != expected) {
-                throw new IllegalArgumentException("Expected '" + expected + "'");
-            }
-        }
-
-        private void expectLiteral(String literal) {
-            if (!input.startsWith(literal, pos)) {
-                throw new IllegalArgumentException("Expected " + literal);
-            }
-            pos += literal.length();
-        }
-
-        private char peek() {
-            if (isAtEnd()) {
-                throw new IllegalArgumentException("Unexpected end of JSON");
-            }
-            return input.charAt(pos);
-        }
-
-        private char nextChar() {
-            if (isAtEnd()) {
-                throw new IllegalArgumentException("Unexpected end of JSON");
-            }
-            return input.charAt(pos++);
-        }
+        return new JSONObject()
+                .put("section", "✨ Ideas")
+                .put("items", items);
     }
 
     public static void addUploadDebugConfigConstant(Map<String, String> values) {

@@ -26,6 +26,7 @@ android {
 
 dependencies {
     testImplementation(libs.junit.jupiter.api)
+    testImplementation("org.json:json:20240303")
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
 
