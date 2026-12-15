@@ -46,6 +46,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -88,8 +90,11 @@ public final class LocketLogger {
     private static final Pattern STORAGE_URL_KV = Pattern.compile(
             "(?i)(\\bstorageUrl\\s*[:=]\\s*)(https?://[^\\s\"',}\\]]+)"
     );
+    private static final Pattern FIREBASE_STORAGE_URL = Pattern.compile(
+            "(?i)https?://firebasestorage\\.googleapis\\.com[^\\s\"',}\\]]*"
+    );
     private static final Pattern TOKEN_QUERY = Pattern.compile(
-            "(?i)((?:[?&])(?:access_token|refresh_token|id_token|token|api_key|apikey"
+            "(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
                     + "|sig|signature)=)[^&\\s\"'<>]+"
     );
 
@@ -183,15 +188,28 @@ public final class LocketLogger {
             if (LINES.isEmpty()) {
                 return "No logs yet.";
             }
-            StringBuilder text = new StringBuilder();
-            for (String line : LINES) {
-                if (text.length() > 0) {
-                    text.append('\n');
-                }
-                text.append(line);
-            }
-            return text.toString();
+            return joinLinesLocked();
         }
+    }
+
+    static String recentText() {
+        synchronized (LINES) {
+            if (LINES.isEmpty()) {
+                return "";
+            }
+            return joinLinesLocked();
+        }
+    }
+
+    private static String joinLinesLocked() {
+        StringBuilder text = new StringBuilder();
+        for (String line : LINES) {
+            if (text.length() > 0) {
+                text.append('\n');
+            }
+            text.append(line);
+        }
+        return text.toString();
     }
 
     public static void clear() {
@@ -336,38 +354,56 @@ public final class LocketLogger {
                 .append(": ")
                 .append(safeMessage);
         if (error != null) {
-            String trace = Log.getStackTraceString(error).trim();
+            String trace = stackTraceString(error);
             if (!trace.isEmpty()) {
                 line.append('\n').append(trace);
             }
         }
         record(line.toString());
 
-        switch (level) {
-            case 'D':
-                Log.d(safeTag, safeMessage);
-                break;
-            case 'W':
-                if (error != null) {
-                    Log.w(safeTag, safeMessage, error);
-                } else {
-                    Log.w(safeTag, safeMessage);
-                }
-                break;
-            case 'E':
-                if (error != null) {
-                    Log.e(safeTag, safeMessage, error);
-                } else {
-                    Log.e(safeTag, safeMessage);
-                }
-                break;
-            default:
-                Log.i(safeTag, safeMessage);
-                break;
+        String sanitizedMessage = sanitize(safeMessage);
+        try {
+            switch (level) {
+                case 'D':
+                    Log.d(safeTag, sanitizedMessage);
+                    break;
+                case 'W':
+                    if (error != null) {
+                        Log.w(safeTag, sanitizedMessage, error);
+                    } else {
+                        Log.w(safeTag, sanitizedMessage);
+                    }
+                    break;
+                case 'E':
+                    if (error != null) {
+                        Log.e(safeTag, sanitizedMessage, error);
+                    } else {
+                        Log.e(safeTag, sanitizedMessage);
+                    }
+                    break;
+                default:
+                    Log.i(safeTag, sanitizedMessage);
+                    break;
+            }
+        } catch (Throwable ignored) {
+            // Plain JVM unit tests use unmocked android.util.Log stubs.
+        }
+    }
+
+    private static String stackTraceString(Throwable error) {
+        try {
+            return Log.getStackTraceString(error).trim();
+        } catch (Throwable ignored) {
+            StringWriter writer = new StringWriter();
+            PrintWriter printer = new PrintWriter(writer);
+            error.printStackTrace(printer);
+            printer.flush();
+            return writer.toString().trim();
         }
     }
 
     private static void record(String line) {
+        line = sanitize(line);
         synchronized (LINES) {
             if (LINES.size() >= MAX_LINES) {
                 LINES.removeFirst();
@@ -379,8 +415,9 @@ public final class LocketLogger {
         }
     }
 
-    private static void recordRaw(String text) {
-        if (text == null || text.isEmpty()) {
+    static void recordRaw(String text) {
+        text = sanitize(text);
+        if (text.isEmpty()) {
             return;
         }
         synchronized (LINES) {
@@ -452,7 +489,7 @@ public final class LocketLogger {
                 if (tail.size() >= MAX_LINES) {
                     tail.removeFirst();
                 }
-                tail.addLast(line);
+                tail.addLast(sanitize(line));
             }
         } catch (IOException | RuntimeException ignored) {
             return;
@@ -532,9 +569,13 @@ public final class LocketLogger {
         return report.substring(report.length() - MAX_SHARE_CHARS);
     }
 
-    private static String sanitize(String text) {
+    public static String sanitize(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
         String output = STORAGE_URL_JSON.matcher(text).replaceAll("$1<redacted>$2");
         output = STORAGE_URL_KV.matcher(output).replaceAll("$1<redacted>");
+        output = FIREBASE_STORAGE_URL.matcher(output).replaceAll("<redacted>");
         output = BEARER_TOKEN.matcher(output).replaceAll("$1<redacted>");
         output = TOKEN_QUERY.matcher(output).replaceAll("$1<redacted>");
         output = JWT.matcher(output).replaceAll("<redacted-jwt>");

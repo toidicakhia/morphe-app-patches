@@ -1150,10 +1150,11 @@ public final class LocketExtraDialog extends Dialog {
                 if (cleared[0] || !logsDialog.isShowing()) {
                     return;
                 }
+                String sanitizedNativeLog = LocketLogger.sanitize(nativeLog);
                 String current = logText.getText().toString();
                 logText.setText(current
                         + "\n\n=== Recent process logcat (native included) ===\n"
-                        + (nativeLog.isEmpty() ? "No logcat output." : nativeLog));
+                        + (sanitizedNativeLog.isEmpty() ? "No logcat output." : sanitizedNativeLog));
                 logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
             });
         }, "LocketLogcat").start();
@@ -1167,7 +1168,7 @@ public final class LocketExtraDialog extends Dialog {
         }
         clipboard.setPrimaryClip(ClipData.newPlainText(
                 "Locket Extra logs",
-                LocketLogger.getLogText()
+                LocketLogger.sanitize(LocketLogger.getLogText())
         ));
         Toast.makeText(activity, "Logs copied", Toast.LENGTH_SHORT).show();
     }
