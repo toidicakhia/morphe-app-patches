@@ -41,9 +41,10 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * right-controls button (`oj2`). Compose mode (detected from the
  * captured flags on `gl2`) swaps the same three slots to
  * close / send / captions: close dispatches back, captions invokes
- * the stock captions callback, and send replicates the stock send
- * click on the send holder reached from the compose slot. Shown
- * only on short cover viewports.
+ * the stock captions callback, and send invokes the captured stock
+ * send reactor (`jf` kind 3), which runs the full stock send
+ * sequence and enqueues the upload. Shown only on short cover
+ * viewports.
  */
 @SuppressWarnings("unused")
 public final class LocketCoverRail {
@@ -108,6 +109,55 @@ public final class LocketCoverRail {
         }
     }
 
+    // Stock send callbacks captured for the cover rail Send button:
+    // the send reactor (`jf` kind 3) is the primary path; the send
+    // action (`sy6` kind 22) plus the prepared-media holder are the
+    // fallback. `sendFunctionW` is a side-effect-free footer getter
+    // passed as the send action's (null-checked) callback argument.
+    private static volatile Object sendSy6;
+    private static volatile Object s79Holder;
+    private static volatile Object sendReactor;
+    private static volatile Object sendFunctionW;
+
+    /** Called from the send-action lambda construction (`sy6` kind 22). */
+    public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
+                                  Object arg4, byte kind) {
+        if (kind == 22 && thiz != null && arg1 != null
+                && "pud".equals(arg1.getClass().getSimpleName())) {
+            sendSy6 = thiz;
+        }
+    }
+
+    /** Called from the send reactor lambda construction (`jf` kind 3). */
+    public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
+                                          Object arg3, Object arg4, Object arg5, byte kind) {
+        if (kind == 3 && thiz != null) {
+            sendReactor = thiz;
+        }
+    }
+
+    /** Called from the prepared-media read (`oq7.i` argument). */
+    public static void captureS79Holder(Object holder) {
+        if (holder != null) {
+            s79Holder = holder;
+        }
+    }
+
+    private static Object liveS79() {
+        Object holder = s79Holder;
+        if (holder == null) {
+            return null;
+        }
+        try {
+            Object value = holder.getClass().getMethod("getValue").invoke(holder);
+            if (value != null && "s79".equals(value.getClass().getSimpleName())) {
+                return value;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     /** Called from the capture footer construction. */
     public static void captureSendCandidates(Object thiz, boolean a, boolean b, Object gl2,
                                              Object slot, Object modifier, boolean flag,
@@ -115,7 +165,9 @@ public final class LocketCoverRail {
                                              Object functionX) {
         sendSlot = slot;
         cameraState = gl2;
+        sendFunctionW = functionW;
     }
+
 
     /** Called from the right-controls button construction. */
     public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunctionValue,
@@ -375,9 +427,31 @@ public final class LocketCoverRail {
     }
 
     private static void invokeSend() {
-        // The stock send click (`ace` case 1 in the send composable)
-        // calls `owd.e(owd.n, false)` on the send holder reached via
-        // slot.c.d. Replicate that call directly.
+        // Primary path: the stock send reactor (`jf` kind 3,
+        // captured at construction in the camera root). Invoking it
+        // performs the full stock send sequence: it marks the
+        // pending media and invokes the send action (`sy6` kind 22)
+        // with the stock completion callback, which enqueues the
+        // upload and returns to the camera. The reactor is normally
+        // driven by the send-button state inside the stock
+        // composition, which does not fire on cover screens.
+        Object reactor = sendReactor;
+        if (reactor != null && invokeFunction0(reactor, "send")) {
+            return;
+        }
+        // Fallback: invoke the stock send action directly with the
+        // live prepared media. Its callback argument is forwarded
+        // to the upload pipeline as the completion callback; pass
+        // the side-effect-free footer getter captured from `pj2`.
+        Object sy6 = sendSy6;
+        Object s79 = liveS79();
+        Object callback = sendFunctionW;
+        if (sy6 != null && s79 != null && callback != null
+                && invokeFunction2Arg(sy6, s79, callback, "send")) {
+            return;
+        }
+        // Last resort: the send holder reached via slot.c.d.
+        Log.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
         Object holder = findByClassName(sendSlot, "owd", 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
         if (holder == null) {
@@ -830,6 +904,31 @@ public final class LocketCoverRail {
                 setCaptureModeViaD1(false);
                 mutateModeField(false);
             }, 1500);
+        }
+    }
+
+    private static boolean invokeFunction2Arg(Object function, Object arg1, Object arg2,
+                                              String label) {
+        if (function == null) {
+            return false;
+        }
+        try {
+            for (Method method : function.getClass().getMethods()) {
+                if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
+                    method.setAccessible(true);
+                    Object result = method.invoke(function, arg1, arg2);
+                    Log.i(TAG, "Cover rail " + label + " invoked -> " + result);
+                    return true;
+                }
+            }
+            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            return false;
+        } catch (InvocationTargetException e) {
+            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            return false;
+        } catch (ReflectiveOperationException e) {
+            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            return false;
         }
     }
 

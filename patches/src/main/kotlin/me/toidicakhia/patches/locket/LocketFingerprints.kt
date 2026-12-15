@@ -897,6 +897,62 @@ internal object LocketSendFooterInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
 )
 
+/**
+ * Send-action lambda construction in 2.4.1 (`sy6.<init>` synthetic
+ * five-arg constructor). Byte kind 22 is the stock send action whose
+ * handler marks the send state and launches the upload pipeline.
+ * The Compact camera layout patch captures that instance for its
+ * compose rail overlay.
+ */
+internal object LocketSendActionInitFingerprint : Fingerprint(
+    definingClass = "Lsy6;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "B"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
+/**
+ * Prepared-media state read in 2.4.1 (`oq7.i` casts the holder value
+ * to `s79`). The Compact camera layout patch captures that holder so
+ * its compose rail overlay can read the live prepared media.
+ */
+internal object LocketPreparedMediaReadFingerprint : Fingerprint(
+    definingClass = "Loq7;",
+    name = "i",
+    parameters = listOf("Lx9a;"),
+    returnType = "Ls79;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Send reactor lambda construction in 2.4.1 (`jf.<init>` synthetic
+ * six-arg constructor). Byte kind 3 is the stock send reactor: it
+ * marks the pending media, then invokes the send action with its
+ * completion callback. The Compact camera layout patch captures
+ * that instance for its compose rail overlay.
+ */
+internal object LocketSendReactorInitFingerprint : Fingerprint(
+    definingClass = "Ljf;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "B"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
 internal object LocketShutterRowFingerprint : Fingerprint(
     definingClass = "Lcl2;",
     name = "a",

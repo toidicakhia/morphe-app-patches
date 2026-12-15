@@ -24,6 +24,9 @@ import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
+import me.toidicakhia.patches.locket.LocketPreparedMediaReadFingerprint
+import me.toidicakhia.patches.locket.LocketSendReactorInitFingerprint
+import me.toidicakhia.patches.locket.LocketSendActionInitFingerprint
 import me.toidicakhia.patches.locket.LocketSendFooterInitFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketShutterRowFingerprint
@@ -174,6 +177,48 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             "invoke-static/range {p0 .. p10}, $COVER_RAIL->captureSendCandidates(Ljava/lang/Object;ZZ" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
+
+        // Capture the stock send-action lambda (`sy6` kind 22) at
+        // construction so the cover rail Send button can invoke the
+        // exact stock send handler.
+        val sendActionInitMethod = LocketSendActionInitFingerprint.matchSingle().method
+        val sendActionSuperCall = sendActionInitMethod.instructions.toList().indices.firstOrNull { index ->
+            val instruction = sendActionInitMethod.instructions.toList()[index]
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        } ?: throw PatchException("Could not find the super call in Lsy6;-><init>.")
+        sendActionInitMethod.addInstruction(
+            sendActionSuperCall + 1,
+            "invoke-static/range {p0 .. p5}, $COVER_RAIL->captureSy6(Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;B)V"
+        )
+
+        // Capture the stock send reactor (`jf` kind 3) at
+        // construction so the cover rail Send button can invoke the
+        // exact stock send sequence.
+        val sendReactorInitMethod = LocketSendReactorInitFingerprint.matchSingle().method
+        val sendReactorSuperCall = sendReactorInitMethod.instructions.toList().indices.firstOrNull { index ->
+            val instruction = sendReactorInitMethod.instructions.toList()[index]
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        } ?: throw PatchException("Could not find the super call in Ljf;-><init>.")
+        sendReactorInitMethod.addInstruction(
+            sendReactorSuperCall + 1,
+            "invoke-static/range {p0 .. p6}, $COVER_RAIL->captureSendReactor(Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;B)V"
+        )
+
+        // Capture the prepared-media state holder (`oq7.i` argument)
+        // so the cover rail can read the live `s79` media at send time.
+        val preparedMediaReadMethod =
+            LocketPreparedMediaReadFingerprint.matchSingle().method
+        preparedMediaReadMethod.addInstruction(
+            0,
+            "invoke-static {p0}, $COVER_RAIL->captureS79Holder(Ljava/lang/Object;)V"
         )
 
         // Capture the mode 6 picker dispatcher at construction (the
