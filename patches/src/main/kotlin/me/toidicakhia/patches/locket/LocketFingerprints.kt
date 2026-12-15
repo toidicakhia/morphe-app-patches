@@ -953,6 +953,33 @@ internal object LocketSendReactorInitFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
 )
 
+/**
+ * Video-mode sync effect construction in 2.4.1 (`yh2.<init>`
+ * carrying the capture-mode state holders). Its mode holder is
+ * synced into the capture controller by a stock effect; the
+ * Compact camera layout patch captures the instance so the cover
+ * rail long-press can set the holder to VIDEO before switching.
+ */
+internal object LocketVideoModeEffectInitFingerprint : Fingerprint(
+    definingClass = "Lyh2;",
+    name = "<init>",
+    parameters = listOf(
+        "Z",
+        "Z",
+        "Lgl2;",
+        "Lql2;",
+        "Z",
+        "Li92;",
+        "Lx9a;",
+        "Lx9a;",
+        "Lx9a;",
+        "Lao3;",
+        "Li50;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC)
+)
+
 internal object LocketShutterRowFingerprint : Fingerprint(
     definingClass = "Lcl2;",
     name = "a",

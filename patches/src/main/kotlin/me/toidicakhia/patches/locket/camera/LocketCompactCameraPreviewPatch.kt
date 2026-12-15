@@ -26,6 +26,7 @@ import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPreviewControlsInitFingerprint
 import me.toidicakhia.patches.locket.LocketPreparedMediaReadFingerprint
 import me.toidicakhia.patches.locket.LocketSendReactorInitFingerprint
+import me.toidicakhia.patches.locket.LocketVideoModeEffectInitFingerprint
 import me.toidicakhia.patches.locket.LocketSendActionInitFingerprint
 import me.toidicakhia.patches.locket.LocketSendFooterInitFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
@@ -210,6 +211,23 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             "invoke-static/range {p0 .. p6}, $COVER_RAIL->captureSendReactor(Ljava/lang/Object;" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
                 "Ljava/lang/Object;B)V"
+        )
+
+        // Capture the video-mode sync effect (`yh2`) at construction
+        // so the cover rail long-press can set its mode holder.
+        val videoModeEffectInitMethod =
+            LocketVideoModeEffectInitFingerprint.matchSingle().method
+        val videoModeSuperCall = videoModeEffectInitMethod.instructions.toList().indices.firstOrNull { index ->
+            val instruction = videoModeEffectInitMethod.instructions.toList()[index]
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        } ?: throw PatchException("Could not find the super call in Lyh2;-><init>.")
+        videoModeEffectInitMethod.addInstruction(
+            videoModeSuperCall + 1,
+            "invoke-static/range {p0 .. p11}, $COVER_RAIL->captureVideoModeEffect(Ljava/lang/Object;ZZ" +
+                "Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
         // Capture the prepared-media state holder (`oq7.i` argument)

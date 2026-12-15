@@ -137,6 +137,61 @@ public final class LocketCoverRail {
         }
     }
 
+    private static volatile Object videoModeEffect;
+
+    /** Called from the video-mode sync effect construction (`yh2`). */
+    public static void captureVideoModeEffect(Object thiz, boolean a, boolean b, Object gl2,
+                                              Object ql2, boolean e, Object i92,
+                                              Object holderI, Object holderV, Object holderW,
+                                              Object scope, Object i50) {
+        videoModeEffect = thiz;
+    }
+
+    private static Object yh2Field(String name) {
+        Object yh2 = videoModeEffect;
+        if (yh2 == null) {
+            return null;
+        }
+        try {
+            java.lang.reflect.Field field = yh2.getClass().getField(name);
+            field.setAccessible(true);
+            return field.get(yh2);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Sets the stock video-mode holders on the captured sync effect
+     * (`yh2`): the mode holder `w` to VIDEO/PHOTO and the boolean
+     * gate `i` accordingly. The gate makes the stock effect skip
+     * its mode sync while a rail recording is in progress (it
+     * otherwise reverts the capture mode to PHOTO within ~500ms,
+     * detaching the video session before recording can start).
+     */
+    private static void setVideoModeHolder(boolean video) {
+        Object holder = yh2Field("w");
+        if (holder != null) {
+            try {
+                Class<?> modeClass = Class.forName("t22");
+                Object mode = modeClass.getField(video ? "b" : "a").get(null);
+                holder.getClass().getMethod("setValue", Object.class)
+                        .invoke(holder, mode);
+            } catch (Throwable e) {
+                Log.w(TAG, "stock mode holder set failed", e);
+            }
+        }
+        Object gate = yh2Field("i");
+        if (gate != null) {
+            try {
+                gate.getClass().getMethod("setValue", Object.class)
+                        .invoke(gate, Boolean.valueOf(video));
+            } catch (Throwable e) {
+                Log.w(TAG, "stock mode gate set failed", e);
+            }
+        }
+    }
+
     /** Called from the prepared-media read (`oq7.i` argument). */
     public static void captureS79Holder(Object holder) {
         if (holder != null) {
@@ -852,12 +907,16 @@ public final class LocketCoverRail {
         // recording once the video session is previewing. The mode
         // switch rebinds the camera, so the starter call is delayed
         // until the preview is back; releasing early cancels it.
+        // The stock mode holders are also set (see
+        // setVideoModeHolder) so the mode-sync effect does not
+        // revert the switch back to PHOTO mid-press.
         Object trigger = longPressTrigger();
         if (trigger == null) {
             return;
         }
         videoWanted = true;
         invokeFunction2(videoFunction2, true, trigger, "videoPressState");
+        setVideoModeHolder(true);
         nudgeVideoGates();
         setCaptureModeViaD1(true);
         android.view.View decor = pickerActivity != null
@@ -1033,6 +1092,7 @@ public final class LocketCoverRail {
                 ? pickerActivity.getWindow().getDecorView() : null;
         if (decor != null) {
             decor.postDelayed(() -> {
+                setVideoModeHolder(false);
                 setCaptureModeViaD1(false);
                 mutateModeField(false);
             }, 1500);
