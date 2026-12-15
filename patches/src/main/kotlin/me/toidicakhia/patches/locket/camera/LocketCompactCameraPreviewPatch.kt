@@ -20,7 +20,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDockLg2Fingerprint
 import me.toidicakhia.patches.locket.LocketDockOq7Fingerprint
 import me.toidicakhia.patches.locket.LocketFlashButtonFingerprint
-import me.toidicakhia.patches.locket.LocketFloatingHeaderFingerprint
 import me.toidicakhia.patches.locket.LocketFlipButtonInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmObjectInitFingerprint
 import me.toidicakhia.patches.locket.LocketGmZuInitFingerprint
@@ -57,9 +56,6 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *   <li>the preview aligns to the start edge and takes 75% of the
  *       width instead of the full width (upstream Split Studio
  *       cameraWidth at cover sizes);</li>
- *   <li>the floating top bar (`jy7.q`) is skipped and the 45dp header
- *       slot in `fj2.a` collapses to zero, so the viewfinder starts
- *       directly under the status bar (upstream headerHeight = 0);</li>
  *   <li>the stock square viewfinder clip drops from a 60% corner
  *       radius (a circle on the square cover preview) to 15%, giving
  *       the rounded-rectangle viewfinder of the Split Studio design
@@ -378,40 +374,6 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // Top bar: skip both header emits (`ck2.d`, the camera top bar
-        // and its compose variant) on cover screens. The overlay already
-        // hides them with an opaque strip, but the stock header still
-        // occupies ~48dp in the root column; skipping the calls removes
-        // that row entirely so the viewfinder can grow (upstream
-        // headerHeight = 0).
-        val headerLayoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
-        val headerInstructions = headerLayoutMethod.instructions.toList()
-        val headerInvokes = headerInstructions.indices.filter { index ->
-            val instruction = headerInstructions[index]
-            instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Lck2;->d(") == true
-        }
-        if (headerInvokes.size != 2) {
-            throw PatchException(
-                "Expected two cover header emits in Lfj2;->a, found ${headerInvokes.size}."
-            )
-        }
-        headerInvokes.reversed().forEach { index ->
-            headerLayoutMethod.implementation!!.removeInstruction(index)
-            headerLayoutMethod.addInstructions(
-                index,
-                """
-                    invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                    move-result v11
-                    if-eqz v11, :cover_header_stock
-                    invoke-static/range {v14 .. v29}, Lck2;->d(ZFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLwa3;Lwa3;ZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ltl6;II)V
-                    :cover_header_stock
-                    nop
-                """.trimIndent()
-            )
-        }
-
         // Capture footer row: Row policy -> Column policy on cover
         // screens so gallery, shutter and flip stack vertically. The
         // stock branch keeps the original Row factory call untouched.
@@ -649,47 +611,6 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sub-float v7, v7, v19
                 const/high16 v4, 0x41800000
                 :cover_budget_done
-            """.trimIndent()
-        )
-
-        // Header slot height: the root column's first child reserves
-        // 45dp (cover) / 72dp (tall) for the top bar. With the header
-        // emit skipped, that row would stay as empty space; zero it on
-        // cover so the viewfinder moves up and the layout budget grows.
-        val headerHeightMove = headerInstructions.indices.singleOrNull { index ->
-            val instruction = headerInstructions[index]
-            instruction.opcode == Opcode.MOVE_FROM16 &&
-                (instruction as? BuilderInstruction22x)?.registerA == 15 &&
-                (instruction as? BuilderInstruction22x)?.registerB == 18
-        } ?: throw PatchException("Could not find the cover header height in Lfj2;->a.")
-        headerLayoutMethod.addInstructions(
-            headerHeightMove + 1,
-            """
-                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v18
-                if-eqz v18, :cover_header_height_stock
-                const/high16 v15, 0x0
-                :cover_header_height_stock
-                nop
-            """.trimIndent()
-        )
-
-        // Floating top bar: return before the first compose group so
-        // the Rollcall / Friends / Profile header is not emitted at all
-        // on cover screens. The overlay strip already hides it, but
-        // its 48dp slot in the root column still pushed the viewfinder
-        // down; skipping the emit reclaims that row (upstream
-        // headerHeight = 0).
-        val floatingHeaderMethod = LocketFloatingHeaderFingerprint.matchSingle().method
-        floatingHeaderMethod.addInstructions(
-            0,
-            """
-                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v7
-                if-eqz v7, :cover_header_visible
-                return-void
-                :cover_header_visible
-                nop
             """.trimIndent()
         )
 

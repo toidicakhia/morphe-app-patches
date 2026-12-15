@@ -47,13 +47,14 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * viewports.
  *
  * <p>Opaque strips hide the pieces the stock Compose layout still
- * draws on cover: the top bar zone and the footer column beside the
- * preview (duplicated flash / send / captions / close controls) and
- * the corner below it (the History up/down arrows). The strips are
- * added before the rail container so the rail buttons stay above
- * them and remain tappable. The shutter size follows the upstream
- * Split Studio formula so it grows with the viewfinder instead of
- * staying at the 56dp floor.
+ * draws on cover: the footer column beside the preview (duplicated
+ * flash / send / captions / close controls) and the corner below it
+ * (the History up/down arrows). The three header buttons
+ * (Rollcall / Friends / Profile) stay visible above the preview. The
+ * strips are added before the rail container so the rail buttons stay
+ * above them and remain tappable. The shutter size follows the
+ * upstream Split Studio formula so it grows with the viewfinder
+ * instead of staying at the 56dp floor.
  */
 @SuppressWarnings("unused")
 public final class LocketCoverRail {
@@ -342,18 +343,6 @@ public final class LocketCoverRail {
             }
             pickerActivity = activity;
             RailViews views = new RailViews(activity);
-            // Opaque strip hiding the stock top bar (Rollcall /
-            // Friends / Profile) on cover screens, matching the
-            // upstream headerHeight = 0. It also swallows touches so
-            // the hidden controls stay unreachable while folded.
-            View topBarStrip = new View(activity);
-            topBarStrip.setTag("locket_cover_topbar_strip");
-            topBarStrip.setBackgroundColor(android.graphics.Color.BLACK);
-            topBarStrip.setClickable(true);
-            topBarStrip.setVisibility(View.GONE);
-            decor.addView(topBarStrip, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
             // Opaque strip over the bottom-right corner: stock
             // footer buttons (flash in camera, captions/close in
             // compose) overflow the end-aligned footer column and
@@ -386,7 +375,7 @@ public final class LocketCoverRail {
             decor.addView(views.container, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            poll(activity, decor, views, topBarStrip, cornerStrip, bottomRightStrip);
+            poll(activity, decor, views, cornerStrip, bottomRightStrip);
         });
     }
 
@@ -1528,7 +1517,7 @@ public final class LocketCoverRail {
     }
 
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
-                             View topBarStrip, View cornerStrip, View bottomRightStrip) {
+                             View cornerStrip, View bottomRightStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -1547,8 +1536,7 @@ public final class LocketCoverRail {
             lastPreviewTopPx = previewRect.top;
         }
         if (viewerOpen) {
-            // Rail and corner strip hide with the viewer; the top
-            // strip below keeps covering the stock header zone.
+            // Rail and corner strip hide with the viewer.
             previewRect = null;
         } else if (previewRect == null && show) {
             Object state = cameraState;
@@ -1563,22 +1551,6 @@ public final class LocketCoverRail {
                         decor.getHeight() - Math.round(140 * density));
             }
         }
-        // Top-bar strip: cover everything above the preview (or the
-        // stock top-bar band when no preview is present, e.g. the
-        // History viewer) so the hidden header never peeks out.
-        int stripHeight = previewRect != null
-                ? previewRect.top
-                : (viewerOpen
-                        ? (lastPreviewTopPx > 0 ? lastPreviewTopPx
-                                : Math.round(85 * density))
-                        : Math.round(decor.getHeight() * 0.132f));
-        FrameLayout.LayoutParams stripParams =
-                (FrameLayout.LayoutParams) topBarStrip.getLayoutParams();
-        if (stripParams != null && stripParams.height != stripHeight) {
-            stripParams.height = stripHeight;
-            topBarStrip.setLayoutParams(stripParams);
-        }
-        topBarStrip.setVisibility(show ? View.VISIBLE : View.GONE);
         if (previewRect == null) {
             cornerStrip.setVisibility(View.GONE);
             bottomRightStrip.setVisibility(View.GONE);
@@ -1742,7 +1714,7 @@ public final class LocketCoverRail {
             }
         }
         decor.postDelayed(
-                () -> poll(activity, decor, views, topBarStrip, cornerStrip, bottomRightStrip),
+                () -> poll(activity, decor, views, cornerStrip, bottomRightStrip),
                 POSITION_POLL_MS);
     }
 
