@@ -40,7 +40,9 @@ import me.toidicakhia.patches.w3schools.misc.theme.DARK_THEME_PALETTES
 import me.toidicakhia.patches.w3schools.misc.theme.VALID_CODE_FONT_SIZES
 import me.toidicakhia.patches.w3schools.misc.theme.VALID_CODE_THEME_PALETTES
 import me.toidicakhia.patches.w3schools.misc.theme.VALID_DARK_PALETTES
+import me.toidicakhia.patches.w3schools.misc.theme.amoledBootstrapSnippet
 import me.toidicakhia.patches.w3schools.misc.theme.amoledDarkThemePatch
+import me.toidicakhia.patches.w3schools.misc.theme.amoledStatusBarRules
 import me.toidicakhia.patches.w3schools.misc.theme.codeThemePatch
 import me.toidicakhia.patches.w3schools.misc.theme.generateAmoledCssOverride
 import me.toidicakhia.patches.w3schools.misc.theme.generateDarkThemeCssOverrides
@@ -57,6 +59,7 @@ import me.toidicakhia.patches.w3schools.misc.ui.FOCUS_NAVIGATION_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.HIDE_UPGRADE_PROMPTS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.INSTANT_DIALOGUE_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.MUTE_DUEL_MUSIC_TOGGLE
+import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_BOOTSTRAP_SNIPPET
 import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.SKIP_ONBOARDING_TOURS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.VALID_CODE_FONTS
@@ -651,5 +654,39 @@ class W3SchoolsPatchesTest {
         )
         assertNull(rewriteGmsString("content://com.example/bar", exact, auths))
         assertNull(rewriteGmsString("content://org.microg.android.gms.phenotype/foo", exact, auths))
+    }
+
+    @Test
+    fun `bootstrap snippets guard matchMedia before bind, run once across chunks, and guard palette own properties`() {
+        val guardIdx = REDUCE_MOTION_BOOTSTRAP_SNIPPET.indexOf("!globalThis.matchMedia?.__akiraRm")
+        val bindIdx = REDUCE_MOTION_BOOTSTRAP_SNIPPET.indexOf(".bind(globalThis)")
+        assertTrue(
+            guardIdx >= 0 && bindIdx > guardIdx,
+            "REDUCE_MOTION_BOOTSTRAP_SNIPPET must check !globalThis.matchMedia?.__akiraRm before .bind(globalThis)",
+        )
+
+        val bootOnce = AkiraRuntime.bootstrapScript(snippets = listOf("X()"))
+        val snippetIdx = bootOnce.indexOf("try{X()}catch{}")
+        assertTrue(snippetIdx > 0, "Expected snippet inside bootstrapScript")
+        val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") &&
+            bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
+        assertTrue(
+            hasOnceGuard,
+            "AkiraRuntime.bootstrapScript must wrap snippets in a once-only guard so multiple chunks do not execute snippets twice",
+        )
+
+        val amoledSnippet = amoledBootstrapSnippet("amoled")
+        assertTrue(
+            amoledSnippet.contains("Object.hasOwn") || amoledSnippet.contains("Object.prototype.hasOwnProperty.call"),
+            "amoledBootstrapSnippet must guard palette lookup with Object.hasOwn or hasOwnProperty.call",
+        )
+
+        val statusBarRule = amoledStatusBarRules("amoled").single()
+        val sampleFn = """function u(e){a={dark:e,color:e?"#2c2c2c":"#ffffff"},d()}"""
+        val transformed = statusBarRule.regex.replace(sampleFn, statusBarRule.transform)
+        assertTrue(
+            transformed.contains("Object.hasOwn") || transformed.contains("Object.prototype.hasOwnProperty.call"),
+            "amoledStatusBarRules must guard palette lookup with Object.hasOwn or hasOwnProperty.call",
+        )
     }
 }

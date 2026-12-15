@@ -547,6 +547,10 @@ class JsChunkEngineTest {
                 };
                 const { box: b1, classes, meta } = mkBox();
                 vm.runInNewContext(${quoteJs(bootOn)}, b1);
+                // Re-running bootstrap (e.g. second turbopack chunk) must not re-run snippets or double-wrap matchMedia
+                const wrappedMatchMedia = b1.matchMedia;
+                vm.runInNewContext(${quoteJs(bootOn)}, b1);
+                assert.strictEqual(b1.matchMedia, wrappedMatchMedia, 'matchMedia must not be double-wrapped');
                 const rt = b1.__w3sAkira;
                 assert.strictEqual(rt.g('unlimitedEnergy', true), true);
                 assert.strictEqual(rt.g('fastStartup', false), false);
@@ -580,6 +584,10 @@ class JsChunkEngineTest {
                 rt.s({ 'amoledDarkTheme.palette': 'gruvbox' });
                 assert.strictEqual(classes.has('akira-theme-gruvbox'), true);
                 assert.strictEqual(b1.__getA().color, '#1d2021');
+                // Prototype-inherited keys must not bypass palette map lookup
+                rt.s({ 'amoledDarkTheme.palette': 'toString' });
+                assert.strictEqual(classes.has('akira-amoled'), true);
+                assert.strictEqual(b1.__getA().color, '#000000');
                 rt.s({ amoledDarkTheme: false });
                 assert.strictEqual(classes.has('akira-theme-gruvbox'), false);
                 assert.strictEqual(b1.__getA().color, '#2c2c2c');

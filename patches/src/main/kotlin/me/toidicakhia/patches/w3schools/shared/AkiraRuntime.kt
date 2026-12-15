@@ -112,13 +112,15 @@ internal object AkiraRuntime {
             "}" +
             "})());"
         if (snippets.isEmpty()) return base
-        return buildString(base.length + snippets.sumOf { it.length + 16 }) {
+        return buildString(base.length + snippets.sumOf { it.length + 16 } + 64) {
             append(base)
+            append("if(!globalThis.__w3sAkiraBoot){globalThis.__w3sAkiraBoot=!0;")
             for (snippet in snippets) {
                 append("try{")
                 append(snippet)
                 append("}catch{}")
             }
+            append("}")
         }
     }
 

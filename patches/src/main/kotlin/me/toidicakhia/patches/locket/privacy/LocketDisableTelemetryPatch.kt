@@ -26,6 +26,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
@@ -76,9 +77,12 @@ private fun MutableMethod.prependTelemetryGuard(
     val implementation = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
 
-    val parameterCount = parameters.size + 1
+    val isStatic = AccessFlags.STATIC.isSet(accessFlags)
+    val paramRegisterWidth = (if (isStatic) 0 else 1) + parameters.sumOf { param ->
+        if (param.type == "J" || param.type == "D") 2 else 1
+    }
 
-    val scratch = if (implementation.registerCount > parameterCount) {
+    val scratch = if (implementation.registerCount > paramRegisterWidth) {
         0
     } else {
         val lastType = parameters.lastOrNull()?.type
@@ -108,7 +112,10 @@ private fun MutableMethod.prependTelemetryGuard(
             implementation.addInstruction(index, BuilderInstruction10x(Opcode.RETURN_VOID))
 
         BlockedReturn.SELF -> {
-            val p0 = implementation.registerCount - parameters.size - 1
+            if (isStatic) {
+                throw PatchException("$definingClass->$name is static and cannot return self (p0)")
+            }
+            val p0 = implementation.registerCount - paramRegisterWidth
             implementation.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, p0))
         }
 
