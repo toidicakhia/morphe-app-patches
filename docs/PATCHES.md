@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.2** (`feat/issue-71-samsung-z-flip-external-screen-buttons`) · **178 patches** across **14 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.2** (`feat/issue-71-samsung-z-flip-external-screen-buttons`) · **181 patches** across **14 apps** · back to [README](../README.md)
 
 ---
 
@@ -35,6 +35,7 @@
 | **Enable internal settings** | Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account. |
 | **Fake clean Sift device signals** | Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events. |
 | **Force OkHttp engine** | Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well. |
 
@@ -84,6 +85,7 @@
 | **[Indev] Upload motion photos as videos** | [Indev] Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
 | **Account data export** | Enables Locket's built-in account data export in Privacy settings. Applies after restart. |
 | **All History share destinations** | Offers every share destination (WhatsApp, Telegram, Messenger, Line, KakaoTalk, Zalo, Instagram and more) when sharing from History. Applies after restart. |
+| **Allow multi-window mode** | Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait lock, and handling resize configuration changes without restarting the activity. Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).<br><sub>Options: Orientation</sub> |
 | **App biometric lock** | Locks Locket behind fingerprint, face, or device PIN after a timeout in the background. Off by default; enable it in Locket Extra. |
 | **Auto-save sent moments** | Copies every photo moment you send into DCIM/Locket. Controlled by a Locket Extra switch (off by default). |
 | **Bypass Play Integrity** | Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict. |
@@ -255,6 +257,7 @@
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Hide upgrade prompts** | Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged. |
 | **Keep screen awake** | Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove calendar permissions** | Removes calendar permissions. Programme reminders will no longer work. |
 | **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+. |
