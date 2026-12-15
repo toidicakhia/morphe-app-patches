@@ -22,6 +22,7 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.hardware.camera2.CameraCharacteristics;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -39,20 +40,26 @@ public final class LocketCameraZoom {
     private static final String TAG = "LocketCameraZoom";
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Field[]> SESSION_FIELDS = new ConcurrentHashMap<>();
+    private static final Field[] NO_FIELDS = new Field[0];
 
     private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
 
     private static final class ZoomController {
-        final Object instance;
-        final float minZoom;
-        final float maxZoom;
+        final WeakReference<Object> instanceRef;
+        volatile float minZoom;
+        volatile float maxZoom;
         final int facing;
 
         ZoomController(Object instance, float minZoom, float maxZoom, int facing) {
-            this.instance = instance;
+            this.instanceRef = new WeakReference<>(instance);
             this.minZoom = minZoom;
             this.maxZoom = maxZoom;
             this.facing = facing;
+        }
+
+        Object instance() {
+            return instanceRef.get();
         }
     }
 
@@ -110,9 +117,22 @@ public final class LocketCameraZoom {
         }
         ZoomController captured = null;
         synchronized (TRACKED) {
-            for (int i = 0; i < TRACKED.size(); i++) {
-                if (TRACKED.get(i).instance == controller) {
-                    captured = TRACKED.get(i);
+            for (int i = TRACKED.size() - 1; i >= 0; i--) {
+                ZoomController existing = TRACKED.get(i);
+                Object existingInstance = existing.instance();
+                if (existingInstance == null) {
+                    TRACKED.remove(i);
+                    clearStaticRefIfMatches(existing);
+                    continue;
+                }
+                if (existingInstance == controller) {
+                    captured = existing;
+                    if (!Float.isNaN(minZoom)) {
+                        captured.minZoom = minZoom;
+                    }
+                    if (!Float.isNaN(maxZoom)) {
+                        captured.maxZoom = maxZoom;
+                    }
                     break;
                 }
             }
@@ -139,28 +159,38 @@ public final class LocketCameraZoom {
 
     private static void pruneTracked() {
         synchronized (TRACKED) {
-
-            boolean live = false;
-            for (int i = 0; i < TRACKED.size(); i++) {
-                if (hasOpenSession(TRACKED.get(i))) {
-                    live = true;
-                    break;
-                }
-            }
-            if (!live && TRACKED.size() <= MAX_TRACKED) {
-                return;
-            }
             for (int i = TRACKED.size() - 1; i >= 0; i--) {
                 ZoomController candidate = TRACKED.get(i);
+                Object instance = candidate.instance();
+                if (instance == null) {
+                    TRACKED.remove(i);
+                    clearStaticRefIfMatches(candidate);
+                    continue;
+                }
                 if (candidate == activeController
                         || candidate == lastController
                         || candidate == frontController
                         || candidate == backController
-                        || hasOpenSession(candidate)) {
+                        || hasOpenSession(instance)) {
                     continue;
                 }
                 TRACKED.remove(i);
             }
+        }
+    }
+
+    private static void clearStaticRefIfMatches(ZoomController dead) {
+        if (activeController == dead) {
+            activeController = null;
+        }
+        if (lastController == dead) {
+            lastController = null;
+        }
+        if (frontController == dead) {
+            frontController = null;
+        }
+        if (backController == dead) {
+            backController = null;
         }
     }
 
@@ -229,8 +259,12 @@ public final class LocketCameraZoom {
         if (controller == null) {
             return null;
         }
+        Object instance = controller.instance();
+        if (instance == null) {
+            return Boolean.FALSE;
+        }
         String lens = lensName(controller.facing);
-        Method setter = setterFor(controller.instance.getClass());
+        Method setter = setterFor(instance.getClass());
         if (setter == null) {
             appendFailure(failures, lens + " has no setter");
             return Boolean.FALSE;
@@ -238,7 +272,7 @@ public final class LocketCameraZoom {
         Object result;
         APPLYING.set(Boolean.TRUE);
         try {
-            result = setter.invoke(controller.instance, ratio);
+            result = setter.invoke(instance, ratio);
         } catch (Throwable failed) {
             appendFailure(failures, lens + " invoke failed: " + failed);
             return Boolean.FALSE;
@@ -280,12 +314,13 @@ public final class LocketCameraZoom {
 
     public static float currentRatio(boolean frontFacing) {
         ZoomController controller = selectController(frontFacing);
-        if (controller == null) {
+        Object instance = controller != null ? controller.instance() : null;
+        if (instance == null) {
             return Float.NaN;
         }
         try {
-            Field holder = stateHolderField(controller.instance.getClass());
-            Object state = holder != null ? holder.get(controller.instance) : null;
+            Field holder = stateHolderField(instance.getClass());
+            Object state = holder != null ? holder.get(instance) : null;
             if (state == null) {
                 return Float.NaN;
             }
@@ -342,7 +377,11 @@ public final class LocketCameraZoom {
 
     private static void addCandidate(
             List<ZoomController> candidates, ZoomController candidate, boolean live) {
-        if (candidate == null || hasOpenSession(candidate) != live) {
+        if (candidate == null) {
+            return;
+        }
+        Object instance = candidate.instance();
+        if (instance == null || hasOpenSession(instance) != live) {
             return;
         }
         for (int i = 0; i < candidates.size(); i++) {
@@ -354,12 +393,48 @@ public final class LocketCameraZoom {
     }
 
     private static boolean hasOpenSession(ZoomController controller) {
+        return controller != null && hasOpenSession(controller.instance());
+    }
+
+    private static boolean hasOpenSession(Object controller) {
         if (controller == null) {
             return false;
         }
         try {
-            Object state = readField(controller.instance, "i");
-            return state != null && readField(state, "Z") != null;
+            Class<?> controllerClass = controller.getClass();
+            Field[] fields = SESSION_FIELDS.get(controllerClass);
+            if (fields == null) {
+                Field stateField = findField(controllerClass, "i");
+                if (stateField == null) {
+                    SESSION_FIELDS.put(controllerClass, NO_FIELDS);
+                    return false;
+                }
+                Field sessionField = findField(stateField.getType(), "Z");
+                fields = sessionField != null
+                        ? new Field[]{stateField, sessionField}
+                        : new Field[]{stateField};
+                SESSION_FIELDS.put(controllerClass, fields);
+            }
+            if (fields.length == 0) {
+                return false;
+            }
+            Object state = fields[0].get(controller);
+            if (state == null) {
+                return false;
+            }
+            Field sessionField;
+            if (fields.length >= 2 && fields[1].getDeclaringClass().isInstance(state)) {
+                sessionField = fields[1];
+            } else {
+                sessionField = findField(state.getClass(), "Z");
+                SESSION_FIELDS.put(controllerClass, sessionField != null
+                        ? new Field[]{fields[0], sessionField}
+                        : NO_FIELDS);
+                if (sessionField == null) {
+                    return false;
+                }
+            }
+            return sessionField.get(state) != null;
         } catch (Throwable ignored) {
             return false;
         }

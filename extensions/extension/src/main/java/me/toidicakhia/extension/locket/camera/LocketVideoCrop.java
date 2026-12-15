@@ -34,6 +34,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -79,8 +80,8 @@ public final class LocketVideoCrop {
         final int scaledWidth;
         final int scaledHeight;
         final long stagedAtMs;
-        boolean videoConsumed;
-        boolean audioConsumed;
+        final AtomicBoolean videoConsumed = new AtomicBoolean();
+        final AtomicBoolean audioConsumed = new AtomicBoolean();
 
         BitratePlan(
                 int bitrateBps,
@@ -144,7 +145,7 @@ public final class LocketVideoCrop {
                 height,
                 scaledWidth,
                 scaledHeight,
-                SystemClock.elapsedRealtime()
+                elapsedRealtimeMs()
         );
         LocketLogger.i(TAG, "Video plan: " + width + "x" + height + " -> "
                 + scaledWidth + "x" + scaledHeight + " at " + (bitrateBps / 1000)
@@ -192,6 +193,7 @@ public final class LocketVideoCrop {
             }
             copy(source, output);
             if (poster != null && !writePoster(source, poster, size, rotation, durationMs)) {
+                deleteQuietly(output);
                 return false;
             }
             pendingPlan = null;
@@ -413,26 +415,24 @@ public final class LocketVideoCrop {
 
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();
-        if (plan == null || plan.videoConsumed) {
+        if (plan == null || !plan.videoConsumed.compareAndSet(false, true)) {
             return 0;
         }
-        plan.videoConsumed = true;
         clearIfBothConsumed(plan);
         return plan.bitrateBps;
     }
 
     public static int consumePendingAudioBitrateBps() {
         BitratePlan plan = freshPlan();
-        if (plan == null || plan.audioConsumed) {
+        if (plan == null || !plan.audioConsumed.compareAndSet(false, true)) {
             return 0;
         }
-        plan.audioConsumed = true;
         clearIfBothConsumed(plan);
         return plan.audioBitrateBps;
     }
 
     private static void clearIfBothConsumed(BitratePlan plan) {
-        if (plan.videoConsumed && plan.audioConsumed && pendingPlan == plan) {
+        if (plan.videoConsumed.get() && plan.audioConsumed.get() && pendingPlan == plan) {
             pendingPlan = null;
         }
     }
@@ -469,11 +469,19 @@ public final class LocketVideoCrop {
         if (plan == null) {
             return null;
         }
-        if (SystemClock.elapsedRealtime() - plan.stagedAtMs > PENDING_PLAN_TTL_MS) {
+        if (elapsedRealtimeMs() - plan.stagedAtMs > PENDING_PLAN_TTL_MS) {
             pendingPlan = null;
             return null;
         }
         return plan;
+    }
+
+    private static long elapsedRealtimeMs() {
+        try {
+            return SystemClock.elapsedRealtime();
+        } catch (RuntimeException ignored) {
+            return System.nanoTime() / 1_000_000L;
+        }
     }
 
     private static long probeDurationMs(File source) {

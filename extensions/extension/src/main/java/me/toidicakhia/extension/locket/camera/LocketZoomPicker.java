@@ -21,12 +21,14 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -34,6 +36,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -69,6 +72,13 @@ public final class LocketZoomPicker {
 
     private static final long PENDING_RATIO_MS = 500L;
 
+    private static boolean callbacksRegistered;
+    private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
+    private static PickerViews trackedViews;
+    private static volatile boolean pollerPaused;
+    private static final Runnable POLL_RUNNABLE = LocketZoomPicker::pollEmbed;
+
     private LocketZoomPicker() {
     }
 
@@ -80,16 +90,117 @@ public final class LocketZoomPicker {
         if (decor == null) {
             return;
         }
+        registerLifecycleCallbacks(activity);
+        if (trackedActivityRef.get() == activity && trackedViews != null) {
+            return;
+        }
+        if (trackedActivityRef.get() != activity) {
+            ViewGroup previousDecor = trackedDecorRef.get();
+            if (previousDecor != null) {
+                previousDecor.removeCallbacks(POLL_RUNNABLE);
+            }
+            trackedActivityRef = new WeakReference<>(activity);
+            trackedDecorRef = new WeakReference<>(decor);
+            trackedViews = null;
+            pollerPaused = false;
+        }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (trackedActivityRef.get() != activity || trackedViews != null) {
                 return;
             }
             if (decor.findViewWithTag(CONTAINER_TAG) != null) {
                 return;
             }
             PickerViews views = new PickerViews(activity);
+            trackedViews = views;
             embedInPreview(activity, decor, views);
         });
+    }
+
+    private static void registerLifecycleCallbacks(Activity activity) {
+        Application application = activity.getApplication();
+        if (application == null) {
+            return;
+        }
+        synchronized (LocketZoomPicker.class) {
+            if (callbacksRegistered) {
+                return;
+            }
+            callbacksRegistered = true;
+        }
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(Activity resumed) {
+                if (resumed == null || resumed != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = false;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null && trackedViews != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                    decor.post(POLL_RUNNABLE);
+                }
+            }
+
+            @Override
+            public void onActivityPaused(Activity paused) {
+                if (paused == null || paused != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                }
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity destroyed) {
+                if (destroyed == null || destroyed != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                }
+                trackedActivityRef.clear();
+                trackedDecorRef.clear();
+                trackedViews = null;
+            }
+
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {
+            }
+        });
+    }
+
+    private static void pollEmbed() {
+        if (pollerPaused) {
+            return;
+        }
+        Activity activity = trackedActivityRef.get();
+        ViewGroup decor = trackedDecorRef.get();
+        PickerViews views = trackedViews;
+        if (activity == null || decor == null || views == null) {
+            return;
+        }
+        embedInPreview(activity, decor, views);
     }
 
     private static final class PickerViews {
@@ -258,6 +369,12 @@ public final class LocketZoomPicker {
 
     private static void embedInPreview(Activity activity, ViewGroup decor, PickerViews views) {
         if (activity.isFinishing() || activity.isDestroyed()) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            if (trackedActivityRef.get() == activity) {
+                trackedActivityRef.clear();
+                trackedDecorRef.clear();
+                trackedViews = null;
+            }
             return;
         }
 
@@ -307,7 +424,10 @@ public final class LocketZoomPicker {
                 views.syncTriggerText(LocketCameraControls.isFrontFacing());
             }
         }
-        decor.postDelayed(() -> embedInPreview(activity, decor, views), POSITION_POLL_MS);
+        if (!pollerPaused && !activity.isFinishing() && !activity.isDestroyed()) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
+        }
     }
 
     private static void detach(View view) {

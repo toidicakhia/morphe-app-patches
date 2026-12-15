@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,7 +60,14 @@ public final class LocketUsernameLookup {
             "users(?:%2F|/)([A-Za-z0-9]{10,})", Pattern.CASE_INSENSITIVE);
     private static final Pattern HANDLE = Pattern.compile("[A-Za-z0-9_.]{1,40}");
 
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final AtomicInteger EXECUTOR_THREAD_ID = new AtomicInteger(1);
+
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
+        Thread thread = new Thread(
+                runnable, "LocketUsernameLookup-" + EXECUTOR_THREAD_ID.getAndIncrement());
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private static final ExecutorService WARMUP_EXECUTOR =
             Executors.newSingleThreadExecutor();
@@ -120,18 +128,14 @@ public final class LocketUsernameLookup {
             return null;
         }
         try {
-            String authToken = authToken();
-            if (TextUtils.isEmpty(authToken)) {
-                return null;
-            }
             JSONObject data = new JSONObject();
             data.put("user_uid", userId);
             JSONObject body = new JSONObject();
             body.put("data", data);
-            JSONObject response = postJson(
-                    new URL("https://" + functionsHost() + "/fetchUserV2"),
-                    authToken,
-                    body.toString());
+            JSONObject response = fetchUserV2(body.toString());
+            if (response == null) {
+                return null;
+            }
             JSONObject result = response.optJSONObject("result");
             JSONObject user = result == null ? null : result.optJSONObject("data");
             if (user == null) {
@@ -206,8 +210,7 @@ public final class LocketUsernameLookup {
             if (candidates.isEmpty()) {
                 return errorJson("No Locket user named @" + username + ".", 404);
             }
-            String authToken = authToken();
-            if (TextUtils.isEmpty(authToken)) {
+            if (TextUtils.isEmpty(authToken())) {
                 return null;
             }
             JSONObject lastResult = null;
@@ -218,10 +221,10 @@ public final class LocketUsernameLookup {
                     return null;
                 }
                 LocketLogger.d(TAG, "fetchUserV2 try " + uid + " via " + functionsHost());
-                JSONObject response = postJson(
-                        new URL("https://" + functionsHost() + "/fetchUserV2"),
-                        authToken,
-                        "{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                JSONObject response = fetchUserV2("{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                if (response == null) {
+                    return null;
+                }
                 JSONObject result = response.optJSONObject("result");
                 if (result == null) {
                     continue;
@@ -273,15 +276,14 @@ public final class LocketUsernameLookup {
             if (candidates.isEmpty()) {
                 return "No Locket user named @" + query + ".";
             }
-            String authToken = authToken();
-            if (TextUtils.isEmpty(authToken)) {
+            if (TextUtils.isEmpty(authToken())) {
                 return "Sign in to Locket first, then try again.";
             }
             for (String uid : candidates) {
-                JSONObject response = postJson(
-                        new URL("https://" + functionsHost() + "/fetchUserV2"),
-                        authToken,
-                        "{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                JSONObject response = fetchUserV2("{\"data\":{\"user_uid\":\"" + uid + "\"}}");
+                if (response == null) {
+                    return "Sign in to Locket first, then try again.";
+                }
                 JSONObject result = response.optJSONObject("result");
                 JSONObject user = result == null ? null : result.optJSONObject("data");
                 if (user == null) {
@@ -335,6 +337,9 @@ public final class LocketUsernameLookup {
     }
 
     private static boolean hasAppCheckToken() {
+        if (appCheckState == 2) {
+            return false;
+        }
         return hasAppCheckToken(3);
     }
 
@@ -362,10 +367,37 @@ public final class LocketUsernameLookup {
     }
 
     private static volatile String cachedAuthToken;
+    private static volatile String cachedAuthUid;
     private static volatile long cachedAuthTokenAtMs;
     private static final long AUTH_TOKEN_TTL_MS = 45 * 60 * 1000L;
 
     private static final AtomicBoolean WARMUP_IN_FLIGHT = new AtomicBoolean(false);
+
+    private static final class AuthTokenEntry {
+        final String uid;
+        final String token;
+
+        AuthTokenEntry(String uid, String token) {
+            this.uid = uid;
+            this.token = token;
+        }
+    }
+
+    private static final class HttpJsonResponse {
+        final int httpStatus;
+        final JSONObject body;
+
+        HttpJsonResponse(int httpStatus, JSONObject body) {
+            this.httpStatus = httpStatus;
+            this.body = body;
+        }
+    }
+
+    private static void clearAuthTokenCache() {
+        cachedAuthToken = null;
+        cachedAuthUid = null;
+        cachedAuthTokenAtMs = 0L;
+    }
 
     public static void warmUp() {
         if (cachedAuthToken != null) {
@@ -379,10 +411,11 @@ public final class LocketUsernameLookup {
             try {
 
                 for (int attempt = 0; attempt < 15 && cachedAuthToken == null; attempt++) {
-                    String token = fetchAuthTokenBlocking();
-                    if (token != null && !token.isEmpty()) {
-                        cachedAuthToken = token;
+                    AuthTokenEntry entry = fetchAuthTokenBlocking(false);
+                    if (entry != null) {
+                        cachedAuthUid = entry.uid;
                         cachedAuthTokenAtMs = System.currentTimeMillis();
+                        cachedAuthToken = entry.token;
                         LocketLogger.d(TAG, "Warmed Firebase ID token cache");
                         return;
                     }
@@ -401,21 +434,73 @@ public final class LocketUsernameLookup {
     }
 
     private static String authToken() {
-        String cached = cachedAuthToken;
-
-        if (cached != null && !cached.isEmpty()
-                && System.currentTimeMillis() - cachedAuthTokenAtMs < AUTH_TOKEN_TTL_MS) {
-            return cached;
-        }
-        String fresh = fetchAuthTokenBlocking();
-        if (fresh != null && !fresh.isEmpty()) {
-            cachedAuthToken = fresh;
-            cachedAuthTokenAtMs = System.currentTimeMillis();
-        }
-        return fresh;
+        return authToken(false);
     }
 
-    private static String fetchAuthTokenBlocking() {
+    private static String authToken(boolean forceRefresh) {
+        String currentUid = currentFirebaseUid();
+        if (currentUid == null) {
+            clearAuthTokenCache();
+            return null;
+        }
+        if (forceRefresh) {
+            clearAuthTokenCache();
+        } else {
+            String cached = cachedAuthToken;
+            String cachedUid = cachedAuthUid;
+            if (cached != null && !cached.isEmpty()
+                    && currentUid.equals(cachedUid)
+                    && System.currentTimeMillis() - cachedAuthTokenAtMs < AUTH_TOKEN_TTL_MS) {
+                return cached;
+            }
+            if (cachedUid != null && !currentUid.equals(cachedUid)) {
+                clearAuthTokenCache();
+            }
+        }
+        AuthTokenEntry fresh = fetchAuthTokenBlocking(forceRefresh);
+        if (fresh != null && fresh.token != null && !fresh.token.isEmpty()) {
+            cachedAuthUid = fresh.uid != null ? fresh.uid : currentUid;
+            cachedAuthTokenAtMs = System.currentTimeMillis();
+            cachedAuthToken = fresh.token;
+            return fresh.token;
+        }
+        return null;
+    }
+
+    private static String currentFirebaseUid() {
+        try {
+            Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
+            Object instance = auth.getMethod("getInstance").invoke(null);
+            if (instance == null) {
+                return null;
+            }
+            java.lang.reflect.Field userField = auth.getDeclaredField("f");
+            userField.setAccessible(true);
+            Object user = userField.get(instance);
+            return extractUserUid(user);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractUserUid(Object user) {
+        if (user == null) {
+            return null;
+        }
+        try {
+            Object uid = user.getClass().getMethod("getUid").invoke(user);
+            if (uid != null) {
+                String value = String.valueOf(uid);
+                if (!value.isEmpty()) {
+                    return value;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "@" + System.identityHashCode(user);
+    }
+
+    private static AuthTokenEntry fetchAuthTokenBlocking(boolean forceRefresh) {
         try {
             Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
             Object instance = auth.getMethod("getInstance").invoke(null);
@@ -428,25 +513,29 @@ public final class LocketUsernameLookup {
                 return null;
             }
 
-            Object task = getAccessTokenTask(auth, instance, user);
+            String uid = extractUserUid(user);
+            Object task = getAccessTokenTask(auth, instance, user, forceRefresh);
             Object result = Tasks.await((Task<?>) task, 20, java.util.concurrent.TimeUnit.SECONDS);
             if (result == null) {
                 return null;
             }
+            String token;
             if (result instanceof String) {
-                return (String) result;
-            }
-            LocketLogger.d(TAG, "ID token result class: " + result.getClass().getName());
-            try {
-                Object token = result.getClass().getMethod("getToken").invoke(result);
-                return token == null ? null : String.valueOf(token);
-            } catch (NoSuchMethodException ignored) {
+                token = (String) result;
+            } else {
+                LocketLogger.d(TAG, "ID token result class: " + result.getClass().getName());
+                try {
+                    Object value = result.getClass().getMethod("getToken").invoke(result);
+                    token = value == null ? null : String.valueOf(value);
+                } catch (NoSuchMethodException ignored) {
 
-                java.lang.reflect.Field tokenField = result.getClass().getDeclaredField("a");
-                tokenField.setAccessible(true);
-                Object token = tokenField.get(result);
-                return token == null ? null : String.valueOf(token);
+                    java.lang.reflect.Field tokenField = result.getClass().getDeclaredField("a");
+                    tokenField.setAccessible(true);
+                    Object value = tokenField.get(result);
+                    token = value == null ? null : String.valueOf(value);
+                }
             }
+            return token == null || token.isEmpty() ? null : new AuthTokenEntry(uid, token);
         } catch (IllegalStateException notReady) {
 
             LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());
@@ -457,7 +546,8 @@ public final class LocketUsernameLookup {
         }
     }
 
-    private static Object getAccessTokenTask(Class<?> authClass, Object auth, Object user)
+    private static Object getAccessTokenTask(
+            Class<?> authClass, Object auth, Object user, boolean forceRefresh)
             throws Exception {
         for (java.lang.reflect.Method method : authClass.getDeclaredMethods()) {
             if (!"d".equals(method.getName()) || method.getParameterCount() != 2) {
@@ -469,9 +559,29 @@ public final class LocketUsernameLookup {
                 continue;
             }
             method.setAccessible(true);
-            return method.invoke(auth, user, false);
+            return method.invoke(auth, user, forceRefresh);
         }
         throw new NoSuchMethodException("FirebaseAuth getAccessToken");
+    }
+
+    private static JSONObject fetchUserV2(String body) throws Exception {
+        String token = authToken(false);
+        if (TextUtils.isEmpty(token)) {
+            return null;
+        }
+        URL url = new URL("https://" + functionsHost() + "/fetchUserV2");
+        HttpJsonResponse response = postJsonWithStatus(url, token, body);
+        if (response.httpStatus == HttpURLConnection.HTTP_UNAUTHORIZED
+                || response.httpStatus == HttpURLConnection.HTTP_FORBIDDEN) {
+            LocketLogger.d(TAG, "fetchUserV2 returned HTTP " + response.httpStatus
+                    + ", refreshing Firebase auth token and retrying once");
+            clearAuthTokenCache();
+            String refreshed = authToken(true);
+            if (!TextUtils.isEmpty(refreshed)) {
+                response = postJsonWithStatus(url, refreshed, body);
+            }
+        }
+        return response.body;
     }
 
     private static String errorJson(String messageText, int status) {
@@ -582,6 +692,11 @@ public final class LocketUsernameLookup {
     }
 
     private static JSONObject postJson(URL url, String authToken, String body) throws Exception {
+        return postJsonWithStatus(url, authToken, body).body;
+    }
+
+    private static HttpJsonResponse postJsonWithStatus(URL url, String authToken, String body)
+            throws Exception {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setConnectTimeout(6000);
@@ -599,7 +714,23 @@ public final class LocketUsernameLookup {
             InputStream input = status >= 400 ? connection.getErrorStream()
                     : connection.getInputStream();
             String text = input == null ? "" : read(input);
-            return new JSONObject(text);
+            JSONObject json;
+            if (text.isEmpty() && (status == HttpURLConnection.HTTP_UNAUTHORIZED
+                    || status == HttpURLConnection.HTTP_FORBIDDEN)) {
+                json = new JSONObject();
+            } else {
+                try {
+                    json = new JSONObject(text);
+                } catch (Exception parseError) {
+                    if (status == HttpURLConnection.HTTP_UNAUTHORIZED
+                            || status == HttpURLConnection.HTTP_FORBIDDEN) {
+                        json = new JSONObject();
+                    } else {
+                        throw parseError;
+                    }
+                }
+            }
+            return new HttpJsonResponse(status, json);
         } finally {
             connection.disconnect();
         }
