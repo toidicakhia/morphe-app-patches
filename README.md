@@ -17,7 +17,7 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **181 patches** across **14 apps**:
+This bundle currently contains **183 patches** across **14 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
@@ -34,7 +34,7 @@ This bundle currently contains **181 patches** across **14 apps**:
 | 11 | [**VTVGo**](docs/PATCHES.md#vtvgo-vnvtvvtvgo) | 14 | `12.12.10` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 12 | [**W3Schools**](docs/PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 13 | [**WeDJ**](docs/PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 14 | [**WiFi Master**](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 14 | [**WiFi Master**](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating) | 7 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 Only the exact versions listed above are supported. Newer app releases usually need
 updated fingerprints before a patch can be applied. Patch descriptions, options, and

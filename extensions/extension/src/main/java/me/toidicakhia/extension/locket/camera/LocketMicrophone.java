@@ -23,7 +23,9 @@ package me.toidicakhia.extension.locket.camera;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -58,10 +60,20 @@ public final class LocketMicrophone {
     }
 
     public static void requestIfNeeded(Activity activity) {
+        requestIfNeeded(activity, false);
+    }
+
+    /**
+     * Requests the mic permission. When Android will no longer show the
+     * system dialog (denied with "don't ask again" — e.g. auto-denied by
+     * older builds that didn't declare the permission), a tap-initiated
+     * request opens the app's permission settings page instead, so the
+     * user is never stuck recording silent with no way to grant.
+     */
+    public static void requestIfNeeded(Activity activity, boolean fromButton) {
         if (activity == null) {
             return;
         }
-
         activity.runOnUiThread(() -> {
             if (!LocketSettings.isRecordVideoActive()) {
                 return;
@@ -70,11 +82,25 @@ public final class LocketMicrophone {
                     == PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-
-            activity.requestPermissions(
-                    new String[]{Manifest.permission.RECORD_AUDIO},
-                    REQUEST_CODE
-            );
+            boolean showRationale = activity.shouldShowRequestPermissionRationale(
+                    Manifest.permission.RECORD_AUDIO);
+            boolean askedBefore = LocketSettings.hasRequestedMicPermission();
+            if (showRationale || !askedBefore) {
+                LocketSettings.markMicPermissionRequested(activity);
+                activity.requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO},
+                        REQUEST_CODE
+                );
+            } else if (fromButton) {
+                try {
+                    Intent intent = new Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.parse("package:" + activity.getPackageName()));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                } catch (Throwable ignored) {
+                }
+            }
         });
     }
 
@@ -125,7 +151,7 @@ public final class LocketMicrophone {
                 boolean enabled = !LocketSettings.isMicrophoneEnabled();
                 LocketSettings.setMicrophoneEnabled(activity, enabled);
                 if (enabled) {
-                    requestIfNeeded(activity);
+                    requestIfNeeded(activity, true);
                 }
                 refreshButton(button);
             });

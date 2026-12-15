@@ -18,7 +18,7 @@ Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://mo
 
 ## Bộ patch có gì
 
-Bộ patch hiện hỗ trợ **14 ứng dụng** với **181 patch**:
+Bộ patch hiện hỗ trợ **14 ứng dụng** với **183 patch**:
 
 | # | Ứng dụng | Số patch | Phiên bản | Package |
 |---:|-----|:------:|---------|---------|
@@ -35,7 +35,7 @@ Bộ patch hiện hỗ trợ **14 ứng dụng** với **181 patch**:
 | 11 | [**VTVGo**](PATCHES.md#vtvgo-vnvtvvtvgo) | 14 | `12.12.10` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 12 | [**W3Schools**](PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 13 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 14 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 5 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 14 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 7 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 Bộ patch chỉ hỗ trợ đúng các phiên bản nêu trên. Khi ứng dụng ra bản mới, thường phải cập
 nhật fingerprint thì patch mới áp dụng được. Danh sách patch, mô tả, tuỳ chọn và phiên bản

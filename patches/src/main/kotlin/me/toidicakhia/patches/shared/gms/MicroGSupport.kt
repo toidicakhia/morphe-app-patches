@@ -119,6 +119,24 @@ internal fun applyMicroGManifestEdits(
 }
 
 /**
+ * Exact string-literal replacements from stock GMS identifiers to the
+ * GmsCore vendor group ID: the vendor package itself, permissions,
+ * service actions, content authorities, and the AndroidX Credentials
+ * Google ID token option type (see [GmsConstants.CREDENTIAL_TYPES]).
+ */
+internal fun microGExactStringReplacements(
+    vendorGroupId: String,
+    permissionReplacements: Map<String, String>,
+): Map<String, String> = buildMap {
+    put("com.google", vendorGroupId)
+    put("com.google.android.gms", "$vendorGroupId.android.gms")
+    putAll(permissionReplacements)
+    (GmsConstants.ACTIONS + GmsConstants.AUTHORITIES + GmsConstants.CREDENTIAL_TYPES).forEach { value ->
+        put(value, value.replaceFirst("com.google", vendorGroupId))
+    }
+}
+
+/**
  * Rewrites every GMS package, permission, service-action and content
  * authority string literal in the dex from `com.google.*` to the GmsCore
  * vendor group ID. Callers should resolve their GMS-availability
@@ -128,19 +146,10 @@ internal fun applyMicroGManifestEdits(
  */
 context(patchContext: BytecodePatchContext)
 internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
-    val gmsCorePackageName = "$vendorGroupId.android.gms"
-
     val permissionReplacements: Map<String, String> = GmsConstants.PERMISSIONS.associateWith { perm ->
         perm.replaceFirst("com.google", vendorGroupId)
     }
-    val exactReplacements: Map<String, String> = buildMap {
-        put("com.google", vendorGroupId)
-        put("com.google.android.gms", gmsCorePackageName)
-        putAll(permissionReplacements)
-        (GmsConstants.ACTIONS + GmsConstants.AUTHORITIES).forEach { value ->
-            put(value, value.replaceFirst("com.google", vendorGroupId))
-        }
-    }
+    val exactReplacements = microGExactStringReplacements(vendorGroupId, permissionReplacements)
     val authorityReplacements: Map<String, String> = GmsConstants.AUTHORITIES.associateWith { authority ->
         authority.replaceFirst("com.google", vendorGroupId)
     }

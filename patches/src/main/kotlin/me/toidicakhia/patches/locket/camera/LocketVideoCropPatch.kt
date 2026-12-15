@@ -87,7 +87,7 @@ val locketVideoCropPatch = bytecodePatch(
             val register = (body[index] as OneRegisterInstruction).registerA
             method.replaceInstruction(
                 index,
-                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 9_800_000)
+                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 16_777_216)
             )
         }
         raiseVideoLimit(LocketVideoCropOutputCheckFingerprint, "video output validation")

@@ -46,7 +46,7 @@ public final class LocketSnapTile extends TileService {
     public void onClick() {
         super.onClick();
         Intent intent = new Intent(Intent.ACTION_MAIN)
-                .setClassName("com.locket.Locket", "com.locket.app.MainActivity")
+                .setClassName(this, "com.locket.app.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (Build.VERSION.SDK_INT >= 34) {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;

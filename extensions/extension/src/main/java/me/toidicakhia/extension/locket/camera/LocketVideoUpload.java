@@ -498,17 +498,33 @@ public final class LocketVideoUpload {
                                      long durationMs)
             throws Exception {
 
-        Object stateFlow = readField(captureVm, "p");
-        try {
-            Object inner = readField(stateFlow, "a");
-            if (inner != null && inner.getClass().getMethod("getValue") != null) {
-                stateFlow = inner;
-            }
-        } catch (Throwable ignored) {
-
-        }
-        Object current = invokeNoArg(stateFlow, "getValue");
         Class<?> captureStateClass = Class.forName("el2");
+        // 2.4.1: the VM's el2 CaptureState flow is field "m" (exposed read-only
+        // as "n"); field "p" is an unrelated ovc holder flow (null in photo
+        // mode). Pick the first candidate flow whose value is an el2.
+        Object stateFlow = null;
+        Object current = null;
+        for (String field : new String[]{"m", "p"}) {
+            Object candidate = readField(captureVm, field);
+            try {
+                Object inner = readField(candidate, "a");
+                if (inner != null && inner.getClass().getMethod("getValue") != null) {
+                    candidate = inner;
+                }
+            } catch (Throwable ignored) {
+
+            }
+            Object value = invokeNoArg(candidate, "getValue");
+            if (stateFlow == null) {
+                stateFlow = candidate;
+                current = value;
+            }
+            if (value != null && captureStateClass.isInstance(value)) {
+                stateFlow = candidate;
+                current = value;
+                break;
+            }
+        }
         Class<?> draftClass = Class.forName("s79");
         Class<?> provisionalClass = Class.forName("eyb");
         Class<?> phaseClass = Class.forName("m9g");

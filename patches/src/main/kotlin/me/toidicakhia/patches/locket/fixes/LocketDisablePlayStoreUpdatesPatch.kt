@@ -41,10 +41,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.LOCKET_PACKAGE_NAME
 
 private const val MAIN_ACTIVITY_TYPE = "Lcom/locket/app/MainActivity;"
 private const val PACKAGE_INFO_TYPE = "Landroid/content/pm/PackageInfo;"
-private const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
 private const val SPOOF_VERSION_CODE_METHOD = "akiraSpoofVersionCode"
 private const val SPOOF_VERSION_CODE_LONG_METHOD = "akiraSpoofVersionCodeLong"
 
@@ -169,7 +169,10 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
             document("AndroidManifest.xml").use { manifest ->
                 val root = manifest.documentElement
                     ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-                root.setAttribute("android:versionCode", Int.MAX_VALUE.toString())
+                // A clone has no Play Store listing and must keep its own version code.
+                if (root.getAttribute("package") == LOCKET_PACKAGE_NAME) {
+                    root.setAttribute("android:versionCode", Int.MAX_VALUE.toString())
+                }
             }
         } finally {
             DisablePlayStoreUpdatesSession.reset()
