@@ -10,6 +10,7 @@ import me.toidicakhia.patches.vtvgo.vtvgoDisablePlayStoreAutoUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch as w3schoolsDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
+import javax.xml.parsers.DocumentBuilderFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -132,5 +133,26 @@ class DisablePlayStoreUpdatesTest {
         injectVersionSpoofHelperIfAbsent(cls, "exampleSpoofVersionCode", "I", smali)
 
         assertEquals(1, cls.methods.count { it.name == "exampleSpoofVersionCode" })
+    }
+
+    @Test
+    fun `applyMaxVersionCode skips cloned packages when guardPackageName is set`() {
+        fun manifestRoot(pkg: String, versionCode: String) =
+            DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument().createElement("manifest").apply {
+                setAttribute("package", pkg)
+                setAttribute("android:versionCode", versionCode)
+            }
+
+        val stock = manifestRoot("com.locket.Locket", "676")
+        applyMaxVersionCode(stock, guardPackageName = "com.locket.Locket")
+        assertEquals(Int.MAX_VALUE.toString(), stock.getAttribute("android:versionCode"))
+
+        val clone = manifestRoot("com.locket.Locket.clone", "676")
+        applyMaxVersionCode(clone, guardPackageName = "com.locket.Locket")
+        assertEquals("676", clone.getAttribute("android:versionCode"))
+
+        val unguarded = manifestRoot("com.example.other", "42")
+        applyMaxVersionCode(unguarded, guardPackageName = null)
+        assertEquals(Int.MAX_VALUE.toString(), unguarded.getAttribute("android:versionCode"))
     }
 }
