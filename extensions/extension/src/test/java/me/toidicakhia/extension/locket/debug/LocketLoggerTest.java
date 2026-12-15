@@ -76,4 +76,11 @@ class LocketLoggerTest {
         assertFalse(recent.contains("errortok99"));
         assertFalse(recent.contains("errsig42"));
     }
+
+    @Test
+    void flushQuietlyCompletesQueuedWritesWithinTimeout() {
+        LocketLogger.i("AsyncTest", "hello");
+        assertTrue(LocketLogger.flushQuietly(2_000L));
+        assertTrue(LocketLogger.recentText().contains("hello"));
+    }
 }

@@ -57,6 +57,8 @@ import java.util.Date;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
@@ -101,6 +103,11 @@ public final class LocketLogger {
     private static final Deque<String> LINES = new ArrayDeque<>();
     private static final Object FILE_LOCK = new Object();
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
+    private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "LocketLogIO");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static final SimpleDateFormat TIME =
             new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
     private static final SimpleDateFormat FILE_TIME =
@@ -125,34 +132,33 @@ public final class LocketLogger {
 
         installCrashHandler();
 
-        try {
-            File directory = new File(app.getFilesDir(), "logs");
-            if (!directory.exists()) {
-
-                directory.mkdirs();
+        final Context appContext = app;
+        IO_EXECUTOR.execute(() -> {
+            try {
+                File directory = new File(appContext.getFilesDir(), "logs");
+                if (!directory.exists()) {
+                    directory.mkdirs();
+                }
+                File file = new File(directory, LOG_FILE_NAME);
+                synchronized (FILE_LOCK) {
+                    trimFileLocked(file);
+                    logFile = file;
+                    loadRecentLinesLocked(file);
+                }
+            } catch (Throwable error) {
+                Log.w(CRASH_TAG, "Could not open the Locket Extra log file", error);
             }
-            File file = new File(directory, LOG_FILE_NAME);
-            synchronized (FILE_LOCK) {
-                trimFileLocked(file);
-                logFile = file;
-                loadRecentLinesLocked(file);
-            }
-        } catch (Throwable error) {
-            Log.w(CRASH_TAG, "Could not open the Locket Extra log file", error);
-        }
+        });
 
         record("=== Locket Extra session started ===");
 
-        final Context appContext = app;
-        Thread startup = new Thread(() -> {
+        IO_EXECUTOR.execute(() -> {
             String logcat = captureRecentLogcat(STARTUP_LOGCAT_LINES);
             if (!logcat.isEmpty()) {
                 recordRaw("=== Recent process logcat at startup ===\n" + logcat);
             }
             reportPreviousExit(appContext);
-        }, "LocketLogInit");
-        startup.setDaemon(true);
-        startup.start();
+        });
     }
 
     public static void d(String tag, String message) {
@@ -321,6 +327,7 @@ public final class LocketLogger {
     }
 
     private static String buildReport(Context context) {
+        flushQuietly(1_000L);
         StringBuilder report = new StringBuilder(8192);
         report.append("=== LOCKET EXTRA DEBUG REPORT ===\n");
         report.append("Generated: ").append(formatReportTime(System.currentTimeMillis()))
@@ -403,31 +410,40 @@ public final class LocketLogger {
     }
 
     private static void record(String line) {
-        line = sanitize(line);
-        synchronized (LINES) {
-            if (LINES.size() >= MAX_LINES) {
-                LINES.removeFirst();
-            }
-            LINES.addLast(line);
-        }
-        synchronized (FILE_LOCK) {
-            appendToFileLocked(line);
-        }
+        appendSanitized(sanitize(line));
     }
 
     static void recordRaw(String text) {
-        text = sanitize(text);
-        if (text.isEmpty()) {
-            return;
+        String clean = sanitize(text);
+        if (!clean.isEmpty()) {
+            appendSanitized(clean);
         }
+    }
+
+    private static void appendSanitized(String clean) {
         synchronized (LINES) {
             if (LINES.size() >= MAX_LINES) {
                 LINES.removeFirst();
             }
-            LINES.addLast(text);
+            LINES.addLast(clean);
         }
-        synchronized (FILE_LOCK) {
-            appendToFileLocked(text);
+        IO_EXECUTOR.execute(() -> {
+            synchronized (FILE_LOCK) {
+                appendToFileLocked(clean);
+            }
+        });
+    }
+
+    static boolean flushQuietly(long timeoutMs) {
+        try {
+            IO_EXECUTOR.submit(() -> {
+            }).get(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS);
+            return true;
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -495,8 +511,19 @@ public final class LocketLogger {
             return;
         }
         synchronized (LINES) {
-            LINES.clear();
-            LINES.addAll(tail);
+            if (LINES.isEmpty()) {
+                LINES.addAll(tail);
+            } else {
+                Deque<String> merged = new ArrayDeque<>(tail);
+                for (String existing : LINES) {
+                    if (merged.size() >= MAX_LINES) {
+                        merged.removeFirst();
+                    }
+                    merged.addLast(existing);
+                }
+                LINES.clear();
+                LINES.addAll(merged);
+            }
         }
     }
 
@@ -588,6 +615,7 @@ public final class LocketLogger {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 e(CRASH_TAG, "Uncaught exception on thread " + thread.getName(), error);
+                flushQuietly(1_000L);
             } catch (Throwable ignored) {
 
             }
