@@ -1609,6 +1609,10 @@ public final class LocketCoverRail {
             int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
             int bottomCentreY = previewRect.top + bottomOffset;
+            Object state = cameraState;
+            boolean compose = state != null
+                    ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
+                    : !hasLiveSurface(cachedPreviewView);
             // Cover the whole stock footer column beside the preview
             // (end-aligned capture row and compose send/captions/
             // close controls). It is drawn under the rail container,
@@ -1632,8 +1636,14 @@ public final class LocketCoverRail {
             cornerStrip.setVisibility(View.VISIBLE);
             // Bottom-right corner below the preview: hide the stock
             // History navigation arrows while leaving the centred
-            // History label untouched.
-            int bottomStripLeft = railCentreX + target / 2 + Math.round(8 * density);
+            // History label untouched. In camera mode the arrows extend
+            // left of the rail (their position follows the History row,
+            // not the rail), so cover everything right of the preview;
+            // in compose the same band holds the recipient row, so only
+            // the far corner is masked.
+            int bottomStripLeft = compose
+                    ? railCentreX + target / 2 + Math.round(8 * density)
+                    : previewRect.right;
             int bottomStripWidth = Math.max(0, decor.getWidth() - bottomStripLeft);
             int bottomStripTop = previewRect.bottom;
             int bottomStripHeight = Math.max(0, decor.getHeight() - bottomStripTop);
@@ -1647,10 +1657,6 @@ public final class LocketCoverRail {
             }
             place(bottomRightStrip, bottomStripLeft, bottomStripTop);
             bottomRightStrip.setVisibility(View.VISIBLE);
-            Object state = cameraState;
-            boolean compose = state != null
-                    ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
-                    : !hasLiveSurface(cachedPreviewView);
             place(views.galleryButton, railCentreX - target / 2, topCentreY - target / 2);
             place(views.flipButton, railCentreX - target / 2, bottomCentreY - target / 2);
             place(views.closeButton, railCentreX - target / 2, topCentreY - target / 2);
