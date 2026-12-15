@@ -41,7 +41,7 @@ val locketFlashlightPatch = bytecodePatch(
 // 🐉 flashlight-patch-b6fd06
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketCameraControlsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

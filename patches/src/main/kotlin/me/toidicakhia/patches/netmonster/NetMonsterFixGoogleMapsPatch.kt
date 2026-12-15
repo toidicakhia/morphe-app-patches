@@ -16,6 +16,7 @@ val netMonsterFixGoogleMapsPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(NETMONSTER_COMPATIBILITY)
+    dependsOn(netMonsterBypassPairIpPatch)
 
     extendWith("extensions/extension.mpe")
 

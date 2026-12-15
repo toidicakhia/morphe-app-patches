@@ -86,6 +86,7 @@ val locketRecordVideoPatch = bytecodePatch(
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketConfigConstantsPatch)
     dependsOn(locketCameraSettingsPatch)
+    dependsOn(locketMicrophonePermissionPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

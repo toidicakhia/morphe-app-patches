@@ -38,7 +38,7 @@ val locketHideFromRecentsPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

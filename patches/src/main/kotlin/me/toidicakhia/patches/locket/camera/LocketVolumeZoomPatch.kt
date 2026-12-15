@@ -41,7 +41,7 @@ val locketVolumeZoomPatch = bytecodePatch(
 // 🐉 volume-zoom-patch-1258d7
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketCameraZoomClampPatch, locketCameraControlsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
