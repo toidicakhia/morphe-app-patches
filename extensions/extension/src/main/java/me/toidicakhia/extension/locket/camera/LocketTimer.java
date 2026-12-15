@@ -21,6 +21,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
@@ -43,6 +44,21 @@ public final class LocketTimer {
     private static volatile Object cachedKotlinUnit;
     private static volatile boolean countdownRunning;
     private static volatile Runnable activeCancelCallback;
+    // Re-entry hardening: a real finger press makes the stock shutter
+    // handler invoke the wrapped callback again while/after the delegate
+    // fires the capture. Clearing countdownRunning before firing let
+    // each such re-invocation start a fresh countdown (3s ran 3x, 5s 5x
+    // on device; an instant adb tap never reproduced it). The guard now
+    // stays held during firing: nested invocations from inside the
+    // stock capture dispatch pass straight through to the delegate
+    // (depth-guarded), later re-triggers are swallowed, and re-arming
+    // waits until the camera state leaves the active-camera state
+    // (review/recording) or a 15s cap expires.
+    private static volatile boolean firingDelegate;
+    private static volatile int firingDepth;
+    private static volatile boolean awaitingStateExit;
+    private static volatile long suppressUntilUptime;
+    private static final AtomicLong COUNTDOWN_TOKEN = new AtomicLong();
 
     private LocketTimer() {
     }
@@ -123,6 +139,28 @@ public final class LocketTimer {
             Function1<Object, Object> wrapped = new Function1<Object, Object>() {
                 @Override
                 public Object invoke(Object trigger) {
+                    if (firingDelegate) {
+                        // Nested re-invocation from inside the stock
+                        // capture dispatch. That dispatch is part of the
+                        // normal capture flow, so pass it straight to the
+                        // delegate (depth-guarded) instead of arming a
+                        // repeat countdown or swallowing the capture.
+                        if (firingDepth >= 3) {
+                            return resolveKotlinUnit();
+                        }
+                        firingDepth++;
+                        try {
+                            return delegate.invoke(trigger);
+                        } finally {
+                            firingDepth--;
+                        }
+                    }
+                    if (isRecording(latestCameraState)
+                            || isReviewOpen(latestCameraState)) {
+                        // Camera left the active-capture state: the next
+                        // genuine shutter tap may arm a new countdown.
+                        awaitingStateExit = false;
+                    }
                     int seconds = LocketSettings.getTimerSeconds();
                     Activity activity = hostActivity != null ? hostActivity.get() : null;
                     if (!LocketSettings.isCameraTimerActive()
@@ -131,6 +169,12 @@ public final class LocketTimer {
                             || activity == null
                             || activity.isFinishing()) {
                         return delegate.invoke(trigger);
+                    }
+                    if (awaitingStateExit) {
+                        if (SystemClock.uptimeMillis() < suppressUntilUptime) {
+                            return resolveKotlinUnit();
+                        }
+                        awaitingStateExit = false;
                     }
                     if (countdownRunning) {
                         return resolveKotlinUnit();
@@ -274,29 +318,47 @@ public final class LocketTimer {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         long deadline = SystemClock.uptimeMillis() + seconds * 1000L;
+        final long token = COUNTDOWN_TOKEN.incrementAndGet();
         final Runnable[] tickHolder = new Runnable[1];
         activeCancelCallback = () -> {
+            COUNTDOWN_TOKEN.incrementAndGet();
             if (tickHolder[0] != null) {
                 MAIN.removeCallbacks(tickHolder[0]);
             }
             decor.removeView(display);
             countdownRunning = false;
+            awaitingStateExit = false;
             activeCancelCallback = null;
             LocketLogger.d(TAG, "Timer countdown cancelled");
         };
         Runnable tick = new Runnable() {
             @Override
             public void run() {
-                if (!countdownRunning) {
+                if (!countdownRunning || token != COUNTDOWN_TOKEN.get()) {
                     return;
                 }
                 long remaining = deadline - SystemClock.uptimeMillis();
                 if (remaining <= 0) {
                     decor.removeView(display);
-                    countdownRunning = false;
                     activeCancelCallback = null;
                     LocketLogger.d(TAG, "Timer countdown complete; firing shutter");
-                    onComplete.run();
+                    // Keep the guard held while the delegate fires: any
+                    // re-invocation of the wrapped shutter from inside
+                    // the stock capture dispatch is swallowed instead of
+                    // arming a repeat countdown.
+                    firingDelegate = true;
+                    try {
+                        onComplete.run();
+                    } catch (Throwable error) {
+                        LocketLogger.w(TAG, "Timer shutter delegate failed", error);
+                    } finally {
+                        firingDelegate = false;
+                        firingDepth = 0;
+                        countdownRunning = false;
+                        awaitingStateExit = true;
+                        suppressUntilUptime =
+                                SystemClock.uptimeMillis() + 15000L;
+                    }
                     return;
                 }
                 display.setText(String.valueOf((remaining + 999) / 1000));

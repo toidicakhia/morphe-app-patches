@@ -62,6 +62,7 @@ public final class LocketPreviewWarp {
     private static final int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
 
     private static final WeakHashMap<Object, Object> WRAPPED = new WeakHashMap<>();
+    private static final WeakHashMap<Object, Object> PREVIEW_PROXIES = new WeakHashMap<>();
     private static final ExecutorService CALLBACK_EXECUTOR =
             Executors.newSingleThreadExecutor(runnable -> {
                 Thread thread = new Thread(runnable, "LocketPreviewWarpCb");
@@ -69,6 +70,7 @@ public final class LocketPreviewWarp {
                 return thread;
             });
     private static final AtomicBoolean GL_UNAVAILABLE = new AtomicBoolean(false);
+    private static volatile boolean warpSessionActive;
 
     private static Renderer renderer;
 
@@ -93,6 +95,7 @@ public final class LocketPreviewWarp {
             synchronized (WRAPPED) {
                 Object existing = WRAPPED.get(provider);
                 if (existing != null) {
+                    PREVIEW_PROXIES.put(previewView, existing);
                     return existing;
                 }
                 InvocationHandler handler = (proxy, method, args) -> {
@@ -123,11 +126,70 @@ public final class LocketPreviewWarp {
                         providerInterface.getClassLoader(),
                         new Class<?>[]{providerInterface}, handler);
                 WRAPPED.put(provider, proxy);
+                PREVIEW_PROXIES.put(previewView, proxy);
                 return proxy;
             }
         } catch (Throwable error) {
             LocketLogger.e(TAG, "Could not wrap preview surface provider", error);
             return provider;
+        }
+    }
+
+    /** True while a warp session is engaged (or engaging) on a preview. */
+    public static boolean isWarpSessionActive() {
+        return warpSessionActive;
+    }
+
+    /**
+     * Forces a fresh surface request on every wrapped PreviewView under
+     * {@code root}. The warp engages only when a surface is requested
+     * while Fisheye is selected, so picking Fisheye from the menu while
+     * the preview is already streaming would otherwise do nothing until
+     * the next camera flip/restart. Detaching and re-attaching the
+     * PreviewView (same parent, index and layout params) makes CameraX
+     * re-request the surface through the wrapped provider, and
+     * {@link #handleRequest} re-evaluates the current style: Fisheye
+     * engages the warp, any other style delegates to the stock provider
+     * (which also ends a running warp session via the surface-closed
+     * callback). Must be called on the main thread.
+     */
+    public static void refreshPreviewSurfaces(View root) {
+        if (root == null) {
+            return;
+        }
+        ArrayList<View> stack = new ArrayList<>();
+        stack.add(root);
+        while (!stack.isEmpty()) {
+            View view = stack.remove(stack.size() - 1);
+            Object proxy;
+            synchronized (WRAPPED) {
+                proxy = PREVIEW_PROXIES.get(view);
+            }
+            if (proxy != null) {
+                requestSurfaceAgain(view);
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                    stack.add(group.getChildAt(i));
+                }
+            }
+        }
+    }
+
+    private static void requestSurfaceAgain(View previewView) {
+        try {
+            if (!(previewView.getParent() instanceof ViewGroup)) {
+                return;
+            }
+            ViewGroup parent = (ViewGroup) previewView.getParent();
+            int index = parent.indexOfChild(previewView);
+            ViewGroup.LayoutParams params = previewView.getLayoutParams();
+            parent.removeView(previewView);
+            parent.addView(previewView, index, params);
+            LocketLogger.d(TAG, "Re-attached PreviewView to re-request surface");
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not refresh preview surface", error);
         }
     }
 
@@ -531,6 +593,7 @@ public final class LocketPreviewWarp {
                 session.provided = true;
                 pending = null;
                 current = session;
+                warpSessionActive = true;
                 LocketLogger.d(TAG, "Fisheye live preview engaged ("
                         + session.streamWidth + "x" + session.streamHeight + ")");
             } catch (Throwable error) {
@@ -855,6 +918,9 @@ public final class LocketPreviewWarp {
         private void cleanupSession(Session session) {
             if (session == null) {
                 return;
+            }
+            if (current == session || pending == session) {
+                warpSessionActive = false;
             }
             Object preview = session.previewView();
             LocketLogger.d(TAG, "Ending preview warp session (stream "

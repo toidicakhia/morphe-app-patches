@@ -963,12 +963,30 @@ public final class LocketSettings {
     public static void setCameraFilmStyle(Context context, String styleId) {
         init(context);
         SharedPreferences preferences = preferences();
+        String valid = me.toidicakhia.extension.locket.camera.LocketFilmStyle
+                .isValidId(styleId)
+                ? styleId
+                : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
         if (preferences != null) {
-            String valid = me.toidicakhia.extension.locket.camera.LocketFilmStyle
-                    .isValidId(styleId)
-                    ? styleId
-                    : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
             preferences.edit().putString(KEY_CAMERA_FILM_STYLE, valid).apply();
+        }
+        // The live Fisheye warp engages only when CameraX requests a new
+        // preview surface, so picking Fisheye from the menu while the
+        // preview is streaming (stock surface, no warp session) needs a
+        // forced surface re-request to take effect immediately. When a
+        // warp session is already engaged it re-reads the preset per
+        // frame, so switching styles (including away from Fisheye)
+        // needs no re-request.
+        if ("fisheye".equals(valid)
+                && !me.toidicakhia.extension.locket.camera.LocketPreviewWarp
+                        .isWarpSessionActive()
+                && context instanceof android.app.Activity) {
+            android.app.Activity activity = (android.app.Activity) context;
+            if (activity.getWindow() != null) {
+                android.view.View decor = activity.getWindow().getDecorView();
+                decor.post(() -> me.toidicakhia.extension.locket.camera
+                        .LocketPreviewWarp.refreshPreviewSurfaces(decor));
+            }
         }
     }
 
