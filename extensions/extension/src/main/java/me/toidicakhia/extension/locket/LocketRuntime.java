@@ -152,11 +152,51 @@ public final class LocketRuntime {
         return value ? "true" : "false";
     }
 
+    private static final String[] UNLOCK_ALL_SKIP_SUBSTRINGS = {
+            "ads", "telemetry", "analytics", "tracking", "reporting",
+            "debug", "kill_switch", "emergency", "disabled", "opt_out",
+            "subscribe_gold_button"
+    };
+
+    static boolean shouldUnlock(String rawKey, String value) {
+        if (rawKey == null || (!"false".equals(value) && !"0".equals(value))) {
+            return false;
+        }
+        String key = rawKey.toLowerCase(java.util.Locale.ROOT);
+        for (String bad : UNLOCK_ALL_SKIP_SUBSTRINGS) {
+            if (key.contains(bad)) {
+                return false;
+            }
+        }
+        return key.contains("enabled") || key.contains("unlock")
+                || key.endsWith("_override");
+    }
+
+    // Catch-all for gated features added by future app updates: flip every
+    // remaining boolean feature switch that is off. Runs before the
+    // specific overrides above so deliberate settings still win.
+    public static void unlockAllGated(Map<String, String> values) {
+        if (values == null || !LocketSettings.isUnlockAllGatedActive()) {
+            return;
+        }
+        int flipped = 0;
+        for (Map.Entry<String, String> entry :
+                new java.util.ArrayList<>(values.entrySet())) {
+            if (shouldUnlock(entry.getKey(), entry.getValue())) {
+                values.put(entry.getKey(), "true");
+                flipped++;
+            }
+        }
+        me.toidicakhia.extension.locket.debug.LocketLogger.d(
+                "LocketRuntime", "Unlock-all-gated flipped " + flipped + " feature switches");
+    }
+
     public static void addConfigConstants(Map<String, String> values) {
         if (values == null) {
             return;
         }
 
+        unlockAllGated(values);
         addGoldConfigConstants(values);
         addUnlockSocialConfigConstants(values);
         addAccountDataExportConfigConstant(values);
@@ -198,8 +238,26 @@ public final class LocketRuntime {
         addFresherCacheConfigConstants(values);
         addCameraRotationConfigConstant(values);
         addGroupsHeartbeatConfigConstant(values);
+        applyUserConfigOverrides(values);
 
         LocketSettings.captureSnapshot(values);
+    }
+
+    /**
+     * User config-editor overrides: applied last so they win over every
+     * built-in toggle. Empty (the default) leaves stock values untouched.
+     */
+    public static void applyUserConfigOverrides(Map<String, String> values) {
+        if (values == null || !LocketSettings.isConfigOverridesActive()) {
+            return;
+        }
+        Map<String, String> overrides = LocketSettings.getConfigOverrides();
+        if (overrides.isEmpty()) {
+            return;
+        }
+        values.putAll(overrides);
+        me.toidicakhia.extension.locket.debug.LocketLogger.d(
+                "LocketRuntime", "Applied " + overrides.size() + " user config overrides");
     }
 
     public static void addAccountDataExportConfigConstant(Map<String, String> values) {
@@ -469,7 +527,14 @@ public final class LocketRuntime {
         }
 
         boolean silenced = !LocketSettings.isPaused() && LocketSettings.isStreakSilencerEnabled();
-        values.put(STREAK_CONFIG_KEY, silenced ? "{\"a\":false,\"b\":1}" : "{}");
+        if (silenced) {
+            values.put(STREAK_CONFIG_KEY, "{\"a\":false,\"b\":1}");
+        } else {
+            // Leave the stock/server streak config untouched. Writing
+            // "{}" here parsed to streak-disabled defaults and hid the
+            // streak on the widget (issue #126).
+            values.remove(STREAK_CONFIG_KEY);
+        }
     }
 
     public static void addGoldConfigConstants(Map<String, String> values) {

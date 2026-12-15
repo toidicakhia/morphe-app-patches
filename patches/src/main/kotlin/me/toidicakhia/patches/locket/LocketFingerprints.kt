@@ -669,6 +669,16 @@ internal object LocketDraftMediaWriteFingerprint : Fingerprint(
     filters = listOf(string(".pending"))
 )
 
+// 2.4.1 CameraX preview surface-provider delegation: Lo82.c(Lf3f;)V fetches
+// Lbpb.getSurfaceProvider() (field e holds the PreviewView).
+internal object LocketPreviewProviderFetchFingerprint : Fingerprint(
+    definingClass = "Lo82;",
+    name = "c",
+    parameters = listOf("Lf3f;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketPendingRecordingStartFingerprint : Fingerprint(
     definingClass = "Lar;",
     name = "G",
