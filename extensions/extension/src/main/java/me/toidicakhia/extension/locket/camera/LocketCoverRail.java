@@ -118,6 +118,7 @@ public final class LocketCoverRail {
     private static volatile Object s79Holder;
     private static volatile Object sendReactor;
     private static volatile Object sendFunctionW;
+    private static volatile RailViews.SendButtonView sendButtonView;
 
     /** Called from the send-action lambda construction (`sy6` kind 22). */
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
@@ -220,7 +221,7 @@ public final class LocketCoverRail {
         final ShutterView shutterButton;
         final ImageView flipButton;
         final TextView closeButton;
-        final ImageView sendButton;
+        final SendButtonView sendButton;
         final ImageView captionsButton;
         final ImageView flashButton;
 
@@ -248,8 +249,8 @@ public final class LocketCoverRail {
             closeButton = textButton(context, "\u2715", 22f);
             closeButton.setContentDescription("Close");
             closeButton.setOnClickListener(ignored -> dispatchBack(context));
-            sendButton = sendButton(context);
-            sendButton.setContentDescription("Send");
+            sendButton = new SendButtonView(context);
+            sendButtonView = sendButton;
             sendButton.setOnClickListener(ignored -> invokeSend());
             captionsButton = captionsButton(context);
             captionsButton.setContentDescription("Captions");
@@ -331,29 +332,149 @@ public final class LocketCoverRail {
             return view;
         }
 
-        ImageView sendButton(Context context) {
-            ImageView view = new ImageView(context);
-            float density = context.getResources().getDisplayMetrics().density;
-            // Stock send button: dark circle with the outline plane
-            // icon (`ic_send` from the capture row in `cl2`).
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0xFF262626);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(android.graphics.Color.WHITE);
-            view.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
-            int nativeSend = context.getResources().getIdentifier(
-                    "ic_send", "drawable", context.getPackageName());
-            view.setImageResource(nativeSend != 0
-                    ? nativeSend : android.R.drawable.ic_menu_send);
-            view.setColorFilter(android.graphics.Color.WHITE);
-            int padding = Math.round(16 * density);
-            view.setPadding(padding, padding, padding, padding);
-            view.setClickable(true);
-            view.setFocusable(true);
-            return view;
+        /**
+         * Stock send morph button: dark circle (#1F1F1F) with the
+         * white outline plane (`ic_send` from `cl2`). On send it
+         * animates to the gold circle (#FCB503) with the black
+         * checkmark (`feedback_checkmark`, "Photo queued") in the
+         * capture row, crossfading the icon while the background
+         * color transitions. Reset instantly when leaving compose.
+         */
+        final class SendButtonView extends ImageView {
+            private static final int SEND_BG = 0xFF1F1F1F;
+            private static final int SENT_BG = 0xFFFCB503;
+            private static final long MORPH_MS = 400L;
+
+            private final GradientDrawable circle;
+            private final int planeRes;
+            private final int tickRes;
+            private final float density;
+            private final String sentDescription;
+            private boolean sending;
+            private boolean swapped;
+            private ValueAnimator morphAnimator;
+
+            SendButtonView(Context context) {
+                super(context);
+                density = context.getResources().getDisplayMetrics().density;
+                circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(SEND_BG);
+                GradientDrawable mask = new GradientDrawable();
+                mask.setShape(GradientDrawable.OVAL);
+                mask.setColor(android.graphics.Color.WHITE);
+                setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(0x33FFFFFF), circle, mask));
+                planeRes = context.getResources().getIdentifier(
+                        "ic_send", "drawable", context.getPackageName());
+                tickRes = context.getResources().getIdentifier(
+                        "feedback_checkmark", "drawable", context.getPackageName());
+                int sentStringId = context.getResources().getIdentifier(
+                        "camera_photo_queued", "string", context.getPackageName());
+                sentDescription = sentStringId != 0
+                        ? context.getString(sentStringId) : "Photo queued";
+                setImageResource(planeRes != 0
+                        ? planeRes : android.R.drawable.ic_menu_send);
+                setColorFilter(android.graphics.Color.WHITE);
+                int padding = padFor(false);
+                setPadding(padding, padding, padding, padding);
+                setContentDescription("Send");
+                setClickable(true);
+                setFocusable(true);
+            }
+
+            boolean isSending() {
+                return sending;
+            }
+
+            // Icon padding as a fraction of the button diameter,
+            // matching the stock glyph-to-button ratios (plane
+            // glyph ~0.41 of the circle, tick glyph ~0.30).
+            private int padFor(boolean tick) {
+                int width = getWidth();
+                if (width <= 0) {
+                    return Math.round((tick ? 19f : 16f) * density);
+                }
+                return Math.round(width * (tick ? 0.325f : 0.295f));
+            }
+
+            @Override
+            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                super.onSizeChanged(w, h, oldw, oldh);
+                if (w > 0) {
+                    int padding = padFor(swapped);
+                    setPadding(padding, padding, padding, padding);
+                }
+            }
+
+            /** Morph plane-on-dark into tick-on-gold (stock send effect). */
+            void animateToSent() {
+                if (sending) {
+                    return;
+                }
+                sending = true;
+                swapped = false;
+                setEnabled(false);
+                setContentDescription(sentDescription);
+                if (morphAnimator != null) {
+                    morphAnimator.cancel();
+                }
+                morphAnimator = ValueAnimator.ofFloat(0f, 1f);
+                morphAnimator.setDuration(MORPH_MS);
+                morphAnimator.setInterpolator(new DecelerateInterpolator());
+                morphAnimator.addUpdateListener(animation -> {
+                    float fraction = (Float) animation.getAnimatedValue();
+                    int color = (Integer) new android.animation.ArgbEvaluator()
+                            .evaluate(fraction, SEND_BG, SENT_BG);
+                    circle.setColor(color);
+                    if (fraction < 0.5f) {
+                        setImageAlpha(Math.round(255f * (1f - 2f * fraction)));
+                    } else {
+                        if (!swapped) {
+                            swapped = true;
+                            setImageResource(tickRes != 0
+                                    ? tickRes : android.R.drawable.ic_menu_send);
+                            if (getDrawable() != null) {
+                                getDrawable().mutate();
+                            }
+                            setColorFilter(android.graphics.Color.BLACK);
+                            int tickPad = padFor(true);
+                            setPadding(tickPad, tickPad, tickPad, tickPad);
+                        }
+                        setImageAlpha(Math.round(255f * (2f * fraction - 1f)));
+                    }
+                });
+                morphAnimator.start();
+            }
+
+            /** Instantly restore the plane-on-dark state (compose exited). */
+            void resetToSend() {
+                if (morphAnimator != null) {
+                    morphAnimator.cancel();
+                    morphAnimator = null;
+                }
+                boolean wasSending = sending;
+                sending = false;
+                swapped = false;
+                if (!wasSending && getDrawable() != null
+                        && planeRes != 0
+                        && getDrawable().getConstantState() != null) {
+                    // Already in send state; keep poll calls cheap.
+                    return;
+                }
+                circle.setColor(SEND_BG);
+                setImageResource(planeRes != 0
+                        ? planeRes : android.R.drawable.ic_menu_send);
+                if (getDrawable() != null) {
+                    getDrawable().mutate();
+                }
+                setImageAlpha(255);
+                setColorFilter(android.graphics.Color.WHITE);
+                int planePad = padFor(false);
+                setPadding(planePad, planePad, planePad, planePad);
+                setContentDescription("Send");
+                setEnabled(true);
+            }
         }
 
         ImageView flashButton(Context context, float density) {
@@ -435,8 +556,16 @@ public final class LocketCoverRail {
         // upload and returns to the camera. The reactor is normally
         // driven by the send-button state inside the stock
         // composition, which does not fire on cover screens.
+        RailViews.SendButtonView button = sendButtonView;
+        if (button != null && button.isSending()) {
+            Log.i(TAG, "Cover rail send ignored while sending");
+            return;
+        }
         Object reactor = sendReactor;
         if (reactor != null && invokeFunction0(reactor, "send")) {
+            if (button != null) {
+                button.animateToSent();
+            }
             return;
         }
         // Fallback: invoke the stock send action directly with the
@@ -448,6 +577,9 @@ public final class LocketCoverRail {
         Object callback = sendFunctionW;
         if (sy6 != null && s79 != null && callback != null
                 && invokeFunction2Arg(sy6, s79, callback, "send")) {
+            if (button != null) {
+                button.animateToSent();
+            }
             return;
         }
         // Last resort: the send holder reached via slot.c.d.
@@ -1157,6 +1289,9 @@ public final class LocketCoverRail {
             views.sendButton.setVisibility(compose ? View.VISIBLE : View.GONE);
             views.captionsButton.setVisibility(compose ? View.VISIBLE : View.GONE);
             if (!compose) {
+                // Left compose (sent or closed): restore the send
+                // button's plane-on-dark resting state.
+                views.sendButton.resetToSend();
                 refreshGalleryThumbnail(activity, views.galleryButton);
             }
             if (views.container.getVisibility() != View.VISIBLE) {
