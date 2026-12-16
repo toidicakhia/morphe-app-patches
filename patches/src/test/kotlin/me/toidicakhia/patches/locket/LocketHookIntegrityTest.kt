@@ -57,6 +57,30 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `MainActivity onCreate hooks use range invokes for p0`() {
+        // MainActivity.onCreate has .locals 16 in Locket 2.5.1, so p0 is v16 and
+        // cannot be encoded in the 4-bit invoke-static {p0} form. Strict smali
+        // (patcher >= 2.9, e.g. Morphe Manager) rejects that form outright
+        // ("Invalid register: v16" / "Collection is empty" in InlineSmaliCompiler),
+        // so every onCreate helper hook must use invoke-static/range {p0 .. p0}.
+        val onCreateHooks = listOf(
+            "locket/LocketPatchFactories.kt" to "invoke-static/range {p0 .. p0}, \$helperClass->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
+            "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
+            "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V"
+        )
+        for ((path, expected) in onCreateHooks) {
+            val text = File(patchesRoot, path).readText()
+            assertTrue(text.contains(expected), "Expected range-form onCreate hook in $path: $expected")
+            val fourBit = expected.replace("invoke-static/range {p0 .. p0}", "invoke-static {p0}")
+            assertTrue(!text.contains(fourBit), "4-bit {p0} onCreate hook must not remain in $path: $fourBit")
+        }
+    }
+
+    @Test
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")

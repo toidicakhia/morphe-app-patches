@@ -83,7 +83,10 @@ internal fun locketActivityHookPatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->$markMethod()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $helperClass->apply(Landroid/app/Activity;)V")
+            // Range form required: MainActivity.onCreate has .locals 16 in Locket
+            // 2.5.1, so p0 is v16 and cannot be encoded in the 4-bit {p0} form.
+            // Strict smali (patcher >= 2.9) rejects that instead of widening it.
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $helperClass->apply(Landroid/app/Activity;)V")
         }
     }
 }

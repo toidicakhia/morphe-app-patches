@@ -61,7 +61,8 @@ val locketCameraFilmStylePatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
         }
 
         gradeScaledBitmapResult(
@@ -116,7 +117,7 @@ private fun gradeScaledBitmapResult(
     mutable.addInstructions(
         moveIndex + 1,
         """
-            invoke-static {v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+            invoke-static/range {v$register .. v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$register
         """.trimIndent()
     )

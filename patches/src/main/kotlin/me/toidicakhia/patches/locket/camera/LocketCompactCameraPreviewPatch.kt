@@ -109,8 +109,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markCompactPreviewPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
-            addInstruction(1, "invoke-static {p0}, $COVER_RAIL->install(Landroid/app/Activity;)V")
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1,
+            // which the 4-bit {p0} invoke form cannot encode.
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $COVER_RAIL->install(Landroid/app/Activity;)V")
         }
 
         fun findInvoke(
