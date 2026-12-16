@@ -22,9 +22,13 @@ class LocketHookIntegrityTest {
     fun `concrete object returns in Locket camera patches emit check-cast`() {
         val camSettings = File(patchesRoot, "locket/camera/LocketCameraSettingsPatch.kt").readText()
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
+        val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
+        val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
         assertTrue(camSettings.contains("check-cast v\$register, Lva4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Lep6;"))
+        assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
+        assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
 
     @Test
@@ -35,7 +39,7 @@ class LocketHookIntegrityTest {
         val microphoneToggle = File(
             patchesRoot,
             "locket/camera/LocketMicrophoneTogglePatch.kt"
-        ).readText()
+        ).readText().replace("\r\n", "\n")
         assertTrue(
             microphoneToggle.contains("addInstruction(setIndex + 1, \"const/4 v\$audioRegister, 0x0\")"),
             "Expected microphone toggle to restore the audio flag register after the write"

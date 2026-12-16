@@ -45,12 +45,16 @@ val locketLocationSpoofPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markLocationSpoofPatchApplied()V")
         }
 
-        CurrentLocationFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-static {p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object p4
-            """.trimIndent()
-        )
+        CurrentLocationFingerprint.matchSingle().method.apply {
+            val consumerType = parameters[4].type
+            addInstructions(
+                0,
+                """
+                    invoke-static {p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p4
+                    check-cast p4, $consumerType
+                """.trimIndent()
+            )
+        }
     }
 }

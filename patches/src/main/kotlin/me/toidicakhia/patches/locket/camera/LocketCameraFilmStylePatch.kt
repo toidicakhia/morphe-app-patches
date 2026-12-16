@@ -31,6 +31,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -88,11 +89,13 @@ private fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
     val previewRegister = (body[fetchIndex] as? FiveRegisterInstruction)?.registerC
         ?: throw PatchException("Could not locate the PreviewView register.")
     val providerRegister = (body[moveIndex] as OneRegisterInstruction).registerA
+    val providerType = ((body[fetchIndex] as ReferenceInstruction).reference as MethodReference).returnType
     mutable.addInstructions(
         moveIndex + 1,
         """
             invoke-static {v$previewRegister, v$providerRegister}, $PREVIEW_WARP->wrapPreviewSurfaceProvider(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v$providerRegister
+            check-cast v$providerRegister, $providerType
         """.trimIndent()
     )
 }
