@@ -607,9 +607,11 @@ class LocketDraftStoreTest {
         prefsField.setAccessible(true);
         prefsField.set(null, prefs);
 
-        Field appliedField = LocketSettings.class.getDeclaredField("momentDraftsPatchApplied");
-        appliedField.setAccessible(true);
-        appliedField.setBoolean(null, applied);
+        if (applied) {
+            LocketSettings.markApplied("momentDrafts");
+        } else {
+            LocketSettings.unmarkApplied("momentDrafts");
+        }
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

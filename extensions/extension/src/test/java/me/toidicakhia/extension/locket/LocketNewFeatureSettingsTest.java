@@ -127,10 +127,10 @@ class LocketNewFeatureSettingsTest {
     private static void resetSettingsState(SharedPreferences mockPrefs) throws Exception {
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
-        setStaticField("customWidgetPatchApplied", false);
-        setStaticField("fullResAvatarPatchApplied", false);
-        setStaticField("momentDraftsPatchApplied", false);
-        setStaticField("customCaptionsStudioPatchApplied", false);
+        LocketSettings.unmarkApplied("customWidget");
+        LocketSettings.unmarkApplied("fullResAvatar");
+        LocketSettings.unmarkApplied("momentDrafts");
+        LocketSettings.unmarkApplied("customCaptionsStudio");
     }
 
     private static void setStaticField(String name, Object value) throws Exception {

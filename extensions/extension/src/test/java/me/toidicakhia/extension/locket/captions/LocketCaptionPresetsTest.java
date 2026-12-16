@@ -246,9 +246,9 @@ class LocketCaptionPresetsTest {
         LocketCaptionPresets.setPatchCustomPresets("");
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
-        setStaticField("presetCaptionsPatchApplied", false);
-        setStaticField("keepHolidayCaptionsPatchApplied", false);
-        setStaticField("customCaptionsStudioPatchApplied", false);
+        LocketSettings.unmarkApplied("presetCaptions");
+        LocketSettings.unmarkApplied("keepHolidayCaptions");
+        LocketSettings.unmarkApplied("customCaptionsStudio");
     }
 
     private static void setStaticField(String name, Object value) throws Exception {

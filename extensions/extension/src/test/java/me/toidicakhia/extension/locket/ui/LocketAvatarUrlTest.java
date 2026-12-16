@@ -263,9 +263,7 @@ class LocketAvatarUrlTest {
         cachedPreferences.setAccessible(true);
         cachedPreferences.set(null, prefs);
 
-        Field applied = LocketSettings.class.getDeclaredField("fullResAvatarPatchApplied");
-        applied.setAccessible(true);
-        applied.setBoolean(null, false);
+        LocketSettings.unmarkApplied("fullResAvatar");
     }
 
     private static final class InMemorySharedPreferences implements SharedPreferences {

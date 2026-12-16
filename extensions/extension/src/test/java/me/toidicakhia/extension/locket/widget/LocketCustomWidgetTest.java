@@ -230,7 +230,7 @@ class LocketCustomWidgetTest {
     private static void resetState(SharedPreferences mockPrefs) throws Exception {
         setStaticField(LocketSettings.class, "appContext", null);
         setStaticField(LocketSettings.class, "cachedPreferences", mockPrefs);
-        setStaticField(LocketSettings.class, "customWidgetPatchApplied", false);
+        LocketSettings.unmarkApplied("customWidget");
         setStaticField(LocketCustomWidget.class, "cachedPresentationHandles", null);
         setStaticField(LocketCustomWidget.class, "cachedImagesHandles", null);
     }
