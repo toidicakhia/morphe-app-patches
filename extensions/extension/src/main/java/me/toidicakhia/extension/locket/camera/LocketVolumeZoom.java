@@ -22,6 +22,7 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.Window;
 
 import java.lang.reflect.InvocationHandler;
@@ -40,14 +41,19 @@ public final class LocketVolumeZoom {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isVolumeZoomPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || !LocketSettings.isVolumeZoomPatchApplied()) {
             return;
         }
         Window window = activity.getWindow();
         if (window == null) {
             return;
         }
-        window.getDecorView().post(() -> {
+        View decor = window.getDecorView();
+        if (decor == null) {
+            return;
+        }
+        decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }

@@ -415,9 +415,12 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isFilmButtonEnabled(),
                         enabled -> {
                             LocketSettings.setFilmButtonEnabled(activity, enabled);
-                            View tint = activity.getWindow().getDecorView()
-                                    .findViewWithTag(me.toidicakhia.extension.locket.camera
-                                            .LocketFilmStyle.TINT_TAG);
+                            Window activityWindow = activity.getWindow();
+                            View decor = activityWindow != null ? activityWindow.getDecorView() : null;
+                            View tint = decor != null
+                                    ? decor.findViewWithTag(me.toidicakhia.extension.locket.camera
+                                            .LocketFilmStyle.TINT_TAG)
+                                    : null;
                             if (tint != null) {
                                 tint.invalidate();
                             }
@@ -1926,7 +1929,10 @@ public final class LocketExtraDialog extends Dialog {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             ModernSystemBars.styleWindow(window);
         } else {
-            window.getDecorView().setSystemUiVisibility(0);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                decor.setSystemUiVisibility(0);
+            }
         }
     }
 
