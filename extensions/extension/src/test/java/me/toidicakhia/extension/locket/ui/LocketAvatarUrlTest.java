@@ -108,22 +108,22 @@ class LocketAvatarUrlTest {
 
         // Mark applied, then disable toggle -> still inactive.
         LocketSettings.markFullResAvatarPatchApplied();
-        prefs.edit().putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, false).apply();
+        prefs.edit().putBoolean(LocketSettings.FULL_RES_AVATAR.key(), false).apply();
         assertFalse(LocketSettings.isFullResAvatarActive());
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Re-enable toggle, pause globally -> still inactive.
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, true)
-                .putBoolean(LocketSettings.KEY_PAUSED, true)
+                .putBoolean(LocketSettings.FULL_RES_AVATAR.key(), true)
+                .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
         assertFalse(LocketSettings.isFullResAvatarActive());
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Unpause -> active, but invalid URL or null modifier must stay unchanged.
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, false).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
         assertTrue(LocketSettings.isFullResAvatarActive());
         assertNull(LocketAvatarHook.wrapAvatarModifier(validUrl, null));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier("https://evil.example.com/a.jpg", original));

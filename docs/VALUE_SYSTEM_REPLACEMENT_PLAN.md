@@ -217,7 +217,9 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   phía `patches/` không bị đụng tới trong đợt này).
 - Toàn bộ facade bool/int/string/long của `LocketSettings` đọc/ghi qua các hằng
   setting trong registry (`UNLOCK_GOLD`, `PHOTO_QUALITY`, `VIDEO_SIZE`, `TIMER_SECONDS`, ...),
-  gồm cả các nhóm `MIN_/MAX_/DEFAULT_` cũ (hằng cũ vẫn còn, registry tham chiếu chúng).
+  gồm cả các nhóm số cũ. Toàn bộ 97 hằng `KEY_*`, 15 hằng `MIN_/MAX_/DEFAULT_` và
+  `VIDEO_SIZE_AUTO` đã được inline trực tiếp vào định nghĩa registry rồi xoá
+  (test dùng `Setting.key()` thay cho `KEY_*`, dialog dùng `setting.min()/max()`).
   Key/default/range giữ nguyên từng giá trị — inventory ở Phase 0 được đối chiếu bằng test.
 - `LocketExtraDialog`: thêm helper `switchSetting(card, featureId, icon, title, desc, setting[, afterChange])`
   (gating theo `isApplied`, đọc/ghi qua `getSetting`/`setSetting`) và đã migrate

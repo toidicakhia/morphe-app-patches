@@ -119,7 +119,7 @@ class SettingValueTest {
         // No context is bound in unit tests: facades must read defaults.
         assertTrue(LocketSettings.isUnlockGold());
         assertEquals(80, LocketSettings.getPhotoQualityPercent());
-        assertEquals(LocketSettings.DEFAULT_PHOTO_QUALITY, LocketSettings.getPhotoQualityPercent());
+        assertEquals(LocketSettings.PHOTO_QUALITY.defaultValue(), LocketSettings.getPhotoQualityPercent());
         assertEquals(20, LocketSettings.WIDGET_BLUR_STRENGTH.clamp(1));
         assertEquals(60, LocketSettings.getBiometricTimeoutSec());
 

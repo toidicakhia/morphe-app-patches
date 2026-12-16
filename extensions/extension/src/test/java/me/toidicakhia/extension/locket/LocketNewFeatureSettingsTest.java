@@ -51,14 +51,14 @@ class LocketNewFeatureSettingsTest {
         assertEquals(100, LocketSettings.clampWidgetBlurStrength(200));
         assertEquals(65, LocketSettings.clampWidgetBlurStrength(65));
 
-        prefs.edit().putInt(LocketSettings.KEY_WIDGET_BLUR_STRENGTH, 5).apply();
+        prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 5).apply();
         assertEquals(20, LocketSettings.getWidgetBlurStrength());
-        prefs.edit().putInt(LocketSettings.KEY_WIDGET_BLUR_STRENGTH, 200).apply();
+        prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 200).apply();
         assertEquals(100, LocketSettings.getWidgetBlurStrength());
-        prefs.edit().putInt(LocketSettings.KEY_WIDGET_BLUR_STRENGTH, 65).apply();
+        prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 65).apply();
         assertEquals(65, LocketSettings.getWidgetBlurStrength());
 
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, true).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertTrue(LocketSettings.isPaused());
         assertFalse(LocketSettings.isCustomWidgetActive());
     }
@@ -94,11 +94,11 @@ class LocketNewFeatureSettingsTest {
 
         // Suppressed when disabled individually
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, false)
-                .putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, false)
-                .putBoolean(LocketSettings.KEY_MOMENT_DRAFTS_SHOW_PILL, false)
-                .putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, false)
-                .putString(LocketSettings.KEY_CUSTOM_CAPTIONS_SPEC, "[{\"id\":\"1\"}]")
+                .putBoolean(LocketSettings.FULL_RES_AVATAR.key(), false)
+                .putBoolean(LocketSettings.MOMENT_DRAFTS.key(), false)
+                .putBoolean(LocketSettings.MOMENT_DRAFTS_SHOW_PILL.key(), false)
+                .putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), false)
+                .putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(), "[{\"id\":\"1\"}]")
                 .apply();
 
         assertFalse(LocketSettings.isFullResAvatarEnabled());
@@ -112,10 +112,10 @@ class LocketNewFeatureSettingsTest {
 
         // Re-enable individually, then verify pause-mode suppression
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, true)
-                .putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, true)
-                .putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, true)
-                .putBoolean(LocketSettings.KEY_PAUSED, true)
+                .putBoolean(LocketSettings.FULL_RES_AVATAR.key(), true)
+                .putBoolean(LocketSettings.MOMENT_DRAFTS.key(), true)
+                .putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), true)
+                .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
 
         assertTrue(LocketSettings.isPaused());

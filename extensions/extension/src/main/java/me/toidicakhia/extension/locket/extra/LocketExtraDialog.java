@@ -1348,8 +1348,8 @@ public final class LocketExtraDialog extends Dialog {
     private void showMaxVideoLengthDialog() {
         showSliderDialog(
                 "Max recording time",
-                LocketSettings.MIN_MAX_VIDEO_LENGTH_SECONDS,
-                LocketSettings.MAX_MAX_VIDEO_LENGTH_SECONDS,
+                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.min(),
+                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.max(),
                 1,
                 LocketSettings.getMaxVideoLengthSeconds(),
                 " seconds",
@@ -1371,8 +1371,8 @@ public final class LocketExtraDialog extends Dialog {
     private void showWidgetRefreshDialog() {
         showSliderDialog(
                 "Widget refresh interval",
-                LocketSettings.MIN_WIDGET_REFRESH_MINUTES,
-                LocketSettings.MAX_WIDGET_REFRESH_MINUTES,
+                LocketSettings.WIDGET_REFRESH_MINUTES.min(),
+                LocketSettings.WIDGET_REFRESH_MINUTES.max(),
                 1,
                 LocketSettings.getWidgetRefreshMinutes(),
                 " minutes",
@@ -1642,8 +1642,8 @@ public final class LocketExtraDialog extends Dialog {
     private void showPhotoQualityDialog() {
         showSliderDialog(
                 "JPEG quality",
-                LocketSettings.MIN_PHOTO_QUALITY,
-                LocketSettings.MAX_PHOTO_QUALITY,
+                LocketSettings.PHOTO_QUALITY.min(),
+                LocketSettings.PHOTO_QUALITY.max(),
                 1,
                 LocketSettings.getPhotoQualityPercent(),
                 "%",
@@ -1659,13 +1659,13 @@ public final class LocketExtraDialog extends Dialog {
     private void showVideoQualityDialog() {
         showSliderDialog(
                 "Video quality",
-                LocketSettings.MIN_VIDEO_BITRATE_KBPS,
-                LocketSettings.MAX_VIDEO_BITRATE_KBPS,
+                LocketSettings.VIDEO_BITRATE.min(),
+                LocketSettings.VIDEO_BITRATE.max(),
                 LocketSettings.VIDEO_BITRATE_STEP_KBPS,
                 LocketSettings.getVideoBitrateKbps(),
                 " kbps",
-                LocketSettings.MIN_VIDEO_BITRATE_KBPS + " kbps is about 5.5 MB per 60 seconds "
-                        + "with audio; " + LocketSettings.MAX_VIDEO_BITRATE_KBPS
+                LocketSettings.VIDEO_BITRATE.min() + " kbps is about 5.5 MB per 60 seconds "
+                        + "with audio; " + LocketSettings.VIDEO_BITRATE.max()
                         + " kbps is about 10 MB. Applies to the next recording.",
                 kbps -> {
                     LocketSettings.setVideoBitrateKbps(activity, kbps);

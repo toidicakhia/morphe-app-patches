@@ -192,7 +192,7 @@ class LocketCaptionPresetsTest {
         // Verify LocketRuntime.addOverlayItemsConfigConstant idempotency on repeated calls
         LocketSettings.markCustomCaptionsStudioPatchApplied();
         LocketSettings.markPresetCaptionsPatchApplied();
-        prefs.edit().putString(LocketSettings.KEY_CUSTOM_CAPTIONS_SPEC, threeStopSpec).apply();
+        prefs.edit().putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(), threeStopSpec).apply();
 
         Map<String, String> values = new HashMap<>();
         values.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
@@ -219,7 +219,7 @@ class LocketCaptionPresetsTest {
         assertEquals(1, customCount);
 
         // Verify disabled studio strips stale custom section when another caption patch runs
-        prefs.edit().putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, false).apply();
+        prefs.edit().putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), false).apply();
         LocketRuntime.addOverlayItemsConfigConstant(values);
         JSONArray afterDisable = new JSONArray(values.get("overlay_items"));
         int customAfterDisable = 0;
@@ -233,8 +233,8 @@ class LocketCaptionPresetsTest {
 
         // Verify pause mode leaves overlay_items completely untouched
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, true)
-                .putBoolean(LocketSettings.KEY_PAUSED, true)
+                .putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), true)
+                .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
         Map<String, String> pausedValues = new HashMap<>();
         pausedValues.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
