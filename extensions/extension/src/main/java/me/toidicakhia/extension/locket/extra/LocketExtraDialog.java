@@ -49,6 +49,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -56,15 +57,21 @@ import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
 import me.toidicakhia.extension.locket.camera.LocketDisableHaptics;
+import me.toidicakhia.extension.locket.camera.LocketDraftDialog;
+import me.toidicakhia.extension.locket.camera.LocketDraftOverlay;
+import me.toidicakhia.extension.locket.camera.LocketDraftStore;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
 import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
+import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
+import me.toidicakhia.extension.locket.captions.LocketCustomCaptionsDialog;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
+import me.toidicakhia.extension.locket.widget.LocketCustomWidget;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
@@ -84,6 +91,10 @@ public final class LocketExtraDialog extends Dialog {
     private LinearLayout videoQualityRow;
     private LinearLayout maxVideoLengthRow;
     private LinearLayout widgetRefreshRow;
+    private LinearLayout widgetBlurStrengthRow;
+    private LinearLayout savedDraftsRow;
+    private LinearLayout customCaptionsSwitchRow;
+    private LinearLayout customCaptionsStudioRow;
     private java.util.List<Runnable> pendingSections;
     private int pendingSectionIndex;
     private int pendingRestoreScrollY;
@@ -219,6 +230,10 @@ public final class LocketExtraDialog extends Dialog {
         videoQualityRow = null;
         maxVideoLengthRow = null;
         widgetRefreshRow = null;
+        widgetBlurStrengthRow = null;
+        savedDraftsRow = null;
+        customCaptionsSwitchRow = null;
+        customCaptionsStudioRow = null;
         java.util.List<Runnable> sections = sectionBuilders(column);
         int index = 0;
         while (index < sections.size()
@@ -315,7 +330,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isDisableHapticsPatchApplied()
                 || LocketSettings.isHighRefreshRatePatchApplied()
                 || LocketSettings.isHideClutterPatchApplied()
-                || LocketSettings.isHideTipsPatchApplied()) {
+                || LocketSettings.isHideTipsPatchApplied()
+                || LocketSettings.isFullResAvatarPatchApplied()) {
             LinearLayout appearance = rows.card();
             if (LocketSettings.isCustomFontPatchApplied()) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
@@ -352,6 +368,13 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isHideTipsEnabled(),
                         enabled -> LocketSettings.setHideTipsEnabled(activity, enabled));
             }
+            if (LocketSettings.isFullResAvatarPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_gallery,
+                        "Full-res avatar viewer & save",
+                        "Long-press profile avatars to preview full resolution and save",
+                        LocketSettings.isFullResAvatarEnabled(),
+                        enabled -> LocketSettings.setFullResAvatarEnabled(activity, enabled));
+            }
             addSection(column, "Appearance", appearance);
         }
     }
@@ -377,7 +400,8 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isFlashlightPatchApplied()
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()
                 || LocketSettings.isCameraTimerPatchApplied()
-                || LocketSettings.isCameraFilmStylePatchApplied()) {
+                || LocketSettings.isCameraFilmStylePatchApplied()
+                || LocketSettings.isMomentDraftsPatchApplied()) {
             LinearLayout camera = rows.card();
             if (LocketSettings.isCameraFilmStylePatchApplied()) {
                 rows.actionRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera film style",
@@ -562,6 +586,29 @@ public final class LocketExtraDialog extends Dialog {
                                     .apply(activity);
                         });
             }
+            if (LocketSettings.isMomentDraftsPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_save, "Moment drafts",
+                        "Saves captured moments as drafts so you can edit or send them later. "
+                                + "Takes effect immediately.",
+                        LocketSettings.isMomentDraftsEnabled(),
+                        enabled -> {
+                            LocketSettings.setMomentDraftsEnabled(activity, enabled);
+                            LocketDraftOverlay.refresh(activity);
+                        });
+                rows.switchRow(camera, android.R.drawable.ic_menu_view,
+                        "Show floating draft pill",
+                        "Shows a quick-access drafts button on the camera screen when drafts "
+                                + "are saved. Takes effect immediately.",
+                        LocketSettings.isMomentDraftsShowPill(),
+                        enabled -> {
+                            LocketSettings.setMomentDraftsShowPill(activity, enabled);
+                            LocketDraftOverlay.refresh(activity);
+                        });
+                savedDraftsRow = rows.actionRow(camera, android.R.drawable.ic_menu_agenda,
+                        "Saved drafts",
+                        savedDraftsDescription(),
+                        this::showSavedDraftsDialog);
+            }
             addSection(column, "Camera", camera);
         }
     }
@@ -665,7 +712,8 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void addCaptionsSection(LinearLayout column) {
-        if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
+        if (LocketSettings.isUnlockAllOverlaysPatchApplied()
+                || LocketSettings.isCustomCaptionsStudioPatchApplied()) {
             LinearLayout captions = rows.card();
             if (LocketSettings.isUnlockAllOverlaysPatchApplied()) {
                 rows.switchRow(captions, android.R.drawable.ic_menu_edit,
@@ -675,17 +723,69 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.isUnlockAllOverlaysEnabled(),
                         enabled -> LocketSettings.setUnlockAllOverlaysEnabled(activity, enabled));
             }
+            if (LocketSettings.isCustomCaptionsStudioPatchApplied()) {
+                customCaptionsSwitchRow = rows.switchRow(captions, android.R.drawable.ic_menu_edit,
+                        "Custom captions studio",
+                        "Adds your custom styled captions to the caption picker. "
+                                + "Applies after refresh/restart.",
+                        LocketSettings.isCustomCaptionsStudioEnabled(),
+                        enabled -> LocketSettings.setCustomCaptionsStudioEnabled(
+                                activity, enabled));
+                customCaptionsStudioRow = rows.actionRow(captions, android.R.drawable.ic_menu_manage,
+                        "Open Custom Captions Studio",
+                        customCaptionsStudioDescription(),
+                        this::showCustomCaptionsStudioDialog);
+            }
             addSection(column, "Captions", captions);
         }
     }
 
     private void addWidgetSection(LinearLayout column) {
-        if (LocketSettings.isWidgetRefreshPatchApplied()) {
+        if (LocketSettings.isWidgetRefreshPatchApplied()
+                || LocketSettings.isCustomWidgetPatchApplied()) {
             LinearLayout widget = rows.card();
-            widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
-                    "Widget refresh interval",
-                    widgetRefreshDescription(LocketSettings.getWidgetRefreshMinutes()),
-                    this::showWidgetRefreshDialog);
+            if (LocketSettings.isWidgetRefreshPatchApplied()) {
+                widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
+                        "Widget refresh interval",
+                        widgetRefreshDescription(LocketSettings.getWidgetRefreshMinutes()),
+                        this::showWidgetRefreshDialog);
+            }
+            if (LocketSettings.isCustomWidgetPatchApplied()) {
+                rows.switchRow(widget, android.R.drawable.ic_menu_view, "Hide captions",
+                        "Hides caption text overlays on the home screen widget.",
+                        LocketSettings.isWidgetHideCaptions(), enabled -> {
+                            LocketSettings.setWidgetHideCaptions(activity, enabled);
+                            notifyWidgetChanged();
+                        });
+                rows.switchRow(widget, android.R.drawable.ic_menu_view, "Hide sender avatar",
+                        "Hides the sender profile avatar on the home screen widget.",
+                        LocketSettings.isWidgetHideSenderAvatar(), enabled -> {
+                            LocketSettings.setWidgetHideSenderAvatar(activity, enabled);
+                            notifyWidgetChanged();
+                        });
+                rows.switchRow(widget, android.R.drawable.ic_menu_view, "Hide badges & streak",
+                        "Hides badge and streak overlays on the home screen widget.",
+                        LocketSettings.isWidgetHideBadges(), enabled -> {
+                            LocketSettings.setWidgetHideBadges(activity, enabled);
+                            notifyWidgetChanged();
+                        });
+                rows.switchRow(widget, android.R.drawable.ic_menu_view, "Hide widget frame",
+                        "Hides decorative frames on the home screen widget.",
+                        LocketSettings.isWidgetHideFrame(), enabled -> {
+                            LocketSettings.setWidgetHideFrame(activity, enabled);
+                            notifyWidgetChanged();
+                        });
+                rows.switchRow(widget, android.R.drawable.ic_menu_view, "Widget privacy blur",
+                        "Blurs widget photos on the home screen until opened.",
+                        LocketSettings.isWidgetPrivacyBlur(), enabled -> {
+                            LocketSettings.setWidgetPrivacyBlur(activity, enabled);
+                            notifyWidgetChanged();
+                        });
+                widgetBlurStrengthRow = rows.actionRow(widget, android.R.drawable.ic_menu_manage,
+                        "Blur strength",
+                        widgetBlurStrengthDescription(LocketSettings.getWidgetBlurStrength()),
+                        this::showWidgetBlurStrengthDialog);
+            }
             addSection(column, "Widget", widget);
         }
     }
@@ -1417,6 +1517,98 @@ public final class LocketExtraDialog extends Dialog {
                     rows.setDescription(widgetRefreshRow, widgetRefreshDescription(minutes));
                 }
         );
+    }
+
+    private static String widgetBlurStrengthDescription(int strength) {
+        if (strength <= 55) {
+            return "Light (" + strength + "%)";
+        }
+        if (strength <= 82) {
+            return "Medium (" + strength + "%)";
+        }
+        return "Heavy (" + strength + "%)";
+    }
+
+    private void showWidgetBlurStrengthDialog() {
+        String[] labels = {"Light (40%)", "Medium (70%)", "Heavy (95%)"};
+        int[] values = {40, 70, 95};
+        new AlertDialog.Builder(activity)
+                .setTitle("Blur strength")
+                .setItems(labels, (dialog, which) -> {
+                    int strength = values[which];
+                    LocketSettings.setWidgetBlurStrength(activity, strength);
+                    notifyWidgetChanged();
+                    rows.setDescription(widgetBlurStrengthRow,
+                            widgetBlurStrengthDescription(strength));
+                })
+                .show();
+    }
+
+    private void notifyWidgetChanged() {
+        LocketSettings.flush(activity);
+        LocketCustomWidget.requestWidgetRefresh(activity);
+    }
+
+    private String savedDraftsDescription() {
+        LocketDraftStore.init(activity);
+        int count = LocketDraftStore.getDraftCountFast();
+        if (count <= 0) {
+            return "No saved drafts yet.";
+        }
+        return count + (count == 1 ? " saved draft" : " saved drafts")
+                + " (" + count + " / " + LocketDraftStore.MAX_DRAFTS + ").";
+    }
+
+    private void showSavedDraftsDialog() {
+        LocketDraftDialog.show(activity, this::updateSavedDraftsSubtitle);
+    }
+
+    private void updateSavedDraftsSubtitle() {
+        rows.setDescription(savedDraftsRow, savedDraftsDescription());
+        LocketDraftOverlay.refresh(activity);
+    }
+
+    private String customCaptionsStudioDescription() {
+        int userCount = LocketCaptionPresets.parseCustomCards(
+                LocketSettings.getCustomCaptionsSpec()).size();
+        int patchCount = LocketCaptionPresets.parseCustomCards(
+                LocketCaptionPresets.getPatchCustomPresets()).size();
+        if (userCount <= 0 && patchCount <= 0) {
+            return "0 / " + LocketCaptionPresets.MAX_CUSTOM_CARDS
+                    + " custom cards. Design emoji & gradient captions.";
+        }
+        StringBuilder desc = new StringBuilder();
+        desc.append(userCount).append(" / ").append(LocketCaptionPresets.MAX_CUSTOM_CARDS)
+                .append(userCount == 1 ? " studio card" : " studio cards");
+        if (patchCount > 0) {
+            desc.append(" (+").append(patchCount).append(" patch ")
+                    .append(patchCount == 1 ? "preset" : "presets").append(')');
+        }
+        desc.append(". Restart Locket to refresh the caption picker.");
+        return desc.toString();
+    }
+
+    private void showCustomCaptionsStudioDialog() {
+        LocketCustomCaptionsDialog.show(activity, this::onCustomCaptionsChanged);
+    }
+
+    private void onCustomCaptionsChanged() {
+        if (customCaptionsSwitchRow != null) {
+            boolean enabled = LocketSettings.isCustomCaptionsStudioEnabled();
+            for (int i = 0; i < customCaptionsSwitchRow.getChildCount(); i++) {
+                View child = customCaptionsSwitchRow.getChildAt(i);
+                if (child instanceof Switch) {
+                    Switch toggle = (Switch) child;
+                    if (toggle.isChecked() != enabled) {
+                        toggle.setChecked(enabled);
+                    }
+                    break;
+                }
+            }
+        }
+        if (customCaptionsStudioRow != null) {
+            rows.setDescription(customCaptionsStudioRow, customCaptionsStudioDescription());
+        }
     }
 
     private static String photoQualityDescription(int percent) {

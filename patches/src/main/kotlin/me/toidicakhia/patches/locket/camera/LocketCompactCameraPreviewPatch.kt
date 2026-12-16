@@ -109,8 +109,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markCompactPreviewPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
-            addInstruction(1, "invoke-static {p0}, $COVER_RAIL->install(Landroid/app/Activity;)V")
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1,
+            // which the 4-bit {p0} invoke form cannot encode.
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $COVER_RAIL->install(Landroid/app/Activity;)V")
         }
 
         fun findInvoke(
@@ -328,6 +330,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         }
         val shutterImplementation = shutterMethod.implementation!!
         repeat(4) { shutterImplementation.removeInstruction(shutterStart) }
+        // The stock block defines v12 = 0 (const/4) and that int flows to a later
+        // plain `move v3, v12` in cm2.a, so both replacement branches must also
+        // define v12 as int 0; leaving v12 untouched would merge a reference into
+        // it and fail verification at that copy.
         shutterMethod.addInstructions(
             shutterStart,
             """
@@ -335,11 +341,12 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result v6
                 if-eqz v6, :shutter_stock_box
                 sget-object v2, Lb63;->a:Ld63;
+                const/4 v12, 0x0
                 goto :shutter_policy_ready
                 :shutter_stock_box
                 sget-object v2, Lnt;->f:Lxh1;
-                const/4 v6, 0x0
-                invoke-static {v2, v6}, Lyo1;->c(Lxh1;Z)Lxr9;
+                const/4 v12, 0x0
+                invoke-static {v2, v12}, Lyo1;->c(Lxh1;Z)Lxr9;
                 move-result-object v2
                 :shutter_policy_ready
                 nop
@@ -389,6 +396,21 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         if (footerRowInstructions.getOrNull(footerRowInvoke + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected footer row policy site shape in Lmk2;->f.")
         }
+        // Argument registers differ per build (2.4.1: scope=v14, align=v15, composer=v12,
+        // changed=v11; 2.5.1: scope=v13, align=v14, composer=v12, changed=v15, with v11
+        // holding the Modifier.Companion reference). Take them from the stock invoke
+        // itself instead of hard-coding, and deliver the result to the same register
+        // the stock move-result-object uses in this build.
+        val footerRowArgs = footerRowInstructions[footerRowInvoke]
+            as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        val footerScopeRegister = footerRowArgs.registerC
+        val footerAlignRowRegister = footerRowArgs.registerD
+        val footerComposerRegister = footerRowArgs.registerE
+        val footerChangedRegister = footerRowArgs.registerF
+        val footerRowResultRegister = (
+            footerRowInstructions[footerRowInvoke + 1]
+                as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            ).registerA
         val footerRowImplementation = footerMethod.implementation!!
         footerRowImplementation.removeInstruction(footerRowInvoke + 1)
         footerRowImplementation.removeInstruction(footerRowInvoke)
@@ -398,14 +420,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v21
                 if-eqz v21, :cover_footer_row_stock
-                sget-object v14, Lhs2;->d:Lgr0;
-                sget-object v15, Lnt;->C0:Lvh1;
-                invoke-static {v14, v15, v12, v11}, Lb63;->a(Llr0;Lvh1;Lyn6;I)Ld63;
-                move-result-object v11
+                sget-object v$footerScopeRegister, Lhs2;->d:Lgr0;
+                sget-object v$footerAlignRowRegister, Lnt;->C0:Lvh1;
+                invoke-static {v$footerScopeRegister, v$footerAlignRowRegister, v$footerComposerRegister, v$footerChangedRegister}, Lb63;->a(Llr0;Lvh1;Lyn6;I)Ld63;
+                move-result-object v$footerRowResultRegister
                 goto :cover_footer_row_ready
                 :cover_footer_row_stock
-                invoke-static {v14, v15, v12, v11}, Lund;->a(Lir0;Lwh1;Lyn6;I)Lvnd;
-                move-result-object v11
+                invoke-static {v$footerScopeRegister, v$footerAlignRowRegister, v$footerComposerRegister, v$footerChangedRegister}, Lund;->a(Lir0;Lwh1;Lyn6;I)Lvnd;
+                move-result-object v$footerRowResultRegister
                 :cover_footer_row_ready
                 nop
             """.trimIndent()
@@ -420,6 +442,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             instruction.opcode == Opcode.CONST_HIGH16 &&
                 (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42480000
         } ?: throw PatchException("Could not find the footer top padding in Lmk2;->f.")
+        // The 50dp destination register differs per build (v14 in 2.4.1, v13 in 2.5.1,
+        // where v13 previously held the Lm3a from the preceding hke call and v14 holds
+        // the changed-int copied to p3 right after). Write the replacement float into
+        // the removed const's own destination register, whatever it is in this build.
+        val footerPadRegister = (
+            footerPadInstructions[footerPadConstant]
+                as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            ).registerA
         footerMethod.implementation!!.removeInstruction(footerPadConstant)
         footerMethod.addInstructions(
             footerPadConstant,
@@ -427,10 +457,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v21
                 if-eqz v21, :cover_footer_pad_stock
-                const/high16 v14, 0x41000000
+                const/high16 v$footerPadRegister, 0x41000000
                 goto :cover_footer_pad_ready
                 :cover_footer_pad_stock
-                const/high16 v14, 0x42480000
+                const/high16 v$footerPadRegister, 0x42480000
                 :cover_footer_pad_ready
                 nop
             """.trimIndent()
@@ -775,15 +805,21 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         }
         val accessoriesImpl = historyAccessoriesMethod.implementation!!
         // Patch the higher-index Share placement site first so galleryCallIndex stays valid.
+        // Register note (2.5.1): the stock alignment register is v2 here (it was v3 in
+        // 2.4.1), and v3 holds a live int (copied from v29 before Gallery, compared at
+        // `if-ne v3, v11` after Share) across this whole sequence. Writing the alignment
+        // reference or the isCoverLayout() result into v3 therefore fails verification
+        // (xh1 reference vs int at that if-ne). Use v2 for alignment and v18 (dead on
+        // entry: stock overwrites it with the lp1.a result) for the boolean scratch.
         repeat(10) { accessoriesImpl.removeInstruction(shareAlignIndex) }
         historyAccessoriesMethod.addInstructions(
             shareAlignIndex,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v3
-                if-eqz v3, :cover_share_stock
-                sget-object v3, Lnt;->e:Lxh1;
-                invoke-virtual {v1, v10, v3}, Llp1;->a(Lm3a;Lot;)Lm3a;
+                move-result v18
+                if-eqz v18, :cover_share_stock
+                sget-object v2, Lnt;->e:Lxh1;
+                invoke-virtual {v1, v10, v2}, Llp1;->a(Lm3a;Lot;)Lm3a;
                 move-result-object v18
                 const/high16 v19, 0x42ac0000
                 const/16 v20, 0x0
@@ -794,8 +830,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v1
                 goto :cover_share_ready
                 :cover_share_stock
-                sget-object v3, Lnt;->i:Lxh1;
-                invoke-virtual {v1, v10, v3}, Llp1;->a(Lm3a;Lot;)Lm3a;
+                sget-object v2, Lnt;->i:Lxh1;
+                invoke-virtual {v1, v10, v2}, Llp1;->a(Lm3a;Lot;)Lm3a;
                 move-result-object v18
                 const/16 v19, 0x0
                 const/16 v20, 0x0
@@ -809,20 +845,23 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
         // Insert the Z Flip cover Move-to-top button right after Gallery (`galleryCallIndex + 2`,
-        // right after `move-object/from16 v9, v21` where v3 and v14..v23 are dead
-        // (v0/v1/v4/v5/v9/v10 stay live for the stock Share sequence that follows).
+        // right after `move-object/from16 v9, v21`). In 2.5.1 v3 is LIVE here (the changed-int
+        // copied from v29 before Gallery, compared after Share), so this block must not write
+        // v3: use v14 for the restart-group id, v18 for boolean/modifier scratch, and v2 for
+        // alignment (all dead at this point; v14..v23 were just consumed by the Gallery call).
+        // v0/v1/v4/v5/v9/v10 stay live for the stock Share sequence that follows.
         // The 2.5.1 build has no graphicsLayer helper left to rotate the icon
         // 180 degrees, so the chevron is drawn unrotated.
         historyAccessoriesMethod.addInstructions(
             galleryCallIndex + 2,
             """
-                const v3, 0x5f3759df
-                invoke-virtual {v9, v3}, Lyn6;->h0(I)V
+                const v14, 0x5f3759df
+                invoke-virtual {v9, v14}, Lyn6;->h0(I)V
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v3
-                if-eqz v3, :cover_top_btn_done
-                sget-object v3, Lnt;->e:Lxh1;
-                invoke-virtual {v1, v10, v3}, Llp1;->a(Lm3a;Lot;)Lm3a;
+                move-result v18
+                if-eqz v18, :cover_top_btn_done
+                sget-object v2, Lnt;->e:Lxh1;
+                invoke-virtual {v1, v10, v2}, Llp1;->a(Lm3a;Lot;)Lm3a;
                 move-result-object v18
                 const/high16 v19, 0x43180000
                 const/16 v20, 0x0
@@ -830,8 +869,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/16 v22, 0x0
                 const/16 v23, 0xe
                 invoke-static/range {v18 .. v23}, Lhxg;->M(Lm3a;FFFFI)Lm3a;
-                move-result-object v3
-                invoke-interface {v3, v0}, Lm3a;->I(Lm3a;)Lm3a;
+                move-result-object v18
+                invoke-interface {v18, v0}, Lm3a;->I(Lm3a;)Lm3a;
                 move-result-object v16
                 const v14, 0x7f070172
                 const-string v15, "Move to top"
@@ -845,8 +884,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/16 v23, 0x30
                 invoke-static/range {v14 .. v23}, Ls94;->o(ILjava/lang/String;Lm3a;ZZLuo7;Lkotlin/jvm/functions/Function0;Lyn6;II)V
                 :cover_top_btn_done
-                const/4 v3, 0x0
-                invoke-virtual {v9, v3}, Lyn6;->r(Z)V
+                const/4 v18, 0x0
+                invoke-virtual {v9, v18}, Lyn6;->r(Z)V
             """.trimIndent()
         )
     }

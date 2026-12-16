@@ -1427,6 +1427,50 @@
       "options": []
     },
     {
+      "name": "Custom captions studio",
+      "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 680,
+                "ARMEABI_V7A": 680,
+                "X86_64": 680,
+                "X86": 680
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customCaptions",
+          "title": "Initial custom caption cards",
+          "description": "Optional semicolon-separated emoji|text|#from|#to[|#mid[|#text]] cards preloaded into the studio.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom font",
       "description": "Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart.",
       "default": false,
@@ -1515,6 +1559,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Custom home screen widget",
+      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
+      "default": false,
+      "category": "Widget",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 680,
+                "ARMEABI_V7A": 680,
+                "X86_64": 680,
+                "X86": 680
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Custom quick reactions",
@@ -3077,6 +3155,40 @@
       "options": []
     },
     {
+      "name": "Full-res avatar viewer & save",
+      "description": "Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 680,
+                "ARMEABI_V7A": 680,
+                "X86_64": 680,
+                "X86": 680
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ghost mode for Lockets",
       "description": "Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Off by default; enable it in Locket Extra. Applies after restart.",
       "default": true,
@@ -4137,6 +4249,40 @@
     {
       "name": "Mirror front camera",
       "description": "Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 680,
+                "ARMEABI_V7A": 680,
+                "X86_64": 680,
+                "X86": 680
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Moment drafts",
+      "description": "Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

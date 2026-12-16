@@ -22,9 +22,13 @@ class LocketHookIntegrityTest {
     fun `concrete object returns in Locket camera patches emit check-cast`() {
         val camSettings = File(patchesRoot, "locket/camera/LocketCameraSettingsPatch.kt").readText()
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
+        val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
+        val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
         assertTrue(camSettings.contains("check-cast v\$register, Lmb4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljr6;"))
+        assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
+        assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
 
     @Test
@@ -35,7 +39,7 @@ class LocketHookIntegrityTest {
         val microphoneToggle = File(
             patchesRoot,
             "locket/camera/LocketMicrophoneTogglePatch.kt"
-        ).readText()
+        ).readText().replace("\r\n", "\n")
         assertTrue(
             microphoneToggle.contains("addInstruction(setIndex + 1, \"const/4 v\$audioRegister, 0x0\")"),
             "Expected microphone toggle to restore the audio flag register after the write"
@@ -50,6 +54,54 @@ class LocketHookIntegrityTest {
             restoreIndex >= 0 && invokeIndex > restoreIndex,
             "Expected the restore insertion to be emitted before the invoke insertion"
         )
+    }
+
+    @Test
+    fun `MainActivity onCreate hooks use range invokes for p0`() {
+        // MainActivity.onCreate has .locals 16 in Locket 2.5.1, so p0 is v16 and
+        // cannot be encoded in the 4-bit invoke-static {p0} form. Strict smali
+        // (patcher >= 2.9, e.g. Morphe Manager) rejects that form outright
+        // ("Invalid register: v16" / "Collection is empty" in InlineSmaliCompiler),
+        // so every onCreate helper hook must use invoke-static/range {p0 .. p0}.
+        val onCreateHooks = listOf(
+            "locket/LocketPatchFactories.kt" to "invoke-static/range {p0 .. p0}, \$helperClass->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
+            "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
+            "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V"
+        )
+        for ((path, expected) in onCreateHooks) {
+            val text = File(patchesRoot, path).readText()
+            assertTrue(text.contains(expected), "Expected range-form onCreate hook in $path: $expected")
+            val fourBit = expected.replace("invoke-static/range {p0 .. p0}", "invoke-static {p0}")
+            assertTrue(!text.contains(fourBit), "4-bit {p0} onCreate hook must not remain in $path: $fourBit")
+        }
+    }
+
+    @Test
+    fun `compact history accessories blocks do not clobber live v3`() {
+        // In Locket 2.5.1 rs7.a, the Share alignment register is v2 (v3 in 2.4.1) and
+        // v3 holds a live int (copied from v29 before Gallery, compared at
+        // `if-ne v3, v11` after Share). Writing an xh1 reference into v3 in the
+        // inserted Move-to-top/Share blocks fails ART verification of rs7.a.
+        val compact = File(
+            patchesRoot,
+            "locket/camera/LocketCompactCameraPreviewPatch.kt"
+        ).readText()
+        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lxh1;"))
+        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lxh1;"))
+        assertTrue(!compact.contains("sget-object v3, Lnt;->"))
+        assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
+        // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
+        // `move v3, v12` in cm2.a; both replacement branches must define it too.
+        assertTrue(compact.contains("const/4 v12, 0x0"))
+        // Footer row/padding argument registers moved in 2.5.1 (row changed-int is
+        // v15 not v11; padding float destination is v13 not v14), so both blocks must
+        // take their registers from the stock instructions they replace.
+        assertTrue(compact.contains("v\$footerScopeRegister"))
+        assertTrue(compact.contains("const/high16 v\$footerPadRegister"))
     }
 
     @Test

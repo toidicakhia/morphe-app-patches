@@ -25,6 +25,7 @@ import org.json.JSONObject;
 
 import java.util.Map;
 
+import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
 
 @SuppressWarnings("unused")
@@ -658,34 +659,39 @@ public final class LocketRuntime {
         }
         boolean presets = LocketSettings.isPresetCaptionsPatchApplied();
         boolean keepHoliday = LocketSettings.isKeepHolidayCaptionsPatchApplied();
-        if (!presets && !keepHoliday) {
+        boolean customActive = LocketSettings.isCustomCaptionsStudioActive();
+        if (!presets && !keepHoliday && !customActive) {
             return;
         }
         try {
             String existing = values.get(OVERLAY_ITEMS_KEY);
-            JSONArray catalog = existing == null || existing.isEmpty()
-                    ? new JSONArray()
-                    : new JSONArray(existing);
+            boolean hadExisting = existing != null && !existing.trim().isEmpty();
+            JSONArray catalog = hadExisting
+                    ? new JSONArray(existing)
+                    : new JSONArray();
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
-            if (presets && !hasPresetSection(catalog)) {
+            if (presets) {
+                catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
                 catalog.put(presetSection());
             }
-            values.put(OVERLAY_ITEMS_KEY, catalog.toString());
+            catalog = LocketCaptionPresets.removeSectionByTitle(
+                    catalog, LocketCaptionPresets.CUSTOM_SECTION_TITLE);
+            if (customActive) {
+                String effective = LocketCaptionPresets.resolveEffectiveCustomPresets(
+                        LocketSettings.getCustomCaptionsSpec());
+                JSONObject customSection = LocketCaptionPresets.buildCustomSection(effective);
+                if (customSection != null) {
+                    catalog.put(customSection);
+                }
+            }
+            if (hadExisting || catalog.length() > 0) {
+                values.put(OVERLAY_ITEMS_KEY, catalog.toString());
+            }
         } catch (Throwable ignored) {
 
         }
-    }
-
-    private static boolean hasPresetSection(JSONArray catalog) {
-        for (int i = 0; i < catalog.length(); i++) {
-            JSONObject section = catalog.optJSONObject(i);
-            if (section != null && "✨ Ideas".equals(section.optString("section"))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void stripCaptionDateFields(JSONArray catalog) {
