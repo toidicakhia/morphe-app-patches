@@ -136,7 +136,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ldd5;->c1(J)V") == true
+                    ?.contains("Lc98;->E(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -202,7 +202,7 @@ val locketRecordVideoPatch = bytecodePatch(
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
-                    check-cast v$register, Lep6;
+                    check-cast v$register, Ljr6;
                 """.trimIndent()
             )
         }

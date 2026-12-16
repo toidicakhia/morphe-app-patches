@@ -37,7 +37,7 @@ import me.toidicakhia.patches.util.addPermission
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
-// Locket 2.4.1 does not declare RECORD_AUDIO, so the runtime request in
+// Locket 2.5.1 does not declare RECORD_AUDIO, so the runtime request in
 // LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
 // recordings fail to start on real devices (issue #125).
 internal val locketMicrophonePermissionPatch = resourcePatch {
@@ -78,7 +78,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Ld51;"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu51;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {
@@ -94,7 +94,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             ?: throw PatchException("The recording audio flag write is not a 35c invoke.")
         val audioRegister = setInvoke.registerD
         // The boolean argument register is reused after the flag write:
-        // in 2.4.1 it is the byte selector (0) for the runnable that
+        // in 2.5.1 it is the byte selector (0) for the runnable that
         // services the pending recording. Writing audioEnabled() into
         // it without restoring it makes mic-on recordings never start
         // (issue #125). Verify it holds the constant false here, then

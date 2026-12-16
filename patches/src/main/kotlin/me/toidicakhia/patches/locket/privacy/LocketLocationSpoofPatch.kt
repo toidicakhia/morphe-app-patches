@@ -12,14 +12,14 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 // LocationManagerCompat.getCurrentLocation bridge used by the app's
 // location fetch (weather/location overlays).
 private object CurrentLocationFingerprint : Fingerprint(
-    definingClass = "Lp4;",
-    name = "r",
+    definingClass = "Lw4;",
+    name = "s",
     parameters = listOf(
         "Landroid/location/LocationManager;",
         "Ljava/lang/String;",
         "Landroid/os/CancellationSignal;",
         "Ljava/util/concurrent/Executor;",
-        "Lfw;"
+        "Lrw;"
     ),
     returnType = "V"
 )
