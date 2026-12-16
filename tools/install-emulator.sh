@@ -2,8 +2,8 @@
 # Install a Morphe-patched Locket 2.5.1 base APK on an x86_64 emulator.
 #
 # The APKMirror 2.5.1 set is split (base__abi, base__density). Morphe may
-# rewrite the patched base versionCode (2147483647 in some runs, stock 676
-# in others) while the stock splits always carry 676, so install-multiple
+# rewrite the patched base versionCode (2147483647 in some runs, stock 680
+# in others) while the stock splits always carry 680, so install-multiple
 # rejects mismatched sets. This reads the patched base versionCode,
 # rebuilds the x86_64 + xxhdpi splits with the same value, signs
 # everything with the debug key, and installs all three APKs.
