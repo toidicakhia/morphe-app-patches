@@ -847,9 +847,11 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // Insert the Z Flip cover Move-to-top button right after Gallery (`galleryCallIndex + 2`,
         // right after `move-object/from16 v9, v21`). In 2.5.1 v3 is LIVE here (the changed-int
         // copied from v29 before Gallery, compared after Share), so this block must not write
-        // v3: use v14 for the restart-group id, v18 for boolean/modifier scratch, and v2 for
-        // alignment (all dead at this point; v14..v23 were just consumed by the Gallery call).
-        // v0/v1/v4/v5/v9/v10 stay live for the stock Share sequence that follows.
+        // v3: use v14 for the restart-group id / 4-bit invoke/const scratch, v18 for 8-bit
+        // boolean/modifier scratch, and v2 for alignment (all dead at this point; v14..v23 were
+        // just consumed by the Gallery call except v17, which stays live for Share's Ls94;->o
+        // call and is preserved across this block in dead register v13).
+        // v0/v1/v4/v5/v9/v10/v17 stay live for the stock Share sequence that follows.
         // The 2.5.1 build has no graphicsLayer helper left to rotate the icon
         // 180 degrees, so the chevron is drawn unrotated.
         historyAccessoriesMethod.addInstructions(
@@ -869,11 +871,12 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/16 v22, 0x0
                 const/16 v23, 0xe
                 invoke-static/range {v18 .. v23}, Lhxg;->M(Lm3a;FFFFI)Lm3a;
-                move-result-object v18
-                invoke-interface {v18, v0}, Lm3a;->I(Lm3a;)Lm3a;
+                move-result-object v14
+                invoke-interface {v14, v0}, Lm3a;->I(Lm3a;)Lm3a;
                 move-result-object v16
                 const v14, 0x7f070172
                 const-string v15, "Move to top"
+                move/from16 v13, v17
                 const/16 v17, 0x0
                 const/16 v18, 0x0
                 const/16 v19, 0x0
@@ -883,9 +886,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/16 v22, 0x0
                 const/16 v23, 0x30
                 invoke-static/range {v14 .. v23}, Ls94;->o(ILjava/lang/String;Lm3a;ZZLuo7;Lkotlin/jvm/functions/Function0;Lyn6;II)V
+                move/from16 v17, v13
                 :cover_top_btn_done
-                const/4 v18, 0x0
-                invoke-virtual {v9, v18}, Lyn6;->r(Z)V
+                const/4 v14, 0x0
+                invoke-virtual {v9, v14}, Lyn6;->r(Z)V
             """.trimIndent()
         )
     }
