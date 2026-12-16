@@ -3,6 +3,12 @@ name: Release
 on:
   workflow_dispatch:
 
+# Serialize releases per branch: overlapping semantic-release runs race to
+# publish the same version. Never cancel one mid-publish; queue instead.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release
@@ -42,6 +48,21 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest --no-daemon
+
+      # A workflow_dispatch pins the SHA from dispatch time. If main moved
+      # while this run queued or its tests ran, semantic-release sees the
+      # local branch behind origin/main and silently publishes nothing, yet
+      # the run still ends green (see the v1.15.3 incident: the release
+      # commit landed on main but no tag/release was ever created). Fail
+      # loudly instead so the operator re-dispatches on the current main.
+      - name: Fail if main moved since checkout
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::main moved since this run was dispatched (HEAD $(git rev-parse --short HEAD) != origin/main $(git rev-parse --short origin/main)); semantic-release would publish nothing. Re-run the Release workflow."
+            exit 1
+          fi
 
       # Semantic release runs its own Gradle build command.
       # Only the main branch will generate a release as specified by .releaserc
