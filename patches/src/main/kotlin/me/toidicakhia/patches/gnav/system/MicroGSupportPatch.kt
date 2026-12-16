@@ -167,7 +167,7 @@ val gnavMicroGSupportPatch = bytecodePatch(
         // Resolve and patch all GMS / Credential Manager hooks before rewriting
         // "com.google.android.gms" string literals in bytecode.
         patchGooglePlayServicesAvailable()
-        patchGoogleSignatureVerifier()
+        patchGoogleSignatureVerifier(vendorGroupId)
         patchFrameworkCredentialProvider()
         patchPlayServicesCredentialRouting()
         patchCredentialResponseFromIntent()
@@ -192,17 +192,22 @@ private fun BytecodePatchContext.patchGooglePlayServicesAvailable() {
     )
 }
 
-private fun BytecodePatchContext.patchGoogleSignatureVerifier() {
+private fun BytecodePatchContext.patchGoogleSignatureVerifier(vendorGroupId: String) {
+    val gmsCorePackageName = "$vendorGroupId.android.gms"
     val method = GoogleSignatureVerifierVerifyFingerprint.match().method
     method.addInstructions(
         0,
         """
-            if-nez p0, :valid
-            const/4 v0, 0x0
-            return v0
-            :valid
+            if-eqz p0, :microg_orig
+            iget-object v0, p0, Landroid/content/pm/PackageInfo;->packageName:Ljava/lang/String;
+            const-string v1, "$gmsCorePackageName"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :microg_orig
             const/4 v0, 0x1
             return v0
+            :microg_orig
+            nop
         """.trimIndent(),
     )
 }
