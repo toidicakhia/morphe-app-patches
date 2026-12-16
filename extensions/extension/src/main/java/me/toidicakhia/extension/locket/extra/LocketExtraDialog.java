@@ -327,12 +327,23 @@ public final class LocketExtraDialog extends Dialog {
 
     private void addAppearanceSection(LinearLayout column) {
         if (LocketSettings.isCustomFontPatchApplied()
+                || LocketSettings.isOledBlackPatchApplied()
                 || LocketSettings.isDisableHapticsPatchApplied()
                 || LocketSettings.isHighRefreshRatePatchApplied()
                 || LocketSettings.isHideClutterPatchApplied()
                 || LocketSettings.isHideTipsPatchApplied()
                 || LocketSettings.isFullResAvatarPatchApplied()) {
             LinearLayout appearance = rows.card();
+            if (LocketSettings.isOledBlackPatchApplied()) {
+                rows.switchRow(appearance, android.R.drawable.ic_menu_view, "Pure black for OLED",
+                        "Uses pure #000000 black backgrounds on dark surfaces and system bars.",
+                        LocketSettings.isOledBlackEnabled(), enabled -> {
+                            LocketSettings.setOledBlackEnabled(activity, enabled);
+                            if (enabled) {
+                                me.toidicakhia.extension.locket.ui.LocketOledTheme.apply(activity);
+                            }
+                        });
+            }
             if (LocketSettings.isCustomFontPatchApplied()) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
                         fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
@@ -401,8 +412,29 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.isRemoveShareWatermarksPatchApplied()
                 || LocketSettings.isCameraTimerPatchApplied()
                 || LocketSettings.isCameraFilmStylePatchApplied()
+                || LocketSettings.isQuickSnapPatchApplied()
+                || LocketSettings.isProModePatchApplied()
+                || LocketSettings.isWatermarkFreeDownloadPatchApplied()
                 || LocketSettings.isMomentDraftsPatchApplied()) {
             LinearLayout camera = rows.card();
+            if (LocketSettings.isQuickSnapPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_send, "Quick snap (Instant send)",
+                        "Pressing the shutter button immediately sends the Locket without a review step.",
+                        LocketSettings.isQuickSnapEnabled(),
+                        enabled -> LocketSettings.setQuickSnapEnabled(activity, enabled));
+            }
+            if (LocketSettings.isProModePatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_manage, "Camera Pro Mode",
+                        "Shows a PRO button on the preview to adjust exposure, focus, ISO, shutter & WB.",
+                        LocketSettings.isProModeEnabled(),
+                        enabled -> LocketSettings.setProModeEnabled(activity, enabled));
+            }
+            if (LocketSettings.isWatermarkFreeDownloadPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_save, "Watermark-free download",
+                        "Saves full-quality photos and videos without Locket watermarks directly to storage.",
+                        LocketSettings.isWatermarkFreeDownloadEnabled(),
+                        enabled -> LocketSettings.setWatermarkFreeDownloadEnabled(activity, enabled));
+            }
             if (LocketSettings.isCameraFilmStylePatchApplied()) {
                 rows.actionRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera film style",
                         me.toidicakhia.extension.locket.camera.LocketFilmStyle.labelFor(
@@ -708,6 +740,35 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.isGroupsHeartbeatEnabled(),
                     enabled -> LocketSettings.setGroupsHeartbeatEnabled(activity, enabled));
         }
+        if (LocketSettings.isFriendNicknamePatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_edit,
+                    "Custom friend nicknames",
+                    "Replaces friend display names with custom nicknames you set.",
+                    LocketSettings.isFriendNicknameEnabled(),
+                    enabled -> LocketSettings.setFriendNicknameEnabled(activity, enabled));
+            rows.actionRow(friends, android.R.drawable.ic_menu_edit,
+                    "Manage friend nicknames",
+                    "Set or remove custom nicknames for friends.",
+                    this::showFriendNicknamesDialog);
+        }
+        if (LocketSettings.isFriendLastSendPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_recent_history,
+                    "Friend last locket timestamp",
+                    "Tracks and displays the date and time ago of each friend's latest Locket.",
+                    LocketSettings.isFriendLastSendEnabled(),
+                    enabled -> LocketSettings.setFriendLastSendEnabled(activity, enabled));
+            rows.actionRow(friends, android.R.drawable.ic_menu_recent_history,
+                    "Friend last locket sent",
+                    "View when each friend last sent a Locket.",
+                    this::showFriendLastSendDialog);
+        }
+        if (LocketSettings.isDataSaverPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_manage,
+                    "Data saver (lower image quality)",
+                    "Renders friends' Lockets at lower image quality to save mobile data.",
+                    LocketSettings.isDataSaverEnabled(),
+                    enabled -> LocketSettings.setDataSaverEnabled(activity, enabled));
+        }
         addSection(column, "Friends", friends);
     }
 
@@ -742,13 +803,32 @@ public final class LocketExtraDialog extends Dialog {
 
     private void addWidgetSection(LinearLayout column) {
         if (LocketSettings.isWidgetRefreshPatchApplied()
-                || LocketSettings.isCustomWidgetPatchApplied()) {
+                || LocketSettings.isCustomWidgetPatchApplied()
+                || LocketSettings.isCustomFriendWidgetPatchApplied()) {
             LinearLayout widget = rows.card();
             if (LocketSettings.isWidgetRefreshPatchApplied()) {
                 widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
                         "Widget refresh interval",
                         widgetRefreshDescription(LocketSettings.getWidgetRefreshMinutes()),
                         this::showWidgetRefreshDialog);
+                rows.switchRow(widget, android.R.drawable.ic_lock_idle_lock,
+                        "Pause widget refreshes at night",
+                        "Pauses widget refreshes during "
+                                + LocketSettings.getWidgetNightStartHour() + ":00 - "
+                                + LocketSettings.getWidgetNightEndHour() + ":00.",
+                        LocketSettings.isWidgetPauseNightEnabled(),
+                        enabled -> LocketSettings.setWidgetPauseNightEnabled(activity, enabled));
+                rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
+                        "Sleep hours window",
+                        LocketSettings.getWidgetNightStartHour() + ":00 - "
+                                + LocketSettings.getWidgetNightEndHour() + ":00",
+                        this::showWidgetNightHoursDialog);
+                rows.switchRow(widget, android.R.drawable.ic_lock_idle_low_battery,
+                        "Pause widget on low battery",
+                        "Pauses widget refreshes at or below "
+                                + LocketSettings.getWidgetLowBatteryPct() + "% or Power Saver.",
+                        LocketSettings.isWidgetPauseLowBatteryEnabled(),
+                        enabled -> LocketSettings.setWidgetPauseLowBatteryEnabled(activity, enabled));
             }
             if (LocketSettings.isCustomWidgetPatchApplied()) {
                 rows.switchRow(widget, android.R.drawable.ic_menu_view, "Hide captions",
@@ -785,6 +865,13 @@ public final class LocketExtraDialog extends Dialog {
                         "Blur strength",
                         widgetBlurStrengthDescription(LocketSettings.getWidgetBlurStrength()),
                         this::showWidgetBlurStrengthDialog);
+            }
+            if (LocketSettings.isCustomFriendWidgetPatchApplied()) {
+                String filter = LocketSettings.getWidgetFriendFilter();
+                rows.actionRow(widget, android.R.drawable.ic_menu_myplaces,
+                        "Custom friend widget filter",
+                        filter.isEmpty() ? "All friends (stock)" : "Filtered: " + filter,
+                        this::showWidgetFriendFilterDialog);
             }
             addSection(column, "Widget", widget);
         }
@@ -1091,6 +1178,15 @@ public final class LocketExtraDialog extends Dialog {
                             : overrideCount + " override(s) active",
                     () -> LocketConfigEditorDialog.showEditor(activity, style, this::refreshContent));
         }
+        rows.actionRow(debug, android.R.drawable.ic_menu_delete, "Clean thumbnail & cache",
+                "Current cache: " + me.toidicakhia.extension.locket.debug.LocketCacheCleaner.formatBytes(
+                        me.toidicakhia.extension.locket.debug.LocketCacheCleaner.getCacheSizeBytes(activity)),
+                () -> {
+                    long freed = me.toidicakhia.extension.locket.debug.LocketCacheCleaner.cleanAll(activity);
+                    android.widget.Toast.makeText(activity,
+                            "Cleaned " + me.toidicakhia.extension.locket.debug.LocketCacheCleaner.formatBytes(freed),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                });
         rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
                 "Saved extension messages plus recent native logcat.",
                 () -> LocketToolsDialogs.showLogs(activity, style));
@@ -1500,6 +1596,99 @@ public final class LocketExtraDialog extends Dialog {
     private static String widgetRefreshDescription(int minutes) {
         return minutes + (minutes == 1 ? " minute" : " minutes")
                 + ". Applies after restart.";
+    }
+
+    private void showFriendNicknamesDialog() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+
+        EditText friendInput = new EditText(activity);
+        friendInput.setHint("Friend name or username");
+        EditText nickInput = new EditText(activity);
+        nickInput.setHint("Custom nickname (leave empty to remove)");
+        box.addView(friendInput);
+        box.addView(nickInput);
+
+        TextView current = new TextView(activity);
+        current.setText("Saved: " + LocketSettings.getFriendNicknamesJson());
+        current.setPadding(0, pad / 2, 0, 0);
+        box.addView(current);
+
+        new AlertDialog.Builder(activity)
+                .setTitle("Friend Nicknames")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    me.toidicakhia.extension.locket.friends.LocketFriendExtras.setNickname(
+                            activity,
+                            friendInput.getText().toString(),
+                            nickInput.getText().toString());
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showFriendLastSendDialog() {
+        java.util.List<String> lines = me.toidicakhia.extension.locket.friends.LocketFriendExtras
+                .getFormattedLastSends();
+        String message = lines.isEmpty()
+                ? "No friend Locket timestamps recorded yet."
+                : android.text.TextUtils.join("\n", lines);
+        new AlertDialog.Builder(activity)
+                .setTitle("Friend Last Locket Sent")
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    private void showWidgetNightHoursDialog() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+
+        EditText startInput = new EditText(activity);
+        startInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        startInput.setHint("Start hour (0-23, default 23)");
+        startInput.setText(String.valueOf(LocketSettings.getWidgetNightStartHour()));
+
+        EditText endInput = new EditText(activity);
+        endInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        endInput.setHint("End hour (0-23, default 6)");
+        endInput.setText(String.valueOf(LocketSettings.getWidgetNightEndHour()));
+
+        box.addView(startInput);
+        box.addView(endInput);
+
+        new AlertDialog.Builder(activity)
+                .setTitle("Sleep Hours Window")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    try {
+                        int s = Integer.parseInt(startInput.getText().toString().trim());
+                        int e = Integer.parseInt(endInput.getText().toString().trim());
+                        LocketSettings.setWidgetNightHours(activity, s, e);
+                    } catch (Throwable ignored) {
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showWidgetFriendFilterDialog() {
+        EditText input = new EditText(activity);
+        input.setHint("Friend name/username/UID (comma-separated, empty = all)");
+        input.setText(LocketSettings.getWidgetFriendFilter());
+        new AlertDialog.Builder(activity)
+                .setTitle("Custom Friend Widget Filter")
+                .setView(input)
+                .setPositiveButton("Save", (d, w) ->
+                        LocketSettings.setWidgetFriendFilter(activity, input.getText().toString()))
+                .setNeutralButton("All Friends", (d, w) ->
+                        LocketSettings.setWidgetFriendFilter(activity, ""))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showWidgetRefreshDialog() {

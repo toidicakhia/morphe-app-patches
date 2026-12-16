@@ -146,6 +146,21 @@ public final class LocketSettings {
     public static final String KEY_CUSTOM_CAPTIONS_STUDIO =
             "locket_extra_custom_captions_studio";
     public static final String KEY_CUSTOM_CAPTIONS_SPEC = "locket_extra_custom_captions_spec";
+    public static final String KEY_OLED_BLACK = "locket_extra_oled_black";
+    public static final String KEY_QUICK_SNAP = "locket_extra_quick_snap";
+    public static final String KEY_FRIEND_NICKNAMES = "locket_extra_friend_nicknames";
+    public static final String KEY_FRIEND_NICKNAMES_ENABLED = "locket_extra_friend_nicknames_enabled";
+    public static final String KEY_FRIEND_LAST_SEND = "locket_extra_friend_last_send";
+    public static final String KEY_FRIEND_LAST_SEND_ENABLED = "locket_extra_friend_last_send_enabled";
+    public static final String KEY_PRO_MODE = "locket_extra_pro_mode";
+    public static final String KEY_DATA_SAVER = "locket_extra_data_saver";
+    public static final String KEY_WATERMARK_FREE_DOWNLOAD = "locket_extra_watermark_free_download";
+    public static final String KEY_WIDGET_FRIEND_FILTER = "locket_extra_widget_friend_filter";
+    public static final String KEY_WIDGET_PAUSE_NIGHT = "locket_extra_widget_pause_night";
+    public static final String KEY_WIDGET_NIGHT_START_HOUR = "locket_extra_widget_night_start_hour";
+    public static final String KEY_WIDGET_NIGHT_END_HOUR = "locket_extra_widget_night_end_hour";
+    public static final String KEY_WIDGET_PAUSE_LOW_BATTERY = "locket_extra_widget_pause_low_battery";
+    public static final String KEY_WIDGET_LOW_BATTERY_PCT = "locket_extra_widget_low_battery_pct";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -264,6 +279,15 @@ public final class LocketSettings {
     private static volatile boolean configEditorPatchApplied;
     private static volatile boolean unlockAllGatedPatchApplied;
     private static volatile boolean exifScrubberPatchApplied;
+    private static volatile boolean oledBlackPatchApplied;
+    private static volatile boolean quickSnapPatchApplied;
+    private static volatile boolean friendNicknamePatchApplied;
+    private static volatile boolean friendLastSendPatchApplied;
+    private static volatile boolean proModePatchApplied;
+    private static volatile boolean dataSaverPatchApplied;
+    private static volatile boolean cacheCleanerPatchApplied;
+    private static volatile boolean watermarkFreeDownloadPatchApplied;
+    private static volatile boolean customFriendWidgetPatchApplied;
 
     private static volatile boolean latestFrontFacing;
     private static volatile boolean latestFrontFacingKnown;
@@ -1002,7 +1026,12 @@ public final class LocketSettings {
     }
 
     public static long getWidgetRefreshIntervalMs() {
-        return (isPaused() ? DEFAULT_WIDGET_REFRESH_MINUTES : getWidgetRefreshMinutes()) * 60_000L;
+        if (isPaused()) {
+            return DEFAULT_WIDGET_REFRESH_MINUTES * 60_000L;
+        }
+        long configured = getWidgetRefreshMinutes() * 60_000L;
+        return me.toidicakhia.extension.locket.widget.LocketWidgetPause
+                .effectiveRefreshIntervalMs(appContext, configured);
     }
 
     public static int getVideoSizePx() {
@@ -1423,6 +1452,107 @@ public final class LocketSettings {
         if (preferences != null) {
             preferences.edit().clear().apply();
         }
+    }
+
+    // --- Added-patch flags & settings (ported from feat/locket-extra-features) ---
+
+    public static void markOledBlackPatchApplied() { oledBlackPatchApplied = true; }
+    public static boolean isOledBlackPatchApplied() { return oledBlackPatchApplied; }
+    public static boolean isOledBlackEnabled() { return getBool(KEY_OLED_BLACK, false); }
+    public static void setOledBlackEnabled(Context c, boolean enabled) { setBool(c, KEY_OLED_BLACK, enabled); }
+    public static boolean isOledBlackActive() { return isActive(oledBlackPatchApplied, KEY_OLED_BLACK, false); }
+
+    public static void markQuickSnapPatchApplied() { quickSnapPatchApplied = true; }
+    public static boolean isQuickSnapPatchApplied() { return quickSnapPatchApplied; }
+    public static boolean isQuickSnapEnabled() { return getBool(KEY_QUICK_SNAP, false); }
+    public static void setQuickSnapEnabled(Context c, boolean enabled) { setBool(c, KEY_QUICK_SNAP, enabled); }
+    public static boolean isQuickSnapActive() { return isActive(quickSnapPatchApplied, KEY_QUICK_SNAP, false); }
+
+    public static void markFriendNicknamePatchApplied() { friendNicknamePatchApplied = true; }
+    public static boolean isFriendNicknamePatchApplied() { return friendNicknamePatchApplied; }
+    public static boolean isFriendNicknameEnabled() { return getBool(KEY_FRIEND_NICKNAMES_ENABLED, true); }
+    public static void setFriendNicknameEnabled(Context c, boolean enabled) {
+        setBool(c, KEY_FRIEND_NICKNAMES_ENABLED, enabled);
+    }
+    public static boolean isFriendNicknameActive() {
+        return isActive(friendNicknamePatchApplied, KEY_FRIEND_NICKNAMES_ENABLED, true);
+    }
+    public static String getFriendNicknamesJson() { return getString(KEY_FRIEND_NICKNAMES, "{}"); }
+    public static void setFriendNicknamesJson(Context c, String json) {
+        setString(c, KEY_FRIEND_NICKNAMES, json == null ? "{}" : json);
+    }
+
+    public static void markFriendLastSendPatchApplied() { friendLastSendPatchApplied = true; }
+    public static boolean isFriendLastSendPatchApplied() { return friendLastSendPatchApplied; }
+    public static boolean isFriendLastSendEnabled() { return getBool(KEY_FRIEND_LAST_SEND_ENABLED, true); }
+    public static void setFriendLastSendEnabled(Context c, boolean enabled) {
+        setBool(c, KEY_FRIEND_LAST_SEND_ENABLED, enabled);
+    }
+    public static boolean isFriendLastSendActive() {
+        return isActive(friendLastSendPatchApplied, KEY_FRIEND_LAST_SEND_ENABLED, true);
+    }
+    public static String getFriendLastSendJson() { return getString(KEY_FRIEND_LAST_SEND, "{}"); }
+    public static void setFriendLastSendJson(Context c, String json) {
+        setString(c, KEY_FRIEND_LAST_SEND, json == null ? "{}" : json);
+    }
+
+    public static void markProModePatchApplied() { proModePatchApplied = true; }
+    public static boolean isProModePatchApplied() { return proModePatchApplied; }
+    public static boolean isProModeEnabled() { return getBool(KEY_PRO_MODE, true); }
+    public static void setProModeEnabled(Context c, boolean enabled) { setBool(c, KEY_PRO_MODE, enabled); }
+    public static boolean isProModeActive() { return isActive(proModePatchApplied, KEY_PRO_MODE, true); }
+
+    public static void markDataSaverPatchApplied() { dataSaverPatchApplied = true; }
+    public static boolean isDataSaverPatchApplied() { return dataSaverPatchApplied; }
+    public static boolean isDataSaverEnabled() { return getBool(KEY_DATA_SAVER, false); }
+    public static void setDataSaverEnabled(Context c, boolean enabled) { setBool(c, KEY_DATA_SAVER, enabled); }
+    public static boolean isDataSaverActive() { return isActive(dataSaverPatchApplied, KEY_DATA_SAVER, false); }
+
+    public static void markCacheCleanerPatchApplied() { cacheCleanerPatchApplied = true; }
+    public static boolean isCacheCleanerPatchApplied() { return cacheCleanerPatchApplied; }
+
+    public static void markWatermarkFreeDownloadPatchApplied() { watermarkFreeDownloadPatchApplied = true; }
+    public static boolean isWatermarkFreeDownloadPatchApplied() { return watermarkFreeDownloadPatchApplied; }
+    public static boolean isWatermarkFreeDownloadEnabled() {
+        return getBool(KEY_WATERMARK_FREE_DOWNLOAD, true);
+    }
+    public static void setWatermarkFreeDownloadEnabled(Context c, boolean enabled) {
+        setBool(c, KEY_WATERMARK_FREE_DOWNLOAD, enabled);
+    }
+    public static boolean isWatermarkFreeDownloadActive() {
+        return isActive(watermarkFreeDownloadPatchApplied, KEY_WATERMARK_FREE_DOWNLOAD, true);
+    }
+
+    public static void markCustomFriendWidgetPatchApplied() { customFriendWidgetPatchApplied = true; }
+    public static boolean isCustomFriendWidgetPatchApplied() { return customFriendWidgetPatchApplied; }
+    public static String getWidgetFriendFilter() { return getString(KEY_WIDGET_FRIEND_FILTER, ""); }
+    public static void setWidgetFriendFilter(Context c, String filter) {
+        setString(c, KEY_WIDGET_FRIEND_FILTER, filter == null ? "" : filter.trim());
+    }
+    public static boolean isCustomFriendWidgetActive() {
+        String f = getWidgetFriendFilter();
+        return customFriendWidgetPatchApplied && !isPaused() && f != null && !f.isEmpty();
+    }
+
+    public static boolean isWidgetPauseNightEnabled() { return getBool(KEY_WIDGET_PAUSE_NIGHT, false); }
+    public static void setWidgetPauseNightEnabled(Context c, boolean enabled) {
+        setBool(c, KEY_WIDGET_PAUSE_NIGHT, enabled);
+    }
+    public static int getWidgetNightStartHour() { return getIntClamped(KEY_WIDGET_NIGHT_START_HOUR, 23, 0, 23); }
+    public static int getWidgetNightEndHour() { return getIntClamped(KEY_WIDGET_NIGHT_END_HOUR, 6, 0, 23); }
+    public static void setWidgetNightHours(Context c, int startHour, int endHour) {
+        setIntClamped(c, KEY_WIDGET_NIGHT_START_HOUR, startHour, 0, 23);
+        setIntClamped(c, KEY_WIDGET_NIGHT_END_HOUR, endHour, 0, 23);
+    }
+    public static boolean isWidgetPauseLowBatteryEnabled() {
+        return getBool(KEY_WIDGET_PAUSE_LOW_BATTERY, false);
+    }
+    public static void setWidgetPauseLowBatteryEnabled(Context c, boolean enabled) {
+        setBool(c, KEY_WIDGET_PAUSE_LOW_BATTERY, enabled);
+    }
+    public static int getWidgetLowBatteryPct() { return getIntClamped(KEY_WIDGET_LOW_BATTERY_PCT, 15, 5, 50); }
+    public static void setWidgetLowBatteryPct(Context c, int pct) {
+        setIntClamped(c, KEY_WIDGET_LOW_BATTERY_PCT, pct, 5, 50);
     }
 
     private static SharedPreferences preferences() {

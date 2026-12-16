@@ -26,8 +26,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketStreakSpoofPatch = bytecodePatch(
-    name = "[Indev] Spoof streak",
-    description = "[Indev] Shows a custom streak day count instead of the real one, wherever streaks " +
+    name = "Spoof streak",
+    description = "Shows a custom streak day count instead of the real one, wherever streaks " +
         "are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
     default = true
 ) {
