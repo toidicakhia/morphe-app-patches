@@ -132,6 +132,20 @@ public final class LocketSettings {
     public static final String KEY_VOLUME_ZOOM = "locket_extra_volume_zoom";
     public static final String KEY_FLASHLIGHT = "locket_extra_flashlight";
     public static final String KEY_NOTIFICATION_SHIELD = "locket_extra_notification_shield";
+    public static final String KEY_WIDGET_HIDE_CAPTIONS = "locket_extra_widget_hide_captions";
+    public static final String KEY_WIDGET_HIDE_SENDER_AVATAR =
+            "locket_extra_widget_hide_sender_avatar";
+    public static final String KEY_WIDGET_HIDE_BADGES = "locket_extra_widget_hide_badges";
+    public static final String KEY_WIDGET_HIDE_FRAME = "locket_extra_widget_hide_frame";
+    public static final String KEY_WIDGET_PRIVACY_BLUR = "locket_extra_widget_privacy_blur";
+    public static final String KEY_WIDGET_BLUR_STRENGTH = "locket_extra_widget_blur_strength";
+    public static final String KEY_FULL_RES_AVATAR = "locket_extra_full_res_avatar";
+    public static final String KEY_MOMENT_DRAFTS = "locket_extra_moment_drafts";
+    public static final String KEY_MOMENT_DRAFTS_SHOW_PILL =
+            "locket_extra_moment_drafts_show_pill";
+    public static final String KEY_CUSTOM_CAPTIONS_STUDIO =
+            "locket_extra_custom_captions_studio";
+    public static final String KEY_CUSTOM_CAPTIONS_SPEC = "locket_extra_custom_captions_spec";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -148,6 +162,10 @@ public final class LocketSettings {
     public static final int MIN_WIDGET_REFRESH_MINUTES = 1;
     public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
     public static final int DEFAULT_WIDGET_REFRESH_MINUTES = 8;
+
+    public static final int MIN_WIDGET_BLUR_STRENGTH = 20;
+    public static final int MAX_WIDGET_BLUR_STRENGTH = 100;
+    public static final int DEFAULT_WIDGET_BLUR_STRENGTH = 70;
 
     public static final int VIDEO_SIZE_AUTO = 0;
 
@@ -230,6 +248,10 @@ public final class LocketSettings {
     private static volatile boolean goldBadgePatchApplied;
     private static volatile boolean goldColorPatchApplied;
     private static volatile boolean widgetRefreshPatchApplied;
+    private static volatile boolean customWidgetPatchApplied;
+    private static volatile boolean fullResAvatarPatchApplied;
+    private static volatile boolean momentDraftsPatchApplied;
+    private static volatile boolean customCaptionsStudioPatchApplied;
     private static volatile boolean videoCropPatchApplied;
     private static volatile boolean photoNoCropPatchApplied;
     private static volatile boolean motionPhotoVideoPatchApplied;
@@ -831,6 +853,68 @@ public final class LocketSettings {
     public static boolean isCustomQuickReactionsActive() {
         return isActive(customQuickReactionsPatchApplied, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false)
                 && !getCustomQuickReactionsList().isEmpty();
+    }
+
+    public static void markCustomWidgetPatchApplied() { customWidgetPatchApplied = true; }
+    public static boolean isCustomWidgetPatchApplied() { return customWidgetPatchApplied; }
+    public static boolean isCustomWidgetActive() { return customWidgetPatchApplied && !isPaused(); }
+
+    public static boolean isWidgetHideCaptions() { return getBool(KEY_WIDGET_HIDE_CAPTIONS, true); }
+    public static void setWidgetHideCaptions(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_CAPTIONS, enabled); }
+
+    public static boolean isWidgetHideSenderAvatar() { return getBool(KEY_WIDGET_HIDE_SENDER_AVATAR, false); }
+    public static void setWidgetHideSenderAvatar(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_SENDER_AVATAR, enabled); }
+
+    public static boolean isWidgetHideBadges() { return getBool(KEY_WIDGET_HIDE_BADGES, true); }
+    public static void setWidgetHideBadges(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_BADGES, enabled); }
+
+    public static boolean isWidgetHideFrame() { return getBool(KEY_WIDGET_HIDE_FRAME, false); }
+    public static void setWidgetHideFrame(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_FRAME, enabled); }
+
+    public static boolean isWidgetPrivacyBlur() { return getBool(KEY_WIDGET_PRIVACY_BLUR, false); }
+    public static void setWidgetPrivacyBlur(Context context, boolean enabled) { setBool(context, KEY_WIDGET_PRIVACY_BLUR, enabled); }
+
+    static int clampWidgetBlurStrength(int value) {
+        return Math.max(MIN_WIDGET_BLUR_STRENGTH, Math.min(MAX_WIDGET_BLUR_STRENGTH, value));
+    }
+
+    public static int getWidgetBlurStrength() {
+        return getIntClamped(KEY_WIDGET_BLUR_STRENGTH, DEFAULT_WIDGET_BLUR_STRENGTH,
+                MIN_WIDGET_BLUR_STRENGTH, MAX_WIDGET_BLUR_STRENGTH);
+    }
+
+    public static void setWidgetBlurStrength(Context context, int strength) {
+        setIntClamped(context, KEY_WIDGET_BLUR_STRENGTH, strength,
+                MIN_WIDGET_BLUR_STRENGTH, MAX_WIDGET_BLUR_STRENGTH);
+    }
+
+    public static void markFullResAvatarPatchApplied() { fullResAvatarPatchApplied = true; }
+    public static boolean isFullResAvatarPatchApplied() { return fullResAvatarPatchApplied; }
+    public static boolean isFullResAvatarEnabled() { return getBool(KEY_FULL_RES_AVATAR, true); }
+    public static void setFullResAvatarEnabled(Context context, boolean enabled) { setBool(context, KEY_FULL_RES_AVATAR, enabled); }
+    public static boolean isFullResAvatarActive() { return isActive(fullResAvatarPatchApplied, KEY_FULL_RES_AVATAR, true); }
+
+    public static void markMomentDraftsPatchApplied() { momentDraftsPatchApplied = true; }
+    public static boolean isMomentDraftsPatchApplied() { return momentDraftsPatchApplied; }
+    public static boolean isMomentDraftsEnabled() { return getBool(KEY_MOMENT_DRAFTS, true); }
+    public static void setMomentDraftsEnabled(Context context, boolean enabled) { setBool(context, KEY_MOMENT_DRAFTS, enabled); }
+    public static boolean isMomentDraftsActive() { return isActive(momentDraftsPatchApplied, KEY_MOMENT_DRAFTS, true); }
+    public static boolean isMomentDraftsShowPill() { return getBool(KEY_MOMENT_DRAFTS_SHOW_PILL, true); }
+    public static void setMomentDraftsShowPill(Context context, boolean enabled) { setBool(context, KEY_MOMENT_DRAFTS_SHOW_PILL, enabled); }
+
+    public static void markCustomCaptionsStudioPatchApplied() { customCaptionsStudioPatchApplied = true; }
+    public static boolean isCustomCaptionsStudioPatchApplied() { return customCaptionsStudioPatchApplied; }
+    public static boolean isCustomCaptionsStudioEnabled() { return getBool(KEY_CUSTOM_CAPTIONS_STUDIO, true); }
+    public static void setCustomCaptionsStudioEnabled(Context context, boolean enabled) { setBool(context, KEY_CUSTOM_CAPTIONS_STUDIO, enabled); }
+    public static boolean isCustomCaptionsStudioActive() { return isActive(customCaptionsStudioPatchApplied, KEY_CUSTOM_CAPTIONS_STUDIO, true); }
+
+    public static String getCustomCaptionsSpec() {
+        String spec = getString(KEY_CUSTOM_CAPTIONS_SPEC, "");
+        return spec == null ? "" : spec;
+    }
+
+    public static void setCustomCaptionsSpec(Context context, String spec) {
+        setString(context, KEY_CUSTOM_CAPTIONS_SPEC, spec == null ? "" : spec);
     }
 
     // ------------------------------------------------------------------

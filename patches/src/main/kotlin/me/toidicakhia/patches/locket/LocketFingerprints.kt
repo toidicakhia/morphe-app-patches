@@ -236,6 +236,24 @@ internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
     filters = listOf(string("widget_refresh_periodic"))
 )
 
+/**
+ * Home-screen widget renderer entry in 2.4.1 (`qjg.j`).
+ * Takes `(Bundle, WidgetPresentation, WidgetImages, PendingIntent)` and returns
+ * the built `RemoteViews`; `qjg.a` holds the `Context`.
+ */
+internal object LocketWidgetRenderFingerprint : Fingerprint(
+    definingClass = "Lqjg;",
+    name = "j",
+    parameters = listOf(
+        "Landroid/os/Bundle;",
+        "Lwig;",
+        "Lkig;",
+        "Landroid/app/PendingIntent;"
+    ),
+    returnType = "Landroid/widget/RemoteViews;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 internal object LocketResourceFontFingerprint : Fingerprint(
     definingClass = "Lds6;",
     name = "c",
@@ -1176,4 +1194,80 @@ internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
     filters = listOf(
         string("home-history-accessories")
     )
+)
+
+/**
+ * Primary shared Compose Avatar composable in 2.4.1 (`ux7.c`, 19 callers across history,
+ * activity, chats, friends, and profile). `p0` is the avatar URL `String`, `p4` is the
+ * Compose `Modifier` (`La0a;`, defaulted when `p14 & 8 != 0`).
+ */
+internal object LocketAvatarComposableFingerprint : Fingerprint(
+    definingClass = "Lux7;",
+    name = "c",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "F",
+        "J",
+        "La0a;",
+        "F",
+        "Ljava/util/List;",
+        "F",
+        "Ls46;",
+        "J",
+        "Lbk6;",
+        "Ltl6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Secondary remote image composable in 2.4.1 (`gr9.e`), used by group avatar call sites
+ * (`group-byline-avatar`, `group-avatar-upload`). `p0` is the URL `String`, `p1` is the
+ * key/tag `String`, and `p2` is the required Compose `Modifier` (`La0a;`).
+ */
+internal object LocketRemoteImageComposableFingerprint : Fingerprint(
+    definingClass = "Lgr9;",
+    name = "e",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "La0a;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Lck3;",
+        "I",
+        "Z",
+        "Ljava/lang/Integer;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Ley7;",
+        "Ltl6;",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * CaptureViewModel constructor in 2.4.1 (`ql2.<init>`).
+ * Holds draft store (`b:Lsm4;`), session (`l:UUID;`), and `MutableStateFlow<Lel2>` (`m:Line;`).
+ * Verified register layout in `base.apk`: regs=17, locals=11, paramRegs=6, p0=v11.
+ */
+internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
+    definingClass = "Lql2;",
+    name = "<init>",
+    parameters = listOf(
+        "Lsm4;",
+        "Lfo0;",
+        "Ln22;",
+        "Lvb4;",
+        "Lz52;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
