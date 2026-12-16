@@ -32,6 +32,54 @@ internal fun Document.addMetaData(name: String, value: String) {
 }
 
 /**
+ * Ensures [block] has direct `<trust-anchors>` element(s) trusting user-added CAs with
+ * `overridePins="true"`. Preserves stock `<certificates src="system"/>` when `<trust-anchors>`
+ * is newly created or has no non-`user` certificates (e.g., empty or user-only), without
+ * widening explicit pinned blocks such as `@raw/...` to trust system CAs.
+ * Returns the number of `<trust-anchors>` elements updated (or created when [createIfMissing] is `true`).
+ */
+internal fun Document.ensureBlockTrustAnchors(block: Element, createIfMissing: Boolean = true): Int {
+    val existingAnchors = block.directChildElements("trust-anchors")
+    val createdNew = existingAnchors.isEmpty() && createIfMissing
+    val targetAnchors = if (existingAnchors.isNotEmpty()) {
+        existingAnchors
+    } else if (createIfMissing) {
+        val created = createElement("trust-anchors")
+        block.appendChild(created)
+        listOf(created)
+    } else {
+        emptyList()
+    }
+
+    for (anchors in targetAnchors) {
+        val certs = anchors.directChildElements("certificates")
+        val hasNonUserCert = certs.any {
+            val src = it.getAttribute("src")
+            src.isNotBlank() && src != "user"
+        }
+        if (createdNew || !hasNonUserCert) {
+            val systemCert = createElement("certificates").apply {
+                setAttribute("src", "system")
+            }
+            val firstChild = anchors.firstChild
+            if (firstChild != null) {
+                anchors.insertBefore(systemCert, firstChild)
+            } else {
+                anchors.appendChild(systemCert)
+            }
+        }
+        val userCert = certs
+            .firstOrNull { it.getAttribute("src") == "user" }
+            ?: createElement("certificates").also {
+                it.setAttribute("src", "user")
+                anchors.appendChild(it)
+            }
+        userCert.setAttribute("overridePins", "true")
+    }
+    return targetAnchors.size
+}
+
+/**
  * Ensures `<base-config>` and `<domain-config>` blocks trust user-added CAs with `overridePins="true"`.
  * When [createIfMissing] is `true`, creates missing direct `<trust-anchors>` children with
  * `<certificates src="system"/>` before `<certificates src="user" overridePins="true"/>`.
@@ -54,31 +102,7 @@ internal fun Document.addUserTrustAnchors(createIfMissing: Boolean = true) {
 
     var anchorCount = 0
     for (block in configBlocks) {
-        val existingAnchors = block.directChildElements("trust-anchors")
-        val targetAnchors = if (existingAnchors.isNotEmpty()) {
-            existingAnchors
-        } else if (createIfMissing) {
-            val created = createElement("trust-anchors")
-            val systemCert = createElement("certificates").apply {
-                setAttribute("src", "system")
-            }
-            created.appendChild(systemCert)
-            block.appendChild(created)
-            listOf(created)
-        } else {
-            emptyList()
-        }
-
-        for (anchors in targetAnchors) {
-            anchorCount++
-            val userCert = anchors.directChildElements("certificates")
-                .firstOrNull { it.getAttribute("src") == "user" }
-                ?: createElement("certificates").also {
-                    it.setAttribute("src", "user")
-                    anchors.appendChild(it)
-                }
-            userCert.setAttribute("overridePins", "true")
-        }
+        anchorCount += ensureBlockTrustAnchors(block, createIfMissing)
     }
 
     if (!createIfMissing && anchorCount == 0) {
