@@ -12,9 +12,11 @@ Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://mo
 > **Locket Widget:** bộ patch hiện hỗ trợ Locket `2.4.1`.
 
 > [!TIP]
-> Muốn có tính năng mới hoặc gặp lỗi? Hãy
-> [mở issue](https://github.com/toidicakhia/morphe-app-patches/issues) trên GitHub.
-> Dùng mẫu *Feature request* để đề xuất tính năng và *Bug report* để báo lỗi.
+> Muốn có tính năng mới, gặp lỗi, hoặc muốn hỗ trợ app mới / phiên bản mới hơn? Hãy
+> [mở issue](https://github.com/toidicakhia/morphe-app-patches/issues) trên GitHub và
+> chọn mẫu phù hợp: *Bug report* để báo lỗi trên phiên bản đã hỗ trợ, *Feature request*
+> để đề xuất tính năng, *Suggest new app* cho app chưa hỗ trợ, và *Suggest app update*
+> cho phiên bản mới hơn của app đã hỗ trợ.
 
 ## Bộ patch có gì
 

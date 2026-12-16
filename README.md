@@ -12,8 +12,11 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 > **Locket Widget:** the patches currently support Locket `2.4.1`.
 
 > [!TIP]
-> Want a new feature, or found a bug? [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues).
-> Use the *Feature request* template for new features and *Bug report* for bugs.
+> Want a new feature, found a bug, or want a new or newer app version supported?
+> [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues) and pick a template:
+> *Bug report* for bugs on supported versions, *Feature request* for new features,
+> *Suggest new app* for apps not supported yet, and *Suggest app update* for newer
+> versions of supported apps.
 
 ## What's inside
 
