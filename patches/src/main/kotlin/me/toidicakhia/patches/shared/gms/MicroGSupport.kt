@@ -1,8 +1,14 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/shared/gms/MicroGSupport.kt
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
@@ -161,6 +167,45 @@ internal fun microGExactStringReplacements(
     putAll(permissionReplacements)
     (GmsConstants.ACTIONS + GmsConstants.AUTHORITIES + GmsConstants.CREDENTIAL_TYPES).forEach { value ->
         put(value, value.replaceFirst("com.google", vendorGroupId))
+    }
+}
+
+private const val PRE_U_MIN_GMS_APK_VERSION = 252400000
+
+/**
+ * CredentialProviderPlayServicesImpl.onGetCredential routing gate in
+ * AndroidX credentials-play-services: after checking
+ * isAvailableOnDevice(252400000) the provider picks its flow from the
+ * result register. Ported from upstream Morphe's GmsCore credential
+ * routing (MorpheApp/morphe-patches, via hxreborn/morphe-patches
+ * PlayServicesCredentialProviderPatch.kt): forcing the result to
+ * false keeps routing on the Play Services sign-in path that GmsCore
+ * implements instead of the gated path that fails without stock GMS.
+ * Newer AndroidX credentials versions removed the literal/gate, so
+ * this is a no-op there (matchOrNull); callers with pinned
+ * fingerprints (Claude) cover those builds separately.
+ */
+internal object PlayServicesGetCredentialRoutingFingerprint : Fingerprint(
+    name = "onGetCredential",
+    returnType = "V",
+    filters = listOf(
+        literal(PRE_U_MIN_GMS_APK_VERSION),
+        methodCall(name = "isAvailableOnDevice", parameters = listOf("I"), returnType = "Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    ),
+)
+
+/**
+ * Applies [PlayServicesGetCredentialRoutingFingerprint] when present.
+ * Must run before [rewriteMicroGStrings], like the other GMS
+ * availability/routing fingerprints that match on stock GMS shapes.
+ */
+context(patchContext: BytecodePatchContext)
+internal fun patchPlayServicesCredentialRouting() {
+    PlayServicesGetCredentialRoutingFingerprint.matchOrNull()?.let { match ->
+        val (_, _, availabilityResult) = match.instructionMatches
+        val register = (availabilityResult.instruction as OneRegisterInstruction).registerA
+        match.method.addInstruction(availabilityResult.index + 1, "const/4 v$register, 0x0")
     }
 }
 

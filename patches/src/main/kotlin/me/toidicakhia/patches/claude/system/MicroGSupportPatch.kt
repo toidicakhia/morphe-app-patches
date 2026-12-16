@@ -17,6 +17,7 @@ import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 
 private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
@@ -224,6 +225,11 @@ val claudeMicroGSupportPatch = bytecodePatch(
         // the Android 14+ system Credential Manager, whose Google ID option requires a system
         // provider that a user-installed GmsCore never is.
         ClaudeFrameworkCredentialProviderFingerprint.match().method.returnEarly(false)
+
+        // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
+        // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
+        // this AndroidX build has no 252400000 availability gate).
+        patchPlayServicesCredentialRouting()
 
         // MicroG's IdentityCredentialChooserActivity returns credential-manager results as
         // plain Bundles (EXTRA_CREDENTIAL_TYPE / EXTRA_CREDENTIAL_DATA, and CREATE_CREDENTIAL_*

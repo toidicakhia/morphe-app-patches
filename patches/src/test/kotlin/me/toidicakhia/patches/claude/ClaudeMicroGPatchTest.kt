@@ -145,6 +145,31 @@ class ClaudeMicroGPatchTest {
     }
 
     @Test
+    fun `GMS name sets cover upstream GmsCore actions and permissions`() {
+        // Aligned with upstream Morphe's GmsCore name sets (via
+        // hxreborn/morphe-patches): the credential-manager firstparty
+        // service is the AndroidX Play Services provider entry point,
+        // so leaving it stock made Google Sign-In bind to real GMS.
+        assertTrue("com.google.android.gms.credential.manager.service.firstparty.START" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.fido.credentialstore.internal_service.START" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.auth.proximity.START" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.permission.CAR_SPEED" in GmsConstants.PERMISSIONS)
+        assertTrue("com.google.android.gms.permission.CAR_VENDOR_EXTENSION" in GmsConstants.PERMISSIONS)
+        // Local additions are retained alongside the upstream set.
+        assertTrue("com.google.android.c2dm.intent.REGISTRATION" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.auth.account.workaccount.START" in GmsConstants.ACTIONS)
+        assertTrue("com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION" in GmsConstants.PERMISSIONS)
+
+        val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
+        val replacements = microGExactStringReplacements("app.revanced", permReplacements)
+        assertEquals(
+            "app.revanced.android.gms.credential.manager.service.firstparty.START",
+            replacements["com.google.android.gms.credential.manager.service.firstparty.START"],
+        )
+    }
+
+    @Test
     fun `exact replacements rewrite the Google ID credential type to the vendor prefix`() {
         // Regression test: GmsCore's credential chooser compares the
         // option type against "${BASE_PACKAGE_NAME}.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL".

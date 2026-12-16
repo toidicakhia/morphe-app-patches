@@ -12,6 +12,7 @@ import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 
 private const val VTVGO_PACKAGE_NAME = "vn.vtv.vtvgo"
@@ -91,6 +92,11 @@ val vtvgoMicroGSupportPatch = bytecodePatch(
         // Force Credential Manager through CredentialProviderPlayServicesImpl -> MicroG instead of
         // the Android 14+ system Credential Manager, which has no Google provider on MicroG devices.
         VtvgoFrameworkCredentialProviderFingerprint.match().method.returnEarly(false)
+
+        // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
+        // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
+        // this AndroidX build has no 252400000 availability gate).
+        patchPlayServicesCredentialRouting()
 
         val permissionReplacements = rewriteMicroGStrings(vendorGroupId)
 
