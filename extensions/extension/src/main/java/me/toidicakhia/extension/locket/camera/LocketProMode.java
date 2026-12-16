@@ -321,7 +321,10 @@ public final class LocketProMode {
                 return;
             }
             Object fj9 = gw1.getClass().getField("c").get(gw1);
-            Object h9a = fj9 != null ? fj9.getClass().getField("a").get(fj9) : null;
+            // 2.5.1: zw1.c is a bnd union; its "b" field holds the live
+            // kca CaptureRequestOptions (w=put, x=remove). "a" is the
+            // byte discriminator, not the options holder.
+            Object h9a = fj9 != null ? fj9.getClass().getField("b").get(fj9) : null;
             if (h9a == null) {
                 return;
             }
@@ -401,18 +404,7 @@ public final class LocketProMode {
     }
 
     private static Object findCameraControl() {
-        try {
-            Field f = LocketCameraZoom.class.getDeclaredField("activeController");
-            f.setAccessible(true);
-            Object holder = f.get(null);
-            if (holder != null) {
-                Field inst = holder.getClass().getDeclaredField("instance");
-                inst.setAccessible(true);
-                return inst.get(holder);
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
+        return LocketCameraZoom.currentControllerInstance(LocketCameraControls.isFrontFacing());
     }
 
     private static Rect findPreviewRect(ViewGroup decor, View skip) {

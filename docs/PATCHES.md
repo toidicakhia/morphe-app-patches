@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.3** (`main`) · **199 patches** across **14 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.3** (`main`) · **197 patches** across **14 apps** · back to [README](../README.md)
 
 ---
 
@@ -101,11 +101,10 @@
 | **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
 | **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |
 | **Custom friend nicknames** | Lets you set custom display nicknames for friends in Locket Extra. |
-| **Custom friend widget filter** | Lets you filter the home-screen widget to only show Lockets from specific friend(s) configured in Locket Extra. |
 | **Custom home screen widget** | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra. |
 | **Custom quick reactions** | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. |
 | **Custom zoom tap stops** | Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra. |
-| **Data saver** | Renders friends' Lockets at lower image quality to save mobile data. Toggleable in Locket Extra. |
+| **Data saver** | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied. |
@@ -187,7 +186,6 @@
 | **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
-| **Watermark-free download** | Downloads Locket photos and videos at full quality without watermarks directly to DCIM/Locket and Movies/Locket. |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
 

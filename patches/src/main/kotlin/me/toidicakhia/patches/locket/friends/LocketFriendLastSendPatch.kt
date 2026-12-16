@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -17,7 +18,7 @@ val locketFriendLastSendPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketChatPreviewPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

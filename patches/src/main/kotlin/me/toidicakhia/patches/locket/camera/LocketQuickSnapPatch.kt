@@ -1,28 +1,17 @@
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val QUICK_SNAP = "Lme/toidicakhia/extension/locket/camera/LocketQuickSnap;"
-
-private object QuickSnapShutterRowFingerprint : Fingerprint(
-    definingClass = "Lcm2;",
-    name = "a",
-    parameters = listOf(
-        "F", "Lgm2;", "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function0;", "Lug2;", "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function2;", "Lkotlin/jvm/functions/Function0;",
-        "Lyn6;", "I"
-    ),
-    returnType = "V"
-)
 
 @Suppress("unused")
 val locketQuickSnapPatch = bytecodePatch(
@@ -44,13 +33,31 @@ val locketQuickSnapPatch = bytecodePatch(
             1,
             "invoke-static/range {p0 .. p0}, $QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V"
         )
-        QuickSnapShutterRowFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p1
-                move-object/from16 v1, p3
-                invoke-static {v0, v1}, $QUICK_SNAP->onCameraState(Ljava/lang/Object;Ljava/lang/Object;)V
-            """.trimIndent()
+        // Capture the stock send reactor (`qf` kind 3) at construction
+        // (byte kind passed directly, mirroring LocketCoverRail).
+        val reactorInit = LocketSendReactorInitFingerprint.matchSingle().method
+        val reactorSuper = reactorInit.instructions.indexOfFirst {
+            it.opcode == Opcode.INVOKE_DIRECT &&
+                (it as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        }
+        reactorInit.addInstruction(
+            reactorSuper + 1,
+            "invoke-static/range {p0 .. p6}, $QUICK_SNAP->captureSendReactor(Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;B)V"
+        )
+        // Observe compose-mode camera state (`rk2.<init>` p3 = gm2)
+        // instead of the shutter row, which stops composing on review.
+        val footerInit = LocketSendFooterInitFingerprint.matchSingle().method
+        val footerSuper = footerInit.instructions.indexOfFirst {
+            it.opcode == Opcode.INVOKE_DIRECT &&
+                (it as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
+        }
+        footerInit.addInstruction(
+            footerSuper + 1,
+            "invoke-static/range {p3 .. p3}, $QUICK_SNAP->onCameraState(Ljava/lang/Object;)V"
         )
     }
 }

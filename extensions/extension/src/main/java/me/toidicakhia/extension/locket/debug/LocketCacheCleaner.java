@@ -22,7 +22,6 @@ public final class LocketCacheCleaner {
         long total = 0L;
         total += dirSize(context.getCacheDir());
         total += dirSize(context.getExternalCacheDir());
-        total += dirSize(context.getCodeCacheDir());
         File filesDir = context.getFilesDir();
         if (filesDir != null) {
             for (String sub : CACHE_SUBDIRS) {
@@ -37,7 +36,6 @@ public final class LocketCacheCleaner {
         long before = getCacheSizeBytes(context);
         deleteChildren(context.getCacheDir());
         deleteChildren(context.getExternalCacheDir());
-        deleteChildren(context.getCodeCacheDir());
         File filesDir = context.getFilesDir();
         if (filesDir != null) {
             for (String sub : CACHE_SUBDIRS) {

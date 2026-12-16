@@ -341,6 +341,10 @@ public final class LocketExtraDialog extends Dialog {
                             LocketSettings.setOledBlackEnabled(activity, enabled);
                             if (enabled) {
                                 me.toidicakhia.extension.locket.ui.LocketOledTheme.apply(activity);
+                            } else {
+                                android.widget.Toast.makeText(activity,
+                                        "Restart Locket to restore stock surfaces.",
+                                        android.widget.Toast.LENGTH_SHORT).show();
                             }
                         });
             }
@@ -436,7 +440,7 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setWatermarkFreeDownloadEnabled(activity, enabled));
             }
             if (LocketSettings.isCameraFilmStylePatchApplied()) {
-                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera film style",
+                rows.actionRow(camera, android.R.drawable.ic_menu_camera, "Camera film style",
                         me.toidicakhia.extension.locket.camera.LocketFilmStyle.labelFor(
                                 LocketSettings.getCameraFilmStyle()),
                         this::showCameraFilmStyleDialog);
@@ -505,15 +509,15 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setVideoNoCropEnabled(activity, enabled));
             }
             if (LocketSettings.isMotionPhotoVideoPatchApplied()) {
-                rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "[Indev] Upload motion photos as videos",
-                        "[Indev] Extracts the embedded video from a gallery motion (live) photo and "
+                rows.switchRow(camera, android.R.drawable.ic_menu_slideshow, "Upload motion photos as videos",
+                        "Extracts the embedded video from a gallery motion (live) photo and "
                                 + "sends it through the video pipeline instead of a still photo. "
                                 + "Requires the gallery videos patch. Applies to subsequent picks.",
                         LocketSettings.isMotionPhotoVideoEnabled(),
                         enabled -> LocketSettings.setMotionPhotoVideoEnabled(activity, enabled));
             }
             if (LocketSettings.isCameraTimerPatchApplied()) {
-                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera timer",
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Camera timer",
                         "Shows a timer button in the preview's bottom-right corner. "
                                 + "Tap to count down (3s, long-press cycles 3/5/10s), then "
                                 + "it taps the shutter for you. Takes effect immediately.",
@@ -765,7 +769,8 @@ public final class LocketExtraDialog extends Dialog {
         if (LocketSettings.isDataSaverPatchApplied()) {
             rows.switchRow(friends, android.R.drawable.ic_menu_manage,
                     "Data saver (lower image quality)",
-                    "Renders friends' Lockets at lower image quality to save mobile data.",
+                    "Lowers outgoing upload thumbnail size/quality to save mobile data. "
+                            + "Overrides HQ Thumbnails while on. Applies after restart.",
                     LocketSettings.isDataSaverEnabled(),
                     enabled -> LocketSettings.setDataSaverEnabled(activity, enabled));
         }
@@ -985,7 +990,7 @@ public final class LocketExtraDialog extends Dialog {
                         enabled -> LocketSettings.setExifScrubberEnabled(activity, enabled));
             }
             if (LocketSettings.isStreakSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "[Indev] Spoof streak",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof streak",
                         "Shows a custom streak count instead of the real one. "
                                 + "Applies to streaks fetched after the change.",
                         LocketSettings.isStreakSpoofEnabled(),
@@ -997,7 +1002,7 @@ public final class LocketExtraDialog extends Dialog {
                         this::showStreakDaysDialog);
             }
             if (LocketSettings.isLocationSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces, "[Indev] Spoof location",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof location",
                         "Reports custom coordinates to the weather/location overlays, "
                                 + "so weather shows for the spoofed place. Applies after restart.",
                         LocketSettings.isLocationSpoofEnabled(),
@@ -1011,7 +1016,7 @@ public final class LocketExtraDialog extends Dialog {
                         this::showSpoofCoordinatesDialog);
             }
             if (LocketSettings.isTimeSpoofPatchApplied()) {
-                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "[Indev] Spoof time",
+                rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history, "Spoof time",
                         "Freezes the app clock at a custom date/time for time-based "
                                 + "overlays. Applies after restart; may affect cache timing.",
                         LocketSettings.isTimeSpoofEnabled(),
@@ -1022,8 +1027,8 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.isHideAccountDetailsPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_lock_lock,
-                        "[Indev] Hide email & phone in settings",
-                        "[Indev] Covers your email address and phone number on the "
+                        "Hide email & phone in settings",
+                        "Covers your email address and phone number on the "
                                 + "settings screen. Best effort; may not apply everywhere. "
                                 + "Applies immediately.",
                         LocketSettings.isHideAccountDetailsEnabled(), enabled -> {
@@ -1178,15 +1183,19 @@ public final class LocketExtraDialog extends Dialog {
                             : overrideCount + " override(s) active",
                     () -> LocketConfigEditorDialog.showEditor(activity, style, this::refreshContent));
         }
-        rows.actionRow(debug, android.R.drawable.ic_menu_delete, "Clean thumbnail & cache",
-                "Current cache: " + me.toidicakhia.extension.locket.debug.LocketCacheCleaner.formatBytes(
-                        me.toidicakhia.extension.locket.debug.LocketCacheCleaner.getCacheSizeBytes(activity)),
-                () -> {
-                    long freed = me.toidicakhia.extension.locket.debug.LocketCacheCleaner.cleanAll(activity);
-                    android.widget.Toast.makeText(activity,
-                            "Cleaned " + me.toidicakhia.extension.locket.debug.LocketCacheCleaner.formatBytes(freed),
-                            android.widget.Toast.LENGTH_SHORT).show();
-                });
+        if (LocketSettings.isCacheCleanerPatchApplied()) {
+            rows.actionRow(debug, android.R.drawable.ic_menu_delete, "Clean thumbnail & cache",
+                    "Tap to clear cached thumbnails and media.",
+                    () -> new Thread(() -> {
+                        long freed = me.toidicakhia.extension.locket.debug.LocketCacheCleaner.cleanAll(activity);
+                        activity.runOnUiThread(() -> {
+                            android.widget.Toast.makeText(activity,
+                                    "Cleaned " + me.toidicakhia.extension.locket.debug.LocketCacheCleaner.formatBytes(freed),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                            refreshContent();
+                        });
+                    }, "LocketCacheClean").start());
+        }
         rows.actionRow(debug, android.R.drawable.ic_menu_sort_by_size, "View logs",
                 "Saved extension messages plus recent native logcat.",
                 () -> LocketToolsDialogs.showLogs(activity, style));
@@ -1671,6 +1680,7 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.setWidgetNightHours(activity, s, e);
                     } catch (Throwable ignored) {
                     }
+                    refreshContent();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

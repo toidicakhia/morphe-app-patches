@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.friends.locketFriendInfoPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -17,7 +18,7 @@ val locketFriendNicknamePatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketFriendInfoPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

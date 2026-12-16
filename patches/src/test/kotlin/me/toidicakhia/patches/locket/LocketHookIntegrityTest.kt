@@ -70,7 +70,12 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
-            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V"
+            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V",
+            "locket/camera/LocketProModePatch.kt" to "invoke-static/range {p0 .. p0}, \$PRO_MODE->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
+            "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
+            "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
+            "locket/ui/LocketOledBlackPatch.kt" to "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V"
         )
         for ((path, expected) in onCreateHooks) {
             val text = File(patchesRoot, path).readText()
@@ -102,6 +107,17 @@ class LocketHookIntegrityTest {
         // take their registers from the stock instructions they replace.
         assertTrue(compact.contains("v\$footerScopeRegister"))
         assertTrue(compact.contains("const/high16 v\$footerPadRegister"))
+    }
+
+    @Test
+    fun `cache cleaner row is gated on its patch being applied`() {
+        val dialog = File(
+            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java"
+        ).readText()
+        assertTrue(
+            dialog.contains("LocketSettings.isCacheCleanerPatchApplied()"),
+            "Expected the cache cleaner row to be gated on isCacheCleanerPatchApplied()"
+        )
     }
 
     @Test

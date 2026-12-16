@@ -28,7 +28,7 @@ val locketChatPreviewPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, me.toidicakhia.patches.locket.friends.locketFriendInfoPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

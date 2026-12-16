@@ -1,8 +1,10 @@
 package me.toidicakhia.patches.locket.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -26,8 +28,11 @@ val locketOledBlackPatch = bytecodePatch(
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markOledBlackPatchApplied()V")
         }
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V")
-        }
+        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
+        val returnIndex = onCreate.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        onCreate.addInstruction(
+            returnIndex,
+            "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V"
+        )
     }
 }

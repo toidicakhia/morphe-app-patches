@@ -34,7 +34,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 @SuppressWarnings("unused")
 public final class LocketFriendInfo {
     private static final String TAG = "LocketFriendInfo";
-    private static final Object OVERLAY_TAG = new Object();
+    private static volatile String lastBadgeSignature = "";
 
     public static final class UserRecord {
         public final String uid;
@@ -117,16 +117,6 @@ public final class LocketFriendInfo {
         if (activity == null) return;
         FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
         decor.post(() -> {
-            if (decor.findViewWithTag(OVERLAY_TAG) == null) {
-                LinearLayout container = new LinearLayout(activity);
-                container.setTag(OVERLAY_TAG);
-                container.setOrientation(LinearLayout.VERTICAL);
-                container.setClickable(false);
-                container.setFocusable(false);
-                decor.addView(container, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
-            }
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     () -> syncFriendListBadges(activity, decor));
         });
@@ -136,8 +126,6 @@ public final class LocketFriendInfo {
         if (LocketSettings.isPaused() || Build.VERSION.SDK_INT < 21 || BY_UID.isEmpty()) {
             return;
         }
-        View overlay = decor.findViewWithTag(OVERLAY_TAG);
-        if (!(overlay instanceof LinearLayout)) return;
         try {
             AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
             if (root == null) return;
@@ -145,11 +133,18 @@ public final class LocketFriendInfo {
             boolean inFriendsSheet = scanFriendsSheet(root, matches);
             root.recycle();
             FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, decor);
-            badgeLayer.removeAllViews();
-            if ((!inFriendsSheet && matches.isEmpty()) || matches.isEmpty()) {
-                badgeLayer.setVisibility(View.GONE);
+            if (!inFriendsSheet || matches.isEmpty()) {
+                if (badgeLayer.getChildCount() > 0) badgeLayer.removeAllViews();
+                if (badgeLayer.getVisibility() != View.GONE) badgeLayer.setVisibility(View.GONE);
+                lastBadgeSignature = "";
                 return;
             }
+            String sig = buildLayoutSignature(matches);
+            if (sig.equals(lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
+                return;
+            }
+            lastBadgeSignature = sig;
+            badgeLayer.removeAllViews();
             badgeLayer.setVisibility(View.VISIBLE);
             int[] loc = new int[2];
             decor.getLocationInWindow(loc);
@@ -177,6 +172,18 @@ public final class LocketFriendInfo {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static String buildLayoutSignature(List<MatchedRow> matches) {
+        StringBuilder sb = new StringBuilder();
+        for (MatchedRow row : matches) {
+            sb.append(row.user.uid).append('@')
+                    .append(row.bounds.left).append(',')
+                    .append(row.bounds.top).append(',')
+                    .append(row.bounds.right).append(',')
+                    .append(row.bounds.bottom).append(';');
+        }
+        return sb.toString();
     }
 
     private static final Object BADGE_LAYER_TAG = new Object();
@@ -243,6 +250,10 @@ public final class LocketFriendInfo {
         if (activity == null || user == null || activity.isFinishing()) return;
         StringBuilder sb = new StringBuilder();
         sb.append("Name: ").append(user.displayName()).append("\n");
+        String nickname = LocketFriendExtras.resolveDisplayName(user.uid, user.displayName());
+        if (nickname != null && !nickname.equals(user.displayName())) {
+            sb.append("Nickname: ").append(nickname).append("\n");
+        }
         sb.append("Username: ").append(user.username.isEmpty() ? "(none)" : "@" + user.username).append("\n");
         sb.append("UID: ").append(user.uid);
         if (!user.badge.isEmpty()) {

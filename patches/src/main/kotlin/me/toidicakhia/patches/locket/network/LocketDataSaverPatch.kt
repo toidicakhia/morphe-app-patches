@@ -12,7 +12,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 @Suppress("unused")
 val locketDataSaverPatch = bytecodePatch(
     name = "Data saver",
-    description = "Renders friends' Lockets at lower image quality to save mobile data. Toggleable in Locket Extra.",
+    description = "Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

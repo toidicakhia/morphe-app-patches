@@ -72,12 +72,23 @@ public final class LocketChatPreview {
                 String id = readString(item, "a");
                 String peerUid = readString(item, "b");
                 Object latestMsg = readObject(item, "c");
-                long ts = readLong(item, "d");
-                boolean unread = readBoolean(item, "e");
+                // 2.5.1 ne4: d = unread_count, e = isRead. The latest
+                // message timestamp lives in eg4.d (DirectTimestamp
+                // seconds in field "a", nanos in "b").
+                boolean unread = !readBoolean(item, "e");
+                long ts = readDirectTimestampMs(latestMsg);
                 String body = extractMessageText(latestMsg);
                 LocketFriendInfo.UserRecord user = LocketFriendInfo.findByUid(peerUid);
                 String peerName = user != null ? user.displayName() : peerUid;
                 parsed.add(new ConvoSnapshot(id, peerUid, peerName, body, ts, unread));
+                if (ts > 0L && peerUid != null && !peerUid.isEmpty()
+                        && LocketSettings.isFriendLastSendActive()) {
+                    android.content.Context ctx = LocketSettings.getAppContext();
+                    if (ctx != null) {
+                        me.toidicakhia.extension.locket.friends.LocketFriendExtras
+                                .recordFriendMoment(ctx, peerUid, peerName, ts);
+                    }
+                }
             }
             latestConversations = parsed;
         } catch (Throwable t) {
@@ -144,7 +155,11 @@ public final class LocketChatPreview {
                     }
                 }
             }
-            return method.invoke(original, args);
+            try {
+                return method.invoke(original, args);
+            } catch (java.lang.reflect.InvocationTargetException ite) {
+                throw ite.getCause() != null ? ite.getCause() : ite;
+            }
         };
 
         Window.Callback wrapped = (Window.Callback) Proxy.newProxyInstance(
@@ -247,6 +262,21 @@ public final class LocketChatPreview {
     private static String readString(Object obj, String field) {
         Object v = readObject(obj, field);
         return v instanceof String ? (String) v : null;
+    }
+
+    private static long readDirectTimestampMs(Object latestMsg) {
+        if (latestMsg == null) return 0L;
+        try {
+            Object tsObj = readObject(latestMsg, "d");
+            if (tsObj == null) return 0L;
+            long seconds = tsObj.getClass().getField("a").getLong(tsObj);
+            if (seconds <= 0L) return 0L;
+            // DirectTimestamp stores epoch seconds; values already in
+            // millis (> ~2286 as seconds) are passed through.
+            return seconds > 100_000_000_000L ? seconds : seconds * 1000L;
+        } catch (Throwable ignored) {
+            return 0L;
+        }
     }
 
     private static long readLong(Object obj, String field) {

@@ -1,4 +1,4 @@
-// [Indev] Covers email / phone number values on the stock settings
+// Covers email / phone number values on the stock settings
 // screen with opaque rects, driven by the accessibility semantics tree.
 // Best effort: Compose only exposes semantics nodes while an
 // accessibility service is attached, so this may be a no-op on some

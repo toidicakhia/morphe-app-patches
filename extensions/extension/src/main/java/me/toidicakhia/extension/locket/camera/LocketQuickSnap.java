@@ -51,6 +51,14 @@ public final class LocketQuickSnap {
         }
     }
 
+    /** Called from the send reactor lambda construction (`qf` kind 3). */
+    public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
+                                          Object arg3, Object arg4, Object arg5, byte kind) {
+        if (kind == 3 && thiz != null) {
+            sendReactor = thiz;
+        }
+    }
+
     public static void onCameraState(Object gl2, Object sendCallback) {
         if (sendCallback != null) {
             sendReactor = sendCallback;
