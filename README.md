@@ -5,7 +5,7 @@
 A collection of patches for Android apps, built for [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="180" height="48">
 </a>
 
 > [!NOTE]
@@ -20,7 +20,7 @@ A collection of patches for Android apps, built for [Morphe](https://morphe.soft
 
 ## What's inside
 
-This bundle currently contains **184 patches** across **14 apps**:
+This bundle currently contains **188 patches** across **14 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
@@ -35,7 +35,7 @@ This bundle currently contains **184 patches** across **14 apps**:
 | 9 | [**TeraBox**](docs/PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 10 | [**Universal Copy**](docs/PATCHES.md#universal-copy-comcamelcorpuniversalcopy) | 3 | `7.2.3` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 11 | [**VTVGo**](docs/PATCHES.md#vtvgo-vnvtvvtvgo) | 14 | `12.12.10` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 12 | [**W3Schools**](docs/PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 12 | [**W3Schools**](docs/PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 13 | [**WeDJ**](docs/PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 14 | [**WiFi Master**](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating) | 7 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
@@ -90,7 +90,7 @@ requests is already a great way to help.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
 - **MoMo / VietQR:**<br>
-  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180">
+  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180" height="197">
 - **Crypto:** (make sure to use the correct network for each address)
   - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
   - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`

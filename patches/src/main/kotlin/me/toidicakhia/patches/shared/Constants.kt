@@ -289,7 +289,10 @@ object Constants {
         )
     )
 
-    // W3Schools 1.0.11, distributed as an APKS bundle (Android 7.0+).
+    // W3Schools 1.0.12 (version code 900), distributed as an APKS bundle with a
+    // base APK plus arm64-v8a, density and locale splits (Android 7.0+). All
+    // patches were verified against this exact build (base APK SHA-256
+    // dfce8d875cf496a0e0e1abf01d7265af77fc6a2a0a90adbcb2c1d02ae7a8dfbe).
     val W3SCHOOLS_COMPATIBILITY = Compatibility(
         name = "W3Schools",
         packageName = "com.w3schools.app.prod",
@@ -301,7 +304,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.0.11",
+                version = "1.0.12",
+                versionCode = 900,
                 minSdk = 24
             )
         )
