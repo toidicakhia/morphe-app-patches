@@ -135,6 +135,41 @@ public final class LocketAvatarHook {
         }
     }
 
+    /**
+     * Wraps {@code error} into a Kotlin {@code kotlin.Result.Failure} instance via reflection
+     * ({@code kotlin.ResultKt.createFailure(Throwable)} with fallback to
+     * {@code kotlin.Result$Failure(Throwable)}) so manual {@code Continuation.resumeWith}
+     * propagations deliver a real Kotlin failure instead of hanging the enclosing coroutine.
+     */
+    static Object createCoroutineFailure(ClassLoader loader, Throwable error) {
+        Throwable unwrapped = unwrapTargetException(error);
+        ClassLoader cl = loader != null ? loader : LocketAvatarHook.class.getClassLoader();
+        try {
+            Class<?> resultKt = Class.forName("kotlin.ResultKt", false, cl);
+            Method createFailure = resultKt.getMethod("createFailure", Throwable.class);
+            return createFailure.invoke(null, unwrapped);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> failureClass = Class.forName("kotlin.Result$Failure", false, cl);
+            Constructor<?> ctor = failureClass.getDeclaredConstructor(Throwable.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(unwrapped);
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    static Throwable unwrapTargetException(Throwable error) {
+        if (error instanceof InvocationTargetException) {
+            Throwable target = ((InvocationTargetException) error).getTargetException();
+            if (target != null) {
+                return target;
+            }
+        }
+        return error;
+    }
+
     interface ModifierChainer {
         Object chain(Object modifier, String sanitizedUrl);
     }
@@ -272,6 +307,7 @@ public final class LocketAvatarHook {
         final Class<?> pointerHandlerIface;     // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
         final Class<?> function2Iface;          // Lkotlin/jvm/functions/Function2;
         final Class<?> continuationIface;       // Lol3;
+        final Method continuationGetContext;    // Lol3;->getContext()Lkotlin/coroutines/CoroutineContext;
         final Method continuationResumeWith;    // Lol3;->resumeWith(Ljava/lang/Object;)V
         final Object emptyCoroutineContext;     // Lkotlin/coroutines/g;->a
         final Object coroutineSuspended;        // Lpo3;->a
@@ -313,6 +349,7 @@ public final class LocketAvatarHook {
 
             this.function2Iface = Class.forName("kotlin.jvm.functions.Function2", false, loader);
             this.continuationIface = Class.forName("ol3", false, loader);
+            this.continuationGetContext = continuationIface.getMethod("getContext");
             this.continuationResumeWith = continuationIface.getMethod("resumeWith", Object.class);
 
             Class<?> emptyContextClass = Class.forName("kotlin.coroutines.g", false, loader);
@@ -517,7 +554,12 @@ public final class LocketAvatarHook {
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             String name = method.getName();
             if ("getContext".equals(name)) {
-                return bridge.emptyCoroutineContext;
+                try {
+                    Object ctx = bridge.continuationGetContext.invoke(completionCont);
+                    return ctx != null ? ctx : bridge.emptyCoroutineContext;
+                } catch (Throwable ignored) {
+                    return bridge.emptyCoroutineContext;
+                }
             }
             if ("resumeWith".equals(name) && args != null && args.length == 1) {
                 onResume(args[0]);
@@ -562,6 +604,14 @@ public final class LocketAvatarHook {
                 } catch (Throwable error) {
                     stopped = true;
                     cancelPendingLongPress();
+                    Throwable cause = unwrapTargetException(error);
+                    Object failure = createCoroutineFailure(bridge.loader, cause);
+                    if (failure != null) {
+                        try {
+                            bridge.continuationResumeWith.invoke(completionCont, failure);
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 }
             }
         }

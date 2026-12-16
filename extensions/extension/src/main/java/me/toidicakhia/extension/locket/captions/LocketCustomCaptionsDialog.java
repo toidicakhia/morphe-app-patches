@@ -1486,6 +1486,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private void onColorPicked(int color) {
         int opaque = 0xFF000000 | (color & 0x00FFFFFF);
+        int previousPreset = selectedPresetIndex;
         if (activeTarget == TARGET_TOP) {
             topColor = opaque;
             selectedPresetIndex = -1;
@@ -1501,7 +1502,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         refreshStopChips();
         refreshTextModeChips();
-        refreshPresetChips();
+        if (selectedPresetIndex != previousPreset
+                && presetsPanel != null
+                && presetsPanel.getVisibility() == View.VISIBLE) {
+            refreshPresetChips();
+        }
         updatePreview();
     }
 

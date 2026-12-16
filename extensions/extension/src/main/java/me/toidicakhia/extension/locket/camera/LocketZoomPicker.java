@@ -75,7 +75,7 @@ public final class LocketZoomPicker {
     private static boolean callbacksRegistered;
     private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
-    private static PickerViews trackedViews;
+    private static WeakReference<PickerViews> trackedViewsRef = new WeakReference<>(null);
     private static volatile boolean pollerPaused;
     private static final Runnable POLL_RUNNABLE = LocketZoomPicker::pollEmbed;
 
@@ -83,15 +83,17 @@ public final class LocketZoomPicker {
     }
 
     public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
-        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-        if (decor == null) {
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) {
             return;
         }
+        ViewGroup decor = (ViewGroup) decorView;
         registerLifecycleCallbacks(activity);
-        if (trackedActivityRef.get() == activity && trackedViews != null) {
+        if (trackedActivityRef.get() == activity && trackedViewsRef.get() != null) {
             return;
         }
         if (trackedActivityRef.get() != activity) {
@@ -101,21 +103,21 @@ public final class LocketZoomPicker {
             }
             trackedActivityRef = new WeakReference<>(activity);
             trackedDecorRef = new WeakReference<>(decor);
-            trackedViews = null;
+            trackedViewsRef = new WeakReference<>(null);
             pollerPaused = false;
         }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
-            if (trackedActivityRef.get() != activity || trackedViews != null) {
+            if (trackedActivityRef.get() != activity || trackedViewsRef.get() != null) {
                 return;
             }
             if (decor.findViewWithTag(CONTAINER_TAG) != null) {
                 return;
             }
             PickerViews views = new PickerViews(activity);
-            trackedViews = views;
+            trackedViewsRef = new WeakReference<>(views);
             embedInPreview(activity, decor, views);
         });
     }
@@ -139,7 +141,7 @@ public final class LocketZoomPicker {
                 }
                 pollerPaused = false;
                 ViewGroup decor = trackedDecorRef.get();
-                if (decor != null && trackedViews != null) {
+                if (decor != null && trackedViewsRef.get() != null) {
                     decor.removeCallbacks(POLL_RUNNABLE);
                     decor.post(POLL_RUNNABLE);
                 }
@@ -169,7 +171,7 @@ public final class LocketZoomPicker {
                 }
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedViews = null;
+                trackedViewsRef.clear();
             }
 
             @Override
@@ -196,7 +198,7 @@ public final class LocketZoomPicker {
         }
         Activity activity = trackedActivityRef.get();
         ViewGroup decor = trackedDecorRef.get();
-        PickerViews views = trackedViews;
+        PickerViews views = trackedViewsRef.get();
         if (activity == null || decor == null || views == null) {
             return;
         }
@@ -373,7 +375,7 @@ public final class LocketZoomPicker {
             if (trackedActivityRef.get() == activity) {
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedViews = null;
+                trackedViewsRef.clear();
             }
             return;
         }

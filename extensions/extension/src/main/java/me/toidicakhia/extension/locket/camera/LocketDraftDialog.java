@@ -434,7 +434,7 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private void refreshListAsync() {
-        THUMB_EXECUTOR.execute(() -> {
+        LocketDraftStore.executeIo(() -> {
             if (dismissed) {
                 return;
             }
@@ -738,18 +738,6 @@ public final class LocketDraftDialog extends Dialog {
             ).show();
             return;
         }
-        File imageFile = LocketDraftStore.getImageFile(draft);
-        File videoFile = draft.isVideo() ? LocketDraftStore.getVideoFile(draft) : null;
-        if (imageFile == null || !imageFile.isFile()
-                || (draft.isVideo() && (videoFile == null || !videoFile.isFile()))) {
-            Toast.makeText(
-                    hostActivity.getApplicationContext(),
-                    "Draft media file no longer exists",
-                    Toast.LENGTH_SHORT
-            ).show();
-            deleteDraftAsync(draft);
-            return;
-        }
         LocketDraftController.loadDraftIntoComposer(hostActivity, draft, null);
         dismiss();
     }
@@ -786,7 +774,7 @@ public final class LocketDraftDialog extends Dialog {
                         final String updated = input.getText() != null
                                 ? input.getText().toString()
                                 : "";
-                        THUMB_EXECUTOR.execute(() -> {
+                        LocketDraftStore.executeIo(() -> {
                             final boolean ok = LocketDraftStore.updateCaption(draft.id, updated);
                             mainHandler.post(() -> {
                                 if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {

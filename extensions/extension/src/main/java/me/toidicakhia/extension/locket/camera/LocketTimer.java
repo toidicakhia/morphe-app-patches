@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -40,11 +41,20 @@ public final class LocketTimer {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isCameraTimerPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null
+                || !LocketSettings.isCameraTimerPatchApplied()) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 TextView button = createTimerButton(activity);
                 float density = activity.getResources().getDisplayMetrics().density;
@@ -52,21 +62,49 @@ public final class LocketTimer {
                         (int) (44 * density), (int) (44 * density),
                         Gravity.RIGHT | Gravity.TOP);
                 params.setMargins(0, 0, (int) (12 * density), (int) (200 * density));
+                ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> syncVisibility(decor);
+                button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    private ViewTreeObserver observedTree;
+
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        ViewTreeObserver vto = decor.getViewTreeObserver();
+                        if (vto != null && vto.isAlive()) {
+                            vto.addOnGlobalLayoutListener(layoutListener);
+                            observedTree = vto;
+                        }
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
+                                ? observedTree : decor.getViewTreeObserver();
+                        if (vto != null && vto.isAlive()) {
+                            vto.removeOnGlobalLayoutListener(layoutListener);
+                        }
+                        observedTree = null;
+                    }
+                });
                 decor.addView(button, params);
             }
             syncVisibility(decor);
-            decor.getViewTreeObserver().addOnGlobalLayoutListener(
-                    () -> syncVisibility(decor));
         });
     }
 
     /** Re-syncs button visibility/position; called from the Extra dialog. */
     public static void refresh(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
         View decor = activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
         decor.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
             if (decor instanceof ViewGroup) {
                 syncVisibility((ViewGroup) decor);
             }
@@ -134,12 +172,17 @@ public final class LocketTimer {
     }
 
     private static void startCountdown(Activity activity) {
-        if (countdownRunning || activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (countdownRunning || activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
+            return;
+        }
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
             return;
         }
         countdownRunning = true;
         final int seconds = LocketSettings.getTimerSeconds();
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        FrameLayout decor = (FrameLayout) decorView;
         TextView display = new TextView(activity);
         display.setTag(COUNTDOWN_TAG);
         display.setTextSize(72);
@@ -173,7 +216,13 @@ public final class LocketTimer {
 
     private static void dispatchShutterTap(Activity activity) {
         try {
+            if (activity == null || activity.getWindow() == null) {
+                return;
+            }
             View decor = activity.getWindow().getDecorView();
+            if (decor == null) {
+                return;
+            }
             View shutter = findShutterCandidate(decor);
             float x;
             float y;

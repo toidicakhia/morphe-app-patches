@@ -381,13 +381,20 @@ public final class LocketFilmStyle {
 
     /** Toggles the bottom carousel strip of film styles. */
     public static void toggleCarousel(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         View existing = decor.findViewWithTag(CAROUSEL_TAG);
         if (existing != null) {
-            ((ViewGroup) existing.getParent()).removeView(existing);
+            if (existing.getParent() instanceof ViewGroup) {
+                ((ViewGroup) existing.getParent()).removeView(existing);
+            }
             return;
         }
         LinearLayout carousel = createCarouselView(activity);
@@ -481,17 +488,27 @@ public final class LocketFilmStyle {
     }
 
     private static void applyStyleFromPicker(Activity activity, String presetId) {
+        if (activity == null) {
+            return;
+        }
         LocketSettings.setCameraFilmStyle(activity, presetId);
         LocketSettings.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
-        View tint = activity.getWindow().getDecorView().findViewWithTag(TAG);
+        if (activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
+            return;
+        }
+        View decor = activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
+        View tint = decor.findViewWithTag(TAG);
         if (tint instanceof TintView) {
             ((TintView) tint).syncFisheyeRenderEffect();
             tint.invalidate();
         } else if (tint != null) {
             tint.invalidate();
         }
-        View button = activity.getWindow().getDecorView().findViewWithTag(BUTTON_TAG);
+        View button = decor.findViewWithTag(BUTTON_TAG);
         if (button instanceof Button) {
             float density = activity.getResources().getDisplayMetrics().density;
             updateButtonStyle((Button) button,
@@ -568,11 +585,20 @@ public final class LocketFilmStyle {
         // The overlay is added whenever the patch is present (even with
         // Original selected) so its left button can open the style list.
         // The tint itself only draws while a style is active.
-        if (activity == null || !LocketSettings.isCameraFilmStylePatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null
+                || !LocketSettings.isCameraFilmStylePatchApplied()) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
             if (decor.findViewWithTag(TAG) == null) {
                 TintView tint = new TintView(activity);
                 tint.setTag(TAG);

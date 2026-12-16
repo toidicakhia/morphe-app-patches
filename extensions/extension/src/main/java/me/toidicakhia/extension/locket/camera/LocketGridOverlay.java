@@ -40,10 +40,14 @@ public final class LocketGridOverlay {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.getWindow() == null) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
             View grid = decor.findViewWithTag(TAG);
             if (grid != null && grid.getParent() instanceof ViewGroup) {
@@ -51,8 +55,12 @@ public final class LocketGridOverlay {
             }
             return;
         }
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         decor.post(() -> {
-            if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+            if (activity.isFinishing() || activity.isDestroyed()
+                    || LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
                 return;
             }
             if (decor.findViewWithTag(TAG) == null) {

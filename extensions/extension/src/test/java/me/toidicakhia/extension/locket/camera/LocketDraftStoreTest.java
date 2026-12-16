@@ -23,6 +23,7 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 class LocketDraftStoreTest {
 
@@ -486,6 +488,89 @@ class LocketDraftStoreTest {
         assertEquals("512 B", LocketDraftDialog.formatFileSize(512L));
         assertEquals("2 KB", LocketDraftDialog.formatFileSize(2048L));
         assertEquals("1.5 MB", LocketDraftDialog.formatFileSize(1536L * 1024L));
+    }
+
+    @Test
+    void testExecuteIoRunsOnDraftsIoThread() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<String> threadName = new AtomicReference<>();
+        LocketDraftStore.executeIo(() -> {
+            threadName.set(Thread.currentThread().getName());
+            latch.countDown();
+        });
+        assertTrue(latch.await(5, TimeUnit.SECONDS), "executeIo task did not complete");
+        assertEquals("LocketDraftsIO", threadName.get());
+    }
+
+    @Test
+    void testDraftOverlayDialogAndCaptionsPerformanceGuards() throws Exception {
+        String overlaySrc = new String(
+                Files.readAllBytes(Paths.get(
+                        "src/main/java/me/toidicakhia/extension/locket/camera/LocketDraftOverlay.java")),
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertTrue(
+                overlaySrc.contains("content.removeView(pill);"),
+                "LocketDraftOverlay must detach pill when disabled so OnGlobalLayoutListener stops firing");
+        int watcherStart = overlaySrc.indexOf("visibilityWatcher = () -> {");
+        int watcherEnd = overlaySrc.indexOf("};", watcherStart);
+        assertTrue(watcherStart >= 0 && watcherEnd > watcherStart, "Could not locate visibilityWatcher");
+        String watcherBody = overlaySrc.substring(watcherStart, watcherEnd);
+        assertTrue(
+                watcherBody.contains("!LocketSettings.isMomentDraftsActive()"),
+                "visibilityWatcher must early-return when Moment drafts is disabled");
+        assertFalse(
+                watcherBody.contains("LocketCameraControls.findPreviewHost("),
+                "visibilityWatcher must use cached resolvePreviewMounted() instead of raw DFS walks");
+        assertTrue(
+                overlaySrc.contains("private static boolean resolvePreviewMounted(ViewGroup root)"),
+                "LocketDraftOverlay must deduplicate findPreviewHost DFS walks via resolvePreviewMounted");
+
+        String dialogSrc = new String(
+                Files.readAllBytes(Paths.get(
+                        "src/main/java/me/toidicakhia/extension/locket/camera/LocketDraftDialog.java")),
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
+        int refreshStart = dialogSrc.indexOf("private void refreshListAsync()");
+        int refreshEnd = dialogSrc.indexOf("private void renderDrafts(", refreshStart);
+        assertTrue(refreshStart >= 0 && refreshEnd > refreshStart);
+        String refreshBody = dialogSrc.substring(refreshStart, refreshEnd);
+        assertTrue(
+                refreshBody.contains("LocketDraftStore.executeIo("),
+                "refreshListAsync() must run listDrafts() on LocketDraftStore IO executor");
+        assertFalse(
+                refreshBody.contains("THUMB_EXECUTOR"),
+                "refreshListAsync() must not run listDrafts() on THUMB_EXECUTOR");
+
+        int editStart = dialogSrc.indexOf("private void promptEditNote(");
+        int editEnd = dialogSrc.indexOf("private void deleteDraftAsync(", editStart);
+        assertTrue(editStart >= 0 && editEnd > editStart);
+        String editBody = dialogSrc.substring(editStart, editEnd);
+        assertTrue(
+                editBody.contains("LocketDraftStore.executeIo("),
+                "promptEditNote() must run updateCaption() on LocketDraftStore IO executor");
+        assertFalse(
+                editBody.contains("THUMB_EXECUTOR"),
+                "promptEditNote() must not run updateCaption() on THUMB_EXECUTOR");
+
+        int openStart = dialogSrc.indexOf("private void openDraft(");
+        int openEnd = dialogSrc.indexOf("private void promptEditNote(", openStart);
+        assertTrue(openStart >= 0 && openEnd > openStart);
+        String openBody = dialogSrc.substring(openStart, openEnd);
+        assertFalse(
+                openBody.contains(".isFile()"),
+                "openDraft() must not perform synchronous File.isFile() checks on the UI thread");
+
+        String captionsSrc = new String(
+                Files.readAllBytes(Paths.get(
+                        "src/main/java/me/toidicakhia/extension/locket/captions/LocketCustomCaptionsDialog.java")),
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
+        int pickStart = captionsSrc.indexOf("private void onColorPicked(int color)");
+        int pickEnd = captionsSrc.indexOf("private void refreshPresetChips()", pickStart);
+        assertTrue(pickStart >= 0 && pickEnd > pickStart);
+        String pickBody = captionsSrc.substring(pickStart, pickEnd);
+        assertTrue(
+                pickBody.contains("selectedPresetIndex != previousPreset")
+                        && pickBody.contains("presetsPanel.getVisibility() == View.VISIBLE"),
+                "onColorPicked() must skip refreshPresetChips() when preset unchanged or presetsPanel is not VISIBLE");
     }
 
     public static final class FakeCaptureState {

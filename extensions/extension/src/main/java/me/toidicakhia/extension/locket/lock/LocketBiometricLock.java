@@ -124,40 +124,43 @@ public final class LocketBiometricLock {
         }
         synchronized (LocketBiometricLock.class) {
             if (!callbacksRegistered) {
-                callbacksRegistered = true;
-                activity.getApplication().registerActivityLifecycleCallbacks(
-                        new Application.ActivityLifecycleCallbacks() {
-                            @Override
-                            public void onActivityResumed(Activity resumed) {
-                                lockIfTimedOut(resumed);
-                            }
+                Application application = activity.getApplication();
+                if (application != null) {
+                    callbacksRegistered = true;
+                    application.registerActivityLifecycleCallbacks(
+                            new Application.ActivityLifecycleCallbacks() {
+                                @Override
+                                public void onActivityResumed(Activity resumed) {
+                                    lockIfTimedOut(resumed);
+                                }
 
-                            @Override
-                            public void onActivityCreated(Activity a, Bundle b) {
-                            }
+                                @Override
+                                public void onActivityCreated(Activity a, Bundle b) {
+                                }
 
-                            @Override
-                            public void onActivityStarted(Activity a) {
-                                lockState.onActivityStarted();
-                            }
+                                @Override
+                                public void onActivityStarted(Activity a) {
+                                    lockState.onActivityStarted();
+                                }
 
-                            @Override
-                            public void onActivityPaused(Activity a) {
-                            }
+                                @Override
+                                public void onActivityPaused(Activity a) {
+                                }
 
-                            @Override
-                            public void onActivityStopped(Activity a) {
-                                lockState.onActivityStopped(SystemClock.elapsedRealtime());
-                            }
+                                @Override
+                                public void onActivityStopped(Activity a) {
+                                    lockState.onActivityStopped(SystemClock.elapsedRealtime());
+                                }
 
-                            @Override
-                            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-                            }
+                                @Override
+                                public void onActivitySaveInstanceState(Activity a, Bundle b) {
+                                }
 
-                            @Override
-                            public void onActivityDestroyed(Activity a) {
-                            }
-                        });
+                                @Override
+                                public void onActivityDestroyed(Activity a) {
+                                }
+                            });
+                }
             }
         }
         lockIfTimedOut(activity);
