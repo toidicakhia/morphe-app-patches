@@ -22,9 +22,9 @@ class LocketHookIntegrityTest {
     fun `concrete object returns in Locket camera patches emit check-cast`() {
         val camSettings = File(patchesRoot, "locket/camera/LocketCameraSettingsPatch.kt").readText()
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
-        assertTrue(camSettings.contains("check-cast v\$register, Lva4;"))
+        assertTrue(camSettings.contains("check-cast v\$register, Lmb4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
-        assertTrue(recordVideo.contains("check-cast v\$register, Lep6;"))
+        assertTrue(recordVideo.contains("check-cast v\$register, Ljr6;"))
     }
 
     @Test
