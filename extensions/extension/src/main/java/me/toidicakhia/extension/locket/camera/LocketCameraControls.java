@@ -33,9 +33,9 @@ public final class LocketCameraControls {
 
     private static final String TAG = "LocketCameraControls";
 
-    private static final int FLASH_CONTENT_KEY = 1392318011;
+    private static final int FLASH_CONTENT_KEY = 0x52fd163b;
 
-    private static final String PREVIEW_HOST_CLASS = "bpb";
+    private static final String PREVIEW_HOST_CLASS = "utb";
 
     private static volatile boolean controlsVisible = true;
 
@@ -124,7 +124,7 @@ public final class LocketCameraControls {
 
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
-        if ("wa3".equals(content.getClass().getSimpleName())) {
+        if ("mb3".equals(content.getClass().getSimpleName())) {
             Field key = contentKeyField(content.getClass());
             if (key != null && key.getType() == int.class
                     && key.getInt(content) != FLASH_CONTENT_KEY) {
@@ -140,7 +140,7 @@ public final class LocketCameraControls {
     }
 
     private static boolean isFlashLambda(Object lambda) throws Exception {
-        if (!"jj2".equals(lambda.getClass().getSimpleName())) {
+        if (!"kk2".equals(lambda.getClass().getSimpleName())) {
             return false;
         }
         Field tag = lambdaTagField(lambda.getClass());
@@ -150,7 +150,7 @@ public final class LocketCameraControls {
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        return uiState != null && "gl2".equals(uiState.getClass().getSimpleName())
+        return uiState != null && "gm2".equals(uiState.getClass().getSimpleName())
                 ? uiState
                 : null;
     }

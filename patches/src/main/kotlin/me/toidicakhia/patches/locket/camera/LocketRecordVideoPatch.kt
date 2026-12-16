@@ -127,7 +127,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ldd5;->c1(J)V") == true
+                    ?.contains("Lc98;->E(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -204,7 +204,7 @@ val locketRecordVideoPatch = bytecodePatch(
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
         )
     }
 }

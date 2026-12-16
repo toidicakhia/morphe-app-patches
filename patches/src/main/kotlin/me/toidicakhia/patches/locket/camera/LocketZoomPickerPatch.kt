@@ -55,7 +55,7 @@ val locketZoomPickerPatch = bytecodePatch(
             // 🐉 zoom-picker-patch-24eb15
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
         )
 
         LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {

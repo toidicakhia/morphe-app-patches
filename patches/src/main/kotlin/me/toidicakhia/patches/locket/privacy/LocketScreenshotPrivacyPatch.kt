@@ -56,7 +56,7 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
         LocketMainActivityOnResumeFingerprint.matchSingle().method.apply {
             addInstruction(
                 1,
-                "invoke-static {p0}, $SCREENSHOT_PRIVACY->apply(Landroid/app/Activity;)V"
+                "invoke-static/range {p0 .. p0}, $SCREENSHOT_PRIVACY->apply(Landroid/app/Activity;)V"
             )
         }
 

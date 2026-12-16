@@ -37,7 +37,7 @@ public final class LocketMirror {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("ry7");
+            Class<?> optionsClass = Class.forName("d18");
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
@@ -51,19 +51,19 @@ public final class LocketMirror {
 
     private static Method findSetOption(Class<?> builderClass) throws Exception {
         try {
-            return builderClass.getMethod("n", Class.forName("k31"), Object.class);
+            return builderClass.getMethod("w", Class.forName("b41"), Object.class);
         } catch (NoSuchMethodException ignored) {
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
                     Method method = type.getDeclaredMethod(
-                            "n", Class.forName("k31"), Object.class);
+                            "w", Class.forName("b41"), Object.class);
                     method.setAccessible(true);
                     return method;
                 } catch (NoSuchMethodException ignored2) {
 
                 }
             }
-            throw new NoSuchMethodException("mirror-mode setter n(k31, Object)");
+            throw new NoSuchMethodException("mirror-mode setter w(b41, Object)");
         }
     }
 }

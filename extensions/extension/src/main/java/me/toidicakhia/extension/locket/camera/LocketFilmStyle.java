@@ -243,6 +243,17 @@ public final class LocketFilmStyle {
     private static final Object TAG = TINT_TAG;
     private static final Object BUTTON_TAG = new Object();
     private static final Object CAROUSEL_TAG = new Object();
+    private static volatile boolean draftGraded;
+
+    public static void markDraftGraded() {
+        draftGraded = true;
+    }
+
+    public static boolean consumeDraftGraded() {
+        boolean was = draftGraded;
+        draftGraded = false;
+        return was;
+    }
 
     private LocketFilmStyle() {
     }
@@ -1171,6 +1182,11 @@ public final class LocketFilmStyle {
                 Preset preset = (Preset) tag;
                 child.setOnClickListener(v -> {
                     applyStyleFromPicker(activity, preset.id);
+                    View carousel = activity.getWindow().getDecorView()
+                            .findViewWithTag(CAROUSEL_TAG);
+                    if (carousel != null) {
+                        carousel.setVisibility(View.GONE);
+                    }
                     dialog.dismiss();
                 });
             }
@@ -1251,11 +1267,12 @@ public final class LocketFilmStyle {
         // Initial placement only: the TintView repositions the button
         // into the preview's bottom-left corner on every draw (see
         // syncFilmButtonVisibility), following the live preview rect.
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.LEFT | Gravity.TOP);
         float density = activity.getResources().getDisplayMetrics().density;
+        int size = (int) (44 * density);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                size,
+                size,
+                Gravity.LEFT | Gravity.TOP);
         params.setMargins((int) (12 * density), (int) (12 * density), 0, 0);
         return params;
     }
@@ -1401,10 +1418,17 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.isFilmButtonEnabled()
+            boolean reviewOpen = LocketTimer.isReviewOpen();
+            int desired = preview != null && LocketSettings.isFilmButtonEnabled() && !reviewOpen
                     ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);
+            }
+            if (reviewOpen) {
+                View carousel = ((ViewGroup) getParent()).findViewWithTag(CAROUSEL_TAG);
+                if (carousel != null && carousel.getVisibility() == View.VISIBLE) {
+                    carousel.setVisibility(View.GONE);
+                }
             }
             if (preview != null && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 float density = getResources().getDisplayMetrics().density;
@@ -1415,8 +1439,11 @@ public final class LocketFilmStyle {
                 int left = preview.left + margin;
                 int top = preview.bottom - margin - size;
                 if (params.gravity != (Gravity.LEFT | Gravity.TOP)
+                        || params.width != size || params.height != size
                         || params.leftMargin != left || params.topMargin != top) {
                     params.gravity = Gravity.LEFT | Gravity.TOP;
+                    params.width = size;
+                    params.height = size;
                     params.setMargins(left, top, 0, 0);
                     button.setLayoutParams(params);
                 }

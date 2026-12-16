@@ -1087,7 +1087,7 @@ public final class LocketPreviewWarp {
             }
             Object streaming = null;
             Class<?> enumClass = currentVal != null && currentVal.getClass().isEnum()
-                    ? currentVal.getClass() : Class.forName("apb");
+                    ? currentVal.getClass() : Class.forName("ttb");
             Object[] constants = enumClass.getEnumConstants();
             if (constants != null) {
                 for (Object c : constants) {

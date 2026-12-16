@@ -51,6 +51,13 @@ public final class LocketQuickSnap {
         }
     }
 
+    public static void onCameraState(Object gl2, Object sendCallback) {
+        if (sendCallback != null) {
+            sendReactor = sendCallback;
+        }
+        onCameraState(gl2);
+    }
+
     public static void onCameraState(Object gl2) {
         latestCameraState = gl2;
         if (!LocketSettings.isQuickSnapActive()) {

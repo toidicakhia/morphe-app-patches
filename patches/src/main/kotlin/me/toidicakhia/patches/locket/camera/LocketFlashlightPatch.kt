@@ -51,7 +51,7 @@ val locketFlashlightPatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $FLASHLIGHT->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $FLASHLIGHT->apply(Landroid/app/Activity;)V")
         }
     }
 }

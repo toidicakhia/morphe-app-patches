@@ -15,17 +15,17 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // Main Streak deserializer (field names "count" / "last_updated_yyyymmdd" / "past_streak").
 private object StreakSerializerFingerprint : Fingerprint(
-    definingClass = "Lg2a;",
+    definingClass = "Li5a;",
     name = "c",
-    parameters = listOf("Loy3;"),
+    parameters = listOf("Ldz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
 // PastMomentStreak deserializer (field names "count" / "last_updated_yyyymmdd").
 private object PastMomentStreakSerializerFingerprint : Fingerprint(
-    definingClass = "Lm1b;",
+    definingClass = "Lq5b;",
     name = "c",
-    parameters = listOf("Loy3;"),
+    parameters = listOf("Ldz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
@@ -34,8 +34,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketStreakSpoofPatch = bytecodePatch(
-    name = "[Indev] Spoof streak",
-    description = "[Indev] Shows a custom streak day count instead of the real one, wherever streaks " +
+    name = "Spoof streak",
+    description = "Shows a custom streak day count instead of the real one, wherever streaks " +
         "are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
     default = true
 ) {
@@ -51,8 +51,8 @@ val locketStreakSpoofPatch = bytecodePatch(
         }
 
         listOf(
-            StreakSerializerFingerprint to "Li2a;-><init>(IDDLfog;)V",
-            PastMomentStreakSerializerFingerprint to "Lo1b;-><init>(IDD)V"
+            StreakSerializerFingerprint to "Lk5a;-><init>(IDDLbwg;)V",
+            PastMomentStreakSerializerFingerprint to "Ls5b;-><init>(IDD)V"
         ).forEach { (fingerprint, ctorSig) ->
             val method = fingerprint.matchSingle().method
             val body = method.instructions.toList()

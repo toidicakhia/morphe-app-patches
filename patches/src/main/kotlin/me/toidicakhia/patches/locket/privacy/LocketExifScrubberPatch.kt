@@ -9,10 +9,10 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object StoragePutFileFingerprint : Fingerprint(
-    definingClass = "Lwpe;",
+    definingClass = "Ljwe;",
     name = "h",
-    parameters = listOf("Landroid/net/Uri;", "Llpe;"),
-    returnType = "Ldwf;"
+    parameters = listOf("Landroid/net/Uri;", "Lxve;"),
+    returnType = "Lb3g;"
 )
 
 @Suppress("unused")

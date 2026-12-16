@@ -32,7 +32,7 @@ val locketProModePatch = bytecodePatch(
         val returnIndex = onCreate.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $PRO_MODE->install(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $PRO_MODE->install(Landroid/app/Activity;)V"
         )
     }
 }

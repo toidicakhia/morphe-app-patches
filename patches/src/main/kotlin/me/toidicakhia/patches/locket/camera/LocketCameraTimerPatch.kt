@@ -10,18 +10,18 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object CaptureShutterRowFingerprint : Fingerprint(
-    definingClass = "Lcl2;",
+    definingClass = "Lcm2;",
     name = "a",
     parameters = listOf(
         "F",
-        "Lgl2;",
+        "Lgm2;",
         "Lkotlin/jvm/functions/Function1;",
         "Lkotlin/jvm/functions/Function0;",
-        "Lvf2;",
+        "Lug2;",
         "Lkotlin/jvm/functions/Function1;",
         "Lkotlin/jvm/functions/Function2;",
         "Lkotlin/jvm/functions/Function0;",
-        "Ltl6;",
+        "Lyn6;",
         "I"
     ),
     returnType = "V"
@@ -32,8 +32,8 @@ private const val TIMER = "Lme/toidicakhia/extension/locket/camera/LocketTimer;"
 
 @Suppress("unused")
 val locketCameraTimerPatch = bytecodePatch(
-    name = "[Indev] Camera timer",
-    description = "[Indev] Adds a countdown timer selector button (3s/5s/10s/Off) in the " +
+    name = "Camera timer",
+    description = "Adds a countdown timer selector button (3s/5s/10s/Off) in the " +
         "preview's bottom-right corner. Tap the timer button to pick the duration, then tap " +
         "the shutter button to start the countdown and snap. Controlled by a Locket Extra switch.",
     default = true
@@ -50,7 +50,7 @@ val locketCameraTimerPatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $TIMER->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $TIMER->apply(Landroid/app/Activity;)V")
         }
 
         CaptureShutterRowFingerprint.matchSingle().method.addInstructions(

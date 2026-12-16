@@ -41,8 +41,8 @@ private const val PREVIEW_WARP = "Lme/toidicakhia/extension/locket/camera/Locket
 
 @Suppress("unused")
 val locketCameraFilmStylePatch = bytecodePatch(
-    name = "[Indev] Camera Styles",
-    description = "[Indev] Adds film, digital, instant and specialty camera effects (including a " +
+    name = "Camera Styles",
+    description = "Adds film, digital, instant and specialty camera effects (including a " +
         "live Fisheye preview warp), picked from the small button in the preview's " +
         "bottom-left corner or Locket Extra. Preview framing on front/rear cameras " +
         "still needs on-device verification.",
@@ -60,14 +60,18 @@ val locketCameraFilmStylePatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
         }
 
         gradeScaledBitmapResult(
-            LocketUploadBitmapWriteFingerprint.matchSingle().method, "upload writer"
+            LocketUploadBitmapWriteFingerprint.matchSingle().method,
+            "upload writer",
+            "applyCameraFilmStyleForUpload"
         )
         gradeScaledBitmapResult(
-            LocketDraftMediaWriteFingerprint.matchSingle().method, "draft media writer"
+            LocketDraftMediaWriteFingerprint.matchSingle().method,
+            "draft media writer",
+            "applyCameraFilmStyleForDraft"
         )
 
         wrapPreviewSurfaceProvider(
@@ -100,6 +104,7 @@ private fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
 private fun gradeScaledBitmapResult(
     mutable: MutableMethod,
     writerName: String,
+    hookMethod: String,
 ) {
     val body = mutable.instructions.toList()
     val scaleIndex = body.indices.firstOrNull { index ->
@@ -113,7 +118,7 @@ private fun gradeScaledBitmapResult(
     mutable.addInstructions(
         moveIndex + 1,
         """
-            invoke-static {v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+            invoke-static {v$register}, $SETTINGS->$hookMethod(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$register
         """.trimIndent()
     )

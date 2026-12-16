@@ -78,7 +78,8 @@ public final class LocketProMode {
         Rect preview = findPreviewRect(decor, btn);
         boolean show = LocketSettings.isProModeActive()
                 && preview != null
-                && LocketCameraControls.isControlsVisible();
+                && LocketCameraControls.isControlsVisible()
+                && !LocketTimer.isReviewOpen();
         btn.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && btn.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             float d = btn.getResources().getDisplayMetrics().density;
@@ -290,7 +291,12 @@ public final class LocketProMode {
             return;
         }
         try {
-            Method m = ctrl.getClass().getMethod("setExposureCompensationIndex", int.class);
+            Method m;
+            try {
+                m = ctrl.getClass().getMethod("k", int.class);
+            } catch (NoSuchMethodException ignored) {
+                m = ctrl.getClass().getMethod("setExposureCompensationIndex", int.class);
+            }
             m.invoke(ctrl, index);
             LocketLogger.d(TAG, "Applied EV index " + index);
         } catch (Throwable t) {
@@ -304,8 +310,95 @@ public final class LocketProMode {
             LocketLogger.d(TAG, "Camera2 options queued (no active CameraControl yet)");
             return;
         }
-        LocketLogger.d(TAG, "Pro Mode state: focus=" + focusPct + "% iso=" + ISO_VALUES[isoIndex]
-                + " shutterNs=" + SHUTTER_NS[shutterIndex] + " wb=" + WB_LABELS[wbIndex]);
+        try {
+            Field fw1Field = ctrl.getClass().getField("k");
+            Object fw1 = fw1Field.get(ctrl);
+            if (fw1 == null) {
+                return;
+            }
+            Object gw1 = fw1.getClass().getField("a").get(fw1);
+            Object fxf = fw1.getClass().getField("d").get(fw1);
+            if (gw1 == null) {
+                return;
+            }
+            Object fj9 = gw1.getClass().getField("c").get(gw1);
+            Object h9a = fj9 != null ? fj9.getClass().getField("a").get(fj9) : null;
+            if (h9a == null) {
+                return;
+            }
+            ClassLoader cl = ctrl.getClass().getClassLoader();
+            Class<?> optionClass = Class.forName("b41", false, cl);
+            java.lang.reflect.Constructor<?> optCtor = optionClass.getConstructor(
+                    String.class, Class.class, Object.class);
+            Method putOpt = h9a.getClass().getMethod("w", optionClass, Object.class);
+            Method remOpt = h9a.getClass().getMethod("x", optionClass);
+
+            if (focusPct >= 0) {
+                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AF_MODE,
+                        CaptureRequest.CONTROL_AF_MODE_OFF);
+                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.LENS_FOCUS_DISTANCE,
+                        focusPct / 10f);
+            } else {
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AF_MODE);
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.LENS_FOCUS_DISTANCE);
+            }
+
+            boolean manualAe = isoIndex > 0 || shutterIndex > 0;
+            if (manualAe) {
+                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AE_MODE,
+                        CaptureRequest.CONTROL_AE_MODE_OFF);
+                if (isoIndex > 0) {
+                    putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY,
+                            ISO_VALUES[isoIndex]);
+                } else {
+                    removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY);
+                }
+                if (shutterIndex > 0) {
+                    putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME,
+                            SHUTTER_NS[shutterIndex]);
+                } else {
+                    removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME);
+                }
+            } else {
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AE_MODE);
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY);
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME);
+            }
+
+            if (wbIndex > 0) {
+                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AWB_MODE,
+                        WB_MODES[wbIndex]);
+            } else {
+                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AWB_MODE);
+            }
+
+            if (fxf != null) {
+                Class<?> fxfClass = Class.forName("f4g", false, cl);
+                Method applyMethod = gw1.getClass().getMethod("a", fxfClass, boolean.class);
+                applyMethod.invoke(gw1, fxf, true);
+            }
+            LocketLogger.d(TAG, "Applied Camera2 Pro Mode: focus=" + focusPct
+                    + "% iso=" + ISO_VALUES[isoIndex]
+                    + " shutterNs=" + SHUTTER_NS[shutterIndex] + " wb=" + WB_LABELS[wbIndex]);
+        } catch (Throwable t) {
+            LocketLogger.d(TAG, "Camera2 options skipped: " + t.getMessage());
+        }
+    }
+
+    private static void putCaptureOption(java.lang.reflect.Constructor<?> optCtor,
+                                         Method putOpt, Object h9a,
+                                         CaptureRequest.Key<?> key, Object value) throws Exception {
+        Object opt = optCtor.newInstance("camera2.captureRequest.option." + key.getName(),
+                Object.class, key);
+        putOpt.invoke(h9a, opt, value);
+    }
+
+    private static void removeCaptureOption(java.lang.reflect.Constructor<?> optCtor,
+                                            Method remOpt, Object h9a,
+                                            CaptureRequest.Key<?> key) throws Exception {
+        Object opt = optCtor.newInstance("camera2.captureRequest.option." + key.getName(),
+                Object.class, key);
+        remOpt.invoke(h9a, opt);
     }
 
     private static Object findCameraControl() {

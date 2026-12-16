@@ -11,10 +11,10 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // Compose settings row composable (`wzf.c`) rendering EMAIL / PHONE subtitles.
 private object SettingsRowComposableFingerprint : Fingerprint(
-    definingClass = "Lwzf;",
+    definingClass = "Le7g;",
     name = "c",
     parameters = listOf(
-        "Lzyf;",
+        "La6g;",
         "I",
         "F",
         "F",
@@ -24,7 +24,7 @@ private object SettingsRowComposableFingerprint : Fingerprint(
         "J",
         "Z",
         "Z",
-        "Ltl6;",
+        "Lyn6;",
         "I",
         "I"
     ),
@@ -37,8 +37,8 @@ private const val ACCOUNT_PRIVACY =
 
 @Suppress("unused")
 val locketHideAccountDetailsPatch = bytecodePatch(
-    name = "[Indev] Hide email & phone in settings",
-    description = "[Indev] Covers your email address and phone number on the stock settings " +
+    name = "Hide email & phone in settings",
+    description = "Covers your email address and phone number on the stock settings " +
         "screen. Controlled by a Locket Extra switch (off by default).",
     default = true
 ) {
@@ -68,7 +68,7 @@ val locketHideAccountDetailsPatch = bytecodePatch(
         )
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $ACCOUNT_PRIVACY->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $ACCOUNT_PRIVACY->apply(Landroid/app/Activity;)V")
         }
     }
 }

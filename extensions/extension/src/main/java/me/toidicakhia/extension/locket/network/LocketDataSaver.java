@@ -39,8 +39,8 @@ public final class LocketDataSaver {
             return;
         }
         values.put("android_upload_use_webp_thumbnail", "true");
-        values.put("android_upload_thumbnail_size", "480");
-        values.put("android_upload_thumbnail_quality", "0.55");
+        values.put("android_upload_thumbnail_image_size", "480");
+        values.put("android_upload_thumbnail_image_quality", "0.55");
     }
 
     public static void applyDecodeOptions(BitmapFactory.Options options) {

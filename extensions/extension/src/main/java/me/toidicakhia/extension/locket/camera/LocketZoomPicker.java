@@ -285,12 +285,16 @@ public final class LocketZoomPicker {
 
                 LocketCameraControls.setControlsVisible(true);
             }
-            boolean show = LocketCameraControls.isControlsVisible();
+            boolean show = LocketCameraControls.isControlsVisible() && !LocketTimer.isReviewOpen();
             int wantVisibility = show ? View.VISIBLE : View.GONE;
             if (views.container.getVisibility() != wantVisibility) {
                 views.container.setVisibility(wantVisibility);
             }
             if (show) {
+                ViewGroup hostGroup = (ViewGroup) host;
+                if (hostGroup.indexOfChild(views.container) != hostGroup.getChildCount() - 1) {
+                    views.container.bringToFront();
+                }
 
                 float density = activity.getResources().getDisplayMetrics().density;
                 int targetInset = Math.round(

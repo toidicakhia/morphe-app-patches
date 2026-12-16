@@ -16,7 +16,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // LocationManagerCompat.getCurrentLocation Consumer (`fw.accept`).
 private object CurrentLocationConsumerFingerprint : Fingerprint(
-    definingClass = "Lfw;",
+    definingClass = "Lrw;",
     name = "accept",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "V"
@@ -24,7 +24,7 @@ private object CurrentLocationConsumerFingerprint : Fingerprint(
 
 // LocationManager.requestLocationUpdates LocationListener (`hw.onLocationChanged`).
 private object LocationUpdateListenerFingerprint : Fingerprint(
-    definingClass = "Lhw;",
+    definingClass = "Ltw;",
     name = "onLocationChanged",
     parameters = listOf("Landroid/location/Location;"),
     returnType = "V"
@@ -32,7 +32,7 @@ private object LocationUpdateListenerFingerprint : Fingerprint(
 
 // Coroutine that reads LocationManager.getLastKnownLocation before falling back.
 private object LastKnownLocationCoroutineFingerprint : Fingerprint(
-    definingClass = "Lyc;",
+    definingClass = "Lgd;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;"
@@ -43,8 +43,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketLocationSpoofPatch = bytecodePatch(
-    name = "[Indev] Spoof location (weather)",
-    description = "[Indev] Reports custom coordinates to the weather/location overlays, so weather " +
+    name = "Spoof location (weather)",
+    description = "Reports custom coordinates to the weather/location overlays, so weather " +
         "and place names show for the spoofed location. Set coordinates in Locket Extra.",
     default = true
 ) {
@@ -64,7 +64,7 @@ val locketLocationSpoofPatch = bytecodePatch(
             instruction.opcode == Opcode.CHECK_CAST
         }
         if (checkCastIndex < 0) {
-            throw PatchException("Could not find Location check-cast in Lfw;->accept.")
+            throw PatchException("Could not find Location check-cast in Lrw;->accept.")
         }
         consumerMethod.addInstructions(
             checkCastIndex + 1,
@@ -87,7 +87,7 @@ val locketLocationSpoofPatch = bytecodePatch(
         val getLastKnownIndex = lastKnownBody.indices.firstOrNull { index ->
             (lastKnownBody[index] as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Landroid/location/LocationManager;->getLastKnownLocation(Ljava/lang/String;)Landroid/location/Location;") == true
-        } ?: throw PatchException("Could not find getLastKnownLocation in Lyc;->invokeSuspend.")
+        } ?: throw PatchException("Could not find getLastKnownLocation in Lgd;->invokeSuspend.")
         val moveResultIndex = (getLastKnownIndex + 1..minOf(lastKnownBody.lastIndex, getLastKnownIndex + 3))
             .firstOrNull { candidate -> lastKnownBody[candidate].opcode == Opcode.MOVE_RESULT_OBJECT }
             ?: throw PatchException("Could not find getLastKnownLocation result register.")

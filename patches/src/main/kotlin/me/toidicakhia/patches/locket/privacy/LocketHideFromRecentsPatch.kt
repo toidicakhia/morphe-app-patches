@@ -47,7 +47,7 @@ val locketHideFromRecentsPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markHideFromRecentsPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $HIDE_FROM_RECENTS->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $HIDE_FROM_RECENTS->apply(Landroid/app/Activity;)V")
         }
     }
 }

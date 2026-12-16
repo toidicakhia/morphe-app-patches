@@ -167,8 +167,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.4.1",
-                versionCode = 676,
+                version = "2.5.1",
+                versionCode = 680,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )

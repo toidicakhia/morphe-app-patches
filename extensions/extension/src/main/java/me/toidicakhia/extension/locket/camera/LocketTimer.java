@@ -204,6 +204,10 @@ public final class LocketTimer {
         return readGl2Boolean(gl2, "d");
     }
 
+    public static boolean isReviewOpen() {
+        return isReviewOpen(latestCameraState);
+    }
+
     private static boolean isReviewOpen(Object gl2) {
         return readGl2Boolean(gl2, "a") || readGl2Boolean(gl2, "g");
     }

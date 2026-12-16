@@ -27,7 +27,7 @@ val locketOledBlackPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markOledBlackPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $OLED_THEME->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V")
         }
     }
 }

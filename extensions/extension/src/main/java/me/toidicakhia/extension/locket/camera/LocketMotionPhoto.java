@@ -48,6 +48,10 @@ public final class LocketMotionPhoto {
                 break;
             }
             int end = headText.indexOf("/rdf:li>", begin);
+            int selfClose = headText.indexOf("/>", begin);
+            if (selfClose >= 0 && (end < 0 || selfClose < end)) {
+                end = selfClose;
+            }
             String item = headText.substring(begin, end < 0 ? headText.length() : end);
             if (item.contains("video/mp4") || item.contains("MotionPhoto")
                     || item.contains("MicroVideo")) {
@@ -95,7 +99,10 @@ public final class LocketMotionPhoto {
                 }
                 read += n;
             }
-            if (read < 2 || (head[0] & 0xff) != 0xff || (head[1] & 0xff) != 0xd8) {
+            boolean isJpeg = read >= 2 && (head[0] & 0xff) == 0xff && (head[1] & 0xff) == 0xd8;
+            boolean isHeif = read >= 8 && head[4] == 'f' && head[5] == 't'
+                    && head[6] == 'y' && head[7] == 'p';
+            if (!isJpeg && !isHeif) {
                 return -2;
             }
             String text = new String(head, 0, read, StandardCharsets.ISO_8859_1);
@@ -143,48 +150,11 @@ public final class LocketMotionPhoto {
     }
 
     // The embedded MP4 begins right after the JPEG EOI marker (FF D9) or
-    // Samsung's MotionPhoto_Data marker; entropy-coded data cannot contain FF D9.
+    // Samsung's MotionPhoto_Data marker; scan the full stream so large
+    // embedded videos (>2 MB) are not missed.
     private static boolean hasAppendedVideoTail(Context context, Uri uri) {
-        try {
-            long total = fileSize(context, uri);
-            long tailStart = total > HEAD_BYTES ? Math.max(0, total - 2L * 1024 * 1024) : 0L;
-            try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-                if (in == null) {
-                    return false;
-                }
-                long skipped = 0;
-                while (skipped < tailStart) {
-                    long n = in.skip(tailStart - skipped);
-                    if (n <= 0) {
-                        if (in.read() == -1) {
-                            return false;
-                        }
-                        n = 1;
-                    }
-                    skipped += n;
-                }
-                java.io.ByteArrayOutputStream tail = new java.io.ByteArrayOutputStream();
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    tail.write(buffer, 0, read);
-                }
-                byte[] bytes = tail.toByteArray();
-                for (int i = 0; i + 10 < bytes.length; i++) {
-                    if (matchesAt(bytes, i, SAMSUNG_MARKER)) {
-                        return true;
-                    }
-                    if ((bytes[i] & 0xff) == 0xff && (bytes[i + 1] & 0xff) == 0xd9
-                            && isMp4BoxType(new byte[]{bytes[i + 6], bytes[i + 7], bytes[i + 8], bytes[i + 9]})) {
-                        long boxSize = ((bytes[i + 2] & 0xffL) << 24) | ((bytes[i + 3] & 0xffL) << 16)
-                                | ((bytes[i + 4] & 0xffL) << 8) | (bytes[i + 5] & 0xffL);
-                        if (boxSize == 0 || boxSize == 1 || (boxSize >= 8 && boxSize <= 4096)) {
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            }
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            return in != null && scanForVideoStart(in) >= 0;
         } catch (Throwable ignored) {
             return false;
         }
@@ -363,17 +333,18 @@ public final class LocketMotionPhoto {
                             return windowStart + i + 2;
                         }
                     }
-                    if (isMp4BoxType(new byte[]{window[i + 4], window[i + 5], window[i + 6], window[i + 7]})) {
+                    if (window[i + 4] == 'f' && window[i + 5] == 't'
+                            && window[i + 6] == 'y' && window[i + 7] == 'p') {
                         long boxSize = ((window[i] & 0xffL) << 24) | ((window[i + 1] & 0xffL) << 16)
                                 | ((window[i + 2] & 0xffL) << 8) | (window[i + 3] & 0xffL);
-                        // MP4 boxes at the video start are small (ftyp) or 64-bit/zero sized.
-                        if (boxSize == 0 || boxSize == 1 || (boxSize >= 8 && boxSize <= 4096)) {
+                        if (boxSize >= 16 && boxSize <= 256) {
                             return windowStart + i;
                         }
                     }
                 }
-                tail = new byte[7];
-                System.arraycopy(window, window.length - 7, tail, 0, 7);
+                int keep = Math.min(24, window.length);
+                tail = new byte[keep];
+                System.arraycopy(window, window.length - keep, tail, 0, keep);
                 consumed += read;
             }
             return -1;

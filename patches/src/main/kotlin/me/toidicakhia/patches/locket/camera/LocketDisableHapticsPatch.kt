@@ -51,7 +51,7 @@ val locketDisableHapticsPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markDisableHapticsPatchApplied()V")
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $DISABLE_HAPTICS->apply(Landroid/app/Activity;)V")
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $DISABLE_HAPTICS->apply(Landroid/app/Activity;)V")
         }
     }
 }

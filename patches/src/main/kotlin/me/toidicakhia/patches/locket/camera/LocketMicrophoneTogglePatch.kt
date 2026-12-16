@@ -69,7 +69,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
         )
 
         val startMethod = LocketPendingRecordingStartFingerprint.matchSingle().method
@@ -78,7 +78,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Ld51;"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu51;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {

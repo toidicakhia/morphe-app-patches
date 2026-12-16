@@ -1315,6 +1315,31 @@ public final class LocketSettings {
                 bitmap, getCameraFilmStyle());
     }
 
+    public static android.graphics.Bitmap applyCameraFilmStyleForDraft(
+            android.graphics.Bitmap bitmap) {
+        if (bitmap == null || !isCameraFilmStyleActive()) {
+            me.toidicakhia.extension.locket.camera.LocketFilmStyle.consumeDraftGraded();
+            return bitmap;
+        }
+        android.graphics.Bitmap graded = me.toidicakhia.extension.locket.camera.LocketFilmStyle
+                .apply(bitmap, getCameraFilmStyle());
+        me.toidicakhia.extension.locket.camera.LocketFilmStyle.markDraftGraded();
+        return graded;
+    }
+
+    public static android.graphics.Bitmap applyCameraFilmStyleForUpload(
+            android.graphics.Bitmap bitmap) {
+        if (bitmap == null || !isCameraFilmStyleActive()) {
+            me.toidicakhia.extension.locket.camera.LocketFilmStyle.consumeDraftGraded();
+            return bitmap;
+        }
+        if (me.toidicakhia.extension.locket.camera.LocketFilmStyle.consumeDraftGraded()) {
+            return bitmap;
+        }
+        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.apply(
+                bitmap, getCameraFilmStyle());
+    }
+
     private static volatile boolean unlockAllGatedPatchApplied;
 
     public static void markUnlockAllGatedPatchApplied() {
