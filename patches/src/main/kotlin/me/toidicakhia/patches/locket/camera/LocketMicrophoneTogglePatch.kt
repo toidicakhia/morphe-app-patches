@@ -28,6 +28,8 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -91,6 +93,27 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val setInvoke = startBody[setIndex] as? FiveRegisterInstruction
             ?: throw PatchException("The recording audio flag write is not a 35c invoke.")
         val audioRegister = setInvoke.registerD
+        // The boolean argument register is reused after the flag write:
+        // in 2.4.1 it is the byte selector (0) for the runnable that
+        // services the pending recording. Writing audioEnabled() into
+        // it without restoring it makes mic-on recordings never start
+        // (issue #125). Verify it holds the constant false here, then
+        // restore that constant right after the write (higher index
+        // first so the earlier insertion point stays valid).
+        val lastWriteIndex = (setIndex - 1 downTo 0).firstOrNull { index ->
+            val instruction = startBody[index]
+            instruction is OneRegisterInstruction && instruction.registerA == audioRegister
+        } ?: throw PatchException("Could not locate the recording audio flag initialisation.")
+        val lastWrite = startBody[lastWriteIndex]
+        if (lastWrite.opcode != Opcode.CONST_4 ||
+            (lastWrite as? NarrowLiteralInstruction)?.narrowLiteral != 0
+        ) {
+            throw PatchException(
+                "Recording audio flag register v$audioRegister is not the expected " +
+                    "false constant; refusing to clobber a reused register."
+            )
+        }
+        startMethod.addInstruction(setIndex + 1, "const/4 v$audioRegister, 0x0")
         startMethod.addInstructions(
             setIndex,
             """

@@ -47,6 +47,7 @@ import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -108,20 +109,47 @@ public final class LocketMicrophone {
         });
     }
 
-    public static boolean audioEnabled() {
-        if (!LocketSettings.isRecordVideoActive()) {
+    /**
+     * Pure decision behind {@link #audioEnabled()}: stock behaviour when
+     * the Record video patch is inactive, the mic toggle when active,
+     * and fail-safe silent until the mic permission is granted.
+     */
+    static boolean resolveAudioEnabled(
+            boolean recordVideoActive, boolean microphoneEnabled, boolean permissionGranted) {
+        if (!recordVideoActive) {
             return true;
         }
-        if (!LocketSettings.isMicrophoneEnabled()) {
+        if (!microphoneEnabled) {
             return false;
         }
-        // Fail safe: an audio-enabled recording spec without the mic
-        // permission fails to start on real devices (issue #125), so
-        // record silent instead until permission is granted.
-        android.content.Context context = LocketSettings.getAppContext();
-        return context == null
-                || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                        == PackageManager.PERMISSION_GRANTED;
+        return permissionGranted;
+    }
+
+    public static boolean audioEnabled() {
+        // Called from inside CameraX's recording-start method; it must
+        // never throw, or the recording press fails (issue #125).
+        try {
+            boolean recordVideoActive = LocketSettings.isRecordVideoActive();
+            boolean microphoneEnabled = LocketSettings.isMicrophoneEnabled();
+            android.content.Context context = LocketSettings.getAppContext();
+            boolean permissionGranted = context == null
+                    || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                            == PackageManager.PERMISSION_GRANTED;
+            boolean result = resolveAudioEnabled(
+                    recordVideoActive, microphoneEnabled, permissionGranted);
+            LocketLogger.i(
+                    "LocketMicrophone",
+                    "audioEnabled=" + result
+                            + " recordVideoActive=" + recordVideoActive
+                            + " microphoneEnabled=" + microphoneEnabled
+                            + " micPermissionGranted=" + permissionGranted
+                            + " contextKnown=" + (context != null));
+            return result;
+        } catch (Throwable error) {
+            LocketLogger.w(
+                    "LocketMicrophone", "audioEnabled failed; recording silent", error);
+            return false;
+        }
     }
 
     private static final String BUTTON_TAG = "locket_microphone_button";

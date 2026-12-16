@@ -28,6 +28,31 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `microphone toggle restores reused pending-recording register`() {
+        // Issue #125: the audio flag register is reused as the byte
+        // selector for the pending-recording runnable, so the patch must
+        // restore its false constant right after the flag write.
+        val microphoneToggle = File(
+            patchesRoot,
+            "locket/camera/LocketMicrophoneTogglePatch.kt"
+        ).readText()
+        assertTrue(
+            microphoneToggle.contains("addInstruction(setIndex + 1, \"const/4 v\$audioRegister, 0x0\")"),
+            "Expected microphone toggle to restore the audio flag register after the write"
+        )
+        assertTrue(
+            microphoneToggle.contains("Opcode.CONST_4"),
+            "Expected microphone toggle to verify the audio flag register constant"
+        )
+        val restoreIndex = microphoneToggle.indexOf("addInstruction(setIndex + 1")
+        val invokeIndex = microphoneToggle.indexOf("addInstructions(\n            setIndex,")
+        assertTrue(
+            restoreIndex >= 0 && invokeIndex > restoreIndex,
+            "Expected the restore insertion to be emitted before the invoke insertion"
+        )
+    }
+
+    @Test
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
