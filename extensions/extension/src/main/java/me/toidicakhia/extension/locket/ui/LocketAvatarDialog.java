@@ -553,6 +553,7 @@ public final class LocketAvatarDialog extends Dialog {
                     postError("Unsupported image format");
                     return;
                 }
+                contentType = resolveSaveMimeType(bounds.outMimeType, contentType);
                 int previewBoxPx = previewBox != null
                         ? Math.max(previewBox.getWidth(), previewBox.getHeight())
                         : 0;
@@ -615,15 +616,7 @@ public final class LocketAvatarDialog extends Dialog {
                 postError("HTTP " + code);
                 return null;
             }
-            String ct = conn.getContentType();
-            String lowerCt = ct != null ? ct.toLowerCase(Locale.US) : "";
-            if (lowerCt.contains("png")) {
-                contentType = "image/png";
-            } else if (lowerCt.contains("webp")) {
-                contentType = "image/webp";
-            } else {
-                contentType = "image/jpeg";
-            }
+            contentType = resolveSaveMimeType(null, conn.getContentType());
             in = conn.getInputStream();
             ByteArrayOutputStream bos = new ByteArrayOutputStream(32768);
             byte[] buf = new byte[8192];
@@ -675,7 +668,13 @@ public final class LocketAvatarDialog extends Dialog {
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setRequestMethod("GET");
             conn.setDoInput(true);
-            int status = conn.getResponseCode();
+            int status;
+            try {
+                status = conn.getResponseCode();
+            } catch (IOException | RuntimeException ex) {
+                conn.disconnect();
+                throw ex;
+            }
             if (isRedirect(status)) {
                 String location = conn.getHeaderField("Location");
                 conn.disconnect();
@@ -735,6 +734,45 @@ public final class LocketAvatarDialog extends Dialog {
         }
     }
 
+    static String resolveSaveMimeType(String decodedMimeType, String httpContentType) {
+        String normalizedDecoded = normalizeImageMimeType(decodedMimeType);
+        if (normalizedDecoded != null) {
+            return normalizedDecoded;
+        }
+        String normalizedHttp = normalizeImageMimeType(httpContentType);
+        return normalizedHttp != null ? normalizedHttp : "image/jpeg";
+    }
+
+    private static String normalizeImageMimeType(String rawMime) {
+        if (rawMime == null) {
+            return null;
+        }
+        String lower = rawMime.trim().toLowerCase(Locale.US);
+        if (lower.isEmpty()) {
+            return null;
+        }
+        if (lower.contains("png")) {
+            return "image/png";
+        }
+        if (lower.contains("webp")) {
+            return "image/webp";
+        }
+        if (lower.contains("jpeg") || lower.contains("jpg")) {
+            return "image/jpeg";
+        }
+        return null;
+    }
+
+    static String extensionForMimeType(String mime) {
+        if ("image/png".equals(mime)) {
+            return ".png";
+        }
+        if ("image/webp".equals(mime)) {
+            return ".webp";
+        }
+        return ".jpg";
+    }
+
     private void saveAvatarToGallery() {
         final byte[] data = downloadedBytes;
         if (data == null || data.length == 0) {
@@ -744,9 +782,7 @@ public final class LocketAvatarDialog extends Dialog {
         saveButton.setAlpha(0.6f);
         final Context appCtx = getContext().getApplicationContext();
         final String mime = contentType;
-        final String ext = "image/png".equals(mime)
-                ? ".png"
-                : ("image/webp".equals(mime) ? ".webp" : ".jpg");
+        final String ext = extensionForMimeType(mime);
         final String fileName = "Locket_Avatar_" + System.currentTimeMillis() + ext;
 
         Thread saver = new Thread(() -> {

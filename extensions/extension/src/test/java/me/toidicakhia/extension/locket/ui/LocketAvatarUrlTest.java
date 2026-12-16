@@ -11,8 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import android.content.SharedPreferences;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -180,6 +185,73 @@ class LocketAvatarUrlTest {
 
         CancellationException actual = assertThrows(CancellationException.class, proxy::run);
         assertSame(expected, actual);
+    }
+
+    @Test
+    void resolveSaveMimeTypePrefersDecodedBoundsOverGenericHttpContentType() {
+        assertEquals("image/png",
+                LocketAvatarDialog.resolveSaveMimeType("image/png", "application/octet-stream"));
+        assertEquals("image/webp",
+                LocketAvatarDialog.resolveSaveMimeType("image/webp", "application/octet-stream"));
+        assertEquals("image/jpeg",
+                LocketAvatarDialog.resolveSaveMimeType("image/jpeg", "image/png"));
+        assertEquals("image/png",
+                LocketAvatarDialog.resolveSaveMimeType(null, "image/png; charset=utf-8"));
+        assertEquals("image/webp",
+                LocketAvatarDialog.resolveSaveMimeType("", "image/webp"));
+        assertEquals("image/jpeg",
+                LocketAvatarDialog.resolveSaveMimeType(null, "application/octet-stream"));
+        assertEquals("image/jpeg",
+                LocketAvatarDialog.resolveSaveMimeType(null, null));
+
+        assertEquals(".png", LocketAvatarDialog.extensionForMimeType("image/png"));
+        assertEquals(".webp", LocketAvatarDialog.extensionForMimeType("image/webp"));
+        assertEquals(".jpg", LocketAvatarDialog.extensionForMimeType("image/jpeg"));
+        assertEquals(".jpg", LocketAvatarDialog.extensionForMimeType(null));
+    }
+
+    @Test
+    void unwrapTargetExceptionUnwrapsInvocationTargetException() {
+        CancellationException root = new CancellationException("cancelled");
+        InvocationTargetException wrapped = new InvocationTargetException(root);
+        assertSame(root, LocketAvatarHook.unwrapTargetException(wrapped));
+        assertSame(root, LocketAvatarHook.unwrapTargetException(root));
+    }
+
+    @Test
+    void avatarHookDelegatesCoroutineContextAndResumesCompletionOnFailure() throws Exception {
+        Path hookPath = Paths.get(
+                "src/main/java/me/toidicakhia/extension/locket/ui/LocketAvatarHook.java");
+        String src = new String(Files.readAllBytes(hookPath), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(
+                src.contains("continuationGetContext = continuationIface.getMethod(\"getContext\")"),
+                "ComposeBridge must resolve Continuation.getContext()");
+        assertTrue(
+                src.contains("bridge.continuationGetContext.invoke(completionCont)"),
+                "PointerEventLoop.getContext() must delegate to completionCont.getContext()");
+        assertTrue(
+                src.contains("createCoroutineFailure(bridge.loader, cause)"),
+                "PointerEventLoop.onResume catch block must build kotlin.Result.Failure");
+        assertTrue(
+                src.contains("Class.forName(\"kotlin.ResultKt\"")
+                        && src.contains("Class.forName(\"kotlin.Result$Failure\""),
+                "createCoroutineFailure must support ResultKt.createFailure and Result$Failure ctor");
+    }
+
+    @Test
+    void avatarDialogDisconnectsOnResponseCodeFailureAndUsesDecodedMime() throws Exception {
+        Path dialogPath = Paths.get(
+                "src/main/java/me/toidicakhia/extension/locket/ui/LocketAvatarDialog.java");
+        String src = new String(Files.readAllBytes(dialogPath), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(
+                src.contains("status = conn.getResponseCode();")
+                        && src.contains("conn.disconnect();\n                throw ex;"),
+                "openValidatedConnection() must disconnect HttpURLConnection if getResponseCode() throws");
+        assertTrue(
+                src.contains("resolveSaveMimeType(bounds.outMimeType, contentType)"),
+                "startFetch() must prefer decoded bounds.outMimeType over generic HTTP Content-Type");
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {
