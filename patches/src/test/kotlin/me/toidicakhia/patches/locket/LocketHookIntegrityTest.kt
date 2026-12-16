@@ -81,6 +81,30 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `compact history accessories blocks do not clobber live v3`() {
+        // In Locket 2.5.1 rs7.a, the Share alignment register is v2 (v3 in 2.4.1) and
+        // v3 holds a live int (copied from v29 before Gallery, compared at
+        // `if-ne v3, v11` after Share). Writing an xh1 reference into v3 in the
+        // inserted Move-to-top/Share blocks fails ART verification of rs7.a.
+        val compact = File(
+            patchesRoot,
+            "locket/camera/LocketCompactCameraPreviewPatch.kt"
+        ).readText()
+        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lxh1;"))
+        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lxh1;"))
+        assertTrue(!compact.contains("sget-object v3, Lnt;->"))
+        assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
+        // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
+        // `move v3, v12` in cm2.a; both replacement branches must define it too.
+        assertTrue(compact.contains("const/4 v12, 0x0"))
+        // Footer row/padding argument registers moved in 2.5.1 (row changed-int is
+        // v15 not v11; padding float destination is v13 not v14), so both blocks must
+        // take their registers from the stock instructions they replace.
+        assertTrue(compact.contains("v\$footerScopeRegister"))
+        assertTrue(compact.contains("const/high16 v\$footerPadRegister"))
+    }
+
+    @Test
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
