@@ -48,11 +48,11 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Runtime bridge between Locket 2.4.1's native capture/composer state ({@code Lql2}, {@code Lel2},
- * {@code Ls79}, {@code Lsm4}, {@code Li7b}) and {@link LocketDraftStore}.
+ * Runtime bridge between Locket 2.5.1's native capture/composer state ({@code Lpm2}, {@code Lem2},
+ * {@code Lma9}, {@code Lwn4}, {@code Lpbb}) and {@link LocketDraftStore}.
  *
- * <p>Caption behavior on reload: Locket 2.4.1 stores post-capture caption text in transient
- * Compose UI state rather than on {@code Lql2}/{@code Lel2}. To avoid fragile Compose slot
+ * <p>Caption behavior on reload: Locket 2.5.1 stores post-capture caption text in transient
+ * Compose UI state rather than on {@code Lpm2}/{@code Lem2}. To avoid fragile Compose slot
  * reflection, non-empty saved captions are copied to the system clipboard upon draft load with a
  * {@code "Draft loaded (caption copied)"} confirmation toast.
  */
@@ -76,7 +76,7 @@ public final class LocketDraftController {
     private LocketDraftController() {
     }
 
-    /** Called at the end of {@code Lql2.<init>} (CaptureViewModel constructor). */
+    /** Called at the end of {@code Lpm2.<init>} (CaptureViewModel constructor). */
     public static void onCaptureViewModelCreated(Object captureVm) {
         if (captureVm == null) {
             return;
@@ -96,7 +96,7 @@ public final class LocketDraftController {
         }
     }
 
-    /** Called at the end of {@code Lel2.<init>} (CaptureState primary constructor). */
+    /** Called at the end of {@code Lem2.<init>} (CaptureState primary constructor). */
     public static void onCaptureStateUpdated(Object captureState) {
         if (captureState == null || !LocketSettings.isMomentDraftsActive()) {
             return;
@@ -224,9 +224,9 @@ public final class LocketDraftController {
     }
 
     /**
-     * Reconstructs a fresh Locket 2.4.1 {@code Ls79} ({@code LocalDraft}) from {@code record}
-     * (supporting both photo-only and video drafts), installs it into {@code Lql2.m}
-     * ({@code MutableStateFlow<Lel2>}), and notifies {@code onLoaded} on the main thread.
+     * Reconstructs a fresh Locket 2.5.1 {@code Lma9} ({@code LocalDraft}) from {@code record}
+     * (supporting both photo-only and video drafts), installs it into {@code Lpm2.m}
+     * ({@code MutableStateFlow<Lem2>}), and notifies {@code onLoaded} on the main thread.
      */
     public static void loadDraftIntoComposer(
             final Context context,
@@ -283,9 +283,9 @@ public final class LocketDraftController {
                     copyFileSynced(savedVideo, pendingVideo);
                 }
 
-                // Verified in Locket 2.4.1 base.apk (Lsm4.c): Lrm4.a (CAMERA) supports both
-                // photo-only drafts (pendingVideo == null -> manifest v1, Ls79.e == null) and
-                // video drafts (pendingVideo != null -> manifest v2, Ls79.e == video.mp4).
+                // Verified in Locket 2.5.1 base.apk (Lwn4.c): Lvn4.a (CAMERA) supports both
+                // photo-only drafts (pendingVideo == null -> manifest v1, Lma9.e == null) and
+                // video drafts (pendingVideo != null -> manifest v2, Lma9.e == video.mp4).
                 Object draft = finalizeDraft(
                         draftStore, draftId, session, pendingImage, pendingVideo);
                 if (draft == null) {
@@ -335,8 +335,8 @@ public final class LocketDraftController {
             File pendingImage,
             File pendingVideo
     ) throws Exception {
-        Class<?> captureClass = Class.forName("i7b");
-        Class<?> sourceClass = Class.forName("rm4");
+        Class<?> captureClass = Class.forName("pbb");
+        Class<?> sourceClass = Class.forName("vn4");
         Object source = sourceClass.getField("a").get(null);
         Object capture = captureClass
                 .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
@@ -367,12 +367,12 @@ public final class LocketDraftController {
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
                 : 0L;
         try {
-            Class<?> cropClass = Class.forName("icb");
+            Class<?> cropClass = Class.forName("pgb");
             Constructor<?> cropCtor =
                     cropClass.getConstructor(float.class, float.class, float.class);
             Object crop = cropCtor.newInstance(0.5f, 0.5f, 1.0f);
 
-            Class<?> factsClass = Class.forName("pf2");
+            Class<?> factsClass = Class.forName("og2");
             Constructor<?> factsCtor = null;
             for (Constructor<?> candidate : factsClass.getDeclaredConstructors()) {
                 if (candidate.getParameterCount() == 5) {
@@ -386,9 +386,10 @@ public final class LocketDraftController {
             factsCtor.setAccessible(true);
 
             Object triggerMethod = null;
-            Class<?> triggerClass = cropClass.getClassLoader().loadClass("fl2");
+            Class<?> triggerClass = cropClass.getClassLoader().loadClass("fm2");
             try {
-                triggerMethod = triggerClass.getField("SOFTWARE_TAP").get(null);
+                // fm2.b is SOFTWARE_TAP in 2.5.1 (enum fields are obfuscated).
+                triggerMethod = triggerClass.getField("b").get(null);
             } catch (Throwable ignored) {
                 Object[] constants = triggerClass.getEnumConstants();
                 if (constants != null && constants.length > 0) {
@@ -435,7 +436,7 @@ public final class LocketDraftController {
             Bitmap preview,
             long durationMs
     ) throws Exception {
-        Class<?> captureStateClass = Class.forName("el2");
+        Class<?> captureStateClass = Class.forName("em2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
         Object current = flowAndState[1];
@@ -443,9 +444,9 @@ public final class LocketDraftController {
             throw new IllegalStateException("CaptureState MutableStateFlow unavailable");
         }
 
-        Class<?> draftClass = Class.forName("s79");
-        Class<?> provisionalClass = Class.forName("eyb");
-        Class<?> phaseClass = Class.forName("m9g");
+        Class<?> draftClass = Class.forName("ma9");
+        Class<?> provisionalClass = Class.forName("b3c");
+        Class<?> phaseClass = Class.forName("chg");
         Method copy = captureStateClass.getMethod(
                 "a",
                 captureStateClass,
@@ -478,7 +479,7 @@ public final class LocketDraftController {
     private static Object readCaptureState(Object captureVm) throws Exception {
         Class<?> captureStateClass = null;
         try {
-            captureStateClass = Class.forName("el2");
+            captureStateClass = Class.forName("em2");
         } catch (ClassNotFoundException ignored) {
         }
         return findStateFlow(captureVm, captureStateClass)[1];

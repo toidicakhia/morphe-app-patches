@@ -30,14 +30,14 @@ class LocketCustomWidgetPatchTest {
     }
 
     @Test
-    fun `widget render fingerprint matches Locket 2_4_1 qjg_j signature`() {
-        assertEquals("Lqjg;", readFingerprintProp(LocketWidgetRenderFingerprint, "getDefiningClass"))
+    fun `widget render fingerprint matches Locket 2_5_1 erg_j signature`() {
+        assertEquals("Lerg;", readFingerprintProp(LocketWidgetRenderFingerprint, "getDefiningClass"))
         assertEquals("j", readFingerprintProp(LocketWidgetRenderFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Landroid/os/Bundle;",
-                "Lwig;",
-                "Lkig;",
+                "Ljqg;",
+                "Lxpg;",
                 "Landroid/app/PendingIntent;"
             ),
             readFingerprintProp(LocketWidgetRenderFingerprint, "getParameters")

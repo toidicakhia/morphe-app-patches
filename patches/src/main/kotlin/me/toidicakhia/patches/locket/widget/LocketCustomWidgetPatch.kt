@@ -68,14 +68,14 @@ val locketCustomWidgetPatch = bytecodePatch(
         renderMethod.addInstructions(
             0,
             """
-                iget-object v0, p0, Lqjg;->a:Landroid/content/Context;
+                iget-object v0, p0, Lerg;->a:Landroid/content/Context;
                 invoke-static {v0, p2}, $CUSTOM_WIDGET->transformPresentation(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v1
-                check-cast v1, Lwig;
+                check-cast v1, Ljqg;
                 move-object p2, v1
                 invoke-static {v0, p3}, $CUSTOM_WIDGET->transformImages(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v1
-                check-cast v1, Lkig;
+                check-cast v1, Lxpg;
                 move-object p3, v1
             """.trimIndent()
         )

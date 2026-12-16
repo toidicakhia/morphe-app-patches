@@ -29,22 +29,22 @@ class LocketFullResAvatarPatchTest {
     }
 
     @Test
-    fun `avatar composable fingerprint matches Locket 2_4_1 ux7_c signature`() {
-        assertEquals("Lux7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
-        assertEquals("c", readFingerprintProp(LocketAvatarComposableFingerprint, "getName"))
+    fun `avatar composable fingerprint matches Locket 2_5_1 ud7_k signature`() {
+        assertEquals("Lud7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
+        assertEquals("k", readFingerprintProp(LocketAvatarComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "F",
                 "J",
-                "La0a;",
+                "Lm3a;",
                 "F",
                 "Ljava/util/List;",
                 "F",
-                "Ls46;",
+                "La76;",
                 "J",
-                "Lbk6;",
-                "Ltl6;",
+                "Lgm6;",
+                "Lyn6;",
                 "I",
                 "I"
             ),
@@ -54,24 +54,24 @@ class LocketFullResAvatarPatchTest {
     }
 
     @Test
-    fun `remote image composable fingerprint matches Locket 2_4_1 gr9_e signature`() {
-        assertEquals("Lgr9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
+    fun `remote image composable fingerprint matches Locket 2_5_1 xu9_e signature`() {
+        assertEquals("Lxu9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
         assertEquals("e", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
-                "La0a;",
+                "Lm3a;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Lck3;",
+                "Lqk3;",
                 "I",
                 "Z",
                 "Ljava/lang/Integer;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Ley7;",
-                "Ltl6;",
+                "Ls08;",
+                "Lyn6;",
                 "I",
                 "I",
                 "I"

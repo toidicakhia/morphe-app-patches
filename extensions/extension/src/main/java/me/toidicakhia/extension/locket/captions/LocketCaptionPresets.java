@@ -283,7 +283,7 @@ public final class LocketCaptionPresets {
     }
 
     /**
-     * Builds the Locket 2.4.1 {@code overlay_items} section object for {@code customSpec}, or
+     * Builds the Locket 2.5.1 {@code overlay_items} section object for {@code customSpec}, or
      * returns {@code null} when {@code customSpec} yields 0 valid cards.
      */
     public static JSONObject buildCustomSection(String customSpec) {

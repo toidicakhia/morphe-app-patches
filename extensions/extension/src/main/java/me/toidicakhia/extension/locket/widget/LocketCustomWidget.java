@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Customizes Locket 2.4.1 home-screen widget presentation & images.
+// Customizes Locket 2.5.1 home-screen widget presentation & images.
 
 package me.toidicakhia.extension.locket.widget;
 
@@ -39,8 +39,8 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Transforms Locket 2.4.1 widget models ({@code Lwig;} / {@code Lmlg;} / {@code Lkig;})
- * at widget renderer entry ({@code Lqjg;->j}) to hide captions, sender avatar, badges/streak,
+ * Transforms Locket 2.5.1 widget models ({@code Ljqg;} / {@code Lctg;} / {@code Lxpg;})
+ * at widget renderer entry ({@code Lerg;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
  */
 @SuppressWarnings("unused")
@@ -58,8 +58,8 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and masks {@code Lwig;} ({@code WidgetPresentation}) and its nested
-     * {@code Lmlg;} ({@code WidgetView}) according to the active custom widget settings.
+     * Clones and masks {@code Ljqg;} ({@code WidgetPresentation}) and its nested
+     * {@code Lctg;} ({@code WidgetView}) according to the active custom widget settings.
      * Fails open by returning {@code presentation} unchanged on any error or when inactive.
      */
     public static Object transformPresentation(Context context, Object presentation) {
@@ -132,7 +132,7 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and transforms {@code Lkig;} ({@code WidgetImages}): blurs the main photo when
+     * Clones and transforms {@code Lxpg;} ({@code WidgetImages}): blurs the main photo when
      * privacy blur is enabled and clears avatar, caption graphics, or campaign bitmaps per
      * user settings. Never recycles incoming bitmaps and fails open on any error.
      */

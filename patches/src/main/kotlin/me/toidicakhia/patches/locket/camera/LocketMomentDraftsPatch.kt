@@ -66,7 +66,7 @@ val locketMomentDraftsPatch = bytecodePatch(
             "invoke-static {p0}, $DRAFT_OVERLAY->attach(Landroid/app/Activity;)V"
         )
 
-        // Lql2.<init>: regs=17, locals=11, paramRegs=6, p0=v11.
+        // Lpm2.<init>: regs=17, locals=11, paramRegs=6, p0=v11.
         // Use invoke-static/range {p0 .. p0} so register indices stay safe across versions
         // without requiring any scratch register.
         LocketCaptureViewModelInitFingerprint.matchSingle().method.apply {
@@ -80,8 +80,8 @@ val locketMomentDraftsPatch = bytecodePatch(
             )
         }
 
-        // Lel2.<init>: regs=20, locals=0, paramRegs=20, p0=v0.
-        // Hook right before return-void after all fields (including d:Ls79;) are initialized.
+        // Lem2.<init>: regs=20, locals=0, paramRegs=20, p0=v0.
+        // Hook right before return-void after all fields (including d:Lma9;) are initialized.
         LocketCaptureStateInitFingerprint.matchSingle().method.apply {
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
             if (returnIndex < 0) {

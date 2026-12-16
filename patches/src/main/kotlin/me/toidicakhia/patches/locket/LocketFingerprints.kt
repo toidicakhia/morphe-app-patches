@@ -237,17 +237,17 @@ internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
 )
 
 /**
- * Home-screen widget renderer entry in 2.4.1 (`qjg.j`).
+ * Home-screen widget renderer entry in 2.5.1 (`erg.j`, `qjg.j` in 2.4.1).
  * Takes `(Bundle, WidgetPresentation, WidgetImages, PendingIntent)` and returns
- * the built `RemoteViews`; `qjg.a` holds the `Context`.
+ * the built `RemoteViews`; `erg.a` holds the `Context`.
  */
 internal object LocketWidgetRenderFingerprint : Fingerprint(
-    definingClass = "Lqjg;",
+    definingClass = "Lerg;",
     name = "j",
     parameters = listOf(
         "Landroid/os/Bundle;",
-        "Lwig;",
-        "Lkig;",
+        "Ljqg;",
+        "Lxpg;",
         "Landroid/app/PendingIntent;"
     ),
     returnType = "Landroid/widget/RemoteViews;",
@@ -1197,25 +1197,25 @@ internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
 )
 
 /**
- * Primary shared Compose Avatar composable in 2.4.1 (`ux7.c`, 19 callers across history,
- * activity, chats, friends, and profile). `p0` is the avatar URL `String`, `p4` is the
- * Compose `Modifier` (`La0a;`, defaulted when `p14 & 8 != 0`).
+ * Primary shared Compose Avatar composable in 2.5.1 (`ud7.k`, `ux7.c` in 2.4.1, with callers
+ * across history, activity, chats, friends, and profile). `p0` is the avatar URL `String`,
+ * `p4` is the Compose `Modifier` (`Lm3a;`, defaulted when `p14 & 8 != 0`).
  */
 internal object LocketAvatarComposableFingerprint : Fingerprint(
-    definingClass = "Lux7;",
-    name = "c",
+    definingClass = "Lud7;",
+    name = "k",
     parameters = listOf(
         "Ljava/lang/String;",
         "F",
         "J",
-        "La0a;",
+        "Lm3a;",
         "F",
         "Ljava/util/List;",
         "F",
-        "Ls46;",
+        "La76;",
         "J",
-        "Lbk6;",
-        "Ltl6;",
+        "Lgm6;",
+        "Lyn6;",
         "I",
         "I"
     ),
@@ -1224,27 +1224,27 @@ internal object LocketAvatarComposableFingerprint : Fingerprint(
 )
 
 /**
- * Secondary remote image composable in 2.4.1 (`gr9.e`), used by group avatar call sites
- * (`group-byline-avatar`, `group-avatar-upload`). `p0` is the URL `String`, `p1` is the
- * key/tag `String`, and `p2` is the required Compose `Modifier` (`La0a;`).
+ * Secondary remote image composable in 2.5.1 (`xu9.e`, `gr9.e` in 2.4.1), used by group avatar
+ * call sites (`group-byline-avatar`, `group-avatar-upload`). `p0` is the URL `String`, `p1` is
+ * the key/tag `String`, and `p2` is the required Compose `Modifier` (`Lm3a;`).
  */
 internal object LocketRemoteImageComposableFingerprint : Fingerprint(
-    definingClass = "Lgr9;",
+    definingClass = "Lxu9;",
     name = "e",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
-        "La0a;",
+        "Lm3a;",
         "Lkotlin/jvm/functions/Function0;",
         "Z",
-        "Lck3;",
+        "Lqk3;",
         "I",
         "Z",
         "Ljava/lang/Integer;",
         "Lkotlin/jvm/functions/Function0;",
         "Z",
-        "Ley7;",
-        "Ltl6;",
+        "Ls08;",
+        "Lyn6;",
         "I",
         "I",
         "I"
@@ -1254,19 +1254,19 @@ internal object LocketRemoteImageComposableFingerprint : Fingerprint(
 )
 
 /**
- * CaptureViewModel constructor in 2.4.1 (`ql2.<init>`).
- * Holds draft store (`b:Lsm4;`), session (`l:UUID;`), and `MutableStateFlow<Lel2>` (`m:Line;`).
- * Verified register layout in `base.apk`: regs=17, locals=11, paramRegs=6, p0=v11.
+ * CaptureViewModel constructor in 2.5.1 (`pm2.<init>`, `ql2.<init>` in 2.4.1).
+ * Holds draft store (`b:Lwn4;`), session (`l:UUID;`), and `MutableStateFlow<Lem2>` (`m:Lrte;`).
+ * Verified register layout in 2.5.1 `base.apk`: regs=17, locals=11, paramRegs=6, p0=v11.
  */
 internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
-    definingClass = "Lql2;",
+    definingClass = "Lpm2;",
     name = "<init>",
     parameters = listOf(
-        "Lsm4;",
-        "Lfo0;",
-        "Ln22;",
-        "Lvb4;",
-        "Lz52;"
+        "Lwn4;",
+        "Lvo0;",
+        "Lf32;",
+        "Lmc4;",
+        "Ls62;"
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)

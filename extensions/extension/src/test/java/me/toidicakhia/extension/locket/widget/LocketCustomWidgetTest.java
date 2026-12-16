@@ -269,7 +269,7 @@ class LocketCustomWidgetTest {
 
         FakeMlg(String a, String b, String c, String d, String e, FakeCaption f,
                 boolean g, int h, int i, int j, Long k) {
-            Objects.requireNonNull(c, "Lmlg.c is non-null in Locket 2.4.1");
+            Objects.requireNonNull(c, "Lctg.c is non-null in Locket 2.5.1");
             this.a = a;
             this.b = b;
             this.c = c;
@@ -296,7 +296,7 @@ class LocketCustomWidgetTest {
 
         FakeWig(FakeMlg a, boolean b, FakeCig c, boolean d, int e,
                 FakeCampaign f, String g, int h) {
-            Objects.requireNonNull(c, "Lwig.c is non-null in Locket 2.4.1");
+            Objects.requireNonNull(c, "Ljqg.c is non-null in Locket 2.5.1");
             this.a = a;
             this.b = b;
             this.c = c;

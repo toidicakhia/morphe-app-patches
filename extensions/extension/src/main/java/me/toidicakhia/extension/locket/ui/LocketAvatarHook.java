@@ -45,7 +45,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Attaches a non-consuming Jetpack Compose {@code pointerInput} long-press detector onto Locket's
- * shared avatar composables ({@code ux7.c} and avatar-tagged {@code gr9.e}) so long-pressing any
+ * shared avatar composables ({@code ud7.k} and avatar-tagged {@code xu9.e}) so long-pressing any
  * profile picture opens {@link LocketAvatarDialog} without disturbing short taps or scrolling.
  */
 @SuppressWarnings("unused")
@@ -101,7 +101,7 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Wraps {@code modifier} for {@code gr9.e} only when {@code tag} identifies an avatar image
+     * Wraps {@code modifier} for {@code xu9.e} only when {@code tag} identifies an avatar image
      * (e.g. {@code "group-byline-avatar"}, {@code "group-avatar-upload"}).
      */
     public static Object wrapTaggedImageModifier(String url, String tag, Object modifier) {
@@ -220,7 +220,7 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Value-equality key stored in {@code Lt3f;->b} ({@code SuspendPointerInputElement.key1})
+     * Value-equality key stored in {@code Loaf;->b} ({@code SuspendPointerInputElement.key1})
      * so we can detect already-wrapped modifiers across recompositions and keep Compose
      * {@code Modifier.equals()} stable.
      */
@@ -249,92 +249,92 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Reflection bridge to Locket 2.4.1's verified Jetpack Compose pointerInput classes:
-     * {@code La0a;} (Modifier), {@code Lxz9;} (Modifier.Companion), {@code Lx53;} (CombinedModifier),
-     * {@code Lt3f;} (SuspendPointerInputElement), {@code Ly3f;} (SuspendingPointerInputModifierNodeImpl),
-     * {@code Lx3f;} (PointerEventHandlerCoroutine), {@code Lmhb;} (PointerEventPass),
-     * {@code Llhb;} (PointerEvent), {@code Lshb;} (PointerInputChange),
-     * {@code Lal3;} (Continuation), {@code Lbo3;} (CoroutineSingletons).
+     * Reflection bridge to Locket 2.5.1's verified Jetpack Compose pointerInput classes:
+     * {@code Lm3a;} (Modifier), {@code Lj3a;} (Modifier.Companion), {@code Ln63;} (CombinedModifier),
+     * {@code Loaf;} (SuspendPointerInputElement), {@code Ltaf;} (SuspendingPointerInputModifierNodeImpl),
+     * {@code Lsaf;} (PointerEventHandlerCoroutine), {@code Lylb;} (PointerEventPass),
+     * {@code Lxlb;} (PointerEvent), {@code Lfmb;} (PointerInputChange),
+     * {@code Lol3;} (Continuation), {@code Lpo3;} (CoroutineSingletons).
      */
     private static final class ComposeBridge {
         final ClassLoader loader;
-        final Class<?> modifierIface;           // La0a;
-        final Method modifierThen;              // La0a;->G(La0a;)La0a;
-        final Object modifierCompanion;         // Lxz9;->a
-        final Class<?> combinedModifierClass;   // Lx53;
-        final Field combinedOuterField;         // Lx53;->a:La0a;
-        final Field combinedInnerField;         // Lx53;->b:La0a;
+        final Class<?> modifierIface;           // Lm3a;
+        final Method modifierThen;              // Lm3a;->I(Lm3a;)Lm3a;
+        final Object modifierCompanion;         // Lj3a;->a
+        final Class<?> combinedModifierClass;   // Ln63;
+        final Field combinedOuterField;         // Ln63;->a:Lm3a;
+        final Field combinedInnerField;         // Ln63;->b:Lm3a;
 
-        final Class<?> suspendElementClass;     // Lt3f;
-        final Constructor<?> suspendElementCtor;// Lt3f;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
-        final Field suspendElementKey1Field;    // Lt3f;->b:Ljava/lang/Object;
+        final Class<?> suspendElementClass;     // Loaf;
+        final Constructor<?> suspendElementCtor;// Loaf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
+        final Field suspendElementKey1Field;    // Loaf;->b:Ljava/lang/Object;
 
         final Class<?> pointerHandlerIface;     // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
         final Class<?> function2Iface;          // Lkotlin/jvm/functions/Function2;
-        final Class<?> continuationIface;       // Lal3;
-        final Method continuationResumeWith;    // Lal3;->resumeWith(Ljava/lang/Object;)V
+        final Class<?> continuationIface;       // Lol3;
+        final Method continuationResumeWith;    // Lol3;->resumeWith(Ljava/lang/Object;)V
         final Object emptyCoroutineContext;     // Lkotlin/coroutines/g;->a
-        final Object coroutineSuspended;        // Lbo3;->a
+        final Object coroutineSuspended;        // Lpo3;->a
 
-        final Method awaitPointerEventScope;    // Ly3f;->i1(Function2;Lal3;)Ljava/lang/Object;
-        final Method awaitPointerEvent;         // Lx3f;->c(Lmhb;Lal3;)Ljava/lang/Object;
-        final Object pointerEventPassInitial;   // Lmhb;->a (Initial)
+        final Method awaitPointerEventScope;    // Ltaf;->n1(Function2;Lol3;)Ljava/lang/Object;
+        final Method awaitPointerEvent;         // Lsaf;->a(Lylb;Lol3;)Ljava/lang/Object;
+        final Object pointerEventPassInitial;   // Lylb;->a (Initial)
 
-        final Class<?> pointerEventClass;       // Llhb;
-        final Field pointerEventChangesField;   // Llhb;->a:Ljava/util/List;
-        final Method pointerEventMotionEvent;   // Llhb;->a()Landroid/view/MotionEvent;
+        final Class<?> pointerEventClass;       // Lxlb;
+        final Field pointerEventChangesField;   // Lxlb;->a:Ljava/util/List;
+        final Method pointerEventMotionEvent;   // Lxlb;->a()Landroid/view/MotionEvent;
 
-        final Field changeIdField;              // Lshb;->a:J
-        final Field changePositionField;        // Lshb;->c:J
-        final Field changePressedField;         // Lshb;->d:Z
-        final Field changePrevPressedField;     // Lshb;->h:Z
-        final Method changeConsumeMethod;       // Lshb;->a()V
+        final Field changeIdField;              // Lfmb;->a:J
+        final Field changePositionField;        // Lfmb;->c:J
+        final Field changePressedField;         // Lfmb;->d:Z
+        final Field changePrevPressedField;     // Lfmb;->h:Z
+        final Method changeConsumeMethod;       // Lfmb;->a()V
 
         ComposeBridge(ClassLoader loader) throws Exception {
             this.loader = loader;
 
-            this.modifierIface = Class.forName("a0a", false, loader);
-            this.modifierThen = modifierIface.getMethod("G", modifierIface);
+            this.modifierIface = Class.forName("m3a", false, loader);
+            this.modifierThen = modifierIface.getMethod("I", modifierIface);
 
-            Class<?> companionClass = Class.forName("xz9", false, loader);
+            Class<?> companionClass = Class.forName("j3a", false, loader);
             Field companionField = companionClass.getField("a");
             this.modifierCompanion = companionField.get(null);
 
-            this.combinedModifierClass = Class.forName("x53", false, loader);
+            this.combinedModifierClass = Class.forName("n63", false, loader);
             this.combinedOuterField = combinedModifierClass.getField("a");
             this.combinedInnerField = combinedModifierClass.getField("b");
 
             this.pointerHandlerIface = Class.forName(
                     "androidx.compose.ui.input.pointer.PointerInputEventHandler", false, loader);
-            this.suspendElementClass = Class.forName("t3f", false, loader);
+            this.suspendElementClass = Class.forName("oaf", false, loader);
             this.suspendElementCtor = suspendElementClass.getConstructor(
                     Object.class, Object.class, Object[].class, pointerHandlerIface, int.class);
             this.suspendElementKey1Field = suspendElementClass.getField("b");
 
             this.function2Iface = Class.forName("kotlin.jvm.functions.Function2", false, loader);
-            this.continuationIface = Class.forName("al3", false, loader);
+            this.continuationIface = Class.forName("ol3", false, loader);
             this.continuationResumeWith = continuationIface.getMethod("resumeWith", Object.class);
 
             Class<?> emptyContextClass = Class.forName("kotlin.coroutines.g", false, loader);
             this.emptyCoroutineContext = emptyContextClass.getField("a").get(null);
 
-            Class<?> singletonsClass = Class.forName("bo3", false, loader);
+            Class<?> singletonsClass = Class.forName("po3", false, loader);
             this.coroutineSuspended = singletonsClass.getField("a").get(null);
 
-            Class<?> nodeImplClass = Class.forName("y3f", false, loader);
-            this.awaitPointerEventScope = nodeImplClass.getMethod("i1", function2Iface, continuationIface);
+            Class<?> nodeImplClass = Class.forName("taf", false, loader);
+            this.awaitPointerEventScope = nodeImplClass.getMethod("n1", function2Iface, continuationIface);
 
-            Class<?> passClass = Class.forName("mhb", false, loader);
+            Class<?> passClass = Class.forName("ylb", false, loader);
             this.pointerEventPassInitial = passClass.getField("a").get(null);
 
-            Class<?> awaitScopeClass = Class.forName("x3f", false, loader);
-            this.awaitPointerEvent = awaitScopeClass.getMethod("c", passClass, continuationIface);
+            Class<?> awaitScopeClass = Class.forName("saf", false, loader);
+            this.awaitPointerEvent = awaitScopeClass.getMethod("a", passClass, continuationIface);
 
-            this.pointerEventClass = Class.forName("lhb", false, loader);
+            this.pointerEventClass = Class.forName("xlb", false, loader);
             this.pointerEventChangesField = pointerEventClass.getField("a");
             this.pointerEventMotionEvent = pointerEventClass.getMethod("a");
 
-            Class<?> changeClass = Class.forName("shb", false, loader);
+            Class<?> changeClass = Class.forName("fmb", false, loader);
             this.changeIdField = changeClass.getField("a");
             this.changePositionField = changeClass.getField("c");
             this.changePressedField = changeClass.getField("d");
@@ -439,7 +439,7 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Entry lambda for {@code Ly3f;->i1(Function2, Continuation)} ({@code awaitPointerEventScope}).
+     * Entry lambda for {@code Ltaf;->n1(Function2, Continuation)} ({@code awaitPointerEventScope}).
      * Starts a non-blocking continuation loop awaiting {@code PointerEventPass.Initial} events.
      */
     private static final class AwaitScopeBlockProxy implements InvocationHandler {
@@ -539,7 +539,7 @@ public final class LocketAvatarHook {
             if (stopped) {
                 return;
             }
-            // Cancellation / failure delivers kotlin.Result$Failure (Lzuc;), not PointerEvent (Llhb;).
+            // Cancellation / failure delivers a kotlin.Result failure, not a PointerEvent (Lxlb;).
             if (!bridge.pointerEventClass.isInstance(result)) {
                 stopped = true;
                 cancelPendingLongPress();
