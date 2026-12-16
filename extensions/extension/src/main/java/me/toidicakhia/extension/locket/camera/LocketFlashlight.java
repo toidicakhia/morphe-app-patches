@@ -33,7 +33,6 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketFlashlight {
 
     private static boolean callbacksRegistered;
-    private static volatile boolean torchOn;
 
     private LocketFlashlight() {
     }
@@ -54,7 +53,10 @@ public final class LocketFlashlight {
 
                             @Override
                             public void onActivityPaused(Activity paused) {
-                                setTorch(paused, false);
+                                if (paused != null
+                                        && paused.getClass().getName().endsWith(".MainActivity")) {
+                                    setTorch(paused, false);
+                                }
                             }
 
                             @Override
@@ -84,15 +86,15 @@ public final class LocketFlashlight {
     }
 
     private static void applyTorch(Activity activity) {
+        if (activity == null || !activity.getClass().getName().endsWith(".MainActivity")) {
+            return;
+        }
         boolean want = LocketSettings.isFlashlightActive()
                 && LocketCameraControls.isControlsVisible();
         setTorch(activity, want);
     }
 
     private static void setTorch(Activity activity, boolean on) {
-        if (torchOn == on) {
-            return;
-        }
         try {
             CameraManager manager = (CameraManager)
                     activity.getSystemService(Context.CAMERA_SERVICE);
@@ -103,9 +105,11 @@ public final class LocketFlashlight {
                 CameraCharacteristics characteristics =
                         manager.getCameraCharacteristics(cameraId);
                 Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
-                if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) {
+                Boolean flashAvailable =
+                        characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK
+                        && Boolean.TRUE.equals(flashAvailable)) {
                     manager.setTorchMode(cameraId, on);
-                    torchOn = on;
                     LocketLogger.d("LocketFlashlight", "Torch " + (on ? "on" : "off"));
                     return;
                 }

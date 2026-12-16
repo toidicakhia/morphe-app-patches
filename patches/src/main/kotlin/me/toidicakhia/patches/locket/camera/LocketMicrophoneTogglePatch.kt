@@ -38,7 +38,7 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 // Locket 2.4.1 does not declare RECORD_AUDIO, so the runtime request in
 // LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
 // recordings fail to start on real devices (issue #125).
-private val locketMicrophonePermissionPatch = resourcePatch {
+internal val locketMicrophonePermissionPatch = resourcePatch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             manifest.addPermission("android.permission.RECORD_AUDIO")
@@ -47,8 +47,6 @@ private val locketMicrophonePermissionPatch = resourcePatch {
 }
 
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
-private const val CAMERA_CONTROLS =
-    "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
@@ -59,7 +57,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch)
+    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch, locketCameraControlsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -100,12 +98,5 @@ val locketMicrophoneTogglePatch = bytecodePatch(
                 move-result v$audioRegister
             """.trimIndent()
         )
-
-        LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V"
-            )
-        }
     }
 }

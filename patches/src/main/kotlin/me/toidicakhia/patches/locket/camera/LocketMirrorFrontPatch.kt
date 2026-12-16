@@ -64,7 +64,7 @@ val locketMirrorFrontPatch = bytecodePatch(
                     continue
                 }
 
-                val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 4)).firstOrNull { candidate ->
+                val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 8)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
                     ref?.toString()?.contains("Lh9a;->n(Lk31;Ljava/lang/Object;)V") == true
                 } ?: throw PatchException(

@@ -28,10 +28,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketGoldAccessFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val videoDurationParserFingerprint = Fingerprint(
@@ -41,11 +41,11 @@ private val videoDurationParserFingerprint = Fingerprint(
     returnType = "J"
 )
 
-private val goldAccessBuilderFingerprint = Fingerprint(
-    definingClass = "Lmpg;",
-    name = "S",
-    parameters = listOf("Lq85;", "Lzp6;"),
-    returnType = "Lep6;"
+private val WIDE_CONST_OPCODES = setOf(
+    Opcode.CONST_WIDE_16,
+    Opcode.CONST_WIDE_32,
+    Opcode.CONST_WIDE,
+    Opcode.CONST_WIDE_HIGH16
 )
 
 private fun replaceWideConstant(
@@ -57,11 +57,10 @@ private fun replaceWideConstant(
     val instructions = method.instructions
     var replaced = 0
     instructions.forEachIndexed { index, instruction ->
-        val literal = when (instruction) {
-            is WideLiteralInstruction -> instruction.wideLiteral
-            is NarrowLiteralInstruction -> instruction.narrowLiteral.toLong()
-            else -> null
+        if (instruction.opcode !in WIDE_CONST_OPCODES) {
+            return@forEachIndexed
         }
+        val literal = (instruction as? WideLiteralInstruction)?.wideLiteral
         val register = (instruction as? OneRegisterInstruction)?.registerA
         if (literal == from && register != null) {
             method.replaceInstruction(
@@ -99,7 +98,7 @@ val locketLongerVideoRecordingPatch = bytecodePatch(
             throw PatchException("Expected 1 duration bound in the video duration validator, found $boundCount.")
         }
 
-        val builderMethod = goldAccessBuilderFingerprint.matchSingle().method
+        val builderMethod = LocketGoldAccessFingerprint.matchSingle().method
         val goldDefaultCount = replaceWideConstant(
             builderMethod,
             from = 10000L,

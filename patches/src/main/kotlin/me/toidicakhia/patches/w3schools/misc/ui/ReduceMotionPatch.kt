@@ -27,7 +27,7 @@ internal const val REDUCE_MOTION_CSS =
         "animation-duration:0.001ms!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}"
 
 internal const val REDUCE_MOTION_BOOTSTRAP_SNIPPET =
-    """let a=globalThis.__w3sAkira,f=()=>document.documentElement?.classList.toggle("akira-reduce-motion",!!a?.g("reduceMotion",!1)),m=globalThis.matchMedia?.bind(globalThis);m&&!m.__akiraRm&&(globalThis.matchMedia=q=>{let r=m(q);return"string"==typeof q&&q.includes("prefers-reduced-motion")&&a?.g("reduceMotion",!1)?new Proxy(r,{get:(t,p)=>"matches"===p?!0:"function"==typeof t[p]?t[p].bind(t):t[p]}):r},globalThis.matchMedia.__akiraRm=!0),f(),document.addEventListener("DOMContentLoaded",f,{once:!0}),a?.sub(f)"""
+    """let a=globalThis.__w3sAkira,f=()=>document.documentElement?.classList.toggle("akira-reduce-motion",!!a?.g("reduceMotion",!1)),m=!globalThis.matchMedia?.__akiraRm&&globalThis.matchMedia?.bind(globalThis);m&&(globalThis.matchMedia=q=>{let r=m(q);return"string"==typeof q&&q.includes("prefers-reduced-motion")&&a?.g("reduceMotion",!1)?new Proxy(r,{get:(t,p)=>"matches"===p?!0:"function"==typeof t[p]?t[p].bind(t):t[p]}):r},globalThis.matchMedia.__akiraRm=!0),f(),document.addEventListener("DOMContentLoaded",f,{once:!0}),a?.sub(f)"""
 
 internal fun reduceMotionToggle(
     instantMapSnapDefault: Boolean = true,

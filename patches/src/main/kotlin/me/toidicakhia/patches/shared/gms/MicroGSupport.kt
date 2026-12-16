@@ -4,6 +4,7 @@ package me.toidicakhia.patches.shared.gms
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -19,6 +20,10 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private val PACKAGE_PREFIX_REGEX = Regex("""^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$""")
+internal val CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
+
+internal fun isValidSha1Hex(value: String?): Boolean =
+    CERT_SHA1_HEX.matches(value?.trim().orEmpty())
 
 internal fun isValidVendorGroupId(value: String?): Boolean {
     val trimmed = value?.trim() ?: return false
@@ -64,6 +69,29 @@ internal object MicroGResourceSession {
         pending = null
         spoofedPackageName = ""
         spoofedSignatureSha1 = ""
+    }
+}
+
+internal val microGResourcePatch = resourcePatch {
+    execute {
+        MicroGResourceSession.reset()
+    }
+
+    finalize {
+        try {
+            val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
+            document("AndroidManifest.xml").use { manifest ->
+                applyMicroGManifestEdits(
+                    manifest,
+                    vendorGroupId,
+                    permissionReplacements,
+                    MicroGResourceSession.spoofedPackageName,
+                    MicroGResourceSession.spoofedSignatureSha1,
+                )
+            }
+        } finally {
+            MicroGResourceSession.reset()
+        }
     }
 }
 

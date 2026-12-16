@@ -195,6 +195,10 @@ public final class LocketRuntime {
         if (values == null) {
             return;
         }
+        if (LocketSettings.isPaused()) {
+            LocketSettings.captureSnapshot(values);
+            return;
+        }
 
         unlockAllGated(values);
         addGoldConfigConstants(values);
@@ -495,12 +499,12 @@ public final class LocketRuntime {
     }
 
     public static void addUnlockSocialConfigConstants(Map<String, String> values) {
-        if (values == null || !LocketSettings.isUnlockSocialPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isUnlockSocialPatchApplied()) {
             return;
         }
 
-        boolean paused = LocketSettings.isPaused();
-        boolean enabled = !paused && LocketSettings.isUnlockSocial();
+        boolean enabled = LocketSettings.isUnlockSocial();
         values.put(ROLLCALL_ENABLED_KEY, bool(enabled));
         values.put(GROUPS_MODE_KEY, enabled ? "enabled" : "disabled");
         values.put(GROUPS_LIMIT_KEY, enabled ? "50" : "0");
@@ -509,11 +513,12 @@ public final class LocketRuntime {
     }
 
     public static void addHideClutterConfigConstants(Map<String, String> values) {
-        if (values == null || !LocketSettings.isHideClutterPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isHideClutterPatchApplied()) {
             return;
         }
 
-        boolean enabled = !LocketSettings.isPaused() && LocketSettings.isHideUiClutterEnabled();
+        boolean enabled = LocketSettings.isHideUiClutterEnabled();
         values.put(HISTORY_FRIEND_CARD_KEY, bool(!enabled));
         if (enabled) {
 
@@ -522,11 +527,12 @@ public final class LocketRuntime {
     }
 
     public static void addStreakConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isStreakSilencerPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isStreakSilencerPatchApplied()) {
             return;
         }
 
-        boolean silenced = !LocketSettings.isPaused() && LocketSettings.isStreakSilencerEnabled();
+        boolean silenced = LocketSettings.isStreakSilencerEnabled();
         if (silenced) {
             values.put(STREAK_CONFIG_KEY, "{\"a\":false,\"b\":1}");
         } else {
@@ -538,35 +544,36 @@ public final class LocketRuntime {
     }
 
     public static void addGoldConfigConstants(Map<String, String> values) {
-        if (values == null || !LocketSettings.isGoldPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isGoldPatchApplied()) {
             return;
         }
 
-        boolean paused = LocketSettings.isPaused();
-        values.put(GOLD_KEY, bool(!paused && LocketSettings.isUnlockGold()));
-        values.put(FEATURE_GATES_KEY, bool(!paused && LocketSettings.isForceFeatureGates()));
+        values.put(GOLD_KEY, bool(LocketSettings.isUnlockGold()));
+        values.put(FEATURE_GATES_KEY, bool(LocketSettings.isForceFeatureGates()));
     }
 
     public static void addCameraConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isFastCameraPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isFastCameraPatchApplied()) {
             return;
         }
 
-        boolean paused = LocketSettings.isPaused();
-        values.put(FULL_CAMERA_KEY, bool(paused || !LocketSettings.isFastCamera()));
+        values.put(FULL_CAMERA_KEY, bool(!LocketSettings.isFastCamera()));
     }
 
     public static void addBackCameraConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isBackCameraPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isBackCameraPatchApplied()) {
             return;
         }
 
-        boolean paused = LocketSettings.isPaused();
-        values.put(BACK_CAMERA_KEY, bool(!paused && LocketSettings.isBackCameraDefault()));
+        values.put(BACK_CAMERA_KEY, bool(LocketSettings.isBackCameraDefault()));
     }
 
     public static void addHistoryAdsConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isHistoryAdsPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isHistoryAdsPatchApplied()) {
             return;
         }
 
@@ -577,7 +584,8 @@ public final class LocketRuntime {
     }
 
     public static void addRecordVideoConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isRecordVideoPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isRecordVideoPatchApplied()) {
             return;
         }
 
@@ -585,7 +593,8 @@ public final class LocketRuntime {
     }
 
     public static void addUnsendMessageConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isUnsendMessagePatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isUnsendMessagePatchApplied()) {
             return;
         }
 
@@ -593,7 +602,8 @@ public final class LocketRuntime {
     }
 
     public static void addGhostChatConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isGhostChatPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isGhostChatPatchApplied()) {
             return;
         }
 
@@ -601,7 +611,8 @@ public final class LocketRuntime {
     }
 
     public static void addGhostLocketsConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isGhostLocketsPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isGhostLocketsPatchApplied()) {
             return;
         }
 
@@ -609,7 +620,8 @@ public final class LocketRuntime {
     }
 
     public static void addQrScannerConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isQrScannerPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isQrScannerPatchApplied()) {
             return;
         }
 
@@ -629,7 +641,8 @@ public final class LocketRuntime {
     }
 
     public static void addEmailLoginConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isEmailLoginPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isEmailLoginPatchApplied()) {
             return;
         }
 
@@ -656,13 +669,23 @@ public final class LocketRuntime {
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
-            if (presets) {
+            if (presets && !hasPresetSection(catalog)) {
                 catalog.put(presetSection());
             }
             values.put(OVERLAY_ITEMS_KEY, catalog.toString());
         } catch (Throwable ignored) {
 
         }
+    }
+
+    private static boolean hasPresetSection(JSONArray catalog) {
+        for (int i = 0; i < catalog.length(); i++) {
+            JSONObject section = catalog.optJSONObject(i);
+            if (section != null && "✨ Ideas".equals(section.optString("section"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void stripCaptionDateFields(JSONArray catalog) {
@@ -713,7 +736,8 @@ public final class LocketRuntime {
     }
 
     public static void addUploadDebugConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isUploadDebugPatchApplied()) {
+        if (values == null || LocketSettings.isPaused()
+                || !LocketSettings.isUploadDebugPatchApplied()) {
             return;
         }
 

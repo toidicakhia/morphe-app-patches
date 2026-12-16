@@ -13,10 +13,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -31,7 +29,10 @@ public final class LocketTimer {
     private static final String TAG = "LocketTimer";
     private static final Object BUTTON_TAG = new Object();
     private static final Object COUNTDOWN_TAG = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static final class MainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
 
     private static volatile boolean countdownRunning;
 
@@ -77,7 +78,7 @@ public final class LocketTimer {
         if (button == null) {
             return;
         }
-        Rect preview = findPreviewRect(decor, button);
+        Rect preview = LocketCameraControls.findPreviewRect(decor, button);
         boolean show = LocketSettings.isCameraTimerActive() && preview != null;
         button.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
@@ -88,7 +89,7 @@ public final class LocketTimer {
                     (FrameLayout.LayoutParams) button.getLayoutParams();
             int[] location = new int[2];
             decor.getLocationInWindow(location);
-            int right = preview.right - location[0] - margin;
+            int right = computeRightMargin(decor.getWidth(), location[0], preview.right, margin);
             int top = preview.top - location[1] + preview.height() - margin - size;
             if (params.rightMargin != right || params.topMargin != top) {
                 params.gravity = Gravity.RIGHT | Gravity.TOP;
@@ -99,6 +100,10 @@ public final class LocketTimer {
         if (button instanceof TextView) {
             ((TextView) button).setText(LocketSettings.getTimerSeconds() + "s");
         }
+    }
+
+    static int computeRightMargin(int decorWidth, int decorLocX, int previewRight, int margin) {
+        return Math.max(0, decorWidth - (previewRight - decorLocX) + margin);
     }
 
     private static TextView createTimerButton(Activity activity) {
@@ -129,7 +134,7 @@ public final class LocketTimer {
     }
 
     private static void startCountdown(Activity activity) {
-        if (countdownRunning || activity == null || activity.isFinishing()) {
+        if (countdownRunning || activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         countdownRunning = true;
@@ -148,6 +153,10 @@ public final class LocketTimer {
         Runnable tick = new Runnable() {
             @Override
             public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    countdownRunning = false;
+                    return;
+                }
                 long remaining = deadline - SystemClock.uptimeMillis();
                 if (remaining <= 0) {
                     decor.removeView(display);
@@ -156,7 +165,7 @@ public final class LocketTimer {
                     return;
                 }
                 display.setText(String.valueOf((remaining + 999) / 1000));
-                MAIN.postDelayed(this, 120);
+                MainHandlerHolder.INSTANCE.postDelayed(this, 120);
             }
         };
         tick.run();
@@ -175,15 +184,28 @@ public final class LocketTimer {
                 y = location[1] + shutter.getHeight() / 2f;
             } else {
                 // Fallback: centre of the shutter row below the preview.
-                Rect preview = findPreviewRect(decor, null);
+                Rect preview = LocketCameraControls.findPreviewRect(decor, null);
                 x = decor.getWidth() / 2f;
                 y = preview != null
                         ? preview.bottom + (decor.getHeight() - preview.bottom) / 2f
                         : decor.getHeight() * 0.72f;
             }
             long now = SystemClock.uptimeMillis();
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0));
-            decor.dispatchTouchEvent(MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0));
+            MotionEvent down = null;
+            MotionEvent up = null;
+            try {
+                down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+                up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
+                decor.dispatchTouchEvent(down);
+                decor.dispatchTouchEvent(up);
+            } finally {
+                if (down != null) {
+                    down.recycle();
+                }
+                if (up != null) {
+                    up.recycle();
+                }
+            }
             LocketLogger.d(TAG, "Timer tap dispatched at " + (int) x + "," + (int) y);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Timer shutter tap failed", error);
@@ -220,61 +242,5 @@ public final class LocketTimer {
             }
         }
         return best;
-    }
-
-    private static Rect findPreviewRect(View decor, View exclude) {
-        Rect best = null;
-        long bestArea = 0;
-        ArrayDeque<View> stack = new ArrayDeque<>();
-        stack.push(decor);
-        while (!stack.isEmpty()) {
-            View view = stack.pop();
-            if (view == exclude) {
-                continue;
-            }
-            if (view instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) view;
-                for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                    stack.push(group.getChildAt(i));
-                }
-            }
-            boolean named = false;
-            for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-                String name = type.getName();
-                if (name.contains("PreviewView") || name.contains("CameraView")) {
-                    named = true;
-                    break;
-                }
-            }
-            boolean surface = !named && (view instanceof TextureView
-                    || view instanceof android.view.SurfaceView)
-                    && !hasPlayerAncestor(view);
-            if (!named && !surface) {
-                continue;
-            }
-            Rect rect = new Rect();
-            if (!view.getGlobalVisibleRect(rect) || rect.isEmpty()) {
-                continue;
-            }
-            long area = (long) rect.width() * rect.height();
-            if (area > bestArea) {
-                bestArea = area;
-                best = rect;
-            }
-        }
-        return best;
-    }
-
-    private static boolean hasPlayerAncestor(View view) {
-        ViewParent parent = view.getParent();
-        while (parent instanceof View) {
-            for (Class<?> type = parent.getClass(); type != null; type = type.getSuperclass()) {
-                if (type.getName().toLowerCase().contains("player")) {
-                    return true;
-                }
-            }
-            parent = ((View) parent).getParent();
-        }
-        return false;
     }
 }
