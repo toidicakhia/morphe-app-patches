@@ -65,7 +65,7 @@ def pkg_icon(pkg, form_factor):
     """Return an <img> tag for a bundled app icon, or a form-factor emoji."""
     icon = f".github/assets/apps/{pkg}.png"
     if Path(icon).is_file() or (REPO_ROOT / icon).is_file():
-        return f'<img src="{REPO_PREFIX}{icon}" alt="" height="24">'
+        return f'<img src="{REPO_PREFIX}{icon}" alt="" width="24" height="24">'
     return pkg_emoji(form_factor)
 
 

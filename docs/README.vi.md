@@ -5,7 +5,7 @@
 Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
-  <img src="../.github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+  <img src="../.github/assets/add-to-morphe.svg" alt="Add to Morphe" width="180" height="48">
 </a>
 
 > [!NOTE]
@@ -20,7 +20,7 @@ Tuyển tập patch cho các ứng dụng Android, dành cho [Morphe](https://mo
 
 ## Bộ patch có gì
 
-Bộ patch hiện hỗ trợ **14 ứng dụng** với **184 patch**:
+Bộ patch hiện hỗ trợ **14 ứng dụng** với **188 patch**:
 
 | # | Ứng dụng | Số patch | Phiên bản | Package |
 |---:|-----|:------:|---------|---------|
@@ -35,7 +35,7 @@ Bộ patch hiện hỗ trợ **14 ứng dụng** với **184 patch**:
 | 9 | [**TeraBox**](PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 10 | [**Universal Copy**](PATCHES.md#universal-copy-comcamelcorpuniversalcopy) | 3 | `7.2.3` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 11 | [**VTVGo**](PATCHES.md#vtvgo-vnvtvvtvgo) | 14 | `12.12.10` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 12 | [**W3Schools**](PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 12 | [**W3Schools**](PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 13 | [**WeDJ**](PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 14 | [**WiFi Master**](PATCHES.md#wifi-master-comhalowifikeywifilocating) | 7 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
@@ -91,7 +91,7 @@ rất quý.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
 - **MoMo / VietQR:**<br>
-  <img src="../.github/assets/momo.webp" alt="MoMo QR code" width="180">
+  <img src="../.github/assets/momo.webp" alt="MoMo QR code" width="180" height="197">
 - **Crypto:** (nhớ chọn đúng mạng/network tương ứng với từng địa chỉ)
   - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
   - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`
