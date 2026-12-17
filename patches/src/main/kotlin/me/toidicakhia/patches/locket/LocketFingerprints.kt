@@ -1271,3 +1271,28 @@ internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
+
+/**
+ * Native Compose Captions picker bottom sheet in 2.5.2 (`Lst2.h`, `regs=55`, string
+ * `"caption-picker"`). `p3` (`v47`) is `Function1<String, Unit> onSelectCaption` (invoked with
+ * `Lfe2.a` overlay_id) and `p4` (`v48`) is `Function0<Unit> onDismiss`.
+ */
+internal object LocketCaptionPickerSheetFingerprint : Fingerprint(
+    definingClass = "Lst2;",
+    name = "h",
+    parameters = listOf(
+        "Z",
+        "Ljava/util/List;",
+        "Ljava/lang/String;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "J",
+        "Ljava/time/LocalDate;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lgo6;",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(string("caption-picker"))
+)

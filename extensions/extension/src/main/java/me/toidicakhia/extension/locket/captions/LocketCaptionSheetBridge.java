@@ -1,0 +1,454 @@
+/*
+ * Copyright (C) 2026 RyuuseiAkira (https://github.com/RyuuseiAkira/locket-patches)
+ * Copyright (C) 2026 toidicakhia
+ * Modified by https://github.com/toidicakhia/morphe-app-patches
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Native Captions bottom-sheet shortcut catalog builder and selection interceptor.
+
+package me.toidicakhia.extension.locket.captions;
+
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
+import java.util.LinkedHashSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
+import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
+
+/**
+ * Injects quick-access shortcut cards (Custom Captions Studio + Location/Streak/Time Spoofers)
+ * into Locket's {@code overlay_items} catalog and intercepts taps inside Locket 2.5.2's
+ * Compose Captions bottom sheet ({@code Lst2.h}) so sentinel IDs open native dialogs instead of
+ * attaching to the captured Moment.
+ */
+@SuppressWarnings("unused")
+public final class LocketCaptionSheetBridge {
+
+    private static final String LOG_TAG = "LocketCaptionSheetBridge";
+
+    public static final String SHORTCUT_SECTION_TITLE = "Locket Extra";
+    public static final String ID_CUSTOM_CAPTIONS = "caption:extra_custom_captions";
+    public static final String ID_SPOOF_LOCATION = "caption:extra_spoof_location";
+    public static final String ID_SPOOF_STREAK = "caption:extra_spoof_streak";
+    public static final String ID_SPOOF_TIME = "caption:extra_spoof_time";
+
+    private static final String SHORTCUT_BG_TOP = "#2C2C2E";
+    private static final String SHORTCUT_BG_BOTTOM = "#1F1F22";
+    private static final String SHORTCUT_TEXT_GOLD = "#FFB800FF";
+    private static final String SHORTCUT_TEXT_WHITE = "#FFFFFFF2";
+
+    private static final String[] OVERLAY_ID_FIELD_CANDIDATES = {
+            "overlay_id", "overlayId", "id", "a"
+    };
+
+    private static final Field NO_FIELD_SENTINEL;
+    private static final ConcurrentHashMap<Class<?>, Field> OVERLAY_ID_FIELD_CACHE =
+            new ConcurrentHashMap<>();
+
+    private static volatile boolean kotlinUnitResolved;
+    private static volatile Object cachedKotlinUnit;
+
+    static {
+        Field sentinel;
+        try {
+            sentinel = LocketCaptionSheetBridge.class.getDeclaredField("LOG_TAG");
+        } catch (NoSuchFieldException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+        NO_FIELD_SENTINEL = sentinel;
+    }
+
+    private LocketCaptionSheetBridge() {
+    }
+
+    /**
+     * Builds the {@code "Locket Extra"} shortcuts section for {@code overlay_items}, including
+     * only the features whose patches are applied. Returns {@code null} when paused or when
+     * none of the 4 shortcut-backed patches are applied.
+     */
+    public static JSONObject buildShortcutsSection() {
+        if (LocketSettings.isPaused()) {
+            return null;
+        }
+        try {
+            JSONArray items = new JSONArray();
+            if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied()) {
+                items.put(buildShortcutCard(
+                        ID_CUSTOM_CAPTIONS,
+                        "\u2728",
+                        "Custom Captions",
+                        SHORTCUT_TEXT_GOLD
+                ));
+            }
+            if (LocketSettings.LOCATION_SPOOF_ENABLED.isApplied()) {
+                items.put(buildShortcutCard(
+                        ID_SPOOF_LOCATION,
+                        "\uD83D\uDCCD",
+                        "Location Spoofer",
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
+                items.put(buildShortcutCard(
+                        ID_SPOOF_STREAK,
+                        "\uD83D\uDD25",
+                        "Streak Spoofer",
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (LocketSettings.TIME_SPOOF_ENABLED.isApplied()) {
+                items.put(buildShortcutCard(
+                        ID_SPOOF_TIME,
+                        "\u23F0",
+                        "Time Spoofer",
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (items.length() == 0) {
+                return null;
+            }
+            return new JSONObject()
+                    .put("section", SHORTCUT_SECTION_TITLE)
+                    .put("items", items);
+        } catch (JSONException ignored) {
+            return null;
+        }
+    }
+
+    private static JSONObject buildShortcutCard(
+            String overlayId,
+            String emoji,
+            String label,
+            String textColor
+    ) throws JSONException {
+        JSONObject background = new JSONObject()
+                .put("colors", new JSONArray().put(SHORTCUT_BG_TOP).put(SHORTCUT_BG_BOTTOM));
+        JSONObject icon = new JSONObject()
+                .put("data", emoji)
+                .put("type", "emoji");
+        JSONObject caption = new JSONObject()
+                .put("background", background)
+                .put("icon", icon)
+                .put("max_lines", 1)
+                .put("text", label)
+                .put("text_color", textColor)
+                .put("type", "static_content");
+        return new JSONObject()
+                .put("overlay_id", overlayId)
+                .put("source", "remote")
+                .put("caption", caption);
+    }
+
+    /**
+     * Returns {@code true} if {@code overlayId} is one of our injected shortcut sentinel IDs.
+     */
+    public static boolean isShortcutId(String overlayId) {
+        return ID_CUSTOM_CAPTIONS.equals(overlayId)
+                || ID_SPOOF_LOCATION.equals(overlayId)
+                || ID_SPOOF_STREAK.equals(overlayId)
+                || ID_SPOOF_TIME.equals(overlayId);
+    }
+
+    /**
+     * Extracts the {@code overlay_id} string from a caption selection argument.
+     *
+     * <p>In Locket 2.5.2 ({@code Lbf.invoke} case 18), {@code Lst2.h}'s {@code onSelect}
+     * {@code Function1} receives {@code Lfe2.a} directly as a {@link String}. For defensive
+     * resilience and unit testing, this also supports {@code CaptionOption} objects exposing
+     * {@code overlay_id}, {@code overlayId}, {@code id}, or obfuscated {@code a:String}.
+     */
+    public static String extractOverlayId(Object captionItem) {
+        if (captionItem == null) {
+            return null;
+        }
+        if (captionItem instanceof CharSequence) {
+            return captionItem.toString();
+        }
+        Class<?> type = captionItem.getClass();
+        Field field = OVERLAY_ID_FIELD_CACHE.get(type);
+        if (field == null) {
+            field = resolveOverlayIdField(type);
+            OVERLAY_ID_FIELD_CACHE.put(type, field);
+        }
+        if (field == NO_FIELD_SENTINEL) {
+            return null;
+        }
+        try {
+            Object value = field.get(captionItem);
+            return value instanceof String ? (String) value : null;
+        } catch (IllegalAccessException ignored) {
+            return null;
+        }
+    }
+
+    private static Field resolveOverlayIdField(Class<?> type) {
+        for (String name : OVERLAY_ID_FIELD_CANDIDATES) {
+            for (Class<?> current = type; current != null && current != Object.class;
+                 current = current.getSuperclass()) {
+                try {
+                    Field candidate = current.getDeclaredField(name);
+                    if (!Modifier.isStatic(candidate.getModifiers())
+                            && candidate.getType() == String.class) {
+                        candidate.setAccessible(true);
+                        return candidate;
+                    }
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+        }
+        return NO_FIELD_SENTINEL;
+    }
+
+    /**
+     * Checks whether {@code selectionArg} is one of our shortcut sentinels; if so, invokes
+     * {@code actionDispatcher} (unless paused) and returns {@code true} so the caller never
+     * forwards the sentinel to stock Locket state.
+     */
+    public static boolean tryHandleSelection(
+            Object selectionArg,
+            Consumer<String> actionDispatcher
+    ) {
+        String overlayId = extractOverlayId(selectionArg);
+        if (!isShortcutId(overlayId)) {
+            return false;
+        }
+        if (!LocketSettings.isPaused() && actionDispatcher != null) {
+            actionDispatcher.accept(overlayId);
+        }
+        return true;
+    }
+
+    /**
+     * Wraps {@code Lst2.h}'s {@code p3} ({@code Function1 onSelect}) so sentinel shortcut taps
+     * dismiss the sheet and open the corresponding native dialog instead of forwarding to stock
+     * caption selection.
+     */
+    public static Object wrapOnSelect(Object onSelectFunction1, Object onDismissFunction0) {
+        return wrapOnSelect(
+                onSelectFunction1,
+                onDismissFunction0,
+                LocketCaptionSheetBridge::dispatchShortcut
+        );
+    }
+
+    static Object wrapOnSelect(
+            Object onSelectFunction1,
+            Object onDismissFunction0,
+            Consumer<String> actionDispatcher
+    ) {
+        if (onSelectFunction1 == null) {
+            return null;
+        }
+        // Compose recompositions pass the already-wrapped Function1 back into Lst2.h via Lme2.
+        // Update onDismiss in place and return the same proxy to avoid nested proxies and
+        // preserve Compose reference stability.
+        if (Proxy.isProxyClass(onSelectFunction1.getClass())) {
+            InvocationHandler existing = Proxy.getInvocationHandler(onSelectFunction1);
+            if (existing instanceof OnSelectHandler) {
+                OnSelectHandler handler = (OnSelectHandler) existing;
+                handler.onDismiss = onDismissFunction0;
+                if (actionDispatcher != null) {
+                    handler.actionDispatcher = actionDispatcher;
+                }
+                return onSelectFunction1;
+            }
+        }
+        try {
+            Class<?>[] interfaces = collectInterfaces(onSelectFunction1.getClass());
+            if (interfaces.length == 0) {
+                return onSelectFunction1;
+            }
+            OnSelectHandler handler = new OnSelectHandler(
+                    onSelectFunction1, onDismissFunction0, actionDispatcher);
+            return Proxy.newProxyInstance(
+                    onSelectFunction1.getClass().getClassLoader(),
+                    interfaces,
+                    handler
+            );
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to wrap caption sheet onSelect", error);
+            return onSelectFunction1;
+        }
+    }
+
+    private static Class<?>[] collectInterfaces(Class<?> type) {
+        LinkedHashSet<Class<?>> collected = new LinkedHashSet<>();
+        for (Class<?> current = type; current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            for (Class<?> iface : current.getInterfaces()) {
+                collected.add(iface);
+            }
+        }
+        return collected.toArray(new Class<?>[0]);
+    }
+
+    private static void invokeDismiss(Object onDismiss) {
+        if (onDismiss == null) {
+            return;
+        }
+        try {
+            Method invoke = onDismiss.getClass().getMethod("invoke");
+            invoke.setAccessible(true);
+            invoke.invoke(onDismiss);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void dispatchShortcut(String overlayId) {
+        if (overlayId == null || LocketSettings.isPaused()) {
+            return;
+        }
+        Runnable openTask = () -> {
+            Activity host = LocketExtraEntry.getResumedActivity();
+            if (host == null || host.isFinishing() || host.isDestroyed()) {
+                LocketLogger.w(LOG_TAG, "No active Activity to open shortcut: " + overlayId);
+                return;
+            }
+            if (ID_CUSTOM_CAPTIONS.equals(overlayId)) {
+                LocketCustomCaptionsDialog.show(host, null);
+            } else if (ID_SPOOF_LOCATION.equals(overlayId)) {
+                LocketSpoofDialogs.showLocationSpoofer(host, null);
+            } else if (ID_SPOOF_STREAK.equals(overlayId)) {
+                LocketSpoofDialogs.showStreakSpoofer(host, null);
+            } else if (ID_SPOOF_TIME.equals(overlayId)) {
+                LocketSpoofDialogs.showTimeSpoofer(host, null);
+            }
+        };
+        try {
+            // Post to main looper so Compose finishes dismissing the Captions sheet before the
+            // native dark bottom sheet animates in.
+            new Handler(Looper.getMainLooper()).post(openTask);
+        } catch (Throwable ignored) {
+            openTask.run();
+        }
+    }
+
+    /**
+     * Resolves Kotlin's singleton {@code Unit} instance across both unobfuscated JVM tests
+     * ({@code kotlin.Unit.INSTANCE}) and R8-obfuscated Locket 2.5.2 ({@code Lkotlin/Unit;->a}).
+     */
+    static Object resolveKotlinUnit() {
+        if (kotlinUnitResolved) {
+            return cachedKotlinUnit;
+        }
+        Object resolved = null;
+        try {
+            Class<?> unitClass = Class.forName("kotlin.Unit");
+            for (String fieldName : new String[]{"INSTANCE", "a"}) {
+                try {
+                    Field f = unitClass.getDeclaredField(fieldName);
+                    if (Modifier.isStatic(f.getModifiers())
+                            && unitClass.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        resolved = f.get(null);
+                        if (resolved != null) {
+                            break;
+                        }
+                    }
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+            if (resolved == null) {
+                for (Field f : unitClass.getDeclaredFields()) {
+                    if (Modifier.isStatic(f.getModifiers())
+                            && unitClass.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        resolved = f.get(null);
+                        if (resolved != null) {
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        cachedKotlinUnit = resolved;
+        kotlinUnitResolved = true;
+        return resolved;
+    }
+
+    private static final class OnSelectHandler implements InvocationHandler {
+        final Object delegate;
+        volatile Object onDismiss;
+        volatile Consumer<String> actionDispatcher;
+
+        OnSelectHandler(
+                Object delegate,
+                Object onDismiss,
+                Consumer<String> actionDispatcher
+        ) {
+            this.delegate = delegate;
+            this.onDismiss = onDismiss;
+            this.actionDispatcher = actionDispatcher;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("equals".equals(name) && method.getParameterCount() == 1) {
+                Object other = args == null ? null : args[0];
+                if (other == proxy) {
+                    return true;
+                }
+                if (other == null) {
+                    return false;
+                }
+                if (Proxy.isProxyClass(other.getClass())) {
+                    InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
+                    if (otherHandler instanceof OnSelectHandler) {
+                        return delegate.equals(((OnSelectHandler) otherHandler).delegate);
+                    }
+                }
+                return delegate.equals(other);
+            }
+            if ("hashCode".equals(name) && method.getParameterCount() == 0) {
+                return delegate.hashCode();
+            }
+            if ("toString".equals(name) && method.getParameterCount() == 0) {
+                return "LocketCaptionSheetOnSelect(" + delegate + ")";
+            }
+            if ("invoke".equals(name) && args != null && args.length == 1) {
+                if (tryHandleSelection(args[0], actionDispatcher)) {
+                    invokeDismiss(onDismiss);
+                    return resolveKotlinUnit();
+                }
+            }
+            try {
+                return method.invoke(delegate, args);
+            } catch (InvocationTargetException error) {
+                throw error.getTargetException();
+            }
+        }
+    }
+}

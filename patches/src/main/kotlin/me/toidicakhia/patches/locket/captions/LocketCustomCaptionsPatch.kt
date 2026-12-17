@@ -51,6 +51,7 @@ val locketCustomCaptionsPatch = bytecodePatch(
     category(LocketCategories.CAPTIONS)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketConfigConstantsPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     val customCaptions by stringOption(

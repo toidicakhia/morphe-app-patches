@@ -10,6 +10,7 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.captions.locketCaptionSheetShortcutsPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -34,6 +35,7 @@ val locketStreakSpoofPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

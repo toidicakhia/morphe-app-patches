@@ -26,6 +26,7 @@ import org.json.JSONObject;
 import java.util.Map;
 
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
+import me.toidicakhia.extension.locket.captions.LocketCaptionSheetBridge;
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
 
 @SuppressWarnings("unused")
@@ -662,7 +663,9 @@ public final class LocketRuntime {
         boolean presets = LocketSettings.PRESET_CAPTIONS.isApplied();
         boolean keepHoliday = LocketSettings.KEEP_HOLIDAY_CAPTIONS.isApplied();
         boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive();
-        if (!presets && !keepHoliday && !customActive) {
+        JSONObject shortcutsSection = LocketCaptionSheetBridge.buildShortcutsSection();
+        boolean hasShortcuts = shortcutsSection != null;
+        if (!presets && !keepHoliday && !customActive && !hasShortcuts) {
             return;
         }
         try {
@@ -674,6 +677,8 @@ public final class LocketRuntime {
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
+            catalog = LocketCaptionPresets.removeSectionByTitle(
+                    catalog, LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
             if (presets) {
                 catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
                 catalog.put(presetSection());
@@ -687,6 +692,17 @@ public final class LocketRuntime {
                 if (customSection != null) {
                     catalog.put(customSection);
                 }
+            }
+            if (hasShortcuts) {
+                JSONArray prepended = new JSONArray();
+                prepended.put(shortcutsSection);
+                for (int i = 0; i < catalog.length(); i++) {
+                    Object entry = catalog.opt(i);
+                    if (entry != null) {
+                        prepended.put(entry);
+                    }
+                }
+                catalog = prepended;
             }
             if (hadExisting || catalog.length() > 0) {
                 values.put(OVERLAY_ITEMS_KEY, catalog.toString());

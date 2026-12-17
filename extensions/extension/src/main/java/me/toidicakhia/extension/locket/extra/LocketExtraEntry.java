@@ -66,6 +66,14 @@ public final class LocketExtraEntry {
         handleIntent(activity, activity.getIntent());
     }
 
+    public static Activity getResumedActivity() {
+        Activity activity = activityRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return null;
+        }
+        return activity;
+    }
+
     public static Function1<Object, Object> menuAction() {
         return MENU_ACTION;
     }
