@@ -175,7 +175,7 @@ public final class LocketCoverRail {
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
                                   Object arg4, byte kind) {
         if (kind == 22 && thiz != null && arg1 != null
-                && "m0e".equals(arg1.getClass().getSimpleName())) {
+                && "d1e".equals(arg1.getClass().getSimpleName())) {
             sendSy6 = thiz;
         }
     }
@@ -342,7 +342,7 @@ public final class LocketCoverRail {
         }
         try {
             Object value = holder.getClass().getMethod("getValue").invoke(holder);
-            if (value != null && "ma9".equals(value.getClass().getSimpleName())) {
+            if (value != null && "wa9".equals(value.getClass().getSimpleName())) {
                 return value;
             }
         } catch (Throwable ignored) {
@@ -906,7 +906,7 @@ public final class LocketCoverRail {
         }
         // Last resort: the send holder reached via slot.c.d.
         Log.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
-        Object holder = findByClassName(sendSlot, "n2e", 0,
+        Object holder = findByClassName(sendSlot, "d3e", 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
         if (holder == null) {
             Log.w(TAG, "Cover rail send: send holder not reachable from slot");
@@ -1220,7 +1220,7 @@ public final class LocketCoverRail {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
-                trigger = Class.forName("fm2").getField("b").get(null);
+                trigger = Class.forName("gm2").getField("b").get(null);
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
                 Log.w(TAG, "Cover rail shutter trigger unavailable", e);
@@ -1231,7 +1231,7 @@ public final class LocketCoverRail {
 
     private static Object longPressTrigger() {
         try {
-            return Class.forName("fm2").getField("d").get(null);
+            return Class.forName("gm2").getField("d").get(null);
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;

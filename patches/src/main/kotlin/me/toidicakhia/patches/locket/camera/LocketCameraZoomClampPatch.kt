@@ -49,10 +49,10 @@ val locketCameraZoomClampPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    iget-object v0, p0, Ls02;->i:Lw1h;
-                    iget v0, v0, Lw1h;->d:F
-                    iget-object v1, p0, Ls02;->i:Lw1h;
-                    iget v1, v1, Lw1h;->e:F
+                    iget-object v0, p0, Ls02;->i:Ll2h;
+                    iget v0, v0, Ll2h;->d:F
+                    iget-object v1, p0, Ls02;->i:Ll2h;
+                    iget v1, v1, Ll2h;->e:F
                     invoke-static {p0, v0, v1}, $CAMERA_ZOOM->captureActive(Ljava/lang/Object;FF)V
                     invoke-static {p1, v0, v1}, $CAMERA_ZOOM->clampRatio(FFF)F
                     move-result p1
@@ -64,8 +64,8 @@ val locketCameraZoomClampPatch = bytecodePatch(
             addInstructions(
                 implementation!!.instructions.size - 1,
                 """
-                    iget v11, p8, Lw1h;->d:F
-                    iget v12, p8, Lw1h;->e:F
+                    iget v11, p8, Ll2h;->d:F
+                    iget v12, p8, Ll2h;->e:F
                     invoke-static {p0, v11, v12}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
                 """.trimIndent()
             )

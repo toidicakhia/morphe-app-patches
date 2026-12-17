@@ -76,7 +76,7 @@ val locketMomentDraftsPatch = bytecodePatch(
         }
 
         // Lem2.<init>: regs=20, locals=0, paramRegs=20, p0=v0.
-        // Hook right before return-void after all fields (including d:Lma9;) are initialized.
+        // Hook right before return-void after all fields (including d:Lwa9;) are initialized.
         LocketCaptureStateInitFingerprint.matchSingle().method.apply {
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
             if (returnIndex < 0) {
