@@ -386,7 +386,8 @@ public final class LocketRuntime {
     }
 
     public static void addCustomQuickReactionsConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isCustomQuickReactionsActive()) {
+        if (values == null || !LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.isActive()
+                || LocketSettings.getCustomQuickReactionsList().isEmpty()) {
             return;
         }
         java.util.List<String> reactions = LocketSettings.getCustomQuickReactionsList();
@@ -578,10 +579,10 @@ public final class LocketRuntime {
             return;
         }
 
-        values.put(HISTORY_ADS_KEY, bool(!LocketSettings.isHistoryAdsBlocked()));
+        values.put(HISTORY_ADS_KEY, bool(LocketSettings.isPaused() || !LocketSettings.DISABLE_HISTORY_ADS.get()));
 
         values.put("android_history_ads_reporting_enabled",
-                bool(!LocketSettings.isHistoryAdsBlocked()));
+                bool(LocketSettings.isPaused() || !LocketSettings.DISABLE_HISTORY_ADS.get()));
     }
 
     public static void addRecordVideoConfigConstant(Map<String, String> values) {
@@ -590,7 +591,7 @@ public final class LocketRuntime {
             return;
         }
 
-        values.put(RECORD_VIDEO_KEY, bool(LocketSettings.isRecordVideoActive()));
+        values.put(RECORD_VIDEO_KEY, bool(!LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get()));
     }
 
     public static void addUnsendMessageConfigConstant(Map<String, String> values) {
@@ -599,7 +600,7 @@ public final class LocketRuntime {
             return;
         }
 
-        values.put(UNSEND_MESSAGE_KEY, bool(LocketSettings.isUnsendMessageActive()));
+        values.put(UNSEND_MESSAGE_KEY, bool(!LocketSettings.isPaused() && LocketSettings.UNSEND_MESSAGE.get()));
     }
 
     public static void addGhostChatConfigConstant(Map<String, String> values) {

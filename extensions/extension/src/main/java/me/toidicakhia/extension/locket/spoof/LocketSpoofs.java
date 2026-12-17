@@ -30,7 +30,7 @@ public final class LocketSpoofs {
 
     /** Clock-reference hook: every System.currentTimeMillis callable ref. */
     public static long nowMillis() {
-        if (LocketSettings.isTimeSpoofActive()) {
+        if (LocketSettings.TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
             return LocketSettings.TIME_SPOOF_MILLIS.get();
         }
         return System.currentTimeMillis();

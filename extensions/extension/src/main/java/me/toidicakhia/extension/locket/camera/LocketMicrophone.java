@@ -81,7 +81,7 @@ public final class LocketMicrophone {
             return;
         }
         activity.runOnUiThread(() -> {
-            if (!LocketSettings.isRecordVideoActive()) {
+            if (LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
                 return;
             }
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
@@ -130,7 +130,7 @@ public final class LocketMicrophone {
         // Called from inside CameraX's recording-start method; it must
         // never throw, or the recording press fails (issue #125).
         try {
-            boolean recordVideoActive = LocketSettings.isRecordVideoActive();
+            boolean recordVideoActive = !LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get();
             boolean microphoneEnabled = LocketSettings.MICROPHONE.get();
             android.content.Context context = LocketPreferences.getAppContext();
             boolean permissionGranted = context == null

@@ -36,12 +36,12 @@ class LocketNewFeatureSettingsTest {
     @Test
     void testCustomWidgetDefaultsAndClamping() {
         assertFalse(LocketSettings.CUSTOM_WIDGET.isApplied());
-        assertFalse(LocketSettings.isCustomWidgetActive());
+        assertFalse(LocketSettings.CUSTOM_WIDGET.isActive());
 
         LocketSettings.markCustomWidgetPatchApplied();
 
         assertTrue(LocketSettings.CUSTOM_WIDGET.isApplied());
-        assertTrue(LocketSettings.isCustomWidgetActive());
+        assertTrue(LocketSettings.CUSTOM_WIDGET.isActive());
         assertTrue(LocketSettings.WIDGET_HIDE_CAPTIONS.get());
         assertTrue(LocketSettings.WIDGET_HIDE_BADGES.get());
         assertFalse(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get());
@@ -62,7 +62,7 @@ class LocketNewFeatureSettingsTest {
 
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertTrue(LocketSettings.isPaused());
-        assertFalse(LocketSettings.isCustomWidgetActive());
+        assertFalse(LocketSettings.CUSTOM_WIDGET.isActive());
     }
 
     @Test

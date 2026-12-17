@@ -553,36 +553,20 @@ public final class LocketSettings {
         return latestFrontFacingKnown ? latestFrontFacing : false;
     }
 
-    public static boolean isRecordVideoActive() { return !isPaused() && LocketSettings.RECORD_VIDEO.get(); }
-
-    public static boolean isVideoNoCropActive() { return !isPaused() && LocketSettings.VIDEO_NO_CROP.get(); }
-
-    public static boolean isTimeSpoofActive() { return TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0; }
-
     public static boolean isTelemetryBlocked() { return !isPaused() && LocketSettings.DISABLE_TELEMETRY.get(); }
-
-    public static boolean isHistoryAdsBlocked() { return !isPaused() && LocketSettings.DISABLE_HISTORY_ADS.get(); }
-
-    public static boolean isUnsendMessageActive() { return !isPaused() && LocketSettings.UNSEND_MESSAGE.get(); }
 
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
         if (isPaused() || !UNSEND_MESSAGE.isApplied() || !"unsend".equals(actionId)) {
             return enabled;
         }
-        return isUnsendMessageActive();
+        return UNSEND_MESSAGE.get();
     }
 
     public static boolean isGhostChatActive() { return GHOST_CHAT.isActive(); }
 
     public static boolean isGhostLocketsActive() { return GHOST_LOCKETS.isActive(); }
 
-    public static boolean isCustomQuickReactionsActive() {
-        return CUSTOM_QUICK_REACTIONS_ENABLED.isActive()
-                && !getCustomQuickReactionsList().isEmpty();
-    }
-
     public static void markCustomWidgetPatchApplied() { CUSTOM_WIDGET.markApplied(); }
-    public static boolean isCustomWidgetActive() { return CUSTOM_WIDGET.isActive(); }
 
     static int clampWidgetBlurStrength(int value) {
         return WIDGET_BLUR_STRENGTH.clamp(value);
@@ -804,8 +788,6 @@ public final class LocketSettings {
         }
     }
 
-    public static boolean isCustomFontActive() { return CUSTOM_FONT.isApplied() && !isPaused() && !LocketSettings.CUSTOM_FONT.get().isEmpty(); }
-
     public static List<String> getCustomQuickReactionsList() {
         List<String> reactions = new ArrayList<>();
         String stored = CUSTOM_QUICK_REACTIONS.get();
@@ -893,21 +875,13 @@ public final class LocketSettings {
         ZOOM_TAP_STOPS.set(context, formatZoomStops(parseZoomTapStops(text)));
     }
 
-    public static boolean isZoomTapStopsActive() {
-        return ZOOM_TAP_STOPS.isApplied() && !isPaused() && !getZoomTapStopsList().isEmpty();
-    }
-
-    public static boolean isPhotoQualityOverridden() {
-        if (isPaused()) {
-            return false;
+    public static int effectiveJpegQuality(int stock) {
+        if (!PHOTO_QUALITY.isApplied() || isPaused()) {
+            return stock;
         }
         SharedPreferences preferences = LocketPreferences.get();
-        return preferences != null && preferences.contains(PHOTO_QUALITY.key());
-    }
-
-    public static int effectiveJpegQuality(int stock) {
-        return PHOTO_QUALITY.isApplied() && isPhotoQualityOverridden()
-                ? LocketSettings.PHOTO_QUALITY.get()
+        return preferences != null && preferences.contains(PHOTO_QUALITY.key())
+                ? PHOTO_QUALITY.get()
                 : stock;
     }
 

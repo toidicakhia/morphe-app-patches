@@ -115,7 +115,7 @@ public final class LocketVideoCrop {
 
     // Media3 Presentation layouts: 0 = SCALE_TO_FIT (fit uncropped), 1 = SCALE_TO_FIT_WITH_CROPPING.
     public static int noCropLayout(int layout) {
-        return LocketSettings.isVideoNoCropActive() ? 0 : layout;
+        return !LocketSettings.isPaused() && LocketSettings.VIDEO_NO_CROP.get() ? 0 : layout;
     }
 
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {

@@ -27,6 +27,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
@@ -78,7 +79,8 @@ public final class LocketCameraSettings {
 
             if (!paused
                     && LocketSettings.PHOTO_QUALITY.isApplied()
-                    && LocketSettings.isPhotoQualityOverridden()
+                    && LocketPreferences.get() != null
+                    && LocketPreferences.get().contains(LocketSettings.PHOTO_QUALITY.key())
                     && values[7] != null) {
                 Object speed = enumConstant(values[7], 0);
                 if (speed != null && speed != values[7]) {
@@ -98,7 +100,7 @@ public final class LocketCameraSettings {
 
             if (!paused
                     && LocketSettings.RECORD_VIDEO.isApplied()
-                    && LocketSettings.isRecordVideoActive()
+                    && LocketSettings.RECORD_VIDEO.get()
                     && values[5] instanceof Integer) {
                 int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
                 if (((Integer) values[5]).intValue() != bitrate) {
