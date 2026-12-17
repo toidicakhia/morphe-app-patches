@@ -20,7 +20,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Customizes Locket 2.5.1 home-screen widget presentation & images.
+// Customizes Locket 2.5.2 home-screen widget presentation & images.
 
 package me.toidicakhia.extension.locket.widget;
 
@@ -44,8 +44,8 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Transforms Locket 2.5.1 widget models ({@code Ljqg;} / {@code Lctg;} / {@code Lxpg;})
- * at widget renderer entry ({@code Lerg;->j}) to hide captions, sender avatar, badges/streak,
+ * Transforms Locket 2.5.2 widget models ({@code Lzqg;} / {@code Lttg;} / {@code Lnqg;})
+ * at widget renderer entry ({@code Lurg;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
  *
  * <p>Adapted from {@code RyuuseiAkira/locket-patches} / {@code k4z3x0r/kazexor-patches} (GPL-3.0).
@@ -65,8 +65,8 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and masks {@code Ljqg;} ({@code WidgetPresentation}) and its nested
-     * {@code Lctg;} ({@code WidgetView}) according to the active custom widget settings.
+     * Clones and masks {@code Lzqg;} ({@code WidgetPresentation}) and its nested
+     * {@code Lttg;} ({@code WidgetView}) according to the active custom widget settings.
      * Fails open by returning {@code presentation} unchanged on any error or when inactive.
      */
     public static Object transformPresentation(Context context, Object presentation) {
@@ -139,7 +139,7 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and transforms {@code Lxpg;} ({@code WidgetImages}): blurs the main photo when
+     * Clones and transforms {@code Lnqg;} ({@code WidgetImages}): blurs the main photo when
      * privacy blur is enabled and clears avatar, caption graphics, or campaign bitmaps per
      * user settings. Never recycles incoming bitmaps and fails open on any error.
      */
