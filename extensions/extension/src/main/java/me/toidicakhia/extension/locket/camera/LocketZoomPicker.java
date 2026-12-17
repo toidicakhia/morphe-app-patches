@@ -37,12 +37,26 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
+
+    public static final class ZoomStep {
+        public final boolean useUltrawideLens;
+        public final float displayRatio;
+        public final float targetRatio;
+
+        public ZoomStep(boolean useUltrawideLens, float displayRatio, float targetRatio) {
+            this.useUltrawideLens = useUltrawideLens;
+            this.displayRatio = displayRatio;
+            this.targetRatio = targetRatio;
+        }
+    }
 
     private static final String TAG = "LocketZoomPicker";
     private static final String CONTAINER_TAG = "locket_zoom_picker";
@@ -212,6 +226,7 @@ public final class LocketZoomPicker {
         final TextView trigger;
 
         float lastAppliedRatio = Float.NaN;
+        Boolean pendingUltrawideBound;
         long lastTapUptimeMs;
 
         boolean hasFacing;
@@ -238,6 +253,7 @@ public final class LocketZoomPicker {
         void noteFacing(boolean frontFacing) {
             if (hasFacing && lastFrontFacing != frontFacing) {
                 lastAppliedRatio = Float.NaN;
+                pendingUltrawideBound = null;
             }
             hasFacing = true;
             lastFrontFacing = frontFacing;
@@ -246,6 +262,13 @@ public final class LocketZoomPicker {
         void cycleToNext() {
             boolean frontFacing = LocketCameraControls.isFrontFacing();
             noteFacing(frontFacing);
+            boolean standalone = !frontFacing && LocketCameraControls.isStandaloneUltrawide();
+            boolean actualUwBound = !frontFacing && LocketCameraControls.isUltrawideBound();
+            boolean rapidTap = SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS;
+            boolean effectiveUwBound = (rapidTap && pendingUltrawideBound != null)
+                    ? pendingUltrawideBound.booleanValue()
+                    : actualUwBound;
+
             float minZoom = LocketCameraZoom.capturedMinZoom(frontFacing);
             float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
             if (Float.isNaN(minZoom) || Float.isNaN(maxZoom)
@@ -255,15 +278,50 @@ public final class LocketZoomPicker {
                 maxZoom = LocketCameraControls.zoomMaxRatio();
             }
             float basis = basisRatio(frontFacing);
-            float next = nextRatio(basis, minZoom, maxZoom);
-            if (Float.isNaN(next)) {
+            ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound, tapStops());
+            if (step == null) {
                 LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
                 return;
             }
-            if (LocketCameraZoom.applyRatio(next, frontFacing)) {
-                lastAppliedRatio = next;
+            if (step.useUltrawideLens && !effectiveUwBound) {
+                if (LocketCameraControls.invokeStockZoomToggle()) {
+                    lastAppliedRatio = step.displayRatio;
+                    pendingUltrawideBound = Boolean.TRUE;
+                    lastTapUptimeMs = SystemClock.uptimeMillis();
+                    trigger.setText(formatRatio(step.displayRatio));
+                    shownRatio = step.displayRatio;
+                } else {
+                    LocketLogger.d(TAG, "Zoom button could not toggle standalone ultrawide lens");
+                }
+                return;
+            }
+            if (!step.useUltrawideLens && effectiveUwBound) {
+                if (LocketCameraControls.invokeStockZoomToggle()) {
+                    lastAppliedRatio = step.targetRatio;
+                    pendingUltrawideBound = Boolean.FALSE;
+                    lastTapUptimeMs = SystemClock.uptimeMillis();
+                    trigger.setText(formatRatio(step.displayRatio));
+                    shownRatio = step.displayRatio;
+                    if (step.targetRatio > 1.0f + EPSILON) {
+                        final float targetAfterExit = step.targetRatio;
+                        trigger.postDelayed(() -> {
+                            if (!LocketCameraControls.isFrontFacing()
+                                    && !LocketCameraControls.isUltrawideBound()) {
+                                LocketCameraZoom.applyRatio(targetAfterExit, false);
+                            }
+                        }, 250L);
+                    }
+                } else {
+                    LocketLogger.d(TAG, "Zoom button could not exit standalone ultrawide lens");
+                }
+                return;
+            }
+            if (LocketCameraZoom.applyRatio(step.targetRatio, frontFacing)) {
+                lastAppliedRatio = step.displayRatio;
+                pendingUltrawideBound = null;
                 lastTapUptimeMs = SystemClock.uptimeMillis();
-                trigger.setText(formatRatio(next));
+                trigger.setText(formatRatio(step.displayRatio));
+                shownRatio = step.displayRatio;
             } else {
                 LocketLogger.d(TAG, "Zoom button has no usable controller (front="
                         + frontFacing + ")");
@@ -292,11 +350,30 @@ public final class LocketZoomPicker {
 
         void syncTriggerText(boolean frontFacing) {
             noteFacing(frontFacing);
+            boolean standaloneUwBound = !frontFacing
+                    && LocketCameraControls.isStandaloneUltrawide()
+                    && LocketCameraControls.isUltrawideBound();
+            if (pendingUltrawideBound != null) {
+                if (standaloneUwBound == pendingUltrawideBound.booleanValue()) {
+                    pendingUltrawideBound = null;
+                } else if (SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS) {
+                    return;
+                } else {
+                    pendingUltrawideBound = null;
+                }
+            }
             float current = LocketCameraZoom.currentRatio(frontFacing);
             if (Float.isNaN(current)) {
                 current = LocketCameraControls.zoomRatio();
             }
-            if (Float.isNaN(current)) {
+            float display;
+            if (standaloneUwBound) {
+                float raw = (Float.isNaN(current) || current <= 0f) ? 1.0f : current;
+                display = 0.5f * raw;
+            } else {
+                display = current;
+            }
+            if (Float.isNaN(display)) {
                 if (trigger.getText().length() == 0) {
                     trigger.setText(formatRatio(1.0f));
                     shownRatio = 1.0f;
@@ -304,11 +381,11 @@ public final class LocketZoomPicker {
                 return;
             }
 
-            if (current == shownRatio) {
+            if (display == shownRatio) {
                 return;
             }
             if (!Float.isNaN(lastAppliedRatio)
-                    && Math.abs(current - lastAppliedRatio) > EPSILON) {
+                    && Math.abs(display - lastAppliedRatio) > EPSILON) {
                 if (SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS) {
 
                     return;
@@ -316,10 +393,10 @@ public final class LocketZoomPicker {
 
                 lastAppliedRatio = Float.NaN;
             }
-            String text = formatRatio(current);
+            String text = formatRatio(display);
             if (!text.contentEquals(trigger.getText())) {
                 trigger.setText(text);
-                shownRatio = current;
+                shownRatio = display;
             }
         }
 
@@ -345,22 +422,106 @@ public final class LocketZoomPicker {
         }
     }
 
-    static float nextRatio(float current, float minZoom, float maxZoom) {
-
+    public static ZoomStep nextStep(
+            float current,
+            float minZoom,
+            float maxZoom,
+            boolean standaloneUltrawide,
+            boolean ultrawideBound,
+            float[] stops) {
+        if (stops == null || stops.length == 0) {
+            return null;
+        }
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
-        float first = Float.NaN;
-        for (float option : tapStops()) {
-            if (knownRange && (option < minZoom - EPSILON || option > maxZoom + EPSILON)) {
-                continue;
+        boolean useStandaloneBranch = standaloneUltrawide
+                && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
+
+        if (useStandaloneBranch && ultrawideBound) {
+            for (float option : stops) {
+                if (option >= 1.0f - EPSILON) {
+                    return new ZoomStep(false, option, option);
+                }
             }
-            if (Float.isNaN(first)) {
-                first = option;
+            return new ZoomStep(false, 1.0f, 1.0f);
+        }
+
+        if (useStandaloneBranch) {
+            List<ZoomStep> candidates = new ArrayList<>(stops.length);
+            boolean addedUltrawide = false;
+            for (float option : stops) {
+                if (option < 1.0f - EPSILON) {
+                    if (!addedUltrawide) {
+                        candidates.add(new ZoomStep(true, option, option));
+                        addedUltrawide = true;
+                    }
+                    continue;
+                }
+                if (knownRange && (option < minZoom - EPSILON || option > maxZoom + EPSILON)) {
+                    continue;
+                }
+                if (!containsRatio(candidates, option)) {
+                    candidates.add(new ZoomStep(false, option, option));
+                }
             }
-            if (Float.isNaN(current) || option > current + EPSILON) {
-                return option;
+            if (candidates.isEmpty()) {
+                return null;
+            }
+            for (ZoomStep step : candidates) {
+                if (Float.isNaN(current) || (!step.useUltrawideLens && step.targetRatio > current + EPSILON)) {
+                    return step;
+                }
+            }
+            return candidates.get(0);
+        }
+
+        boolean hasLogicalUltrawide = knownRange && minZoom < 1.0f - EPSILON;
+        List<ZoomStep> candidates = new ArrayList<>(stops.length);
+        for (float option : stops) {
+            float effective = option;
+            if (knownRange) {
+                if (effective > maxZoom + EPSILON) {
+                    continue;
+                }
+                if (effective < minZoom - EPSILON) {
+                    if (hasLogicalUltrawide && effective < 1.0f - EPSILON) {
+                        effective = minZoom;
+                    } else {
+                        continue;
+                    }
+                }
+            }
+            if (!containsRatio(candidates, effective)) {
+                candidates.add(new ZoomStep(false, effective, effective));
             }
         }
-        return first;
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        for (ZoomStep step : candidates) {
+            if (Float.isNaN(current) || step.targetRatio > current + EPSILON) {
+                return step;
+            }
+        }
+        return candidates.get(0);
+    }
+
+    private static boolean containsRatio(List<ZoomStep> steps, float ratio) {
+        for (int i = 0; i < steps.size(); i++) {
+            ZoomStep existing = steps.get(i);
+            if (!existing.useUltrawideLens && Math.abs(existing.targetRatio - ratio) <= EPSILON) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static float nextRatio(float current, float minZoom, float maxZoom, float[] stops) {
+        ZoomStep step = nextStep(current, minZoom, maxZoom, false, false, stops);
+        return step != null ? step.targetRatio : Float.NaN;
+    }
+
+    static float nextRatio(float current, float minZoom, float maxZoom) {
+        return nextRatio(current, minZoom, maxZoom, tapStops());
     }
 
     static String formatRatio(float ratio) {

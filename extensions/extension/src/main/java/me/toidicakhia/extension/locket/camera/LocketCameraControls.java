@@ -28,7 +28,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
@@ -53,6 +55,10 @@ public final class LocketCameraControls {
     private static volatile float zoomMaxRatio = Float.NaN;
     private static volatile float zoomRatio = Float.NaN;
 
+    private static volatile boolean standaloneUltrawide;
+    private static volatile boolean ultrawideBound;
+    private static volatile WeakReference<Object> zoomToggleCallbackRef = new WeakReference<>(null);
+
     private static volatile Field contentKeyField;
     private static volatile boolean contentKeyResolved;
     private static volatile Field contentLambdaField;
@@ -61,6 +67,8 @@ public final class LocketCameraControls {
     private static volatile boolean lambdaTagResolved;
     private static volatile Field lambdaUiStateField;
     private static volatile boolean lambdaUiStateResolved;
+    private static volatile Field lambdaZoomToggleField;
+    private static volatile boolean lambdaZoomToggleResolved;
     private static volatile Field uiStateVideoModeField;
     private static volatile boolean uiStateVideoModeResolved;
     private static volatile Field uiStateFrontFacingField;
@@ -68,11 +76,8 @@ public final class LocketCameraControls {
     private static volatile Field uiStateZoomField;
     private static volatile boolean uiStateZoomResolved;
     private static volatile Field zoomMinField;
-    private static volatile boolean zoomMinResolved;
     private static volatile Field zoomMaxField;
-    private static volatile boolean zoomMaxResolved;
     private static volatile Field zoomRatioField;
-    private static volatile boolean zoomRatioResolved;
 
     private LocketCameraControls() {
     }
@@ -101,6 +106,82 @@ public final class LocketCameraControls {
         return zoomRatio;
     }
 
+    public static boolean isStandaloneUltrawide() {
+        return standaloneUltrawide;
+    }
+
+    public static boolean isUltrawideBound() {
+        return ultrawideBound;
+    }
+
+    public static void captureUltrawideState(Boolean standalone, boolean bound) {
+        if (standalone != null) {
+            standaloneUltrawide = standalone.booleanValue();
+        }
+        ultrawideBound = bound;
+    }
+
+    public static void captureUltrawideState(boolean standalone, boolean bound) {
+        standaloneUltrawide = standalone;
+        ultrawideBound = bound;
+    }
+
+    public static void captureZoomToggleCallback(Object function0) {
+        zoomToggleCallbackRef = new WeakReference<>(function0);
+    }
+
+    public static boolean invokeStockZoomToggle() {
+        Object callback = zoomToggleCallbackRef.get();
+        if (callback == null) {
+            return false;
+        }
+        try {
+            Method invoke;
+            try {
+                invoke = callback.getClass().getMethod("invoke");
+            } catch (NoSuchMethodException ignored) {
+                invoke = callback.getClass().getDeclaredMethod("invoke");
+            }
+            invoke.setAccessible(true);
+            invoke.invoke(callback);
+            return true;
+        } catch (Throwable t) {
+            LocketLogger.d(TAG, "Stock zoom toggle invoke failed: " + t);
+            return false;
+        }
+    }
+
+    public static void captureZoomFallback(Object zoom) {
+        if (zoom == null) {
+            return;
+        }
+        try {
+            Class<?> type = zoom.getClass();
+            Field minField = zoomMinField(type);
+            Field maxField = zoomMaxField(type);
+            Field ratioField = zoomRatioField(type);
+            float min = minField != null && minField.getType() == float.class
+                    ? minField.getFloat(zoom) : Float.NaN;
+            float max = maxField != null && maxField.getType() == float.class
+                    ? maxField.getFloat(zoom) : Float.NaN;
+            float ratio = ratioField != null && ratioField.getType() == float.class
+                    ? ratioField.getFloat(zoom) : Float.NaN;
+            boolean rangeValid = !Float.isNaN(min) && !Float.isNaN(max) && min > 0f && max > min;
+            if (rangeValid || Float.isNaN(zoomMinRatio) || Float.isNaN(zoomMaxRatio)) {
+                if (!Float.isNaN(min) && min > 0f) {
+                    zoomMinRatio = min;
+                }
+                if (!Float.isNaN(max) && max > 0f) {
+                    zoomMaxRatio = max;
+                }
+            }
+            if (!Float.isNaN(ratio) && ratio > 0f && (rangeValid || Float.isNaN(zoomRatio))) {
+                zoomRatio = ratio;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void setControlsVisible(boolean visible) {
         controlsVisible = visible;
     }
@@ -122,9 +203,34 @@ public final class LocketCameraControls {
                     frontFacing = front;
                 }
                 readZoom(lambda);
+            } else {
+                captureZoomToggleFromContent(content);
             }
         } catch (Throwable ignored) {
 
+        }
+    }
+
+    private static void captureZoomToggleFromContent(Object content) throws Exception {
+        Object lambda = content;
+        if ("nb3".equals(content.getClass().getSimpleName())) {
+            Field inner = contentLambdaField(content.getClass());
+            lambda = inner != null ? inner.get(content) : null;
+            if (lambda == null) {
+                return;
+            }
+        }
+        if (!"lk2".equals(lambda.getClass().getSimpleName())) {
+            return;
+        }
+        Field tag = lambdaTagField(lambda.getClass());
+        if (tag == null || tag.getByte(lambda) != 1) {
+            return;
+        }
+        Field toggleField = lambdaZoomToggleField(lambda.getClass());
+        Object callback = toggleField != null ? toggleField.get(lambda) : null;
+        if (callback != null) {
+            captureZoomToggleCallback(callback);
         }
     }
 
@@ -238,6 +344,14 @@ public final class LocketCameraControls {
         return lambdaUiStateField;
     }
 
+    private static Field lambdaZoomToggleField(Class<?> cls) {
+        if (!lambdaZoomToggleResolved) {
+            lambdaZoomToggleField = findField(cls, "e");
+            lambdaZoomToggleResolved = true;
+        }
+        return lambdaZoomToggleField;
+    }
+
     private static Field uiStateVideoModeField(Class<?> cls) {
         if (!uiStateVideoModeResolved) {
             uiStateVideoModeField = findField(cls, "o");
@@ -263,27 +377,30 @@ public final class LocketCameraControls {
     }
 
     private static Field zoomMinField(Class<?> cls) {
-        if (!zoomMinResolved) {
-            zoomMinField = findField(cls, "a");
-            zoomMinResolved = true;
+        Field field = zoomMinField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "a");
+            zoomMinField = field;
         }
-        return zoomMinField;
+        return field;
     }
 
     private static Field zoomMaxField(Class<?> cls) {
-        if (!zoomMaxResolved) {
-            zoomMaxField = findField(cls, "b");
-            zoomMaxResolved = true;
+        Field field = zoomMaxField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "b");
+            zoomMaxField = field;
         }
-        return zoomMaxField;
+        return field;
     }
 
     private static Field zoomRatioField(Class<?> cls) {
-        if (!zoomRatioResolved) {
-            zoomRatioField = findField(cls, "c");
-            zoomRatioResolved = true;
+        Field field = zoomRatioField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "c");
+            zoomRatioField = field;
         }
-        return zoomRatioField;
+        return field;
     }
 
     private static Field findField(Class<?> cls, String name) {
