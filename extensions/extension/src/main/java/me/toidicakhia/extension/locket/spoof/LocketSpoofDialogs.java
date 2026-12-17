@@ -62,6 +62,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
+import me.toidicakhia.extension.locket.ui.LocketTheme;
 
 /**
  * Reusable dark rounded bottom-sheet configurators for the Location, Streak, and Time spoofers.
@@ -77,23 +78,23 @@ public final class LocketSpoofDialogs {
     private static final String TIME_PATTERN = "yyyy-MM-dd HH:mm";
     private static final int MAX_STREAK_DAYS = 36500;
 
-    private static final int COLOR_SCRIM = 0x99000000;
-    private static final int COLOR_SHEET_BG = 0xFF1C1C1E;
-    private static final int COLOR_CARD_BG = 0xFF262629;
-    private static final int COLOR_INPUT_BG = 0xFF141416;
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_SCRIM = LocketTheme.COLOR_BACKDROP;
+    private static final int COLOR_SHEET_BG = LocketTheme.COLOR_SHEET_BG;
+    private static final int COLOR_CARD_BG = LocketTheme.COLOR_CARD_BG;
+    private static final int COLOR_INPUT_BG = LocketTheme.COLOR_SUBCARD_BG;
+    private static final int COLOR_WHITE = LocketTheme.COLOR_WHITE;
     private static final int COLOR_WHITE_70 = 0xB3FFFFFF;
-    private static final int COLOR_WHITE_50 = 0x80FFFFFF;
-    private static final int COLOR_WHITE_20 = 0x33FFFFFF;
+    private static final int COLOR_WHITE_50 = LocketTheme.COLOR_WHITE_50;
+    private static final int COLOR_WHITE_20 = LocketTheme.COLOR_WHITE_20;
     private static final int COLOR_WHITE_12 = 0x1FFFFFFF;
-    private static final int COLOR_WHITE_08 = 0x14FFFFFF;
-    private static final int COLOR_GOLD = 0xFFE8B84B;
-    private static final int COLOR_GOLD_LIGHT = 0xFFF4CE6A;
-    private static final int COLOR_GOLD_TINT = 0x26E8B84B;
-    private static final int COLOR_GOLD_STROKE = 0x66E8B84B;
-    private static final int COLOR_ON_GOLD = 0xFF141414;
-    private static final int COLOR_DANGER = 0xFFFF453A;
-    private static final int COLOR_DANGER_TINT = 0x26FF453A;
+    private static final int COLOR_WHITE_08 = LocketTheme.COLOR_WHITE_08;
+    private static final int COLOR_GOLD = LocketTheme.COLOR_GOLD;
+    private static final int COLOR_GOLD_LIGHT = LocketTheme.COLOR_GOLD_LIGHT;
+    private static final int COLOR_GOLD_TINT = LocketTheme.COLOR_GOLD_TINT;
+    private static final int COLOR_GOLD_STROKE = LocketTheme.COLOR_GOLD_STROKE;
+    private static final int COLOR_ON_GOLD = LocketTheme.COLOR_SHEET_BG;
+    private static final int COLOR_DANGER = LocketTheme.COLOR_DANGER;
+    private static final int COLOR_DANGER_TINT = LocketTheme.COLOR_DANGER_TINT;
     private static final int COLOR_DANGER_STROKE = 0x44FF453A;
 
     private static final class CityPreset {
@@ -315,11 +316,8 @@ public final class LocketSpoofDialogs {
         }
 
         private Typeface resolveTypeface(int style) {
-            Typeface override = LocketFonts.override(style);
-            if (override != null) {
-                return override;
-            }
-            return Typeface.create("sans-serif-medium", style);
+            int weight = style == Typeface.BOLD ? LocketFonts.WEIGHT_BOLD : LocketFonts.WEIGHT_MEDIUM;
+            return LocketFonts.resolveUiTypeface(hostActivity, weight);
         }
 
         @Override

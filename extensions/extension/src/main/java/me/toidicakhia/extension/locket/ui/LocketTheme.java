@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -31,6 +30,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 
 import java.util.concurrent.ConcurrentHashMap;
+
+import me.toidicakhia.extension.locket.LocketFonts;
 
 /**
  * Exact design tokens matching Locket's dark bottom-sheet palette plus cached Proxima Soft
@@ -66,7 +67,6 @@ public final class LocketTheme {
     public static final String FONT_RES_SEMIBOLD = "proxima_soft_semibold";
     public static final String FONT_RES_MEDIUM = "proxima_soft_medium";
 
-    private static final ConcurrentHashMap<String, Typeface> FONT_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Integer> DRAWABLE_ID_CACHE = new ConcurrentHashMap<>();
 
     public final Context context;
@@ -76,9 +76,9 @@ public final class LocketTheme {
 
     public LocketTheme(Context context) {
         this.context = context;
-        this.fontBold = loadResourceFont(FONT_RES_BOLD, Typeface.DEFAULT_BOLD);
-        this.fontSemibold = loadResourceFont(FONT_RES_SEMIBOLD, Typeface.DEFAULT_BOLD);
-        this.fontMedium = loadResourceFont(FONT_RES_MEDIUM, Typeface.DEFAULT);
+        this.fontBold = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
+        this.fontSemibold = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_SEMIBOLD);
+        this.fontMedium = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_MEDIUM);
     }
 
     public int dp(int value) {
@@ -198,36 +198,6 @@ public final class LocketTheme {
             return context.getDrawable(resId);
         } catch (RuntimeException ignored) {
             return null;
-        }
-    }
-
-    private Typeface loadResourceFont(String fontResName, Typeface fallback) {
-        if (context == null || fontResName == null || fontResName.isEmpty()) {
-            return fallback;
-        }
-        try {
-            String pkg = context.getPackageName();
-            String cacheKey = (pkg != null ? pkg : "") + ":" + fontResName;
-            Typeface cached = FONT_CACHE.get(cacheKey);
-            if (cached != null) {
-                return cached;
-            }
-            Resources resources = context.getResources();
-            if (resources == null) {
-                return fallback;
-            }
-            int resId = resources.getIdentifier(fontResName, "font", pkg);
-            if (resId == 0) {
-                return fallback;
-            }
-            Typeface loaded = resources.getFont(resId);
-            if (loaded != null) {
-                FONT_CACHE.putIfAbsent(cacheKey, loaded);
-                return loaded;
-            }
-            return fallback;
-        } catch (RuntimeException ignored) {
-            return fallback;
         }
     }
 }
