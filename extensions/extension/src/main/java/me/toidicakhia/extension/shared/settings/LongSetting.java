@@ -20,8 +20,11 @@ package me.toidicakhia.extension.shared.settings;
 
 import android.content.SharedPreferences;
 
-/** Long preference with a fixed default. */
-public final class LongSetting extends SettingValue<Long> {
+/**
+ * Long preference with a fixed default. Non-final so app-specific flavours
+ * (e.g. a setting bound to a patch-applied feature) can extend it.
+ */
+public class LongSetting extends SettingValue<Long> {
 
     public LongSetting(String key, long defaultValue) {
         super(key, defaultValue);

@@ -170,6 +170,17 @@ class SettingValueTest {
     }
 
     @Test
+    void featureLongAndChoiceSettingsKnowTheirAppliedState() {
+        LocketSettings.markTimeSpoofPatchApplied();
+        assertTrue(LocketSettings.TIME_SPOOF_MILLIS.isApplied());
+        assertEquals("timeSpoof", LocketSettings.TIME_SPOOF_MILLIS.featureId());
+
+        LocketSettings.markVideoCropPatchApplied();
+        assertTrue(LocketSettings.VIDEO_SIZE.isApplied());
+        assertEquals("videoCrop", LocketSettings.VIDEO_SIZE.featureId());
+    }
+
+    @Test
     void locketSettingsRegistryDefaultsAndAppliedShims() {
         // No context is bound in unit tests: facades must read defaults.
         assertTrue(LocketSettings.UNLOCK_GOLD.get());

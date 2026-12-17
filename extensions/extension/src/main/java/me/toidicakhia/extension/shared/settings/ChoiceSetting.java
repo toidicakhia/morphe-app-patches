@@ -31,7 +31,7 @@ import java.util.Set;
  * depending on {@code T}). Any stored or written value outside the choices
  * falls back to the default, on both read and write.
  */
-public final class ChoiceSetting<T> extends SettingValue<T> {
+public class ChoiceSetting<T> extends SettingValue<T> {
 
     private final Set<T> choices;
 
