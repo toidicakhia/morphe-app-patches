@@ -126,6 +126,16 @@ class LocketHookIntegrityTest {
         assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x41700000"))
         assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x42700000"))
         assertTrue(!compact.contains("move-result v22"))
+        // In Locket 2.5.2, Ljs2;->d is Ljr0; (horizontal) and Ljs2;->e is Lir0; (Arrangement.Top).
+        // Referencing Ljs2;->d:Lir0; in Lnk2;->f throws NoSuchFieldError on cover layouts.
+        assertTrue(
+            compact.contains("sget-object v\$footerScopeRegister, Ljs2;->e:Lir0;"),
+            "Expected cover footer Column policy in Lnk2;->f to load 2.5.2 Arrangement.Top (Ljs2;->e:Lir0;)"
+        )
+        assertTrue(
+            !compact.contains("Ljs2;->d:Lir0;"),
+            "Stale 2.5.1 field Ljs2;->d:Lir0; must not remain (Ljs2;->d is Ljr0; in 2.5.2)"
+        )
     }
 
     @Test

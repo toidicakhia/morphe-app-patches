@@ -395,7 +395,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v21
                 if-eqz v21, :cover_footer_row_stock
-                sget-object v$footerScopeRegister, Ljs2;->d:Lir0;
+                sget-object v$footerScopeRegister, Ljs2;->e:Lir0;
                 sget-object v$footerAlignRowRegister, Lnt;->C0:Lwh1;
                 invoke-static {v$footerScopeRegister, v$footerAlignRowRegister, v$footerComposerRegister, v$footerChangedRegister}, Ld63;->a(Lnr0;Lwh1;Lgo6;I)Le63;
                 move-result-object v$footerRowResultRegister
