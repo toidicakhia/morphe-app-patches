@@ -391,7 +391,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val footerRowInstructions = footerMethod.instructions.toList()
         val footerRowInvoke = findInvoke(
             footerRowInstructions,
-            "Lund;->a(Lkr0;Lxh1;Lgo6;I)Lvnd;"
+            "Lkod;->a(Lkr0;Lxh1;Lgo6;I)Lmod;"
         )
         if (footerRowInstructions.getOrNull(footerRowInvoke + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected footer row policy site shape in Lnk2;->f.")
@@ -426,7 +426,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v$footerRowResultRegister
                 goto :cover_footer_row_ready
                 :cover_footer_row_stock
-                invoke-static {v$footerScopeRegister, v$footerAlignRowRegister, v$footerComposerRegister, v$footerChangedRegister}, Lund;->a(Lkr0;Lxh1;Lgo6;I)Lvnd;
+                invoke-static {v$footerScopeRegister, v$footerAlignRowRegister, v$footerComposerRegister, v$footerChangedRegister}, Lkod;->a(Lkr0;Lxh1;Lgo6;I)Lmod;
                 move-result-object v$footerRowResultRegister
                 :cover_footer_row_ready
                 nop

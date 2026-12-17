@@ -66,7 +66,7 @@ val locketMirrorFrontPatch = bytecodePatch(
 
                 val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 8)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
-                    ref?.toString()?.contains("Lwca;->w(Lb41") == true
+                    ref?.toString()?.contains("Lwca;->w(Lc41") == true
                 } ?: throw PatchException(
                     "Could not find the capture-config store in ${method.definingClass}->${method.name}."
                 )
