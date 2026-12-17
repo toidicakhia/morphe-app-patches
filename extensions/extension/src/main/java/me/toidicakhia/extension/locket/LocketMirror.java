@@ -31,9 +31,9 @@ public final class LocketMirror {
 
     public static void applyToConfig(Object configBuilder) {
         if (configBuilder == null
-                || !LocketSettings.isMirrorFrontPatchApplied()
+                || !LocketSettings.isApplied("mirrorFront")
                 || LocketSettings.isPaused()
-                || LocketSettings.isMirrorFrontActive()) {
+                || LocketSettings.isActive("mirrorFront", LocketSettings.MIRROR_FRONT)) {
             return;
         }
         try {

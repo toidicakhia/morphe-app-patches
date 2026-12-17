@@ -46,7 +46,7 @@ public final class LocketUploadDebug {
     }
 
     public static void onPutFilePath(String storageUrl, String localPath) {
-        if (!LocketSettings.isUploadDebugActive()) {
+        if (!LocketSettings.isActive("uploadDebug", LocketSettings.UPLOAD_DEBUG)) {
             return;
         }
         long size = sizeOf(localPath);

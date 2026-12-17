@@ -294,7 +294,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         this.fontBold = resolveBoldFont(activity);
         this.fontMedium = resolveMediumFont(activity);
         this.cards = new ArrayList<>(LocketCaptionPresets.parseCustomCards(
-                LocketSettings.getCustomCaptionsSpec()));
+                LocketSettings.CUSTOM_CAPTIONS_SPEC.get()));
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(true);
@@ -650,7 +650,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         btnBg.setCornerRadius(dp(12));
         enableBtn.setBackground(btnBg);
         enableBtn.setOnClickListener(v -> {
-            LocketSettings.setCustomCaptionsStudioEnabled(hostActivity, true);
+            LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(hostActivity, true);
             LocketPreferences.flush(hostActivity);
             refreshWarningBarVisibility();
             if (onChanged != null) {
@@ -1616,7 +1616,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (disabledWarningBar == null) {
             return;
         }
-        boolean enabled = LocketSettings.isCustomCaptionsStudioEnabled();
+        boolean enabled = LocketSettings.CUSTOM_CAPTIONS_STUDIO.get();
         disabledWarningBar.setVisibility(enabled ? View.GONE : View.VISIBLE);
     }
 
@@ -1900,7 +1900,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private void persistChanges(boolean showConfirmation) {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
-        LocketSettings.setCustomCaptionsSpec(hostActivity, encoded);
+        LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
         LocketPreferences.flush(hostActivity);
         if (onChanged != null) {
             onChanged.run();

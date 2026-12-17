@@ -43,11 +43,11 @@ class SettingValueTest {
         assertTrue(setting.get(prefs));
         assertTrue(setting.get(null));
 
-        setting.put(prefs, false);
+        setting.set(prefs, false);
         assertFalse(setting.get(prefs));
 
         // Writing without preferences is a no-op, not an error.
-        setting.put((android.content.Context) null, true);
+        setting.set((android.content.Context) null, true);
         assertFalse(setting.get(prefs));
     }
 
@@ -58,10 +58,10 @@ class SettingValueTest {
 
         assertEquals(80, setting.get(prefs));
 
-        setting.put(prefs, 1000);
+        setting.set(prefs, 1000);
         assertEquals(100, setting.get(prefs));
 
-        setting.put(prefs, 1);
+        setting.set(prefs, 1);
         assertEquals(50, setting.get(prefs));
 
         // A stored out-of-range value is clamped on read too.
@@ -77,7 +77,7 @@ class SettingValueTest {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         IntSetting setting = new IntSetting("k_int_unbounded", 60);
 
-        setting.put(prefs, -5);
+        setting.set(prefs, -5);
         assertEquals(-5, setting.get(prefs));
         assertEquals(-5, setting.clamp(-5));
     }
@@ -89,10 +89,10 @@ class SettingValueTest {
 
         assertEquals(3, setting.get(prefs));
 
-        setting.put(prefs, 10);
+        setting.set(prefs, 10);
         assertEquals(10, setting.get(prefs));
 
-        setting.put(prefs, 7);
+        setting.set(prefs, 7);
         assertEquals(3, setting.get(prefs));
 
         prefs.data.put("k_choice", 42);
@@ -106,11 +106,11 @@ class SettingValueTest {
         LongSetting time = new LongSetting("k_long", 7L);
 
         assertNull(text.get(prefs));
-        text.put(prefs, "hello");
+        text.set(prefs, "hello");
         assertEquals("hello", text.get(prefs));
 
         assertEquals(7L, time.get(prefs));
-        time.put(prefs, 123456789L);
+        time.set(prefs, 123456789L);
         assertEquals(123456789L, time.get(prefs));
     }
 
@@ -132,17 +132,17 @@ class SettingValueTest {
         IntSetting boundInt = new IntSetting("k_bound_int", 80, 50, 100, provider);
 
         assertTrue(bound.get());
-        bound.put((android.content.Context) null, false);
+        bound.set((android.content.Context) null, false);
         assertFalse(bound.get());
         assertFalse(bound.get(prefs));
 
-        boundInt.put((android.content.Context) null, 500);
+        boundInt.set((android.content.Context) null, 500);
         assertEquals(100, boundInt.get());
 
         // Unbound settings read as the default and ignore bound-style writes.
         BoolSetting unbound = new BoolSetting("k_unbound_bool", false);
         assertFalse(unbound.get());
-        unbound.put((android.content.Context) null, true);
+        unbound.set((android.content.Context) null, true);
         assertFalse(unbound.get(prefs));
         assertFalse(prefs.contains("k_unbound_bool"));
     }
@@ -150,11 +150,11 @@ class SettingValueTest {
     @Test
     void locketSettingsRegistryDefaultsAndAppliedShims() {
         // No context is bound in unit tests: facades must read defaults.
-        assertTrue(LocketSettings.isUnlockGold());
-        assertEquals(80, LocketSettings.getPhotoQualityPercent());
-        assertEquals(LocketSettings.PHOTO_QUALITY.defaultValue(), LocketSettings.getPhotoQualityPercent());
+        assertTrue(LocketSettings.UNLOCK_GOLD.get());
+        assertEquals(80, LocketSettings.PHOTO_QUALITY.get());
+        assertEquals(LocketSettings.PHOTO_QUALITY.defaultValue(), LocketSettings.PHOTO_QUALITY.get());
         assertEquals(20, LocketSettings.WIDGET_BLUR_STRENGTH.clamp(1));
-        assertEquals(60, LocketSettings.getBiometricTimeoutSec());
+        assertEquals(60, LocketSettings.BIOMETRIC_TIMEOUT.get());
 
         // Generic applied registry round-trip (unique id, no cross-test leakage).
         String id = "settingValueTestFeature";
@@ -168,7 +168,7 @@ class SettingValueTest {
         // Named shim methods delegate to the same registry.
         LocketSettings.markGoldPatchApplied();
         assertTrue(LocketSettings.isApplied("gold"));
-        assertTrue(LocketSettings.isGoldPatchApplied());
+        assertTrue(LocketSettings.isApplied("gold"));
 
         // Null ids are ignored rather than throwing.
         LocketSettings.markApplied(null);

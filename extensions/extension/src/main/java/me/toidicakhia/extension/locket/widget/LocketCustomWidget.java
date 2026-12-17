@@ -71,15 +71,15 @@ public final class LocketCustomWidget {
         if (context != null) {
             LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (LocketSettings.isPaused() || !LocketSettings.isApplied("customWidget")) {
             return presentation;
         }
 
-        boolean blur = LocketSettings.isWidgetPrivacyBlur();
-        boolean hideCaptions = blur || LocketSettings.isWidgetHideCaptions();
-        boolean hideAvatar = blur || LocketSettings.isWidgetHideSenderAvatar();
-        boolean hideBadges = LocketSettings.isWidgetHideBadges();
-        boolean hideFrame = LocketSettings.isWidgetHideFrame();
+        boolean blur = LocketSettings.WIDGET_PRIVACY_BLUR.get();
+        boolean hideCaptions = blur || LocketSettings.WIDGET_HIDE_CAPTIONS.get();
+        boolean hideAvatar = blur || LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get();
+        boolean hideBadges = LocketSettings.WIDGET_HIDE_BADGES.get();
+        boolean hideFrame = LocketSettings.WIDGET_HIDE_FRAME.get();
         if (!blur && !hideCaptions && !hideAvatar && !hideBadges && !hideFrame) {
             return presentation;
         }
@@ -145,14 +145,14 @@ public final class LocketCustomWidget {
         if (context != null) {
             LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (LocketSettings.isPaused() || !LocketSettings.isApplied("customWidget")) {
             return images;
         }
 
-        boolean blur = LocketSettings.isWidgetPrivacyBlur();
-        boolean hideCaptions = blur || LocketSettings.isWidgetHideCaptions();
-        boolean hideAvatar = blur || LocketSettings.isWidgetHideSenderAvatar();
-        boolean hideFrame = LocketSettings.isWidgetHideFrame();
+        boolean blur = LocketSettings.WIDGET_PRIVACY_BLUR.get();
+        boolean hideCaptions = blur || LocketSettings.WIDGET_HIDE_CAPTIONS.get();
+        boolean hideAvatar = blur || LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get();
+        boolean hideFrame = LocketSettings.WIDGET_HIDE_FRAME.get();
         if (!blur && !hideCaptions && !hideAvatar && !hideFrame) {
             return images;
         }
@@ -167,7 +167,7 @@ public final class LocketCustomWidget {
 
             Bitmap newPhoto = origPhoto;
             if (blur && origPhoto != null && !origPhoto.isRecycled()) {
-                Bitmap blurred = blurBitmapForWidget(origPhoto, LocketSettings.getWidgetBlurStrength());
+                Bitmap blurred = blurBitmapForWidget(origPhoto, LocketSettings.WIDGET_BLUR_STRENGTH.get());
                 if (blurred != null) {
                     newPhoto = blurred;
                 }
@@ -197,7 +197,7 @@ public final class LocketCustomWidget {
      * {@code com.locket.Locket.Widget}).
      */
     public static void requestWidgetRefresh(Context context) {
-        if (context == null || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (context == null || !LocketSettings.isApplied("customWidget")) {
             return;
         }
         try {

@@ -589,7 +589,7 @@ public final class LocketFilmStyle {
         // The tint itself only draws while a style is active.
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isCameraFilmStylePatchApplied()) {
+                || !LocketSettings.isApplied("cameraFilmStyle")) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -610,8 +610,8 @@ public final class LocketFilmStyle {
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 decor.addView(createFilmButton(activity), filmButtonParams(activity));
-                if (!LocketSettings.isFilmTooltipShown()) {
-                    LocketSettings.setFilmTooltipShown(activity);
+                if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
+                    LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
                     Toast.makeText(activity, "Pick a camera style",
                             Toast.LENGTH_LONG).show();
                 }
@@ -816,7 +816,7 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.isFilmButtonEnabled()
+            int desired = preview != null && LocketSettings.FILM_BUTTON_ENABLED.get()
                     ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);

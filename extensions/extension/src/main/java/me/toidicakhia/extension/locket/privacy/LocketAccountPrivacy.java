@@ -38,7 +38,7 @@ public final class LocketAccountPrivacy {
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isHideAccountDetailsPatchApplied()) {
+                || !LocketSettings.isApplied("hideAccountDetails")) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -115,7 +115,7 @@ public final class LocketAccountPrivacy {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (!LocketSettings.isHideAccountDetailsActive() || Build.VERSION.SDK_INT < 21) {
+            if (!LocketSettings.isActive("hideAccountDetails", LocketSettings.HIDE_ACCOUNT_DETAILS) || Build.VERSION.SDK_INT < 21) {
                 return;
             }
             covers.clear();

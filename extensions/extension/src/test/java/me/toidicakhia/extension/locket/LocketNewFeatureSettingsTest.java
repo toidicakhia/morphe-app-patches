@@ -33,30 +33,30 @@ class LocketNewFeatureSettingsTest {
 
     @Test
     void testCustomWidgetDefaultsAndClamping() {
-        assertFalse(LocketSettings.isCustomWidgetPatchApplied());
+        assertFalse(LocketSettings.isApplied("customWidget"));
         assertFalse(LocketSettings.isCustomWidgetActive());
 
         LocketSettings.markCustomWidgetPatchApplied();
 
-        assertTrue(LocketSettings.isCustomWidgetPatchApplied());
+        assertTrue(LocketSettings.isApplied("customWidget"));
         assertTrue(LocketSettings.isCustomWidgetActive());
-        assertTrue(LocketSettings.isWidgetHideCaptions());
-        assertTrue(LocketSettings.isWidgetHideBadges());
-        assertFalse(LocketSettings.isWidgetHideSenderAvatar());
-        assertFalse(LocketSettings.isWidgetHideFrame());
-        assertFalse(LocketSettings.isWidgetPrivacyBlur());
-        assertEquals(70, LocketSettings.getWidgetBlurStrength());
+        assertTrue(LocketSettings.WIDGET_HIDE_CAPTIONS.get());
+        assertTrue(LocketSettings.WIDGET_HIDE_BADGES.get());
+        assertFalse(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get());
+        assertFalse(LocketSettings.WIDGET_HIDE_FRAME.get());
+        assertFalse(LocketSettings.WIDGET_PRIVACY_BLUR.get());
+        assertEquals(70, LocketSettings.WIDGET_BLUR_STRENGTH.get());
 
         assertEquals(20, LocketSettings.clampWidgetBlurStrength(5));
         assertEquals(100, LocketSettings.clampWidgetBlurStrength(200));
         assertEquals(65, LocketSettings.clampWidgetBlurStrength(65));
 
         prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 5).apply();
-        assertEquals(20, LocketSettings.getWidgetBlurStrength());
+        assertEquals(20, LocketSettings.WIDGET_BLUR_STRENGTH.get());
         prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 200).apply();
-        assertEquals(100, LocketSettings.getWidgetBlurStrength());
+        assertEquals(100, LocketSettings.WIDGET_BLUR_STRENGTH.get());
         prefs.edit().putInt(LocketSettings.WIDGET_BLUR_STRENGTH.key(), 65).apply();
-        assertEquals(65, LocketSettings.getWidgetBlurStrength());
+        assertEquals(65, LocketSettings.WIDGET_BLUR_STRENGTH.get());
 
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertTrue(LocketSettings.isPaused());
@@ -66,31 +66,31 @@ class LocketNewFeatureSettingsTest {
     @Test
     void testAvatarDraftsAndCustomCaptionsActiveGuards() {
         // Inactive when unapplied
-        assertFalse(LocketSettings.isFullResAvatarPatchApplied());
-        assertFalse(LocketSettings.isFullResAvatarActive());
-        assertFalse(LocketSettings.isMomentDraftsPatchApplied());
-        assertFalse(LocketSettings.isMomentDraftsActive());
-        assertFalse(LocketSettings.isCustomCaptionsStudioPatchApplied());
-        assertFalse(LocketSettings.isCustomCaptionsStudioActive());
+        assertFalse(LocketSettings.isApplied("fullResAvatar"));
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
+        assertFalse(LocketSettings.isApplied("momentDrafts"));
+        assertFalse(LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS));
+        assertFalse(LocketSettings.isApplied("customCaptionsStudio"));
+        assertFalse(LocketSettings.isActive("customCaptionsStudio", LocketSettings.CUSTOM_CAPTIONS_STUDIO));
 
         // Defaults before toggling
-        assertTrue(LocketSettings.isFullResAvatarEnabled());
-        assertTrue(LocketSettings.isMomentDraftsEnabled());
-        assertTrue(LocketSettings.isMomentDraftsShowPill());
-        assertTrue(LocketSettings.isCustomCaptionsStudioEnabled());
-        assertEquals("", LocketSettings.getCustomCaptionsSpec());
+        assertTrue(LocketSettings.FULL_RES_AVATAR.get());
+        assertTrue(LocketSettings.MOMENT_DRAFTS.get());
+        assertTrue(LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get());
+        assertTrue(LocketSettings.CUSTOM_CAPTIONS_STUDIO.get());
+        assertEquals("", LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
 
         // Active when applied and unpaused
         LocketSettings.markFullResAvatarPatchApplied();
         LocketSettings.markMomentDraftsPatchApplied();
         LocketSettings.markCustomCaptionsStudioPatchApplied();
 
-        assertTrue(LocketSettings.isFullResAvatarPatchApplied());
-        assertTrue(LocketSettings.isFullResAvatarActive());
-        assertTrue(LocketSettings.isMomentDraftsPatchApplied());
-        assertTrue(LocketSettings.isMomentDraftsActive());
-        assertTrue(LocketSettings.isCustomCaptionsStudioPatchApplied());
-        assertTrue(LocketSettings.isCustomCaptionsStudioActive());
+        assertTrue(LocketSettings.isApplied("fullResAvatar"));
+        assertTrue(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
+        assertTrue(LocketSettings.isApplied("momentDrafts"));
+        assertTrue(LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS));
+        assertTrue(LocketSettings.isApplied("customCaptionsStudio"));
+        assertTrue(LocketSettings.isActive("customCaptionsStudio", LocketSettings.CUSTOM_CAPTIONS_STUDIO));
 
         // Suppressed when disabled individually
         prefs.edit()
@@ -101,14 +101,14 @@ class LocketNewFeatureSettingsTest {
                 .putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(), "[{\"id\":\"1\"}]")
                 .apply();
 
-        assertFalse(LocketSettings.isFullResAvatarEnabled());
-        assertFalse(LocketSettings.isFullResAvatarActive());
-        assertFalse(LocketSettings.isMomentDraftsEnabled());
-        assertFalse(LocketSettings.isMomentDraftsActive());
-        assertFalse(LocketSettings.isMomentDraftsShowPill());
-        assertFalse(LocketSettings.isCustomCaptionsStudioEnabled());
-        assertFalse(LocketSettings.isCustomCaptionsStudioActive());
-        assertEquals("[{\"id\":\"1\"}]", LocketSettings.getCustomCaptionsSpec());
+        assertFalse(LocketSettings.FULL_RES_AVATAR.get());
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
+        assertFalse(LocketSettings.MOMENT_DRAFTS.get());
+        assertFalse(LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS));
+        assertFalse(LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get());
+        assertFalse(LocketSettings.CUSTOM_CAPTIONS_STUDIO.get());
+        assertFalse(LocketSettings.isActive("customCaptionsStudio", LocketSettings.CUSTOM_CAPTIONS_STUDIO));
+        assertEquals("[{\"id\":\"1\"}]", LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
 
         // Re-enable individually, then verify pause-mode suppression
         prefs.edit()
@@ -119,9 +119,9 @@ class LocketNewFeatureSettingsTest {
                 .apply();
 
         assertTrue(LocketSettings.isPaused());
-        assertFalse(LocketSettings.isFullResAvatarActive());
-        assertFalse(LocketSettings.isMomentDraftsActive());
-        assertFalse(LocketSettings.isCustomCaptionsStudioActive());
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
+        assertFalse(LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS));
+        assertFalse(LocketSettings.isActive("customCaptionsStudio", LocketSettings.CUSTOM_CAPTIONS_STUDIO));
     }
 
     private static void resetSettingsState(SharedPreferences mockPrefs) throws Exception {

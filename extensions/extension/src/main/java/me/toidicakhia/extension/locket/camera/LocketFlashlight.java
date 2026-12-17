@@ -39,7 +39,7 @@ public final class LocketFlashlight {
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isFlashlightPatchApplied()) {
+                || !LocketSettings.isApplied("flashlight")) {
             return;
         }
         synchronized (LocketFlashlight.class) {
@@ -93,7 +93,7 @@ public final class LocketFlashlight {
         if (activity == null || !activity.getClass().getName().endsWith(".MainActivity")) {
             return;
         }
-        boolean want = LocketSettings.isFlashlightActive()
+        boolean want = LocketSettings.isActive("flashlight", LocketSettings.FLASHLIGHT)
                 && LocketCameraControls.isControlsVisible();
         setTorch(activity, want);
     }

@@ -326,7 +326,7 @@ public final class LocketExtraDialog extends Dialog {
             LinearLayout appearance = rows.card();
             if (LocketSettings.isApplied("customFont")) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
-                        fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+                        fontDescription(LocketSettings.CUSTOM_FONT.get()), this::showFontDialog);
             }
             switchSetting(appearance, "disableHaptics", android.R.drawable.ic_menu_manage,
                     "Disable haptic feedback",
@@ -423,18 +423,18 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.RECORD_VIDEO);
                 videoQualityRow = rows.actionRow(camera, android.R.drawable.ic_media_play,
                         "Video quality",
-                        videoQualityDescription(LocketSettings.getVideoBitrateKbps()),
+                        videoQualityDescription(LocketSettings.VIDEO_BITRATE.get()),
                         this::showVideoQualityDialog);
             }
             if (LocketSettings.isApplied("photoQuality")) {
                 photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,
                         "JPEG quality",
-                        photoQualityDescription(LocketSettings.getPhotoQualityPercent()),
+                        photoQualityDescription(LocketSettings.PHOTO_QUALITY.get()),
                         this::showPhotoQualityDialog);
             }
             if (LocketSettings.isApplied("videoCrop")) {
                 rows.actionRow(camera, android.R.drawable.ic_menu_slideshow, "Video size",
-                        videoSizeDescription(LocketSettings.getVideoSizePx()),
+                        videoSizeDescription(LocketSettings.VIDEO_SIZE.get()),
                         this::showVideoSizeDialog);
                 switchSetting(camera, null, android.R.drawable.ic_menu_slideshow, "Fit videos uncropped",
                         "Fits portrait/landscape videos inside the square upload instead of "
@@ -467,7 +467,7 @@ public final class LocketExtraDialog extends Dialog {
             if (LocketSettings.isApplied("recordVideo")) {
                 maxVideoLengthRow = rows.actionRow(camera, android.R.drawable.ic_menu_recent_history,
                         "Max recording time",
-                        maxVideoLengthDescription(LocketSettings.getMaxVideoLengthSeconds()),
+                        maxVideoLengthDescription(LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get()),
                         this::showMaxVideoLengthDialog);
             }
             if (LocketSettings.isApplied("keepScreenAwake")) {
@@ -572,7 +572,7 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.UNSEND_MESSAGE);
             }
             if (LocketSettings.isApplied("defaultReaction")) {
-                String emoji = LocketSettings.getDefaultReaction();
+                String emoji = LocketSettings.DEFAULT_REACTION.get();
                 rows.actionRow(chat, android.R.drawable.ic_menu_send, "Default reaction",
                         emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
                         this::showDefaultReactionDialog);
@@ -676,7 +676,7 @@ public final class LocketExtraDialog extends Dialog {
             if (LocketSettings.isApplied("widgetRefresh")) {
                 widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
                         "Widget refresh interval",
-                        widgetRefreshDescription(LocketSettings.getWidgetRefreshMinutes()),
+                        widgetRefreshDescription(LocketSettings.WIDGET_REFRESH_MINUTES.get()),
                         this::showWidgetRefreshDialog);
             }
             if (LocketSettings.isApplied("customWidget")) {
@@ -707,7 +707,7 @@ public final class LocketExtraDialog extends Dialog {
                         });
                 widgetBlurStrengthRow = rows.actionRow(widget, android.R.drawable.ic_menu_manage,
                         "Blur strength",
-                        widgetBlurStrengthDescription(LocketSettings.getWidgetBlurStrength()),
+                        widgetBlurStrengthDescription(LocketSettings.WIDGET_BLUR_STRENGTH.get()),
                         this::showWidgetBlurStrengthDialog);
             }
             addSection(column, "Widget", widget);
@@ -808,8 +808,8 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Applies to streaks fetched after the change.",
                         LocketSettings.STREAK_SPOOF_ENABLED);
                 rows.actionRow(privacy, android.R.drawable.ic_menu_recent_history, "Streak days",
-                        LocketSettings.getStreakSpoofDays() > 0
-                                ? LocketSettings.getStreakSpoofDays() + " days"
+                        LocketSettings.STREAK_SPOOF_DAYS.get() > 0
+                                ? LocketSettings.STREAK_SPOOF_DAYS.get() + " days"
                                 : "Real streak",
                         this::showStreakDaysDialog);
             }
@@ -914,7 +914,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "in the background. Takes effect immediately.",
                         LocketSettings.BIOMETRIC_LOCK);
                 rows.actionRow(privacy, android.R.drawable.ic_menu_manage, "Lock timeout",
-                        biometricTimeoutDescription(LocketSettings.getBiometricTimeoutSec()),
+                        biometricTimeoutDescription(LocketSettings.BIOMETRIC_TIMEOUT.get()),
                         this::showBiometricTimeoutDialog);
             }
             if (LocketSettings.isApplied("notificationShield")) {
@@ -1026,7 +1026,7 @@ public final class LocketExtraDialog extends Dialog {
         new AlertDialog.Builder(activity)
                 .setTitle("Default reaction")
                 .setItems(emojis, (dialog, which) -> {
-                    LocketSettings.setDefaultReaction(activity, emojis[which]);
+                    LocketSettings.DEFAULT_REACTION.set(activity, emojis[which]);
                     LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Reaction applies after restart", Toast.LENGTH_SHORT)
                             .show();
@@ -1036,7 +1036,7 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private String spoofTimeDescription() {
-        long millis = LocketSettings.getTimeSpoofMillis();
+        long millis = LocketSettings.TIME_SPOOF_MILLIS.get();
         if (millis <= 0) {
             return "Not set";
         }
@@ -1047,8 +1047,8 @@ public final class LocketExtraDialog extends Dialog {
     private void showStreakDaysDialog() {
         EditText input = new EditText(activity);
         input.setHint("0 = real streak");
-        input.setText(LocketSettings.getStreakSpoofDays() > 0
-                ? String.valueOf(LocketSettings.getStreakSpoofDays()) : "");
+        input.setText(LocketSettings.STREAK_SPOOF_DAYS.get() > 0
+                ? String.valueOf(LocketSettings.STREAK_SPOOF_DAYS.get()) : "");
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         new AlertDialog.Builder(activity)
                 .setTitle("Spoofed streak days")
@@ -1064,7 +1064,7 @@ public final class LocketExtraDialog extends Dialog {
                             days = 0;
                         }
                     }
-                    LocketSettings.setStreakSpoofDays(activity, days);
+                    LocketSettings.STREAK_SPOOF_DAYS.set(activity, days);
                     LocketPreferences.flush(activity);
                     refreshContent();
                 })
@@ -1108,7 +1108,7 @@ public final class LocketExtraDialog extends Dialog {
     private void showTimeSpoofDialog() {
         EditText input = new EditText(activity);
         input.setHint("2026-12-25 09:30");
-        if (LocketSettings.getTimeSpoofMillis() > 0) {
+        if (LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
             input.setText(spoofTimeDescription());
         }
         input.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -1129,7 +1129,7 @@ public final class LocketExtraDialog extends Dialog {
                             millis = 0;
                         }
                     }
-                    LocketSettings.setTimeSpoofMillis(activity, millis);
+                    LocketSettings.TIME_SPOOF_MILLIS.set(activity, millis);
                     LocketPreferences.flush(activity);
                     refreshContent();
                 })
@@ -1196,7 +1196,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setPositiveButton("Save", (dialog, which) -> {
                     LocketSettings.setCustomQuickReactions(
                             activity, input.getText().toString());
-                    LocketSettings.setCustomQuickReactionsEnabled(activity, true);
+                    LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(activity, true);
                     LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Reactions apply after restart",
                             Toast.LENGTH_SHORT).show();
@@ -1234,7 +1234,7 @@ public final class LocketExtraDialog extends Dialog {
         new AlertDialog.Builder(activity)
                 .setTitle("Font")
                 .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setCustomFont(activity, families[which]);
+                    LocketSettings.CUSTOM_FONT.set(activity, families[which]);
                     LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Font applies after restart", Toast.LENGTH_SHORT)
                             .show();
@@ -1333,7 +1333,7 @@ public final class LocketExtraDialog extends Dialog {
         new AlertDialog.Builder(activity)
                 .setTitle("Video size")
                 .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setVideoSizePx(activity, sizes[which]);
+                    LocketSettings.VIDEO_SIZE.set(activity, sizes[which]);
                     LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Video size applies to the next video", Toast.LENGTH_SHORT)
                             .show();
@@ -1353,13 +1353,13 @@ public final class LocketExtraDialog extends Dialog {
                 LocketSettings.MAX_VIDEO_LENGTH_SECONDS.min(),
                 LocketSettings.MAX_VIDEO_LENGTH_SECONDS.max(),
                 1,
-                LocketSettings.getMaxVideoLengthSeconds(),
+                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get(),
                 " seconds",
                 "Camera recordings stop at this length. Gallery videos are not "
                         + "limited by this value. Applies to the next video you "
                         + "record.",
                 seconds -> {
-                    LocketSettings.setMaxVideoLengthSeconds(activity, seconds);
+                    LocketSettings.MAX_VIDEO_LENGTH_SECONDS.set(activity, seconds);
                     rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));
                 }
         );
@@ -1376,12 +1376,12 @@ public final class LocketExtraDialog extends Dialog {
                 LocketSettings.WIDGET_REFRESH_MINUTES.min(),
                 LocketSettings.WIDGET_REFRESH_MINUTES.max(),
                 1,
-                LocketSettings.getWidgetRefreshMinutes(),
+                LocketSettings.WIDGET_REFRESH_MINUTES.get(),
                 " minutes",
                 "How often the widget asks Locket for new Lockets. The alarm is "
                         + "rescheduled on restart, so the new interval applies then.",
                 minutes -> {
-                    LocketSettings.setWidgetRefreshMinutes(activity, minutes);
+                    LocketSettings.WIDGET_REFRESH_MINUTES.set(activity, minutes);
                     rows.setDescription(widgetRefreshRow, widgetRefreshDescription(minutes));
                 }
         );
@@ -1404,7 +1404,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Blur strength")
                 .setItems(labels, (dialog, which) -> {
                     int strength = values[which];
-                    LocketSettings.setWidgetBlurStrength(activity, strength);
+                    LocketSettings.WIDGET_BLUR_STRENGTH.set(activity, strength);
                     notifyWidgetChanged();
                     rows.setDescription(widgetBlurStrengthRow,
                             widgetBlurStrengthDescription(strength));
@@ -1438,7 +1438,7 @@ public final class LocketExtraDialog extends Dialog {
 
     private String customCaptionsStudioDescription() {
         int userCount = LocketCaptionPresets.parseCustomCards(
-                LocketSettings.getCustomCaptionsSpec()).size();
+                LocketSettings.CUSTOM_CAPTIONS_SPEC.get()).size();
         int patchCount = LocketCaptionPresets.parseCustomCards(
                 LocketCaptionPresets.getPatchCustomPresets()).size();
         if (userCount <= 0 && patchCount <= 0) {
@@ -1462,7 +1462,7 @@ public final class LocketExtraDialog extends Dialog {
 
     private void onCustomCaptionsChanged() {
         if (customCaptionsSwitchRow != null) {
-            boolean enabled = LocketSettings.isCustomCaptionsStudioEnabled();
+            boolean enabled = LocketSettings.CUSTOM_CAPTIONS_STUDIO.get();
             for (int i = 0; i < customCaptionsSwitchRow.getChildCount(); i++) {
                 View child = customCaptionsSwitchRow.getChildAt(i);
                 if (child instanceof Switch) {
@@ -1507,7 +1507,7 @@ public final class LocketExtraDialog extends Dialog {
         return rows.switchRow(card, iconRes, title, description,
                 setting.get(),
                 enabled -> {
-                    setting.put(activity, enabled);
+                    setting.set(activity, enabled);
                     if (afterChange != null) {
                         afterChange.onChanged(enabled);
                     }
@@ -1570,7 +1570,7 @@ public final class LocketExtraDialog extends Dialog {
         new AlertDialog.Builder(activity)
                 .setTitle("Lock timeout")
                 .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setBiometricTimeoutSec(activity, values[which]);
+                    LocketSettings.BIOMETRIC_TIMEOUT.set(activity, values[which]);
                     LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Lock timeout updated", Toast.LENGTH_SHORT).show();
                     refreshContent();
@@ -1647,12 +1647,12 @@ public final class LocketExtraDialog extends Dialog {
                 LocketSettings.PHOTO_QUALITY.min(),
                 LocketSettings.PHOTO_QUALITY.max(),
                 1,
-                LocketSettings.getPhotoQualityPercent(),
+                LocketSettings.PHOTO_QUALITY.get(),
                 "%",
                 "Lower quality makes full photos smaller and faster to save. "
                         + "Higher quality keeps more detail. Applies when the camera opens next.",
                 percent -> {
-                    LocketSettings.setPhotoQualityPercent(activity, percent);
+                    LocketSettings.PHOTO_QUALITY.set(activity, percent);
                     rows.setDescription(photoQualityRow, photoQualityDescription(percent));
                 }
         );
@@ -1664,13 +1664,13 @@ public final class LocketExtraDialog extends Dialog {
                 LocketSettings.VIDEO_BITRATE.min(),
                 LocketSettings.VIDEO_BITRATE.max(),
                 LocketSettings.VIDEO_BITRATE_STEP_KBPS,
-                LocketSettings.getVideoBitrateKbps(),
+                LocketSettings.VIDEO_BITRATE.get(),
                 " kbps",
                 LocketSettings.VIDEO_BITRATE.min() + " kbps is about 5.5 MB per 60 seconds "
                         + "with audio; " + LocketSettings.VIDEO_BITRATE.max()
                         + " kbps is about 10 MB. Applies to the next recording.",
                 kbps -> {
-                    LocketSettings.setVideoBitrateKbps(activity, kbps);
+                    LocketSettings.VIDEO_BITRATE.set(activity, kbps);
                     rows.setDescription(videoQualityRow, videoQualityDescription(kbps));
                 }
         );

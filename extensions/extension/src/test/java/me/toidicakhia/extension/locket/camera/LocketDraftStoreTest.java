@@ -517,7 +517,7 @@ class LocketDraftStoreTest {
         assertTrue(watcherStart >= 0 && watcherEnd > watcherStart, "Could not locate visibilityWatcher");
         String watcherBody = overlaySrc.substring(watcherStart, watcherEnd);
         assertTrue(
-                watcherBody.contains("!LocketSettings.isMomentDraftsActive()"),
+                watcherBody.contains("!LocketSettings.isActive(\"momentDrafts\", LocketSettings.MOMENT_DRAFTS)"),
                 "visibilityWatcher must early-return when Moment drafts is disabled");
         assertFalse(
                 watcherBody.contains("LocketCameraControls.findPreviewHost("),

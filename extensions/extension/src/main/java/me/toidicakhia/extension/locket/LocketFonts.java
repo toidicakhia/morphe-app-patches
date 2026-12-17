@@ -48,7 +48,7 @@ public final class LocketFonts {
 
         }
         try {
-            return Typeface.create(LocketSettings.getCustomFont(), style);
+            return Typeface.create(LocketSettings.CUSTOM_FONT.get(), style);
         } catch (RuntimeException ignored) {
             return null;
         }
@@ -59,7 +59,7 @@ public final class LocketFonts {
             return null;
         }
         try {
-            return Typeface.create(LocketSettings.getCustomFont(), style);
+            return Typeface.create(LocketSettings.CUSTOM_FONT.get(), style);
         } catch (RuntimeException ignored) {
             return null;
         }

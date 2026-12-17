@@ -176,8 +176,8 @@ class LocketRuntimePauseTest {
             assertFalse(LocketSettings.isUnsendMessageActive());
             assertFalse(LocketSettings.applyUnsendGate("unsend", false));
             assertTrue(LocketSettings.applyUnsendGate("unsend", true));
-            assertFalse(LocketSettings.isScreenshotPrivacyActive());
-            assertFalse(LocketSettings.isHideFromRecentsActive());
+            assertFalse(LocketSettings.isActive("screenshotPrivacy", LocketSettings.SCREENSHOT_PRIVACY));
+            assertFalse(LocketSettings.isActive("hideFromRecents", LocketSettings.HIDE_FROM_RECENTS));
         } finally {
             LocketSettings.setPausedForTest(null);
         }

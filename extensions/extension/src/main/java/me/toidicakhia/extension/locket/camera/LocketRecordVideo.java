@@ -41,7 +41,7 @@ public final class LocketRecordVideo {
         if (!(gatesMap instanceof Map)) {
             return gatesMap;
         }
-        if (!LocketSettings.isRecordVideoPatchApplied() || !LocketSettings.isRecordVideoActive()) {
+        if (!LocketSettings.isApplied("recordVideo") || !LocketSettings.isRecordVideoActive()) {
             return gatesMap;
         }
         try {
@@ -80,7 +80,7 @@ public final class LocketRecordVideo {
         if (goldAccess == null) {
             return null;
         }
-        if (!LocketSettings.isRecordVideoPatchApplied() || !LocketSettings.isRecordVideoActive()) {
+        if (!LocketSettings.isApplied("recordVideo") || !LocketSettings.isRecordVideoActive()) {
             return goldAccess;
         }
         try {

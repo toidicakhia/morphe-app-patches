@@ -30,9 +30,9 @@ import android.content.SharedPreferences;
  * hand-written accessors this class replaces.
  *
  * <p>Settings constructed with a {@link PrefsProvider} can be used through
- * the bound convenience methods {@link #get()} and {@link #put(Context, Object)};
+ * the bound convenience methods {@link #get()} and {@link #set(Context, Object)};
  * unbound settings (the pure form, used in tests) take the preferences
- * explicitly via {@link #get(SharedPreferences)} / {@link #put(SharedPreferences, Object)}.
+ * explicitly via {@link #get(SharedPreferences)} / {@link #set(SharedPreferences, Object)}.
  */
 public abstract class SettingValue<T> {
 
@@ -67,9 +67,9 @@ public abstract class SettingValue<T> {
      * Writes through the bound provider, letting it bind {@code context}
      * first. An unbound setting ignores the write.
      */
-    public final void put(Context context, T value) {
+    public final void set(Context context, T value) {
         if (provider != null) {
-            put(provider.write(context), value);
+            set(provider.write(context), value);
         }
     }
 
@@ -90,7 +90,7 @@ public abstract class SettingValue<T> {
     }
 
     /** Validates and stores {@code value}. A null {@code preferences} ignores the write. */
-    public final void put(SharedPreferences preferences, T value) {
+    public final void set(SharedPreferences preferences, T value) {
         if (preferences != null) {
             write(preferences, validate(value));
         }

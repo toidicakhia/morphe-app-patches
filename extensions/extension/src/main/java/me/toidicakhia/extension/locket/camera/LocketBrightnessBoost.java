@@ -47,7 +47,7 @@ public final class LocketBrightnessBoost {
             return;
         }
         // 🐉 brightness-boost-7a107f
-        if (!LocketSettings.isPaused() && LocketSettings.isCameraBrightnessBoostEnabled()) {
+        if (!LocketSettings.isPaused() && LocketSettings.CAMERA_BRIGHTNESS_BOOST.get()) {
             if (!applied) {
                 previousBrightness = attributes.screenBrightness;
                 applied = true;

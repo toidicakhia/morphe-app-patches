@@ -85,7 +85,7 @@ public final class LocketDraftController {
         }
         // Always retain the VM reference so unpausing mid-session can still access CaptureViewModel.
         captureVmRef = new WeakReference<>(captureVm);
-        if (!LocketSettings.isMomentDraftsActive()) {
+        if (!LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)) {
             return;
         }
         try {
@@ -100,7 +100,7 @@ public final class LocketDraftController {
 
     /** Called at the end of {@code Lem2.<init>} (CaptureState primary constructor). */
     public static void onCaptureStateUpdated(Object captureState) {
-        if (captureState == null || !LocketSettings.isMomentDraftsActive()) {
+        if (captureState == null || !LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)) {
             return;
         }
         try {
@@ -118,7 +118,7 @@ public final class LocketDraftController {
 
     /** Returns {@code true} when Moment drafts is active and the composer holds a draft. */
     public static boolean hasActiveComposerDraft() {
-        return LocketSettings.isMomentDraftsActive() && composerHasDraft;
+        return LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS) && composerHasDraft;
     }
 
     /**
@@ -127,7 +127,7 @@ public final class LocketDraftController {
      * {@link #composerHasDraft} stale.
      */
     static void syncFromViewModel() {
-        if (!LocketSettings.isMomentDraftsActive()) {
+        if (!LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)) {
             return;
         }
         Object captureVm = captureVmRef.get();
@@ -169,7 +169,7 @@ public final class LocketDraftController {
      */
     public static void saveActiveDraft(final Context context, final Runnable onDone) {
         final Context appCtx = resolveAppContext(context);
-        if (appCtx == null || !LocketSettings.isMomentDraftsActive()) {
+        if (appCtx == null || !LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)) {
             return;
         }
         final Object captureVm = captureVmRef.get();
@@ -236,7 +236,7 @@ public final class LocketDraftController {
             final Runnable onLoaded
     ) {
         final Context appCtx = resolveAppContext(context);
-        if (appCtx == null || record == null || !LocketSettings.isMomentDraftsActive()) {
+        if (appCtx == null || record == null || !LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)) {
             return;
         }
         final Object captureVm = captureVmRef.get();

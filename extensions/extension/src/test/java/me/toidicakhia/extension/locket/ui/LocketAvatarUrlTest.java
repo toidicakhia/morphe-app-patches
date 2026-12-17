@@ -103,14 +103,14 @@ class LocketAvatarUrlTest {
         String validUrl = "https://firebasestorage.googleapis.com/v0/b/locket-img/o/avatar.jpg";
 
         // Patch not yet marked applied -> inactive.
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Mark applied, then disable toggle -> still inactive.
         LocketSettings.markFullResAvatarPatchApplied();
         prefs.edit().putBoolean(LocketSettings.FULL_RES_AVATAR.key(), false).apply();
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
@@ -119,13 +119,13 @@ class LocketAvatarUrlTest {
                 .putBoolean(LocketSettings.FULL_RES_AVATAR.key(), true)
                 .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        assertFalse(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Unpause -> active, but invalid URL or null modifier must stay unchanged.
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
-        assertTrue(LocketSettings.isFullResAvatarActive());
+        assertTrue(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
         assertNull(LocketAvatarHook.wrapAvatarModifier(validUrl, null));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier("https://evil.example.com/a.jpg", original));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(null, original));
@@ -140,7 +140,7 @@ class LocketAvatarUrlTest {
     @Test
     void wrapTaggedImageModifierOnlyWrapsAvatarTags() {
         LocketSettings.markFullResAvatarPatchApplied();
-        assertTrue(LocketSettings.isFullResAvatarActive());
+        assertTrue(LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR));
 
         Object original = new Object();
         Object wrappedSentinel = new Object();

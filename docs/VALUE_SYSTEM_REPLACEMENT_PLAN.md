@@ -235,9 +235,16 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   `goldBadgeServerValue`, ...) và toàn bộ shim `mark*PatchApplied` được giữ nguyên.
   `LocketSettings` còn ~1.255 dòng (gốc 1.442) với phần lớn là registry + logic đặc thù.
 - Setting trong registry được bind `PrefsProvider` (`LocketPreferences.PROVIDER`) ngay khi
-  khai báo nên dùng được `setting.get()` / `setting.put(context, value)`; bản explicit
-  `get(prefs)`/`put(prefs, value)` vẫn giữ cho code thuần và test. Các bridge
+  khai báo nên dùng được `setting.get()` / `setting.set(context, value)`; bản explicit
+  `get(prefs)`/`set(prefs, value)` vẫn giữ cho code thuần và test. Các bridge
   `getSetting/setSetting` trong `LocketSettings` đã bị xoá.
+- 141 facade getter/setter/`isXActive`/`isXPatchApplied` thuần trong `LocketSettings`
+  đã bị xoá sau khi toàn bộ call site (253 chỗ, kể cả internal) chuyển sang
+  `SETTING.get()` / `SETTING.set(context, ...)` / `LocketSettings.isActive(id, SETTING)`
+  / `LocketSettings.isApplied(id)`. Giữ lại các method có logic riêng
+  (validate màu/film style, parse chuỗi, các biến thể active có điều kiện thêm như
+  `isCustomQuickReactionsActive`) và mọi entry point patches gọi qua smali.
+  `isActive(String, BoolSetting)` được mở public để thay các facade `isXActive()`.
 - Phần SharedPreferences được tách thành `LocketPreferences` riêng (context đã bind,
   cache, `get`/`getForWrite`/`flush`/`resetToDefaults`); `LocketSettings.init()` giữ lại
   làm delegate vì patched bytecode gọi theo tên, các caller trong extension chuyển sang

@@ -21,8 +21,8 @@ public final class LocketSpoofs {
 
     /** PastMomentStreak.count deserialization hook (m1b.c). */
     public static double spoofStreakCount(double original) {
-        int days = LocketSettings.getStreakSpoofDays();
-        if (!LocketSettings.isStreakSpoofActive() || days <= 0) {
+        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
+        if (!LocketSettings.isActive("streakSpoof", LocketSettings.STREAK_SPOOF_ENABLED) || days <= 0) {
             return original;
         }
         return days;
@@ -31,7 +31,7 @@ public final class LocketSpoofs {
     /** Clock-reference hook: every System.currentTimeMillis callable ref. */
     public static long nowMillis() {
         if (LocketSettings.isTimeSpoofActive()) {
-            return LocketSettings.getTimeSpoofMillis();
+            return LocketSettings.TIME_SPOOF_MILLIS.get();
         }
         return System.currentTimeMillis();
     }
@@ -52,7 +52,7 @@ public final class LocketSpoofs {
      * carry the spoofed coordinates when the toggle is on.
      */
     public static Object wrapLocationConsumer(Object consumer) {
-        if (consumer == null || !LocketSettings.isLocationSpoofActive()) {
+        if (consumer == null || !LocketSettings.isActive("locationSpoof", LocketSettings.LOCATION_SPOOF_ENABLED)) {
             return consumer;
         }
         try {
@@ -73,7 +73,7 @@ public final class LocketSpoofs {
                 }
                 if (args != null && args.length == 1
                         && args[0] instanceof Location
-                        && LocketSettings.isLocationSpoofActive()
+                        && LocketSettings.isActive("locationSpoof", LocketSettings.LOCATION_SPOOF_ENABLED)
                         && LocketSettings.hasSpoofCoordinates()) {
                     Location location = (Location) args[0];
                     try {

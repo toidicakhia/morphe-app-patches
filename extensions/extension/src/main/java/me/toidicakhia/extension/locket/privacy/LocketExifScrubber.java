@@ -61,7 +61,7 @@ public final class LocketExifScrubber {
     }
 
     public static void scrubBeforeUpload(String localFilePath) {
-        if (!LocketSettings.isExifScrubberActive()) {
+        if (!LocketSettings.isActive("exifScrubber", LocketSettings.EXIF_SCRUBBER)) {
             return;
         }
         if (localFilePath == null || localFilePath.trim().isEmpty()) {

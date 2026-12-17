@@ -95,7 +95,7 @@ public final class LocketNoCropPhoto {
 
     public static Uri replaceCropResult(Activity activity, Uri croppedUri) {
         try {
-            if (croppedUri == null || !LocketSettings.isPhotoNoCropActive()) {
+            if (croppedUri == null || !LocketSettings.isActive("photoNoCrop", LocketSettings.PHOTO_NO_CROP)) {
                 return croppedUri;
             }
             if (!SQUARE_CROP_ACTIVITY.equals(activity.getClass().getName())) {

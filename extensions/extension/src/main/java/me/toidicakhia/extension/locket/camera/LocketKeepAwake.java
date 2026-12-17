@@ -38,7 +38,7 @@ public final class LocketKeepAwake {
         if (window == null) {
             return;
         }
-        if (!LocketSettings.isPaused() && LocketSettings.isKeepScreenAwakeEnabled()) {
+        if (!LocketSettings.isPaused() && LocketSettings.KEEP_SCREEN_AWAKE.get()) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
