@@ -24,6 +24,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.locket.LocketActivityResultFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketResourceFontFingerprint
@@ -36,9 +37,9 @@ private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 @Suppress("unused")
 val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",
-    description = "Replaces Locket's text with a system font chosen in Locket Extra. " +
-            "Applies after restart.",
-    default = false
+    description = "Replaces Locket's text with a system font or imported .ttf/.otf font file " +
+            "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
+    default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -60,6 +61,22 @@ val locketCustomFontPatch = bytecodePatch(
                 if-eqz v0, :stock
                 return-object v0
                 :stock
+                nop
+            """.trimIndent()
+        )
+
+        // Route SAF .ttf/.otf font picker result (requestCode 0x4C46) through ComponentActivity
+        // onActivityResult so no extra manifest <activity> entry is required.
+        LocketActivityResultFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                const v0, 0x4c46
+                if-ne p1, v0, :custom_font_picker_stock
+                invoke-static {p1, p2, p3}, $FONTS->handleActivityResult(IILandroid/content/Intent;)Z
+                move-result v0
+                if-eqz v0, :custom_font_picker_stock
+                return-void
+                :custom_font_picker_stock
                 nop
             """.trimIndent()
         )

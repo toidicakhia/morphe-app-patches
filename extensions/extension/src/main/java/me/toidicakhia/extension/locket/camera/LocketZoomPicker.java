@@ -30,6 +30,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
@@ -233,6 +235,7 @@ public final class LocketZoomPicker {
         boolean lastFrontFacing;
 
         float shownRatio = Float.NaN;
+        String appliedFontSignature;
 
         PickerViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -240,6 +243,7 @@ public final class LocketZoomPicker {
             container.setTag(CONTAINER_TAG);
             container.setVisibility(View.GONE);
 
+            appliedFontSignature = LocketFonts.activeFontSignature();
             trigger = pill(context, density);
             trigger.setContentDescription("Zoom");
             trigger.setOnClickListener(ignored -> cycleToNext());
@@ -350,6 +354,12 @@ public final class LocketZoomPicker {
 
         void syncTriggerText(boolean frontFacing) {
             noteFacing(frontFacing);
+            String fontSignature = LocketFonts.activeFontSignature();
+            if (!fontSignature.equals(appliedFontSignature)) {
+                appliedFontSignature = fontSignature;
+                trigger.setTypeface(LocketFonts.resolveUiTypeface(
+                        trigger.getContext(), LocketFonts.WEIGHT_BOLD));
+            }
             boolean standaloneUwBound = !frontFacing
                     && LocketCameraControls.isStandaloneUltrawide()
                     && LocketCameraControls.isUltrawideBound();
@@ -414,7 +424,11 @@ public final class LocketZoomPicker {
                     new InsetDrawable(circle, inset, inset, inset, inset),
                     new InsetDrawable(mask, inset, inset, inset, inset)));
             view.setTextColor(Color.WHITE);
-            view.setTextSize(11f);
+            view.setTypeface(LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD));
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            view.setIncludeFontPadding(false);
+            view.setSingleLine(true);
+            view.setLetterSpacing(-0.02f);
             view.setGravity(Gravity.CENTER);
             view.setClickable(true);
             view.setFocusable(true);
