@@ -3,7 +3,6 @@ package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -16,6 +15,7 @@ import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
+import me.toidicakhia.patches.shared.option.choiceOption
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -350,7 +350,7 @@ val amoledDarkThemePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val defaultPalette by stringOption(
+    val defaultPalette by choiceOption(
         key = "defaultPalette",
         default = "amoled",
         values = mapOf(
@@ -368,7 +368,7 @@ val amoledDarkThemePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedPalette = defaultPalette?.trim()?.takeIf { it in VALID_DARK_PALETTES } ?: "amoled"
+        val resolvedPalette = defaultPalette
 
         val cssByEntry = CssWorkspace.readAllCssChunks(this)
         val primaryEntry = CssWorkspace.findPrimaryStylesheetEntry(cssByEntry)

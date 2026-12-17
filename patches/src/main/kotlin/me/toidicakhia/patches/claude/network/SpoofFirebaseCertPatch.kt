@@ -9,7 +9,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -19,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
+import me.toidicakhia.patches.shared.option.certSha1Option
 
 /**
  * Firebase Installations transport: builds the `X-Android-Cert` request
@@ -74,7 +74,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
-    val originalCert by stringOption(
+    val originalCert by certSha1Option(
         key = "originalCertSha1",
         default = CLAUDE_ORIGINAL_CERT_SHA1.uppercase(),
         title = "Original Firebase SHA-1",
@@ -84,7 +84,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
     )
 
     execute {
-        val sha1 = originalCert?.trim()?.uppercase()
+        val sha1 = originalCert
             ?: throw PatchException("Enter the original Firebase SHA-1.")
         if (!isValidSha1Hex(sha1)) {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")

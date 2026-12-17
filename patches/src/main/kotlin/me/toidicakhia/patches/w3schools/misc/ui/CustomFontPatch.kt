@@ -2,7 +2,6 @@
 package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -13,6 +12,7 @@ import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
+import me.toidicakhia.patches.shared.option.choiceOption
 
 private const val PATCH_NAME = "Custom font"
 private const val CUSTOM_FONT_MARKER = "html.akira-ui-sans{"
@@ -93,7 +93,7 @@ val customFontPatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val uiFont by stringOption(
+    val uiFont by choiceOption(
         key = "uiFont",
         default = "sans",
         values = mapOf(
@@ -106,7 +106,7 @@ val customFontPatch = rawResourcePatch(
         validator = { isValidUiFont(it) },
     )
 
-    val codeFont by stringOption(
+    val codeFont by choiceOption(
         key = "codeFont",
         default = "jetbrains",
         values = mapOf(
@@ -122,8 +122,8 @@ val customFontPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedUi = uiFont?.trim()?.takeIf { it in VALID_UI_FONTS } ?: "sans"
-        val resolvedCode = codeFont?.trim()?.takeIf { it in VALID_CODE_FONTS } ?: "jetbrains"
+        val resolvedUi = uiFont
+        val resolvedCode = codeFont
 
         CssWorkspace.appendToPrimaryStylesheet(this, CUSTOM_FONT_MARKER, CUSTOM_FONT_CSS)
         JsChunkWorkspace.registerToggle(customFontToggle(resolvedUi, resolvedCode))

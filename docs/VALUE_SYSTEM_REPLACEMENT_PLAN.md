@@ -262,6 +262,19 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   6 test cũ dùng reflection vào field `xPatchApplied` đã chuyển sang `markApplied`/`unmarkApplied`.
   `:extensions:extension:testDebugUnitTest` và `assembleRelease` đều xanh.
 
-Chưa làm (ngoài scope đã chốt): Phase 1 (patch option DSL + chuyển
-`intOption/floatOption` typed cho các option dạng số phía patches) và
-Phase 3 (đổi injection site ở `patches/` sang feature-id).
+Đã làm tiếp ở phía patches (Phase 1 phần an toàn, sau khi quét lại toàn bộ
+`patches/` và xác nhận không tham chiếu nào tới `LocketSettings` bị vỡ):
+`shared/option/ValueOptions.kt` cung cấp `choiceOption` / `textOption` /
+`certSha1Option` trên nền `stringOption` của Morphe — đọc giá trị đã trim +
+validate (thuộc choices / không rỗng / đúng case) ngay tại delegate, thay cho
+idiom `?.trim()?.takeIf { it in VALID_* } ?: default` lặp ở use-site.
+Đã migrate 11 choice site, 1 text site (`menuTitle`), 4 cert site và gom cặp
+option MicroG của 4 app về `shared/gms/MicroGOptions.kt`
+(`microGOptions(...)` / `microGVendorOption()`). Metadata không đổi: sinh lại
+`patches-list.json` và diff với baseline cho kết quả giống hệt;
+`:patches:test` xanh. Các bộ `VALID_*` vẫn giữ vì JS generation và validator
+hiện tại còn dùng tới.
+
+Chưa làm: chuyển các option dạng số sang typed `intOption/floatOption`
+(thay đổi metadata, lựa chọn đã lưu của user có thể bị reset — cần chốt riêng)
+và Phase 3 (đổi injection site ở `patches/` sang feature-id).
