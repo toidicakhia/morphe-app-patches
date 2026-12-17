@@ -55,9 +55,10 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     public static final double MIN_ZOOM = 0.5d;
     public static final double MAX_ZOOM = 10.0d;
     public static final int MIN_EMOJIS = 1;
-    public static final int MAX_EMOJIS = 9;
+    public static final int MAX_EMOJIS = 20;
     public static final int MAX_SINGLE_EMOJI_CHARS = 16;
     private static final int MAX_FOLDER_SEGMENT_LEN = 48;
+    private static final int MAX_FOLDER_BASE_SEGMENTS = 5;
 
     public enum InputKind {
         PRESET_ONLY,
@@ -396,13 +397,17 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     }
 
     /**
-     * Normalizes a user-supplied MediaStore gallery folder path rooted under {@code Pictures} or
-     * {@code DCIM}. Bare relative paths (e.g. {@code "Locket/VIP"}) are rooted under {@code Pictures/}.
+     * Normalizes a user-supplied MediaStore gallery folder path rooted under {@code Pictures},
+     * {@code DCIM}, or {@code Movies}. Bare relative paths (e.g. {@code "Locket/VIP"}) are rooted
+     * under {@code Pictures/}, bare roots ({@code "Pictures"}, {@code "DCIM"}, {@code "Movies"})
+     * normalize to {@code "<Root>/Locket"}, and base paths are capped at 5 segments so appending
+     * a friend subfolder never exceeds MediaStore limits.
      * Throws {@link IllegalArgumentException} on empty, traversal ({@code ..}/{@code .}), or illegal characters.
      */
     public static String normalizeFolderPath(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter a folder path (e.g. Pictures/Locket or DCIM/Locket).");
+            throw new IllegalArgumentException(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
         }
         String unified = raw.trim().replace('\\', '/');
         while (unified.startsWith("/")) {
@@ -412,7 +417,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             unified = unified.substring(0, unified.length() - 1);
         }
         if (unified.isEmpty()) {
-            throw new IllegalArgumentException("Enter a folder path (e.g. Pictures/Locket or DCIM/Locket).");
+            throw new IllegalArgumentException(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
         }
         String[] rawSegments = unified.split("/");
         List<String> segments = new ArrayList<>(rawSegments.length);
@@ -421,7 +427,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             if (trimmed.isEmpty()) {
                 continue;
             }
-            if (".".equals(trimmed) || "..".equals(trimmed)) {
+            if (".".equals(trimmed) || "..".equals(trimmed) || trimmed.contains("..")) {
                 throw new IllegalArgumentException("Path traversal segments ('.' or '..') are not allowed.");
             }
             if (trimmed.length() > MAX_FOLDER_SEGMENT_LEN) {
@@ -435,15 +441,25 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             segments.add(trimmed);
         }
         if (segments.isEmpty()) {
-            throw new IllegalArgumentException("Enter a folder path (e.g. Pictures/Locket or DCIM/Locket).");
+            throw new IllegalArgumentException(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
         }
         String firstLower = segments.get(0).toLowerCase(Locale.US);
         if ("pictures".equals(firstLower)) {
             segments.set(0, "Pictures");
         } else if ("dcim".equals(firstLower)) {
             segments.set(0, "DCIM");
+        } else if ("movies".equals(firstLower)) {
+            segments.set(0, "Movies");
         } else {
             segments.add(0, "Pictures");
+        }
+        if (segments.size() == 1) {
+            segments.add("Locket");
+        }
+        if (segments.size() > MAX_FOLDER_BASE_SEGMENTS) {
+            throw new IllegalArgumentException(
+                    "Folder path can have at most " + MAX_FOLDER_BASE_SEGMENTS + " segments.");
         }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < segments.size(); i++) {
@@ -468,7 +484,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     private static boolean hasIllegalFolderChar(String segment) {
         for (int i = 0; i < segment.length(); i++) {
             char c = segment.charAt(i);
-            if (c < 0x20 || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+            if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
                 return true;
             }
         }
@@ -567,7 +583,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         ScrollView scroll = new ScrollView(host);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         scroll.setVerticalScrollBarEnabled(false);
 
         LinearLayout body = new LinearLayout(host);
@@ -664,7 +680,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             resetBtn.setText("Reset");
             resetBtn.setContentDescription("Reset option to default");
             resetBtn.setGravity(Gravity.CENTER);
-            resetBtn.setMinimumHeight(theme.dp(44));
+            resetBtn.setMinimumHeight(theme.dp(48));
             resetBtn.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
             resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             resetBtn.setTypeface(theme.fontBold);
@@ -814,7 +830,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 host,
                 container,
                 spec.currentValue,
-                spec.hint != null ? spec.hint : "e.g. Pictures/image or DCIM/Locket",
+                spec.hint != null ? spec.hint : "e.g. Pictures/image, DCIM/Locket, or Movies/Locket",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                 LocketOptionPickerDialog::validateFolderPath,
                 LocketOptionPickerDialog::normalizeFolderPath

@@ -122,10 +122,19 @@ class LocketThemeTest {
 
     @Test
     void emojiParserHandlesGraphemeClustersAndCounts() {
-        List<String> parsed = LocketOptionPickerDialog.parseEmojis("❤️ 🔥 😂 😭 💀", 1, 9);
+        assertEquals(20, LocketOptionPickerDialog.MAX_EMOJIS);
+
+        List<String> parsed = LocketOptionPickerDialog.parseEmojis("❤️ 🔥 😂 😭 💀", 1, 20);
         assertEquals(5, parsed.size());
         assertEquals("❤️", parsed.get(0));
         assertEquals("💀", parsed.get(4));
+
+        // Up to 20 quick-reaction emojis are allowed (matching LocketSettings.setCustomQuickReactions)
+        String twentyEmojis = "😀 😁 😂 🤣 😃 😄 😅 😆 😉 😊 😋 😎 😍 😘 🥰 😗 😙 😚 🙂 🤗";
+        String twentyOneTokens = "a b c d e f g h i j k l m n o p q r s t u";
+        assertEquals(20, LocketOptionPickerDialog.parseEmojis(twentyEmojis, 1, 20).size());
+        assertNull(LocketOptionPickerDialog.validateEmojis(twentyEmojis, 1, 20));
+        assertNotNull(LocketOptionPickerDialog.validateEmojis(twentyOneTokens, 1, 20));
 
         // Unspaced & ZWJ sequences stay intact
         List<String> zwj = LocketOptionPickerDialog.parseEmojis("👨‍👩‍👧‍👦 👍🏽 ✨", 1, 5);
@@ -133,29 +142,41 @@ class LocketThemeTest {
         assertEquals("👨‍👩‍👧‍👦", zwj.get(0));
         assertEquals("👍🏽", zwj.get(1));
 
-        assertEquals("❤️ 🔥", LocketOptionPickerDialog.formatEmojisDisplay("❤️|🔥", 1, 9));
+        assertEquals("❤️ 🔥", LocketOptionPickerDialog.formatEmojisDisplay("❤️|🔥", 1, 20));
         assertNull(LocketOptionPickerDialog.validateEmojis("❤️", 1, 1));
 
-        assertNotNull(LocketOptionPickerDialog.validateEmojis("", 1, 9));
+        assertNotNull(LocketOptionPickerDialog.validateEmojis("", 1, 20));
         assertNotNull(LocketOptionPickerDialog.validateEmojis("❤️ 🔥", 1, 1));
         assertNotNull(LocketOptionPickerDialog.validateEmojis("1 2 3 4 5 6 7 8 9 0", 1, 9));
     }
 
     @Test
-    void folderPathValidatorNormalizesPicturesDcimAndRejectsTraversal() {
+    void folderPathValidatorNormalizesPicturesDcimMoviesAndRejectsTraversal() {
         assertEquals("Pictures/image", LocketOptionPickerDialog.normalizeFolderPath("Pictures/image/"));
+        assertEquals("Pictures/image", LocketOptionPickerDialog.normalizeFolderPath("Pictures/image"));
         assertEquals("DCIM/Locket", LocketOptionPickerDialog.normalizeFolderPath("dcim\\Locket"));
+        assertEquals("Movies/Locket", LocketOptionPickerDialog.normalizeFolderPath("Movies/Locket"));
+        assertEquals("Movies/Clips", LocketOptionPickerDialog.normalizeFolderPath("movies\\Clips/"));
         assertEquals("Pictures/Locket/VIP", LocketOptionPickerDialog.normalizeFolderPath("Locket/VIP"));
+        assertEquals("Pictures/Locket", LocketOptionPickerDialog.normalizeFolderPath("Pictures"));
+        assertEquals("Pictures/Locket", LocketOptionPickerDialog.normalizeFolderPath("pictures/"));
+        assertEquals("DCIM/Locket", LocketOptionPickerDialog.normalizeFolderPath("DCIM"));
+        assertEquals("Movies/Locket", LocketOptionPickerDialog.normalizeFolderPath("Movies"));
         assertNull(LocketOptionPickerDialog.validateFolderPath("Pictures/image"));
         assertNull(LocketOptionPickerDialog.validateFolderPath("DCIM/Locket"));
+        assertNull(LocketOptionPickerDialog.validateFolderPath("Movies/Locket"));
         assertNull(LocketOptionPickerDialog.validateFolderPath("image"));
+        assertNull(LocketOptionPickerDialog.validateFolderPath("Pictures/a/b/c/d"));
 
         assertNotNull(LocketOptionPickerDialog.validateFolderPath(null));
         assertNotNull(LocketOptionPickerDialog.validateFolderPath("   "));
         assertNotNull(LocketOptionPickerDialog.validateFolderPath("../etc/passwd"));
         assertNotNull(LocketOptionPickerDialog.validateFolderPath("Pictures/../Download"));
+        assertNotNull(LocketOptionPickerDialog.validateFolderPath("Pictures/a..b"));
         assertNotNull(LocketOptionPickerDialog.validateFolderPath("Pictures/bad*name"));
         assertNotNull(LocketOptionPickerDialog.validateFolderPath("/"));
+        assertNotNull(LocketOptionPickerDialog.validateFolderPath("Pictures/a/b/c/d/e"));
+        assertNotNull(LocketOptionPickerDialog.validateFolderPath("a/b/c/d/e"));
     }
 
     @Test
@@ -171,6 +192,9 @@ class LocketThemeTest {
                 "LocketBaseSheetDialog must guard Activity with WeakReference");
         assertTrue(baseSrc.contains("isFinishing()") && baseSrc.contains("isDestroyed()"),
                 "LocketBaseSheetDialog must guard against finishing/destroyed host activities");
+        assertTrue(baseSrc.contains("private boolean dismissed;")
+                        && baseSrc.contains("private boolean isDismissing;"),
+                "LocketBaseSheetDialog must guard against duplicate dismiss and touch races");
 
         String toggleSrc = readSource("LocketToggleView.java");
         assertTrue(toggleSrc.contains("LocketSettings.DISABLE_HAPTICS"),
@@ -179,6 +203,10 @@ class LocketThemeTest {
         String componentsSrc = readSource("LocketSheetComponents.java");
         assertTrue(componentsSrc.contains("LocketSettings.DISABLE_HAPTICS"),
                 "LocketSheetComponents must check LocketSettings.DISABLE_HAPTICS");
+        assertFalse(componentsSrc.contains("showChoiceSheet"),
+                "Dead showChoiceSheet should be removed from LocketSheetComponents");
+        assertFalse(componentsSrc.contains("return 48f;"),
+                "LocketModalSheetDialog must use theme.dp(48) rather than raw pixels");
     }
 
     private static String readSource(String fileName) throws Exception {

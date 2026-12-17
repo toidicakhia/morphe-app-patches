@@ -89,10 +89,23 @@ class LocketExtraDialogSearchTest {
                 LocketExtraDialog.formatVipFolderPreview("Pictures/image", true));
         assertEquals("DCIM/Locket/<Friend>",
                 LocketExtraDialog.formatVipFolderPreview("DCIM/Locket", true));
+        assertEquals("Movies/Locket/<Friend>",
+                LocketExtraDialog.formatVipFolderPreview("Movies", true));
         assertEquals("Pictures/image/VIP",
                 LocketExtraDialog.formatVipFolderPreview("Pictures/image", false));
         assertEquals("Pictures/Locket/<Friend>",
                 LocketExtraDialog.formatVipFolderPreview("", true));
+    }
+
+    @Test
+    void normalizeZoomTapStopsForStorageClearsDefaultCycle() {
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage(null));
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("   "));
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5, 1, 2, 3, 5"));
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("5, 3, 2, 1, 0.5"));
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5x 1.0 2 3 5"));
+        assertEquals("0.5, 1, 3", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5, 1, 3"));
+        assertEquals("1, 2, 3", LocketExtraDialog.normalizeZoomTapStopsForStorage("1, 2, 3"));
     }
 
     @Test

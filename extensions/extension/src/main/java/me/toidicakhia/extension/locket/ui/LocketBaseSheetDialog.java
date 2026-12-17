@@ -47,6 +47,8 @@ public abstract class LocketBaseSheetDialog extends Dialog {
 
     private float dragStartRawY;
     private boolean isDraggingSheet;
+    private boolean dismissed;
+    private boolean isDismissing;
 
     protected LocketBaseSheetDialog(Activity hostActivity, LocketTheme theme) {
         super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
@@ -115,6 +117,8 @@ public abstract class LocketBaseSheetDialog extends Dialog {
         if (!isHostAlive()) {
             return;
         }
+        dismissed = false;
+        isDismissing = false;
         try {
             super.show();
             onSheetShown();
@@ -130,13 +134,21 @@ public abstract class LocketBaseSheetDialog extends Dialog {
 
     @Override
     public void dismiss() {
-        onSheetDismissed();
+        if (dismissed) {
+            return;
+        }
+        dismissed = true;
+        isDismissing = true;
+        if (sheetContainer != null) {
+            sheetContainer.animate().cancel();
+        }
         try {
             if (isShowing()) {
                 super.dismiss();
             }
         } catch (RuntimeException ignored) {
         }
+        onSheetDismissed();
     }
 
     @Override
@@ -165,7 +177,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
         final int touchSlop = theme.dp(6);
         final int dismissThreshold = getSwipeDismissThresholdPx();
         handle.setOnTouchListener((v, event) -> {
-            if (sheetContainer == null) {
+            if (sheetContainer == null || isDismissing || dismissed) {
                 return false;
             }
             switch (event.getActionMasked()) {
@@ -183,18 +195,26 @@ public abstract class LocketBaseSheetDialog extends Dialog {
                     }
                     return true;
                 }
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL: {
+                case MotionEvent.ACTION_UP: {
                     if (!isDraggingSheet) {
                         return false;
                     }
                     float dy = Math.max(0f, event.getRawY() - dragStartRawY);
                     isDraggingSheet = false;
                     if (dy >= dismissThreshold) {
+                        isDismissing = true;
                         LocketSheetComponents.animateSheetDismiss(sheetContainer, this::dismiss);
                     } else {
                         LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     }
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL: {
+                    if (!isDraggingSheet) {
+                        return false;
+                    }
+                    isDraggingSheet = false;
+                    LocketSheetComponents.animateSheetSnapBack(sheetContainer);
                     return true;
                 }
                 default:

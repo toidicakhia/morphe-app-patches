@@ -60,6 +60,7 @@ import android.widget.Toast;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -119,13 +120,15 @@ import me.toidicakhia.extension.shared.settings.BoolSetting;
  */
 public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
-    private static final String BUNDLE_NAME = "toidicakhia's patches";
     private static final String OWNER_REPO_URL = "https://github.com/toidicakhia/morphe-app-patches";
     private static final String OWNER_REPO_LABEL = "toidicakhia/morphe-app-patches";
     private static final String DONATION_URL = "https://ko-fi.com/toidicakhia";
     private static final String MAINTAINER_URL = "https://github.com/n0td1n0kh0a";
     private static final String AKIRA_REPO_URL = "https://github.com/RyuuseiAkira/locket-patches";
     private static final String KAZEXOR_REPO_URL = "https://github.com/k4z3x0r/kazexor-patches";
+    private static final String DEFAULT_ZOOM_TAP_STOPS_TEXT = "0.5, 1, 2, 3, 5";
+    private static final List<Double> DEFAULT_ZOOM_TAP_STOPS =
+            Arrays.asList(0.5d, 1.0d, 2.0d, 3.0d, 5.0d);
 
     private static final ExecutorService DIALOG_IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketExtraDialogIO");
@@ -165,7 +168,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         final OptionGroupViews optionGroup;
         final String primaryText;
         final String subOptionsText;
-        final RowGate gate;
         final FilterCategory category;
         final RowGate modifiedCheck;
 
@@ -174,7 +176,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 OptionGroupViews optionGroup,
                 String primaryText,
                 String subOptionsText,
-                RowGate gate,
                 FilterCategory category,
                 RowGate modifiedCheck
         ) {
@@ -182,7 +183,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             this.optionGroup = optionGroup;
             this.primaryText = primaryText;
             this.subOptionsText = subOptionsText;
-            this.gate = gate;
             this.category = category;
             this.modifiedCheck = modifiedCheck;
         }
@@ -210,6 +210,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private final SettingsStyle legacyStyle;
     private final List<View> pauseAffectedRows = new ArrayList<>();
+    private final List<OptionGroupViews> pauseAffectedOptionGroups = new ArrayList<>();
     private final List<SearchEntry> searchEntries = new ArrayList<>();
     private final List<SearchSection> searchSections = new ArrayList<>();
     private final List<SubGroup> subGroups = new ArrayList<>();
@@ -239,11 +240,14 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private OptionGroupViews vipOptionGroup;
     private LocketToggleView vipAutoSaveSwitch;
     private LocketToggleView vipPerPersonSwitch;
+    private TextView vipPerPersonSubtitle;
     private TextView savedDraftsToolSubtitle;
     private TextView savedDraftsOptionChip;
     private TextView customCaptionsToolSubtitle;
     private TextView customCaptionsOptionChip;
+    private OptionGroupViews customCaptionsOptionGroup;
     private LocketToggleView customCaptionsSwitch;
+    private LocketToggleView customQuickReactionsSwitch;
     private TextView customFontToolSubtitle;
     private TextView customFontValueChip;
     private TextView locationSpoofToolSubtitle;
@@ -361,6 +365,29 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         return perPersonSubfolder ? (normalizedBase + "/<Friend>") : (normalizedBase + "/VIP");
     }
 
+    /**
+     * Normalizes a zoom tap-stops value for storage: returns {@code ""} when {@code raw} is empty
+     * or matches the default cycle ({@code 0.5, 1, 2, 3, 5}) so selecting the default clears the
+     * Modified state.
+     */
+    static String normalizeZoomTapStopsForStorage(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (DEFAULT_ZOOM_TAP_STOPS_TEXT.equals(trimmed)) {
+            return "";
+        }
+        try {
+            List<Double> parsed = LocketOptionPickerDialog.parseZoomStops(trimmed);
+            if (DEFAULT_ZOOM_TAP_STOPS.equals(parsed)) {
+                return "";
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return trimmed;
+    }
+
     // ------------------------------------------------------------------
     // Sheet lifecycle
     // ------------------------------------------------------------------
@@ -410,6 +437,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private void buildUi(Activity host) {
         pauseAffectedRows.clear();
+        pauseAffectedOptionGroups.clear();
         searchEntries.clear();
         searchSections.clear();
         subGroups.clear();
@@ -735,7 +763,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         btn.setTypeface(theme.fontBold);
         btn.setGravity(Gravity.CENTER);
-        btn.setMinimumHeight(theme.dp(44));
+        btn.setMinimumHeight(theme.dp(48));
         btn.setPadding(theme.dp(16), theme.dp(11), theme.dp(16), theme.dp(11));
         GradientDrawable btnBg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
@@ -875,7 +903,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 null,
                 "master pause locket extra skip runtime hooks disable all",
                 "",
-                null,
                 FilterCategory.SYSTEM,
                 () -> isBoolModified(LocketSettings.PAUSED)
         );
@@ -954,7 +981,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     pillGroup,
                     "quick action pill floating viewfinder history bar buttons",
                     "bookmark button search button add to vip button ribbon star",
-                    null,
                     FilterCategory.TOOLS,
                     () -> isBoolModified(LocketSettings.QUICK_ACTION_PILL)
                             || isBoolModified(LocketSettings.PILL_SHOW_BOOKMARK)
@@ -1001,7 +1027,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools custom captions studio presets gradient emoji cards picker",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         () -> !LocketSettings.CUSTOM_CAPTIONS_SPEC.get().isEmpty()
                 );
@@ -1015,7 +1040,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Location Spoofer",
                         buildLocationSpoofSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketSpoofDialogs.showLocationSpoofer(host, this::syncSpoofSubtitles)
+                        () -> LocketSpoofDialogs.showLocationSpoofer(host, () -> {
+                            syncSpoofSubtitles();
+                            showRestartBanner();
+                        })
                 );
                 View row = rowFromSubtitle(locationSpoofToolSubtitle);
                 groupRows.add(row);
@@ -1025,7 +1053,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools location spoofer coordinates weather city tokyo paris seoul fake gps",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         () -> LocketSettings.LOCATION_SPOOF_ENABLED.get() || LocketSettings.hasSpoofCoordinates()
                 );
@@ -1049,7 +1076,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools streak spoofer days count fire flame",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         () -> LocketSettings.STREAK_SPOOF_ENABLED.get() || LocketSettings.STREAK_SPOOF_DAYS.get() > 0
                 );
@@ -1063,7 +1089,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Time Spoofer",
                         buildTimeSpoofSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketSpoofDialogs.showTimeSpoofer(host, this::syncSpoofSubtitles)
+                        () -> LocketSpoofDialogs.showTimeSpoofer(host, () -> {
+                            syncSpoofSubtitles();
+                            showRestartBanner();
+                        })
                 );
                 View row = rowFromSubtitle(timeSpoofToolSubtitle);
                 groupRows.add(row);
@@ -1073,7 +1102,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools time spoofer freeze clock date timestamp overlay",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         () -> LocketSettings.TIME_SPOOF_ENABLED.get() || LocketSettings.TIME_SPOOF_MILLIS.get() > 0L
                 );
@@ -1100,7 +1128,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools appearance import custom font ttf otf typeface proxima soft file",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         () -> !LocketFonts.FAMILY_DEFAULT.equals(
                                 LocketFonts.normalizeFontFamily(LocketSettings.CUSTOM_FONT.get()))
@@ -1138,7 +1165,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools bookmarks vault favorites saved moments offline backup gallery",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         null
                 );
@@ -1164,7 +1190,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools history search filter caption overlay photo video date range bookmarked",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         LocketHistoryFilterDialog::isFilterActive
                 );
@@ -1180,7 +1205,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         LocketTheme.COLOR_WHITE,
                         () -> LocketVipDialog.show(host, () -> {
                             syncVipFolderUi();
-                            refreshDynamicSubtitlesAsync();
                             LocketQuickActionPill.refresh();
                         })
                 );
@@ -1192,7 +1216,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools vip auto-save friends star archive incoming moments folder subfolder",
                         "pictures image dcim locket per person subfolder",
-                        null,
                         FilterCategory.TOOLS,
                         () -> LocketSettings.VIP_AUTO_SAVE.get()
                                 || !"Pictures/Locket".equals(LocketSettings.VIP_SAVE_BASE_DIR.get())
@@ -1220,7 +1243,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null,
                         "tools saved drafts moment drafts photo video caption local",
                         "",
-                        null,
                         FilterCategory.TOOLS,
                         null
                 );
@@ -1244,7 +1266,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         View celebRow = rowFromSubtitle(celebSub);
         diagRows.add(celebRow);
-        registerSearchEntry(celebRow, null, "tools friends celeb finder celebrity username invite", "", null, FilterCategory.TOOLS, null);
+        registerSearchEntry(celebRow, null, "tools friends celeb finder celebrity username invite", "", FilterCategory.TOOLS, null);
 
         TextView friendInfoSub = ui.addActionRow(
                 toolsCard,
@@ -1258,7 +1280,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         View friendInfoRow = rowFromSubtitle(friendInfoSub);
         diagRows.add(friendInfoRow);
-        registerSearchEntry(friendInfoRow, null, "tools friends friend info lookup username uid gold status", "", null, FilterCategory.TOOLS, null);
+        registerSearchEntry(friendInfoRow, null, "tools friends friend info lookup username uid gold status", "", FilterCategory.TOOLS, null);
 
         if (LocketSettings.REMOTE_CONFIG_EXPLORER.isApplied()) {
             rcExplorerSubtitle = ui.addActionRow(
@@ -1273,7 +1295,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             View rcRow = rowFromSubtitle(rcExplorerSubtitle);
             diagRows.add(rcRow);
-            registerSearchEntry(rcRow, null, "tools debug remote config explorer snapshot keys firebase", "", null, FilterCategory.TOOLS, null);
+            registerSearchEntry(rcRow, null, "tools debug remote config explorer snapshot keys firebase", "", FilterCategory.TOOLS, null);
         }
 
         if (LocketSettings.CONFIG_OVERRIDES_ENABLED.isApplied()) {
@@ -1299,7 +1321,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     null,
                     "tools debug edit hidden config overrides feature flags",
                     "",
-                    null,
                     FilterCategory.TOOLS,
                     () -> !LocketSettings.getConfigOverrides().isEmpty()
             );
@@ -1314,26 +1335,31 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Clean thumbnail & cache",
                     "Clear cached thumbnails and temporary media files",
                     LocketTheme.COLOR_WHITE,
-                    () -> DIALOG_IO_EXECUTOR.execute(() -> {
-                        long freed = LocketCacheCleaner.cleanAll(host);
-                        Activity live = getHostActivity();
-                        if (live != null) {
-                            live.runOnUiThread(() -> {
-                                if (!isHostAlive()) {
-                                    return;
-                                }
-                                Toast.makeText(
-                                        live,
-                                        "Cleaned " + LocketCacheCleaner.formatBytes(freed),
-                                        Toast.LENGTH_SHORT
-                                ).show();
-                            });
-                        }
-                    })
+                    () -> {
+                        final Context appCtx = host.getApplicationContext() != null
+                                ? host.getApplicationContext()
+                                : host;
+                        DIALOG_IO_EXECUTOR.execute(() -> {
+                            long freed = LocketCacheCleaner.cleanAll(appCtx);
+                            Activity live = getHostActivity();
+                            if (live != null) {
+                                live.runOnUiThread(() -> {
+                                    if (!isHostAlive()) {
+                                        return;
+                                    }
+                                    Toast.makeText(
+                                            live,
+                                            "Cleaned " + LocketCacheCleaner.formatBytes(freed),
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                });
+                            }
+                        });
+                    }
             );
             View cacheRow = rowFromSubtitle(cacheSub);
             diagRows.add(cacheRow);
-            registerSearchEntry(cacheRow, null, "tools debug cache cleaner thumbnails clear storage", "", null, FilterCategory.TOOLS, null);
+            registerSearchEntry(cacheRow, null, "tools debug cache cleaner thumbnails clear storage", "", FilterCategory.TOOLS, null);
         }
 
         TextView viewLogsSub = ui.addActionRow(
@@ -1348,7 +1374,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         View viewLogsRow = rowFromSubtitle(viewLogsSub);
         diagRows.add(viewLogsRow);
-        registerSearchEntry(viewLogsRow, null, "tools debug view logs logcat crash diagnostics", "", null, FilterCategory.TOOLS, null);
+        registerSearchEntry(viewLogsRow, null, "tools debug view logs logcat crash diagnostics", "", FilterCategory.TOOLS, null);
 
         TextView exportLogsSub = ui.addActionRow(
                 toolsCard,
@@ -1362,7 +1388,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         View exportLogsRow = rowFromSubtitle(exportLogsSub);
         diagRows.add(exportLogsRow);
-        registerSearchEntry(exportLogsRow, null, "tools debug export logs share report bug", "", null, FilterCategory.TOOLS, null);
+        registerSearchEntry(exportLogsRow, null, "tools debug export logs share report bug", "", FilterCategory.TOOLS, null);
 
         subGroups.add(new SubGroup(diagHeader, diagRows));
         registerSection(content, "TOOLS", toolsCard);
@@ -1400,7 +1426,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "appearance gold colour color accent theme yellow pink cyan", "",
-                    null, FilterCategory.APPEARANCE,
+                    FilterCategory.APPEARANCE,
                     () -> !LocketSettings.STOCK_GOLD_COLOR.equalsIgnoreCase(LocketSettings.getGoldColor())
             );
         }
@@ -1415,6 +1441,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     if (enabled) {
                         LocketOledTheme.apply(host);
                     } else {
+                        showRestartBanner();
                         Toast.makeText(host, "Restart Locket to restore stock surfaces.", Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -1435,7 +1462,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "appearance font typography proxima soft custom ttf otf serif monospace cursive", "",
-                    null, FilterCategory.APPEARANCE,
+                    FilterCategory.APPEARANCE,
                     () -> !LocketFonts.FAMILY_DEFAULT.equals(
                             LocketFonts.normalizeFontFamily(LocketSettings.CUSTOM_FONT.get()))
             );
@@ -1492,6 +1519,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     card,
                     LocketSettings.FILM_BUTTON_ENABLED.get() ? "Viewfinder film button: Shown" : "Viewfinder film button: Hidden"
             );
+            pauseAffectedOptionGroups.add(filmGroup);
             filmGroup.setLazyContentBuilder(() -> ui.addOptionToggleRow(
                     filmGroup.trayContainer,
                     "Show film button",
@@ -1506,7 +1534,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ));
             registerSearchEntry(
                     filmRow, filmGroup, "camera film style filter preset color grading", "show film button viewfinder",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> !LocketFilmStyle.ORIGINAL_ID.equals(LocketSettings.getCameraFilmStyle())
                             || isBoolModified(LocketSettings.FILM_BUTTON_ENABLED)
             );
@@ -1530,7 +1558,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "camera zoom tap stops 0.5x 1x 2x 3x 5x ultrawide ratio cycle", "",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> !LocketSettings.getZoomTapStopsList().isEmpty()
             );
         }
@@ -1564,6 +1592,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(recRow);
 
             final OptionGroupViews recGroup = ui.addCollapsibleOptionGroup(card, buildRecordVideoSummary());
+            pauseAffectedOptionGroups.add(recGroup);
             recGroup.setLazyContentBuilder(() -> {
                 final TextView[] bitrateChip = new TextView[1];
                 bitrateChip[0] = ui.addOptionValueRow(
@@ -1594,7 +1623,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     recRow, recGroup, "camera record video audio duration", "video quality bitrate kbps max recording time seconds length",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> isBoolModified(LocketSettings.RECORD_VIDEO)
                             || LocketSettings.VIDEO_BITRATE.get() != LocketSettings.VIDEO_BITRATE.defaultValue()
                             || LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get() != LocketSettings.MAX_VIDEO_LENGTH_SECONDS.defaultValue()
@@ -1619,7 +1648,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "camera jpeg photo quality compression percent", "",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> LocketSettings.PHOTO_QUALITY.get() != LocketSettings.PHOTO_QUALITY.defaultValue()
             );
         }
@@ -1642,6 +1671,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             pauseAffectedRows.add(vncRow);
             final OptionGroupViews vncGroup = ui.addCollapsibleOptionGroup(card, "Video size: " + formatVideoSizeChip());
+            pauseAffectedOptionGroups.add(vncGroup);
             vncGroup.setLazyContentBuilder(() -> {
                 final TextView[] sizeChip = new TextView[1];
                 sizeChip[0] = ui.addOptionValueRow(
@@ -1660,7 +1690,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     vncRow, vncGroup, "camera fit videos uncropped no crop square", "video size resolution 720 576 480 auto",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> isBoolModified(LocketSettings.VIDEO_NO_CROP)
                             || !LocketSettings.VIDEO_SIZE.get().equals(LocketSettings.VIDEO_SIZE.defaultValue())
             );
@@ -1711,6 +1741,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     card,
                     LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get() ? "Floating pill: Shown" : "Floating pill: Hidden"
             );
+            pauseAffectedOptionGroups.add(draftsGroup);
             draftsGroup.setLazyContentBuilder(() -> {
                 ui.addOptionToggleRow(
                         draftsGroup.trayContainer,
@@ -1738,7 +1769,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     draftsRow, draftsGroup, "camera moment drafts save later", "show floating draft pill saved drafts",
-                    null, FilterCategory.CAMERA,
+                    FilterCategory.CAMERA,
                     () -> isBoolModified(LocketSettings.MOMENT_DRAFTS)
                             || isBoolModified(LocketSettings.MOMENT_DRAFTS_SHOW_PILL)
             );
@@ -1773,6 +1804,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             customCaptionsSwitch = LocketSheetComponents.findToggleView(capRow);
             pauseAffectedRows.add(capRow);
             OptionGroupViews capGroup = ui.addCollapsibleOptionGroup(card, buildCustomCaptionsChipLabel());
+            this.customCaptionsOptionGroup = capGroup;
+            pauseAffectedOptionGroups.add(capGroup);
             capGroup.setLazyContentBuilder(() -> customCaptionsOptionChip = ui.addOptionValueRow(
                     capGroup.trayContainer,
                     "Open Custom Captions Studio",
@@ -1782,7 +1815,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ));
             registerSearchEntry(
                     capRow, capGroup, "captions custom captions studio gradient emoji", "open custom captions studio cards",
-                    null, FilterCategory.CAPTIONS,
+                    FilterCategory.CAPTIONS,
                     () -> isBoolModified(LocketSettings.CUSTOM_CAPTIONS_STUDIO)
                             || !LocketSettings.CUSTOM_CAPTIONS_SPEC.get().isEmpty()
             );
@@ -1809,7 +1842,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "chat default reaction emoji heart fire", "",
-                    null, FilterCategory.CAPTIONS,
+                    FilterCategory.CAPTIONS,
                     () -> !LocketSettings.DEFAULT_REACTION.get().isEmpty()
             );
         }
@@ -1827,8 +1860,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     checked -> LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(host, checked),
                     this::showRestartBanner
             );
+            customQuickReactionsSwitch = LocketSheetComponents.findToggleView(qrRow);
             pauseAffectedRows.add(qrRow);
             final OptionGroupViews qrGroup = ui.addCollapsibleOptionGroup(card, formatQuickReactionsSummary());
+            pauseAffectedOptionGroups.add(qrGroup);
             qrGroup.setLazyContentBuilder(() -> {
                 final TextView[] emojiPreview = new TextView[1];
                 emojiPreview[0] = ui.addOptionValueRow(
@@ -1847,7 +1882,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     qrRow, qrGroup, "chat custom quick reactions emoji row", "reaction emojis bar",
-                    null, FilterCategory.CAPTIONS,
+                    FilterCategory.CAPTIONS,
                     () -> isBoolModified(LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED)
                             || !LocketSettings.getCustomQuickReactionsList().isEmpty()
             );
@@ -1881,6 +1916,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             pauseAffectedRows.add(hsbRow);
             OptionGroupViews hsbGroup = ui.addCollapsibleOptionGroup(card, "Search & Filter \u00B7 Bookmarks Vault");
+            pauseAffectedOptionGroups.add(hsbGroup);
             hsbGroup.setLazyContentBuilder(() -> {
                 historyFilterOptionChip = ui.addOptionValueRow(
                         hsbGroup.trayContainer,
@@ -1906,7 +1942,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     hsbRow, hsbGroup, "history search filter bookmarks vault favorites offline", "search filter history bookmarks vault saved",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.HISTORY_SEARCH_BOOKMARKS)
                             || LocketHistoryFilterDialog.isFilterActive()
             );
@@ -1924,6 +1960,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.VIP_AUTO_SAVE.get(),
                     checked -> {
                         LocketSettings.VIP_AUTO_SAVE.set(host, checked);
+                        syncVipFolderUi();
                         LocketQuickActionPill.refresh();
                     },
                     null
@@ -1936,6 +1973,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Folder: " + buildVipFolderPreviewNow()
             );
             this.vipOptionGroup = vipGroup;
+            pauseAffectedOptionGroups.add(vipGroup);
             vipGroup.setLazyContentBuilder(() -> {
                 vipFolderOptionChip = ui.addOptionValueRow(
                         vipGroup.trayContainer,
@@ -1956,6 +1994,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null
                 );
                 vipPerPersonSwitch = LocketSheetComponents.findToggleView(ppRow);
+                vipPerPersonSubtitle = LocketSheetComponents.findSubtitleView(ppRow);
                 ui.addOptionValueRow(
                         vipGroup.trayContainer,
                         "Manage VIP friends",
@@ -1963,7 +2002,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         false,
                         () -> LocketVipDialog.show(host, () -> {
                             syncVipFolderUi();
-                            refreshDynamicSubtitlesAsync();
                             LocketQuickActionPill.refresh();
                         })
                 );
@@ -1971,7 +2009,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             registerSearchEntry(
                     vipRow, vipGroup, "history vip auto-save friends archive incoming moments",
                     "save base folder pictures image dcim locket per-person subfolder manage vip friends",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.VIP_AUTO_SAVE)
                             || isBoolModified(LocketSettings.VIP_PER_PERSON_SUBFOLDER)
                             || !"Pictures/Locket".equals(LocketSettings.VIP_SAVE_BASE_DIR.get())
@@ -2029,6 +2067,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             pauseAffectedRows.add(nickRow);
             OptionGroupViews nickGroup = ui.addCollapsibleOptionGroup(card, "Manage custom friend nicknames");
+            pauseAffectedOptionGroups.add(nickGroup);
             nickGroup.setLazyContentBuilder(() -> ui.addOptionValueRow(
                     nickGroup.trayContainer,
                     "Manage friend nicknames",
@@ -2038,7 +2077,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ));
             registerSearchEntry(
                     nickRow, nickGroup, "friends custom nicknames rename display name", "manage friend nicknames",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.FRIEND_NICKNAMES_ENABLED)
                             || !"{}".equals(LocketSettings.getFriendNicknamesJson())
             );
@@ -2059,6 +2098,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             pauseAffectedRows.add(lastSendRow);
             OptionGroupViews lastSendGroup = ui.addCollapsibleOptionGroup(card, "View recent friend send timestamps");
+            pauseAffectedOptionGroups.add(lastSendGroup);
             lastSendGroup.setLazyContentBuilder(() -> ui.addOptionValueRow(
                     lastSendGroup.trayContainer,
                     "Friend last locket sent",
@@ -2068,7 +2108,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ));
             registerSearchEntry(
                     lastSendRow, lastSendGroup, "friends last locket timestamp date relative time", "friend last locket sent",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.FRIEND_LAST_SEND_ENABLED)
             );
         }
@@ -2109,17 +2149,21 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             locationSpoofSwitch = LocketSheetComponents.findToggleView(locRow);
             pauseAffectedRows.add(locRow);
             OptionGroupViews locGroup = ui.addCollapsibleOptionGroup(card, buildLocationSpoofChip());
+            pauseAffectedOptionGroups.add(locGroup);
             locGroup.setLazyContentBuilder(() -> locationSpoofOptionChip = ui.addOptionValueRow(
                     locGroup.trayContainer,
                     "Spoof coordinates",
                     buildLocationSpoofChip(),
                     false,
-                    () -> LocketSpoofDialogs.showLocationSpoofer(host, this::syncSpoofSubtitles)
+                    () -> LocketSpoofDialogs.showLocationSpoofer(host, () -> {
+                        syncSpoofSubtitles();
+                        showRestartBanner();
+                    })
             ));
             liveRefreshCallbacks.add(() -> locGroup.refreshSummary(buildLocationSpoofChip()));
             registerSearchEntry(
                     locRow, locGroup, "privacy spoof location coordinates weather city", "spoof coordinates latitude longitude",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.LOCATION_SPOOF_ENABLED) || LocketSettings.hasSpoofCoordinates()
             );
         }
@@ -2143,6 +2187,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             streakSpoofSwitch = LocketSheetComponents.findToggleView(strRow);
             pauseAffectedRows.add(strRow);
             OptionGroupViews strGroup = ui.addCollapsibleOptionGroup(card, LocketSettings.STREAK_SPOOF_DAYS.description());
+            pauseAffectedOptionGroups.add(strGroup);
             strGroup.setLazyContentBuilder(() -> streakSpoofOptionChip = ui.addOptionValueRow(
                     strGroup.trayContainer,
                     "Streak days",
@@ -2153,7 +2198,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             liveRefreshCallbacks.add(() -> strGroup.refreshSummary(LocketSettings.STREAK_SPOOF_DAYS.description()));
             registerSearchEntry(
                     strRow, strGroup, "privacy spoof streak count flame", "streak days",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.STREAK_SPOOF_ENABLED) || LocketSettings.STREAK_SPOOF_DAYS.get() > 0
             );
         }
@@ -2177,17 +2222,21 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             timeSpoofSwitch = LocketSheetComponents.findToggleView(timeRow);
             pauseAffectedRows.add(timeRow);
             OptionGroupViews timeGroup = ui.addCollapsibleOptionGroup(card, LocketSettings.TIME_SPOOF_MILLIS.description());
+            pauseAffectedOptionGroups.add(timeGroup);
             timeGroup.setLazyContentBuilder(() -> timeSpoofOptionChip = ui.addOptionValueRow(
                     timeGroup.trayContainer,
                     "Spoofed time",
                     LocketSettings.TIME_SPOOF_MILLIS.description(),
                     false,
-                    () -> LocketSpoofDialogs.showTimeSpoofer(host, this::syncSpoofSubtitles)
+                    () -> LocketSpoofDialogs.showTimeSpoofer(host, () -> {
+                        syncSpoofSubtitles();
+                        showRestartBanner();
+                    })
             ));
             liveRefreshCallbacks.add(() -> timeGroup.refreshSummary(LocketSettings.TIME_SPOOF_MILLIS.description()));
             registerSearchEntry(
                     timeRow, timeGroup, "privacy spoof time clock date", "spoofed time timestamp",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.TIME_SPOOF_ENABLED) || LocketSettings.TIME_SPOOF_MILLIS.get() > 0L
             );
         }
@@ -2218,6 +2267,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(bioRow);
             OptionGroupViews bioGroup = ui.addCollapsibleOptionGroup(
                     card, "Lock timeout: " + LocketSettings.BIOMETRIC_TIMEOUT.description());
+            pauseAffectedOptionGroups.add(bioGroup);
             bioGroup.setLazyContentBuilder(() -> {
                 final TextView[] timeoutChip = new TextView[1];
                 timeoutChip[0] = ui.addOptionValueRow(
@@ -2236,7 +2286,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     bioRow, bioGroup, "privacy app biometric lock fingerprint face pin", "lock timeout seconds minutes",
-                    null, FilterCategory.PRIVACY,
+                    FilterCategory.PRIVACY,
                     () -> isBoolModified(LocketSettings.BIOMETRIC_LOCK)
                             || LocketSettings.BIOMETRIC_TIMEOUT.get() != LocketSettings.BIOMETRIC_TIMEOUT.defaultValue()
             );
@@ -2294,7 +2344,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "system widget refresh interval minutes background alarm", "",
-                    null, FilterCategory.SYSTEM,
+                    FilterCategory.SYSTEM,
                     () -> LocketSettings.WIDGET_REFRESH_MINUTES.get() != LocketSettings.WIDGET_REFRESH_MINUTES.defaultValue()
             );
 
@@ -2312,6 +2362,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
             pauseAffectedRows.add(nightRow);
             OptionGroupViews nightGroup = ui.addCollapsibleOptionGroup(card, "Sleep window: " + formatWidgetNightHours());
+            pauseAffectedOptionGroups.add(nightGroup);
             nightGroup.setLazyContentBuilder(() -> {
                 final TextView[] windowChip = new TextView[1];
                 windowChip[0] = ui.addOptionValueRow(
@@ -2330,7 +2381,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     nightRow, nightGroup, "system widget pause night sleep hours", "sleep hours window start end",
-                    null, FilterCategory.SYSTEM,
+                    FilterCategory.SYSTEM,
                     () -> isBoolModified(LocketSettings.WIDGET_PAUSE_NIGHT)
                             || LocketSettings.WIDGET_NIGHT_START_HOUR.get() != LocketSettings.WIDGET_NIGHT_START_HOUR.defaultValue()
                             || LocketSettings.WIDGET_NIGHT_END_HOUR.get() != LocketSettings.WIDGET_NIGHT_END_HOUR.defaultValue()
@@ -2351,6 +2402,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(battRow);
             OptionGroupViews battGroup = ui.addCollapsibleOptionGroup(
                     card, "Threshold: " + LocketSettings.WIDGET_LOW_BATTERY_PCT.get() + "%");
+            pauseAffectedOptionGroups.add(battGroup);
             battGroup.setLazyContentBuilder(() -> {
                 final TextView[] battChip = new TextView[1];
                 battChip[0] = ui.addOptionValueRow(
@@ -2369,7 +2421,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     battRow, battGroup, "system widget pause low battery power saver", "low battery threshold percent",
-                    null, FilterCategory.SYSTEM,
+                    FilterCategory.SYSTEM,
                     () -> isBoolModified(LocketSettings.WIDGET_PAUSE_LOW_BATTERY)
                             || LocketSettings.WIDGET_LOW_BATTERY_PCT.get() != LocketSettings.WIDGET_LOW_BATTERY_PCT.defaultValue()
             );
@@ -2407,6 +2459,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(blurRow);
             OptionGroupViews blurGroup = ui.addCollapsibleOptionGroup(
                     card, "Blur strength: " + LocketSettings.WIDGET_BLUR_STRENGTH.description());
+            pauseAffectedOptionGroups.add(blurGroup);
             blurGroup.setLazyContentBuilder(() -> {
                 final TextView[] blurChip = new TextView[1];
                 blurChip[0] = ui.addOptionValueRow(
@@ -2425,7 +2478,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             });
             registerSearchEntry(
                     blurRow, blurGroup, "system widget privacy blur home screen", "blur strength light medium heavy",
-                    null, FilterCategory.SYSTEM,
+                    FilterCategory.SYSTEM,
                     () -> isBoolModified(LocketSettings.WIDGET_PRIVACY_BLUR)
                             || LocketSettings.WIDGET_BLUR_STRENGTH.get() != LocketSettings.WIDGET_BLUR_STRENGTH.defaultValue()
             );
@@ -2449,7 +2502,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             pauseAffectedRows.add(row);
             registerSearchEntry(
                     row, null, "system custom friend widget filter home screen", "",
-                    null, FilterCategory.SYSTEM,
+                    FilterCategory.SYSTEM,
                     () -> !LocketSettings.getWidgetFriendFilter().isEmpty()
             );
         }
@@ -2470,7 +2523,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketTheme.COLOR_WHITE,
                     null
             );
-            registerSearchEntry(rowFromSubtitle(lastUpSub), null, "system debug last upload size", "", null, FilterCategory.SYSTEM, null);
+            registerSearchEntry(rowFromSubtitle(lastUpSub), null, "system debug last upload size", "", FilterCategory.SYSTEM, null);
         }
 
         String lastExit = LocketLogger.getLastExitSummary();
@@ -2485,7 +2538,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketTheme.COLOR_WHITE,
                     null
             );
-            registerSearchEntry(rowFromSubtitle(exitSub), null, "system debug last exit crash anr", "", null, FilterCategory.SYSTEM, null);
+            registerSearchEntry(rowFromSubtitle(exitSub), null, "system debug last exit crash anr", "", FilterCategory.SYSTEM, null);
         }
 
         TextView restartSub = ui.addActionRow(
@@ -2498,7 +2551,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 LocketTheme.COLOR_WHITE,
                 this::restartLocket
         );
-        registerSearchEntry(rowFromSubtitle(restartSub), null, "system restart locket relaunch apply changes", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(rowFromSubtitle(restartSub), null, "system restart locket relaunch apply changes", "", FilterCategory.SYSTEM, null);
 
         TextView resetSub = ui.addActionRow(
                 card,
@@ -2510,7 +2563,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 LocketTheme.COLOR_DANGER,
                 () -> confirmReset(host)
         );
-        registerSearchEntry(rowFromSubtitle(resetSub), null, "system reset settings defaults clear preferences", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(rowFromSubtitle(resetSub), null, "system reset settings defaults clear preferences", "", FilterCategory.SYSTEM, null);
 
         registerSection(content, "WIDGET & SYSTEM", card);
     }
@@ -2541,7 +2594,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         registerSearchEntry(
                 hero, null,
                 "about credits owner toidicakhia morphe app patches github donate ko-fi version bundle",
-                "", null, FilterCategory.SYSTEM, null
+                "", FilterCategory.SYSTEM, null
         );
 
         View dinoRow = ui.addCompactCreditRow(
@@ -2553,7 +2606,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 () -> openExternalUrl(host, MAINTAINER_URL, "dinokhoa GitHub"),
                 () -> copyTextWithToast(host, "GitHub URL", MAINTAINER_URL, "Copied maintainer URL")
         );
-        registerSearchEntry(dinoRow, null, "about credits collaborator maintainer dinokhoa", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(dinoRow, null, "about credits collaborator maintainer dinokhoa", "", FilterCategory.SYSTEM, null);
 
         View akiraRow = ui.addCompactCreditRow(
                 card,
@@ -2564,7 +2617,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 () -> openExternalUrl(host, AKIRA_REPO_URL, "locket-patches GitHub"),
                 () -> copyTextWithToast(host, "GitHub URL", AKIRA_REPO_URL, "Copied locket-patches URL")
         );
-        registerSearchEntry(akiraRow, null, "about credits akira ryuuseiakira locket-patches ui", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(akiraRow, null, "about credits akira ryuuseiakira locket-patches ui", "", FilterCategory.SYSTEM, null);
 
         View kazeRow = ui.addCompactCreditRow(
                 card,
@@ -2575,7 +2628,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 () -> openExternalUrl(host, KAZEXOR_REPO_URL, "kazexor-patches GitHub"),
                 () -> copyTextWithToast(host, "GitHub URL", KAZEXOR_REPO_URL, "Copied kazexor-patches URL")
         );
-        registerSearchEntry(kazeRow, null, "about credits upstream kazexor k4z3x0r", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(kazeRow, null, "about credits upstream kazexor k4z3x0r", "", FilterCategory.SYSTEM, null);
 
         TextView discSub = ui.addActionRow(
                 card,
@@ -2587,7 +2640,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 LocketTheme.COLOR_WHITE_88,
                 null
         );
-        registerSearchEntry(rowFromSubtitle(discSub), null, "about disclaimer official source free gpl", "", null, FilterCategory.SYSTEM, null);
+        registerSearchEntry(rowFromSubtitle(discSub), null, "about disclaimer official source free gpl", "", FilterCategory.SYSTEM, null);
 
         registerSection(content, "ABOUT & CREDITS", card);
     }
@@ -2692,7 +2745,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7 (Default)", "0.5, 1, 2, 3, 5")
                 .addPreset("1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (No ultrawide)", "1, 2, 3")
                 .onSave(val -> {
-                    LocketSettings.setZoomTapStops(host, val);
+                    LocketSettings.setZoomTapStops(host, normalizeZoomTapStopsForStorage(val));
                     LocketPreferences.flush(host);
                     if (chip != null) {
                         chip.setText(formatZoomStopsChip());
@@ -2824,9 +2877,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void showCustomQuickReactionsPicker(Activity host, Runnable onSaved) {
         String current = String.join(" ", LocketSettings.getCustomQuickReactionsList());
         LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Reaction emojis")
-                .subtitle("1\u20139 emojis shown on the quick-reaction bar. Applies after restart.")
+                .subtitle("1\u201320 emojis shown on the quick-reaction bar. Applies after restart.")
                 .kind(LocketOptionPickerDialog.InputKind.EMOJI_TEXT)
-                .range(1, 9)
+                .range(1, 20)
                 .currentValue(current)
                 .defaultValue("")
                 .addPreset("Classic (\u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80)", "\u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80")
@@ -2836,6 +2889,18 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.setCustomQuickReactions(host, val);
                     LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(host, true);
                     LocketPreferences.flush(host);
+                    if (customQuickReactionsSwitch != null) {
+                        customQuickReactionsSwitch.setChecked(true, false);
+                    }
+                    showRestartBanner();
+                })
+                .onReset(() -> {
+                    LocketSettings.setCustomQuickReactions(host, "");
+                    LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(host, false);
+                    LocketPreferences.flush(host);
+                    if (customQuickReactionsSwitch != null) {
+                        customQuickReactionsSwitch.setChecked(false, false);
+                    }
                     showRestartBanner();
                 })
                 .build();
@@ -2844,7 +2909,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private void showVipFolderPicker(Activity host) {
         LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("VIP save base folder")
-                .subtitle("Choose a base gallery folder under Pictures/ or DCIM/ (e.g. Pictures/image \u2192 Pictures/image/<Friend>)")
+                .subtitle("Choose a base gallery folder under Pictures/, DCIM/, or Movies/ (e.g. Pictures/image \u2192 Pictures/image/<Friend>)")
                 .kind(LocketOptionPickerDialog.InputKind.FOLDER_PATH)
                 .currentValue(LocketSettings.VIP_SAVE_BASE_DIR.get())
                 .defaultValue("Pictures/Locket")
@@ -3140,7 +3205,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 null,
                 category.label + " " + title + " " + setting.description() + " " + (extraKeywords != null ? extraKeywords : ""),
                 "",
-                null,
                 category,
                 () -> isBoolModified(setting)
         );
@@ -3159,7 +3223,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             OptionGroupViews optionGroup,
             String primaryText,
             String subOptionsText,
-            RowGate gate,
             FilterCategory category,
             RowGate modifiedCheck
     ) {
@@ -3171,7 +3234,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 optionGroup,
                 normalizeForSearch(primaryText),
                 normalizeForSearch(subOptionsText),
-                gate,
                 category,
                 modifiedCheck
         ));
@@ -3217,14 +3279,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         int visibleCount = 0;
 
         for (SearchEntry entry : searchEntries) {
-            if (entry.gate != null && !entry.gate.isAllowed()) {
-                entry.rowView.setVisibility(View.GONE);
-                if (entry.optionGroup != null) {
-                    entry.optionGroup.setSearchExpanded(false);
-                    entry.optionGroup.setGroupVisible(false);
-                }
-                continue;
-            }
             boolean matchesCategory;
             if (!categoryActive) {
                 matchesCategory = true;
@@ -3362,7 +3416,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     }
                 }
                 if (needVip && vipToolSubtitle != null) {
-                    vipToolSubtitle.setText(vipCount + (vipCount == 1 ? " VIP" : " VIPs")
+                    vipToolSubtitle.setText((LocketSettings.VIP_AUTO_SAVE.get() ? "ON" : "OFF")
+                            + " \u00B7 " + vipCount + (vipCount == 1 ? " VIP" : " VIPs")
                             + " \u00B7 " + vipSaved + " archived \u00B7 " + buildVipFolderPreviewNow());
                 }
                 if (needDrafts) {
@@ -3393,11 +3448,20 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         syncHistoryFilterUi();
         syncSpoofSubtitles();
         syncVipFolderUi();
+        if (customCaptionsSwitch != null) {
+            customCaptionsSwitch.setChecked(LocketSettings.CUSTOM_CAPTIONS_STUDIO.get(), false);
+        }
         if (customCaptionsToolSubtitle != null) {
             customCaptionsToolSubtitle.setText(buildCustomCaptionsSubtitle());
         }
         if (customCaptionsOptionChip != null) {
             customCaptionsOptionChip.setText(buildCustomCaptionsChipLabel());
+        }
+        if (customCaptionsOptionGroup != null) {
+            customCaptionsOptionGroup.refreshSummary(buildCustomCaptionsChipLabel());
+        }
+        if (customQuickReactionsSwitch != null) {
+            customQuickReactionsSwitch.setChecked(LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.get(), false);
         }
         if (rcExplorerSubtitle != null) {
             rcExplorerSubtitle.setText(buildRcExplorerSubtitle());
@@ -3428,6 +3492,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (vipPerPersonSwitch != null) {
             vipPerPersonSwitch.setChecked(LocketSettings.VIP_PER_PERSON_SUBFOLDER.get(), false);
         }
+        if (vipPerPersonSubtitle != null) {
+            vipPerPersonSubtitle.setText("Save into " + preview);
+        }
         if (vipFolderOptionChip != null) {
             vipFolderOptionChip.setText(LocketSettings.VIP_SAVE_BASE_DIR.description());
         }
@@ -3435,7 +3502,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             vipOptionGroup.refreshSummary("Folder: " + preview);
         }
         if (vipToolSubtitle != null) {
-            vipToolSubtitle.setText(buildVipPreviewSummary());
+            refreshDynamicSubtitlesAsync();
         }
     }
 
@@ -3482,6 +3549,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     private void onCustomCaptionsChanged() {
+        String chipLabel = buildCustomCaptionsChipLabel();
         if (customCaptionsSwitch != null) {
             customCaptionsSwitch.setChecked(LocketSettings.CUSTOM_CAPTIONS_STUDIO.get(), false);
         }
@@ -3489,7 +3557,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             customCaptionsToolSubtitle.setText(buildCustomCaptionsSubtitle());
         }
         if (customCaptionsOptionChip != null) {
-            customCaptionsOptionChip.setText(buildCustomCaptionsChipLabel());
+            customCaptionsOptionChip.setText(chipLabel);
+        }
+        if (customCaptionsOptionGroup != null) {
+            customCaptionsOptionGroup.refreshSummary(chipLabel);
         }
         showRestartBanner();
     }
@@ -3516,6 +3587,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         float alpha = paused ? 0.45f : 1.0f;
         for (View row : pauseAffectedRows) {
             row.setAlpha(alpha);
+        }
+        for (OptionGroupViews group : pauseAffectedOptionGroups) {
+            group.setActive(!paused);
         }
         updateQuickActionPillGroupState();
     }
@@ -3875,7 +3949,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ScrollView scroll = new ScrollView(host);
             scroll.setVerticalScrollBarEnabled(false);
             scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             LinearLayout body = new LinearLayout(host);
             body.setOrientation(LinearLayout.VERTICAL);
             body.setPadding(theme.dp(16), theme.dp(4), theme.dp(16), theme.dp(22));

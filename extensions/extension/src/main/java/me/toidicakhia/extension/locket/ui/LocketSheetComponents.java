@@ -64,6 +64,7 @@ public final class LocketSheetComponents {
 
     private static final String TAG_CARD_DIVIDER = "lp_card_divider";
     public static final String TAG_SUBGROUP_HEADER = "lp_subgroup_header";
+    private static final String TAG_ROW_SUBTITLE = "lp_row_subtitle";
 
     public enum ToggleMode {
         LIVE("LIVE", LocketTheme.COLOR_LIVE_BG, LocketTheme.COLOR_LIVE_TEXT, false),
@@ -87,11 +88,7 @@ public final class LocketSheetComponents {
         void onChanged(boolean checked);
     }
 
-    public interface ChoiceListener {
-        void onSelected(int index);
-    }
-
-    /** Lifecycle-guarded bottom-sheet modal used by {@link #showConfirmSheet} and {@link #showChoiceSheet}. */
+    /** Lifecycle-guarded bottom-sheet modal used by {@link #showConfirmSheet}. */
     private static final class LocketModalSheetDialog extends LocketBaseSheetDialog {
         private final int topGapPx;
         private final int minBottomPadPx;
@@ -129,21 +126,13 @@ public final class LocketSheetComponents {
 
         @Override
         protected float getEntranceOffsetPx() {
-            return 48f;
+            return theme.dp(48);
         }
 
         @Override
         protected long getEntranceDurationMs() {
             return 180L;
         }
-    }
-
-    /**
-     * Configures edge-to-edge system bar appearance and display cutout mode for a bottom-sheet
-     * {@link android.app.Dialog} window across API 27–36 (without IME resizing).
-     */
-    public static void applyEdgeToEdgeDialogWindow(Window window) {
-        applyEdgeToEdgeDialogWindow(window, false);
     }
 
     /**
@@ -179,18 +168,6 @@ public final class LocketSheetComponents {
         } else {
             applyLegacyEdgeToEdgeWindow(window, includeIme);
         }
-    }
-
-    /**
-     * Applies non-doubled systemBar insets to a bottom-sheet root/sheet pair across API 27–36.
-     */
-    public static void applyBottomSheetWindowInsets(
-            View root,
-            final View sheet,
-            final int baseTopMargin,
-            final int baseBottomPadding
-    ) {
-        applyBottomSheetWindowInsets(root, sheet, baseTopMargin, baseBottomPadding, false);
     }
 
     /**
@@ -324,6 +301,18 @@ public final class LocketSheetComponents {
     }
 
     /**
+     * Finds the subtitle {@link TextView} inside a row created by {@link #addToggleRow} or
+     * {@link #addOptionToggleRow}.
+     */
+    public static TextView findSubtitleView(View row) {
+        if (row == null) {
+            return null;
+        }
+        View found = row.findViewWithTag(TAG_ROW_SUBTITLE);
+        return found instanceof TextView ? (TextView) found : null;
+    }
+
+    /**
      * Applies non-doubled systemBar + optional IME insets and responsive tablet/cover-screen
      * sizing to a bottom-sheet root/sheet pair across API 27–36.
      */
@@ -340,19 +329,25 @@ public final class LocketSheetComponents {
         final int padLeft = sheet.getPaddingLeft();
         final int padTop = sheet.getPaddingTop();
         final int padRight = sheet.getPaddingRight();
-        applyResponsiveSheetLayout(root, sheet);
+        applyResponsiveSheetLayout(root, sheet, 0, 0);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int leftInset;
             int topInset;
+            int rightInset;
             int bottomInset;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 int mask = WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout()
                         | (includeIme ? WindowInsets.Type.ime() : 0);
                 android.graphics.Insets sys = insets.getInsets(mask);
+                leftInset = sys.left;
                 topInset = sys.top;
+                rightInset = sys.right;
                 bottomInset = sys.bottom;
             } else {
+                leftInset = legacyLeftInset(insets);
                 topInset = legacyTopInset(insets);
+                rightInset = legacyRightInset(insets);
                 bottomInset = includeIme ? legacyBottomInset(insets) : legacyStableBottomInset(insets);
             }
             DisplayMetrics dm = v.getResources().getDisplayMetrics();
@@ -362,13 +357,15 @@ public final class LocketSheetComponents {
             if (heightDp < 520f && baseTopMargin > 0) {
                 effectiveTopMargin = Math.min(baseTopMargin, Math.round(10f * density));
             }
-            applyResponsiveSheetLayout(v, sheet);
+            boolean horizontalMarginsApplied = applyResponsiveSheetLayout(v, sheet, leftInset, rightInset);
             if (baseTopMargin >= 0 && sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) sheet.getLayoutParams();
                 mlp.topMargin = topInset + effectiveTopMargin;
                 sheet.setLayoutParams(mlp);
             }
-            sheet.setPadding(padLeft, padTop, padRight, Math.max(bottomInset, baseBottomPadding));
+            int effPadLeft = horizontalMarginsApplied ? padLeft : (padLeft + leftInset);
+            int effPadRight = horizontalMarginsApplied ? padRight : (padRight + rightInset);
+            sheet.setPadding(effPadLeft, padTop, effPadRight, Math.max(bottomInset, baseBottomPadding));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 return WindowInsets.CONSUMED;
             }
@@ -377,31 +374,51 @@ public final class LocketSheetComponents {
         root.requestApplyInsets();
     }
 
-    private static void applyResponsiveSheetLayout(View hostView, View sheet) {
+    /**
+     * Applies responsive width capping on wide displays (>= 600 dp). Returns {@code true} when
+     * horizontal safe-area margins were applied directly to the sheet layout params.
+     */
+    private static boolean applyResponsiveSheetLayout(
+            View hostView,
+            View sheet,
+            int leftInset,
+            int rightInset
+    ) {
         if (hostView == null || sheet == null) {
-            return;
+            return false;
         }
         ViewGroup.LayoutParams rawLp = sheet.getLayoutParams();
         if (!(rawLp instanceof FrameLayout.LayoutParams)) {
-            return;
+            return false;
         }
         DisplayMetrics dm = hostView.getResources().getDisplayMetrics();
         float density = dm.density > 0f ? dm.density : 1f;
         float widthDp = dm.widthPixels / density;
         FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) rawLp;
         if (widthDp >= 600f) {
-            int cappedWidth = Math.min(dm.widthPixels, Math.round(560f * density));
+            int usableWidth = Math.max(0, dm.widthPixels - leftInset - rightInset);
+            int cappedWidth = Math.min(usableWidth, Math.round(560f * density));
             int targetGravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            if (flp.width != cappedWidth || flp.gravity != targetGravity) {
+            if (flp.width != cappedWidth
+                    || flp.gravity != targetGravity
+                    || flp.leftMargin != leftInset
+                    || flp.rightMargin != rightInset) {
                 flp.width = cappedWidth;
                 flp.gravity = targetGravity;
+                flp.leftMargin = leftInset;
+                flp.rightMargin = rightInset;
                 sheet.setLayoutParams(flp);
             }
-        } else if (flp.width > 0) {
+            return true;
+        }
+        if (flp.width > 0 || flp.leftMargin != 0 || flp.rightMargin != 0) {
             flp.width = ViewGroup.LayoutParams.MATCH_PARENT;
             flp.gravity = Gravity.BOTTOM;
+            flp.leftMargin = 0;
+            flp.rightMargin = 0;
             sheet.setLayoutParams(flp);
         }
+        return false;
     }
 
     /**
@@ -440,8 +457,30 @@ public final class LocketSheetComponents {
     }
 
     @SuppressWarnings("deprecation")
+    private static int legacyLeftInset(WindowInsets insets) {
+        int sys = insets.getSystemWindowInsetLeft();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+            return Math.max(sys, insets.getDisplayCutout().getSafeInsetLeft());
+        }
+        return sys;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static int legacyRightInset(WindowInsets insets) {
+        int sys = insets.getSystemWindowInsetRight();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+            return Math.max(sys, insets.getDisplayCutout().getSafeInsetRight());
+        }
+        return sys;
+    }
+
+    @SuppressWarnings("deprecation")
     private static int legacyTopInset(WindowInsets insets) {
-        return insets.getSystemWindowInsetTop();
+        int sys = insets.getSystemWindowInsetTop();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+            return Math.max(sys, insets.getDisplayCutout().getSafeInsetTop());
+        }
+        return sys;
     }
 
     @SuppressWarnings("deprecation")
@@ -451,7 +490,7 @@ public final class LocketSheetComponents {
 
     @SuppressWarnings("deprecation")
     private static int legacyStableBottomInset(WindowInsets insets) {
-        return Math.max(insets.getStableInsetBottom(), insets.getSystemWindowInsetBottom());
+        return insets.getStableInsetBottom();
     }
 
     @SuppressWarnings("deprecation")
@@ -682,11 +721,17 @@ public final class LocketSheetComponents {
         sheetLp.topMargin = theme.dp(48);
         sheet.setLayoutParams(sheetLp);
 
-        sheet.addView(buildGrabber());
+        View grabber = buildGrabber();
+        sheet.addView(grabber);
 
-        LinearLayout inner = new LinearLayout(activity);
-        inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(theme.dp(18), theme.dp(8), theme.dp(18), theme.dp(22));
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout scrollBody = new LinearLayout(activity);
+        scrollBody.setOrientation(LinearLayout.VERTICAL);
+        scrollBody.setPadding(theme.dp(18), theme.dp(8), theme.dp(18), 0);
 
         LinearLayout card = buildCard();
         card.setPadding(theme.dp(18), theme.dp(16), theme.dp(18), theme.dp(16));
@@ -711,14 +756,16 @@ public final class LocketSheetComponents {
             msgView.setLayoutParams(msgLp);
             card.addView(msgView);
         }
-        inner.addView(card);
+        scrollBody.addView(card);
+        scroll.addView(scrollBody);
+        sheet.addView(scroll);
 
         LinearLayout btnRow = new LinearLayout(activity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams btnRowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        btnRowLp.topMargin = theme.dp(14);
+        btnRowLp.setMargins(theme.dp(18), theme.dp(14), theme.dp(18), theme.dp(22));
         btnRow.setLayoutParams(btnRowLp);
 
         final LocketModalSheetDialog[] dialogRef = new LocketModalSheetDialog[1];
@@ -771,169 +818,13 @@ public final class LocketSheetComponents {
         });
         btnRow.addView(confirmBtn);
 
-        inner.addView(btnRow);
-        sheet.addView(inner);
+        sheet.addView(btnRow);
         backdrop.addView(sheet);
 
         final LocketModalSheetDialog dialog = new LocketModalSheetDialog(
                 activity, theme, backdrop, sheet, theme.dp(48), 0);
         dialogRef[0] = dialog;
-        backdrop.setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
-    }
-
-    /**
-     * Shows a dark Locket-styled single-choice bottom sheet replacing stock {@code AlertDialog}s.
-     */
-    public void showChoiceSheet(
-            Activity activity,
-            String titleText,
-            CharSequence[] items,
-            int checkedIndex,
-            String cancelLabel,
-            ChoiceListener onSelected
-    ) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || items == null || items.length == 0) {
-            return;
-        }
-        FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        LinearLayout sheet = new LinearLayout(activity);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setClickable(true);
-        sheet.setBackground(theme.buildSheetBackground());
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        sheetLp.topMargin = theme.dp(56);
-        sheet.setLayoutParams(sheetLp);
-
-        final LocketModalSheetDialog[] dialogRef = new LocketModalSheetDialog[1];
-
-        sheet.addView(buildGrabber());
-
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(theme.dp(20), theme.dp(6), theme.dp(16), theme.dp(10));
-
-        TextView titleView = new TextView(activity);
-        titleView.setText(titleText);
-        titleView.setTextColor(LocketTheme.COLOR_WHITE);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        titleView.setTypeface(theme.fontBold);
-        titleView.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(titleView);
-
-        View closeBtn = buildCloseButton("Close", () -> {
-            if (dialogRef[0] != null) {
-                dialogRef[0].dismiss();
-            }
-        });
-        header.addView(closeBtn);
-        sheet.addView(header);
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(theme.dp(16), theme.dp(4), theme.dp(16), theme.dp(22));
-
-        LinearLayout listCard = buildCard();
-        for (int i = 0; i < items.length; i++) {
-            final int idx = i;
-            boolean selected = (i == checkedIndex);
-            if (i > 0) {
-                View div = new View(activity);
-                div.setBackgroundColor(LocketTheme.COLOR_WHITE_08);
-                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 1);
-                dlp.leftMargin = theme.dp(16);
-                dlp.rightMargin = theme.dp(16);
-                div.setLayoutParams(dlp);
-                listCard.addView(div);
-            }
-
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(theme.dp(48));
-            row.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
-            row.setBackground(theme.buildRowRipple());
-            row.setOnClickListener(v -> {
-                if (dialogRef[0] != null) {
-                    dialogRef[0].dismiss();
-                }
-                if (onSelected != null) {
-                    onSelected.onSelected(idx);
-                }
-            });
-
-            TextView itemLabel = new TextView(activity);
-            itemLabel.setText(items[i]);
-            itemLabel.setTextColor(selected ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE);
-            itemLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            itemLabel.setTypeface(selected ? theme.fontBold : theme.fontSemibold);
-            itemLabel.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            itemLabel.setPadding(0, 0, theme.dp(10), 0);
-            row.addView(itemLabel);
-
-            if (selected) {
-                ImageView check = buildTintedIcon("ic_checkmark", LocketTheme.COLOR_GOLD, theme.dp(18));
-                if (check != null) {
-                    row.addView(check);
-                } else {
-                    row.addView(buildPill(
-                            "ACTIVE",
-                            LocketTheme.COLOR_GOLD_TINT,
-                            LocketTheme.COLOR_GOLD
-                    ));
-                }
-            }
-            listCard.addView(row);
-        }
-        body.addView(listCard);
-
-        if (cancelLabel != null && !cancelLabel.isEmpty()) {
-            TextView cancelBtn = new TextView(activity);
-            cancelBtn.setText(cancelLabel);
-            cancelBtn.setTextColor(LocketTheme.COLOR_WHITE_60);
-            cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            cancelBtn.setTypeface(theme.fontBold);
-            cancelBtn.setGravity(Gravity.CENTER);
-            cancelBtn.setMinimumHeight(theme.dp(48));
-            cancelBtn.setPadding(theme.dp(14), theme.dp(12), theme.dp(14), theme.dp(12));
-            GradientDrawable cancelBg = new GradientDrawable();
-            cancelBg.setColor(LocketTheme.COLOR_CARD_BG);
-            cancelBg.setCornerRadius(theme.dp(14));
-            cancelBg.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_08);
-            cancelBtn.setBackground(cancelBg);
-            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cLp.topMargin = theme.dp(12);
-            cancelBtn.setLayoutParams(cLp);
-            cancelBtn.setOnClickListener(v -> {
-                if (dialogRef[0] != null) {
-                    dialogRef[0].dismiss();
-                }
-            });
-            body.addView(cancelBtn);
-        }
-
-        scroll.addView(body);
-        sheet.addView(scroll);
-        backdrop.addView(sheet);
-
-        final LocketModalSheetDialog dialog = new LocketModalSheetDialog(
-                activity, theme, backdrop, sheet, theme.dp(56), 0);
-        dialogRef[0] = dialog;
+        dialog.attachSwipeToDismiss(grabber);
         backdrop.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
     }
@@ -1248,6 +1139,7 @@ public final class LocketSheetComponents {
         textCol.addView(titleRow);
 
         TextView subtitle = new TextView(theme.context);
+        subtitle.setTag(TAG_ROW_SUBTITLE);
         subtitle.setText(subtitleText);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -1340,6 +1232,7 @@ public final class LocketSheetComponents {
         textCol.addView(title);
 
         TextView subtitle = new TextView(theme.context);
+        subtitle.setTag(TAG_ROW_SUBTITLE);
         subtitle.setText(subtitleText);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -1517,7 +1410,7 @@ public final class LocketSheetComponents {
         LinearLayout pill = new LinearLayout(theme.context);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER);
-        pill.setMinimumHeight(theme.dp(44));
+        pill.setMinimumHeight(theme.dp(48));
         pill.setPadding(theme.dp(10), theme.dp(10), theme.dp(10), theme.dp(10));
         pill.setBackground(theme.buildCreditPillBackground(primaryGold));
         pill.setClickable(true);
@@ -1610,6 +1503,7 @@ public final class LocketSheetComponents {
         textCol.addView(title);
 
         TextView subtitle = new TextView(theme.context);
+        subtitle.setTag(TAG_ROW_SUBTITLE);
         subtitle.setText(subtitleText);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_50);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
@@ -1706,6 +1600,7 @@ public final class LocketSheetComponents {
         textCol.addView(titleRow);
 
         TextView subtitle = new TextView(theme.context);
+        subtitle.setTag(TAG_ROW_SUBTITLE);
         subtitle.setText(subtitleText);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -1743,7 +1638,7 @@ public final class LocketSheetComponents {
         LinearLayout trigger = new LinearLayout(theme.context);
         trigger.setOrientation(LinearLayout.HORIZONTAL);
         trigger.setGravity(Gravity.CENTER_VERTICAL);
-        trigger.setMinimumHeight(theme.dp(44));
+        trigger.setMinimumHeight(theme.dp(48));
         trigger.setPadding(theme.dp(11), theme.dp(11), theme.dp(10), theme.dp(11));
         trigger.setBackground(theme.buildSummaryStripBackground());
         trigger.setForeground(theme.buildRowRipple());
@@ -1939,6 +1834,7 @@ public final class LocketSheetComponents {
 
         if (subtitleText != null && !subtitleText.isEmpty()) {
             TextView subtitle = new TextView(theme.context);
+            subtitle.setTag(TAG_ROW_SUBTITLE);
             subtitle.setText(subtitleText);
             subtitle.setTextColor(LocketTheme.COLOR_WHITE_50);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
