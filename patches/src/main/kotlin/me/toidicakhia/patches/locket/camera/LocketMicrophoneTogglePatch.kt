@@ -79,7 +79,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu51;"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lv51;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {

@@ -97,7 +97,7 @@ val locketVideoCropPatch = bytecodePatch(
         val sendCheck = LocketSendDurationCheckFingerprint.matchSingle().method
         val sendBody = sendCheck.instructions.toList()
         val durationCheckIndex = sendBody.indexOfFirst { instruction ->
-            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lwk9;->d(J)Z"
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lgl9;->d(J)Z"
         }
         if (durationCheckIndex < 0) {
             throw PatchException("Could not locate the send-time video duration check.")
@@ -107,7 +107,7 @@ val locketVideoCropPatch = bytecodePatch(
             throw PatchException("Send-time video duration check has no move-result.")
         }
         val allowanceSites = mutableListOf<Pair<Int, Int>>()
-        for ((label, reference) in listOf("gold" to "Ljr6;->f:J", "standard" to "Ljr6;->e:J")) {
+        for ((label, reference) in listOf("gold" to "Lrr6;->f:J", "standard" to "Lrr6;->e:J")) {
             val allowanceIndex =
                 (durationCheckIndex - 1 downTo maxOf(0, durationCheckIndex - 16)).firstOrNull { candidate ->
                     (sendBody[candidate] as? ReferenceInstruction)?.reference?.toString() == reference
@@ -119,7 +119,7 @@ val locketVideoCropPatch = bytecodePatch(
         }
 
         val reportedLimitIndex = sendBody.indexOfLast { instruction ->
-            (instruction as? ReferenceInstruction)?.reference?.toString() == "Ljr6;->e:J"
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lrr6;->e:J"
         }
         if (reportedLimitIndex < 0) {
             throw PatchException("Could not locate the reported Gold video duration.")
@@ -172,7 +172,7 @@ val locketVideoCropPatch = bytecodePatch(
             (instruction as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ldgg;-><init>") == true
+                ?.contains("Lugg;-><init>") == true
         }
         // 🐉 video-crop-patch-acc154
         if (encoderInitIndex < 0) {
@@ -189,7 +189,7 @@ val locketVideoCropPatch = bytecodePatch(
             """
                 invoke-static/range {v$encoderRegister .. v$encoderRegister}, $VIDEO_CROP->applyPendingBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v$encoderRegister
-                check-cast v$encoderRegister, Ldgg;
+                check-cast v$encoderRegister, Lugg;
             """.trimIndent()
         )
 
@@ -199,7 +199,7 @@ val locketVideoCropPatch = bytecodePatch(
                 """
                     invoke-static {p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p1
-                    check-cast p1, Lx76;
+                    check-cast p1, La86;
                 """.trimIndent()
             )
         }
@@ -207,7 +207,7 @@ val locketVideoCropPatch = bytecodePatch(
         val stateZeroSites = body.indices.filter { index ->
             val reference = (body[index] as? ReferenceInstruction)?.reference
             reference is MethodReference &&
-                reference.definingClass == "Liyb;" &&
+                reference.definingClass == "Lwyb;" &&
                 reference.name == "e"
         }
         if (stateZeroSites.size != 1) {
@@ -299,7 +299,7 @@ val locketVideoCropPatch = bytecodePatch(
         // Optional no-crop fit: rewrite the Media3 Presentation layout argument
         // (1 = scale-to-fit-with-cropping) when the toggle is on.
         val presentationSites = implementation.instructions.withIndex().filter { (_, instruction) ->
-            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lrsb;->f(III)Lrsb;"
+            (instruction as? ReferenceInstruction)?.reference?.toString() == "Lftb;->f(III)Lftb;"
         }
         if (presentationSites.size != 1) {
             throw PatchException(

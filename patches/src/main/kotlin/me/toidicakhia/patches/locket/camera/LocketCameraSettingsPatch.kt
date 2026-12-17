@@ -53,7 +53,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
             }
             val constructorNearby = (index - 1 downTo maxOf(0, index - 3)).any { candidate ->
                 (instructions[candidate] as? ReferenceInstruction)?.reference
-                    ?.toString()?.contains("Lmb4;-><init>") == true
+                    ?.toString()?.contains("Lpb4;-><init>") == true
             }
             if (constructorNearby) {
                 returns += index to (instruction as OneRegisterInstruction).registerA
@@ -69,7 +69,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
                 """
                     invoke-static/range {v$register .. v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
-                    check-cast v$register, Lmb4;
+                    check-cast v$register, Lpb4;
                 """.trimIndent()
             )
         }
