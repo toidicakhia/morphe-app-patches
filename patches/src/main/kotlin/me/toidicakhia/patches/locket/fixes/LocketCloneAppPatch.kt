@@ -295,7 +295,7 @@ val locketCloneAppPatch = resourcePatch(
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.SYSTEM)
+    category(LocketCategories.EXPERT)
     dependsOn(locketSpoofFirebasePackagePatch, locketSpoofFirebaseCertPatch)
 
     val clonePackage by stringOption(

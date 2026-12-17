@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.fixes.cloneLocketManifest
 import me.toidicakhia.patches.locket.fixes.findFirebaseAndroidPackageHeaderSites
 import me.toidicakhia.patches.locket.fixes.findRemoteConfigBodyPackageNameSites
@@ -29,6 +30,7 @@ class LocketCloneAppPatchTest {
     fun `cloning is opt-in and requires a distinct package and literal app name`() {
         val patch = locketCloneAppPatch
         assertFalse(patch.default)
+        assertEquals(LocketCategories.EXPERT, patch.category)
         assertEquals("com.locket.Locket", patch.compatibility?.single()?.packageName)
         val id = patch.options["packageName"] as Option<String>
         val label = patch.options["appName"] as Option<String>

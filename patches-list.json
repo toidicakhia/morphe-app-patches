@@ -1240,7 +1240,7 @@
       "name": "Clone app",
       "description": "Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.",
       "default": false,
-      "category": "System",
+      "category": "Expert",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
