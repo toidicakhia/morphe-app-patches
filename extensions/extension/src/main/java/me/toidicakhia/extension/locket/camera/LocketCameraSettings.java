@@ -60,7 +60,7 @@ public final class LocketCameraSettings {
             boolean changed = false;
             boolean paused = LocketSettings.isPaused();
 
-            if (!paused && LocketSettings.isApplied("silentShutter") && values[10] != null) {
+            if (!paused && LocketSettings.SILENT_SHUTTER.isApplied() && values[10] != null) {
                 Object off = enumConstant(values[10], 2);
                 if (off != null && off != values[10]) {
                     values[10] = off;
@@ -87,7 +87,7 @@ public final class LocketCameraSettings {
                 }
             }
 
-            if (!paused && LocketSettings.isApplied("photoResolution") && values[6] != null) {
+            if (!paused && LocketSettings.PHOTO_RESOLUTION.isApplied() && values[6] != null) {
                 Object capped = capResolution(values[6]);
                 if (capped != null && capped != values[6]) {
                     values[6] = capped;

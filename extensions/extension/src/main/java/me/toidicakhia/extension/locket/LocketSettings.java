@@ -39,6 +39,7 @@ import me.toidicakhia.extension.locket.camera.LocketAutoSave;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureChoiceSetting;
+import me.toidicakhia.extension.locket.settings.FeatureHandle;
 import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
 import me.toidicakhia.extension.locket.settings.FeatureLongSetting;
 import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
@@ -278,6 +279,23 @@ public final class LocketSettings {
     // shims over this set (patched bytecode calls them by name).
     // ------------------------------------------------------------------
 
+    // Features asked about at feature level: pure behaviour patches with no
+    // setting of their own, plus CUSTOM_WIDGET whose settings (the hide-*
+    // toggles, blur strength) have no master toggle. The id string lives
+    // only in these declarations.
+    public static final FeatureHandle COMPACT_PREVIEW = new FeatureHandle("compactPreview");
+    public static final FeatureHandle CUSTOM_WIDGET = new FeatureHandle("customWidget");
+    public static final FeatureHandle EMAIL_LOGIN = new FeatureHandle("emailLogin");
+    public static final FeatureHandle GOLD_BADGE = new FeatureHandle("goldBadge");
+    public static final FeatureHandle HISTORY_REACTION = new FeatureHandle("historyReaction");
+    public static final FeatureHandle KEEP_HOLIDAY_CAPTIONS = new FeatureHandle("keepHolidayCaptions");
+    public static final FeatureHandle MUSIC_CAPTION = new FeatureHandle("musicCaption");
+    public static final FeatureHandle PHOTO_RESOLUTION = new FeatureHandle("photoResolution");
+    public static final FeatureHandle PRESET_CAPTIONS = new FeatureHandle("presetCaptions");
+    public static final FeatureHandle REMOTE_CONFIG_EXPLORER = new FeatureHandle("remoteConfigExplorer");
+    public static final FeatureHandle SILENT_SHUTTER = new FeatureHandle("silentShutter");
+    public static final FeatureHandle UNSEND_ANY_MESSAGE = new FeatureHandle("unsendAnyMessage");
+
     private static final Set<String> APPLIED_FEATURES =
             Collections.synchronizedSet(new HashSet<String>());
 
@@ -372,7 +390,7 @@ public final class LocketSettings {
 
     public static void markGroupsHeartbeatPatchApplied() { markApplied("groupsHeartbeat"); }
 
-    public static void markRemoteConfigExplorerPatchApplied() { markApplied("remoteConfigExplorer"); }
+    public static void markRemoteConfigExplorerPatchApplied() { REMOTE_CONFIG_EXPLORER.markApplied(); }
 
     public static void markAutoSaveSentPatchApplied() { markApplied("autoSaveSent"); }
 
@@ -398,7 +416,7 @@ public final class LocketSettings {
 
     public static void markCameraGridOverlayPatchApplied() { markApplied("cameraGridOverlay"); }
 
-    public static void markCompactPreviewPatchApplied() { markApplied("compactPreview"); }
+    public static void markCompactPreviewPatchApplied() { COMPACT_PREVIEW.markApplied(); }
 
     public static void markRemoveShareWatermarksPatchApplied() { markApplied("removeShareWatermarks"); }
 
@@ -408,23 +426,23 @@ public final class LocketSettings {
 
     public static void markPhotoQualityPatchApplied() { markApplied("photoQuality"); }
 
-    public static void markSilentShutterPatchApplied() { markApplied("silentShutter"); }
+    public static void markSilentShutterPatchApplied() { SILENT_SHUTTER.markApplied(); }
 
-    public static void markPhotoResolutionPatchApplied() { markApplied("photoResolution"); }
+    public static void markPhotoResolutionPatchApplied() { PHOTO_RESOLUTION.markApplied(); }
 
-    public static void markMusicCaptionPatchApplied() { markApplied("musicCaption"); }
+    public static void markMusicCaptionPatchApplied() { MUSIC_CAPTION.markApplied(); }
 
-    public static void markUnsendAnyMessagePatchApplied() { markApplied("unsendAnyMessage"); }
+    public static void markUnsendAnyMessagePatchApplied() { UNSEND_ANY_MESSAGE.markApplied(); }
 
-    public static void markEmailLoginPatchApplied() { markApplied("emailLogin"); }
+    public static void markEmailLoginPatchApplied() { EMAIL_LOGIN.markApplied(); }
 
-    public static void markPresetCaptionsPatchApplied() { markApplied("presetCaptions"); }
+    public static void markPresetCaptionsPatchApplied() { PRESET_CAPTIONS.markApplied(); }
 
-    public static void markKeepHolidayCaptionsPatchApplied() { markApplied("keepHolidayCaptions"); }
+    public static void markKeepHolidayCaptionsPatchApplied() { KEEP_HOLIDAY_CAPTIONS.markApplied(); }
 
-    public static void markHistoryReactionPatchApplied() { markApplied("historyReaction"); }
+    public static void markHistoryReactionPatchApplied() { HISTORY_REACTION.markApplied(); }
 
-    public static void markGoldBadgePatchApplied() { markApplied("goldBadge"); }
+    public static void markGoldBadgePatchApplied() { GOLD_BADGE.markApplied(); }
 
     public static void markGoldColorPatchApplied() { markApplied("goldColor"); }
 
@@ -563,8 +581,8 @@ public final class LocketSettings {
                 && !getCustomQuickReactionsList().isEmpty();
     }
 
-    public static void markCustomWidgetPatchApplied() { markApplied("customWidget"); }
-    public static boolean isCustomWidgetActive() { return isApplied("customWidget") && !isPaused(); }
+    public static void markCustomWidgetPatchApplied() { CUSTOM_WIDGET.markApplied(); }
+    public static boolean isCustomWidgetActive() { return CUSTOM_WIDGET.isActive(); }
 
     static int clampWidgetBlurStrength(int value) {
         return WIDGET_BLUR_STRENGTH.clamp(value);
@@ -581,7 +599,7 @@ public final class LocketSettings {
     // ------------------------------------------------------------------
 
     public static Boolean unsendAnyOwnOnly(Object message, String uid) {
-        if (!isApplied("unsendAnyMessage") || message == null || uid == null) {
+        if (!UNSEND_ANY_MESSAGE.isApplied() || message == null || uid == null) {
             return null;
         }
         try {
@@ -595,7 +613,7 @@ public final class LocketSettings {
     }
 
     public static void markHistoryReactionContext() {
-        if (isApplied("historyReaction")) {
+        if (HISTORY_REACTION.isApplied()) {
             historyReactionPending.set(true);
         }
     }
@@ -605,7 +623,7 @@ public final class LocketSettings {
     }
 
     public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
-        return isApplied("goldBadge") && pending != null ? pending : server;
+        return GOLD_BADGE.isApplied() && pending != null ? pending : server;
     }
 
     public static String getGoldColor() {

@@ -544,7 +544,7 @@ public final class LocketExtraDialog extends Dialog {
 
     private void addWidgetSection(LinearLayout column) {
         if (LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()
-                || LocketSettings.isApplied("customWidget")) {
+                || LocketSettings.CUSTOM_WIDGET.isApplied()) {
             LinearLayout widget = rows.card();
             if (LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()) {
                 widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
@@ -552,7 +552,7 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.WIDGET_REFRESH_MINUTES.description(),
                         this::showWidgetRefreshDialog);
             }
-            if (LocketSettings.isApplied("customWidget")) {
+            if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Hide captions", LocketSettings.WIDGET_HIDE_CAPTIONS, enabled -> {
                             notifyWidgetChanged();
                         });
@@ -724,7 +724,7 @@ public final class LocketExtraDialog extends Dialog {
         if (lastExit != null) {
             rows.infoRow(debug, android.R.drawable.stat_notify_error, "Last exit", lastExit);
         }
-        if (LocketSettings.isApplied("remoteConfigExplorer")) {
+        if (LocketSettings.REMOTE_CONFIG_EXPLORER.isApplied()) {
             java.util.Map<String, String> snapshot = LocketSettings.getLastSnapshot();
             rows.actionRow(debug, android.R.drawable.ic_menu_info_details, "Remote Config",
                     snapshot == null ? "No snapshot captured yet"

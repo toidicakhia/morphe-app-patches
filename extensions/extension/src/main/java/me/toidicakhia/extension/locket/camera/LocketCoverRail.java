@@ -1596,7 +1596,7 @@ public final class LocketCoverRail {
             return;
         }
         boolean show = !LocketSettings.isPaused()
-                && LocketSettings.isApplied("compactPreview")
+                && LocketSettings.COMPACT_PREVIEW.isApplied()
                 && LocketCompactPreviewScale.isCoverLayout();
         float density = activity.getResources().getDisplayMetrics().density;
         // History viewer open: stock sets gl2.F false while the viewer

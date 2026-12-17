@@ -35,12 +35,12 @@ class LocketNewFeatureSettingsTest {
 
     @Test
     void testCustomWidgetDefaultsAndClamping() {
-        assertFalse(LocketSettings.isApplied("customWidget"));
+        assertFalse(LocketSettings.CUSTOM_WIDGET.isApplied());
         assertFalse(LocketSettings.isCustomWidgetActive());
 
         LocketSettings.markCustomWidgetPatchApplied();
 
-        assertTrue(LocketSettings.isApplied("customWidget"));
+        assertTrue(LocketSettings.CUSTOM_WIDGET.isApplied());
         assertTrue(LocketSettings.isCustomWidgetActive());
         assertTrue(LocketSettings.WIDGET_HIDE_CAPTIONS.get());
         assertTrue(LocketSettings.WIDGET_HIDE_BADGES.get());

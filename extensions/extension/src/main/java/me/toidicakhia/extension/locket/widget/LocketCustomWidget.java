@@ -70,7 +70,7 @@ public final class LocketCustomWidget {
         if (context != null) {
             LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isApplied("customWidget")) {
+        if (LocketSettings.isPaused() || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return presentation;
         }
 
@@ -144,7 +144,7 @@ public final class LocketCustomWidget {
         if (context != null) {
             LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isApplied("customWidget")) {
+        if (LocketSettings.isPaused() || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return images;
         }
 
@@ -196,7 +196,7 @@ public final class LocketCustomWidget {
      * {@code com.locket.Locket.Widget}).
      */
     public static void requestWidgetRefresh(Context context) {
-        if (context == null || !LocketSettings.isApplied("customWidget")) {
+        if (context == null || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return;
         }
         try {

@@ -633,7 +633,7 @@ public final class LocketRuntime {
     }
 
     public static void addMusicCaptionConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isApplied("musicCaption")
+        if (values == null || !LocketSettings.MUSIC_CAPTION.isApplied()
                 || LocketSettings.isPaused()) {
             return;
         }
@@ -643,7 +643,7 @@ public final class LocketRuntime {
 
     public static void addEmailLoginConfigConstant(Map<String, String> values) {
         if (values == null || LocketSettings.isPaused()
-                || !LocketSettings.isApplied("emailLogin")) {
+                || !LocketSettings.EMAIL_LOGIN.isApplied()) {
             return;
         }
 
@@ -657,8 +657,8 @@ public final class LocketRuntime {
         if (LocketSettings.isPaused()) {
             return;
         }
-        boolean presets = LocketSettings.isApplied("presetCaptions");
-        boolean keepHoliday = LocketSettings.isApplied("keepHolidayCaptions");
+        boolean presets = LocketSettings.PRESET_CAPTIONS.isApplied();
+        boolean keepHoliday = LocketSettings.KEEP_HOLIDAY_CAPTIONS.isApplied();
         boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive();
         if (!presets && !keepHoliday && !customActive) {
             return;

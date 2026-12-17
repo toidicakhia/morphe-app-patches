@@ -150,7 +150,7 @@ class SettingValueTest {
     @Test
     void featureBoolSettingKnowsItsAppliedState() {
         // The value itself answers isApplied()/isActive() for its feature.
-        assertFalse(LocketSettings.UNLOCK_GOLD.isApplied() && !LocketSettings.isApplied("gold"));
+        assertEquals(LocketSettings.FEATURE_GATES.isApplied(), LocketSettings.UNLOCK_GOLD.isApplied());
         LocketSettings.markGoldPatchApplied();
         assertTrue(LocketSettings.UNLOCK_GOLD.isApplied());
         assertEquals(!LocketSettings.isPaused() && LocketSettings.UNLOCK_GOLD.get(),
@@ -178,6 +178,23 @@ class SettingValueTest {
         LocketSettings.markVideoCropPatchApplied();
         assertTrue(LocketSettings.VIDEO_SIZE.isApplied());
         assertEquals("videoCrop", LocketSettings.VIDEO_SIZE.featureId());
+    }
+
+    @Test
+    void featureHandleKnowsItsAppliedState() {
+        // Features without a primary setting are asked via their handle.
+        assertFalse(LocketSettings.COMPACT_PREVIEW.isApplied());
+        assertEquals("compactPreview", LocketSettings.COMPACT_PREVIEW.featureId());
+        LocketSettings.markCompactPreviewPatchApplied();
+        assertTrue(LocketSettings.COMPACT_PREVIEW.isApplied());
+
+        // CUSTOM_WIDGET has settings but no master toggle: the handle
+        // answers at feature level and agrees with its bound settings.
+        assertEquals("customWidget", LocketSettings.CUSTOM_WIDGET.featureId());
+        assertEquals(LocketSettings.WIDGET_HIDE_CAPTIONS.isApplied(),
+                LocketSettings.CUSTOM_WIDGET.isApplied());
+        assertEquals(LocketSettings.CUSTOM_WIDGET.isApplied() && !LocketSettings.isPaused(),
+                LocketSettings.CUSTOM_WIDGET.isActive());
     }
 
     @Test
