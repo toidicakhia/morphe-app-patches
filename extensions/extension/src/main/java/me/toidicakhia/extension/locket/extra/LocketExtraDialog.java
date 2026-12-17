@@ -1505,9 +1505,9 @@ public final class LocketExtraDialog extends Dialog {
             return null;
         }
         return rows.switchRow(card, iconRes, title, description,
-                LocketSettings.getSetting(setting),
+                setting.get(),
                 enabled -> {
-                    LocketSettings.setSetting(activity, setting, enabled);
+                    setting.put(activity, enabled);
                     if (afterChange != null) {
                         afterChange.onChanged(enabled);
                     }

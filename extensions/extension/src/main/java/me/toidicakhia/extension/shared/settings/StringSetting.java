@@ -27,6 +27,10 @@ public final class StringSetting extends SettingValue<String> {
         super(key, defaultValue);
     }
 
+    public StringSetting(String key, String defaultValue, PrefsProvider provider) {
+        super(key, defaultValue, provider);
+    }
+
     @Override
     protected String read(SharedPreferences preferences) {
         return preferences.getString(key(), defaultValue());

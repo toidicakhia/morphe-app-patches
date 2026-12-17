@@ -25,8 +25,22 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.settings.PrefsProvider;
 
 public final class LocketPreferences {
+
+    /** Provider to bind into settings so they can be used via {@code get()} / {@code put(context, ...)}. */
+    public static final PrefsProvider PROVIDER = new PrefsProvider() {
+        @Override
+        public SharedPreferences read() {
+            return get();
+        }
+
+        @Override
+        public SharedPreferences write(Context context) {
+            return getForWrite(context);
+        }
+    };
 
     private static final String PREFERENCES_NAME = "morphe_extra";
 

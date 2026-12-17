@@ -234,6 +234,10 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   (`applyShareWatermarkSetting`, `effectiveJpegQuality`, `noteCameraState`,
   `goldBadgeServerValue`, ...) và toàn bộ shim `mark*PatchApplied` được giữ nguyên.
   `LocketSettings` còn ~1.255 dòng (gốc 1.442) với phần lớn là registry + logic đặc thù.
+- Setting trong registry được bind `PrefsProvider` (`LocketPreferences.PROVIDER`) ngay khi
+  khai báo nên dùng được `setting.get()` / `setting.put(context, value)`; bản explicit
+  `get(prefs)`/`put(prefs, value)` vẫn giữ cho code thuần và test. Các bridge
+  `getSetting/setSetting` trong `LocketSettings` đã bị xoá.
 - Phần SharedPreferences được tách thành `LocketPreferences` riêng (context đã bind,
   cache, `get`/`getForWrite`/`flush`/`resetToDefaults`); `LocketSettings.init()` giữ lại
   làm delegate vì patched bytecode gọi theo tên, các caller trong extension chuyển sang

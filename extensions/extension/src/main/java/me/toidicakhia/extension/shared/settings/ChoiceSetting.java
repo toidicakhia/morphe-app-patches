@@ -36,13 +36,22 @@ public final class ChoiceSetting<T> extends SettingValue<T> {
     private final Set<T> choices;
 
     public ChoiceSetting(String key, T defaultValue, Collection<T> choices) {
-        super(key, defaultValue);
+        this(key, defaultValue, null, choices);
+    }
+
+    public ChoiceSetting(String key, T defaultValue, PrefsProvider provider, Collection<T> choices) {
+        super(key, defaultValue, provider);
         this.choices = Collections.unmodifiableSet(new LinkedHashSet<>(choices));
     }
 
     @SafeVarargs
     public ChoiceSetting(String key, T defaultValue, T... choices) {
-        this(key, defaultValue, Arrays.asList(choices));
+        this(key, defaultValue, null, Arrays.asList(choices));
+    }
+
+    @SafeVarargs
+    public ChoiceSetting(String key, T defaultValue, PrefsProvider provider, T... choices) {
+        this(key, defaultValue, provider, Arrays.asList(choices));
     }
 
     public Set<T> choices() {

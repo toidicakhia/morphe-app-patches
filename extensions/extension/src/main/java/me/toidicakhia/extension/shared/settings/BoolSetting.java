@@ -27,6 +27,10 @@ public final class BoolSetting extends SettingValue<Boolean> {
         super(key, defaultValue);
     }
 
+    public BoolSetting(String key, boolean defaultValue, PrefsProvider provider) {
+        super(key, defaultValue, provider);
+    }
+
     @Override
     protected Boolean read(SharedPreferences preferences) {
         return preferences.getBoolean(key(), defaultValue());

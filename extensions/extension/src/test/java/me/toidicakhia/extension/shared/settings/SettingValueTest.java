@@ -47,7 +47,7 @@ class SettingValueTest {
         assertFalse(setting.get(prefs));
 
         // Writing without preferences is a no-op, not an error.
-        setting.put(null, true);
+        setting.put((android.content.Context) null, true);
         assertFalse(setting.get(prefs));
     }
 
@@ -112,6 +112,39 @@ class SettingValueTest {
         assertEquals(7L, time.get(prefs));
         time.put(prefs, 123456789L);
         assertEquals(123456789L, time.get(prefs));
+    }
+
+    @Test
+    void boundSettingUsesProviderForGetAndPut() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        PrefsProvider provider = new PrefsProvider() {
+            @Override
+            public SharedPreferences read() {
+                return prefs;
+            }
+
+            @Override
+            public SharedPreferences write(android.content.Context context) {
+                return prefs;
+            }
+        };
+        BoolSetting bound = new BoolSetting("k_bound_bool", true, provider);
+        IntSetting boundInt = new IntSetting("k_bound_int", 80, 50, 100, provider);
+
+        assertTrue(bound.get());
+        bound.put((android.content.Context) null, false);
+        assertFalse(bound.get());
+        assertFalse(bound.get(prefs));
+
+        boundInt.put((android.content.Context) null, 500);
+        assertEquals(100, boundInt.get());
+
+        // Unbound settings read as the default and ignore bound-style writes.
+        BoolSetting unbound = new BoolSetting("k_unbound_bool", false);
+        assertFalse(unbound.get());
+        unbound.put((android.content.Context) null, true);
+        assertFalse(unbound.get(prefs));
+        assertFalse(prefs.contains("k_unbound_bool"));
     }
 
     @Test

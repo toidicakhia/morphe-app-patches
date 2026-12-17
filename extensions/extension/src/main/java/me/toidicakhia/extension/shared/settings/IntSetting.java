@@ -31,14 +31,22 @@ public final class IntSetting extends SettingValue<Integer> {
     private final boolean clamped;
 
     public IntSetting(String key, int defaultValue) {
-        super(key, defaultValue);
+        this(key, defaultValue, (PrefsProvider) null);
+    }
+
+    public IntSetting(String key, int defaultValue, PrefsProvider provider) {
+        super(key, defaultValue, provider);
         this.min = 0;
         this.max = 0;
         this.clamped = false;
     }
 
     public IntSetting(String key, int defaultValue, int min, int max) {
-        super(key, defaultValue);
+        this(key, defaultValue, min, max, null);
+    }
+
+    public IntSetting(String key, int defaultValue, int min, int max, PrefsProvider provider) {
+        super(key, defaultValue, provider);
         this.min = min;
         this.max = max;
         this.clamped = true;

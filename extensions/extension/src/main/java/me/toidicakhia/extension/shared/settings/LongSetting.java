@@ -27,6 +27,10 @@ public final class LongSetting extends SettingValue<Long> {
         super(key, defaultValue);
     }
 
+    public LongSetting(String key, long defaultValue, PrefsProvider provider) {
+        super(key, defaultValue, provider);
+    }
+
     @Override
     protected Long read(SharedPreferences preferences) {
         return preferences.getLong(key(), defaultValue());

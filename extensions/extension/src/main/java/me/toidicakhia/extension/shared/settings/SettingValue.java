@@ -18,6 +18,7 @@
  */
 package me.toidicakhia.extension.shared.settings;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
@@ -27,15 +28,49 @@ import android.content.SharedPreferences;
  * <p>A {@code null} {@link SharedPreferences} (no context bound yet) reads
  * as the default value and ignores writes, matching the behaviour of the
  * hand-written accessors this class replaces.
+ *
+ * <p>Settings constructed with a {@link PrefsProvider} can be used through
+ * the bound convenience methods {@link #get()} and {@link #put(Context, Object)};
+ * unbound settings (the pure form, used in tests) take the preferences
+ * explicitly via {@link #get(SharedPreferences)} / {@link #put(SharedPreferences, Object)}.
  */
 public abstract class SettingValue<T> {
 
     private final String key;
     private final T defaultValue;
+    private final PrefsProvider provider;
 
     protected SettingValue(String key, T defaultValue) {
+        this(key, defaultValue, null);
+    }
+
+    protected SettingValue(String key, T defaultValue, PrefsProvider provider) {
         this.key = key;
         this.defaultValue = defaultValue;
+        this.provider = provider;
+    }
+
+    /** The provider bound at construction, or null for an unbound (explicit-prefs) setting. */
+    public final PrefsProvider provider() {
+        return provider;
+    }
+
+    /**
+     * Reads through the bound provider. An unbound setting, or a provider
+     * with no preferences bound yet, reads as the default value.
+     */
+    public final T get() {
+        return get(provider == null ? null : provider.read());
+    }
+
+    /**
+     * Writes through the bound provider, letting it bind {@code context}
+     * first. An unbound setting ignores the write.
+     */
+    public final void put(Context context, T value) {
+        if (provider != null) {
+            put(provider.write(context), value);
+        }
     }
 
     public final String key() {
