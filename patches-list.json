@@ -2392,6 +2392,52 @@
       "options": []
     },
     {
+      "name": "Disable app & watch update prompts",
+      "description": "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable daily reminders",
       "description": "Stops Locket's scheduled daily reminder notifications. Applies after restart.",
       "default": true,
@@ -2494,6 +2540,62 @@
       "options": []
     },
     {
+      "name": "Disable signature & license verification",
+      "description": "Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "xiaomiDirectBle",
+          "title": "Use Direct BLE/SPP for Xiaomi transport",
+          "description": "Routes Xiaomi watch communication directly over BLE/SPP when a direct pairing profile exists, falling back to Mi Fitness XMS otherwise.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Disable store review prompts",
       "description": "Stops Locket asking you to review it on the Play Store. Applies after restart.",
       "default": true,
@@ -2554,6 +2656,52 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry & traffic traces",
+      "description": "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3759,6 +3907,52 @@
       "options": []
     },
     {
+      "name": "Ignore single-device forced sign-out",
+      "description": "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Instant dialogue",
       "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -4157,6 +4351,75 @@
     },
     {
       "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of G Navigation's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "177dee4a9790e7bf529b45c16c11c68065445f70",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
       "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -4520,6 +4783,80 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Navigation & UX tweaks",
+      "description": "Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "preserveUnpavedRoadSetting",
+          "title": "Preserve unpaved road setting",
+          "description": "Prevents G Navigation from resetting ALLOW/AVOID_LONG unpaved road routing preferences back to AVOID_ALL on settings load.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "autoAcceptPrivacyConsent",
+          "title": "Auto-accept privacy consent",
+          "description": "Treats privacy consent checks and stored consent generation as accepted so first-run consent prompts and call service guards pass automatically.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "forceRoadSignDisplay",
+          "title": "Force road sign display",
+          "description": "Forces the remote road sign display feature switch to BOTH regardless of server-side configuration.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Notification privacy shield",
@@ -5929,6 +6266,52 @@
       "options": []
     },
     {
+      "name": "Unlock G Navigation Premium",
+      "description": "Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Groups, Rollcall & Birthday",
       "description": "Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off.",
       "default": true,
@@ -5956,6 +6339,52 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Huawei Health host",
+      "description": "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -6029,6 +6458,62 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Unlock Mi Fitness host & watch models",
+      "description": "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableHiddenTools",
+          "title": "Enable hidden Mi Fitness tools",
+          "description": "Defaults the hidden Mi Fitness tools preference to ON when unset while keeping it user-toggleable.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock Plus",
