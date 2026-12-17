@@ -24,7 +24,7 @@ import android.content.SharedPreferences;
  * Integer preference, optionally clamped into {@code [min, max]} on every
  * read and write. The two-argument constructor creates an unbounded setting.
  */
-public final class IntSetting extends SettingValue<Integer> {
+public class IntSetting extends SettingValue<Integer> {
 
     private final int min;
     private final int max;

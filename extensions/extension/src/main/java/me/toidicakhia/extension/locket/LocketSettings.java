@@ -142,9 +142,9 @@ public final class LocketSettings {
     public static final BoolSetting WIDGET_PRIVACY_BLUR = new BoolSetting("locket_extra_widget_privacy_blur", false, LocketPreferences.PROVIDER);
     public static final FeatureBoolSetting YEAR_OF_HORSE_ICON = new FeatureBoolSetting("locket_extra_year_of_horse_icon", true, LocketPreferences.PROVIDER, "yearOfHorseIcon");
 
-    public static final IntSetting PHOTO_QUALITY = new IntSetting("locket_extra_photo_quality", 80, 50, 100, LocketPreferences.PROVIDER);
+    public static final FeatureIntSetting PHOTO_QUALITY = new FeatureIntSetting("locket_extra_photo_quality", 80, 50, 100, LocketPreferences.PROVIDER, "photoQuality");
     public static final IntSetting VIDEO_BITRATE = new IntSetting("locket_extra_video_bitrate", 1000, 600, 1200, LocketPreferences.PROVIDER);
-    public static final IntSetting WIDGET_REFRESH_MINUTES = new IntSetting("locket_extra_widget_refresh_minutes", 8, 1, 60, LocketPreferences.PROVIDER);
+    public static final FeatureIntSetting WIDGET_REFRESH_MINUTES = new FeatureIntSetting("locket_extra_widget_refresh_minutes", 8, 1, 60, LocketPreferences.PROVIDER, "widgetRefresh");
     public static final IntSetting WIDGET_BLUR_STRENGTH = new IntSetting("locket_extra_widget_blur_strength", 70, 20, 100, LocketPreferences.PROVIDER);
     public static final IntSetting MAX_VIDEO_LENGTH_SECONDS = new IntSetting("locket_extra_max_video_length_seconds", 60, 1, 60, LocketPreferences.PROVIDER);
     public static final IntSetting STREAK_SPOOF_DAYS = new IntSetting("locket_extra_streak_spoof_days", 0, 0, 36500, LocketPreferences.PROVIDER);
@@ -152,13 +152,13 @@ public final class LocketSettings {
     public static final ChoiceSetting<Integer> VIDEO_SIZE = new ChoiceSetting<>("locket_extra_video_size", 0, LocketPreferences.PROVIDER, 0, 720, 576, 480, 368, 256, 176);
     public static final ChoiceSetting<Integer> TIMER_SECONDS = new ChoiceSetting<>("locket_extra_timer_seconds", 3, LocketPreferences.PROVIDER, 3, 5, 10);
     public static final LongSetting TIME_SPOOF_MILLIS = new LongSetting("locket_extra_time_spoof_millis", 0L, LocketPreferences.PROVIDER);
-    public static final StringSetting GOLD_COLOR = new StringSetting("locket_extra_gold_color", STOCK_GOLD_COLOR, LocketPreferences.PROVIDER);
-    public static final StringSetting CAMERA_FILM_STYLE = new StringSetting("locket_extra_camera_film_style", LocketFilmStyle.ORIGINAL_ID, LocketPreferences.PROVIDER);
+    public static final FeatureStringSetting GOLD_COLOR = new FeatureStringSetting("locket_extra_gold_color", STOCK_GOLD_COLOR, LocketPreferences.PROVIDER, "goldColor");
+    public static final FeatureStringSetting CAMERA_FILM_STYLE = new FeatureStringSetting("locket_extra_camera_film_style", LocketFilmStyle.ORIGINAL_ID, LocketPreferences.PROVIDER, "cameraFilmStyle");
     public static final StringSetting CUSTOM_CAPTIONS_SPEC = new StringSetting("locket_extra_custom_captions_spec", "", LocketPreferences.PROVIDER);
-    public static final StringSetting DEFAULT_REACTION = new StringSetting("locket_extra_default_reaction", "", LocketPreferences.PROVIDER);
-    public static final StringSetting CUSTOM_FONT = new StringSetting("locket_extra_custom_font", "", LocketPreferences.PROVIDER);
+    public static final FeatureStringSetting DEFAULT_REACTION = new FeatureStringSetting("locket_extra_default_reaction", "", LocketPreferences.PROVIDER, "defaultReaction");
+    public static final FeatureStringSetting CUSTOM_FONT = new FeatureStringSetting("locket_extra_custom_font", "", LocketPreferences.PROVIDER, "customFont");
     public static final StringSetting CUSTOM_QUICK_REACTIONS = new StringSetting("locket_extra_custom_quick_reactions", "", LocketPreferences.PROVIDER);
-    public static final StringSetting ZOOM_TAP_STOPS = new StringSetting("locket_extra_zoom_tap_stops", "", LocketPreferences.PROVIDER);
+    public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "", LocketPreferences.PROVIDER, "zoomTapStops");
     public static final StringSetting CONFIG_OVERRIDES = new StringSetting("locket_extra_config_overrides", null, LocketPreferences.PROVIDER);
     public static final StringSetting SPOOF_LATITUDE = new StringSetting("locket_extra_spoof_latitude", "", LocketPreferences.PROVIDER);
     public static final StringSetting SPOOF_LONGITUDE = new StringSetting("locket_extra_spoof_longitude", "", LocketPreferences.PROVIDER);
@@ -645,7 +645,7 @@ public final class LocketSettings {
 
 
     public static boolean isCameraFilmStyleActive() {
-        return isApplied("cameraFilmStyle") && !isPaused()
+        return CAMERA_FILM_STYLE.isApplied() && !isPaused()
                 && !LocketFilmStyle.ORIGINAL_ID.equals(getCameraFilmStyle());
     }
 
@@ -760,7 +760,7 @@ public final class LocketSettings {
     }
 
 
-    public static boolean isCustomFontActive() { return isApplied("customFont") && !isPaused() && !LocketSettings.CUSTOM_FONT.get().isEmpty(); }
+    public static boolean isCustomFontActive() { return CUSTOM_FONT.isApplied() && !isPaused() && !LocketSettings.CUSTOM_FONT.get().isEmpty(); }
 
     public static List<String> getCustomQuickReactionsList() {
         List<String> reactions = new ArrayList<>();
@@ -852,7 +852,7 @@ public final class LocketSettings {
     }
 
     public static boolean isZoomTapStopsActive() {
-        return isApplied("zoomTapStops") && !isPaused() && !getZoomTapStopsList().isEmpty();
+        return ZOOM_TAP_STOPS.isApplied() && !isPaused() && !getZoomTapStopsList().isEmpty();
     }
 
 
@@ -869,7 +869,7 @@ public final class LocketSettings {
 
 
     public static int effectiveJpegQuality(int stock) {
-        return LocketSettings.isApplied("photoQuality") && isPhotoQualityOverridden()
+        return PHOTO_QUALITY.isApplied() && isPhotoQualityOverridden()
                 ? LocketSettings.PHOTO_QUALITY.get()
                 : stock;
     }

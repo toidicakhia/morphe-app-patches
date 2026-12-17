@@ -589,7 +589,7 @@ public final class LocketFilmStyle {
         // The tint itself only draws while a style is active.
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isApplied("cameraFilmStyle")) {
+                || !LocketSettings.CAMERA_FILM_STYLE.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();

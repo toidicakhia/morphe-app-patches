@@ -159,6 +159,17 @@ class SettingValueTest {
     }
 
     @Test
+    void featureIntAndStringSettingsKnowTheirAppliedState() {
+        LocketSettings.markPhotoQualityPatchApplied();
+        assertTrue(LocketSettings.PHOTO_QUALITY.isApplied());
+        assertEquals("photoQuality", LocketSettings.PHOTO_QUALITY.featureId());
+
+        LocketSettings.markCustomFontPatchApplied();
+        assertTrue(LocketSettings.CUSTOM_FONT.isApplied());
+        assertEquals("customFont", LocketSettings.CUSTOM_FONT.featureId());
+    }
+
+    @Test
     void locketSettingsRegistryDefaultsAndAppliedShims() {
         // No context is bound in unit tests: facades must read defaults.
         assertTrue(LocketSettings.UNLOCK_GOLD.get());

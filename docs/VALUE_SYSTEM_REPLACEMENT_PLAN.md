@@ -245,11 +245,14 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   (validate màu/film style, parse chuỗi, các biến thể active có điều kiện thêm như
   `isCustomQuickReactionsActive`) và mọi entry point patches gọi qua smali.
   `isActive(String, BoolSetting)` được mở public để thay các facade `isXActive()`.
-- Bool setting gắn với feature dùng `FeatureBoolSetting` (kế thừa `BoolSetting`, mang
-  feature-id) nên call site hỏi chính value: `SETTING.isApplied()` / `SETTING.isActive()`
-  thay cho `LocketSettings.isApplied("id")` / `isActive("id", SETTING)` (helper
-  `isActive(String, BoolSetting)` đã bị xoá). Feature không có bool setting tương ứng
-  (vd `customWidget`, `photoQuality`, `goldColor`, ...) vẫn dùng `isApplied("id")`.
+- Setting gắn với feature dùng các subclass `FeatureBoolSetting` / `FeatureIntSetting` /
+  `FeatureStringSetting` (mang feature-id) nên call site hỏi chính value:
+  `SETTING.isApplied()` / `SETTING.isActive()` (bool) thay cho
+  `LocketSettings.isApplied("id")` / `isActive("id", SETTING)` (helper
+  `isActive(String, BoolSetting)` đã bị xoá). Feature không có setting tương ứng
+  (vd `customWidget`, `goldBadge`, `compactPreview`, ...) vẫn dùng `isApplied("id")`.
+  Long/Choice chưa có feature-primary setting nào nên chưa tạo subclass riêng —
+  làm theo cùng pattern khi cần.
 - Phần SharedPreferences được tách thành `LocketPreferences` riêng (context đã bind,
   cache, `get`/`getForWrite`/`flush`/`resetToDefaults`); `LocketSettings.init()` giữ lại
   làm delegate vì patched bytecode gọi theo tên, các caller trong extension chuyển sang

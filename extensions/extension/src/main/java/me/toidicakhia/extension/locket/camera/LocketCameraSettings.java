@@ -77,7 +77,7 @@ public final class LocketCameraSettings {
             }
 
             if (!paused
-                    && LocketSettings.isApplied("photoQuality")
+                    && LocketSettings.PHOTO_QUALITY.isApplied()
                     && LocketSettings.isPhotoQualityOverridden()
                     && values[7] != null) {
                 Object speed = enumConstant(values[7], 0);

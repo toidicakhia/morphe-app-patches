@@ -751,7 +751,7 @@ public final class LocketRuntime {
     }
 
     public static void addQuickReactionConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.isApplied("defaultReaction")) {
+        if (values == null || !LocketSettings.DEFAULT_REACTION.isApplied()) {
             return;
         }
         String selected = LocketSettings.DEFAULT_REACTION.get();

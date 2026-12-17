@@ -20,8 +20,12 @@ package me.toidicakhia.extension.shared.settings;
 
 import android.content.SharedPreferences;
 
-/** String preference with a fixed default (which may be null). */
-public final class StringSetting extends SettingValue<String> {
+/**
+ * String preference with a fixed default (which may be null). Non-final so
+ * app-specific flavours (e.g. a setting bound to a patch-applied feature)
+ * can extend it.
+ */
+public class StringSetting extends SettingValue<String> {
 
     public StringSetting(String key, String defaultValue) {
         super(key, defaultValue);

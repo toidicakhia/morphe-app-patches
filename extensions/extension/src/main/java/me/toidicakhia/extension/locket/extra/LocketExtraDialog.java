@@ -282,7 +282,7 @@ public final class LocketExtraDialog extends Dialog {
     private void addGoldSection(LinearLayout column) {
 
         if (LocketSettings.UNLOCK_GOLD.isApplied()
-                || LocketSettings.isApplied("goldColor")
+                || LocketSettings.GOLD_COLOR.isApplied()
                 || LocketSettings.HIDE_GOLD_BUTTON.isApplied()
                 || LocketSettings.YEAR_OF_HORSE_ICON.isApplied()
                 || LocketSettings.UNLOCK_ALL_GATED.isApplied()) {
@@ -295,7 +295,7 @@ public final class LocketExtraDialog extends Dialog {
                     "Treats this account as Gold. Applies after refresh/restart.");
             switchSetting(gold, LocketSettings.FEATURE_GATES, android.R.drawable.ic_menu_manage, "Force feature gates",
                     "Forces feature gates on. Applies after refresh/restart.");
-            if (LocketSettings.isApplied("goldColor")) {
+            if (LocketSettings.GOLD_COLOR.isApplied()) {
                 rows.actionRow(gold, android.R.drawable.ic_menu_edit, "Gold colour",
                         goldColorDescription(LocketSettings.getGoldColor()), this::showGoldColorDialog);
             }
@@ -310,14 +310,14 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void addAppearanceSection(LinearLayout column) {
-        if (LocketSettings.isApplied("customFont")
+        if (LocketSettings.CUSTOM_FONT.isApplied()
                 || LocketSettings.DISABLE_HAPTICS.isApplied()
                 || LocketSettings.HIGH_REFRESH_RATE.isApplied()
                 || LocketSettings.HIDE_UI_CLUTTER.isApplied()
                 || LocketSettings.HIDE_TIPS.isApplied()
                 || LocketSettings.FULL_RES_AVATAR.isApplied()) {
             LinearLayout appearance = rows.card();
-            if (LocketSettings.isApplied("customFont")) {
+            if (LocketSettings.CUSTOM_FONT.isApplied()) {
                 rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
                         fontDescription(LocketSettings.CUSTOM_FONT.get()), this::showFontDialog);
             }
@@ -341,7 +341,7 @@ public final class LocketExtraDialog extends Dialog {
         if (LocketSettings.FAST_CAMERA.isApplied()
                 || LocketSettings.BACK_CAMERA.isApplied()
                 || LocketSettings.RECORD_VIDEO.isApplied()
-                || LocketSettings.isApplied("photoQuality")
+                || LocketSettings.PHOTO_QUALITY.isApplied()
                 || LocketSettings.MIRROR_FRONT.isApplied()
                 || LocketSettings.KEEP_SCREEN_AWAKE.isApplied()
                 || LocketSettings.CAMERA_BRIGHTNESS_BOOST.isApplied()
@@ -353,15 +353,15 @@ public final class LocketExtraDialog extends Dialog {
                 || LocketSettings.HQ_THUMBNAILS.isApplied()
                 || LocketSettings.CAMERA_ROTATION.isApplied()
                 || LocketSettings.AUTO_SAVE_SENT.isApplied()
-                || LocketSettings.isApplied("zoomTapStops")
+                || LocketSettings.ZOOM_TAP_STOPS.isApplied()
                 || LocketSettings.VOLUME_ZOOM.isApplied()
                 || LocketSettings.FLASHLIGHT.isApplied()
                 || LocketSettings.REMOVE_SHARE_WATERMARKS.isApplied()
                 || LocketSettings.CAMERA_TIMER_ENABLED.isApplied()
-                || LocketSettings.isApplied("cameraFilmStyle")
+                || LocketSettings.CAMERA_FILM_STYLE.isApplied()
                 || LocketSettings.MOMENT_DRAFTS.isApplied()) {
             LinearLayout camera = rows.card();
-            if (LocketSettings.isApplied("cameraFilmStyle")) {
+            if (LocketSettings.CAMERA_FILM_STYLE.isApplied()) {
                 rows.actionRow(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera film style",
                         me.toidicakhia.extension.locket.camera.LocketFilmStyle.labelFor(
                                 LocketSettings.getCameraFilmStyle()),
@@ -410,7 +410,7 @@ public final class LocketExtraDialog extends Dialog {
                         videoQualityDescription(LocketSettings.VIDEO_BITRATE.get()),
                         this::showVideoQualityDialog);
             }
-            if (LocketSettings.isApplied("photoQuality")) {
+            if (LocketSettings.PHOTO_QUALITY.isApplied()) {
                 photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,
                         "JPEG quality",
                         photoQualityDescription(LocketSettings.PHOTO_QUALITY.get()),
@@ -504,7 +504,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Takes effect immediately.",
                         LocketSettings.AUTO_SAVE_SENT);
             }
-            if (LocketSettings.isApplied("zoomTapStops")) {
+            if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
                 rows.actionRow(camera, android.R.drawable.ic_menu_camera, "Zoom tap stops",
                         zoomTapStopsDescription(), this::showZoomTapStopsDialog);
             }
@@ -546,7 +546,7 @@ public final class LocketExtraDialog extends Dialog {
 
     private void addChatSection(LinearLayout column) {
         if (LocketSettings.UNSEND_MESSAGE.isApplied()
-                || LocketSettings.isApplied("defaultReaction")
+                || LocketSettings.DEFAULT_REACTION.isApplied()
                 || LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.isApplied()) {
             LinearLayout chat = rows.card();
             if (LocketSettings.UNSEND_MESSAGE.isApplied()) {
@@ -555,7 +555,7 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Turn off to hide it. Applies after restart.",
                         LocketSettings.UNSEND_MESSAGE);
             }
-            if (LocketSettings.isApplied("defaultReaction")) {
+            if (LocketSettings.DEFAULT_REACTION.isApplied()) {
                 String emoji = LocketSettings.DEFAULT_REACTION.get();
                 rows.actionRow(chat, android.R.drawable.ic_menu_send, "Default reaction",
                         emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
@@ -654,10 +654,10 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void addWidgetSection(LinearLayout column) {
-        if (LocketSettings.isApplied("widgetRefresh")
+        if (LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()
                 || LocketSettings.isApplied("customWidget")) {
             LinearLayout widget = rows.card();
-            if (LocketSettings.isApplied("widgetRefresh")) {
+            if (LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()) {
                 widgetRefreshRow = rows.actionRow(widget, android.R.drawable.ic_menu_recent_history,
                         "Widget refresh interval",
                         widgetRefreshDescription(LocketSettings.WIDGET_REFRESH_MINUTES.get()),
