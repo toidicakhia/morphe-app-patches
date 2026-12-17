@@ -64,7 +64,9 @@ public final class LocketAvatarHook {
     private LocketAvatarHook() {
     }
 
-    /** Called from {@code MainActivity.onResume()} to track the active foreground Activity. */
+    /**
+     * Called from {@code MainActivity.onResume()} to track the active foreground Activity.
+     */
     public static void onActivityResumed(Activity activity) {
         if (activity != null) {
             currentActivity = new WeakReference<>(activity);

@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.app.Activity;
 import android.view.Window;
 import android.view.WindowManager;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketKeepAwake {

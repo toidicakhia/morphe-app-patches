@@ -40,12 +40,16 @@ public final class FeatureBoolSetting extends BoolSetting {
         return featureId;
     }
 
-    /** Whether this setting's feature patch was applied. */
+    /**
+     * Whether this setting's feature patch was applied.
+     */
     public boolean isApplied() {
         return featureId != null && LocketSettings.isApplied(featureId);
     }
 
-    /** Whether this setting's feature is applied, not paused, and enabled. */
+    /**
+     * Whether this setting's feature is applied, not paused, and enabled.
+     */
     public boolean isActive() {
         return isApplied() && !LocketSettings.isPaused() && get();
     }

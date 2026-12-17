@@ -49,7 +49,6 @@ import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
-
 import org.junit.jupiter.api.Test;
 
 class LocketCoverRailTest {

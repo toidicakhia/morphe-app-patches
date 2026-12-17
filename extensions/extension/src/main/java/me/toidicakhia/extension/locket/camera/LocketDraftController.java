@@ -77,7 +77,9 @@ public final class LocketDraftController {
     private LocketDraftController() {
     }
 
-    /** Called at the end of {@code Lpm2.<init>} (CaptureViewModel constructor). */
+    /**
+     * Called at the end of {@code Lpm2.<init>} (CaptureViewModel constructor).
+     */
     public static void onCaptureViewModelCreated(Object captureVm) {
         if (captureVm == null) {
             return;
@@ -97,7 +99,9 @@ public final class LocketDraftController {
         }
     }
 
-    /** Called at the end of {@code Lem2.<init>} (CaptureState primary constructor). */
+    /**
+     * Called at the end of {@code Lem2.<init>} (CaptureState primary constructor).
+     */
     public static void onCaptureStateUpdated(Object captureState) {
         if (captureState == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
@@ -115,7 +119,9 @@ public final class LocketDraftController {
         }
     }
 
-    /** Returns {@code true} when Moment drafts is active and the composer holds a draft. */
+    /**
+     * Returns {@code true} when Moment drafts is active and the composer holds a draft.
+     */
     public static boolean hasActiveComposerDraft() {
         return LocketSettings.MOMENT_DRAFTS.isActive() && composerHasDraft;
     }
@@ -144,19 +150,25 @@ public final class LocketDraftController {
         }
     }
 
-    /** Package-private state reset helper for deterministic unit tests. */
+    /**
+     * Package-private state reset helper for deterministic unit tests.
+     */
     static void resetForTest() {
         captureVmRef = new WeakReference<>(null);
         composerHasDraft = false;
         stateChangeListener = null;
     }
 
-    /** Package-private accessor for verifying VM retention in unit tests. */
+    /**
+     * Package-private accessor for verifying VM retention in unit tests.
+     */
     static Object getCaptureViewModelForTest() {
         return captureVmRef.get();
     }
 
-    /** Registers a callback fired when composer draft state or stored draft count changes. */
+    /**
+     * Registers a callback fired when composer draft state or stored draft count changes.
+     */
     public static void setStateChangeListener(Runnable listener) {
         stateChangeListener = listener;
     }

@@ -20,22 +20,15 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
+import com.android.tools.smali.dexlib2.builder.instruction.*
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -55,10 +48,10 @@ private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-        "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
-        "and removes the video length limit when sending. Video size can be changed in Locket " +
-        "Extra; the maximum recording time only caps camera clips. An optional toggle fits " +
-        "videos uncropped inside the square instead of centre-cropping.",
+            "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
+            "and removes the video length limit when sending. Video size can be changed in Locket " +
+            "Extra; the maximum recording time only caps camera clips. An optional toggle fits " +
+            "videos uncropped inside the square instead of centre-cropping.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -78,8 +71,8 @@ val locketVideoCropPatch = bytecodePatch(
                 ?: throw PatchException("$label has no mutable implementation.")
             val index = body.indexOfFirst { instruction ->
                 instruction is BuilderInstruction31i &&
-                    instruction.opcode == Opcode.CONST_WIDE_32 &&
-                    instruction.wideLiteral == 6_291_456L
+                        instruction.opcode == Opcode.CONST_WIDE_32 &&
+                        instruction.wideLiteral == 6_291_456L
             }
             if (index < 0) {
                 throw PatchException("Could not locate the 6 MB limit in $label.")
@@ -129,8 +122,8 @@ val locketVideoCropPatch = bytecodePatch(
         allowanceSites += reportedLimitIndex to reportedRegister
 
         for ((siteIndex, allowanceRegister) in allowanceSites
-                .distinctBy { it.first }
-                .sortedByDescending { it.first }) {
+            .distinctBy { it.first }
+            .sortedByDescending { it.first }) {
             val sendImplementation = sendCheck.implementation
                 ?: throw PatchException("Send-time duration check has no mutable implementation.")
             sendImplementation.replaceInstruction(
@@ -207,8 +200,8 @@ val locketVideoCropPatch = bytecodePatch(
         val stateZeroSites = body.indices.filter { index ->
             val reference = (body[index] as? ReferenceInstruction)?.reference
             reference is MethodReference &&
-                reference.definingClass == "Liyb;" &&
-                reference.name == "e"
+                    reference.definingClass == "Liyb;" &&
+                    reference.name == "e"
         }
         if (stateZeroSites.size != 1) {
             val samples = body.filterIsInstance<ReferenceInstruction>()
@@ -217,7 +210,7 @@ val locketVideoCropPatch = bytecodePatch(
                 .distinct()
             throw PatchException(
                 "Expected 1 transformer first-entry site, found ${stateZeroSites.size}; " +
-                    "zed references: $samples"
+                        "zed references: $samples"
             )
         }
 
@@ -307,8 +300,9 @@ val locketVideoCropPatch = bytecodePatch(
             )
         }
         val (presentationIndex, presentationInstruction) = presentationSites.single()
-        val presentationInvoke = presentationInstruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-            ?: throw PatchException("Presentation creation is not a five-register invoke.")
+        val presentationInvoke =
+            presentationInstruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+                ?: throw PatchException("Presentation creation is not a five-register invoke.")
         val layoutRegister = presentationInvoke.registerE
         method.addInstructions(
             presentationIndex,

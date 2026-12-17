@@ -9,7 +9,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -28,7 +29,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketStreakSpoofPatch = bytecodePatch(
     name = "[Indev] Spoof streak",
     description = "[Indev] Shows a custom streak day count instead of the real one, wherever streaks " +
-        "are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
+            "are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

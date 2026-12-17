@@ -27,7 +27,6 @@ import android.util.Log;
 import android.view.Display;
 import android.view.Window;
 import android.view.WindowManager;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketHighRefreshRate {
@@ -59,7 +58,7 @@ public final class LocketHighRefreshRate {
         }
         DisplayManager manager = (DisplayManager)
                 activity.getSystemService(Context.DISPLAY_SERVICE);
-                // 🐉 high-refresh-rate-a58d7c
+        // 🐉 high-refresh-rate-a58d7c
         if (manager == null) {
             return;
         }

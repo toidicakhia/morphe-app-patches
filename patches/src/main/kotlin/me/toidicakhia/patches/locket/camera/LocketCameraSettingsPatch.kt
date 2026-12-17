@@ -46,7 +46,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
 
         val returns = mutableListOf<Pair<Int, Int>>()
         for (index in instructions.indices) {
-        // 🐉 camera-settings-patch-6292ed
+            // 🐉 camera-settings-patch-6292ed
             val instruction = instructions[index]
             if (instruction.opcode != Opcode.RETURN_OBJECT) {
                 continue

@@ -87,7 +87,7 @@ public final class LocketExtraEntry {
                 && "com.locket.locket".equals(data.getScheme())
                 && "x".equals(data.getHost())
                 && "/extras".equals(data.getPath());
-                // 🐉 extra-entry-4a6dfd
+        // 🐉 extra-entry-4a6dfd
         if (!requested) {
             return;
         }

@@ -194,9 +194,9 @@ val highRefreshRatePatch = bytecodePatch(
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_TYPE)
         val helperExists = mainActivityClass.methods.any { m ->
             m.name == APPLY_REFRESH_RATE_METHOD &&
-                m.parameterTypes.size == 1 &&
-                m.parameterTypes[0].toString() == ACTIVITY_TYPE &&
-                m.returnType == "V"
+                    m.parameterTypes.size == 1 &&
+                    m.parameterTypes[0].toString() == ACTIVITY_TYPE &&
+                    m.returnType == "V"
         }
         if (!helperExists) {
             val helperMethod = ImmutableMethod(
@@ -240,11 +240,11 @@ val highRefreshRatePatch = bytecodePatch(
         val alreadyHooked = targetImpl.instructions.any { ins ->
             val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference
             mr != null &&
-                mr.definingClass == MAIN_ACTIVITY_TYPE &&
-                mr.name == APPLY_REFRESH_RATE_METHOD &&
-                mr.parameterTypes.size == 1 &&
-                mr.parameterTypes[0].toString() == ACTIVITY_TYPE &&
-                mr.returnType == "V"
+                    mr.definingClass == MAIN_ACTIVITY_TYPE &&
+                    mr.name == APPLY_REFRESH_RATE_METHOD &&
+                    mr.parameterTypes.size == 1 &&
+                    mr.parameterTypes[0].toString() == ACTIVITY_TYPE &&
+                    mr.returnType == "V"
         }
         if (!alreadyHooked) {
             target.addInstructions(

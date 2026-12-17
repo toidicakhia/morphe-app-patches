@@ -21,12 +21,11 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCameraSetZoomRatioFingerprint
-import me.toidicakhia.patches.locket.LocketZoomControllerInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketZoomControllerInitFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val CAMERA_ZOOM =
@@ -36,7 +35,7 @@ private const val CAMERA_ZOOM =
 val locketCameraZoomClampPatch = bytecodePatch(
     name = "Clamp camera zoom to hardware range",
     description = "Clamps every camera zoom request to the active lens's reported " +
-        "minimum and maximum so an out-of-range level cannot freeze the preview.",
+            "minimum and maximum so an out-of-range level cannot freeze the preview.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -46,7 +45,7 @@ val locketCameraZoomClampPatch = bytecodePatch(
     execute {
 
         LocketCameraSetZoomRatioFingerprint.matchSingle().method.apply {
-        // 🐉 camera-zoom-clamp-0455f9
+            // 🐉 camera-zoom-clamp-0455f9
             addInstructions(
                 0,
                 """

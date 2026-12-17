@@ -9,10 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -133,8 +131,8 @@ class LocketDraftStoreTest {
                     ("photo-" + i).getBytes(StandardCharsets.UTF_8));
             File vid = (i == 0)
                     ? writeBytes(
-                            new File(srcDir, "vid_" + i + ".mp4"),
-                            ("video-" + i).getBytes(StandardCharsets.UTF_8))
+                    new File(srcDir, "vid_" + i + ".mp4"),
+                    ("video-" + i).getBytes(StandardCharsets.UTF_8))
                     : null;
             LocketDraftStore.DraftRecord rec =
                     LocketDraftStore.saveFilesSync(img, vid, vid != null ? 1500L : 0L, "cap-" + i);

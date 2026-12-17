@@ -27,7 +27,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketHistoryReactionSenderFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketReactToMomentRequestFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -37,7 +40,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
     description = "Adds the from_memory flag to reactions sent from History so they " +
-        "register for the recipient.",
+            "register for the recipient.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

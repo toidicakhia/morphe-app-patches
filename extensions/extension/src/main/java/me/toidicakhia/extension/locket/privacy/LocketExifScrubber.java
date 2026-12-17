@@ -465,7 +465,7 @@ public final class LocketExifScrubber {
             return false;
         }
         return type == BOX_KEYS || type == BOX_ILST || type == BOX_UDTA
-                || type == 0x68646C72   || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
+                || type == 0x68646C72 || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
     }
 
     private static void zeroRange(RandomAccessFile raf, long offset, long length) throws IOException {

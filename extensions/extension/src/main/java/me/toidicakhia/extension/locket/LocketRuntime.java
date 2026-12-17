@@ -418,7 +418,7 @@ public final class LocketRuntime {
     }
 
     public static void addHideReferralPopupsConfigConstant(Map<String, String> values) {
-    // 🐉 runtime-7fca5d
+        // 🐉 runtime-7fca5d
         if (values == null || !LocketSettings.HIDE_REFERRAL_POPUPS.isActive()) {
             return;
         }

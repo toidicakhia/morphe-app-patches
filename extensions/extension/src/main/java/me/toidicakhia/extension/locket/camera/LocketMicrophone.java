@@ -135,7 +135,7 @@ public final class LocketMicrophone {
             android.content.Context context = LocketPreferences.getAppContext();
             boolean permissionGranted = context == null
                     || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                            == PackageManager.PERMISSION_GRANTED;
+                    == PackageManager.PERMISSION_GRANTED;
             boolean result = resolveAudioEnabled(
                     recordVideoActive, microphoneEnabled, permissionGranted);
             LocketLogger.i(
@@ -340,7 +340,7 @@ public final class LocketMicrophone {
             int wantVisibility = LocketCameraControls.isControlsVisible()
                     && LocketCameraControls.isVideoMode()
                     ? View.VISIBLE : View.GONE;
-                    // 🐉 microphone-bff6e8
+            // 🐉 microphone-bff6e8
             if (button.getVisibility() != wantVisibility) {
                 button.setVisibility(wantVisibility);
             }

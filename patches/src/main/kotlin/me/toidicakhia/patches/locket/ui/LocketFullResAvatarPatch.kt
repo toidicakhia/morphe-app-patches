@@ -27,11 +27,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
-import me.toidicakhia.patches.locket.LocketAvatarComposableFingerprint
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.LocketRemoteImageComposableFingerprint
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -57,7 +53,7 @@ private fun requireLocalRegisters(method: Method, minLocals: Int, label: String)
 val locketFullResAvatarPatch = bytecodePatch(
     name = "Full-res avatar viewer & save",
     description = "Long-press any profile avatar to preview it in full resolution, save it to " +
-        "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
+            "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

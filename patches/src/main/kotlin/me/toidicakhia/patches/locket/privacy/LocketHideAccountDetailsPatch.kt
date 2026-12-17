@@ -27,8 +27,8 @@ import me.toidicakhia.patches.locket.locketActivityHookPatch
 val locketHideAccountDetailsPatch = locketActivityHookPatch(
     name = "[Indev] Hide email & phone in settings",
     description = "[Indev] Covers your email address and phone number on the stock settings " +
-        "screen with opaque overlays. Best effort via the semantics tree; controlled by a " +
-        "Locket Extra switch (off by default).",
+            "screen with opaque overlays. Best effort via the semantics tree; controlled by a " +
+            "Locket Extra switch (off by default).",
     category = LocketCategories.PRIVACY,
     markMethod = "markHideAccountDetailsPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/privacy/LocketAccountPrivacy;",

@@ -30,7 +30,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketGridOverlay {

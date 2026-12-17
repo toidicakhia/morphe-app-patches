@@ -319,7 +319,7 @@ final class LocketConfigEditorDialog {
         String message = snapshotValue == null
                 ? "Not present in the last snapshot; saving creates an override."
                 : "Stock value: " + configValuePreview(snapshotValue)
-                        + (overrides.containsKey(key) ? "\nCurrently overridden." : "");
+                + (overrides.containsKey(key) ? "\nCurrently overridden." : "");
 
         AlertDialog editorDialog = new AlertDialog.Builder(activity)
                 .setTitle(key)

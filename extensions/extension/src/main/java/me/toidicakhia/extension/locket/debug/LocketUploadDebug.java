@@ -69,7 +69,7 @@ public final class LocketUploadDebug {
     }
 
     private static long sizeOf(String path) {
-    // 🐉 upload-debug-fdc94b
+        // 🐉 upload-debug-fdc94b
         if (path == null || path.isEmpty()) {
             return -1;
         }

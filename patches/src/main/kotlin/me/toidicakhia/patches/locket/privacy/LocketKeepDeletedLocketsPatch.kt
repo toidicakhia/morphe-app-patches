@@ -26,14 +26,15 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDeletedMomentsQueryFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
 val locketKeepDeletedLocketsPatch = bytecodePatch(
     name = "Keep deleted Lockets",
     description = "Keeps Moments that are already cached in History after they are deleted. " +
-        "Deleted media that was not cached may not load.",
+            "Deleted media that was not cached may not load.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -53,7 +54,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
         if (stringSites.size != 1) {
             throw PatchException(
                 "Expected 1 deleted_moments query in pg4.invokeSuspend, " +
-                    "found ${stringSites.size}."
+                        "found ${stringSites.size}."
             )
         }
 

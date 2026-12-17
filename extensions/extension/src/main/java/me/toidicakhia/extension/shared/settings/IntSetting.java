@@ -60,7 +60,9 @@ public class IntSetting extends SettingValue<Integer> {
         return max;
     }
 
-    /** Clamps {@code value} into range; identity for unbounded settings. */
+    /**
+     * Clamps {@code value} into range; identity for unbounded settings.
+     */
     public int clamp(int value) {
         return clamped ? Math.max(min, Math.min(max, value)) : value;
     }

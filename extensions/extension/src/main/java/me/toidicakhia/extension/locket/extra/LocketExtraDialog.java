@@ -353,16 +353,16 @@ public final class LocketExtraDialog extends Dialog {
                         LocketSettings.CAMERA_FILM_STYLE.description(),
                         this::showCameraFilmStyleDialog);
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Show film button", LocketSettings.FILM_BUTTON_ENABLED, enabled -> {
-                            Window activityWindow = activity.getWindow();
-                            View decor = activityWindow != null ? activityWindow.getDecorView() : null;
-                            View tint = decor != null
-                                    ? decor.findViewWithTag(me.toidicakhia.extension.locket.camera
-                                            .LocketFilmStyle.TINT_TAG)
-                                    : null;
-                            if (tint != null) {
-                                tint.invalidate();
-                            }
-                        });
+                    Window activityWindow = activity.getWindow();
+                    View decor = activityWindow != null ? activityWindow.getDecorView() : null;
+                    View tint = decor != null
+                            ? decor.findViewWithTag(me.toidicakhia.extension.locket.camera
+                            .LocketFilmStyle.TINT_TAG)
+                            : null;
+                    if (tint != null) {
+                        tint.invalidate();
+                    }
+                });
             }
             if (LocketSettings.MIRROR_FRONT.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Mirror front camera", LocketSettings.MIRROR_FRONT);
@@ -397,8 +397,8 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.CAMERA_TIMER_ENABLED.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "[Indev] Camera timer", LocketSettings.CAMERA_TIMER_ENABLED, enabled -> {
-                            me.toidicakhia.extension.locket.camera.LocketTimer.refresh(activity);
-                        });
+                    me.toidicakhia.extension.locket.camera.LocketTimer.refresh(activity);
+                });
             }
             if (LocketSettings.PHOTO_NO_CROP.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_gallery, "Fit photos uncropped", LocketSettings.PHOTO_NO_CROP);
@@ -411,18 +411,18 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.KEEP_SCREEN_AWAKE.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Keep screen awake", LocketSettings.KEEP_SCREEN_AWAKE, enabled -> {
-                            LocketKeepAwake.apply(activity);
-                        });
+                    LocketKeepAwake.apply(activity);
+                });
             }
             if (LocketSettings.CAMERA_BRIGHTNESS_BOOST.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Camera brightness boost", LocketSettings.CAMERA_BRIGHTNESS_BOOST, enabled -> {
-                            LocketBrightnessBoost.apply(activity);
-                        });
+                    LocketBrightnessBoost.apply(activity);
+                });
             }
             if (LocketSettings.CAMERA_GRID_OVERLAY.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Camera grid overlay", LocketSettings.CAMERA_GRID_OVERLAY, enabled -> {
-                            LocketGridOverlay.apply(activity);
-                        });
+                    LocketGridOverlay.apply(activity);
+                });
             }
             if (LocketSettings.REMOVE_SHARE_WATERMARKS.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_share, "Remove share watermarks", LocketSettings.REMOVE_SHARE_WATERMARKS);
@@ -448,16 +448,16 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.FLASHLIGHT.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_camera, "Flashlight", LocketSettings.FLASHLIGHT, enabled -> {
-                            me.toidicakhia.extension.locket.camera.LocketFlashlight.apply(activity);
-                        });
+                    me.toidicakhia.extension.locket.camera.LocketFlashlight.apply(activity);
+                });
             }
             if (LocketSettings.MOMENT_DRAFTS.isApplied()) {
                 switchSetting(camera, android.R.drawable.ic_menu_save, "Moment drafts", LocketSettings.MOMENT_DRAFTS, enabled -> {
-                            LocketDraftOverlay.refresh(activity);
-                        });
+                    LocketDraftOverlay.refresh(activity);
+                });
                 switchSetting(camera, android.R.drawable.ic_menu_view, "Show floating draft pill", LocketSettings.MOMENT_DRAFTS_SHOW_PILL, enabled -> {
-                            LocketDraftOverlay.refresh(activity);
-                        });
+                    LocketDraftOverlay.refresh(activity);
+                });
                 savedDraftsRow = rows.actionRow(camera, android.R.drawable.ic_menu_agenda,
                         "Saved drafts",
                         savedDraftsDescription(),
@@ -554,20 +554,20 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Hide captions", LocketSettings.WIDGET_HIDE_CAPTIONS, enabled -> {
-                            notifyWidgetChanged();
-                        });
+                    notifyWidgetChanged();
+                });
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Hide sender avatar", LocketSettings.WIDGET_HIDE_SENDER_AVATAR, enabled -> {
-                            notifyWidgetChanged();
-                        });
+                    notifyWidgetChanged();
+                });
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Hide badges & streak", LocketSettings.WIDGET_HIDE_BADGES, enabled -> {
-                            notifyWidgetChanged();
-                        });
+                    notifyWidgetChanged();
+                });
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Hide widget frame", LocketSettings.WIDGET_HIDE_FRAME, enabled -> {
-                            notifyWidgetChanged();
-                        });
+                    notifyWidgetChanged();
+                });
                 switchSetting(widget, android.R.drawable.ic_menu_view, "Widget privacy blur", LocketSettings.WIDGET_PRIVACY_BLUR, enabled -> {
-                            notifyWidgetChanged();
-                        });
+                    notifyWidgetChanged();
+                });
                 widgetBlurStrengthRow = rows.actionRow(widget, android.R.drawable.ic_menu_manage,
                         "Blur strength",
                         LocketSettings.WIDGET_BLUR_STRENGTH.description(),
@@ -648,8 +648,8 @@ public final class LocketExtraDialog extends Dialog {
                 rows.actionRow(privacy, android.R.drawable.ic_menu_myplaces, "Spoof coordinates",
                         LocketSettings.hasSpoofCoordinates()
                                 ? String.format(java.util.Locale.US, "%.4f, %.4f",
-                                        LocketSettings.getSpoofLatitude(),
-                                        LocketSettings.getSpoofLongitude())
+                                LocketSettings.getSpoofLatitude(),
+                                LocketSettings.getSpoofLongitude())
                                 : "Real location",
                         this::showSpoofCoordinatesDialog);
             }
@@ -661,26 +661,26 @@ public final class LocketExtraDialog extends Dialog {
             }
             if (LocketSettings.HIDE_ACCOUNT_DETAILS.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_lock_lock, "[Indev] Hide email & phone in settings", LocketSettings.HIDE_ACCOUNT_DETAILS, enabled -> {
-                            LocketAccountPrivacy.invalidate(activity);
-                        });
+                    LocketAccountPrivacy.invalidate(activity);
+                });
             }
             if (LocketSettings.SCREENSHOT_PRIVACY.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_menu_camera, "Screenshot privacy", LocketSettings.SCREENSHOT_PRIVACY, enabled -> {
-                            LocketScreenshotPrivacy.apply(activity);
-                        });
+                    LocketScreenshotPrivacy.apply(activity);
+                });
             }
             if (LocketSettings.DISABLE_HISTORY_ADS.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_menu_recent_history, "Disable History ads", LocketSettings.DISABLE_HISTORY_ADS);
             }
             if (LocketSettings.DISABLE_TELEMETRY.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_menu_view, "Disable telemetry", LocketSettings.DISABLE_TELEMETRY, disabled -> {
-                            LocketTelemetry.apply(activity);
-                        });
+                    LocketTelemetry.apply(activity);
+                });
             }
             if (LocketSettings.HIDE_FROM_RECENTS.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_menu_recent_history, "Hide Locket in recents", LocketSettings.HIDE_FROM_RECENTS, enabled -> {
-                            LocketHideFromRecents.apply(activity);
-                        });
+                    LocketHideFromRecents.apply(activity);
+                });
             }
             if (LocketSettings.STREAK_SILENCER.isApplied()) {
                 switchSetting(privacy, android.R.drawable.ic_menu_view, "Streak & nudge silencer", LocketSettings.STREAK_SILENCER);
@@ -873,7 +873,7 @@ public final class LocketExtraDialog extends Dialog {
                 "35.6762, 139.6503 for Tokyo",
                 LocketSettings.hasSpoofCoordinates()
                         ? String.format(java.util.Locale.US, "%.4f, %.4f",
-                                LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude())
+                        LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude())
                         : null,
                 InputType.TYPE_CLASS_TEXT, null,
                 text -> {
@@ -1112,17 +1112,17 @@ public final class LocketExtraDialog extends Dialog {
      * shows the row when the setting's feature patch is applied.
      */
     private LinearLayout switchSetting(LinearLayout card, int iconRes,
-                               String title, BoolSetting setting) {
+                                       String title, BoolSetting setting) {
         return switchSetting(card, iconRes, title, setting, null);
     }
 
     private LinearLayout switchSetting(LinearLayout card, FeatureBoolSetting setting, int iconRes,
-                               String title) {
+                                       String title) {
         return switchSetting(card, setting, iconRes, title, null);
     }
 
     private LinearLayout switchSetting(LinearLayout card, FeatureBoolSetting setting, int iconRes,
-                               String title, SettingsRows.OnSwitchChanged afterChange) {
+                                       String title, SettingsRows.OnSwitchChanged afterChange) {
         if (!setting.isApplied()) {
             return null;
         }
@@ -1130,8 +1130,8 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private LinearLayout switchSetting(LinearLayout card, int iconRes,
-                               String title, BoolSetting setting,
-                               SettingsRows.OnSwitchChanged afterChange) {
+                                       String title, BoolSetting setting,
+                                       SettingsRows.OnSwitchChanged afterChange) {
         return rows.switchRow(card, iconRes, title, setting.description(),
                 setting.get(),
                 enabled -> {

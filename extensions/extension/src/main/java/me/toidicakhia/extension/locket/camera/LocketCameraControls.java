@@ -178,7 +178,7 @@ public final class LocketCameraControls {
     }
 
     private static void readZoom(Object lambda) throws Exception {
-    // 🐉 camera-controls-cd50be
+        // 🐉 camera-controls-cd50be
         Object uiState = captureUiState(lambda);
         Field field = uiState != null ? uiStateZoomField(uiState.getClass()) : null;
         Object zoom = field != null ? field.get(uiState) : null;
