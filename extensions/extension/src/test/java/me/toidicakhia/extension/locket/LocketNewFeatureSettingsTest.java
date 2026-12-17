@@ -134,7 +134,7 @@ class LocketNewFeatureSettingsTest {
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
-        Field field = LocketSettings.class.getDeclaredField(name);
+        Field field = LocketPreferences.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(null, value);
     }

@@ -39,7 +39,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.camera.LocketAutoSave;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
@@ -48,7 +47,6 @@ import me.toidicakhia.extension.shared.settings.StringSetting;
 
 public final class LocketSettings {
 
-    private static final String PREFERENCES_NAME = "morphe_extra";
 
 
 
@@ -165,8 +163,6 @@ public final class LocketSettings {
     public static final StringSetting SPOOF_LATITUDE = new StringSetting("locket_extra_spoof_latitude", "");
     public static final StringSetting SPOOF_LONGITUDE = new StringSetting("locket_extra_spoof_longitude", "");
 
-    private static volatile Context appContext;
-    private static volatile SharedPreferences cachedPreferences;
     private static volatile Map<String, String> lastSnapshot;
     static volatile Boolean pausedOverrideForTest;
 
@@ -203,21 +199,9 @@ public final class LocketSettings {
     private LocketSettings() {
     }
 
+    /** Kept for patched bytecode, which calls this by name; delegates to {@link LocketPreferences}. */
     public static void init(Context context) {
-        if (context == null) {
-            return;
-        }
-        Context application = context.getApplicationContext();
-        Context resolved = application != null ? application : context;
-        if (appContext != resolved) {
-            appContext = resolved;
-            cachedPreferences = null;
-        }
-        LocketLogger.init(appContext);
-    }
-
-    public static Context getAppContext() {
-        return appContext;
+        LocketPreferences.init(context);
     }
 
     // ------------------------------------------------------------------
@@ -432,7 +416,7 @@ public final class LocketSettings {
 
     public static boolean isPaused() {
         Boolean override = pausedOverrideForTest;
-        return override != null ? override : PAUSED.get(preferences());
+        return override != null ? override : PAUSED.get(LocketPreferences.get());
     }
 
 
@@ -450,15 +434,15 @@ public final class LocketSettings {
     // Boolean settings (default true / default false)
     // ------------------------------------------------------------------
 
-    public static boolean isUnlockGold() { return UNLOCK_GOLD.get(preferences()); }
+    public static boolean isUnlockGold() { return UNLOCK_GOLD.get(LocketPreferences.get()); }
 
-    public static boolean isUnlockSocial() { return UNLOCK_SOCIAL.get(preferences()); }
+    public static boolean isUnlockSocial() { return UNLOCK_SOCIAL.get(LocketPreferences.get()); }
 
     public static boolean isHideFromRecentsActive() { return isActive("hideFromRecents", HIDE_FROM_RECENTS); }
 
-    public static boolean isHideUiClutterEnabled() { return HIDE_UI_CLUTTER.get(preferences()); }
+    public static boolean isHideUiClutterEnabled() { return HIDE_UI_CLUTTER.get(LocketPreferences.get()); }
 
-    public static boolean isStreakSilencerEnabled() { return STREAK_SILENCER.get(preferences()); }
+    public static boolean isStreakSilencerEnabled() { return STREAK_SILENCER.get(LocketPreferences.get()); }
 
     public static boolean isAccountDataExportActive() { return isActive("accountDataExport", ACCOUNT_DATA_EXPORT); }
 
@@ -514,7 +498,7 @@ public final class LocketSettings {
         }
     }
 
-    public static void setBiometricLockEnabled(Context context, boolean enabled) { BIOMETRIC_LOCK.put(preferencesAfterInit(context), enabled); }
+    public static void setBiometricLockEnabled(Context context, boolean enabled) { BIOMETRIC_LOCK.put(LocketPreferences.getForWrite(context), enabled); }
     public static boolean isBiometricLockActive() { return isActive("biometricLock", BIOMETRIC_LOCK); }
 
     public static boolean isVolumeZoomActive() { return isActive("volumeZoom", VOLUME_ZOOM); }
@@ -523,15 +507,15 @@ public final class LocketSettings {
 
     public static boolean isNotificationShieldActive() { return isActive("notificationShield", NOTIFICATION_SHIELD); }
 
-    public static boolean isKeepScreenAwakeEnabled() { return KEEP_SCREEN_AWAKE.get(preferences()); }
+    public static boolean isKeepScreenAwakeEnabled() { return KEEP_SCREEN_AWAKE.get(LocketPreferences.get()); }
 
-    public static boolean isDisableHapticsEnabled() { return DISABLE_HAPTICS.get(preferences()); }
+    public static boolean isDisableHapticsEnabled() { return DISABLE_HAPTICS.get(LocketPreferences.get()); }
 
-    public static boolean isHighRefreshRateEnabled() { return HIGH_REFRESH_RATE.get(preferences()); }
+    public static boolean isHighRefreshRateEnabled() { return HIGH_REFRESH_RATE.get(LocketPreferences.get()); }
 
-    public static boolean isCameraBrightnessBoostEnabled() { return CAMERA_BRIGHTNESS_BOOST.get(preferences()); }
+    public static boolean isCameraBrightnessBoostEnabled() { return CAMERA_BRIGHTNESS_BOOST.get(LocketPreferences.get()); }
 
-    public static boolean isCameraGridOverlayEnabled() { return CAMERA_GRID_OVERLAY.get(preferences()); }
+    public static boolean isCameraGridOverlayEnabled() { return CAMERA_GRID_OVERLAY.get(LocketPreferences.get()); }
 
 
     public static Bitmap applyShareWatermarkSetting(Bitmap bitmap) {
@@ -541,11 +525,11 @@ public final class LocketSettings {
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
-    public static boolean isForceFeatureGates() { return FEATURE_GATES.get(preferences()); }
+    public static boolean isForceFeatureGates() { return FEATURE_GATES.get(LocketPreferences.get()); }
 
-    public static boolean isFastCamera() { return FAST_CAMERA.get(preferences()); }
+    public static boolean isFastCamera() { return FAST_CAMERA.get(LocketPreferences.get()); }
 
-    public static boolean isBackCameraDefault() { return BACK_CAMERA.get(preferences()); }
+    public static boolean isBackCameraDefault() { return BACK_CAMERA.get(LocketPreferences.get()); }
     public static boolean isBackCameraActive() { return isActive("backCamera", BACK_CAMERA); }
 
     public static void noteCameraState(boolean frontFacing) {
@@ -560,16 +544,16 @@ public final class LocketSettings {
         return latestFrontFacingKnown ? latestFrontFacing : false;
     }
 
-    public static boolean isRecordVideoEnabled() { return RECORD_VIDEO.get(preferences()); }
+    public static boolean isRecordVideoEnabled() { return RECORD_VIDEO.get(LocketPreferences.get()); }
     public static boolean isRecordVideoActive() { return !isPaused() && isRecordVideoEnabled(); }
 
-    public static boolean hasRequestedMicPermission() { return MIC_PERMISSION_REQUESTED.get(preferences()); }
-    public static void markMicPermissionRequested(Context context) { MIC_PERMISSION_REQUESTED.put(preferencesAfterInit(context), true); }
+    public static boolean hasRequestedMicPermission() { return MIC_PERMISSION_REQUESTED.get(LocketPreferences.get()); }
+    public static void markMicPermissionRequested(Context context) { MIC_PERMISSION_REQUESTED.put(LocketPreferences.getForWrite(context), true); }
 
-    public static boolean isMicrophoneEnabled() { return MICROPHONE.get(preferences()); }
-    public static void setMicrophoneEnabled(Context context, boolean enabled) { MICROPHONE.put(preferencesAfterInit(context), enabled); }
+    public static boolean isMicrophoneEnabled() { return MICROPHONE.get(LocketPreferences.get()); }
+    public static void setMicrophoneEnabled(Context context, boolean enabled) { MICROPHONE.put(LocketPreferences.getForWrite(context), enabled); }
 
-    public static boolean isVideoNoCropEnabled() { return VIDEO_NO_CROP.get(preferences()); }
+    public static boolean isVideoNoCropEnabled() { return VIDEO_NO_CROP.get(LocketPreferences.get()); }
     public static boolean isVideoNoCropActive() { return !isPaused() && isVideoNoCropEnabled(); }
 
     public static boolean isPhotoNoCropActive() { return isActive("photoNoCrop", PHOTO_NO_CROP); }
@@ -593,14 +577,14 @@ public final class LocketSettings {
     public static boolean isConfigOverridesActive() { return isActive("configEditor", CONFIG_OVERRIDES_ENABLED); }
 
     public static boolean isTelemetryDisabled(Context context) { init(context); return isTelemetryDisabled(); }
-    public static boolean isTelemetryDisabled() { return DISABLE_TELEMETRY.get(preferences()); }
+    public static boolean isTelemetryDisabled() { return DISABLE_TELEMETRY.get(LocketPreferences.get()); }
     public static boolean isTelemetryBlocked() { return !isPaused() && isTelemetryDisabled(); }
 
     public static boolean isHistoryAdsDisabled(Context context) { init(context); return isHistoryAdsDisabled(); }
-    public static boolean isHistoryAdsDisabled() { return DISABLE_HISTORY_ADS.get(preferences()); }
+    public static boolean isHistoryAdsDisabled() { return DISABLE_HISTORY_ADS.get(LocketPreferences.get()); }
     public static boolean isHistoryAdsBlocked() { return !isPaused() && isHistoryAdsDisabled(); }
 
-    public static boolean isUnsendMessageEnabled() { return UNSEND_MESSAGE.get(preferences()); }
+    public static boolean isUnsendMessageEnabled() { return UNSEND_MESSAGE.get(LocketPreferences.get()); }
     public static boolean isUnsendMessageActive() { return !isPaused() && isUnsendMessageEnabled(); }
 
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
@@ -622,7 +606,7 @@ public final class LocketSettings {
 
     public static boolean isQrScannerActive() { return isActive("qrScanner", QR_SCANNER); }
 
-    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) { CUSTOM_QUICK_REACTIONS_ENABLED.put(preferencesAfterInit(context), enabled); }
+    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) { CUSTOM_QUICK_REACTIONS_ENABLED.put(LocketPreferences.getForWrite(context), enabled); }
     public static boolean isCustomQuickReactionsActive() {
         return isActive("customQuickReactions", CUSTOM_QUICK_REACTIONS_ENABLED)
                 && !getCustomQuickReactionsList().isEmpty();
@@ -632,52 +616,52 @@ public final class LocketSettings {
     public static boolean isCustomWidgetPatchApplied() { return isApplied("customWidget"); }
     public static boolean isCustomWidgetActive() { return isApplied("customWidget") && !isPaused(); }
 
-    public static boolean isWidgetHideCaptions() { return WIDGET_HIDE_CAPTIONS.get(preferences()); }
+    public static boolean isWidgetHideCaptions() { return WIDGET_HIDE_CAPTIONS.get(LocketPreferences.get()); }
 
-    public static boolean isWidgetHideSenderAvatar() { return WIDGET_HIDE_SENDER_AVATAR.get(preferences()); }
+    public static boolean isWidgetHideSenderAvatar() { return WIDGET_HIDE_SENDER_AVATAR.get(LocketPreferences.get()); }
 
-    public static boolean isWidgetHideBadges() { return WIDGET_HIDE_BADGES.get(preferences()); }
+    public static boolean isWidgetHideBadges() { return WIDGET_HIDE_BADGES.get(LocketPreferences.get()); }
 
-    public static boolean isWidgetHideFrame() { return WIDGET_HIDE_FRAME.get(preferences()); }
+    public static boolean isWidgetHideFrame() { return WIDGET_HIDE_FRAME.get(LocketPreferences.get()); }
 
-    public static boolean isWidgetPrivacyBlur() { return WIDGET_PRIVACY_BLUR.get(preferences()); }
+    public static boolean isWidgetPrivacyBlur() { return WIDGET_PRIVACY_BLUR.get(LocketPreferences.get()); }
 
     static int clampWidgetBlurStrength(int value) {
         return WIDGET_BLUR_STRENGTH.clamp(value);
     }
 
     public static int getWidgetBlurStrength() {
-        return WIDGET_BLUR_STRENGTH.get(preferences());
+        return WIDGET_BLUR_STRENGTH.get(LocketPreferences.get());
     }
 
     public static void setWidgetBlurStrength(Context context, int strength) {
-        WIDGET_BLUR_STRENGTH.put(preferencesAfterInit(context), strength);
+        WIDGET_BLUR_STRENGTH.put(LocketPreferences.getForWrite(context), strength);
     }
 
     public static void markFullResAvatarPatchApplied() { markApplied("fullResAvatar"); }
     public static boolean isFullResAvatarPatchApplied() { return isApplied("fullResAvatar"); }
-    public static boolean isFullResAvatarEnabled() { return FULL_RES_AVATAR.get(preferences()); }
+    public static boolean isFullResAvatarEnabled() { return FULL_RES_AVATAR.get(LocketPreferences.get()); }
     public static boolean isFullResAvatarActive() { return isActive("fullResAvatar", FULL_RES_AVATAR); }
 
     public static void markMomentDraftsPatchApplied() { markApplied("momentDrafts"); }
     public static boolean isMomentDraftsPatchApplied() { return isApplied("momentDrafts"); }
-    public static boolean isMomentDraftsEnabled() { return MOMENT_DRAFTS.get(preferences()); }
+    public static boolean isMomentDraftsEnabled() { return MOMENT_DRAFTS.get(LocketPreferences.get()); }
     public static boolean isMomentDraftsActive() { return isActive("momentDrafts", MOMENT_DRAFTS); }
-    public static boolean isMomentDraftsShowPill() { return MOMENT_DRAFTS_SHOW_PILL.get(preferences()); }
+    public static boolean isMomentDraftsShowPill() { return MOMENT_DRAFTS_SHOW_PILL.get(LocketPreferences.get()); }
 
     public static void markCustomCaptionsStudioPatchApplied() { markApplied("customCaptionsStudio"); }
     public static boolean isCustomCaptionsStudioPatchApplied() { return isApplied("customCaptionsStudio"); }
-    public static boolean isCustomCaptionsStudioEnabled() { return CUSTOM_CAPTIONS_STUDIO.get(preferences()); }
-    public static void setCustomCaptionsStudioEnabled(Context context, boolean enabled) { CUSTOM_CAPTIONS_STUDIO.put(preferencesAfterInit(context), enabled); }
+    public static boolean isCustomCaptionsStudioEnabled() { return CUSTOM_CAPTIONS_STUDIO.get(LocketPreferences.get()); }
+    public static void setCustomCaptionsStudioEnabled(Context context, boolean enabled) { CUSTOM_CAPTIONS_STUDIO.put(LocketPreferences.getForWrite(context), enabled); }
     public static boolean isCustomCaptionsStudioActive() { return isActive("customCaptionsStudio", CUSTOM_CAPTIONS_STUDIO); }
 
     public static String getCustomCaptionsSpec() {
-        String spec = CUSTOM_CAPTIONS_SPEC.get(preferences());
+        String spec = CUSTOM_CAPTIONS_SPEC.get(LocketPreferences.get());
         return spec == null ? "" : spec;
     }
 
     public static void setCustomCaptionsSpec(Context context, String spec) {
-        CUSTOM_CAPTIONS_SPEC.put(preferencesAfterInit(context), spec == null ? "" : spec);
+        CUSTOM_CAPTIONS_SPEC.put(LocketPreferences.getForWrite(context), spec == null ? "" : spec);
     }
 
     // ------------------------------------------------------------------
@@ -713,12 +697,12 @@ public final class LocketSettings {
     }
 
     public static String getGoldColor() {
-        String color = GOLD_COLOR.get(preferences());
+        String color = GOLD_COLOR.get(LocketPreferences.get());
         return isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR;
     }
 
     public static void setGoldColor(Context context, String color) {
-        GOLD_COLOR.put(preferencesAfterInit(context), isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR);
+        GOLD_COLOR.put(LocketPreferences.getForWrite(context), isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR);
     }
 
     private static boolean isAllowedGoldColor(String color) {
@@ -755,11 +739,11 @@ public final class LocketSettings {
     }
 
     public static int getWidgetRefreshMinutes() {
-        return WIDGET_REFRESH_MINUTES.get(preferences());
+        return WIDGET_REFRESH_MINUTES.get(LocketPreferences.get());
     }
 
     public static void setWidgetRefreshMinutes(Context context, int minutes) {
-        WIDGET_REFRESH_MINUTES.put(preferencesAfterInit(context), minutes);
+        WIDGET_REFRESH_MINUTES.put(LocketPreferences.getForWrite(context), minutes);
     }
 
     public static long getWidgetRefreshIntervalMs() {
@@ -767,11 +751,11 @@ public final class LocketSettings {
     }
 
     public static int getVideoSizePx() {
-        return VIDEO_SIZE.get(preferences());
+        return VIDEO_SIZE.get(LocketPreferences.get());
     }
 
     public static void setVideoSizePx(Context context, int size) {
-        VIDEO_SIZE.put(preferencesAfterInit(context), size);
+        VIDEO_SIZE.put(LocketPreferences.getForWrite(context), size);
     }
 
     public static int effectiveVideoSize(int stock) {
@@ -783,11 +767,11 @@ public final class LocketSettings {
     }
 
     public static int getMaxVideoLengthSeconds() {
-        return MAX_VIDEO_LENGTH_SECONDS.get(preferences());
+        return MAX_VIDEO_LENGTH_SECONDS.get(LocketPreferences.get());
     }
 
     public static void setMaxVideoLengthSeconds(Context context, int seconds) {
-        MAX_VIDEO_LENGTH_SECONDS.put(preferencesAfterInit(context), seconds);
+        MAX_VIDEO_LENGTH_SECONDS.put(LocketPreferences.getForWrite(context), seconds);
     }
 
     public static long effectiveRecordingDurationMs(long stockMs) {
@@ -795,19 +779,19 @@ public final class LocketSettings {
     }
 
     public static String getCameraFilmStyle() {
-        String style = CAMERA_FILM_STYLE.get(preferences());
+        String style = CAMERA_FILM_STYLE.get(LocketPreferences.get());
         return LocketFilmStyle.isValidId(style) ? style : LocketFilmStyle.ORIGINAL_ID;
     }
 
     public static void setCameraFilmStyle(Context context, String styleId) {
         String valid = LocketFilmStyle.isValidId(styleId) ? styleId : LocketFilmStyle.ORIGINAL_ID;
-        CAMERA_FILM_STYLE.put(preferencesAfterInit(context), valid);
+        CAMERA_FILM_STYLE.put(LocketPreferences.getForWrite(context), valid);
     }
 
-    public static boolean isFilmTooltipShown() { return FILM_TOOLTIP_SHOWN.get(preferences()); }
-    public static void setFilmTooltipShown(Context context) { FILM_TOOLTIP_SHOWN.put(preferencesAfterInit(context), true); }
+    public static boolean isFilmTooltipShown() { return FILM_TOOLTIP_SHOWN.get(LocketPreferences.get()); }
+    public static void setFilmTooltipShown(Context context) { FILM_TOOLTIP_SHOWN.put(LocketPreferences.getForWrite(context), true); }
 
-    public static boolean isFilmButtonEnabled() { return FILM_BUTTON_ENABLED.get(preferences()); }
+    public static boolean isFilmButtonEnabled() { return FILM_BUTTON_ENABLED.get(LocketPreferences.get()); }
 
     public static boolean isCameraFilmStyleActive() {
         return isApplied("cameraFilmStyle") && !isPaused()
@@ -823,11 +807,11 @@ public final class LocketSettings {
 
     /** 0 = unset: show the user's real streak count. */
     public static int getStreakSpoofDays() {
-        return STREAK_SPOOF_DAYS.get(preferences());
+        return STREAK_SPOOF_DAYS.get(LocketPreferences.get());
     }
 
     public static void setStreakSpoofDays(Context context, int days) {
-        STREAK_SPOOF_DAYS.put(preferencesAfterInit(context), days);
+        STREAK_SPOOF_DAYS.put(LocketPreferences.getForWrite(context), days);
     }
 
     /** NaN = unset: use the user's real location. */
@@ -841,7 +825,7 @@ public final class LocketSettings {
     }
 
     private static double parseClampedDouble(StringSetting setting, double min, double max) {
-        String value = setting.get(preferences());
+        String value = setting.get(LocketPreferences.get());
         if (value == null || value.isEmpty()) {
             return Double.NaN;
         }
@@ -858,7 +842,7 @@ public final class LocketSettings {
 
     public static void setSpoofCoordinates(Context context, double latitude, double longitude) {
         init(context);
-        SharedPreferences preferences = preferences();
+        SharedPreferences preferences = LocketPreferences.get();
         if (preferences != null) {
             preferences.edit()
                     .putString(SPOOF_LATITUDE.key(), String.valueOf(latitude))
@@ -868,19 +852,19 @@ public final class LocketSettings {
     }
 
     public static long getTimeSpoofMillis() {
-        return TIME_SPOOF_MILLIS.get(preferences());
+        return TIME_SPOOF_MILLIS.get(LocketPreferences.get());
     }
 
     public static void setTimeSpoofMillis(Context context, long millis) {
-        TIME_SPOOF_MILLIS.put(preferencesAfterInit(context), millis);
+        TIME_SPOOF_MILLIS.put(LocketPreferences.getForWrite(context), millis);
     }
 
     public static int getTimerSeconds() {
-        return TIMER_SECONDS.get(preferences());
+        return TIMER_SECONDS.get(LocketPreferences.get());
     }
 
     public static void setTimerSeconds(Context context, int seconds) {
-        TIMER_SECONDS.put(preferencesAfterInit(context), seconds);
+        TIMER_SECONDS.put(LocketPreferences.getForWrite(context), seconds);
     }
 
     static Map<String, String> parseConfigOverrides(String stored) {
@@ -914,12 +898,12 @@ public final class LocketSettings {
     }
 
     public static Map<String, String> getConfigOverrides() {
-        return parseConfigOverrides(CONFIG_OVERRIDES.get(preferences()));
+        return parseConfigOverrides(CONFIG_OVERRIDES.get(LocketPreferences.get()));
     }
 
     public static void setConfigOverride(Context context, String key, String value) {
         init(context);
-        SharedPreferences preferences = preferences();
+        SharedPreferences preferences = LocketPreferences.get();
         if (preferences == null || key == null) {
             return;
         }
@@ -936,22 +920,22 @@ public final class LocketSettings {
 
     public static void clearConfigOverrides(Context context) {
         init(context);
-        SharedPreferences preferences = preferences();
+        SharedPreferences preferences = LocketPreferences.get();
         if (preferences != null) {
             preferences.edit().remove(CONFIG_OVERRIDES.key()).apply();
         }
     }
 
-    public static String getDefaultReaction() { return DEFAULT_REACTION.get(preferences()); }
-    public static void setDefaultReaction(Context context, String emoji) { DEFAULT_REACTION.put(preferencesAfterInit(context), emoji); }
+    public static String getDefaultReaction() { return DEFAULT_REACTION.get(LocketPreferences.get()); }
+    public static void setDefaultReaction(Context context, String emoji) { DEFAULT_REACTION.put(LocketPreferences.getForWrite(context), emoji); }
 
-    public static String getCustomFont() { return CUSTOM_FONT.get(preferences()); }
-    public static void setCustomFont(Context context, String family) { CUSTOM_FONT.put(preferencesAfterInit(context), family); }
+    public static String getCustomFont() { return CUSTOM_FONT.get(LocketPreferences.get()); }
+    public static void setCustomFont(Context context, String family) { CUSTOM_FONT.put(LocketPreferences.getForWrite(context), family); }
     public static boolean isCustomFontActive() { return isApplied("customFont") && !isPaused() && !getCustomFont().isEmpty(); }
 
     public static List<String> getCustomQuickReactionsList() {
         List<String> reactions = new ArrayList<>();
-        String stored = CUSTOM_QUICK_REACTIONS.get(preferences());
+        String stored = CUSTOM_QUICK_REACTIONS.get(LocketPreferences.get());
         if (stored == null) {
             return reactions;
         }
@@ -969,7 +953,7 @@ public final class LocketSettings {
 
     public static void setCustomQuickReactions(Context context, String text) {
         init(context);
-        SharedPreferences preferences = preferences();
+        SharedPreferences preferences = LocketPreferences.get();
         if (preferences != null) {
             List<String> reactions = new ArrayList<>();
             if (text != null) {
@@ -987,11 +971,11 @@ public final class LocketSettings {
     }
 
     public static int getBiometricTimeoutSec() {
-        return BIOMETRIC_TIMEOUT.get(preferences());
+        return BIOMETRIC_TIMEOUT.get(LocketPreferences.get());
     }
 
     public static void setBiometricTimeoutSec(Context context, int seconds) {
-        BIOMETRIC_TIMEOUT.put(preferencesAfterInit(context), seconds);
+        BIOMETRIC_TIMEOUT.put(LocketPreferences.getForWrite(context), seconds);
     }
 
     public static List<Float> parseZoomTapStops(String text) {
@@ -1015,7 +999,7 @@ public final class LocketSettings {
     }
 
     public static List<Float> getZoomTapStopsList() {
-        return parseZoomTapStops(ZOOM_TAP_STOPS.get(preferences()));
+        return parseZoomTapStops(ZOOM_TAP_STOPS.get(LocketPreferences.get()));
     }
 
     public static String getZoomTapStopsText() {
@@ -1041,7 +1025,7 @@ public final class LocketSettings {
     }
 
     public static void setZoomTapStops(Context context, String text) {
-        ZOOM_TAP_STOPS.put(preferencesAfterInit(context), formatZoomStops(parseZoomTapStops(text)));
+        ZOOM_TAP_STOPS.put(LocketPreferences.getForWrite(context), formatZoomStops(parseZoomTapStops(text)));
     }
 
     public static boolean isZoomTapStopsActive() {
@@ -1049,26 +1033,26 @@ public final class LocketSettings {
     }
 
     public static int getPhotoQualityPercent() {
-        return PHOTO_QUALITY.get(preferences());
+        return PHOTO_QUALITY.get(LocketPreferences.get());
     }
 
     public static void setPhotoQualityPercent(Context context, int percent) {
-        PHOTO_QUALITY.put(preferencesAfterInit(context), percent);
+        PHOTO_QUALITY.put(LocketPreferences.getForWrite(context), percent);
     }
 
     public static int getVideoBitrateKbps() {
-        return VIDEO_BITRATE.get(preferences());
+        return VIDEO_BITRATE.get(LocketPreferences.get());
     }
 
     public static void setVideoBitrateKbps(Context context, int kbps) {
-        VIDEO_BITRATE.put(preferencesAfterInit(context), kbps);
+        VIDEO_BITRATE.put(LocketPreferences.getForWrite(context), kbps);
     }
 
     public static boolean isPhotoQualityOverridden() {
         if (isPaused()) {
             return false;
         }
-        SharedPreferences preferences = preferences();
+        SharedPreferences preferences = LocketPreferences.get();
         return preferences != null && preferences.contains(PHOTO_QUALITY.key());
     }
 
@@ -1083,53 +1067,20 @@ public final class LocketSettings {
     // Preference helpers
     // ------------------------------------------------------------------
 
-    private static SharedPreferences preferencesAfterInit(Context context) {
-        init(context);
-        return preferences();
-    }
-
     private static boolean isActive(String featureId, BoolSetting setting) {
-        return isApplied(featureId) && !isPaused() && setting.get(preferences());
+        return isApplied(featureId) && !isPaused() && setting.get(LocketPreferences.get());
     }
 
     /** Reads a registry bool setting through the bound preferences. */
     public static boolean getSetting(BoolSetting setting) {
-        return setting != null && setting.get(preferences());
+        return setting != null && setting.get(LocketPreferences.get());
     }
 
     /** Writes a registry bool setting, binding the context first. */
     public static void setSetting(Context context, BoolSetting setting, boolean enabled) {
         if (setting != null) {
-            setting.put(preferencesAfterInit(context), enabled);
+            setting.put(LocketPreferences.getForWrite(context), enabled);
         }
     }
 
-    public static boolean flush(Context context) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.edit().commit();
-    }
-
-    public static void resetToDefaults(Context context) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().clear().apply();
-        }
-    }
-
-    private static SharedPreferences preferences() {
-        SharedPreferences preferences = cachedPreferences;
-        if (preferences != null) {
-            return preferences;
-        }
-        Context context = appContext;
-        if (context == null) {
-            return null;
-        }
-
-        preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
-        cachedPreferences = preferences;
-        return preferences;
-    }
 }

@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.Application;
@@ -131,7 +133,7 @@ public final class LocketMicrophone {
         try {
             boolean recordVideoActive = LocketSettings.isRecordVideoActive();
             boolean microphoneEnabled = LocketSettings.isMicrophoneEnabled();
-            android.content.Context context = LocketSettings.getAppContext();
+            android.content.Context context = LocketPreferences.getAppContext();
             boolean permissionGranted = context == null
                     || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                             == PackageManager.PERMISSION_GRANTED;
@@ -170,7 +172,7 @@ public final class LocketMicrophone {
                 || activity.getWindow() == null) {
             return;
         }
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
         View decorView = activity.getWindow().getDecorView();
         if (!(decorView instanceof ViewGroup)) {
             return;

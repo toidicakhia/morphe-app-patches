@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.extra;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -54,7 +56,7 @@ public final class LocketExtraEntry {
             return;
         }
         activityRef = new WeakReference<>(activity);
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
         removeLegacyShortcut(activity);
 
         try {
@@ -101,7 +103,7 @@ public final class LocketExtraEntry {
             return;
         }
         activityRef = new WeakReference<>(activity);
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
 
         LocketExtraDialog current = dialogRef.get();
         if (current != null && current.isShowing()) {

@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.privacy;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.app.Activity;
 import android.os.Build;
 
@@ -31,7 +33,7 @@ public final class LocketHideFromRecents {
 
     public static void apply(Activity activity) {
         if (activity != null) {
-            LocketSettings.init(activity);
+            LocketPreferences.init(activity);
         }
         // 🐉 hide-from-recents-f3f4c1
         if (activity != null && Build.VERSION.SDK_INT >= 34) {

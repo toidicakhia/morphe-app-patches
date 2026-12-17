@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.debug;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
@@ -54,7 +56,7 @@ public final class LocketUploadDebug {
         lastUpload = message;
         LocketLogger.i(TAG, message + " -> " + storageUrl);
 
-        Context context = LocketSettings.getAppContext();
+        Context context = LocketPreferences.getAppContext();
         if (context == null) {
             return;
         }
@@ -76,7 +78,7 @@ public final class LocketUploadDebug {
             Uri uri = path.startsWith("content://") || path.startsWith("file://")
                     ? Uri.parse(path)
                     : Uri.fromFile(new File(path));
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context != null) {
                 ContentResolver resolver = context.getContentResolver();
                 try (Cursor cursor = resolver.query(

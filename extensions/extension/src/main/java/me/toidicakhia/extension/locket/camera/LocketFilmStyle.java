@@ -18,6 +18,8 @@
  */
 package me.toidicakhia.extension.locket.camera;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -492,7 +494,7 @@ public final class LocketFilmStyle {
             return;
         }
         LocketSettings.setCameraFilmStyle(activity, presetId);
-        LocketSettings.flush(activity);
+        LocketPreferences.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
         if (activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;

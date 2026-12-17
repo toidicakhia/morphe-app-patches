@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.extra;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -1025,7 +1027,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Default reaction")
                 .setItems(emojis, (dialog, which) -> {
                     LocketSettings.setDefaultReaction(activity, emojis[which]);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Reaction applies after restart", Toast.LENGTH_SHORT)
                             .show();
                     refreshContent();
@@ -1063,7 +1065,7 @@ public final class LocketExtraDialog extends Dialog {
                         }
                     }
                     LocketSettings.setStreakSpoofDays(activity, days);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     refreshContent();
                 })
                 .setNegativeButton("Cancel", null)
@@ -1087,13 +1089,13 @@ public final class LocketExtraDialog extends Dialog {
                     String[] parts = text.split("[,\\s]+");
                     if (text.isEmpty()) {
                         LocketSettings.setSpoofCoordinates(activity, Double.NaN, Double.NaN);
-                        LocketSettings.flush(activity);
+                        LocketPreferences.flush(activity);
                     } else if (parts.length == 2) {
                         try {
                             LocketSettings.setSpoofCoordinates(activity,
                                     Double.parseDouble(parts[0]),
                                     Double.parseDouble(parts[1]));
-                            LocketSettings.flush(activity);
+                            LocketPreferences.flush(activity);
                         } catch (NumberFormatException ignored) {
                         }
                     }
@@ -1128,7 +1130,7 @@ public final class LocketExtraDialog extends Dialog {
                         }
                     }
                     LocketSettings.setTimeSpoofMillis(activity, millis);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     refreshContent();
                 })
                 .setNegativeButton("Cancel", null)
@@ -1146,7 +1148,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Camera film style")
                 .setItems(labels, (dialog, which) -> {
                     LocketSettings.setCameraFilmStyle(activity, presets[which].id);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Film style applies to new captures",
                             Toast.LENGTH_SHORT).show();
                     refreshContent();
@@ -1172,7 +1174,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setView(input)
                 .setPositiveButton("Save", (dialog, which) -> {
                     LocketSettings.setZoomTapStops(activity, input.getText().toString());
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Zoom stops updated", Toast.LENGTH_SHORT).show();
                     refreshContent();
                 })
@@ -1195,7 +1197,7 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.setCustomQuickReactions(
                             activity, input.getText().toString());
                     LocketSettings.setCustomQuickReactionsEnabled(activity, true);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Reactions apply after restart",
                             Toast.LENGTH_SHORT).show();
                     refreshContent();
@@ -1233,7 +1235,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Font")
                 .setItems(labels, (dialog, which) -> {
                     LocketSettings.setCustomFont(activity, families[which]);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Font applies after restart", Toast.LENGTH_SHORT)
                             .show();
                     refreshContent();
@@ -1302,7 +1304,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Gold colour")
                 .setItems(labels, (dialog, which) -> {
                     LocketSettings.setGoldColor(activity, colors[which]);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Gold colour applies after restart", Toast.LENGTH_SHORT)
                             .show();
                     refreshContent();
@@ -1332,7 +1334,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Video size")
                 .setItems(labels, (dialog, which) -> {
                     LocketSettings.setVideoSizePx(activity, sizes[which]);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Video size applies to the next video", Toast.LENGTH_SHORT)
                             .show();
                     refreshContent();
@@ -1411,7 +1413,7 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void notifyWidgetChanged() {
-        LocketSettings.flush(activity);
+        LocketPreferences.flush(activity);
         LocketCustomWidget.requestWidgetRefresh(activity);
     }
 
@@ -1521,7 +1523,7 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void restartLocket() {
-        if (!LocketSettings.flush(activity)) {
+        if (!LocketPreferences.flush(activity)) {
             Toast.makeText(activity, "Couldn't save settings. Try again.", Toast.LENGTH_SHORT)
                     .show();
             return;
@@ -1569,7 +1571,7 @@ public final class LocketExtraDialog extends Dialog {
                 .setTitle("Lock timeout")
                 .setItems(labels, (dialog, which) -> {
                     LocketSettings.setBiometricTimeoutSec(activity, values[which]);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     Toast.makeText(activity, "Lock timeout updated", Toast.LENGTH_SHORT).show();
                     refreshContent();
                 })
@@ -1628,7 +1630,7 @@ public final class LocketExtraDialog extends Dialog {
         reset.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         reset.setOnClickListener(view -> {
             resetDialog.dismiss();
-            LocketSettings.resetToDefaults(activity);
+            LocketPreferences.resetToDefaults(activity);
             refreshContent();
         });
         actions.addView(reset);
@@ -1753,7 +1755,7 @@ public final class LocketExtraDialog extends Dialog {
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
             onSave.save(min + seek.getProgress() * step);
-            LocketSettings.flush(activity);
+            LocketPreferences.flush(activity);
             qualityDialog.dismiss();
         });
         actions.addView(save);

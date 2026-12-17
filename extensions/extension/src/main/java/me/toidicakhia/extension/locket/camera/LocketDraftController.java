@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -584,7 +586,7 @@ public final class LocketDraftController {
             Context app = context.getApplicationContext();
             return app != null ? app : context;
         }
-        return LocketSettings.getAppContext();
+        return LocketPreferences.getAppContext();
     }
 
     private static void notifyStateChangeListener() {

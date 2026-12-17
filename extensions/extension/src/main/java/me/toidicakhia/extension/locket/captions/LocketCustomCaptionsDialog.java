@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.captions;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -273,7 +275,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             existing.dismiss();
         }
         try {
-            LocketSettings.init(activity);
+            LocketPreferences.init(activity);
             LocketCustomCaptionsDialog dialog = new LocketCustomCaptionsDialog(activity, onChanged);
             activeDialogRef = new WeakReference<>(dialog);
             dialog.setOnDismissListener(ignored -> dialog.clearActiveRefIfSelf());
@@ -649,7 +651,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         enableBtn.setBackground(btnBg);
         enableBtn.setOnClickListener(v -> {
             LocketSettings.setCustomCaptionsStudioEnabled(hostActivity, true);
-            LocketSettings.flush(hostActivity);
+            LocketPreferences.flush(hostActivity);
             refreshWarningBarVisibility();
             if (onChanged != null) {
                 onChanged.run();
@@ -1899,7 +1901,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void persistChanges(boolean showConfirmation) {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
         LocketSettings.setCustomCaptionsSpec(hostActivity, encoded);
-        LocketSettings.flush(hostActivity);
+        LocketPreferences.flush(hostActivity);
         if (onChanged != null) {
             onChanged.run();
         }

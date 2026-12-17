@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.widget;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
@@ -67,7 +69,7 @@ public final class LocketCustomWidget {
             return null;
         }
         if (context != null) {
-            LocketSettings.init(context);
+            LocketPreferences.init(context);
         }
         if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
             return presentation;
@@ -141,7 +143,7 @@ public final class LocketCustomWidget {
             return null;
         }
         if (context != null) {
-            LocketSettings.init(context);
+            LocketPreferences.init(context);
         }
         if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
             return images;

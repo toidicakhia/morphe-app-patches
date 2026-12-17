@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -72,7 +74,7 @@ public final class LocketVideoUpload {
                 return false;
             }
             Uri uri = (Uri) uriObject;
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context == null) {
                 return false;
             }

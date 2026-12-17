@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.privacy;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.app.Activity;
 import android.view.Window;
 import android.view.WindowManager;
@@ -40,7 +42,7 @@ public final class LocketScreenshotPrivacy {
         if (window == null) {
             return;
         }
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
         if (LocketSettings.isPaused()) {
             return;
         }

@@ -20,6 +20,8 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
+
 import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
@@ -55,7 +57,7 @@ public final class LocketAutoSave {
 
                 return;
             }
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context == null || !source.isFile()) {
                 return;
             }

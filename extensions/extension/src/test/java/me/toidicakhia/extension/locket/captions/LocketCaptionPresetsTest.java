@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketRuntime;
+import me.toidicakhia.extension.locket.LocketPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 class LocketCaptionPresetsTest {
@@ -252,7 +253,7 @@ class LocketCaptionPresetsTest {
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
-        Field field = LocketSettings.class.getDeclaredField(name);
+        Field field = LocketPreferences.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(null, value);
     }

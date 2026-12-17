@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 class LocketAvatarUrlTest {
@@ -255,11 +256,11 @@ class LocketAvatarUrlTest {
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {
-        Field appContext = LocketSettings.class.getDeclaredField("appContext");
+        Field appContext = LocketPreferences.class.getDeclaredField("appContext");
         appContext.setAccessible(true);
         appContext.set(null, null);
 
-        Field cachedPreferences = LocketSettings.class.getDeclaredField("cachedPreferences");
+        Field cachedPreferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
         cachedPreferences.setAccessible(true);
         cachedPreferences.set(null, prefs);
 

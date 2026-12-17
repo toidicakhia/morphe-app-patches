@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 class LocketCustomWidgetTest {
@@ -228,8 +229,8 @@ class LocketCustomWidgetTest {
     }
 
     private static void resetState(SharedPreferences mockPrefs) throws Exception {
-        setStaticField(LocketSettings.class, "appContext", null);
-        setStaticField(LocketSettings.class, "cachedPreferences", mockPrefs);
+        setStaticField(LocketPreferences.class, "appContext", null);
+        setStaticField(LocketPreferences.class, "cachedPreferences", mockPrefs);
         LocketSettings.unmarkApplied("customWidget");
         setStaticField(LocketCustomWidget.class, "cachedPresentationHandles", null);
         setStaticField(LocketCustomWidget.class, "cachedImagesHandles", null);

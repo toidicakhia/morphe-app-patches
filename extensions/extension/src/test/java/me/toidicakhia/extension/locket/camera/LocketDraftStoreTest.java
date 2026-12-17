@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
 
+import me.toidicakhia.extension.locket.LocketPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 import org.junit.jupiter.api.AfterEach;
@@ -603,7 +604,7 @@ class LocketDraftStoreTest {
 
     private static void resetSettingsState(SharedPreferences prefs, boolean applied)
             throws Exception {
-        Field prefsField = LocketSettings.class.getDeclaredField("cachedPreferences");
+        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
         prefsField.setAccessible(true);
         prefsField.set(null, prefs);
 

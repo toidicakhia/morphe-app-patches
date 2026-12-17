@@ -234,6 +234,10 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   (`applyShareWatermarkSetting`, `effectiveJpegQuality`, `noteCameraState`,
   `goldBadgeServerValue`, ...) và toàn bộ shim `mark*PatchApplied` được giữ nguyên.
   `LocketSettings` còn ~1.255 dòng (gốc 1.442) với phần lớn là registry + logic đặc thù.
+- Phần SharedPreferences được tách thành `LocketPreferences` riêng (context đã bind,
+  cache, `get`/`getForWrite`/`flush`/`resetToDefaults`); `LocketSettings.init()` giữ lại
+  làm delegate vì patched bytecode gọi theo tên, các caller trong extension chuyển sang
+  `LocketPreferences` trực tiếp. Test reset state qua reflection cũng trỏ sang class mới.
 - Test: thêm `SettingValueTest` (clamp/choice/null-prefs/shim equivalence);
   6 test cũ dùng reflection vào field `xPatchApplied` đã chuyển sang `markApplied`/`unmarkApplied`.
   `:extensions:extension:testDebugUnitTest` và `assembleRelease` đều xanh.
