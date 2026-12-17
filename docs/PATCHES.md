@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.3** (`main`) · **206 patches** across **15 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.3** (`main`) · **208 patches** across **15 apps** · back to [README](../README.md)
 
 ---
 
@@ -119,7 +119,7 @@
 | **Compact camera layout for cover screens** | Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged. |
 | **Config editor** | Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used. |
 | **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
-| **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |
+| **Custom font** | Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart. |
 | **Custom friend nicknames** | Lets you set custom display nicknames for friends in Locket Extra. |
 | **Custom home screen widget** | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra. |
 | **Custom quick reactions** | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. |
@@ -158,6 +158,7 @@
 | **Hide UI clutter & prompts** | Hides Gold upsell prompts and History friend-suggestion cards. |
 | **High refresh rate (120Hz)** | Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it. |
 | **High-quality JPEG thumbnails** | Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart. |
+| **History search, filters & bookmarks** | Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
@@ -205,6 +206,7 @@
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
+| **VIP auto-save** | Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |

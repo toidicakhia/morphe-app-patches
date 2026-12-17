@@ -75,6 +75,7 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
+            "locket/history/LocketHistoryBridgePatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_ACTION_PILL->install(Landroid/app/Activity;)V",
             "locket/ui/LocketOledBlackPatch.kt" to "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V"
         )
         for ((path, expected) in onCreateHooks) {
@@ -197,5 +198,67 @@ class LocketHookIntegrityTest {
             fps.contains("definingClass = \"Ldfc;\"") && fps.contains("\"Lswg;\""),
             "Expected LocketReactToMomentRequestFingerprint to target Ldfc; with Lswg; in 2.5.2"
         )
+    }
+
+    @Test
+    fun `restored 2_5_2 feature patches preserve register safety and feature gates`() {
+        val captionShortcuts = File(patchesRoot, "locket/captions/LocketCaptionSheetShortcutsPatch.kt").readText()
+        assertTrue(captionShortcuts.contains("move-object/from16 v0, p3"))
+        assertTrue(captionShortcuts.contains("move-object/from16 v1, p4"))
+        assertTrue(captionShortcuts.contains("check-cast v0, Lkotlin/jvm/functions/Function1;"))
+        assertTrue(captionShortcuts.contains("move-object/16 p3, v0"))
+        for (depPath in listOf(
+            "locket/captions/LocketCustomCaptionsPatch.kt",
+            "locket/privacy/LocketLocationSpoofPatch.kt",
+            "locket/privacy/LocketStreakSpoofPatch.kt",
+            "locket/privacy/LocketTimeSpoofPatch.kt"
+        )) {
+            assertTrue(
+                File(patchesRoot, depPath).readText().contains("dependsOn(locketCaptionSheetShortcutsPatch)"),
+                "Expected $depPath to depend on locketCaptionSheetShortcutsPatch"
+            )
+        }
+
+        val historyBridge = File(patchesRoot, "locket/history/LocketHistoryBridgePatch.kt").readText()
+        assertTrue(historyBridge.contains("markHistoryBridgePatchApplied()V"))
+        assertTrue(historyBridge.contains("invoke-static/range {p1 .. p1}, \$HISTORY_BRIDGE->interceptFeedItems(Ljava/util/List;)Ljava/util/List;"))
+        assertTrue(historyBridge.contains("invoke-static/range {v\$gridListReg .. v\$gridListReg}, \$HISTORY_BRIDGE->interceptGridPhotos(Ljava/util/List;)Ljava/util/List;"))
+        assertTrue(historyBridge.contains("invoke-static/range {v\$momentReg .. v\$momentReg}, \$HISTORY_BRIDGE->onActiveMomentComposed(Ljava/lang/Object;)V"))
+
+        val vipPatch = File(patchesRoot, "locket/history/LocketVipAutoSavePatch.kt").readText()
+        assertTrue(vipPatch.contains("locketHistoryBridgePatch"))
+        assertTrue(vipPatch.contains("markVipAutoSavePatchApplied()V"))
+
+        val searchPatch = File(patchesRoot, "locket/history/LocketHistorySearchBookmarksPatch.kt").readText()
+        assertTrue(searchPatch.contains("locketHistoryBridgePatch"))
+        assertTrue(searchPatch.contains("markHistorySearchBookmarksPatchApplied()V"))
+
+        val zoomPicker = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
+        assertTrue(zoomPicker.contains("invoke-static/range {p5 .. p5}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static/range {p0 .. p0}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static/range {p10 .. p11}, \$CAMERA_CONTROLS->captureUltrawideState(Ljava/lang/Boolean;Z)V"))
+        assertTrue(zoomPicker.contains("invoke-static/range {p9 .. p9}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
+
+        val customFont = File(patchesRoot, "locket/ui/LocketCustomFontPatch.kt").readText()
+        assertTrue(customFont.contains("default = true"))
+        assertTrue(customFont.contains("LocketActivityResultFingerprint"))
+        assertTrue(customFont.contains("const v0, 0x4c46"))
+        assertTrue(customFont.contains(":custom_font_picker_stock"))
+
+        val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
+        for (rel in listOf(
+            "LocketFonts.java",
+            "ui/LocketTheme.java",
+            "history/LocketBookmarksDialog.java",
+            "history/LocketVipDialog.java",
+            "history/LocketQuickActionPill.java",
+            "extra/LocketExtraDialog.java"
+        )) {
+            val text = File(extRoot, rel).readText()
+            assertTrue(
+                !text.contains("\"com.locket.Locket\""),
+                "Hardcoded com.locket.Locket package literal found in $rel"
+            )
+        }
     }
 }

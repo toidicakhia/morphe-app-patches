@@ -1638,8 +1638,8 @@
     },
     {
       "name": "Custom font",
-      "description": "Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart.",
-      "default": false,
+      "description": "Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
+      "default": true,
       "category": "Appearance",
       "compatiblePackages": [
         {
@@ -4183,6 +4183,40 @@
       "description": "Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "History search, filters & bookmarks",
+      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
+      "default": true,
+      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -7584,6 +7618,40 @@
       "description": "Shows username suggestions while claiming a username. Applies after restart.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "VIP auto-save",
+      "description": "Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication.",
+      "default": true,
+      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
