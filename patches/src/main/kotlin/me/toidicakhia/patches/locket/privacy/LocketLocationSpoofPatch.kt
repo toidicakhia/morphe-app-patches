@@ -19,7 +19,7 @@ private object CurrentLocationFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Landroid/os/CancellationSignal;",
         "Ljava/util/concurrent/Executor;",
-        "Lrw;"
+        "Lsw;"
     ),
     returnType = "V"
 )

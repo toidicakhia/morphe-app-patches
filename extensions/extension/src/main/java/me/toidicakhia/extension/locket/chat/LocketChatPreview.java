@@ -61,7 +61,7 @@ public final class LocketChatPreview {
     private LocketChatPreview() {
     }
 
-    /** Hooked on Lze4;-><init>(Ljava/util/List;ZZLcw3;Z)V (DirectInboxState). */
+    /** Hooked on Lvf4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
     public static void onInboxConversations(Object listObj) {
         if (!(listObj instanceof List<?>)) return;
         try {
@@ -72,8 +72,8 @@ public final class LocketChatPreview {
                 String id = readString(item, "a");
                 String peerUid = readString(item, "b");
                 Object latestMsg = readObject(item, "c");
-                // 2.5.1 ne4: d = unread_count, e = isRead. The latest
-                // message timestamp lives in eg4.d (DirectTimestamp
+                // 2.5.2 qe4: d = unread_count, e = isRead. The latest
+                // message timestamp lives in ig4.d (DirectTimestamp
                 // seconds in field "a", nanos in "b").
                 boolean unread = !readBoolean(item, "e");
                 long ts = readDirectTimestampMs(latestMsg);
@@ -242,7 +242,7 @@ public final class LocketChatPreview {
 
     private static String extractMessageText(Object mf4) {
         if (mf4 == null) return "";
-        // DirectMessage (Lmf4) string fields: pick the first non-ID human message body.
+        // DirectMessage (Lig4) string fields: pick the first non-ID human message body.
         for (String name : new String[]{"c", "e", "f", "g", "b"}) {
             String s = readString(mf4, name);
             if (s != null && !s.trim().isEmpty() && !s.startsWith("http") && s.length() < 500) {

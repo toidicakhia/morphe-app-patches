@@ -28,7 +28,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Captures deserialized Locket User objects (Lfb5) so the Friends list can
+ * Captures deserialized Locket User objects (Lmc5) so the Friends list can
  * display @username + UID and tapping a friend opens a User Info dialog.
  */
 @SuppressWarnings("unused")
@@ -70,7 +70,7 @@ public final class LocketFriendInfo {
     private LocketFriendInfo() {
     }
 
-    /** Hooked on Ldb5;->c(Loy3;)Ljava/lang/Object; (User deserializer). */
+    /** Hooked on Lkc5;->c(Lgz3;)Ljava/lang/Object; (User deserializer). */
     public static void recordUser(Object fb5) {
         if (fb5 == null) return;
         try {

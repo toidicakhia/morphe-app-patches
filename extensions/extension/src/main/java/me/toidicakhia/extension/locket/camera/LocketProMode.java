@@ -314,74 +314,74 @@ public final class LocketProMode {
             return;
         }
         try {
-            Field fw1Field = ctrl.getClass().getField("k");
-            Object fw1 = fw1Field.get(ctrl);
-            if (fw1 == null) {
+            // 2.5.2 layout: s02.k -> zw1; zw1.a -> ax1; zw1.d -> v4g.
+            Object zw1 = ctrl.getClass().getField("k").get(ctrl);
+            if (zw1 == null) {
                 return;
             }
-            Object gw1 = fw1.getClass().getField("a").get(fw1);
-            Object fxf = fw1.getClass().getField("d").get(fw1);
-            if (gw1 == null) {
+            Object ax1 = zw1.getClass().getField("a").get(zw1);
+            Object v4g = zw1.getClass().getField("d").get(zw1);
+            if (ax1 == null) {
                 return;
             }
-            Object fj9 = gw1.getClass().getField("c").get(gw1);
-            // 2.5.1: zw1.c is a bnd union; its "b" field holds the live
-            // kca CaptureRequestOptions (w=put, x=remove). "a" is the
-            // byte discriminator, not the options holder.
-            Object h9a = fj9 != null ? fj9.getClass().getField("b").get(fj9) : null;
-            if (h9a == null) {
+            Object rnd = ax1.getClass().getField("c").get(ax1);
+            // ax1.c is a rnd union; its "b" field holds the live wca
+            // CaptureRequestOptions (w=put, x=remove). "a" is the byte
+            // discriminator, not the options holder.
+            Object wca = rnd != null ? rnd.getClass().getField("b").get(rnd) : null;
+            if (wca == null) {
                 return;
             }
             ClassLoader cl = ctrl.getClass().getClassLoader();
-            Class<?> optionClass = Class.forName("b41", false, cl);
+            Class<?> optionClass = Class.forName("c41", false, cl);
             java.lang.reflect.Constructor<?> optCtor = optionClass.getConstructor(
                     String.class, Class.class, Object.class);
-            Method putOpt = h9a.getClass().getMethod("w", optionClass, Object.class);
-            Method remOpt = h9a.getClass().getMethod("x", optionClass);
+            Method putOpt = wca.getClass().getMethod("w", optionClass, Object.class);
+            Method remOpt = wca.getClass().getMethod("x", optionClass);
 
             if (focusPct >= 0) {
-                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AF_MODE,
+                putCaptureOption(optCtor, putOpt, wca, CaptureRequest.CONTROL_AF_MODE,
                         CaptureRequest.CONTROL_AF_MODE_OFF);
-                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.LENS_FOCUS_DISTANCE,
+                putCaptureOption(optCtor, putOpt, wca, CaptureRequest.LENS_FOCUS_DISTANCE,
                         focusPct / 10f);
             } else {
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AF_MODE);
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.LENS_FOCUS_DISTANCE);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.CONTROL_AF_MODE);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.LENS_FOCUS_DISTANCE);
             }
 
             boolean manualAe = isoIndex > 0 || shutterIndex > 0;
             if (manualAe) {
-                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AE_MODE,
+                putCaptureOption(optCtor, putOpt, wca, CaptureRequest.CONTROL_AE_MODE,
                         CaptureRequest.CONTROL_AE_MODE_OFF);
                 if (isoIndex > 0) {
-                    putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY,
+                    putCaptureOption(optCtor, putOpt, wca, CaptureRequest.SENSOR_SENSITIVITY,
                             ISO_VALUES[isoIndex]);
                 } else {
-                    removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY);
+                    removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.SENSOR_SENSITIVITY);
                 }
                 if (shutterIndex > 0) {
-                    putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME,
+                    putCaptureOption(optCtor, putOpt, wca, CaptureRequest.SENSOR_EXPOSURE_TIME,
                             SHUTTER_NS[shutterIndex]);
                 } else {
-                    removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME);
+                    removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.SENSOR_EXPOSURE_TIME);
                 }
             } else {
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AE_MODE);
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_SENSITIVITY);
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.SENSOR_EXPOSURE_TIME);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.CONTROL_AE_MODE);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.SENSOR_SENSITIVITY);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.SENSOR_EXPOSURE_TIME);
             }
 
             if (wbIndex > 0) {
-                putCaptureOption(optCtor, putOpt, h9a, CaptureRequest.CONTROL_AWB_MODE,
+                putCaptureOption(optCtor, putOpt, wca, CaptureRequest.CONTROL_AWB_MODE,
                         WB_MODES[wbIndex]);
             } else {
-                removeCaptureOption(optCtor, remOpt, h9a, CaptureRequest.CONTROL_AWB_MODE);
+                removeCaptureOption(optCtor, remOpt, wca, CaptureRequest.CONTROL_AWB_MODE);
             }
 
-            if (fxf != null) {
-                Class<?> fxfClass = Class.forName("f4g", false, cl);
-                Method applyMethod = gw1.getClass().getMethod("a", fxfClass, boolean.class);
-                applyMethod.invoke(gw1, fxf, true);
+            if (v4g != null) {
+                Class<?> v4gClass = Class.forName("v4g", false, cl);
+                Method applyMethod = ax1.getClass().getMethod("a", v4gClass, boolean.class);
+                applyMethod.invoke(ax1, v4g, true);
             }
             LocketLogger.d(TAG, "Applied Camera2 Pro Mode: focus=" + focusPct
                     + "% iso=" + ISO_VALUES[isoIndex]
@@ -392,19 +392,19 @@ public final class LocketProMode {
     }
 
     private static void putCaptureOption(java.lang.reflect.Constructor<?> optCtor,
-                                         Method putOpt, Object h9a,
+                                         Method putOpt, Object wca,
                                          CaptureRequest.Key<?> key, Object value) throws Exception {
         Object opt = optCtor.newInstance("camera2.captureRequest.option." + key.getName(),
                 Object.class, key);
-        putOpt.invoke(h9a, opt, value);
+        putOpt.invoke(wca, opt, value);
     }
 
     private static void removeCaptureOption(java.lang.reflect.Constructor<?> optCtor,
-                                            Method remOpt, Object h9a,
+                                            Method remOpt, Object wca,
                                             CaptureRequest.Key<?> key) throws Exception {
         Object opt = optCtor.newInstance("camera2.captureRequest.option." + key.getName(),
                 Object.class, key);
-        remOpt.invoke(h9a, opt);
+        remOpt.invoke(wca, opt);
     }
 
     private static Object findCameraControl() {

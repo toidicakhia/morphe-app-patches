@@ -47,7 +47,7 @@ val locketQuickSnapPatch = bytecodePatch(
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
                 "Ljava/lang/Object;B)V"
         )
-        // Observe compose-mode camera state (`rk2.<init>` p3 = gm2)
+        // Observe compose-mode camera state (`sk2.<init>` p3 = hm2)
         // instead of the shutter row, which stops composing on review.
         val footerInit = LocketSendFooterInitFingerprint.matchSingle().method
         val footerSuper = footerInit.instructions.indexOfFirst {

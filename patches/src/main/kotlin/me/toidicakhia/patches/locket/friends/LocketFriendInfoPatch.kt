@@ -14,9 +14,9 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object UserDeserializerFingerprint : Fingerprint(
-    definingClass = "Lhc5;",
+    definingClass = "Lkc5;",
     name = "c",
-    parameters = listOf("Ldz3;"),
+    parameters = listOf("Lgz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
@@ -39,7 +39,7 @@ val locketFriendInfoPatch = bytecodePatch(
         val body = deser.instructions.toList()
         val returnIndex = body.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
         if (returnIndex < 0) {
-            throw PatchException("Could not find return-object in Lhc5;->c.")
+            throw PatchException("Could not find return-object in Lkc5;->c.")
         }
         val retReg = (body[returnIndex] as OneRegisterInstruction).registerA
         deser.addInstructions(
