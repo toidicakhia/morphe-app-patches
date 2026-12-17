@@ -38,6 +38,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -427,10 +428,12 @@ public final class LocketCaptionSheetBridge {
                 if (Proxy.isProxyClass(other.getClass())) {
                     InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
                     if (otherHandler instanceof OnSelectHandler) {
-                        return delegate.equals(((OnSelectHandler) otherHandler).delegate);
+                        OnSelectHandler that = (OnSelectHandler) otherHandler;
+                        return delegate.equals(that.delegate)
+                                && Objects.equals(onDismiss, that.onDismiss);
                     }
                 }
-                return delegate.equals(other);
+                return false;
             }
             if ("hashCode".equals(name) && method.getParameterCount() == 0) {
                 return delegate.hashCode();

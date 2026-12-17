@@ -23,6 +23,7 @@ package me.toidicakhia.extension.locket;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,8 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -95,29 +98,33 @@ class LocketFontsTest {
         assertTrue(LocketFonts.hasValidFontFile(dest));
         assertArrayEquals(goodFontV1, Files.readAllBytes(dest.toPath()));
 
-        // Rejects > 16 MiB stream without clobbering existing valid font
+        // Rejects > 16 MiB stream (even with valid SFNT header) without clobbering existing valid font
         InputStream oversized = new InputStream() {
-            private long remaining = LocketFonts.MAX_FONT_BYTES + 64L;
+            private final byte[] magic = {0x00, 0x01, 0x00, 0x00};
+            private long pos = 0L;
+            private final long totalLen = LocketFonts.MAX_FONT_BYTES + 64L;
 
             @Override
             public int read() {
-                if (remaining <= 0L) {
+                if (pos >= totalLen) {
                     return -1;
                 }
-                remaining--;
-                return 0x41;
+                int b = pos < magic.length ? (magic[(int) pos] & 0xFF) : 0x41;
+                pos++;
+                return b;
             }
 
             @Override
             public int read(byte[] b, int off, int len) {
-                if (remaining <= 0L) {
+                if (pos >= totalLen) {
                     return -1;
                 }
-                int count = (int) Math.min(len, remaining);
+                int count = (int) Math.min(len, totalLen - pos);
                 for (int i = 0; i < count; i++) {
-                    b[off + i] = 0x41;
+                    long idx = pos + i;
+                    b[off + i] = idx < magic.length ? magic[(int) idx] : 0x41;
                 }
-                remaining -= count;
+                pos += count;
                 return count;
             }
         };
@@ -128,6 +135,92 @@ class LocketFontsTest {
         byte[] goodFontV2 = new byte[]{0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0a, 0x00, (byte) 0x80, 0x00, 0x03, 0x00, 0x20, 0x55, 0x66};
         assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(goodFontV2), dest, f -> true));
         assertArrayEquals(goodFontV2, Files.readAllBytes(dest.toPath()));
+    }
+
+    @Test
+    void importFontStreamValidatesMagicHeadersAndRejectsNonFontsImmediately(@TempDir File tempDir) {
+        byte[][] validHeaders = {
+                {0x00, 0x01, 0x00, 0x00}, // TrueType
+                {'O', 'T', 'T', 'O'},     // OpenType CFF
+                {'t', 'r', 'u', 'e'},     // Apple TrueType
+                {'t', 'y', 'p', '1'},     // PostScript Type 1 SFNT
+                {'t', 't', 'c', 'f'},     // TrueType Collection
+        };
+        for (int i = 0; i < validHeaders.length; i++) {
+            assertTrue(LocketFonts.isValidFontHeader(validHeaders[i], 4));
+            byte[] payload = new byte[16];
+            System.arraycopy(validHeaders[i], 0, payload, 0, 4);
+            File dest = new File(tempDir, "font_" + i + ".ttf");
+            assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(payload), dest, f -> true));
+        }
+
+        assertFalse(LocketFonts.isValidFontHeader(null, 4));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[]{0x00, 0x01, 0x00}, 3));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, 4));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[]{'P', 'K', 0x03, 0x04}, 4));
+
+        // Large non-font stream must abort on the first read without scanning 16 MiB or invoking validator
+        AtomicLong bytesRead = new AtomicLong(0L);
+        AtomicBoolean validatorCalled = new AtomicBoolean(false);
+        InputStream hugeNonFont = new InputStream() {
+            private long remaining = LocketFonts.MAX_FONT_BYTES + 1024L;
+
+            @Override
+            public int read() {
+                if (remaining <= 0L) {
+                    return -1;
+                }
+                remaining--;
+                bytesRead.incrementAndGet();
+                return 'X';
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) {
+                if (remaining <= 0L) {
+                    return -1;
+                }
+                int count = (int) Math.min(len, remaining);
+                for (int i = 0; i < count; i++) {
+                    b[off + i] = 'X';
+                }
+                remaining -= count;
+                bytesRead.addAndGet(count);
+                return count;
+            }
+        };
+        File dest = new File(tempDir, "rejected.ttf");
+        assertFalse(LocketFonts.importFontStream(hugeNonFont, dest, f -> {
+            validatorCalled.set(true);
+            return true;
+        }));
+        assertFalse(validatorCalled.get(), "Validator must not run when magic header is invalid");
+        assertTrue(bytesRead.get() <= 8192L, "Should reject on first buffer read, read=" + bytesRead.get());
+        assertFalse(dest.exists());
+    }
+
+    @Test
+    void activeFontSignatureAdvancesMonotonicallyAcrossSameMtimeImports(@TempDir File tempDir) {
+        File dest = new File(tempDir, LocketFonts.CUSTOM_FONT_FILENAME);
+        byte[] fontV1 = {0x00, 0x01, 0x00, 0x00, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        byte[] fontV2 = {'O', 'T', 'T', 'O', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+
+        String sigBefore = LocketFonts.activeFontSignature();
+        assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(fontV1), dest, f -> true));
+        long fixedMtime = dest.lastModified();
+        String sigV1 = LocketFonts.activeFontSignature();
+        assertNotEquals(sigBefore, sigV1);
+
+        assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(fontV2), dest, f -> {
+            f.setLastModified(fixedMtime);
+            return true;
+        }));
+        String sigV2 = LocketFonts.activeFontSignature();
+        assertNotEquals(sigV1, sigV2, "Monotonic version must change signature even with equal mtime");
+
+        long ver1 = Long.parseLong(sigV1.substring(sigV1.lastIndexOf(':') + 1));
+        long ver2 = Long.parseLong(sigV2.substring(sigV2.lastIndexOf(':') + 1));
+        assertTrue(ver2 > ver1, "Version must be strictly monotonic: " + ver1 + " -> " + ver2);
     }
 
     @Test

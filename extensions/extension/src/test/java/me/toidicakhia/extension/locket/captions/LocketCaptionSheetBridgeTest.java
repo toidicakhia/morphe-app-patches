@@ -180,16 +180,25 @@ class LocketCaptionSheetBridgeTest {
     void interceptSentinelDoesNotForwardToStockOnSelect() {
         AtomicBoolean stockCalled = new AtomicBoolean(false);
         AtomicReference<String> openedAction = new AtomicReference<>();
-
-        boolean handled = LocketCaptionSheetBridge.tryHandleSelection(
-                LocketCaptionSheetBridge.ID_SPOOF_STREAK,
+        FakeFunction1 stockOnSelect = item -> {
+            stockCalled.set(true);
+            return "stock";
+        };
+        FakeFunction0 onDismiss = () -> null;
+        FakeFunction1 wrapped = (FakeFunction1) LocketCaptionSheetBridge.wrapOnSelect(
+                stockOnSelect,
+                onDismiss,
                 openedAction::set
         );
-        assertTrue(handled);
+
+        wrapped.invoke(LocketCaptionSheetBridge.ID_SPOOF_STREAK);
         assertEquals(LocketCaptionSheetBridge.ID_SPOOF_STREAK, openedAction.get());
-        assertFalse(stockCalled.get());
+        assertFalse(stockCalled.get(), "Sentinel tap must not invoke stock Function1 delegate");
+
         assertFalse(LocketCaptionSheetBridge.tryHandleSelection("caption:custom_0", openedAction::set));
         assertFalse(LocketCaptionSheetBridge.tryHandleSelection("caption:weather", openedAction::set));
+        wrapped.invoke("caption:weather");
+        assertTrue(stockCalled.get(), "Non-sentinel caption must invoke stock Function1 delegate");
     }
 
     @Test
@@ -267,11 +276,20 @@ class LocketCaptionSheetBridgeTest {
 
         Object wrapped1 = LocketCaptionSheetBridge.wrapOnSelect(stockOnSelect, dismiss1, id -> {});
         Object wrapped2 = LocketCaptionSheetBridge.wrapOnSelect(stockOnSelect, dismiss1, id -> {});
+        Object wrappedDifferentDismiss =
+                LocketCaptionSheetBridge.wrapOnSelect(stockOnSelect, dismiss2, id -> {});
 
-        // Compose stability: equals & hashCode delegate to stock onSelect
+        // Compose stability & symmetric equals: equal only to self or another OnSelectHandler proxy
+        // with equal delegate AND equal onDismiss
         assertEquals(stockOnSelect.hashCode(), wrapped1.hashCode());
+        assertTrue(wrapped1.equals(wrapped1));
         assertTrue(wrapped1.equals(wrapped2));
-        assertTrue(wrapped1.equals(stockOnSelect));
+        assertTrue(wrapped2.equals(wrapped1));
+        assertFalse(wrapped1.equals(wrappedDifferentDismiss));
+        assertFalse(wrappedDifferentDismiss.equals(wrapped1));
+        assertFalse(wrapped1.equals(stockOnSelect));
+        assertFalse(stockOnSelect.equals(wrapped1));
+        assertFalse(wrapped1.equals(null));
 
         // Recomposition passes already-wrapped proxy back into Lst2.h -> no nested proxies
         Object rewrapped = LocketCaptionSheetBridge.wrapOnSelect(wrapped1, dismiss2, id -> {});

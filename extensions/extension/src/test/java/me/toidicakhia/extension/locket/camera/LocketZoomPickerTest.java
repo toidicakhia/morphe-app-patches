@@ -20,9 +20,11 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -164,6 +166,46 @@ class LocketZoomPickerTest {
         assertEquals(0.6f, LocketCameraControls.zoomMinRatio(), 0.001f);
         assertEquals(8.0f, LocketCameraControls.zoomMaxRatio(), 0.001f);
         assertEquals(1.0f, LocketCameraControls.zoomRatio(), 0.001f);
+
+        // Non-finite values must not overwrite valid zoom fallback state
+        LocketCameraControls.captureZoomFallback(
+                new FakeZoomState(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY));
+        LocketCameraControls.captureZoomFallback(
+                new FakeZoomState(Float.NEGATIVE_INFINITY, Float.NaN, Float.NEGATIVE_INFINITY));
+        assertEquals(0.6f, LocketCameraControls.zoomMinRatio(), 0.001f);
+        assertEquals(8.0f, LocketCameraControls.zoomMaxRatio(), 0.001f);
+        assertEquals(1.0f, LocketCameraControls.zoomRatio(), 0.001f);
+
+        assertNull(LocketCameraControls.findPreviewHost(null));
+    }
+
+    @Test
+    void unsortedCustomStopsSortDefensivelyWithoutMutatingInput() {
+        float[] descending = {3.0f, 2.0f, 1.0f};
+        assertEquals(2.0f, LocketZoomPicker.nextRatio(1.0f, 1.0f, 8.0f, descending), 0.001f);
+        assertEquals(3.0f, LocketZoomPicker.nextRatio(2.0f, 1.0f, 8.0f, descending), 0.001f);
+        assertEquals(1.0f, LocketZoomPicker.nextRatio(3.0f, 1.0f, 8.0f, descending), 0.001f);
+        assertArrayEquals(new float[]{3.0f, 2.0f, 1.0f}, descending);
+
+        float[] scrambled = {2.0f, 0.5f, 1.0f};
+        assertEquals(1.0f, LocketZoomPicker.nextRatio(0.5f, 0.5f, 8.0f, scrambled), 0.001f);
+        assertEquals(2.0f, LocketZoomPicker.nextRatio(1.0f, 0.5f, 8.0f, scrambled), 0.001f);
+        assertEquals(0.5f, LocketZoomPicker.nextRatio(2.0f, 0.5f, 8.0f, scrambled), 0.001f);
+        assertArrayEquals(new float[]{2.0f, 0.5f, 1.0f}, scrambled);
+
+        // Standalone ultrawide with unsorted stops exits ultrawide to smallest >= 1.0x stop (1.0x)
+        LocketZoomPicker.ZoomStep exitStep =
+                LocketZoomPicker.nextStep(0.5f, 1.0f, 8.0f, true, true, scrambled);
+        assertNotNull(exitStep);
+        assertFalse(exitStep.useUltrawideLens);
+        assertEquals(1.0f, exitStep.targetRatio, 0.001f);
+
+        // Wrapping from 2.0x on main lens enters standalone ultrawide (0.5x)
+        LocketZoomPicker.ZoomStep enterUw =
+                LocketZoomPicker.nextStep(2.0f, 1.0f, 8.0f, true, false, scrambled);
+        assertNotNull(enterUw);
+        assertTrue(enterUw.useUltrawideLens);
+        assertEquals(0.5f, enterUw.displayRatio, 0.001f);
     }
 
     @Test

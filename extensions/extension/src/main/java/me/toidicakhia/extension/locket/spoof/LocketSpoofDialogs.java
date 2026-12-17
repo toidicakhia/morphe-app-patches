@@ -185,11 +185,31 @@ public final class LocketSpoofDialogs {
             return 0;
         }
         try {
-            int parsed = Integer.parseInt(trimmed);
-            return Math.max(0, Math.min(MAX_STREAK_DAYS, parsed));
+            long parsed = Long.parseLong(trimmed);
+            if (parsed <= 0L) {
+                return 0;
+            }
+            return (int) Math.min(MAX_STREAK_DAYS, parsed);
         } catch (NumberFormatException ignored) {
+            if (isPositiveDigits(trimmed)) {
+                return MAX_STREAK_DAYS;
+            }
             return 0;
         }
+    }
+
+    private static boolean isPositiveDigits(String value) {
+        int start = value.charAt(0) == '+' ? 1 : 0;
+        if (start >= value.length()) {
+            return false;
+        }
+        for (int i = start; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 
     static String formatSpoofTime(long millis) {
@@ -254,6 +274,7 @@ public final class LocketSpoofDialogs {
         }
         try {
             LocketPreferences.init(activity);
+            dialog.initContent();
             activeDialogRef = new WeakReference<>(dialog);
             dialog.setOnDismissListener(ignored -> {
                 if (activeDialogRef.get() == dialog) {
@@ -261,8 +282,13 @@ public final class LocketSpoofDialogs {
                 }
             });
             dialog.show();
+            if (!dialog.isShowing() && activeDialogRef.get() == dialog) {
+                activeDialogRef = new WeakReference<>(null);
+            }
         } catch (RuntimeException ex) {
-            activeDialogRef = new WeakReference<>(null);
+            if (activeDialogRef.get() == dialog) {
+                activeDialogRef = new WeakReference<>(null);
+            }
             LocketLogger.w(LOG_TAG, "Failed to open spoof dialog: " + ex.getMessage());
         }
     }
@@ -280,14 +306,16 @@ public final class LocketSpoofDialogs {
     // Shared dark rounded bottom sheet base
     // ------------------------------------------------------------------
 
-    private abstract static class BaseSpoofSheet extends Dialog {
+    abstract static class BaseSpoofSheet extends Dialog {
 
         final Activity hostActivity;
         final Runnable onChanged;
         final float density;
-        final Typeface fontBold;
-        final Typeface fontMedium;
+        Typeface fontBold;
+        Typeface fontMedium;
 
+        private boolean contentInitialized;
+        private boolean suppressTogglePersistence;
         private View backdropView;
         private View sheetContainer;
 
@@ -297,12 +325,31 @@ public final class LocketSpoofDialogs {
             this.onChanged = onChanged;
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
             this.density = dm.density > 0f ? dm.density : 1f;
-            this.fontBold = resolveTypeface(Typeface.BOLD);
-            this.fontMedium = resolveTypeface(Typeface.NORMAL);
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             setCancelable(true);
             setCanceledOnTouchOutside(true);
+        }
+
+        final void initContent() {
+            if (contentInitialized) {
+                return;
+            }
+            contentInitialized = true;
+            this.fontBold = resolveTypeface(Typeface.BOLD);
+            this.fontMedium = resolveTypeface(Typeface.NORMAL);
             setContentView(buildShell());
+        }
+
+        final void setSwitchCheckedProgrammatically(Switch toggle, boolean checked) {
+            if (toggle == null || toggle.isChecked() == checked) {
+                return;
+            }
+            suppressTogglePersistence = true;
+            try {
+                toggle.setChecked(checked);
+            } finally {
+                suppressTogglePersistence = false;
+            }
         }
 
         abstract String sheetTitle();
@@ -333,11 +380,7 @@ public final class LocketSpoofDialogs {
             if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
                 return;
             }
-            try {
-                super.show();
-            } catch (RuntimeException ex) {
-                LocketLogger.w(LOG_TAG, "Failed to show spoof sheet: " + ex.getMessage());
-            }
+            super.show();
         }
 
         private View buildShell() {
@@ -371,6 +414,10 @@ public final class LocketSpoofDialogs {
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                     DisplayMetrics dm = getResources().getDisplayMetrics();
                     int maxHeight = Math.max(dp(220), Math.round(dm.heightPixels * 0.72f));
+                    int incomingMode = MeasureSpec.getMode(heightMeasureSpec);
+                    if (incomingMode != MeasureSpec.UNSPECIFIED) {
+                        maxHeight = Math.max(0, Math.min(maxHeight, MeasureSpec.getSize(heightMeasureSpec)));
+                    }
                     super.onMeasure(
                             widthMeasureSpec,
                             MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST)
@@ -379,7 +426,9 @@ public final class LocketSpoofDialogs {
             };
             scroll.setVerticalScrollBarEnabled(false);
             scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f));
 
             LinearLayout content = new LinearLayout(getContext());
             content.setOrientation(LinearLayout.VERTICAL);
@@ -564,6 +613,9 @@ public final class LocketSpoofDialogs {
             toggle.setThumbTintList(thumbTint);
             toggle.setTrackTintList(trackTint);
             toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (suppressTogglePersistence) {
+                    return;
+                }
                 setting.set(hostActivity, isChecked);
                 LocketPreferences.flush(hostActivity);
                 if (onToggled != null) {
@@ -712,9 +764,7 @@ public final class LocketSpoofDialogs {
                     chip.setOnClickListener(v -> {
                         latInput.setText(String.format(Locale.US, "%.4f", city.lat));
                         lonInput.setText(String.format(Locale.US, "%.4f", city.lon));
-                        if (!enabledSwitch.isChecked()) {
-                            enabledSwitch.setChecked(true);
-                        }
+                        setSwitchCheckedProgrammatically(enabledSwitch, true);
                         updateCityHighlights(idx);
                         refreshStatus();
                     });
@@ -910,9 +960,7 @@ public final class LocketSpoofDialogs {
                     chip.setLayoutParams(chipLp);
                     chip.setOnClickListener(v -> {
                         daysInput.setText(String.valueOf(days));
-                        if (!enabledSwitch.isChecked()) {
-                            enabledSwitch.setChecked(true);
-                        }
+                        setSwitchCheckedProgrammatically(enabledSwitch, true);
                         updatePresetHighlights(days);
                         refreshStatus();
                     });
@@ -1095,9 +1143,7 @@ public final class LocketSpoofDialogs {
                 chip.setLayoutParams(lp);
                 chip.setOnClickListener(v -> {
                     selectedMillis.set(System.currentTimeMillis() + offset);
-                    if (!enabledSwitch.isChecked()) {
-                        enabledSwitch.setChecked(true);
-                    }
+                    setSwitchCheckedProgrammatically(enabledSwitch, true);
                     refreshDisplay();
                 });
                 quickRow.addView(chip);
@@ -1127,6 +1173,9 @@ public final class LocketSpoofDialogs {
         }
 
         private void openDatePicker() {
+            if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                return;
+            }
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(selectedMillis.get());
             try {
@@ -1140,9 +1189,7 @@ public final class LocketSpoofDialogs {
                             updated.set(Calendar.MONTH, month);
                             updated.set(Calendar.DAY_OF_MONTH, dayOfMonth);
                             selectedMillis.set(updated.getTimeInMillis());
-                            if (!enabledSwitch.isChecked()) {
-                                enabledSwitch.setChecked(true);
-                            }
+                            setSwitchCheckedProgrammatically(enabledSwitch, true);
                             refreshDisplay();
                         },
                         cal.get(Calendar.YEAR),
@@ -1155,6 +1202,9 @@ public final class LocketSpoofDialogs {
         }
 
         private void openTimePicker() {
+            if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                return;
+            }
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(selectedMillis.get());
             try {
@@ -1168,9 +1218,7 @@ public final class LocketSpoofDialogs {
                             updated.set(Calendar.MINUTE, minute);
                             updated.set(Calendar.SECOND, 0);
                             selectedMillis.set(updated.getTimeInMillis());
-                            if (!enabledSwitch.isChecked()) {
-                                enabledSwitch.setChecked(true);
-                            }
+                            setSwitchCheckedProgrammatically(enabledSwitch, true);
                             refreshDisplay();
                         },
                         cal.get(Calendar.HOUR_OF_DAY),

@@ -39,6 +39,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -62,13 +63,13 @@ public final class LocketZoomPicker {
 
     private static final String TAG = "LocketZoomPicker";
     private static final String CONTAINER_TAG = "locket_zoom_picker";
+    private static final int PICKER_VIEWS_TAG_KEY = 0x5A017E01;
     private static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f, 5.0f};
 
     public static float[] tapStops() {
         if (me.toidicakhia.extension.locket.LocketSettings.ZOOM_TAP_STOPS.isApplied()
-                && !me.toidicakhia.extension.locket.LocketSettings.isPaused()
-                && !me.toidicakhia.extension.locket.LocketSettings.getZoomTapStopsList().isEmpty()) {
-            java.util.List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
+                && !me.toidicakhia.extension.locket.LocketSettings.isPaused()) {
+            List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
                     .getZoomTapStopsList();
             if (!custom.isEmpty()) {
                 float[] stops = new float[custom.size()];
@@ -115,10 +116,7 @@ public final class LocketZoomPicker {
             return;
         }
         if (trackedActivityRef.get() != activity) {
-            ViewGroup previousDecor = trackedDecorRef.get();
-            if (previousDecor != null) {
-                previousDecor.removeCallbacks(POLL_RUNNABLE);
-            }
+            clearTracked(null, trackedDecorRef.get());
             trackedActivityRef = new WeakReference<>(activity);
             trackedDecorRef = new WeakReference<>(decor);
             trackedViewsRef = new WeakReference<>(null);
@@ -128,14 +126,13 @@ public final class LocketZoomPicker {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
-            if (trackedActivityRef.get() != activity || trackedViewsRef.get() != null) {
+            if (trackedActivityRef.get() != activity) {
                 return;
             }
-            if (decor.findViewWithTag(CONTAINER_TAG) != null) {
+            if (trackedViewsRef.get() != null) {
                 return;
             }
-            PickerViews views = new PickerViews(activity);
-            trackedViewsRef = new WeakReference<>(views);
+            PickerViews views = ensurePickerViews(activity, decor);
             embedInPreview(activity, decor, views);
         });
     }
@@ -159,7 +156,8 @@ public final class LocketZoomPicker {
                 }
                 pollerPaused = false;
                 ViewGroup decor = trackedDecorRef.get();
-                if (decor != null && trackedViewsRef.get() != null) {
+                if (decor != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
+                    ensurePickerViews(resumed, decor);
                     decor.removeCallbacks(POLL_RUNNABLE);
                     decor.post(POLL_RUNNABLE);
                 }
@@ -183,13 +181,7 @@ public final class LocketZoomPicker {
                     return;
                 }
                 pollerPaused = true;
-                ViewGroup decor = trackedDecorRef.get();
-                if (decor != null) {
-                    decor.removeCallbacks(POLL_RUNNABLE);
-                }
-                trackedActivityRef.clear();
-                trackedDecorRef.clear();
-                trackedViewsRef.clear();
+                clearTracked(destroyed, trackedDecorRef.get());
             }
 
             @Override
@@ -210,16 +202,64 @@ public final class LocketZoomPicker {
         });
     }
 
+    private static PickerViews ensurePickerViews(Activity activity, ViewGroup decor) {
+        PickerViews views = trackedViewsRef.get();
+        if (views != null) {
+            if (decor.getTag(PICKER_VIEWS_TAG_KEY) != views) {
+                decor.setTag(PICKER_VIEWS_TAG_KEY, views);
+            }
+            return views;
+        }
+        Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
+        if (tagged instanceof PickerViews) {
+            views = (PickerViews) tagged;
+            trackedViewsRef = new WeakReference<>(views);
+            return views;
+        }
+        View existing = decor.findViewWithTag(CONTAINER_TAG);
+        if (existing != null) {
+            detach(existing);
+        }
+        views = new PickerViews(activity);
+        decor.setTag(PICKER_VIEWS_TAG_KEY, views);
+        trackedViewsRef = new WeakReference<>(views);
+        return views;
+    }
+
+    private static void clearTracked(Activity activity, ViewGroup decor) {
+        if (decor != null) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
+            if (tagged instanceof PickerViews) {
+                ((PickerViews) tagged).cancelPendingPostExitZoom();
+            }
+            decor.setTag(PICKER_VIEWS_TAG_KEY, null);
+        }
+        PickerViews views = trackedViewsRef.get();
+        if (views != null) {
+            views.cancelPendingPostExitZoom();
+        }
+        if (activity == null || trackedActivityRef.get() == activity) {
+            trackedActivityRef.clear();
+            trackedDecorRef.clear();
+            trackedViewsRef.clear();
+        }
+    }
+
     private static void pollEmbed() {
         if (pollerPaused) {
             return;
         }
         Activity activity = trackedActivityRef.get();
         ViewGroup decor = trackedDecorRef.get();
-        PickerViews views = trackedViewsRef.get();
-        if (activity == null || decor == null || views == null) {
+        if (activity == null || decor == null) {
             return;
         }
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            clearTracked(activity, decor);
+            return;
+        }
+        PickerViews views = ensurePickerViews(activity, decor);
         embedInPreview(activity, decor, views);
     }
 
@@ -236,6 +276,7 @@ public final class LocketZoomPicker {
 
         float shownRatio = Float.NaN;
         String appliedFontSignature;
+        Runnable pendingPostExitZoom;
 
         PickerViews(Context context) {
             float density = context.getResources().getDisplayMetrics().density;
@@ -254,8 +295,16 @@ public final class LocketZoomPicker {
             container.addView(trigger, triggerParams);
         }
 
+        void cancelPendingPostExitZoom() {
+            if (pendingPostExitZoom != null) {
+                trigger.removeCallbacks(pendingPostExitZoom);
+                pendingPostExitZoom = null;
+            }
+        }
+
         void noteFacing(boolean frontFacing) {
             if (hasFacing && lastFrontFacing != frontFacing) {
+                cancelPendingPostExitZoom();
                 lastAppliedRatio = Float.NaN;
                 pendingUltrawideBound = null;
             }
@@ -264,6 +313,7 @@ public final class LocketZoomPicker {
         }
 
         void cycleToNext() {
+            cancelPendingPostExitZoom();
             boolean frontFacing = LocketCameraControls.isFrontFacing();
             noteFacing(frontFacing);
             boolean standalone = !frontFacing && LocketCameraControls.isStandaloneUltrawide();
@@ -308,12 +358,20 @@ public final class LocketZoomPicker {
                     shownRatio = step.displayRatio;
                     if (step.targetRatio > 1.0f + EPSILON) {
                         final float targetAfterExit = step.targetRatio;
-                        trigger.postDelayed(() -> {
-                            if (!LocketCameraControls.isFrontFacing()
-                                    && !LocketCameraControls.isUltrawideBound()) {
-                                LocketCameraZoom.applyRatio(targetAfterExit, false);
+                        final Runnable runnable = new Runnable() {
+                            @Override
+                            public void run() {
+                                if (pendingPostExitZoom == this) {
+                                    pendingPostExitZoom = null;
+                                }
+                                if (!LocketCameraControls.isFrontFacing()
+                                        && !LocketCameraControls.isUltrawideBound()) {
+                                    LocketCameraZoom.applyRatio(targetAfterExit, false);
+                                }
                             }
-                        }, 250L);
+                        };
+                        pendingPostExitZoom = runnable;
+                        trigger.postDelayed(runnable, 250L);
                     }
                 } else {
                     LocketLogger.d(TAG, "Zoom button could not exit standalone ultrawide lens");
@@ -446,12 +504,14 @@ public final class LocketZoomPicker {
         if (stops == null || stops.length == 0) {
             return null;
         }
+        float[] sorted = Arrays.copyOf(stops, stops.length);
+        Arrays.sort(sorted);
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
         boolean useStandaloneBranch = standaloneUltrawide
                 && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
 
         if (useStandaloneBranch && ultrawideBound) {
-            for (float option : stops) {
+            for (float option : sorted) {
                 if (option >= 1.0f - EPSILON) {
                     return new ZoomStep(false, option, option);
                 }
@@ -460,9 +520,9 @@ public final class LocketZoomPicker {
         }
 
         if (useStandaloneBranch) {
-            List<ZoomStep> candidates = new ArrayList<>(stops.length);
+            List<ZoomStep> candidates = new ArrayList<>(sorted.length);
             boolean addedUltrawide = false;
-            for (float option : stops) {
+            for (float option : sorted) {
                 if (option < 1.0f - EPSILON) {
                     if (!addedUltrawide) {
                         candidates.add(new ZoomStep(true, option, option));
@@ -489,8 +549,8 @@ public final class LocketZoomPicker {
         }
 
         boolean hasLogicalUltrawide = knownRange && minZoom < 1.0f - EPSILON;
-        List<ZoomStep> candidates = new ArrayList<>(stops.length);
-        for (float option : stops) {
+        List<ZoomStep> candidates = new ArrayList<>(sorted.length);
+        for (float option : sorted) {
             float effective = option;
             if (knownRange) {
                 if (effective > maxZoom + EPSILON) {
@@ -548,12 +608,7 @@ public final class LocketZoomPicker {
 
     private static void embedInPreview(Activity activity, ViewGroup decor, PickerViews views) {
         if (activity.isFinishing() || activity.isDestroyed()) {
-            decor.removeCallbacks(POLL_RUNNABLE);
-            if (trackedActivityRef.get() == activity) {
-                trackedActivityRef.clear();
-                trackedDecorRef.clear();
-                trackedViewsRef.clear();
-            }
+            clearTracked(activity, decor);
             return;
         }
 

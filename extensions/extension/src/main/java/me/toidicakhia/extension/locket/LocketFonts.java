@@ -22,11 +22,13 @@
 package me.toidicakhia.extension.locket;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -40,9 +42,11 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketFonts {
@@ -87,11 +91,42 @@ public final class LocketFonts {
         final WeakReference<Activity> hostRef;
         final Context appContext;
         final Runnable onImported;
+        final Application application;
+        final Application.ActivityLifecycleCallbacks lifecycleCallback;
 
-        PendingPick(Activity host, Context appContext, Runnable onImported) {
+        PendingPick(
+                Activity host,
+                Context appContext,
+                Runnable onImported,
+                Application application,
+                Application.ActivityLifecycleCallbacks lifecycleCallback
+        ) {
             this.hostRef = new WeakReference<>(host);
             this.appContext = appContext;
             this.onImported = onImported;
+            this.application = application;
+            this.lifecycleCallback = lifecycleCallback;
+        }
+
+        void unregisterLifecycleCallback() {
+            if (application != null && lifecycleCallback != null) {
+                try {
+                    application.unregisterActivityLifecycleCallbacks(lifecycleCallback);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
+    }
+
+    private static final class CustomFontCache {
+        final Typeface typeface;
+        final long mtime;
+        final long version;
+
+        CustomFontCache(Typeface typeface, long mtime, long version) {
+            this.typeface = typeface;
+            this.mtime = mtime;
+            this.version = version;
         }
     }
 
@@ -101,9 +136,10 @@ public final class LocketFonts {
     }
 
     private static final AtomicReference<PendingPick> PENDING_PICK = new AtomicReference<>();
+    private static final AtomicLong CUSTOM_FONT_VERSION = new AtomicLong(0L);
 
-    private static volatile Typeface cachedCustomBaseTypeface;
-    private static volatile long cachedCustomFileMtime = -1L;
+    private static volatile CustomFontCache customFontCache =
+            new CustomFontCache(null, -1L, 0L);
     private static volatile Handler cachedMainHandler;
 
     private LocketFonts() {
@@ -264,11 +300,63 @@ public final class LocketFonts {
                 "application/x-font-otf",
                 "application/octet-stream"
         });
-        PENDING_PICK.set(new PendingPick(host, appCtx, onImported));
+        final PendingPick[] holder = new PendingPick[1];
+        Application app = host.getApplication();
+        Application.ActivityLifecycleCallbacks cb = null;
+        if (app != null) {
+            cb = new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityDestroyed(Activity destroyed) {
+                    PendingPick self = holder[0];
+                    if (self == null) {
+                        return;
+                    }
+                    Activity tracked = self.hostRef.get();
+                    if (tracked == null || destroyed == tracked) {
+                        PENDING_PICK.compareAndSet(self, null);
+                        self.unregisterLifecycleCallback();
+                    }
+                }
+
+                @Override
+                public void onActivityCreated(Activity a, Bundle b) {
+                }
+
+                @Override
+                public void onActivityStarted(Activity a) {
+                }
+
+                @Override
+                public void onActivityResumed(Activity a) {
+                }
+
+                @Override
+                public void onActivityPaused(Activity a) {
+                }
+
+                @Override
+                public void onActivityStopped(Activity a) {
+                }
+
+                @Override
+                public void onActivitySaveInstanceState(Activity a, Bundle b) {
+                }
+            };
+        }
+        PendingPick next = new PendingPick(host, appCtx, onImported, app, cb);
+        holder[0] = next;
+        PendingPick previous = PENDING_PICK.getAndSet(next);
+        if (previous != null) {
+            previous.unregisterLifecycleCallback();
+        }
+        if (app != null && cb != null) {
+            app.registerActivityLifecycleCallbacks(cb);
+        }
         try {
             host.startActivityForResult(intent, FONT_PICKER_REQUEST_CODE);
         } catch (RuntimeException e) {
-            PENDING_PICK.set(null);
+            PENDING_PICK.compareAndSet(next, null);
+            next.unregisterLifecycleCallback();
             LocketLogger.d(TAG, "Font picker launch failed: " + e.getMessage());
             Toast.makeText(host, "Unable to open font picker", Toast.LENGTH_SHORT).show();
         }
@@ -283,6 +371,9 @@ public final class LocketFonts {
             return false;
         }
         PendingPick pending = PENDING_PICK.getAndSet(null);
+        if (pending != null) {
+            pending.unregisterLifecycleCallback();
+        }
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
             return true;
         }
@@ -301,6 +392,7 @@ public final class LocketFonts {
             final boolean ok = importFontUri(appCtx, selectedUri);
             if (ok) {
                 LocketSettings.CUSTOM_FONT.set(appCtx, FAMILY_CUSTOM_FILE);
+                LocketPreferences.flush(appCtx);
             }
             Runnable uiUpdate = () -> {
                 Activity live = hostRef.get();
@@ -325,11 +417,10 @@ public final class LocketFonts {
                 }
             };
             Handler main = resolveMainHandler();
-            if (main != null) {
-                main.post(uiUpdate);
-            } else {
-                uiUpdate.run();
+            if (main == null) {
+                return;
             }
+            main.post(uiUpdate);
         });
         return true;
     }
@@ -367,14 +458,37 @@ public final class LocketFonts {
                 }
             });
             if (ok && parsedHolder[0] != null) {
-                cachedCustomBaseTypeface = parsedHolder[0];
-                cachedCustomFileMtime = dest.lastModified();
+                customFontCache = new CustomFontCache(
+                        parsedHolder[0], dest.lastModified(), CUSTOM_FONT_VERSION.get());
             }
             return ok;
         } catch (Throwable t) {
             LocketLogger.d(TAG, "Font import read failed: " + t.getMessage());
             return false;
         }
+    }
+
+    static boolean isValidFontHeader(byte[] header, int len) {
+        if (header == null || len < 4) {
+            return false;
+        }
+        int b0 = header[0] & 0xFF;
+        int b1 = header[1] & 0xFF;
+        int b2 = header[2] & 0xFF;
+        int b3 = header[3] & 0xFF;
+        if (b0 == 0x00 && b1 == 0x01 && b2 == 0x00 && b3 == 0x00) {
+            return true;
+        }
+        if (b0 == 'O' && b1 == 'T' && b2 == 'T' && b3 == 'O') {
+            return true;
+        }
+        if (b0 == 't' && b1 == 'r' && b2 == 'u' && b3 == 'e') {
+            return true;
+        }
+        if (b0 == 't' && b1 == 'y' && b2 == 'p' && b3 == '1') {
+            return true;
+        }
+        return b0 == 't' && b1 == 't' && b2 == 'c' && b3 == 'f';
     }
 
     static boolean importFontStream(InputStream in, File dest, FontFileValidator validator) {
@@ -388,25 +502,42 @@ public final class LocketFonts {
         File tmp = new File(parent, dest.getName() + ".tmp");
         long total = 0L;
         boolean exceededCap = false;
+        byte[] header = new byte[4];
+        int headerLen = 0;
+        boolean headerChecked = false;
+        boolean invalidHeader = false;
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             byte[] buf = new byte[8192];
             int n;
             while ((n = in.read(buf)) >= 0) {
+                if (n == 0) {
+                    continue;
+                }
+                if (!headerChecked) {
+                    int take = Math.min(4 - headerLen, n);
+                    System.arraycopy(buf, 0, header, headerLen, take);
+                    headerLen += take;
+                    if (headerLen == 4) {
+                        headerChecked = true;
+                        if (!isValidFontHeader(header, 4)) {
+                            invalidHeader = true;
+                            break;
+                        }
+                    }
+                }
                 total += n;
                 if (total > MAX_FONT_BYTES) {
                     exceededCap = true;
                     break;
                 }
-                if (n > 0) {
-                    out.write(buf, 0, n);
-                }
+                out.write(buf, 0, n);
             }
         } catch (Throwable t) {
             tmp.delete();
             return false;
         }
 
-        if (exceededCap || total < MIN_FONT_BYTES) {
+        if (invalidHeader || !headerChecked || exceededCap || total < MIN_FONT_BYTES) {
             tmp.delete();
             return false;
         }
@@ -435,6 +566,8 @@ public final class LocketFonts {
                 backup.delete();
             }
         }
+        long nextVersion = CUSTOM_FONT_VERSION.incrementAndGet();
+        customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion);
         return true;
     }
 
@@ -445,7 +578,8 @@ public final class LocketFonts {
         String family = applied && !paused
                 ? normalizeFontFamily(LocketSettings.CUSTOM_FONT.get())
                 : FAMILY_DEFAULT;
-        return family + ":" + cachedCustomFileMtime;
+        CustomFontCache snapshot = customFontCache;
+        return family + ":" + snapshot.mtime + ":" + snapshot.version;
     }
 
     private static Typeface resolveOverrideTypeface(String family, int style, Context context) {
@@ -520,17 +654,19 @@ public final class LocketFonts {
             return null;
         }
         long mtime = dest.lastModified();
-        Typeface cached = cachedCustomBaseTypeface;
-        if (cached != null && cachedCustomFileMtime == mtime) {
-            return cached;
+        CustomFontCache snapshot = customFontCache;
+        if (snapshot.typeface != null && snapshot.mtime == mtime) {
+            return snapshot.typeface;
         }
         try {
             Typeface loaded = Typeface.createFromFile(dest);
             if (loaded == null || loaded == Typeface.DEFAULT) {
                 return null;
             }
-            cachedCustomBaseTypeface = loaded;
-            cachedCustomFileMtime = mtime;
+            long version = snapshot.mtime == mtime
+                    ? snapshot.version
+                    : CUSTOM_FONT_VERSION.incrementAndGet();
+            customFontCache = new CustomFontCache(loaded, mtime, version);
             return loaded;
         } catch (Throwable t) {
             LocketLogger.d(TAG, "Custom font load failed: " + t.getMessage());

@@ -166,16 +166,19 @@ public final class LocketCameraControls {
                     ? maxField.getFloat(zoom) : Float.NaN;
             float ratio = ratioField != null && ratioField.getType() == float.class
                     ? ratioField.getFloat(zoom) : Float.NaN;
-            boolean rangeValid = !Float.isNaN(min) && !Float.isNaN(max) && min > 0f && max > min;
+            boolean minValid = !Float.isNaN(min) && !Float.isInfinite(min) && min > 0f;
+            boolean maxValid = !Float.isNaN(max) && !Float.isInfinite(max) && max > 0f;
+            boolean ratioValid = !Float.isNaN(ratio) && !Float.isInfinite(ratio) && ratio > 0f;
+            boolean rangeValid = minValid && maxValid && max > min;
             if (rangeValid || Float.isNaN(zoomMinRatio) || Float.isNaN(zoomMaxRatio)) {
-                if (!Float.isNaN(min) && min > 0f) {
+                if (minValid) {
                     zoomMinRatio = min;
                 }
-                if (!Float.isNaN(max) && max > 0f) {
+                if (maxValid) {
                     zoomMaxRatio = max;
                 }
             }
-            if (!Float.isNaN(ratio) && ratio > 0f && (rangeValid || Float.isNaN(zoomRatio))) {
+            if (ratioValid && (rangeValid || Float.isNaN(zoomRatio))) {
                 zoomRatio = ratio;
             }
         } catch (Throwable ignored) {
@@ -526,6 +529,9 @@ public final class LocketCameraControls {
     }
 
     public static View findPreviewHost(View root) {
+        if (root == null) {
+            return null;
+        }
         View host = findInTree(root, true);
         if (host != null) {
             return host;
@@ -537,6 +543,9 @@ public final class LocketCameraControls {
     }
 
     private static View findInTree(View view, boolean hostOnly) {
+        if (view == null) {
+            return null;
+        }
         boolean isHost = PREVIEW_HOST_CLASS.equals(view.getClass().getSimpleName());
         if (hostOnly ? isHost : view instanceof TextureView) {
             if (view.isAttachedToWindow()
