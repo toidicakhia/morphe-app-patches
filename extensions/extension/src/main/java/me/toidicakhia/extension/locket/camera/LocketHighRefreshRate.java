@@ -46,7 +46,7 @@ public final class LocketHighRefreshRate {
         if (window == null) {
             return;
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isHighRefreshRateEnabled()) {
+        if (LocketSettings.isPaused() || !LocketSettings.HIGH_REFRESH_RATE.get()) {
             if (applied) {
                 WindowManager.LayoutParams attributes = window.getAttributes();
                 if (attributes != null) {

@@ -2,7 +2,7 @@
 package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -103,7 +103,7 @@ val defaultStartTabPatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val startTab by stringOption(
+    val startTab by choiceOption(
         key = "startTab",
         default = "/home",
         values = mapOf(
@@ -122,7 +122,7 @@ val defaultStartTabPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedRoute = startTab?.trim()?.takeIf { it in VALID_START_TABS } ?: "/home"
+        val resolvedRoute = startTab
         JsChunkWorkspace.registerToggle(defaultStartTabToggle(resolvedRoute))
         JsChunkWorkspace.registerRules(PATCH_NAME, defaultStartTabRules(resolvedRoute))
     }

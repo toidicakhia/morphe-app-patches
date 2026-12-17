@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketCustomWidgetTest {
 
@@ -126,11 +127,11 @@ class LocketCustomWidgetTest {
     void testTransformPresentationMasksFieldsAndRespectsNonNullStrings() {
         LocketSettings.markCustomWidgetPatchApplied();
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_CAPTIONS, true)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_SENDER_AVATAR, true)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_BADGES, true)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_FRAME, true)
-                .putBoolean(LocketSettings.KEY_WIDGET_PRIVACY_BLUR, false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_CAPTIONS.key(), true)
+                .putBoolean(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.key(), true)
+                .putBoolean(LocketSettings.WIDGET_HIDE_BADGES.key(), true)
+                .putBoolean(LocketSettings.WIDGET_HIDE_FRAME.key(), true)
+                .putBoolean(LocketSettings.WIDGET_PRIVACY_BLUR.key(), false)
                 .apply();
 
         FakeCaption richCaption = new FakeCaption();
@@ -172,11 +173,11 @@ class LocketCustomWidgetTest {
     void testTransformPresentationBlurForcesHideCaptionsAndAvatarAndRespectsPause() {
         LocketSettings.markCustomWidgetPatchApplied();
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_CAPTIONS, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_SENDER_AVATAR, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_BADGES, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_FRAME, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_PRIVACY_BLUR, true)
+                .putBoolean(LocketSettings.WIDGET_HIDE_CAPTIONS.key(), false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.key(), false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_BADGES.key(), false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_FRAME.key(), false)
+                .putBoolean(LocketSettings.WIDGET_PRIVACY_BLUR.key(), true)
                 .apply();
 
         FakeCampaign campaign = new FakeCampaign();
@@ -201,7 +202,7 @@ class LocketCustomWidgetTest {
         assertSame(campaign, blurred.f);
 
         // When paused, returns original instance untouched.
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, true).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertSame(orig, LocketCustomWidget.transformPresentation(null, orig));
     }
 
@@ -209,10 +210,10 @@ class LocketCustomWidgetTest {
     void testTransformImagesClearsCampaignsWhenHideFrameEnabled() {
         LocketSettings.markCustomWidgetPatchApplied();
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_CAPTIONS, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_SENDER_AVATAR, false)
-                .putBoolean(LocketSettings.KEY_WIDGET_HIDE_FRAME, true)
-                .putBoolean(LocketSettings.KEY_WIDGET_PRIVACY_BLUR, false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_CAPTIONS.key(), false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.key(), false)
+                .putBoolean(LocketSettings.WIDGET_HIDE_FRAME.key(), true)
+                .putBoolean(LocketSettings.WIDGET_PRIVACY_BLUR.key(), false)
                 .apply();
 
         Map<String, Object> campaigns = Collections.singletonMap("promo", new Object());
@@ -223,14 +224,14 @@ class LocketCustomWidgetTest {
         assertTrue(transformed.e.isEmpty());
 
         // When all image flags are off, returns original instance untouched.
-        prefs.edit().putBoolean(LocketSettings.KEY_WIDGET_HIDE_FRAME, false).apply();
+        prefs.edit().putBoolean(LocketSettings.WIDGET_HIDE_FRAME.key(), false).apply();
         assertSame(orig, LocketCustomWidget.transformImages(null, orig));
     }
 
     private static void resetState(SharedPreferences mockPrefs) throws Exception {
-        setStaticField(LocketSettings.class, "appContext", null);
-        setStaticField(LocketSettings.class, "cachedPreferences", mockPrefs);
-        setStaticField(LocketSettings.class, "customWidgetPatchApplied", false);
+        setStaticField(LocketPreferences.class, "appContext", null);
+        setStaticField(LocketPreferences.class, "cachedPreferences", mockPrefs);
+        LocketSettings.unmarkApplied("customWidget");
         setStaticField(LocketCustomWidget.class, "cachedPresentationHandles", null);
         setStaticField(LocketCustomWidget.class, "cachedImagesHandles", null);
     }

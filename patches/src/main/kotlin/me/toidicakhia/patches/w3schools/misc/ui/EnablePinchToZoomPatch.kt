@@ -3,7 +3,7 @@ package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -85,7 +85,7 @@ val enablePinchToZoomPatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val maxZoomScale by stringOption(
+    val maxZoomScale by choiceOption(
         key = "maxZoomScale",
         default = "5",
         values = mapOf(
@@ -109,7 +109,7 @@ val enablePinchToZoomPatch = rawResourcePatch(
         val updatedConfig = enableCapacitorZoomJson(configFile.readText())
         configFile.writeText(updatedConfig)
 
-        val resolvedScale = maxZoomScale?.trim()?.takeIf { it in VALID_MAX_ZOOM_SCALES } ?: "5"
+        val resolvedScale = maxZoomScale
         JsChunkWorkspace.registerToggle(enablePinchZoomToggle(resolvedScale))
         JsChunkWorkspace.registerBootstrapSnippet("enablePinchZoom", pinchZoomBootstrapSnippet(resolvedScale))
     }

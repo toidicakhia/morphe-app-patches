@@ -41,7 +41,7 @@ public final class LocketRecordVideo {
         if (!(gatesMap instanceof Map)) {
             return gatesMap;
         }
-        if (!LocketSettings.isRecordVideoPatchApplied() || !LocketSettings.isRecordVideoActive()) {
+        if (!LocketSettings.RECORD_VIDEO.isApplied() || LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
             return gatesMap;
         }
         try {
@@ -75,12 +75,12 @@ public final class LocketRecordVideo {
     public static Object extendDurations(Object goldAccess) {
         me.toidicakhia.extension.locket.debug.LocketLogger.i(
                 "LocketRecordVideo", "extendDurations called, active="
-                        + LocketSettings.isRecordVideoActive());
+                        + (!LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get()));
                         // 🐉 record-video-05b25f
         if (goldAccess == null) {
             return null;
         }
-        if (!LocketSettings.isRecordVideoPatchApplied() || !LocketSettings.isRecordVideoActive()) {
+        if (!LocketSettings.RECORD_VIDEO.isApplied() || LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
             return goldAccess;
         }
         try {

@@ -49,7 +49,9 @@ public final class LocketZoomPicker {
     private static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f, 5.0f};
 
     public static float[] tapStops() {
-        if (me.toidicakhia.extension.locket.LocketSettings.isZoomTapStopsActive()) {
+        if (me.toidicakhia.extension.locket.LocketSettings.ZOOM_TAP_STOPS.isApplied()
+                    && !me.toidicakhia.extension.locket.LocketSettings.isPaused()
+                    && !me.toidicakhia.extension.locket.LocketSettings.getZoomTapStopsList().isEmpty()) {
             java.util.List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
                     .getZoomTapStopsList();
             if (!custom.isEmpty()) {

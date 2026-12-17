@@ -23,11 +23,11 @@ package me.toidicakhia.patches.locket.network
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
+import me.toidicakhia.patches.shared.option.certSha1Option
 
 private const val CERT_SPOOF = "Lme/toidicakhia/extension/shared/CertSpoof;"
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
@@ -42,7 +42,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
     category(LocketCategories.NETWORK)
     extendWith("extensions/extension.mpe")
 
-    val originalCert by stringOption(
+    val originalCert by certSha1Option(
         key = "originalCertSha1",
         default = ORIGINAL_CERT_SHA1,
         title = "Original Firebase SHA-1",
@@ -53,7 +53,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
 
     execute {
     // 🐉 spoof-firebase-cert-782887
-        val sha1 = originalCert?.trim()?.uppercase()
+        val sha1 = originalCert
             ?: throw PatchException("Enter the original Firebase SHA-1.")
         if (!isValidSha1Hex(sha1)) {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")

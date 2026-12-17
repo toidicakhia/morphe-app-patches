@@ -166,7 +166,7 @@ public final class LocketCompactPreviewScale {
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isCompactPreviewPatchApplied()) {
+                || !LocketSettings.COMPACT_PREVIEW.isApplied()) {
             return;
         }
         activityRef = new WeakReference<>(activity);

@@ -4,7 +4,7 @@ package me.toidicakhia.patches.w3schools.misc.settings
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.textOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
@@ -215,11 +215,12 @@ val w3schoolsPatchesSettingsPatch = rawResourcePatch(
         description = "Initial state of the master switch on first launch. Set to false to boot with runtime patches disabled until turned on inside Settings.",
     )
 
-    val menuTitle by stringOption(
+    val menuTitle by textOption(
         key = "menuTitle",
         default = "W3Schools patches",
         title = "Menu title",
         description = "Label displayed on the Settings row and modal header (1-32 characters).",
+        fallback = "W3Schools patches",
         validator = { isValidMenuTitle(it) },
     )
 
@@ -227,7 +228,7 @@ val w3schoolsPatchesSettingsPatch = rawResourcePatch(
 
     execute {
         val initialMaster = startEnabled ?: true
-        val resolvedTitle = menuTitle?.trim()?.takeIf { it.isNotEmpty() } ?: "W3Schools patches"
+        val resolvedTitle = menuTitle
 
         CssWorkspace.ensureAkiraUiStyles(this)
         JsChunkWorkspace.configureRuntime(startEnabled = initialMaster)

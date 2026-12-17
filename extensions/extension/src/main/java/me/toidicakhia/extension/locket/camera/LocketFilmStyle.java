@@ -48,6 +48,7 @@ import java.lang.reflect.Method;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
  * iOS-style camera film looks for Android captures.
@@ -492,7 +493,7 @@ public final class LocketFilmStyle {
             return;
         }
         LocketSettings.setCameraFilmStyle(activity, presetId);
-        LocketSettings.flush(activity);
+        LocketPreferences.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
         if (activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;
@@ -587,7 +588,7 @@ public final class LocketFilmStyle {
         // The tint itself only draws while a style is active.
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isCameraFilmStylePatchApplied()) {
+                || !LocketSettings.CAMERA_FILM_STYLE.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -608,8 +609,8 @@ public final class LocketFilmStyle {
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 decor.addView(createFilmButton(activity), filmButtonParams(activity));
-                if (!LocketSettings.isFilmTooltipShown()) {
-                    LocketSettings.setFilmTooltipShown(activity);
+                if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
+                    LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
                     Toast.makeText(activity, "Pick a camera style",
                             Toast.LENGTH_LONG).show();
                 }
@@ -814,7 +815,7 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.isFilmButtonEnabled()
+            int desired = preview != null && LocketSettings.FILM_BUTTON_ENABLED.get()
                     ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);

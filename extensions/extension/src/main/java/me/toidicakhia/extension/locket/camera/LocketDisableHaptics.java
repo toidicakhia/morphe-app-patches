@@ -39,7 +39,7 @@ public final class LocketDisableHaptics {
         if (decor == null) {
             return;
         }
-        boolean disabled = !LocketSettings.isPaused() && LocketSettings.isDisableHapticsEnabled();
+        boolean disabled = !LocketSettings.isPaused() && LocketSettings.DISABLE_HAPTICS.get();
         decor.setHapticFeedbackEnabled(!disabled);
         Log.i("LocketExtra", "Haptic feedback "
                 + (disabled ? "disabled" : "enabled") + " on decor view");

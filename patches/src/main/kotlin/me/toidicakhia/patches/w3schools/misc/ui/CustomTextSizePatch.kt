@@ -2,7 +2,7 @@
 package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -107,7 +107,7 @@ val customTextSizePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val textScale by stringOption(
+    val textScale by choiceOption(
         key = "textScale",
         default = "1.15",
         values = mapOf(
@@ -125,7 +125,7 @@ val customTextSizePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedScale = textScale?.trim()?.takeIf { it in VALID_TEXT_SCALES } ?: "1.15"
+        val resolvedScale = textScale
         JsChunkWorkspace.registerToggle(customTextSizeToggle(resolvedScale))
         JsChunkWorkspace.registerRules(PATCH_NAME, customTextSizeRules(resolvedScale))
     }

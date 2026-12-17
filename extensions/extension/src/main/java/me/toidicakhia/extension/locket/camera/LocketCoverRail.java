@@ -342,7 +342,6 @@ public final class LocketCoverRail {
         sendFunctionW = functionW;
     }
 
-
     /** Called from the right-controls button construction. */
     public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunctionValue,
                                       Object flipFunctionValue, Object gl2, boolean flag,
@@ -1597,7 +1596,7 @@ public final class LocketCoverRail {
             return;
         }
         boolean show = !LocketSettings.isPaused()
-                && LocketSettings.isCompactPreviewPatchApplied()
+                && LocketSettings.COMPACT_PREVIEW.isApplied()
                 && LocketCompactPreviewScale.isCoverLayout();
         float density = activity.getResources().getDisplayMetrics().density;
         // History viewer open: stock sets gl2.F false while the viewer
@@ -2009,6 +2008,5 @@ public final class LocketCoverRail {
         }
         return PREVIEW_RECT;
     }
-
 
 }

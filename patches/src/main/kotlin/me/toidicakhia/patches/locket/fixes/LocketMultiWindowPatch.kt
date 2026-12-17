@@ -22,9 +22,9 @@ package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.shared.option.choiceOption
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -100,7 +100,7 @@ val locketMultiWindowPatch = resourcePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.SYSTEM)
 
-    val orientationMode by stringOption(
+    val orientationMode by choiceOption(
         key = "orientationMode",
         default = "unspecified",
         values = mapOf(
@@ -113,7 +113,7 @@ val locketMultiWindowPatch = resourcePatch(
     )
 
     execute {
-        val mode = orientationMode?.trim()?.takeIf { it in VALID_MULTI_WINDOW_ORIENTATIONS } ?: "unspecified"
+        val mode = orientationMode
         val updated = document("AndroidManifest.xml").use { manifest ->
             applyMultiWindowToManifest(manifest, mode)
         }

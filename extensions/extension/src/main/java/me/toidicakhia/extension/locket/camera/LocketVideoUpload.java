@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {
@@ -72,7 +73,7 @@ public final class LocketVideoUpload {
                 return false;
             }
             Uri uri = (Uri) uriObject;
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context == null) {
                 return false;
             }
@@ -103,7 +104,7 @@ public final class LocketVideoUpload {
 
     private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
         try {
-            if (!LocketSettings.isMotionPhotoVideoActive()) {
+            if (!LocketSettings.MOTION_PHOTO_VIDEO.isActive()) {
                 return false;
             }
             String type = null;

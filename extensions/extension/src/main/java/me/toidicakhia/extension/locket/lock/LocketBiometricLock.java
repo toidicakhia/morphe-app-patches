@@ -168,10 +168,10 @@ public final class LocketBiometricLock {
 
     private static void lockIfTimedOut(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isBiometricLockActive()) {
+                || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
             return;
         }
-        long timeoutMs = Math.max(0, LocketSettings.getBiometricTimeoutSec()) * 1000L;
+        long timeoutMs = Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L;
         long now = SystemClock.elapsedRealtime();
         if (!lockState.shouldLockOnResume(now, timeoutMs)) {
             return;
@@ -206,7 +206,7 @@ public final class LocketBiometricLock {
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()
                     || findOverlay(activity) != null
-                    || !LocketSettings.isBiometricLockActive()) {
+                    || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
                 return;
             }
             LinearLayout column = new LinearLayout(activity);
@@ -308,7 +308,7 @@ public final class LocketBiometricLock {
                         LocketLogger.w("LocketBiometricLock",
                                 "No strong biometric or device credential available (status "
                                         + canAuth + "); disabling biometric lock");
-                        LocketSettings.setBiometricLockEnabled(activity, false);
+                        LocketSettings.BIOMETRIC_LOCK.set(activity, false);
                         activity.runOnUiThread(() -> unlock(activity));
                     } else {
                         LocketLogger.w("LocketBiometricLock",
@@ -414,7 +414,7 @@ public final class LocketBiometricLock {
                 LocketLogger.w("LocketBiometricLock",
                         "Auth error " + errorCode + ": " + errString);
                 if (shouldDisableLockOnError(errorCode, Build.VERSION.SDK_INT)) {
-                    LocketSettings.setBiometricLockEnabled(activity, false);
+                    LocketSettings.BIOMETRIC_LOCK.set(activity, false);
                     activity.runOnUiThread(() -> unlock(activity));
                 } else {
                     String message = (errString != null && errString.length() > 0)

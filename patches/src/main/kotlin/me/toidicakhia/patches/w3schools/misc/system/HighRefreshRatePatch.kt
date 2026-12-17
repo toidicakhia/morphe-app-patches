@@ -5,12 +5,7 @@ package me.toidicakhia.patches.w3schools.misc.system
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
-import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -18,6 +13,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import me.toidicakhia.patches.shared.option.choiceOption
+import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
+import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
+import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 
 private const val MAIN_ACTIVITY_TYPE = "Lcom/w3schools/app/MainActivity;"
 private const val ACTIVITY_TYPE = "Landroid/app/Activity;"
@@ -172,7 +172,7 @@ val highRefreshRatePatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_SYSTEM)
 
-    val refreshMode by stringOption(
+    val refreshMode by choiceOption(
         key = "refreshMode",
         default = "max",
         values = mapOf(
@@ -188,7 +188,7 @@ val highRefreshRatePatch = bytecodePatch(
     dependsOn(pairipLicenseBypassPatch)
 
     execute {
-        val mode = refreshMode?.trim()?.takeIf { it in ALLOWED_HIGH_REFRESH_RATE_MODES } ?: "max"
+        val mode = refreshMode
         val ceilingHex = java.lang.Float.floatToRawIntBits(ceilingHzForMode(mode)).toSmaliHex()
 
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_TYPE)

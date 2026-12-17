@@ -2,7 +2,7 @@
 package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -137,7 +137,7 @@ val codeThemePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val defaultPalette by stringOption(
+    val defaultPalette by choiceOption(
         key = "defaultPalette",
         default = "dracula",
         values = CODE_THEME_PALETTES.associate { p ->
@@ -149,7 +149,7 @@ val codeThemePatch = rawResourcePatch(
         validator = { isValidCodeThemePalette(it) },
     )
 
-    val defaultFontSize by stringOption(
+    val defaultFontSize by choiceOption(
         key = "defaultFontSize",
         default = "13",
         values = mapOf(
@@ -167,8 +167,8 @@ val codeThemePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedPalette = defaultPalette?.trim()?.takeIf { it in VALID_CODE_THEME_PALETTES } ?: "dracula"
-        val resolvedSize = defaultFontSize?.trim()?.takeIf { it in VALID_CODE_FONT_SIZES } ?: "13"
+        val resolvedPalette = defaultPalette
+        val resolvedSize = defaultFontSize
 
         CssWorkspace.appendToPrimaryStylesheet(this, CODE_THEME_MARKER, CODE_THEME_CSS)
         JsChunkWorkspace.registerToggle(codeThemeToggle(resolvedPalette, resolvedSize))
