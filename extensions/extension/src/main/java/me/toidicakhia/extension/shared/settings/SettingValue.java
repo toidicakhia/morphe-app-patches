@@ -21,6 +21,8 @@ package me.toidicakhia.extension.shared.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.function.Function;
+
 /**
  * A single typed preference: its storage key and default value live here,
  * together with the validation applied on every read and write.
@@ -39,6 +41,8 @@ public abstract class SettingValue<T> {
     private final String key;
     private final T defaultValue;
     private final PrefsProvider provider;
+    private String description;
+    private Function<? super T, String> descriptionFn;
 
     protected SettingValue(String key, T defaultValue) {
         this(key, defaultValue, null);
@@ -71,6 +75,36 @@ public abstract class SettingValue<T> {
         if (provider != null) {
             set(provider.write(context), value);
         }
+    }
+
+    /**
+     * Sets the static description shown next to this setting (e.g. its row
+     * subtitle). Returns this setting for chaining at declaration sites.
+     */
+    @SuppressWarnings("unchecked")
+    public final <S extends SettingValue<T>> S desc(String description) {
+        this.description = description;
+        return (S) this;
+    }
+
+    /**
+     * Sets a value-dependent description, computed from the current (or a
+     * candidate) value. Takes precedence over the static {@link #desc(String)}.
+     */
+    @SuppressWarnings("unchecked")
+    public final <S extends SettingValue<T>> S describe(Function<? super T, String> descriptionFn) {
+        this.descriptionFn = descriptionFn;
+        return (S) this;
+    }
+
+    /** Description for the current value, or the static description if none is value-dependent. */
+    public final String description() {
+        return descriptionFor(get());
+    }
+
+    /** Description for {@code value} (static text when no value-dependent description is set). */
+    public final String descriptionFor(T value) {
+        return descriptionFn != null ? descriptionFn.apply(value) : description;
     }
 
     public final String key() {

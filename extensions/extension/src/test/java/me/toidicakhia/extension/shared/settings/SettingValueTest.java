@@ -181,6 +181,21 @@ class SettingValueTest {
     }
 
     @Test
+    void descriptionsLiveOnTheSettings() {
+        // Static description from the registry definition.
+        assertEquals("Treats this account as Gold. Applies after refresh/restart.",
+                LocketSettings.UNLOCK_GOLD.description());
+
+        // Value-dependent descriptions.
+        assertTrue(LocketSettings.PHOTO_QUALITY.descriptionFor(80).startsWith("80%"));
+        assertEquals("Light (40%)", LocketSettings.WIDGET_BLUR_STRENGTH.descriptionFor(40));
+        assertEquals("Hot pink. Applies after restart.",
+                LocketSettings.GOLD_COLOR.descriptionFor("#FF2D65"));
+        assertEquals("System", LocketSettings.CUSTOM_FONT.descriptionFor(""));
+        assertEquals("Real streak", LocketSettings.STREAK_SPOOF_DAYS.descriptionFor(0));
+    }
+
+    @Test
     void locketSettingsRegistryDefaultsAndAppliedShims() {
         // No context is bound in unit tests: facades must read defaults.
         assertTrue(LocketSettings.UNLOCK_GOLD.get());

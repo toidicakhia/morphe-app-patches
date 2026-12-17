@@ -275,6 +275,17 @@ option MicroG của 4 app về `shared/gms/MicroGOptions.kt`
 `:patches:test` xanh. Các bộ `VALID_*` vẫn giữ vì JS generation và validator
 hiện tại còn dùng tới.
 
+Description cũng chuyển vào value: `SettingValue` có `desc(String)` cho mô tả tĩnh
+và `describe(Function)` cho mô tả theo giá trị hiện tại (`description()` /
+`descriptionFor(v)`), khai báo ngay tại định nghĩa registry. Dialog chỉ đọc
+`setting.description()` — tham số description biến mất khỏi `switchSetting`,
+các hàm mô tả động (photo/video quality, widget refresh/blur, biometric timeout,
+streak, font, gold color, video size, film style, spoofed time) chuyển thành
+`describe(...)` trên setting tương ứng; bảng `GOLD_COLOR_OPTIONS` chuyển vào
+`LocketSettings`. Ngoại lệ giữ tại dialog: `zoomTapStopsDescription` (dựa trên
+text đã format của danh sách stops), `savedDraftsDescription` (đếm drafts) và
+mô tả tọa độ spoof (phụ thuộc hai setting lat/long).
+
 Render setting trong `LocketExtraDialog` cũng được gom về ba helper:
 `showChoiceDialog` (5 dialog chọn từ danh sách), `showTextDialog` (5 dialog nhập
 text) và overload `showSliderDialog(title, IntSetting, step, suffix, hint, row, description)`
