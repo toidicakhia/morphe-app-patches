@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -655,17 +656,18 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             instruction.opcode == Opcode.CONST_HIGH16 &&
                     (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42700000
         } ?: throw PatchException("Could not find the preview corner percentage in Lfh7;->a.")
+        val previewShapeReg = (previewShapeInstructions[previewShapeConstant] as OneRegisterInstruction).registerA
         previewShapeMethod.implementation!!.removeInstruction(previewShapeConstant)
         previewShapeMethod.addInstructions(
             previewShapeConstant,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v22
-                if-eqz v22, :cover_preview_shape_stock
-                const/high16 v3, 0x41700000
+                move-result v$previewShapeReg
+                if-eqz v$previewShapeReg, :cover_preview_shape_stock
+                const/high16 v$previewShapeReg, 0x41700000
                 goto :cover_preview_shape_ready
                 :cover_preview_shape_stock
-                const/high16 v3, 0x42700000
+                const/high16 v$previewShapeReg, 0x42700000
                 :cover_preview_shape_ready
                 nop
             """.trimIndent()

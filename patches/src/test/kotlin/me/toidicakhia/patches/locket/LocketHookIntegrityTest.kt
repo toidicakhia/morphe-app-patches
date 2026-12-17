@@ -115,6 +115,12 @@ class LocketHookIntegrityTest {
         // take their registers from the stock instructions they replace.
         assertTrue(compact.contains("v\$footerScopeRegister"))
         assertTrue(compact.contains("const/high16 v\$footerPadRegister"))
+        // Preview corner radius register moved from v3 (2.5.1) to v12 (2.5.2), where
+        // v3 holds a live Function2 and v12 holds a prior Boolean. Take the destination
+        // register from the replaced stock `const/high16 ..., 0x42700000` instruction.
+        assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x41700000"))
+        assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x42700000"))
+        assertTrue(!compact.contains("move-result v22"))
     }
 
     @Test
