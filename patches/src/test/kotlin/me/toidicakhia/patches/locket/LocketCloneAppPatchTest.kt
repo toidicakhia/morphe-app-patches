@@ -11,6 +11,8 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import me.toidicakhia.patches.locket.fixes.cloneLocketManifest
 import me.toidicakhia.patches.locket.fixes.findFirebaseAndroidPackageHeaderSites
+import me.toidicakhia.patches.locket.fixes.findRemoteConfigBodyPackageNameSites
+import me.toidicakhia.patches.locket.fixes.isFirebaseRegistrationValidator
 import me.toidicakhia.patches.locket.fixes.locketCloneAppPatch
 import me.toidicakhia.patches.locket.network.locketSpoofFirebaseCertPatch
 import org.w3c.dom.Element
@@ -179,6 +181,81 @@ class LocketCloneAppPatchTest {
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 6, 1, 1, 0, 0, setProp)
         )
         assertEquals(emptyList(), findFirebaseAndroidPackageHeaderSites(aliasedValue))
+    }
+
+    @Test
+    fun `matches FirebaseRegistration package validator structurally and rejects non-matching shapes`() {
+        val validatorBody = listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("Failed requirement.")),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference("1:[0-9]+:android:[a-f0-9]+")),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference("REPLACE_")),
+        )
+        assertTrue(
+            isFirebaseRegistrationValidator(
+                classType = "Ltu5;",
+                isStatic = false,
+                parameterTypes = listOf("Ljava/lang/String;"),
+                returnType = "Ltu5;",
+                instructions = validatorBody,
+            )
+        )
+        assertFalse(
+            isFirebaseRegistrationValidator(
+                classType = "Ltu5;",
+                isStatic = true,
+                parameterTypes = listOf("Ljava/lang/String;"),
+                returnType = "Ltu5;",
+                instructions = validatorBody,
+            )
+        )
+        assertFalse(
+            isFirebaseRegistrationValidator(
+                classType = "Ltu5;",
+                isStatic = false,
+                parameterTypes = listOf("Ljava/lang/String;"),
+                returnType = "V",
+                instructions = validatorBody,
+            )
+        )
+        assertFalse(
+            isFirebaseRegistrationValidator(
+                classType = "Ltu5;",
+                isStatic = false,
+                parameterTypes = listOf("Ljava/lang/String;"),
+                returnType = "Ltu5;",
+                instructions = validatorBody.dropLast(1),
+            )
+        )
+    }
+
+    @Test
+    fun `finds Remote Config JSON body packageName map put sites and ignores unrelated puts`() {
+        val getPkg = ImmutableMethodReference(
+            "Landroid/content/Context;",
+            "getPackageName",
+            emptyList(),
+            "Ljava/lang/String;"
+        )
+        val mapPut = ImmutableMethodReference(
+            "Ljava/util/HashMap;",
+            "put",
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            "Ljava/lang/Object;"
+        )
+        val valid = listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 4, ImmutableStringReference("packageName")),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 3, 0, 0, 0, 0, getPkg),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 3),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 0, 4, 3, 0, 0, mapPut),
+        )
+        assertEquals(listOf(3 to 3), findRemoteConfigBodyPackageNameSites(valid))
+
+        val clobbered = listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 4, ImmutableStringReference("packageName")),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 4, ImmutableStringReference("sdkVersion")),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 0, 4, 3, 0, 0, mapPut),
+        )
+        assertEquals(emptyList(), findRemoteConfigBodyPackageNameSites(clobbered))
     }
 
     @Test
