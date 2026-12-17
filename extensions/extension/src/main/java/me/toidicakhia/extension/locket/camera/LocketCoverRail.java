@@ -342,7 +342,6 @@ public final class LocketCoverRail {
         sendFunctionW = functionW;
     }
 
-
     /** Called from the right-controls button construction. */
     public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunctionValue,
                                       Object flipFunctionValue, Object gl2, boolean flag,
@@ -2009,6 +2008,5 @@ public final class LocketCoverRail {
         }
         return PREVIEW_RECT;
     }
-
 
 }

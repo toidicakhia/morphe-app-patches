@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -47,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {

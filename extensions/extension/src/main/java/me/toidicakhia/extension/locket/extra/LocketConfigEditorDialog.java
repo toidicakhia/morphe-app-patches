@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.extra;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -45,6 +43,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
 final class LocketConfigEditorDialog {

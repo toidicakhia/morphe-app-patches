@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.Manifest;
 import android.app.Activity;
 import android.app.Application;
@@ -50,6 +48,7 @@ import java.lang.ref.WeakReference;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketMicrophone {

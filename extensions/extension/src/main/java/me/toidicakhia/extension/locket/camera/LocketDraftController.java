@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -48,6 +46,7 @@ import java.util.concurrent.Executors;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
  * Runtime bridge between Locket 2.5.1's native capture/composer state ({@code Lpm2}, {@code Lem2},

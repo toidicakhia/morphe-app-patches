@@ -16,10 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.settings;
 
 import java.util.Collection;
 
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.PrefsProvider;
 

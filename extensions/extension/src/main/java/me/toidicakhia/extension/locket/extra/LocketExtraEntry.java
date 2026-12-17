@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.extra;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -34,6 +32,7 @@ import java.util.Collections;
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {

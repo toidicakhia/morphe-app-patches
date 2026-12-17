@@ -2,6 +2,7 @@
 package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -13,7 +14,6 @@ import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
-import me.toidicakhia.patches.shared.option.choiceOption
 
 private const val PATCH_NAME = "Default start tab"
 

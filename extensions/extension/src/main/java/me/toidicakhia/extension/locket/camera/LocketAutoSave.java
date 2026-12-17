@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
@@ -39,6 +37,7 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketAutoSave {
 

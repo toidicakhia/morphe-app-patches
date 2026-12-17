@@ -16,10 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Owns the SharedPreferences backing file for LocketSettings: the bound
-// application context, the cached preferences instance, and flush/reset.
-
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -27,9 +24,13 @@ import android.content.SharedPreferences;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.shared.settings.PrefsProvider;
 
+/**
+ * Owns the SharedPreferences backing file for LocketSettings: the bound
+ * application context, the cached preferences instance, and flush/reset.
+ */
 public final class LocketPreferences {
 
-    /** Provider to bind into settings so they can be used via {@code get()} / {@code put(context, ...)}. */
+    /** Provider to bind into settings so they can be used via {@code get()} / {@code set(context, ...)}. */
     public static final PrefsProvider PROVIDER = new PrefsProvider() {
         @Override
         public SharedPreferences read() {

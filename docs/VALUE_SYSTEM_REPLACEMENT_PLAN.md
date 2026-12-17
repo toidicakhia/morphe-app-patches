@@ -258,6 +258,11 @@ Quyết định của người dùng: **chỉ làm phía extension**; số liệ
   cache, `get`/`getForWrite`/`flush`/`resetToDefaults`); `LocketSettings.init()` giữ lại
   làm delegate vì patched bytecode gọi theo tên, các caller trong extension chuyển sang
   `LocketPreferences` trực tiếp. Test reset state qua reflection cũng trỏ sang class mới.
+  Cả `LocketPreferences` lẫn các subclass `Feature*Setting` nằm trong subpackage
+  `me.toidicakhia.extension.locket.settings`; core dùng chung nằm ở
+  `me.toidicakhia.extension.shared.settings`. `LocketSettings` giữ ở package
+  `me.toidicakhia.extension.locket` vì phía patches tham chiếu smali theo FQCN
+  (`Lme/toidicakhia/extension/locket/LocketSettings;`) — không di chuyển được.
 - Test: thêm `SettingValueTest` (clamp/choice/null-prefs/shim equivalence);
   6 test cũ dùng reflection vào field `xPatchApplied` đã chuyển sang `markApplied`/`unmarkApplied`.
   `:extensions:extension:testDebugUnitTest` và `assembleRelease` đều xanh.

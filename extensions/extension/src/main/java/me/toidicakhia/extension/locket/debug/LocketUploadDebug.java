@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.debug;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
@@ -35,6 +33,7 @@ import java.io.File;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketUploadDebug {

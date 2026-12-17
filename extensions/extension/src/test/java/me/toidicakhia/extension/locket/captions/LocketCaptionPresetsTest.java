@@ -23,8 +23,8 @@ import java.util.Map;
 import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketRuntime;
-import me.toidicakhia.extension.locket.LocketPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketCaptionPresetsTest {
 

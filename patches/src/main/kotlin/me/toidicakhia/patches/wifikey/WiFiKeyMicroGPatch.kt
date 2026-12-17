@@ -11,9 +11,9 @@ import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.microGOptions
 import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
-import me.toidicakhia.patches.shared.gms.microGOptions
 
 private const val WIFIMASTER_PACKAGE_NAME = "com.halo.wifikey.wifilocating"
 

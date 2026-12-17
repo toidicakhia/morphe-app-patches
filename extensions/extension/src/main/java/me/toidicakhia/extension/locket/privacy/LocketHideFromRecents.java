@@ -20,12 +20,11 @@
 
 package me.toidicakhia.extension.locket.privacy;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.os.Build;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketHideFromRecents {
     private LocketHideFromRecents() {

@@ -16,21 +16,21 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.settings;
 
-import me.toidicakhia.extension.shared.settings.BoolSetting;
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.shared.settings.PrefsProvider;
+import me.toidicakhia.extension.shared.settings.StringSetting;
 
 /**
- * A boolean setting tied to a patch-applied feature id, so callers can ask
- * the value itself instead of going through
- * {@code LocketSettings.isApplied(id)} / {@code isActive(id, setting)}.
+ * String setting tied to a patch-applied feature id; see
+ * {@link FeatureBoolSetting} for the boolean flavour.
  */
-public final class FeatureBoolSetting extends BoolSetting {
+public final class FeatureStringSetting extends StringSetting {
 
     private final String featureId;
 
-    public FeatureBoolSetting(String key, boolean defaultValue, PrefsProvider provider, String featureId) {
+    public FeatureStringSetting(String key, String defaultValue, PrefsProvider provider, String featureId) {
         super(key, defaultValue, provider);
         this.featureId = featureId;
     }
@@ -42,10 +42,5 @@ public final class FeatureBoolSetting extends BoolSetting {
     /** Whether this setting's feature patch was applied. */
     public boolean isApplied() {
         return featureId != null && LocketSettings.isApplied(featureId);
-    }
-
-    /** Whether this setting's feature is applied, not paused, and enabled. */
-    public boolean isActive() {
-        return isApplied() && !LocketSettings.isPaused() && get();
     }
 }

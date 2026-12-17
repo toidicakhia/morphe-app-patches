@@ -18,8 +18,6 @@
  */
 package me.toidicakhia.extension.locket.camera;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -50,6 +48,7 @@ import java.lang.reflect.Method;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
  * iOS-style camera film looks for Android captures.

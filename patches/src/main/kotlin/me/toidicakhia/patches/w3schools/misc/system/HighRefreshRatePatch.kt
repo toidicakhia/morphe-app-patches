@@ -6,11 +6,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
-import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-import me.toidicakhia.patches.w3schools.shared.toSmaliHex
-import me.toidicakhia.patches.shared.option.choiceOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -18,6 +13,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import me.toidicakhia.patches.shared.option.choiceOption
+import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
+import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
+import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 
 private const val MAIN_ACTIVITY_TYPE = "Lcom/w3schools/app/MainActivity;"
 private const val ACTIVITY_TYPE = "Landroid/app/Activity;"

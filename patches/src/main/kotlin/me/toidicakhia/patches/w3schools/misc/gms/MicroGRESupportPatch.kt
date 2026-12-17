@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.microGVendorOption
 import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
@@ -17,7 +18,6 @@ import me.toidicakhia.patches.w3schools.shared.Constants.W3S_SIGNATURE_SHA1
 import me.toidicakhia.patches.w3schools.shared.stubReturnInt
 import me.toidicakhia.patches.w3schools.shared.stubReturnNull
 import me.toidicakhia.patches.w3schools.shared.stubVoid
-import me.toidicakhia.patches.shared.gms.microGVendorOption
 
 @Suppress("unused")
 val microGRESupportPatch = bytecodePatch(

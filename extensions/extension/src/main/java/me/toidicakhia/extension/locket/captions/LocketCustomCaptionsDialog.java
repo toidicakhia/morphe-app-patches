@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.captions;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -68,6 +66,7 @@ import java.util.Random;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 
 /**

@@ -20,13 +20,12 @@
 
 package me.toidicakhia.extension.locket.privacy;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.app.Activity;
 import android.view.Window;
 import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketScreenshotPrivacy {

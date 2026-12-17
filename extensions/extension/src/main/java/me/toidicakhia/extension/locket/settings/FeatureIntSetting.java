@@ -16,21 +16,28 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-package me.toidicakhia.extension.locket;
+package me.toidicakhia.extension.locket.settings;
 
-import me.toidicakhia.extension.shared.settings.LongSetting;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.PrefsProvider;
 
 /**
- * Long setting tied to a patch-applied feature id; see
+ * Integer setting tied to a patch-applied feature id; see
  * {@link FeatureBoolSetting} for the boolean flavour.
  */
-public final class FeatureLongSetting extends LongSetting {
+public final class FeatureIntSetting extends IntSetting {
 
     private final String featureId;
 
-    public FeatureLongSetting(String key, long defaultValue, PrefsProvider provider, String featureId) {
+    public FeatureIntSetting(String key, int defaultValue, PrefsProvider provider, String featureId) {
         super(key, defaultValue, provider);
+        this.featureId = featureId;
+    }
+
+    public FeatureIntSetting(String key, int defaultValue, int min, int max,
+                             PrefsProvider provider, String featureId) {
+        super(key, defaultValue, min, max, provider);
         this.featureId = featureId;
     }
 

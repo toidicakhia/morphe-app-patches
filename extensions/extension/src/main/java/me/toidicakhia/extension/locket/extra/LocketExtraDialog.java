@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.extra;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -59,7 +57,6 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import me.toidicakhia.extension.BuildConfig;
-import me.toidicakhia.extension.locket.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
 import me.toidicakhia.extension.locket.camera.LocketDisableHaptics;
@@ -77,6 +74,8 @@ import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.widget.LocketCustomWidget;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;

@@ -54,6 +54,14 @@ public abstract class SettingValue<T> {
         this.provider = provider;
     }
 
+    public final String key() {
+        return key;
+    }
+
+    public final T defaultValue() {
+        return defaultValue;
+    }
+
     /** The provider bound at construction, or null for an unbound (explicit-prefs) setting. */
     public final PrefsProvider provider() {
         return provider;
@@ -74,6 +82,21 @@ public abstract class SettingValue<T> {
     public final void set(Context context, T value) {
         if (provider != null) {
             set(provider.write(context), value);
+        }
+    }
+
+    /** Reads the stored value (already validated). {@code preferences} may be null. */
+    public final T get(SharedPreferences preferences) {
+        if (preferences == null) {
+            return defaultValue;
+        }
+        return validate(read(preferences));
+    }
+
+    /** Validates and stores {@code value}. A null {@code preferences} ignores the write. */
+    public final void set(SharedPreferences preferences, T value) {
+        if (preferences != null) {
+            write(preferences, validate(value));
         }
     }
 
@@ -105,29 +128,6 @@ public abstract class SettingValue<T> {
     /** Description for {@code value} (static text when no value-dependent description is set). */
     public final String descriptionFor(T value) {
         return descriptionFn != null ? descriptionFn.apply(value) : description;
-    }
-
-    public final String key() {
-        return key;
-    }
-
-    public final T defaultValue() {
-        return defaultValue;
-    }
-
-    /** Reads the stored value (already validated). {@code preferences} may be null. */
-    public final T get(SharedPreferences preferences) {
-        if (preferences == null) {
-            return defaultValue;
-        }
-        return validate(read(preferences));
-    }
-
-    /** Validates and stores {@code value}. A null {@code preferences} ignores the write. */
-    public final void set(SharedPreferences preferences, T value) {
-        if (preferences != null) {
-            write(preferences, validate(value));
-        }
     }
 
     /** Clamps/normalizes a value on both read and write. Identity by default. */

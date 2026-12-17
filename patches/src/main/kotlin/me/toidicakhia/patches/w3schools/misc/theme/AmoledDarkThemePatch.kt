@@ -3,6 +3,10 @@ package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -15,10 +19,6 @@ import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
-import me.toidicakhia.patches.shared.option.choiceOption
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private const val PATCH_NAME = "AMOLED dark theme"
 private const val AMOLED_SELECTOR = "html.dark.akira-amoled"

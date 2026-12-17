@@ -16,8 +16,6 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Handles settings for Locket.
-
 package me.toidicakhia.extension.locket;
 
 import android.content.Context;
@@ -39,25 +37,25 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.camera.LocketAutoSave;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
+import me.toidicakhia.extension.locket.settings.FeatureChoiceSetting;
+import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
+import me.toidicakhia.extension.locket.settings.FeatureLongSetting;
+import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
 import me.toidicakhia.extension.shared.settings.StringSetting;
 
+/** Handles settings for Locket. */
 public final class LocketSettings {
-
-
-
 
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
 
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
     public static final String STOCK_GOLD_COLOR = "#FFB703";
-
-
-
-
 
     public static final String[][] GOLD_COLOR_OPTIONS = {
             {"#FFB703", "Locket yellow"},
@@ -496,7 +494,6 @@ public final class LocketSettings {
         return override != null ? override : PAUSED.get();
     }
 
-
     public static void captureSnapshot(Map<String, String> values) {
         if (values != null) {
             lastSnapshot = Collections.unmodifiableMap(new HashMap<>(values));
@@ -511,51 +508,13 @@ public final class LocketSettings {
     // Boolean settings (default true / default false)
     // ------------------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     public static void saveSentMomentPath(Path path) {
         if (path != null && LocketSettings.AUTO_SAVE_SENT.isActive()) {
             LocketAutoSave.save(path);
         }
     }
 
-
-
-
     public static boolean isNotificationShieldActive() { return NOTIFICATION_SHIELD.isActive(); }
-
-
-
-
-
-
 
     public static Bitmap applyShareWatermarkSetting(Bitmap bitmap) {
         if (bitmap == null || !REMOVE_SHARE_WATERMARKS.isActive()) {
@@ -563,9 +522,6 @@ public final class LocketSettings {
         }
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
-
-
-
 
     public static void noteCameraState(boolean frontFacing) {
         latestFrontFacing = frontFacing;
@@ -581,20 +537,9 @@ public final class LocketSettings {
 
     public static boolean isRecordVideoActive() { return !isPaused() && LocketSettings.RECORD_VIDEO.get(); }
 
-
-
     public static boolean isVideoNoCropActive() { return !isPaused() && LocketSettings.VIDEO_NO_CROP.get(); }
 
-
-
-
-
-
-
     public static boolean isTimeSpoofActive() { return TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0; }
-
-
-
 
     public static boolean isTelemetryBlocked() { return !isPaused() && LocketSettings.DISABLE_TELEMETRY.get(); }
 
@@ -613,10 +558,6 @@ public final class LocketSettings {
 
     public static boolean isGhostLocketsActive() { return GHOST_LOCKETS.isActive(); }
 
-
-
-
-
     public static boolean isCustomQuickReactionsActive() {
         return CUSTOM_QUICK_REACTIONS_ENABLED.isActive()
                 && !getCustomQuickReactionsList().isEmpty();
@@ -625,24 +566,15 @@ public final class LocketSettings {
     public static void markCustomWidgetPatchApplied() { markApplied("customWidget"); }
     public static boolean isCustomWidgetActive() { return isApplied("customWidget") && !isPaused(); }
 
-
-
-
-
-
     static int clampWidgetBlurStrength(int value) {
         return WIDGET_BLUR_STRENGTH.clamp(value);
     }
-
-
 
     public static void markFullResAvatarPatchApplied() { markApplied("fullResAvatar"); }
 
     public static void markMomentDraftsPatchApplied() { markApplied("momentDrafts"); }
 
     public static void markCustomCaptionsStudioPatchApplied() { markApplied("customCaptionsStudio"); }
-
-
 
     // ------------------------------------------------------------------
     // Non-boolean & custom settings
@@ -718,13 +650,9 @@ public final class LocketSettings {
         }
     }
 
-
-
     public static long getWidgetRefreshIntervalMs() {
         return (isPaused() ? WIDGET_REFRESH_MINUTES.defaultValue() : LocketSettings.WIDGET_REFRESH_MINUTES.get()) * 60_000L;
     }
-
-
 
     public static int effectiveVideoSize(int stock) {
         if (isPaused()) {
@@ -733,8 +661,6 @@ public final class LocketSettings {
         int size = LocketSettings.VIDEO_SIZE.get();
         return size > 0 ? size : stock;
     }
-
-
 
     public static long effectiveRecordingDurationMs(long stockMs) {
         return isPaused() ? stockMs : LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get() * 1000L;
@@ -750,8 +676,6 @@ public final class LocketSettings {
         CAMERA_FILM_STYLE.set(context, valid);
     }
 
-
-
     public static boolean isCameraFilmStyleActive() {
         return CAMERA_FILM_STYLE.isApplied() && !isPaused()
                 && !LocketFilmStyle.ORIGINAL_ID.equals(getCameraFilmStyle());
@@ -765,7 +689,6 @@ public final class LocketSettings {
     }
 
     /** 0 = unset: show the user's real streak count. */
-
 
     /** NaN = unset: use the user's real location. */
     public static double getSpoofLatitude() {
@@ -803,10 +726,6 @@ public final class LocketSettings {
                     .apply();
         }
     }
-
-
-
-
 
     static Map<String, String> parseConfigOverrides(String stored) {
         LinkedHashMap<String, String> overrides = new LinkedHashMap<>();
@@ -867,7 +786,6 @@ public final class LocketSettings {
         }
     }
 
-
     public static boolean isCustomFontActive() { return CUSTOM_FONT.isApplied() && !isPaused() && !LocketSettings.CUSTOM_FONT.get().isEmpty(); }
 
     public static List<String> getCustomQuickReactionsList() {
@@ -906,8 +824,6 @@ public final class LocketSettings {
                     .apply();
         }
     }
-
-
 
     private static List<Float> parseZoomTapStops(String text) {
         List<Float> stops = new ArrayList<>();
@@ -963,10 +879,6 @@ public final class LocketSettings {
         return ZOOM_TAP_STOPS.isApplied() && !isPaused() && !getZoomTapStopsList().isEmpty();
     }
 
-
-
-
-
     public static boolean isPhotoQualityOverridden() {
         if (isPaused()) {
             return false;
@@ -974,7 +886,6 @@ public final class LocketSettings {
         SharedPreferences preferences = LocketPreferences.get();
         return preferences != null && preferences.contains(PHOTO_QUALITY.key());
     }
-
 
     public static int effectiveJpegQuality(int stock) {
         return PHOTO_QUALITY.isApplied() && isPhotoQualityOverridden()

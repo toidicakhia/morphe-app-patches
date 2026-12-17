@@ -20,8 +20,6 @@
 
 package me.toidicakhia.extension.locket.widget;
 
-import me.toidicakhia.extension.locket.LocketPreferences;
-
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
@@ -39,6 +37,7 @@ import java.util.Map;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
  * Transforms Locket 2.5.1 widget models ({@code Ljqg;} / {@code Lctg;} / {@code Lxpg;})

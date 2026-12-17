@@ -3,6 +3,7 @@ package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
@@ -12,7 +13,6 @@ import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
-import me.toidicakhia.patches.shared.option.choiceOption
 
 private const val CAPACITOR_CONFIG_PATH = "assets/capacitor.config.json"
 internal val VALID_MAX_ZOOM_SCALES = setOf("3", "5", "8", "10")

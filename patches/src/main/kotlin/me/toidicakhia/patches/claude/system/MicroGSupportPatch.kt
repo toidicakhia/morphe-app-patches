@@ -13,10 +13,10 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
+import me.toidicakhia.patches.shared.gms.microGOptions
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
-import me.toidicakhia.patches.shared.gms.microGOptions
 
 private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
 
