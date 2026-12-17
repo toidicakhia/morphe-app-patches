@@ -215,6 +215,7 @@ public final class LocketRuntime {
         addYearOfHorseIconConfigConstant(values);
         addUploadFailureNotificationsConfigConstant(values);
         addHqThumbnailsConfigConstants(values);
+        me.toidicakhia.extension.locket.network.LocketDataSaver.applyConfigConstants(values);
         addHistoryCacheBoostConfigConstants(values);
         addHideTipsConfigConstants(values);
         addDailyReminderSilencerConfigConstant(values);
