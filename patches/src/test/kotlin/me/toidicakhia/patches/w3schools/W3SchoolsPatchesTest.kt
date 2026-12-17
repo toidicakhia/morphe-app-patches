@@ -60,6 +60,7 @@ import me.toidicakhia.patches.w3schools.misc.ui.HIDE_UPGRADE_PROMPTS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.INSTANT_DIALOGUE_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.MUTE_DUEL_MUSIC_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_BOOTSTRAP_SNIPPET
+import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_CSS
 import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.SKIP_ONBOARDING_TOURS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.ui.VALID_CODE_FONTS
@@ -83,6 +84,7 @@ import me.toidicakhia.patches.w3schools.misc.update.bypassForcedUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
+import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
@@ -221,13 +223,30 @@ class W3SchoolsPatchesTest {
             strExpr,
         )
 
+        val copyExpr = AkiraRuntime.copyCall("__t")
+        assertTrue(copyExpr.contains("""globalThis.__w3sAkira?.cp"""))
+        assertTrue(copyExpr.contains("""globalThis.navigator?.clipboard?.writeText"""))
+        assertFalse(copyExpr.contains("""createElement("textarea")"""))
+
         val bootOn = AkiraRuntime.bootstrapScript(
             startEnabled = true,
             snippets = listOf("globalThis.__s1=1", "globalThis.__s2=2"),
         )
         assertTrue(bootOn.contains("""k="w3s-akira-patches",d=!0"""))
-        assertTrue(bootOn.contains("""v:(p,f)=>{let o=R();return"string"==typeof o[p]?o[p]:f}"""))
+        assertTrue(bootOn.contains("""H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)"""))
+        assertTrue(bootOn.contains("""C=o=>{let r=Object.create(null);if(o&&"object"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))"__proto__"!==p&&"constructor"!==p&&"prototype"!==p&&(r[p]=o[p]);return r}"""))
+        assertTrue(bootOn.contains("""v:(p,f)=>{let o=R();return H(o,p)&&"string"==typeof o[p]?o[p]:f}"""))
+        assertTrue(bootOn.contains("""cp:async t=>"""))
+        assertTrue(bootOn.contains("""try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.("copy")}finally{"""))
         assertTrue(bootOn.contains("try{globalThis.__s1=1}catch{}try{globalThis.__s2=2}catch{}"))
+        assertEquals(
+            """f(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",f,{once:!0})""",
+            AkiraRuntime.domReadyCall(),
+        )
+        assertEquals(
+            """o(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",o,{once:!0})""",
+            AkiraRuntime.domReadyCall("o"),
+        )
         val bootOff = AkiraRuntime.bootstrapScript(startEnabled = false)
         assertTrue(bootOff.contains("""k="w3s-akira-patches",d=!1"""))
 
@@ -461,7 +480,7 @@ class W3SchoolsPatchesTest {
         )
 
         val css = generateAmoledCssOverride(sampleCss)
-        assertTrue(css.startsWith("html.dark.akira-amoled{"))
+        assertTrue(css.startsWith("html.dark.akira-amoled{color-scheme:dark;"))
         assertTrue(css.contains("--background:0 0% 0%"))
         assertTrue(css.contains("--base-background:#000000"))
         assertTrue(css.contains("--clash-bg:#000000"))
@@ -476,7 +495,7 @@ class W3SchoolsPatchesTest {
         val allCss = generateDarkThemeCssOverrides(sampleCss)
         assertEquals(5, DARK_THEME_PALETTES.size)
         for (palette in DARK_THEME_PALETTES) {
-            assertTrue(allCss.contains("${palette.selector}{"), "Missing selector ${palette.selector}")
+            assertTrue(allCss.contains("${palette.selector}{color-scheme:dark;"), "Missing color-scheme:dark selector for ${palette.selector}")
             assertTrue(allCss.contains("--base-background:${palette.baseHex}"), "Missing baseHex for ${palette.id}")
             assertTrue(allCss.contains("--background:${palette.backgroundHsl}"), "Missing backgroundHsl for ${palette.id}")
             assertTrue(isValidDarkPalette(palette.id))
@@ -488,12 +507,51 @@ class W3SchoolsPatchesTest {
 
     @Test
     fun `custom font CSS rules and high refresh rate ceiling helpers behave deterministically`() {
-        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-sans{--font-pixel:"))
-        assertTrue(CUSTOM_FONT_CSS.contains("--font-font-pixel:"))
+        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif)"))
+        assertTrue(CUSTOM_FONT_CSS.contains("--font-font-pixel:var(--font-geist,system-ui,sans-serif)"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:var(--font-mono)"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sysmono{--font-mono:"))
-        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sans{--font-mono:"))
-        assertTrue(CUSTOM_FONT_CSS.contains("letter-spacing:normal"))
+        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif)"))
+        assertFalse(CUSTOM_FONT_CSS.contains("-apple-system"))
+        assertTrue(
+            CUSTOM_FONT_CSS.contains(
+                ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}",
+            ),
+        )
+
+        assertTrue(REDUCE_MOTION_CSS.contains("html.akira-reduce-motion{scroll-behavior:auto!important}"))
+        assertTrue(REDUCE_MOTION_CSS.contains("html.akira-reduce-motion *:not(.animate-spin)"))
+        assertTrue(REDUCE_MOTION_CSS.contains("animation-iteration-count:1!important"))
+        assertTrue(REDUCE_MOTION_CSS.contains("animation-delay:0ms!important"))
+        assertTrue(REDUCE_MOTION_CSS.contains("transition-delay:0ms!important"))
+        assertTrue(REDUCE_MOTION_BOOTSTRAP_SNIPPET.contains("prefers-reduced-motion"))
+        assertTrue(REDUCE_MOTION_BOOTSTRAP_SNIPPET.contains("no-preference"))
+        assertTrue(REDUCE_MOTION_BOOTSTRAP_SNIPPET.contains("""prop === "onchange""""))
+        assertTrue(REDUCE_MOTION_BOOTSTRAP_SNIPPET.contains("options.signal"))
+        assertTrue(REDUCE_MOTION_BOOTSTRAP_SNIPPET.contains("classList?.toggle"))
+        assertTrue(
+            REDUCE_MOTION_BOOTSTRAP_SNIPPET.lines().size > 20,
+            "REDUCE_MOTION_BOOTSTRAP_SNIPPET should be structured multi-line JS",
+        )
+        assertTrue(amoledBootstrapSnippet().contains("MutationObserver"))
+        assertTrue(amoledBootstrapSnippet().contains("mo?.takeRecords?.()"))
+        for (cls in listOf(
+            ".akira-sr-only{",
+            ".akira-target{",
+            "@media (pointer:coarse){",
+            ".akira-btn-sm{",
+            ".akira-btn-md{",
+            ".akira-btn-lg{",
+            ".akira-input-min{",
+            ".akira-resize-y{",
+            ".akira-focus:focus-visible{",
+            "@media (forced-colors:active){",
+            ".akira-sublist{",
+            ".akira-helper{",
+            ".akira-px-lbl{",
+        )) {
+            assertTrue(CssWorkspace.AKIRA_UI_CSS.contains(cls), "Missing $cls in AKIRA_UI_CSS")
+        }
 
         assertEquals(91.5f, ceilingHzForMode("90"))
         assertEquals(121.5f, ceilingHzForMode("120"))
@@ -509,11 +567,24 @@ class W3SchoolsPatchesTest {
         assertEquals(5, VALID_CODE_FONT_SIZES.size)
         for (p in CODE_THEME_PALETTES) {
             assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}{--code-viewer-bg:${p.bg}"))
+            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}"))
+            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}"))
+            assertTrue(CODE_THEME_CSS.contains("border-inline-start-color:${p.accent}!important"))
             assertTrue(isValidCodeThemePalette(p.id))
         }
+        assertFalse(CODE_THEME_CSS.contains("border-left-color"))
         assertFalse(isValidCodeThemePalette("unknown"))
+        val expectedRems = mapOf(
+            "12" to "0.75rem",
+            "13" to "0.8125rem",
+            "14" to "0.875rem",
+            "15" to "0.9375rem",
+            "16" to "1rem",
+        )
         for (sz in VALID_CODE_FONT_SIZES) {
             assertTrue(CODE_THEME_CSS.contains("html.akira-codesz-$sz "))
+            assertTrue(CODE_THEME_CSS.contains("font-size:${expectedRems.getValue(sz)}!important"))
+            assertFalse(CODE_THEME_CSS.contains("font-size:${sz}px!important"))
             assertTrue(isValidCodeFontSize(sz))
         }
         assertFalse(isValidCodeFontSize("99"))

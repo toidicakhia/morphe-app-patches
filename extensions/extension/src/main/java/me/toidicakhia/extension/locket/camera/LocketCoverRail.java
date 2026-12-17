@@ -85,23 +85,25 @@ public final class LocketCoverRail {
     private static volatile Object previewFunctionB;
     private static volatile Object previewFunctionC;
     private static volatile WeakReference<Activity> pickerActivityRef = new WeakReference<>(null);
-    private static final ExecutorService THUMBNAIL_EXECUTOR =
-            Executors.newSingleThreadExecutor(runnable -> {
-                Thread thread = new Thread(runnable, "LocketCoverThumb");
-                thread.setDaemon(true);
-                return thread;
-            });
-    private static final AtomicBoolean thumbnailLoading = new AtomicBoolean(false);
+    private static final ExecutorService THUMBNAIL_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "locket-cover-thumb");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final AtomicBoolean thumbnailRefreshInFlight = new AtomicBoolean(false);
+    private static final android.animation.ArgbEvaluator ARGB_EVALUATOR = new android.animation.ArgbEvaluator();
 
-    private static Activity pickerActivity() {
-        WeakReference<Activity> ref = pickerActivityRef;
-        return ref != null ? ref.get() : null;
+    private static Activity livePickerActivity() {
+        Activity activity = pickerActivityRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return null;
+        }
+        return activity;
     }
 
-    private static android.view.View pickerDecor() {
-        Activity activity = pickerActivity();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
+    private static View liveDecorView() {
+        Activity activity = livePickerActivity();
+        if (activity == null || activity.getWindow() == null) {
             return null;
         }
         return activity.getWindow().getDecorView();
@@ -157,8 +159,9 @@ public final class LocketCoverRail {
     private static volatile Object sendFunctionW;
     private static volatile boolean selectedVideoMode;
     private static volatile boolean railRecording;
-    private static volatile ModePillView modePillView;
-    private static volatile RailViews.SendButtonView sendButtonView;
+    private static volatile WeakReference<ModePillView> modePillViewRef = new WeakReference<>(null);
+    private static volatile WeakReference<RailViews.SendButtonView> sendButtonViewRef = new WeakReference<>(null);
+    private static volatile WeakReference<ImageView> galleryButtonRef = new WeakReference<>(null);
 
     /** Called from the send-action lambda construction (`sy6` kind 22). */
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
@@ -243,14 +246,14 @@ public final class LocketCoverRail {
             return;
         }
         selectedVideoMode = video;
-        ModePillView pill = modePillView;
+        ModePillView pill = modePillViewRef.get();
         if (pill != null) {
             pill.setVideoSelected(video);
         }
         setVideoModeHolder(video);
         setCaptureModeViaD1(video);
         Log.i(TAG, "Cover rail mode selected: " + (video ? "VIDEO" : "PHOTO"));
-        android.view.View decor = pickerDecor();
+        View decor = liveDecorView();
         if (decor != null) {
             decor.postDelayed(() -> {
                 if (selectedVideoMode == video && isVideoMode() != video) {
@@ -279,7 +282,7 @@ public final class LocketCoverRail {
             return;
         }
         setCaptureModeViaD1(true);
-        android.view.View decor = pickerDecor();
+        View decor = liveDecorView();
         if (decor != null) {
             decor.postDelayed(() -> {
                 if (videoWanted) {
@@ -350,13 +353,15 @@ public final class LocketCoverRail {
 
     /** Installs the rail overlay. Called from MainActivity.onCreate. */
     public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
-        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-        if (decor == null) {
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) {
             return;
         }
+        ViewGroup decor = (ViewGroup) decorView;
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
@@ -365,6 +370,9 @@ public final class LocketCoverRail {
                 return;
             }
             pickerActivityRef = new WeakReference<>(activity);
+            appliedPickedUri = null;
+            lastThumbnailId = 0L;
+            lastThumbnailAtMs = 0L;
             RailViews views = new RailViews(activity);
             // Opaque strip over the bottom-right corner: stock
             // footer buttons (flash in camera, captions/close in
@@ -422,6 +430,7 @@ public final class LocketCoverRail {
             container.setFocusable(false);
 
             galleryButton = galleryButton(context, density);
+            galleryButtonRef = new WeakReference<>(galleryButton);
             galleryButton.setContentDescription("Gallery");
             galleryButton.setOnClickListener(ignored -> invokeGallery());
             flipButton = flipButton(context, density);
@@ -438,7 +447,7 @@ public final class LocketCoverRail {
             closeButton.setContentDescription("Close");
             closeButton.setOnClickListener(ignored -> dispatchBack(context));
             sendButton = new SendButtonView(context);
-            sendButtonView = sendButton;
+            sendButtonViewRef = new WeakReference<>(sendButton);
             sendButton.setOnClickListener(ignored -> invokeSend());
             captionsButton = captionsButton(context);
             captionsButton.setContentDescription("Captions");
@@ -462,7 +471,7 @@ public final class LocketCoverRail {
             flashButton.setVisibility(View.GONE);
             container.addView(flashButton, new FrameLayout.LayoutParams(flashTarget, flashTarget));
             modePill = new ModePillView(context, density);
-            modePillView = modePill;
+            modePillViewRef = new WeakReference<>(modePill);
             container.addView(modePill, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -618,7 +627,7 @@ public final class LocketCoverRail {
                 morphAnimator.setInterpolator(new DecelerateInterpolator());
                 morphAnimator.addUpdateListener(animation -> {
                     float fraction = (Float) animation.getAnimatedValue();
-                    int color = (Integer) new android.animation.ArgbEvaluator()
+                    int color = (Integer) ARGB_EVALUATOR
                             .evaluate(fraction, SEND_BG, SENT_BG);
                     circle.setColor(color);
                     if (fraction < 0.5f) {
@@ -842,7 +851,7 @@ public final class LocketCoverRail {
         // upload and returns to the camera. The reactor is normally
         // driven by the send-button state inside the stock
         // composition, which does not fire on cover screens.
-        RailViews.SendButtonView button = sendButtonView;
+        RailViews.SendButtonView button = sendButtonViewRef.get();
         if (button != null && button.isSending()) {
             Log.i(TAG, "Cover rail send ignored while sending");
             return;
@@ -1083,6 +1092,31 @@ public final class LocketCoverRail {
             invalidate();
         }
 
+        void cancelAnimators() {
+            removeCallbacks(longPressRunnable);
+            recording = false;
+            toggleRecording = false;
+            progress = 0f;
+            if (scaleAnimator != null) {
+                scaleAnimator.removeAllUpdateListeners();
+                scaleAnimator.removeAllListeners();
+                scaleAnimator.cancel();
+                scaleAnimator = null;
+            }
+            if (innerAnimator != null) {
+                innerAnimator.removeAllUpdateListeners();
+                innerAnimator.removeAllListeners();
+                innerAnimator.cancel();
+                innerAnimator = null;
+            }
+            if (progressAnimator != null) {
+                progressAnimator.removeAllUpdateListeners();
+                progressAnimator.removeAllListeners();
+                progressAnimator.cancel();
+                progressAnimator = null;
+            }
+        }
+
         private void stopRecording() {
             recording = false;
             if (progressAnimator != null) {
@@ -1207,7 +1241,7 @@ public final class LocketCoverRail {
         setVideoModeHolder(true);
         nudgeVideoGates();
         setCaptureModeViaD1(true);
-        android.view.View decor = pickerDecor();
+        View decor = liveDecorView();
         if (decor != null) {
             decor.postDelayed(() -> {
                 if (videoWanted) {
@@ -1380,7 +1414,7 @@ public final class LocketCoverRail {
             invokeFunction1(pickFunctionB, trigger, "videoStop");
             invokeFunction2(videoFunction2, false, trigger, "videoStopState");
         }
-        android.view.View decor = pickerDecor();
+        View decor = liveDecorView();
         if (decor != null) {
             decor.postDelayed(() -> {
                 boolean restoreVideo = selectedVideoMode;
@@ -1443,8 +1477,8 @@ public final class LocketCoverRail {
     }
 
     private static void invokeGallery() {
-        Activity activity = pickerActivity();
-        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+        Activity activity = livePickerActivity();
+        if (activity != null) {
             try {
                 Intent intent = new Intent(Intent.ACTION_PICK,
                         MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -1538,9 +1572,28 @@ public final class LocketCoverRail {
         }
     }
 
+    private static void clearActivityRefs(Activity activity, RailViews views) {
+        views.shutterButton.cancelAnimators();
+        views.sendButton.resetToSend();
+        if (pickerActivityRef.get() == activity) {
+            pickerActivityRef = new WeakReference<>(null);
+            cachedPreviewViewRef = new WeakReference<>(null);
+        }
+        if (modePillViewRef.get() == views.modePill) {
+            modePillViewRef = new WeakReference<>(null);
+        }
+        if (sendButtonViewRef.get() == views.sendButton) {
+            sendButtonViewRef = new WeakReference<>(null);
+        }
+        if (galleryButtonRef.get() == views.galleryButton) {
+            galleryButtonRef = new WeakReference<>(null);
+        }
+    }
+
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
                              View cornerStrip, View bottomRightStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
+            clearActivityRefs(activity, views);
             return;
         }
         boolean show = !LocketSettings.isPaused()
@@ -1606,7 +1659,7 @@ public final class LocketCoverRail {
             Object state = cameraState;
             boolean compose = state != null
                     ? (readGl2Boolean(state, "a") || readGl2Boolean(state, "g"))
-                    : !hasLiveSurface(cachedPreviewView);
+                    : !hasLiveSurface(cachedPreviewViewRef.get());
             // Cover the whole stock footer column beside the preview
             // (end-aligned capture row and compose send/captions/
             // close controls). It is drawn under the rail container,
@@ -1743,6 +1796,8 @@ public final class LocketCoverRail {
             decor.postDelayed(
                     () -> poll(activity, decor, views, cornerStrip, bottomRightStrip),
                     POSITION_POLL_MS);
+        } else {
+            clearActivityRefs(activity, views);
         }
     }
 
@@ -1769,74 +1824,109 @@ public final class LocketCoverRail {
         return false;
     }
 
-    private static long lastThumbnailId;
+    private static volatile long lastThumbnailId;
     private static long lastThumbnailAtMs;
+    private static final class PickedThumbnail {
+        final android.graphics.Bitmap bitmap;
+        final String uri;
+
+        PickedThumbnail(android.graphics.Bitmap bitmap, String uri) {
+            this.bitmap = bitmap;
+            this.uri = uri;
+        }
+    }
+
     // Thumbnail decoded from the last picker Uri (grant-scoped, so
     // it works even when whole-library media access is denied or
     // limited to selected photos, where the MediaStore query in
     // refreshGalleryThumbnail returns nothing).
-    private static android.graphics.Bitmap pickedThumbnail;
-    private static String pickedThumbnailUri;
-    private static String appliedPickedUri;
+    private static volatile PickedThumbnail pickedThumbnail;
+    private static volatile String appliedPickedUri;
+
+    private static void applyGalleryBitmap(ImageView galleryButton, android.graphics.Bitmap bitmap) {
+        galleryButton.setImageBitmap(bitmap);
+        galleryButton.setColorFilter(null);
+        galleryButton.setPadding(0, 0, 0, 0);
+    }
 
     private static void cachePickedThumbnail(Uri uri) {
-        Activity activity = pickerActivity();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        Activity activity = livePickerActivity();
+        if (activity == null) {
             return;
         }
-        try {
-            android.graphics.BitmapFactory.Options bounds =
-                    new android.graphics.BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            try (java.io.InputStream input =
-                         activity.getContentResolver().openInputStream(uri)) {
-                android.graphics.BitmapFactory.decodeStream(input, null, bounds);
+        Context appContext = activity.getApplicationContext();
+        String uriText = uri.toString();
+        THUMBNAIL_EXECUTOR.execute(() -> {
+            try {
+                android.graphics.BitmapFactory.Options bounds =
+                        new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                try (java.io.InputStream input =
+                             appContext.getContentResolver().openInputStream(uri)) {
+                    if (input == null) {
+                        return;
+                    }
+                    android.graphics.BitmapFactory.decodeStream(input, null, bounds);
+                }
+                int sample = 1;
+                int maxDimension = Math.max(bounds.outWidth, bounds.outHeight);
+                while (maxDimension / (sample * 2) >= 160) {
+                    sample *= 2;
+                }
+                android.graphics.BitmapFactory.Options options =
+                        new android.graphics.BitmapFactory.Options();
+                options.inSampleSize = sample;
+                android.graphics.Bitmap bitmap;
+                try (java.io.InputStream input =
+                             appContext.getContentResolver().openInputStream(uri)) {
+                    if (input == null) {
+                        return;
+                    }
+                    bitmap = android.graphics.BitmapFactory.decodeStream(input, null, options);
+                }
+                if (bitmap != null) {
+                    PickedThumbnail snapshot = new PickedThumbnail(bitmap, uriText);
+                    pickedThumbnail = snapshot;
+                    ImageView button = galleryButtonRef.get();
+                    if (button != null) {
+                        button.post(() -> {
+                            PickedThumbnail latest = pickedThumbnail;
+                            if (button.isAttachedToWindow() && latest == snapshot) {
+                                appliedPickedUri = snapshot.uri;
+                                applyGalleryBitmap(button, snapshot.bitmap);
+                            }
+                        });
+                    }
+                }
+            } catch (Exception ignored) {
+                // Picker Uri unreadable: keep the fallback gallery icon.
             }
-            int sample = 1;
-            int maxDimension = Math.max(bounds.outWidth, bounds.outHeight);
-            while (maxDimension / (sample * 2) >= 160) {
-                sample *= 2;
-            }
-            android.graphics.BitmapFactory.Options options =
-                    new android.graphics.BitmapFactory.Options();
-            options.inSampleSize = sample;
-            android.graphics.Bitmap bitmap;
-            try (java.io.InputStream input =
-                         activity.getContentResolver().openInputStream(uri)) {
-                bitmap = android.graphics.BitmapFactory.decodeStream(input, null, options);
-            }
-            if (bitmap != null) {
-                pickedThumbnail = bitmap;
-                pickedThumbnailUri = uri.toString();
-            }
-        } catch (Exception ignored) {
-            // Picker Uri unreadable: keep the fallback gallery icon.
-        }
+        });
     }
 
     private static void refreshGalleryThumbnail(Activity activity, ImageView galleryButton) {
+        PickedThumbnail pending = pickedThumbnail;
+        if (pending != null
+                && pending.uri != null
+                && !pending.uri.equals(appliedPickedUri)) {
+            appliedPickedUri = pending.uri;
+            applyGalleryBitmap(galleryButton, pending.bitmap);
+        }
         long now = SystemClock.uptimeMillis();
         if (now - lastThumbnailAtMs < 2000) {
             return;
         }
-        lastThumbnailAtMs = now;
-        if (pickedThumbnail != null
-                && !pickedThumbnailUri.equals(appliedPickedUri)) {
-            appliedPickedUri = pickedThumbnailUri;
-            galleryButton.setImageBitmap(pickedThumbnail);
-            galleryButton.setColorFilter(null);
-            galleryButton.setPadding(0, 0, 0, 0);
-        }
-        if (!thumbnailLoading.compareAndSet(false, true)) {
+        if (!thumbnailRefreshInFlight.compareAndSet(false, true)) {
             return;
         }
+        lastThumbnailAtMs = now;
         Context appContext = activity.getApplicationContext();
         WeakReference<Activity> activityRef = new WeakReference<>(activity);
         WeakReference<ImageView> buttonRef = new WeakReference<>(galleryButton);
-        THUMBNAIL_EXECUTOR.execute(() -> {
-            try {
-                long id = -1;
+        try {
+            THUMBNAIL_EXECUTOR.execute(() -> {
                 try {
+                    long id = -1;
                     try (android.database.Cursor cursor = appContext.getContentResolver().query(
                             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                             new String[]{MediaStore.Images.Media._ID},
@@ -1845,41 +1935,40 @@ public final class LocketCoverRail {
                         if (cursor != null && cursor.moveToFirst()) {
                             id = cursor.getLong(0);
                         }
+                    } catch (Exception ignored) {
+                        // No whole-library access (denied / selected photos only):
+                        // picked thumbnail fallback is applied on the UI thread above.
                     }
-                } catch (Exception ignored) {
-                    // No whole-library access (denied / selected photos only).
-                }
-                if (id >= 0 && id != lastThumbnailId) {
-                    try {
+                    if (id >= 0 && id != lastThumbnailId) {
                         Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                                 String.valueOf(id));
                         android.graphics.Bitmap bitmap = appContext.getContentResolver().loadThumbnail(
                                 uri, new android.util.Size(160, 160), null);
                         if (bitmap != null) {
-                            lastThumbnailId = id;
-                            ImageView target = buttonRef.get();
-                            if (target != null) {
-                                target.post(() -> {
-                                    Activity host = activityRef.get();
-                                    ImageView btn = buttonRef.get();
-                                    if (host != null && !host.isFinishing()
-                                            && !host.isDestroyed()
-                                            && btn != null && btn.isAttachedToWindow()) {
-                                        btn.setImageBitmap(bitmap);
-                                        btn.setColorFilter(null);
-                                        btn.setPadding(0, 0, 0, 0);
+                            final long resolvedId = id;
+                            ImageView button = buttonRef.get();
+                            Activity host = activityRef.get();
+                            if (button != null && host != null && !host.isFinishing() && !host.isDestroyed()) {
+                                button.post(() -> {
+                                    Activity current = activityRef.get();
+                                    if (current != null && !current.isFinishing() && !current.isDestroyed()
+                                            && button.isAttachedToWindow()) {
+                                        lastThumbnailId = resolvedId;
+                                        applyGalleryBitmap(button, bitmap);
                                     }
                                 });
                             }
                         }
-                    } catch (Exception ignored) {
-                        // Thumbnail load failed; keep current icon/picked thumbnail.
                     }
+                } catch (Exception ignored) {
+                    // Keep existing gallery icon or picked thumbnail on load failure.
+                } finally {
+                    thumbnailRefreshInFlight.set(false);
                 }
-            } finally {
-                thumbnailLoading.set(false);
-            }
-        });
+            });
+        } catch (RuntimeException ignored) {
+            thumbnailRefreshInFlight.set(false);
+        }
     }
 
     private static void place(View view, int left, int top) {
@@ -1896,11 +1985,11 @@ public final class LocketCoverRail {
     }
 
     private static final Rect PREVIEW_RECT = new Rect();
-    private static View cachedPreviewView;
+    private static WeakReference<View> cachedPreviewViewRef = new WeakReference<>(null);
     private static long lastSearchUptimeMs;
 
     private static Rect findPreviewRect(ViewGroup decor) {
-        View previewView = cachedPreviewView;
+        View previewView = cachedPreviewViewRef.get();
         if (previewView != null && previewView.isAttachedToWindow()
                 && previewView.getGlobalVisibleRect(PREVIEW_RECT)
                 && !PREVIEW_RECT.isEmpty()) {
@@ -1912,7 +2001,7 @@ public final class LocketCoverRail {
         }
         lastSearchUptimeMs = now;
         previewView = LocketCameraControls.findPreviewHost(decor);
-        cachedPreviewView = previewView;
+        cachedPreviewViewRef = new WeakReference<>(previewView);
         if (previewView == null
                 || !previewView.getGlobalVisibleRect(PREVIEW_RECT)
                 || PREVIEW_RECT.isEmpty()) {

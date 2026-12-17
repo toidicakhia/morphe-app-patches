@@ -484,6 +484,13 @@ public final class LocketDraftStore {
         }
     }
 
+    /** Runs a store I/O task on the single-threaded {@link #IO_EXECUTOR}. */
+    static void executeIo(Runnable task) {
+        if (task != null) {
+            IO_EXECUTOR.execute(task);
+        }
+    }
+
     /** Deletes a draft asynchronously on {@link #IO_EXECUTOR} and invokes {@code onDone}. */
     public static void deleteDraftAsync(final String draftId, final Runnable onDone) {
         IO_EXECUTOR.execute(() -> {

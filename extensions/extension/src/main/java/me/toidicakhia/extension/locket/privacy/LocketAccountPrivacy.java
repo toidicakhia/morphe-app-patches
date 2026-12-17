@@ -36,10 +36,16 @@ public final class LocketAccountPrivacy {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isHideAccountDetailsPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null
+                || !LocketSettings.isHideAccountDetailsPatchApplied()) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;

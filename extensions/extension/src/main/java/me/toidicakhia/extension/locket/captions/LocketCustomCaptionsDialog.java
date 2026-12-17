@@ -1,5 +1,9 @@
 /*
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 RyuuseiAkira (https://github.com/RyuuseiAkira/locket-patches)
  * Copyright (C) 2026 toidicakhia
+ * Modified by https://github.com/toidicakhia/morphe-app-patches
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This file is part of morphe-app-patches.
  *
@@ -1486,6 +1490,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private void onColorPicked(int color) {
         int opaque = 0xFF000000 | (color & 0x00FFFFFF);
+        int previousPreset = selectedPresetIndex;
         if (activeTarget == TARGET_TOP) {
             topColor = opaque;
             selectedPresetIndex = -1;
@@ -1501,7 +1506,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         refreshStopChips();
         refreshTextModeChips();
-        refreshPresetChips();
+        if (selectedPresetIndex != previousPreset
+                && presetsPanel != null
+                && presetsPanel.getVisibility() == View.VISIBLE) {
+            refreshPresetChips();
+        }
         updatePreview();
     }
 

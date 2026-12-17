@@ -179,4 +179,71 @@ class DocumentExtensionsTest {
         val srcs = (0 until domainUser.length).map { (domainUser.item(it) as Element).getAttribute("src") }
         assertEquals(listOf("system", "user"), srcs)
     }
+
+    @Test
+    fun `addUserTrustAnchors adds missing system certificates to existing user-only or empty trust-anchors`() {
+        val doc = parse(
+            """<network-security-config>
+                <base-config>
+                    <trust-anchors>
+                        <certificates src="user"/>
+                    </trust-anchors>
+                </base-config>
+                <domain-config>
+                    <domain includeSubdomains="true">example.com</domain>
+                    <trust-anchors/>
+                </domain-config>
+            </network-security-config>""".trimIndent(),
+        )
+        doc.addUserTrustAnchors(createIfMissing = false)
+
+        for (tag in listOf("base-config", "domain-config")) {
+            val block = doc.getElementsByTagName(tag).item(0) as Element
+            val anchors = block.getElementsByTagName("trust-anchors").item(0) as Element
+            val certs = (0 until anchors.childNodes.length)
+                .mapNotNull { anchors.childNodes.item(it) as? Element }
+                .filter { it.tagName == "certificates" }
+            assertEquals(listOf("system", "user"), certs.map { it.getAttribute("src") })
+            assertEquals("true", certs.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+        }
+    }
+
+    @Test
+    fun `addUserTrustAnchors preserves explicit raw trust-anchors without forcing system CAs`() {
+        val doc = parse(
+            """<network-security-config>
+                <base-config>
+                    <trust-anchors>
+                        <certificates src="@raw/custom_ca"/>
+                    </trust-anchors>
+                </base-config>
+                <domain-config>
+                    <domain includeSubdomains="true">pinned.example.com</domain>
+                    <trust-anchors>
+                        <certificates src="@raw/pinned_ca"/>
+                        <certificates src="user"/>
+                    </trust-anchors>
+                </domain-config>
+            </network-security-config>""".trimIndent(),
+        )
+        doc.addUserTrustAnchors(createIfMissing = false)
+        // Re-running must remain idempotent and still omit system CAs.
+        doc.addUserTrustAnchors(createIfMissing = false)
+
+        val baseAnchors = (doc.getElementsByTagName("base-config").item(0) as Element)
+            .getElementsByTagName("trust-anchors").item(0) as Element
+        val baseCerts = (0 until baseAnchors.childNodes.length)
+            .mapNotNull { baseAnchors.childNodes.item(it) as? Element }
+            .filter { it.tagName == "certificates" }
+        assertEquals(listOf("@raw/custom_ca", "user"), baseCerts.map { it.getAttribute("src") })
+        assertEquals("true", baseCerts.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+
+        val domainAnchors = (doc.getElementsByTagName("domain-config").item(0) as Element)
+            .getElementsByTagName("trust-anchors").item(0) as Element
+        val domainCerts = (0 until domainAnchors.childNodes.length)
+            .mapNotNull { domainAnchors.childNodes.item(it) as? Element }
+            .filter { it.tagName == "certificates" }
+        assertEquals(listOf("@raw/pinned_ca", "user"), domainCerts.map { it.getAttribute("src") })
+        assertEquals("true", domainCerts.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+    }
 }

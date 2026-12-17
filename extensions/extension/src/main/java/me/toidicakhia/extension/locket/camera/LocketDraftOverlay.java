@@ -68,6 +68,7 @@ public final class LocketDraftOverlay {
 
     private static final long SAVE_DEBOUNCE_MS = 900L;
     private static final long COLD_START_RESYNC_DELAY_MS = 350L;
+    private static final long PREVIEW_SCAN_THROTTLE_MS = 64L;
 
     private static final int COLOR_GOLD = 0xFFE8B84B;
     private static final int COLOR_DRAFT_BG = 0xD91A1A1D;
@@ -94,6 +95,9 @@ public final class LocketDraftOverlay {
     private static final Runnable STATE_LISTENER = LocketDraftOverlay::scheduleSync;
 
     private static volatile WeakReference<Activity> activityRef = new WeakReference<>(null);
+    private static volatile WeakReference<ViewGroup> cachedPreviewRootRef = new WeakReference<>(null);
+    private static volatile WeakReference<View> cachedPreviewHostRef = new WeakReference<>(null);
+    private static volatile long lastPreviewScanUptimeMs;
     private static volatile long lastSaveTapUptimeMs;
     private static volatile boolean lastObservedControlsVisible = true;
     private static volatile boolean lastObservedPreviewMounted;
@@ -173,7 +177,11 @@ public final class LocketDraftOverlay {
             if (!enabled) {
                 if (pill != null) {
                     pill.setVisibility(View.GONE);
+                    content.removeView(pill);
                 }
+                cachedPreviewHostRef = new WeakReference<>(null);
+                cachedPreviewRootRef = new WeakReference<>(null);
+                lastPreviewScanUptimeMs = 0L;
                 return;
             }
 
@@ -185,10 +193,12 @@ public final class LocketDraftOverlay {
 
             boolean hasComposerDraft = LocketDraftController.hasActiveComposerDraft();
             boolean controlsVisible = LocketCameraControls.isControlsVisible();
-            boolean previewMounted = LocketCameraControls.findPreviewHost(content) != null;
+            int draftCount = LocketDraftStore.getDraftCountFast();
+            boolean previewMounted = (!hasComposerDraft && controlsVisible && draftCount > 0)
+                    ? resolvePreviewMounted(content)
+                    : lastObservedPreviewMounted;
             lastObservedControlsVisible = controlsVisible;
             lastObservedPreviewMounted = previewMounted;
-            int draftCount = LocketDraftStore.getDraftCountFast();
             boolean showSavedPill = !hasComposerDraft
                     && controlsVisible
                     && previewMounted
@@ -262,11 +272,15 @@ public final class LocketDraftOverlay {
         // without leaking Activity or content ViewGroup.
         final WeakReference<ViewGroup> contentRef = new WeakReference<>(content);
         final ViewTreeObserver.OnGlobalLayoutListener visibilityWatcher = () -> {
+            if (!LocketSettings.isMomentDraftsActive()
+                    || !LocketSettings.isMomentDraftsShowPill()) {
+                return;
+            }
             boolean currentControls = LocketCameraControls.isControlsVisible();
             ViewGroup root = contentRef.get();
             boolean currentPreview = root != null
                     && root.isAttachedToWindow()
-                    && LocketCameraControls.findPreviewHost(root) != null;
+                    && resolvePreviewMounted(root);
             if (currentControls != lastObservedControlsVisible
                     || currentPreview != lastObservedPreviewMounted) {
                 lastObservedControlsVisible = currentControls;
@@ -305,6 +319,38 @@ public final class LocketDraftOverlay {
         }
         pill.requestApplyInsets();
         return pill;
+    }
+
+    private static boolean isPreviewHostLive(View view) {
+        return view != null
+                && view.isAttachedToWindow()
+                && view.getVisibility() == View.VISIBLE
+                && view.getWidth() > 0
+                && view.getHeight() > 0;
+    }
+
+    private static boolean resolvePreviewMounted(ViewGroup root) {
+        if (root == null) {
+            return false;
+        }
+        long now = SystemClock.uptimeMillis();
+        boolean sameRoot = cachedPreviewRootRef.get() == root;
+        if (sameRoot) {
+            View cached = cachedPreviewHostRef.get();
+            if (isPreviewHostLive(cached)) {
+                return true;
+            }
+            // If no cached preview host was mounted, avoid repeating full-tree DFS walks within
+            // the same layout pass (e.g., visibilityWatcher -> scheduleSync -> attachAndSyncOnMain).
+            if (cached == null && now - lastPreviewScanUptimeMs < PREVIEW_SCAN_THROTTLE_MS) {
+                return false;
+            }
+        }
+        View host = LocketCameraControls.findPreviewHost(root);
+        cachedPreviewRootRef = new WeakReference<>(root);
+        cachedPreviewHostRef = new WeakReference<>(host);
+        lastPreviewScanUptimeMs = now;
+        return host != null;
     }
 
     private static void applyInsetsToPill(

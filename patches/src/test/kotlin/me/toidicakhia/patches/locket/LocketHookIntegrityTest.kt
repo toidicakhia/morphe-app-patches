@@ -94,11 +94,21 @@ class LocketHookIntegrityTest {
         val compact = File(
             patchesRoot,
             "locket/camera/LocketCompactCameraPreviewPatch.kt"
-        ).readText()
+        ).readText().replace("\r\n", "\n")
         assertTrue(compact.contains("sget-object v2, Lnt;->e:Lxh1;"))
         assertTrue(compact.contains("sget-object v2, Lnt;->i:Lxh1;"))
         assertTrue(!compact.contains("sget-object v3, Lnt;->"))
         assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
+        // Move-to-top preserves live v17 (consumed by Share's Ls94;->o) across its
+        // own Ls94;->o call using dead register v13, and restores it before :cover_top_btn_done.
+        val saveV17 = compact.indexOf("move/from16 v13, v17")
+        val clobberV17 = if (saveV17 >= 0) compact.indexOf("const/16 v17, 0x0", saveV17) else -1
+        val restoreV17 = if (clobberV17 >= 0) compact.indexOf("move/from16 v17, v13", clobberV17) else -1
+        val doneLabel = if (restoreV17 >= 0) compact.indexOf(":cover_top_btn_done", restoreV17) else -1
+        assertTrue(
+            saveV17 >= 0 && clobberV17 > saveV17 && restoreV17 > clobberV17 && doneLabel > restoreV17,
+            "Expected Move-to-top block to save/restore live v17 in v13 before :cover_top_btn_done"
+        )
         // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
         // `move v3, v12` in cm2.a; both replacement branches must define it too.
         assertTrue(compact.contains("const/4 v12, 0x0"))
@@ -117,6 +127,32 @@ class LocketHookIntegrityTest {
         assertTrue(
             dialog.contains("LocketSettings.isCacheCleanerPatchApplied()"),
             "Expected the cache cleaner row to be gated on isCacheCleanerPatchApplied()"
+        )
+    }
+
+    @Test
+    fun `locket smali 4-bit opcodes never reference v16 or higher`() {
+        val locketRoot = File(patchesRoot, "locket")
+        val fourBitOpcodeWithHighReg = Regex(
+            """^\s*(?:const/4|invoke-(?:virtual|super|direct|static|interface)(?!/range)\b|i(?:get|put)(?:-[a-z]+)?\b|if-(?:eq|ne|lt|ge|gt|le)\b).*?\bv(?:1[6-9]|[2-9]\d+)\b"""
+        )
+        val offenders = mutableListOf<String>()
+        locketRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                file.readText().replace("\r\n", "\n").lineSequence().forEachIndexed { idx, rawLine ->
+                    val trimmed = rawLine.trim()
+                    if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+                        return@forEachIndexed
+                    }
+                    if (fourBitOpcodeWithHighReg.containsMatchIn(trimmed)) {
+                        offenders.add("${file.relativeTo(patchesRoot).path}:${idx + 1}: $trimmed")
+                    }
+                }
+            }
+        assertTrue(
+            offenders.isEmpty(),
+            "Found 4-bit Smali opcode(s) referencing v16+:\n${offenders.joinToString("\n")}"
         )
     }
 

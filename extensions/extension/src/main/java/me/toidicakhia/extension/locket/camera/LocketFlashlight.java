@@ -38,48 +38,52 @@ public final class LocketFlashlight {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isFlashlightPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || !LocketSettings.isFlashlightPatchApplied()) {
             return;
         }
         synchronized (LocketFlashlight.class) {
             if (!callbacksRegistered) {
-                callbacksRegistered = true;
-                activity.getApplication().registerActivityLifecycleCallbacks(
-                        new Application.ActivityLifecycleCallbacks() {
-                            @Override
-                            public void onActivityResumed(Activity resumed) {
-                                applyTorch(resumed);
-                            }
-
-                            @Override
-                            public void onActivityPaused(Activity paused) {
-                                if (paused != null
-                                        && paused.getClass().getName().endsWith(".MainActivity")) {
-                                    setTorch(paused, false);
+                Application application = activity.getApplication();
+                if (application != null) {
+                    callbacksRegistered = true;
+                    application.registerActivityLifecycleCallbacks(
+                            new Application.ActivityLifecycleCallbacks() {
+                                @Override
+                                public void onActivityResumed(Activity resumed) {
+                                    applyTorch(resumed);
                                 }
-                            }
 
-                            @Override
-                            public void onActivityCreated(Activity a, Bundle b) {
-                            }
+                                @Override
+                                public void onActivityPaused(Activity paused) {
+                                    if (paused != null
+                                            && paused.getClass().getName().endsWith(".MainActivity")) {
+                                        setTorch(paused, false);
+                                    }
+                                }
 
-                            @Override
-                            public void onActivityStarted(Activity a) {
-                            }
+                                @Override
+                                public void onActivityCreated(Activity a, Bundle b) {
+                                }
 
-                            @Override
-                            public void onActivityStopped(Activity a) {
-                            // 🐉 flashlight-4b27f4
-                            }
+                                @Override
+                                public void onActivityStarted(Activity a) {
+                                }
 
-                            @Override
-                            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-                            }
+                                @Override
+                                public void onActivityStopped(Activity a) {
+                                // 🐉 flashlight-4b27f4
+                                }
 
-                            @Override
-                            public void onActivityDestroyed(Activity a) {
-                            }
-                        });
+                                @Override
+                                public void onActivitySaveInstanceState(Activity a, Bundle b) {
+                                }
+
+                                @Override
+                                public void onActivityDestroyed(Activity a) {
+                                }
+                            });
+                }
             }
         }
         applyTorch(activity);
