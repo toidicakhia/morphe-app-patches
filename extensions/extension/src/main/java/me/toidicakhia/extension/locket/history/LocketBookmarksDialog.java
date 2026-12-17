@@ -84,6 +84,7 @@ public final class LocketBookmarksDialog extends Dialog {
     private static final int COLOR_WHITE_08 = 0x14FFFFFF;
 
     private static final long SEARCH_DEBOUNCE_MS = 150L;
+    private static final int PAGE_SIZE = 40;
 
     private static final ExecutorService THUMB_EXECUTOR = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "LocketBookmarkThumbs");
@@ -96,7 +97,6 @@ public final class LocketBookmarksDialog extends Dialog {
     private final float d;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<ImageView> activeThumbViews = new ArrayList<>();
-    private final List<Bitmap> activeThumbBitmaps = new ArrayList<>();
     private final Runnable searchDebounceRunnable = this::renderList;
 
     private FrameLayout backdropView;
@@ -104,9 +104,12 @@ public final class LocketBookmarksDialog extends Dialog {
     private TextView countSubtitle;
     private LinearLayout listCard;
     private List<LocketBookmarksStore.BookmarkEntry> allEntries = new ArrayList<>();
+    private List<LocketBookmarksStore.BookmarkEntry> filteredEntries = new ArrayList<>();
+    private int renderedCount = 0;
+    private View loadMoreRow;
     private String currentQuery = "";
-    private int renderGeneration = 0;
-    private boolean dismissed = false;
+    private volatile int renderGeneration = 0;
+    private volatile boolean dismissed = false;
 
     public static void show(Activity hostActivity) {
         show(hostActivity, null);
@@ -269,22 +272,16 @@ public final class LocketBookmarksDialog extends Dialog {
         dismissed = true;
         renderGeneration++;
         mainHandler.removeCallbacks(searchDebounceRunnable);
-        recycleActiveThumbnails();
+        clearActiveThumbnails();
     }
 
-    private void recycleActiveThumbnails() {
+    private void clearActiveThumbnails() {
         for (ImageView iv : activeThumbViews) {
             if (iv != null) {
                 iv.setImageDrawable(null);
             }
         }
         activeThumbViews.clear();
-        for (Bitmap bmp : activeThumbBitmaps) {
-            if (bmp != null && !bmp.isRecycled()) {
-                bmp.recycle();
-            }
-        }
-        activeThumbBitmaps.clear();
     }
 
     private void reloadBookmarksAsync() {
@@ -313,9 +310,11 @@ public final class LocketBookmarksDialog extends Dialog {
         if (dismissed || !isAlive(activity)) {
             return;
         }
-        recycleActiveThumbnails();
+        clearActiveThumbnails();
         final int gen = ++renderGeneration;
         listCard.removeAllViews();
+        renderedCount = 0;
+        loadMoreRow = null;
 
         List<LocketBookmarksStore.BookmarkEntry> filtered = new ArrayList<>();
         for (LocketBookmarksStore.BookmarkEntry entry : allEntries) {
@@ -329,6 +328,7 @@ public final class LocketBookmarksDialog extends Dialog {
                 filtered.add(entry);
             }
         }
+        filteredEntries = filtered;
 
         if (filtered.isEmpty()) {
             TextView empty = new TextView(activity);
@@ -344,7 +344,19 @@ public final class LocketBookmarksDialog extends Dialog {
             return;
         }
 
-        for (int i = 0; i < filtered.size(); i++) {
+        appendNextPage(activity, gen);
+    }
+
+    private void appendNextPage(Activity activity, int gen) {
+        if (dismissed || gen != renderGeneration || !isAlive(activity)) {
+            return;
+        }
+        if (loadMoreRow != null) {
+            listCard.removeView(loadMoreRow);
+            loadMoreRow = null;
+        }
+        int end = Math.min(filteredEntries.size(), renderedCount + PAGE_SIZE);
+        for (int i = renderedCount; i < end; i++) {
             if (i > 0) {
                 View divider = new View(activity);
                 divider.setBackgroundColor(COLOR_WHITE_08);
@@ -353,7 +365,38 @@ public final class LocketBookmarksDialog extends Dialog {
                 divLp.leftMargin = dp(d, 82);
                 listCard.addView(divider, divLp);
             }
-            listCard.addView(buildBookmarkRow(activity, filtered.get(i), gen));
+            listCard.addView(buildBookmarkRow(activity, filteredEntries.get(i), gen));
+        }
+        renderedCount = end;
+
+        int remaining = filteredEntries.size() - renderedCount;
+        if (remaining > 0) {
+            LinearLayout moreContainer = new LinearLayout(activity);
+            moreContainer.setOrientation(LinearLayout.VERTICAL);
+
+            View divider = new View(activity);
+            divider.setBackgroundColor(COLOR_WHITE_08);
+            moreContainer.addView(divider, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+
+            TextView loadMoreBtn = new TextView(activity);
+            loadMoreBtn.setText("Load more (" + remaining + " remaining)");
+            loadMoreBtn.setTextColor(COLOR_GOLD);
+            loadMoreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            loadMoreBtn.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
+            loadMoreBtn.setGravity(Gravity.CENTER);
+            loadMoreBtn.setPadding(dp(d, 16), dp(d, 14), dp(d, 16), dp(d, 14));
+            loadMoreBtn.setOnClickListener(v -> {
+                Activity a = hostRef.get();
+                if (isAlive(a)) {
+                    appendNextPage(a, gen);
+                }
+            });
+            moreContainer.addView(loadMoreBtn, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            loadMoreRow = moreContainer;
+            listCard.addView(moreContainer);
         }
     }
 
@@ -489,14 +532,10 @@ public final class LocketBookmarksDialog extends Dialog {
                 mainHandler.post(() -> {
                     Activity a = hostRef.get();
                     if (dismissed || gen != renderGeneration || !isAlive(a)) {
-                        if (!bmp.isRecycled()) {
-                            bmp.recycle();
-                        }
                         return;
                     }
                     iv.setImageBitmap(bmp);
                     activeThumbViews.add(iv);
-                    activeThumbBitmaps.add(bmp);
                     if (placeholder != null) {
                         placeholder.setVisibility(View.GONE);
                     }
@@ -551,8 +590,7 @@ public final class LocketBookmarksDialog extends Dialog {
         private FrameLayout backdropView;
         private LinearLayout sheetView;
         private ImageView previewView;
-        private Bitmap previewBitmap;
-        private boolean detailDismissed;
+        private volatile boolean detailDismissed;
 
         DetailSheet(Activity activity, LocketBookmarksStore.BookmarkEntry entry, Runnable onRemoved) {
             super(activity, android.R.style.Theme_Translucent_NoTitleBar);
@@ -583,8 +621,12 @@ public final class LocketBookmarksDialog extends Dialog {
             sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
             sheet.setLayoutParams(new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
-            sheet.setPadding(dp(d, 16), dp(d, 10), dp(d, 16), dp(d, 22));
+            sheet.setPadding(0, dp(d, 10), 0, dp(d, 22));
             sheet.addView(LocketBottomSheetChrome.buildGrabber(activity, d, 0x4DFFFFFF));
+
+            LinearLayout body = new LinearLayout(activity);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setPadding(dp(d, 16), 0, dp(d, 16), 0);
 
             if (!entry.localImagePath.isEmpty()) {
                 ImageView preview = new ImageView(activity);
@@ -595,7 +637,7 @@ public final class LocketBookmarksDialog extends Dialog {
                         ViewGroup.LayoutParams.MATCH_PARENT, h);
                 pLp.bottomMargin = dp(d, 12);
                 preview.setLayoutParams(pLp);
-                sheet.addView(preview);
+                body.addView(preview);
                 this.previewView = preview;
                 THUMB_EXECUTOR.execute(() -> {
                     if (detailDismissed) return;
@@ -606,10 +648,8 @@ public final class LocketBookmarksDialog extends Dialog {
                         mainHandler.post(() -> {
                             Activity a = hostRef.get();
                             if (detailDismissed || !isAlive(a)) {
-                                if (!bmp.isRecycled()) bmp.recycle();
                                 return;
                             }
-                            previewBitmap = bmp;
                             preview.setImageBitmap(bmp);
                             preview.setVisibility(View.VISIBLE);
                         });
@@ -623,7 +663,7 @@ public final class LocketBookmarksDialog extends Dialog {
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             title.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
-            sheet.addView(title);
+            body.addView(title);
 
             if (!entry.caption.isEmpty()) {
                 TextView cap = new TextView(activity);
@@ -632,7 +672,7 @@ public final class LocketBookmarksDialog extends Dialog {
                 cap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 cap.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
                 cap.setPadding(0, dp(d, 4), 0, dp(d, 8));
-                sheet.addView(cap);
+                body.addView(cap);
             }
 
             LinearLayout actionsCard = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
@@ -664,7 +704,8 @@ public final class LocketBookmarksDialog extends Dialog {
                             onRemoved.run();
                         }
                     });
-            sheet.addView(actionsCard);
+            body.addView(actionsCard);
+            sheet.addView(body);
 
             backdrop.addView(sheet);
             this.backdropView = backdrop;
@@ -676,10 +717,6 @@ public final class LocketBookmarksDialog extends Dialog {
                 if (previewView != null) {
                     previewView.setImageDrawable(null);
                     previewView = null;
-                }
-                if (previewBitmap != null && !previewBitmap.isRecycled()) {
-                    previewBitmap.recycle();
-                    previewBitmap = null;
                 }
             });
         }

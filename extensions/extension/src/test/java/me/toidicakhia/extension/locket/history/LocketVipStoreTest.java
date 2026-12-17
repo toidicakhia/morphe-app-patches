@@ -18,8 +18,10 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
@@ -28,8 +30,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -140,6 +146,117 @@ class LocketVipStoreTest {
         assertFalse(LocketVipStore.isAllowedMediaUrl("https://user@firebasestorage.googleapis.com/a.jpg"));
         assertFalse(LocketVipStore.isAllowedMediaUrl("file:///etc/passwd"));
         assertFalse(LocketVipStore.isAllowedMediaUrl(null));
+    }
+
+    @Test
+    void gallerySaverSupportsMoviesRemapsApi29VideoAndPreservesSubfolder() {
+        // Movies/ support
+        assertEquals("Movies/Locket", LocketGallerySaver.normalizeBaseDir("Movies"));
+        assertEquals("Movies/Clips", LocketGallerySaver.normalizeBaseDir("Movies/Clips"));
+        assertEquals("Movies/Clips/Lmao",
+                LocketGallerySaver.normalizeRelativeDir("Movies/Clips", "Lmao"));
+
+        // Android 10 (API 29) remaps Pictures/... -> Movies/... for Video MediaStore; API 30+ keeps Pictures/...
+        assertEquals("Movies/image/Lmao",
+                LocketGallerySaver.resolveVideoMediaStoreRelativeDir("Pictures/image/Lmao", 29));
+        assertEquals("DCIM/Locket/Lmao",
+                LocketGallerySaver.resolveVideoMediaStoreRelativeDir("DCIM/Locket/Lmao", 29));
+        assertEquals("Movies/Locket/Lmao",
+                LocketGallerySaver.resolveVideoMediaStoreRelativeDir("Movies/Locket/Lmao", 29));
+        assertEquals("Pictures/image/Lmao",
+                LocketGallerySaver.resolveVideoMediaStoreRelativeDir("Pictures/image/Lmao", 30));
+
+        // Base dir capped at 5 segments so normalizeRelativeDir(base, subfolder) never drops subfolder,
+        // and normalizeSaveDir preserves up to 7 segments (6-segment base + subfolder) on save.
+        String sixSegBase = "Pictures/a/b/c/d/e";
+        assertEquals("Pictures/a/b/c/d", LocketGallerySaver.normalizeBaseDir(sixSegBase));
+        String withSubfolder = LocketGallerySaver.normalizeRelativeDir(sixSegBase, "Lmao");
+        assertEquals("Pictures/a/b/c/d/Lmao", withSubfolder);
+        assertEquals("Pictures/a/b/c/d/Lmao", LocketGallerySaver.normalizeSaveDir(withSubfolder));
+        assertEquals("Pictures/a/b/c/d/e/Lmao",
+                LocketGallerySaver.normalizeSaveDir("Pictures/a/b/c/d/e/Lmao"));
+
+        // Filename sanitization blocks path separators and traversal.
+        String safe = LocketGallerySaver.sanitizeFileName("../../evil/dir\\photo.jpg");
+        assertFalse(safe.contains("/"));
+        assertFalse(safe.contains("\\"));
+        assertFalse(safe.contains(".."));
+        assertTrue(safe.endsWith(".jpg"));
+    }
+
+    @Test
+    void copyBoundedNonEmptyValidatesEmptyAndOverflowStreams() throws IOException {
+        byte[] payload = "hello-locket".getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertTrue(LocketGallerySaver.copyBoundedNonEmpty(
+                new ByteArrayInputStream(payload), out, 64L, false));
+        assertArrayEquals(payload, out.toByteArray());
+
+        // Empty stream returns false or throws when throwOnOverflow=true.
+        assertFalse(LocketGallerySaver.copyBoundedNonEmpty(
+                new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream(), 64L, false));
+        assertThrows(IOException.class, () -> LocketGallerySaver.copyBoundedNonEmpty(
+                new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream(), 64L, true));
+
+        // Overflow stream returns false or throws when throwOnOverflow=true.
+        assertFalse(LocketGallerySaver.copyBoundedNonEmpty(
+                new ByteArrayInputStream(payload), new ByteArrayOutputStream(), 4L, false));
+        assertThrows(IOException.class, () -> LocketGallerySaver.copyBoundedNonEmpty(
+                new ByteArrayInputStream(payload), new ByteArrayOutputStream(), 4L, true));
+    }
+
+    @Test
+    void effectiveVideoRequiresNonEmptyVideoUrl() {
+        LocketHistoryMoment videoWithoutUrl = new LocketHistoryMoment(
+                "m1", "u1", "Lmao",
+                "https://firebasestorage.googleapis.com/thumb.jpg", "",
+                "cap", "", 1_700_000_000L, false, true);
+        assertFalse(LocketVipStore.isEffectiveVideo(videoWithoutUrl));
+        String[] extMime = LocketVipStore.resolveExtensionAndMime(
+                LocketVipStore.isEffectiveVideo(videoWithoutUrl),
+                videoWithoutUrl.downloadUrl(),
+                "image/jpeg");
+        assertEquals(".jpg", extMime[0]);
+        assertEquals("image/jpeg", extMime[1]);
+
+        LocketHistoryMoment realVideo = new LocketHistoryMoment(
+                "m2", "u1", "Lmao",
+                "https://firebasestorage.googleapis.com/thumb.jpg",
+                "https://firebasestorage.googleapis.com/vid.mp4",
+                "cap", "", 1_700_000_000L, false, true);
+        assertTrue(LocketVipStore.isEffectiveVideo(realVideo));
+    }
+
+    @Test
+    void ledgerPersistsSanitizesNewlinesAndAvoidsClearBeforeLoadRace(@TempDir Path tempDir) {
+        File storeDir = tempDir.resolve("vip-ledger").toFile();
+        LocketVipStore.initDir(storeDir);
+
+        LocketVipStore.setVip(null, "u1", "Lmao", true);
+        assertTrue(LocketVipStore.isVipFast("u1"));
+
+        // Newlines in momentUid are stripped so ledger stays single-line per entry.
+        LocketVipStore.markSaved("m1\ninjected\r");
+        LocketVipStore.markSaved("m2");
+        LocketVipStore.flushIoForTest();
+
+        // Reload from disk verifies both ledger and fast VIP cache.
+        LocketVipStore.initDir(storeDir);
+        assertTrue(LocketVipStore.isVipFast("u1"));
+        assertEquals(2, LocketVipStore.getSavedVipCount());
+
+        // Simulate clearVipSavedLedger() racing BEFORE initial ensureLoaded() reads disk.
+        LocketVipStore.initDirLazy(storeDir);
+        LocketVipStore.clearVipSavedLedger(null);
+        // Subsequent read triggers ensureLoaded() — must NOT repopulate cleared ledger from disk!
+        assertEquals(0, LocketVipStore.getSavedVipCount());
+        // VIP friend list itself is still loaded from disk cleanly.
+        assertTrue(LocketVipStore.isVip("u1"));
+        assertTrue(LocketVipStore.isVipFast("u1"));
+
+        LocketVipStore.flushIoForTest();
+        LocketVipStore.initDir(storeDir);
+        assertEquals(0, LocketVipStore.getSavedVipCount());
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {

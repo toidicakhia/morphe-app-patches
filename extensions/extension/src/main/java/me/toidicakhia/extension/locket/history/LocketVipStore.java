@@ -88,6 +88,7 @@ public final class LocketVipStore {
     private static final AtomicLong VIP_PERSIST_GEN = new AtomicLong(0L);
     private static final AtomicLong LEDGER_PERSIST_GEN = new AtomicLong(0L);
     private static final LinkedHashMap<String, String> VIP_MAP = new LinkedHashMap<>();
+    private static final Set<String> VIP_FAST_SET = ConcurrentHashMap.newKeySet();
     private static final LinkedHashSet<String> SAVED_MOMENT_IDS = new LinkedHashSet<>();
     private static final Set<String> IN_FLIGHT_MOMENT_IDS = ConcurrentHashMap.newKeySet();
     private static final AtomicInteger SESSION_SAVED_COUNT = new AtomicInteger(0);
@@ -106,6 +107,7 @@ public final class LocketVipStore {
 
     private static volatile File storageDir;
     private static volatile boolean loaded;
+    private static boolean ledgerClearedBeforeLoad;
 
     private LocketVipStore() {
     }
@@ -124,31 +126,37 @@ public final class LocketVipStore {
             if (!filesDir.equals(storageDir)) {
                 storageDir = filesDir;
                 loaded = false;
+                ledgerClearedBeforeLoad = false;
+                VIP_MAP.clear();
+                VIP_FAST_SET.clear();
+                SAVED_MOMENT_IDS.clear();
             }
             needLoad = !loaded;
         }
         if (needLoad) {
-            IO_EXECUTOR.execute(() -> {
-                synchronized (LOCK) {
-                    ensureLoadedLocked();
-                }
-            });
+            IO_EXECUTOR.execute(LocketVipStore::ensureLoaded);
         }
     }
 
     static void initDir(File dir) {
+        initDirLazy(dir);
+        if (dir != null) {
+            ensureLoaded();
+        } else {
+            flushIoForTest();
+        }
+    }
+
+    /** Sets storage directory without eagerly loading from disk (used by unit tests for load races). */
+    static void initDirLazy(File dir) {
         synchronized (LOCK) {
             storageDir = dir;
             loaded = false;
+            ledgerClearedBeforeLoad = false;
             VIP_MAP.clear();
+            VIP_FAST_SET.clear();
             SAVED_MOMENT_IDS.clear();
             IN_FLIGHT_MOMENT_IDS.clear();
-            if (dir != null) {
-                ensureLoadedLocked();
-            }
-        }
-        if (dir == null) {
-            flushIoForTest();
         }
     }
 
@@ -164,21 +172,16 @@ public final class LocketVipStore {
         if (clean == null) {
             return false;
         }
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             return VIP_MAP.containsKey(clean);
         }
     }
 
-    /** Non-blocking UI-thread check against already-loaded VIP set (never touches disk). */
+    /** Lock-free UI-thread check against already-loaded VIP set (never blocks on LOCK or disk). */
     public static boolean isVipFast(String uid) {
         String clean = sanitizeVipUid(uid);
-        if (clean == null) {
-            return false;
-        }
-        synchronized (LOCK) {
-            return VIP_MAP.containsKey(clean);
-        }
+        return clean != null && VIP_FAST_SET.contains(clean);
     }
 
     /** Runs a task on the dedicated VIP store IO executor. */
@@ -196,11 +199,11 @@ public final class LocketVipStore {
         if (clean == null) {
             return;
         }
+        ensureLoaded();
         final File target;
         final byte[] snapshotBytes;
         final long gen;
         synchronized (LOCK) {
-            ensureLoadedLocked();
             if (vip) {
                 if (!VIP_MAP.containsKey(clean) && VIP_MAP.size() >= MAX_VIP_UIDS) {
                     LocketLogger.w(TAG, "VIP list reached cap (" + MAX_VIP_UIDS + ")");
@@ -211,8 +214,10 @@ public final class LocketVipStore {
                     safeName = VIP_MAP.getOrDefault(clean, "");
                 }
                 VIP_MAP.put(clean, safeName);
+                VIP_FAST_SET.add(clean);
             } else {
                 VIP_MAP.remove(clean);
+                VIP_FAST_SET.remove(clean);
             }
             target = vipFile();
             snapshotBytes = buildVipJsonBytesLocked();
@@ -222,29 +227,29 @@ public final class LocketVipStore {
     }
 
     public static Map<String, String> getVipFriendsSnapshot() {
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             return Collections.unmodifiableMap(new LinkedHashMap<>(VIP_MAP));
         }
     }
 
     public static Set<String> getVipUidsSnapshot() {
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             return Collections.unmodifiableSet(new LinkedHashSet<>(VIP_MAP.keySet()));
         }
     }
 
     public static int getVipCount() {
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             return VIP_MAP.size();
         }
     }
 
     public static int getSavedVipCount() {
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             return SAVED_MOMENT_IDS.size();
         }
     }
@@ -257,6 +262,9 @@ public final class LocketVipStore {
         final long gen;
         synchronized (LOCK) {
             SAVED_MOMENT_IDS.clear();
+            if (!loaded) {
+                ledgerClearedBeforeLoad = true;
+            }
             gen = LEDGER_PERSIST_GEN.incrementAndGet();
             lf = ledgerFile();
         }
@@ -398,8 +406,8 @@ public final class LocketVipStore {
             return pending;
         }
         Set<String> seenInBatch = new HashSet<>();
+        ensureLoaded();
         synchronized (LOCK) {
-            ensureLoadedLocked();
             if (VIP_MAP.isEmpty()) {
                 return pending;
             }
@@ -532,6 +540,15 @@ public final class LocketVipStore {
         return null;
     }
 
+    /**
+     * Returns {@code true} iff {@code item} should be downloaded and saved as a video (requires
+     * both {@link LocketHistoryMoment#isVideo} and a non-empty {@link LocketHistoryMoment#videoUrl}
+     * so video moments lacking a video URL fall back cleanly to saving their thumbnail image).
+     */
+    public static boolean isEffectiveVideo(LocketHistoryMoment item) {
+        return item != null && item.isVideo && !item.videoUrl.isEmpty();
+    }
+
     private static boolean downloadAndSaveVipMoment(
             Context ctx,
             LocketHistoryMoment item,
@@ -552,7 +569,7 @@ public final class LocketVipStore {
                 return false;
             }
         }
-        boolean isVideo = item.isVideo;
+        boolean effectiveVideo = isEffectiveVideo(item);
         long dateMs = item.timestampMs() > 0L ? item.timestampMs() : System.currentTimeMillis();
         String friendName = resolveFriendDisplayName(item.authorUid, item.senderName);
         String relativeFolder = resolveSaveFolder(baseDir, friendName, perPersonSubfolder);
@@ -570,7 +587,7 @@ public final class LocketVipStore {
             }
             String contentType = conn.getContentType();
             String finalUrl = conn.getURL() != null ? conn.getURL().toString() : mediaUrl;
-            String[] extAndMime = resolveExtensionAndMime(isVideo, finalUrl, contentType);
+            String[] extAndMime = resolveExtensionAndMime(effectiveVideo, finalUrl, contentType);
             String fileName = "Locket_VIP_" + authorTag + "_" + ts + "_" + shortHash(item.uid) + extAndMime[0];
             try (InputStream in = conn.getInputStream()) {
                 boolean saved = LocketGallerySaver.saveStreamToRelativePath(
@@ -579,7 +596,7 @@ public final class LocketVipStore {
                         relativeFolder,
                         fileName,
                         extAndMime[1],
-                        isVideo,
+                        effectiveVideo,
                         dateMs,
                         MAX_MEDIA_BYTES,
                         false,
@@ -639,16 +656,19 @@ public final class LocketVipStore {
     }
 
     static void markSaved(String momentUid) {
-        if (momentUid == null || momentUid.trim().isEmpty()) {
+        if (momentUid == null) {
             return;
         }
-        final String clean = momentUid.trim();
+        final String clean = momentUid.replace("\r", "").replace("\n", "").trim();
+        if (clean.isEmpty() || clean.length() > MAX_UID_LENGTH) {
+            return;
+        }
+        ensureLoaded();
         final File target;
         final boolean fullRewrite;
         final byte[] fullData;
         final long gen;
         synchronized (LOCK) {
-            ensureLoadedLocked();
             if (SAVED_MOMENT_IDS.contains(clean)) {
                 return;
             }
@@ -711,84 +731,141 @@ public final class LocketVipStore {
         }
     }
 
-    private static void ensureLoadedLocked() {
+    private static void ensureLoaded() {
         if (loaded) {
             return;
         }
-        if (storageDir == null && !isIsolatedProcessSafe()) {
-            Context ctx = LocketSettings.getAppContext();
-            if (ctx != null) {
-                Context app = ctx.getApplicationContext();
-                File filesDir = (app != null ? app : ctx).getFilesDir();
-                if (filesDir != null) {
-                    storageDir = filesDir;
+        final File dir;
+        final long vipGenBeforeLoad;
+        final long ledgerGenBeforeLoad;
+        synchronized (LOCK) {
+            if (loaded) {
+                return;
+            }
+            if (storageDir == null && !isIsolatedProcessSafe()) {
+                Context ctx = LocketSettings.getAppContext();
+                if (ctx != null) {
+                    Context app = ctx.getApplicationContext();
+                    File filesDir = (app != null ? app : ctx).getFilesDir();
+                    if (filesDir != null) {
+                        storageDir = filesDir;
+                    }
                 }
             }
+            dir = storageDir;
+            if (dir == null) {
+                return;
+            }
+            vipGenBeforeLoad = VIP_PERSIST_GEN.get();
+            ledgerGenBeforeLoad = LEDGER_PERSIST_GEN.get();
         }
-        if (storageDir == null) {
-            return;
-        }
-        loaded = true;
-        VIP_MAP.clear();
-        SAVED_MOMENT_IDS.clear();
-        File vf = vipFile();
-        File lf = ledgerFile();
+
+        // Perform disk I/O and JSON/ledger parsing OUTSIDE LOCK.
+        File vf = new File(dir, VIP_FILE_NAME);
+        File lf = new File(dir, LEDGER_FILE_NAME);
         String vipText = null;
         String ledgerText = null;
         synchronized (IO_LOCK) {
-            if (vf != null && vf.isFile()) {
+            if (vf.isFile()) {
                 vipText = readUtf8Bounded(vf, MAX_STORE_FILE_BYTES);
             }
-            if (lf != null && lf.isFile()) {
+            if (lf.isFile()) {
                 ledgerText = readUtf8Bounded(lf, MAX_STORE_FILE_BYTES);
             }
         }
-        if (vipText != null && !vipText.trim().isEmpty()) {
-            String trimmed = vipText.trim();
-            if (trimmed.startsWith("{")) {
-                try {
-                    JSONObject obj = new JSONObject(trimmed);
-                    Iterator<String> keys = obj.keys();
-                    while (keys.hasNext() && VIP_MAP.size() < MAX_VIP_UIDS) {
-                        String rawUid = keys.next();
-                        String clean = sanitizeVipUid(rawUid);
-                        if (clean != null) {
-                            VIP_MAP.put(clean, obj.optString(rawUid, "").trim());
-                        }
-                    }
-                } catch (JSONException ignored) {
-                }
+        LinkedHashMap<String, String> parsedVips = parseVipText(vipText);
+        LinkedHashSet<String> parsedLedger = parseLedgerText(ledgerText);
+
+        synchronized (LOCK) {
+            if (loaded || !dir.equals(storageDir)) {
+                return;
+            }
+            loaded = true;
+            if (VIP_PERSIST_GEN.get() == vipGenBeforeLoad) {
+                VIP_MAP.clear();
+                VIP_MAP.putAll(parsedVips);
+                VIP_FAST_SET.clear();
+                VIP_FAST_SET.addAll(VIP_MAP.keySet());
             } else {
-                // Backward-compatible line-per-UID format.
-                for (String line : trimmed.split("\n")) {
-                    if (VIP_MAP.size() >= MAX_VIP_UIDS) {
-                        break;
+                for (Map.Entry<String, String> e : parsedVips.entrySet()) {
+                    if (VIP_MAP.size() < MAX_VIP_UIDS) {
+                        VIP_MAP.putIfAbsent(e.getKey(), e.getValue());
                     }
-                    String clean = sanitizeVipUid(line);
+                }
+                VIP_FAST_SET.clear();
+                VIP_FAST_SET.addAll(VIP_MAP.keySet());
+            }
+
+            if (!ledgerClearedBeforeLoad && LEDGER_PERSIST_GEN.get() == ledgerGenBeforeLoad) {
+                if (SAVED_MOMENT_IDS.isEmpty()) {
+                    SAVED_MOMENT_IDS.addAll(parsedLedger);
+                } else {
+                    LinkedHashSet<String> merged = new LinkedHashSet<>(parsedLedger);
+                    merged.addAll(SAVED_MOMENT_IDS);
+                    SAVED_MOMENT_IDS.clear();
+                    SAVED_MOMENT_IDS.addAll(merged);
+                }
+            }
+            ledgerClearedBeforeLoad = false;
+        }
+    }
+
+    private static LinkedHashMap<String, String> parseVipText(String vipText) {
+        LinkedHashMap<String, String> result = new LinkedHashMap<>();
+        if (vipText == null || vipText.trim().isEmpty()) {
+            return result;
+        }
+        String trimmed = vipText.trim();
+        if (trimmed.startsWith("{")) {
+            try {
+                JSONObject obj = new JSONObject(trimmed);
+                Iterator<String> keys = obj.keys();
+                while (keys.hasNext() && result.size() < MAX_VIP_UIDS) {
+                    String rawUid = keys.next();
+                    String clean = sanitizeVipUid(rawUid);
                     if (clean != null) {
-                        VIP_MAP.put(clean, "");
+                        result.put(clean, obj.optString(rawUid, "").trim());
                     }
+                }
+            } catch (JSONException ignored) {
+            }
+        } else {
+            // Backward-compatible line-per-UID format.
+            for (String line : trimmed.split("\n")) {
+                if (result.size() >= MAX_VIP_UIDS) {
+                    break;
+                }
+                String clean = sanitizeVipUid(line);
+                if (clean != null) {
+                    result.put(clean, "");
                 }
             }
         }
-        if (ledgerText != null && !ledgerText.isEmpty()) {
-            for (String line : ledgerText.split("\n")) {
-                String trimmed = line.trim();
-                if (trimmed.isEmpty() || trimmed.length() > MAX_UID_LENGTH) {
-                    continue;
-                }
-                if (SAVED_MOMENT_IDS.contains(trimmed)) {
-                    SAVED_MOMENT_IDS.remove(trimmed);
-                } else if (SAVED_MOMENT_IDS.size() >= MAX_LEDGER_ENTRIES) {
-                    Iterator<String> it = SAVED_MOMENT_IDS.iterator();
-                    if (it.hasNext()) {
-                        it.next();
-                        it.remove();
-                    }
-                }
-                SAVED_MOMENT_IDS.add(trimmed);
-            }
+        return result;
+    }
+
+    private static LinkedHashSet<String> parseLedgerText(String ledgerText) {
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        if (ledgerText == null || ledgerText.isEmpty()) {
+            return result;
         }
+        for (String line : ledgerText.split("\n")) {
+            String trimmed = line.replace("\r", "").trim();
+            if (trimmed.isEmpty() || trimmed.length() > MAX_UID_LENGTH) {
+                continue;
+            }
+            if (result.contains(trimmed)) {
+                result.remove(trimmed);
+            } else if (result.size() >= MAX_LEDGER_ENTRIES) {
+                Iterator<String> it = result.iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            result.add(trimmed);
+        }
+        return result;
     }
 
     static String sanitizeVipUid(String raw) {

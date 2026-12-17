@@ -98,11 +98,14 @@ public final class LocketHistoryBridge {
     private static volatile LocketHistoryMoment currentMoment;
     private static volatile boolean historyVisibleFlag;
     private static volatile List<LocketHistoryMoment> lastIndexedMoments = Collections.emptyList();
+    private static volatile List<String> lastDispatchedVipUids = Collections.emptyList();
 
     // Cached reflection handles keyed by runtime class (safe for both real 2.5.2 DEX & JVM tests).
     private static final ConcurrentHashMap<Class<?>, Pi7Accessor> PI7_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Wl7Accessor> WL7_CACHE = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Method> KEY_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, KeyMethodAccessor> KEY_METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, WydAccessor> WYD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, H4aAccessor> H4A_CACHE = new ConcurrentHashMap<>();
 
     private LocketHistoryBridge() {
     }
@@ -180,6 +183,11 @@ public final class LocketHistoryBridge {
             return rawPhotos;
         }
         historyVisibleFlag = true;
+        LocketHistoryMoment prevMoment = currentMoment;
+        if (prevMoment != null) {
+            currentMoment = null;
+            notifyListeners();
+        }
 
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
@@ -204,8 +212,6 @@ public final class LocketHistoryBridge {
                 if (filtering && matchesFilter(moment, filter, bookmarkedUids)) {
                     out.add(wl7);
                 }
-            } else if (filtering) {
-                out.add(wl7);
             }
         }
 
@@ -227,7 +233,7 @@ public final class LocketHistoryBridge {
         if (LocketSettings.isPaused()) {
             return;
         }
-        historyVisibleFlag = historyVisible;
+        historyVisibleFlag = historyVisible && wl7Moment != null;
         LocketHistoryMoment extracted = wl7Moment != null ? extractMomentFromWl7(wl7Moment) : null;
         if (extracted != null) {
             recordKnownFriend(extracted);
@@ -241,8 +247,13 @@ public final class LocketHistoryBridge {
         }
     }
 
-    /** Marks that the user is back on the Camera viewfinder (clears active History flag). */
+    /** Marks that the user is back on the Camera viewfinder or review screen (clears active History flag). */
     public static void onCameraViewfinderVisible() {
+        clearHistoryVisible();
+    }
+
+    /** Clears the active History visibility flag. */
+    public static void clearHistoryVisible() {
         if (historyVisibleFlag) {
             historyVisibleFlag = false;
         }
@@ -338,6 +349,7 @@ public final class LocketHistoryBridge {
         currentMoment = null;
         historyVisibleFlag = false;
         lastIndexedMoments = Collections.emptyList();
+        lastDispatchedVipUids = Collections.emptyList();
         KNOWN_FRIENDS.clear();
         LISTENERS.clear();
     }
@@ -357,9 +369,18 @@ public final class LocketHistoryBridge {
 
     private static void dispatchVipAutoSave(List<LocketHistoryMoment> indexed) {
         try {
-            if (LocketSettings.VIP_AUTO_SAVE.isActive()) {
-                LocketVipStore.onMomentsIndexed(indexed);
+            if (!LocketSettings.VIP_AUTO_SAVE.isActive()) {
+                return;
             }
+            List<String> uids = new ArrayList<>(indexed.size());
+            for (LocketHistoryMoment m : indexed) {
+                uids.add(m.uid);
+            }
+            if (uids.equals(lastDispatchedVipUids)) {
+                return;
+            }
+            lastDispatchedVipUids = uids;
+            LocketVipStore.onMomentsIndexed(indexed);
         } catch (Throwable t) {
             LocketLogger.w(TAG, "VIP auto-save dispatch failed", t);
         }
@@ -376,18 +397,11 @@ public final class LocketHistoryBridge {
 
     private static String extractItemKey(Object item) {
         try {
-            Class<?> cls = item.getClass();
-            Method m = KEY_METHOD_CACHE.get(cls);
-            if (m == null) {
-                try {
-                    m = cls.getMethod("a");
-                    m.setAccessible(true);
-                    KEY_METHOD_CACHE.put(cls, m);
-                } catch (NoSuchMethodException ignored) {
-                    return null;
-                }
+            KeyMethodAccessor acc = KEY_METHOD_CACHE.computeIfAbsent(item.getClass(), KeyMethodAccessor::create);
+            if (acc.method == null) {
+                return null;
             }
-            Object res = m.invoke(item);
+            Object res = acc.method.invoke(item);
             return res instanceof String ? (String) res : null;
         } catch (Throwable ignored) {
             return null;
@@ -442,30 +456,31 @@ public final class LocketHistoryBridge {
     }
 
     /** Extracts human-readable overlay/caption text from {@code Lwyd} ({@code SelectedMomentCaption}). */
-    private static String extractOverlayText(Object wyd) {
+    static String extractOverlayText(Object wyd) {
         if (wyd == null) {
             return "";
         }
         try {
-            Field bField = findField(wyd.getClass(), "b");
-            if (bField == null) {
+            WydAccessor wydAcc = WYD_CACHE.computeIfAbsent(wyd.getClass(), WydAccessor::create);
+            if (wydAcc.bField == null) {
                 return "";
             }
-            Object h4a = bField.get(wyd);
+            Object h4a = wydAcc.bField.get(wyd);
             if (h4a == null) {
                 return "";
             }
+            H4aAccessor h4aAcc = H4A_CACHE.computeIfAbsent(h4a.getClass(), H4aAccessor::create);
+            if (h4aAcc.stringFields.length == 0) {
+                return "";
+            }
             StringBuilder sb = new StringBuilder();
-            for (String fn : new String[]{"b", "f", "i", "l"}) {
-                Field sf = findField(h4a.getClass(), fn);
-                if (sf != null && sf.getType() == String.class) {
-                    String val = asString(sf.get(h4a));
-                    if (!val.isEmpty()) {
-                        if (sb.length() > 0) {
-                            sb.append(' ');
-                        }
-                        sb.append(val);
+            for (Field sf : h4aAcc.stringFields) {
+                String val = asString(sf.get(h4a));
+                if (!val.isEmpty()) {
+                    if (sb.length() > 0) {
+                        sb.append(' ');
                     }
+                    sb.append(val);
                 }
             }
             return sb.toString();
@@ -484,13 +499,65 @@ public final class LocketHistoryBridge {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException | SecurityException ignored) {
+        }
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
             try {
-                Field f = cls.getDeclaredField(name);
+                Field f = cur.getDeclaredField(name);
                 f.setAccessible(true);
                 return f;
-            } catch (NoSuchFieldException | SecurityException ignored2) {
-                return null;
+            } catch (NoSuchFieldException | SecurityException ignored) {
             }
+        }
+        return null;
+    }
+
+    private static final class KeyMethodAccessor {
+        final Method method;
+
+        private KeyMethodAccessor(Method method) {
+            this.method = method;
+        }
+
+        static KeyMethodAccessor create(Class<?> cls) {
+            try {
+                Method m = cls.getMethod("a");
+                m.setAccessible(true);
+                return new KeyMethodAccessor(m);
+            } catch (NoSuchMethodException | SecurityException ignored) {
+                return new KeyMethodAccessor(null);
+            }
+        }
+    }
+
+    private static final class WydAccessor {
+        final Field bField;
+
+        private WydAccessor(Field bField) {
+            this.bField = bField;
+        }
+
+        static WydAccessor create(Class<?> cls) {
+            return new WydAccessor(findField(cls, "b"));
+        }
+    }
+
+    private static final class H4aAccessor {
+        private static final String[] OVERLAY_FIELD_NAMES = {"b", "f", "i", "l"};
+        final Field[] stringFields;
+
+        private H4aAccessor(Field[] stringFields) {
+            this.stringFields = stringFields;
+        }
+
+        static H4aAccessor create(Class<?> cls) {
+            List<Field> found = new ArrayList<>(OVERLAY_FIELD_NAMES.length);
+            for (String fn : OVERLAY_FIELD_NAMES) {
+                Field sf = findField(cls, fn);
+                if (sf != null && sf.getType() == String.class) {
+                    found.add(sf);
+                }
+            }
+            return new H4aAccessor(found.toArray(new Field[0]));
         }
     }
 

@@ -94,7 +94,6 @@ public final class LocketQuickActionPill {
     private static boolean callbacksRegistered;
     private static volatile boolean pollerPaused;
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
-    private static WeakReference<ViewGroup> contentRef = new WeakReference<>(null);
     private static WeakReference<PillViews> viewsRef = new WeakReference<>(null);
 
     private LocketQuickActionPill() {
@@ -139,7 +138,6 @@ public final class LocketQuickActionPill {
             if (activityRef.get() != activity) {
                 mainHandler().removeCallbacks(POLL_RUNNABLE);
                 activityRef = new WeakReference<>(activity);
-                contentRef = new WeakReference<>(null);
                 viewsRef = new WeakReference<>(null);
                 pollerPaused = false;
             }
@@ -192,7 +190,6 @@ public final class LocketQuickActionPill {
                     LocketHistoryBridge.removeChangeListener(BRIDGE_LISTENER);
                     detachCurrentViews();
                     activityRef.clear();
-                    contentRef.clear();
                     viewsRef.clear();
                 }
             }
@@ -238,14 +235,13 @@ public final class LocketQuickActionPill {
             return;
         }
         ViewGroup content = (ViewGroup) rawContent;
-        contentRef = new WeakReference<>(content);
 
         PillViews views = viewsRef.get();
         boolean masterEnabled = LocketSettings.QUICK_ACTION_PILL.isActive()
                 && !LocketCompactPreviewScale.isCoverLayout();
 
         if (!masterEnabled) {
-            if (views != null) {
+            if (views != null && views.root.getVisibility() != View.GONE) {
                 views.root.setVisibility(View.GONE);
             }
             return;
@@ -266,28 +262,31 @@ public final class LocketQuickActionPill {
             content.addView(views.root, rootLp);
         }
 
-        // Determine Viewfinder vs History vs Hidden.
+        // Determine Viewfinder vs Camera Review vs History vs Hidden.
         Rect previewRect = LocketCameraControls.findPreviewRect(content, views.root);
-        boolean viewfinderVisible = previewRect != null
+        boolean cameraSurfaceVisible = previewRect != null
                 && previewRect.width() > 0
-                && previewRect.height() >= previewRect.width() * 0.45f
-                && LocketCameraControls.isControlsVisible();
-        if (viewfinderVisible) {
+                && previewRect.height() >= previewRect.width() * 0.45f;
+        if (cameraSurfaceVisible) {
             LocketHistoryBridge.onCameraViewfinderVisible();
         }
-        boolean historyVisible = !viewfinderVisible && LocketHistoryBridge.isHistoryScreenActive();
+        boolean viewfinderVisible = cameraSurfaceVisible && LocketCameraControls.isControlsVisible();
+        boolean historyVisible = !cameraSurfaceVisible && LocketHistoryBridge.isHistoryScreenActive();
 
         if (!viewfinderVisible && !historyVisible) {
-            views.root.setVisibility(View.GONE);
+            if (views.root.getVisibility() != View.GONE) {
+                views.root.setVisibility(View.GONE);
+            }
             return;
         }
 
         LocketHistoryMoment current = historyVisible ? LocketHistoryBridge.getCurrentMoment() : null;
         boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
+        boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
 
         int mask = computeVisibleButtons(
                 historyVisible,
-                LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive(),
+                searchBookmarksActive,
                 LocketSettings.PILL_SHOW_BOOKMARK.get(),
                 LocketSettings.PILL_SHOW_SEARCH.get(),
                 LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
@@ -295,16 +294,20 @@ public final class LocketQuickActionPill {
                 isOwn
         );
 
-        boolean filterActive = LocketHistoryFilterDialog.isFilterActive();
+        boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
         if (mask == 0 && !filterActive) {
-            views.root.setVisibility(View.GONE);
+            if (views.root.getVisibility() != View.GONE) {
+                views.root.setVisibility(View.GONE);
+            }
             return;
         }
 
         float d = density(activity);
         int topMarginPx;
         if (viewfinderVisible && previewRect != null) {
-            topMarginPx = previewRect.top + dp(d, 14);
+            int[] loc = new int[2];
+            content.getLocationInWindow(loc);
+            topMarginPx = Math.max(0, previewRect.top - loc[1] + dp(d, 14));
         } else {
             topMarginPx = resolveStatusBarHeight(activity) + dp(d, 58);
         }
@@ -315,9 +318,13 @@ public final class LocketQuickActionPill {
             views.root.setLayoutParams(lp);
         }
 
-        views.bindState(activity, historyVisible, current, mask);
-        views.root.setVisibility(View.VISIBLE);
-        views.root.bringToFront();
+        views.bindState(activity, historyVisible, current, mask, searchBookmarksActive);
+        if (views.root.getVisibility() != View.VISIBLE) {
+            views.root.setVisibility(View.VISIBLE);
+        }
+        if (content.getChildCount() > 0 && content.getChildAt(content.getChildCount() - 1) != views.root) {
+            views.root.bringToFront();
+        }
     }
 
     private static final class PillViews {
@@ -411,37 +418,57 @@ public final class LocketQuickActionPill {
             return lp;
         }
 
-        void bindState(Activity activity, boolean isHistory, LocketHistoryMoment moment, int mask) {
+        void bindState(
+                Activity activity,
+                boolean isHistory,
+                LocketHistoryMoment moment,
+                int mask,
+                boolean searchBookmarksActive
+        ) {
             this.currentIsHistory = isHistory;
             this.boundMoment = moment;
 
-            capsule.setVisibility(mask == 0 ? View.GONE : View.VISIBLE);
+            int capsuleVis = mask == 0 ? View.GONE : View.VISIBLE;
+            if (capsule.getVisibility() != capsuleVis) {
+                capsule.setVisibility(capsuleVis);
+            }
 
-            boolean showBm = (mask & MASK_BOOKMARK) != 0;
-            boolean showSearch = (mask & MASK_SEARCH) != 0;
-            boolean showVip = (mask & MASK_VIP) != 0;
+            int bmVis = (mask & MASK_BOOKMARK) != 0 ? View.VISIBLE : View.GONE;
+            int searchVis = (mask & MASK_SEARCH) != 0 ? View.VISIBLE : View.GONE;
+            int vipVis = (mask & MASK_VIP) != 0 ? View.VISIBLE : View.GONE;
 
-            bookmarkBtn.setVisibility(showBm ? View.VISIBLE : View.GONE);
-            searchBtn.setVisibility(showSearch ? View.VISIBLE : View.GONE);
-            vipBtn.setVisibility(showVip ? View.VISIBLE : View.GONE);
+            if (bookmarkBtn.getVisibility() != bmVis) {
+                bookmarkBtn.setVisibility(bmVis);
+            }
+            if (searchBtn.getVisibility() != searchVis) {
+                searchBtn.setVisibility(searchVis);
+            }
+            if (vipBtn.getVisibility() != vipVis) {
+                vipBtn.setVisibility(vipVis);
+            }
 
-            boolean bmMode = LocketHistoryFilterDialog.isBookmarksModeActive();
+            boolean bmMode = searchBookmarksActive && LocketHistoryFilterDialog.isBookmarksModeActive();
             boolean momentBookmarked = isHistory && moment != null
                     && LocketBookmarksStore.isBookmarkedFast(moment.uid);
             bookmarkBtn.setActiveState(momentBookmarked || bmMode, momentBookmarked);
 
-            boolean searchActive = LocketHistoryFilterDialog.isSearchModeActive();
+            boolean searchActive = searchBookmarksActive && LocketHistoryFilterDialog.isSearchModeActive();
             searchBtn.setActiveState(searchActive, false);
 
             boolean authorVip = isHistory && moment != null && !moment.authorUid.isEmpty()
                     && LocketVipStore.isVipFast(moment.authorUid);
             vipBtn.setActiveState(authorVip, authorVip);
 
-            if (LocketHistoryFilterDialog.isFilterActive()) {
+            if (searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive()) {
                 String summary = LocketHistoryFilterDialog.getActiveFilterSummary();
-                modeChip.setText(summary + " \u00B7 tap to clear");
-                modeChip.setVisibility(View.VISIBLE);
-            } else {
+                String chipText = summary + " \u00B7 tap to clear";
+                if (!chipText.equals(String.valueOf(modeChip.getText()))) {
+                    modeChip.setText(chipText);
+                }
+                if (modeChip.getVisibility() != View.VISIBLE) {
+                    modeChip.setVisibility(View.VISIBLE);
+                }
+            } else if (modeChip.getVisibility() != View.GONE) {
                 modeChip.setVisibility(View.GONE);
             }
         }

@@ -20,6 +20,7 @@ package me.toidicakhia.extension.locket.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
@@ -93,5 +94,46 @@ class LocketBookmarksStoreTest {
         assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
         assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
         assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
+    }
+
+    @Test
+    void sanitizeFileStemAppendsHashToPreventCollisions() {
+        String s1 = LocketBookmarksStore.sanitizeFileStem("a/b");
+        String s2 = LocketBookmarksStore.sanitizeFileStem("a:b");
+        assertNotEquals(s1, s2);
+        assertFalse(s1.contains("/"));
+        assertFalse(s2.contains(":"));
+
+        String prefix = "x".repeat(70);
+        assertNotEquals(
+                LocketBookmarksStore.sanitizeFileStem(prefix + "1"),
+                LocketBookmarksStore.sanitizeFileStem(prefix + "2")
+        );
+        // Deterministic across repeated calls.
+        assertEquals(s1, LocketBookmarksStore.sanitizeFileStem("a/b"));
+    }
+
+    @Test
+    void removeBookmarkUpdatesFastCacheAndPersistsDeletion(@TempDir Path tempDir) {
+        File tmpDir = tempDir.resolve("bookmarks-remove").toFile();
+        LocketBookmarksStore.initDir(tmpDir);
+
+        LocketHistoryMoment m = new LocketHistoryMoment(
+                "m42", "u1", "Lmao",
+                "https://firebasestorage.googleapis.com/42.jpg", "",
+                "sunset", "", 1_700_000_000L, false, false);
+
+        assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
+        assertTrue(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertFalse(LocketBookmarksStore.removeBookmark(null, "unknown-uid"));
+        assertTrue(LocketBookmarksStore.removeBookmark(null, "m42"));
+        assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertFalse(LocketBookmarksStore.isBookmarked(null, "m42"));
+        assertEquals(0, LocketBookmarksStore.getCount(null));
+
+        LocketBookmarksStore.flushIoForTest();
+        LocketBookmarksStore.initDir(tmpDir);
+        assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertEquals(0, LocketBookmarksStore.getCount(null));
     }
 }

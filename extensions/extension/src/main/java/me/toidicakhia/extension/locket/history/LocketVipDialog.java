@@ -132,9 +132,13 @@ public final class LocketVipDialog {
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         sheet.setLayoutParams(slp);
-        sheet.setPadding(dp(d, 18), dp(d, 12), dp(d, 18), dp(d, 22));
+        sheet.setPadding(0, dp(d, 12), 0, dp(d, 22));
 
         sheet.addView(LocketBottomSheetChrome.buildGrabber(activity, d, 0x4DFFFFFF));
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(d, 18), 0, dp(d, 18), 0);
 
         TextView title = new TextView(activity);
         title.setText(currentlyVip
@@ -143,7 +147,7 @@ public final class LocketVipDialog {
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(resolveTypeface(activity, true));
-        sheet.addView(title);
+        body.addView(title);
 
         TextView msg = new TextView(activity);
         msg.setText(currentlyVip
@@ -157,7 +161,7 @@ public final class LocketVipDialog {
         mlp.topMargin = dp(d, 6);
         mlp.bottomMargin = dp(d, 16);
         msg.setLayoutParams(mlp);
-        sheet.addView(msg);
+        body.addView(msg);
 
         // Path preview pill
         TextView pathChip = new TextView(activity);
@@ -175,7 +179,7 @@ public final class LocketVipDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.bottomMargin = dp(d, 14);
         pathChip.setLayoutParams(clp);
-        sheet.addView(pathChip);
+        body.addView(pathChip);
 
         LinearLayout btnRow = new LinearLayout(activity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -226,7 +230,8 @@ public final class LocketVipDialog {
             }
         });
         btnRow.addView(confirmBtn);
-        sheet.addView(btnRow);
+        body.addView(btnRow);
+        sheet.addView(body);
 
         backdrop.addView(sheet);
         dialog.setContentView(backdrop);
@@ -247,7 +252,7 @@ public final class LocketVipDialog {
         private TextView summaryView;
         private TextView folderPreviewView;
         private LinearLayout friendsListContainer;
-        private boolean dismissed;
+        private volatile boolean dismissed;
 
         ManagerSheet(Activity activity, Runnable onChanged) {
             super(activity, android.R.style.Theme_Translucent_NoTitleBar);
@@ -357,6 +362,7 @@ public final class LocketVipDialog {
                     if (!isAlive(a)) return;
                     LocketSettings.VIP_SAVE_BASE_DIR.set(a, preset);
                     refreshFolderPreview();
+                    populateFriendsAsync();
                     notifyChanged();
                     toast(a, "VIP folder set to " + preset);
                 });
@@ -404,6 +410,7 @@ public final class LocketVipDialog {
                 if (!isAlive(a)) return;
                 LocketSettings.VIP_PER_PERSON_SUBFOLDER.set(a, checked);
                 refreshFolderPreview();
+                populateFriendsAsync();
                 notifyChanged();
             });
             perPersonRow.addView(perPersonSwitch);
@@ -539,22 +546,26 @@ public final class LocketVipDialog {
             sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
             sheet.setLayoutParams(new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
-            sheet.setPadding(dp(d, 18), dp(d, 12), dp(d, 18), dp(d, 22));
+            sheet.setPadding(0, dp(d, 12), 0, dp(d, 22));
             sheet.addView(LocketBottomSheetChrome.buildGrabber(activity, d, 0x4DFFFFFF));
+
+            LinearLayout body = new LinearLayout(activity);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setPadding(dp(d, 18), 0, dp(d, 18), 0);
 
             TextView title = new TextView(activity);
             title.setText("VIP Base Folder");
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             title.setTypeface(resolveTypeface(activity, true));
-            sheet.addView(title);
+            body.addView(title);
 
             TextView hint = new TextView(activity);
-            hint.setText("Rooted under Pictures/ or DCIM/ (e.g. Pictures/image, DCIM/Locket, or image)");
+            hint.setText("Rooted under Pictures/, DCIM/, or Movies/ (e.g. Pictures/image, DCIM/Locket, or image)");
             hint.setTextColor(COLOR_WHITE_60);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             hint.setPadding(0, dp(d, 4), 0, dp(d, 10));
-            sheet.addView(hint);
+            body.addView(hint);
 
             LinearLayout inputBox = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
             inputBox.setPadding(dp(d, 14), dp(d, 10), dp(d, 14), dp(d, 10));
@@ -569,7 +580,7 @@ public final class LocketVipDialog {
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             input.setBackground(null);
             inputBox.addView(input);
-            sheet.addView(inputBox);
+            body.addView(inputBox);
 
             TextView saveBtn = buildButton(activity, d, "Save Folder", true, false);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -591,7 +602,8 @@ public final class LocketVipDialog {
                 toast(a, "VIP folder set to " + normalized);
                 prompt.dismiss();
             });
-            sheet.addView(saveBtn);
+            body.addView(saveBtn);
+            sheet.addView(body);
 
             backdrop.addView(sheet);
             prompt.setContentView(backdrop);

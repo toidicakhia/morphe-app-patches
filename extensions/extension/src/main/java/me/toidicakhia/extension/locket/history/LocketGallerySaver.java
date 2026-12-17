@@ -42,9 +42,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Shared public-gallery media saver supporting configurable {@code Pictures/...} and
- * {@code DCIM/...} relative paths, API 29+ {@link MediaStore} {@code IS_PENDING} transactions,
- * and API 27–28 synchronized atomic {@code .part} writes.
+ * Shared public-gallery media saver supporting configurable {@code Pictures/...}, {@code DCIM/...},
+ * and {@code Movies/...} relative paths, API 29+ {@link MediaStore} {@code IS_PENDING} transactions
+ * (with automatic Android Q video directory remapping and API 30+ fallback), and API 27–28
+ * synchronized atomic {@code .part} writes.
  */
 public final class LocketGallerySaver {
 
@@ -55,7 +56,9 @@ public final class LocketGallerySaver {
     private static final String MEDIASTORE_COL_DATE_TAKEN = "datetaken";
     private static final int IO_BUFFER_BYTES = 16 * 1024;
     private static final int MAX_SEGMENT_LEN = 48;
-    private static final int MAX_SEGMENTS = 6;
+    private static final int MAX_BASE_SEGMENTS = 5;
+    private static final int MAX_SAVE_SEGMENTS = 7;
+    private static final int MAX_FILENAME_LEN = 128;
     private static final Object LEGACY_FILE_LOCK = new Object();
     private static final AtomicInteger PART_SEQ = new AtomicInteger(0);
 
@@ -90,14 +93,28 @@ public final class LocketGallerySaver {
 
     /**
      * Normalizes a base directory alone (without a trailing subfolder). Always rooted under
-     * {@code Pictures/...} or {@code DCIM/...}, defaulting to {@value #DEFAULT_BASE_DIR} when
-     * blank or containing path traversal ({@code ..} or leading slash).
+     * {@code Pictures/...}, {@code DCIM/...}, or {@code Movies/...}, defaulting to
+     * {@value #DEFAULT_BASE_DIR} when blank or containing path traversal ({@code ..} or leading
+     * slash).
      */
     public static String normalizeBaseDir(String rawBaseDir) {
-        if (rawBaseDir == null) {
+        return normalizeDirInternal(rawBaseDir, MAX_BASE_SEGMENTS);
+    }
+
+    /**
+     * Normalizes a full relative save directory (base directory + optional subfolder), preserving
+     * up to {@value #MAX_SAVE_SEGMENTS} total segments so a 6-segment base directory plus a friend
+     * subfolder is never truncated on save.
+     */
+    static String normalizeSaveDir(String rawRelativeDir) {
+        return normalizeDirInternal(rawRelativeDir, MAX_SAVE_SEGMENTS);
+    }
+
+    private static String normalizeDirInternal(String rawDir, int maxTotalSegments) {
+        if (rawDir == null) {
             return DEFAULT_BASE_DIR;
         }
-        String trimmed = stripControlChars(rawBaseDir).trim();
+        String trimmed = stripControlChars(rawDir).trim();
         if (trimmed.isEmpty()) {
             return DEFAULT_BASE_DIR;
         }
@@ -121,9 +138,6 @@ public final class LocketGallerySaver {
                 continue;
             }
             cleanSegments.add(safe);
-            if (cleanSegments.size() >= MAX_SEGMENTS) {
-                break;
-            }
         }
         if (cleanSegments.isEmpty()) {
             return DEFAULT_BASE_DIR;
@@ -138,20 +152,102 @@ public final class LocketGallerySaver {
         } else if ("dcim".equals(firstLower)) {
             root = "DCIM";
             startIndex = 1;
+        } else if ("movies".equals(firstLower)) {
+            root = "Movies";
+            startIndex = 1;
         } else {
             root = "Pictures";
             startIndex = 0;
         }
 
         if (startIndex >= cleanSegments.size()) {
-            // Bare "Pictures" or "DCIM" without subfolder -> keep tidy under Locket.
+            // Bare "Pictures", "DCIM", or "Movies" without subfolder -> keep tidy under Locket.
             return root + "/Locket";
         }
+        int maxSubSegments = Math.max(1, maxTotalSegments - 1);
+        int endIndex = Math.min(cleanSegments.size(), startIndex + maxSubSegments);
         StringBuilder sb = new StringBuilder(root);
-        for (int i = startIndex; i < cleanSegments.size(); i++) {
+        for (int i = startIndex; i < endIndex; i++) {
             sb.append('/').append(cleanSegments.get(i));
         }
         return sb.toString();
+    }
+
+    /**
+     * Pure-JVM helper resolving the primary MediaStore relative directory for a video upload.
+     *
+     * <p>On Android 10 (API 29), {@link MediaStore.Video.Media} rejects {@code Pictures/...}
+     * relative paths with {@link IllegalArgumentException}, so {@code Pictures/<sub...>} is
+     * remapped to {@code Movies/<sub...>}. On API 30+, {@code normalizedDir} is attempted first
+     * with automatic fallback in {@link #saveViaMediaStoreApi29}.
+     */
+    public static String resolveVideoMediaStoreRelativeDir(String normalizedDir, int sdkInt) {
+        String dir = (normalizedDir == null || normalizedDir.trim().isEmpty())
+                ? DEFAULT_BASE_DIR
+                : normalizedDir.trim();
+        if (sdkInt <= 29) {
+            if (dir.startsWith("Pictures/")) {
+                return "Movies/" + dir.substring("Pictures/".length());
+            }
+            if ("Pictures".equals(dir)) {
+                return "Movies/Locket";
+            }
+        }
+        return dir;
+    }
+
+    /**
+     * Defensively sanitizes a target filename so path separators ({@code /}, {@code \}),
+     * traversal sequences ({@code ..}), or control characters cannot escape the target directory.
+     */
+    public static String sanitizeFileName(String rawFileName) {
+        if (rawFileName == null) {
+            return "locket_media";
+        }
+        String cleaned = stripControlChars(rawFileName).trim();
+        if (cleaned.isEmpty()) {
+            return "locket_media";
+        }
+        while (cleaned.contains("..")) {
+            cleaned = cleaned.replace("..", "_");
+        }
+        StringBuilder sb = new StringBuilder(Math.min(MAX_FILENAME_LEN, cleaned.length()));
+        boolean lastUnderscore = false;
+        for (int i = 0; i < cleaned.length(); i++) {
+            char c = cleaned.charAt(i);
+            if (isIllegalPathChar(c)) {
+                if (sb.length() > 0 && !lastUnderscore) {
+                    sb.append('_');
+                    lastUnderscore = true;
+                }
+            } else {
+                sb.append(c);
+                lastUnderscore = (c == '_');
+            }
+        }
+        int start = 0;
+        int end = sb.length();
+        while (start < end && (sb.charAt(start) == '.' || sb.charAt(start) == ' ' || sb.charAt(start) == '_')) {
+            start++;
+        }
+        while (end > start && (sb.charAt(end - 1) == '.' || sb.charAt(end - 1) == ' ')) {
+            end--;
+        }
+        String result = sb.substring(start, end);
+        if (result.length() > MAX_FILENAME_LEN) {
+            int dot = result.lastIndexOf('.');
+            String ext = (dot > 0 && result.length() - dot <= 10) ? result.substring(dot) : "";
+            int stemLimit = Math.max(1, MAX_FILENAME_LEN - ext.length());
+            String stem = result.substring(0, Math.min(stemLimit, result.length()));
+            if (!stem.isEmpty() && Character.isHighSurrogate(stem.charAt(stem.length() - 1))) {
+                stem = stem.substring(0, stem.length() - 1);
+            }
+            result = stem + ext;
+        }
+        if (result.isEmpty() || ".".equals(result) || "..".equals(result)) {
+            return "locket_media";
+        }
+        return result;
     }
 
     /**
@@ -290,15 +386,16 @@ public final class LocketGallerySaver {
         if (context == null || (in == null && customCopier == null)) {
             return false;
         }
-        String normalizedDir = normalizeBaseDir(relativePath);
+        String normalizedDir = normalizeSaveDir(relativePath);
+        String safeFileName = sanitizeFileName(fileName);
         if (Build.VERSION.SDK_INT >= 29) {
             return saveViaMediaStoreApi29(
-                    context, in, normalizedDir, fileName, mimeType, isVideo, timestampMs,
+                    context, in, normalizedDir, safeFileName, mimeType, isVideo, timestampMs,
                     maxBytes, customCopier, logTag
             );
         }
         return saveViaLegacyPublicDir(
-                context, in, normalizedDir, fileName, mimeType, timestampMs, maxBytes,
+                context, in, normalizedDir, safeFileName, mimeType, timestampMs, maxBytes,
                 requireLegacyStoragePermission, resolveUniqueOnLegacy, customCopier, logTag
         );
     }
@@ -320,22 +417,61 @@ public final class LocketGallerySaver {
                 ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
 
+        List<String> candidateDirs = new ArrayList<>(3);
+        if (isVideo) {
+            String primaryDir = resolveVideoMediaStoreRelativeDir(normalizedRelativeDir, Build.VERSION.SDK_INT);
+            candidateDirs.add(primaryDir);
+            if (primaryDir.startsWith("Pictures/")) {
+                String sub = primaryDir.substring("Pictures/".length());
+                candidateDirs.add("Movies/" + sub);
+                candidateDirs.add("DCIM/" + sub);
+            } else if (primaryDir.startsWith("Movies/")) {
+                String sub = primaryDir.substring("Movies/".length());
+                candidateDirs.add("DCIM/" + sub);
+            }
+        } else {
+            candidateDirs.add(normalizedRelativeDir);
+            if (normalizedRelativeDir.startsWith("Movies/")) {
+                String sub = normalizedRelativeDir.substring("Movies/".length());
+                candidateDirs.add("Pictures/" + sub);
+                candidateDirs.add("DCIM/" + sub);
+            }
+        }
+
+        long effectiveTs = timestampMs > 0L ? timestampMs : System.currentTimeMillis();
+        long epochSec = Math.max(1L, effectiveTs / 1000L);
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
         values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-        long effectiveTs = timestampMs > 0L ? timestampMs : System.currentTimeMillis();
-        long epochSec = Math.max(1L, effectiveTs / 1000L);
         values.put(MediaStore.MediaColumns.DATE_ADDED, epochSec);
         values.put(MediaStore.MediaColumns.DATE_MODIFIED, epochSec);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            values.put(MEDIASTORE_COL_RELATIVE_PATH, normalizedRelativeDir);
             values.put(MEDIASTORE_COL_DATE_TAKEN, effectiveTs);
             values.put(MEDIASTORE_COL_IS_PENDING, 1);
         }
 
-        Uri destUri = resolver.insert(collection, values);
+        Uri destUri = null;
+        String attemptedDir = candidateDirs.get(0);
+        for (int i = 0; i < candidateDirs.size(); i++) {
+            attemptedDir = candidateDirs.get(i);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.put(MEDIASTORE_COL_RELATIVE_PATH, attemptedDir);
+            }
+            try {
+                destUri = resolver.insert(collection, values);
+                if (destUri != null) {
+                    break;
+                }
+            } catch (IllegalArgumentException ex) {
+                if (i == candidateDirs.size() - 1) {
+                    logWarn(logTag, "MediaStore insert rejected for " + fileName + " in " + attemptedDir + ": " + ex.getMessage());
+                    return false;
+                }
+                logWarn(logTag, "MediaStore rejected " + attemptedDir + ", retrying fallback");
+            }
+        }
         if (destUri == null) {
-            logWarn(logTag, "MediaStore insert returned null for " + fileName + " in " + normalizedRelativeDir);
+            logWarn(logTag, "MediaStore insert returned null for " + fileName + " in " + attemptedDir);
             return false;
         }
         boolean committed = false;
@@ -393,9 +529,14 @@ public final class LocketGallerySaver {
         int slash = normalizedRelativeDir.indexOf('/');
         String rootName = slash > 0 ? normalizedRelativeDir.substring(0, slash) : normalizedRelativeDir;
         String subPath = slash > 0 ? normalizedRelativeDir.substring(slash + 1) : "";
-        String envRoot = "DCIM".equalsIgnoreCase(rootName)
-                ? Environment.DIRECTORY_DCIM
-                : Environment.DIRECTORY_PICTURES;
+        String envRoot;
+        if ("DCIM".equalsIgnoreCase(rootName)) {
+            envRoot = Environment.DIRECTORY_DCIM;
+        } else if ("Movies".equalsIgnoreCase(rootName)) {
+            envRoot = Environment.DIRECTORY_MOVIES;
+        } else {
+            envRoot = Environment.DIRECTORY_PICTURES;
+        }
         File publicRoot = Environment.getExternalStoragePublicDirectory(envRoot);
         File targetDir = subPath.isEmpty() ? publicRoot : new File(publicRoot, subPath);
         if (!targetDir.exists() && !targetDir.mkdirs() && !targetDir.isDirectory()) {

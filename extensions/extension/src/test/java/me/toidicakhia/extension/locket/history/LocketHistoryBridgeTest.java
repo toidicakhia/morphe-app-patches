@@ -21,26 +21,36 @@ package me.toidicakhia.extension.locket.history;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import android.content.SharedPreferences;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketHistoryBridgeTest {
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws Exception {
         LocketHistoryBridge.resetForTest();
         LocketSettings.unmarkApplied("historyBridge");
         LocketSettings.unmarkApplied("historySearchBookmarks");
         LocketSettings.unmarkApplied("vipAutoSave");
+        setPrefs(null);
     }
 
     @Test
@@ -168,6 +178,161 @@ class LocketHistoryBridgeTest {
         assertFalse(Character.isHighSurrogate(sanitized.charAt(sanitized.length() - 1)));
     }
 
+    @Test
+    void extractOverlayTextReadsCachedAndSuperclassFields() {
+        FakeH4aSub h4a = new FakeH4aSub("Tokyo", "22C", "Sunny", "Shibuya");
+        FakeWyd wyd = new FakeWyd(h4a);
+        FakeWl7WithOverlay wl7 = new FakeWl7WithOverlay(
+                "m9", "u9", "https://firebasestorage.googleapis.com/9.jpg",
+                "Trip", 1_700_000_500L, "Mina", false, false, null, wyd);
+
+        LocketHistoryMoment moment = LocketHistoryBridge.extractMomentFromWl7(wl7);
+        assertNotNull(moment);
+        assertEquals("Tokyo 22C Sunny Shibuya", moment.overlayText);
+        // Second call exercises cached reflection accessors.
+        assertEquals("Tokyo 22C Sunny Shibuya", LocketHistoryBridge.extractOverlayText(wyd));
+        assertEquals("", LocketHistoryBridge.extractOverlayText(null));
+    }
+
+    @Test
+    void interceptGridPhotosClearsCurrentMomentAndDropsUnextractedWhenFiltering() {
+        LocketSettings.markApplied("historyBridge");
+        LocketSettings.markApplied("historySearchBookmarks");
+
+        FakeWl7 p1 = new FakeWl7("m1", "u1", "https://firebasestorage.googleapis.com/1.jpg",
+                "Coffee", 1_700_000_000L, "Lmao", false, false, null);
+        FakeWl7 p2 = new FakeWl7("m2", "u2", "https://firebasestorage.googleapis.com/2.jpg",
+                "Beach", 1_700_000_100L, "Alex", false, true,
+                "https://firebasestorage.googleapis.com/2.mp4");
+        Object unextracted = new Object();
+
+        // Simulate viewing a single moment first.
+        LocketHistoryBridge.onActiveMomentComposed(p1, true);
+        assertNotNull(LocketHistoryBridge.getCurrentMoment());
+        assertEquals("m1", LocketHistoryBridge.getCurrentMoment().uid);
+
+        // Entering Grid must clear currentMoment and drop unextracted items while filtering.
+        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                "coffee", LocketHistoryBridge.MEDIA_ALL, 0L, false));
+        List<?> filtered = LocketHistoryBridge.interceptGridPhotos(Arrays.asList(p1, p2, unextracted));
+        assertNull(LocketHistoryBridge.getCurrentMoment());
+        assertEquals(1, filtered.size());
+        assertEquals(p1, filtered.get(0));
+
+        // onActiveMomentComposed(null, true) clears historyVisibleFlag too.
+        LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+
+        // clearHistoryVisible() clears flag explicitly.
+        LocketHistoryBridge.onActiveMomentComposed(p1, true);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        LocketHistoryBridge.clearHistoryVisible();
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+    }
+
+    @Test
+    void pausedSettingSkipsAllBridgeInterceptionAndStateUpdates() throws Exception {
+        LocketSettings.markApplied("historyBridge");
+        LocketSettings.markApplied("historySearchBookmarks");
+        InMemoryPrefs prefs = new InMemoryPrefs();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        setPrefs(prefs);
+
+        FakeWl7 p1 = new FakeWl7("m1", "u1", "https://firebasestorage.googleapis.com/1.jpg",
+                "Coffee", 1_700_000_000L, "Lmao", false, false, null);
+        FakePi7 item = new FakePi7("moment:m1", p1);
+        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                "nonexistent", LocketHistoryBridge.MEDIA_ALL, 0L, false));
+
+        List<?> rawFeed = Collections.singletonList(item);
+        assertSame(rawFeed, LocketHistoryBridge.interceptFeedItems(rawFeed));
+
+        List<?> rawGrid = Collections.singletonList(p1);
+        assertSame(rawGrid, LocketHistoryBridge.interceptGridPhotos(rawGrid));
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+
+        LocketHistoryBridge.onActiveMomentComposed(p1, true);
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertNull(LocketHistoryBridge.getCurrentMoment());
+    }
+
+    private static void setPrefs(SharedPreferences prefs) throws Exception {
+        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        f.setAccessible(true);
+        f.set(null, prefs);
+    }
+
+    public static class FakeH4aBase {
+        private final String b;
+        private final String f;
+
+        FakeH4aBase(String b, String f) {
+            this.b = b;
+            this.f = f;
+        }
+    }
+
+    public static final class FakeH4aSub extends FakeH4aBase {
+        private final String i;
+        private final String l;
+
+        FakeH4aSub(String b, String f, String i, String l) {
+            super(b, f);
+            this.i = i;
+            this.l = l;
+        }
+    }
+
+    public static final class FakeWyd {
+        public final Object b;
+
+        FakeWyd(Object h4a) {
+            this.b = h4a;
+        }
+    }
+
+    public static final class FakeWl7WithOverlay extends FakeWl7 {
+        public final Object p;
+
+        FakeWl7WithOverlay(String uid, String authorUid, String thumbUrl, String caption,
+                long dateSeconds, String senderName, boolean isOwn, boolean isVideo,
+                String videoUrl, Object overlay) {
+            super(uid, authorUid, thumbUrl, caption, dateSeconds, senderName, isOwn, isVideo, videoUrl);
+            this.p = overlay;
+        }
+    }
+
+    private static final class InMemoryPrefs implements SharedPreferences {
+        private final Map<String, Object> map = new HashMap<>();
+
+        @Override public Map<String, ?> getAll() { return new HashMap<>(map); }
+        @Override public String getString(String k, String d) { return map.get(k) instanceof String ? (String) map.get(k) : d; }
+        @Override @SuppressWarnings("unchecked") public Set<String> getStringSet(String k, Set<String> d) { return map.get(k) instanceof Set ? new HashSet<>((Set<String>) map.get(k)) : d; }
+        @Override public int getInt(String k, int d) { return map.get(k) instanceof Integer ? (Integer) map.get(k) : d; }
+        @Override public long getLong(String k, long d) { return map.get(k) instanceof Long ? (Long) map.get(k) : d; }
+        @Override public float getFloat(String k, float d) { return map.get(k) instanceof Float ? (Float) map.get(k) : d; }
+        @Override public boolean getBoolean(String k, boolean d) { return map.get(k) instanceof Boolean ? (Boolean) map.get(k) : d; }
+        @Override public boolean contains(String k) { return map.containsKey(k); }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+
+        @Override
+        public Editor edit() {
+            return new Editor() {
+                @Override public Editor putString(String k, String v) { map.put(k, v); return this; }
+                @Override public Editor putStringSet(String k, Set<String> v) { map.put(k, v); return this; }
+                @Override public Editor putInt(String k, int v) { map.put(k, v); return this; }
+                @Override public Editor putLong(String k, long v) { map.put(k, v); return this; }
+                @Override public Editor putFloat(String k, float v) { map.put(k, v); return this; }
+                @Override public Editor putBoolean(String k, boolean v) { map.put(k, v); return this; }
+                @Override public Editor remove(String k) { map.remove(k); return this; }
+                @Override public Editor clear() { map.clear(); return this; }
+                @Override public boolean commit() { return true; }
+                @Override public void apply() {}
+            };
+        }
+    }
+
     public static final class FakePi7 {
         public final String a;
         public final FakeWl7 b;
@@ -194,7 +359,7 @@ class LocketHistoryBridgeTest {
         }
     }
 
-    public static final class FakeWl7 {
+    public static class FakeWl7 {
         public final String a;
         public final String b;
         public final String c;
