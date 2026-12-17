@@ -1,0 +1,97 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.locket.history;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.File;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+
+class LocketBookmarksStoreTest {
+
+    @AfterEach
+    void tearDown() {
+        LocketBookmarksStore.initDir(null);
+        LocketHistoryBridge.resetForTest();
+        LocketHistoryFilterDialog.clearAllForTest();
+    }
+
+    @Test
+    void toggleBookmarkPersistsAndRemovesWithPathConfinement(@TempDir Path tempDir) {
+        File tmpDir = tempDir.resolve("bookmarks-test").toFile();
+        LocketBookmarksStore.initDir(tmpDir);
+
+        LocketHistoryMoment m = new LocketHistoryMoment(
+                "m1", "u1", "Lmao",
+                "https://firebasestorage.googleapis.com/a.jpg", "",
+                "hello", "", 1_700_000_000L, false, false);
+
+        assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
+        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertEquals(1, LocketBookmarksStore.getCount(null));
+        Set<String> uids = LocketBookmarksStore.getBookmarkedUidsSnapshot(null);
+        assertTrue(uids.contains("m1"));
+
+        // Verify reload from disk persists entry cleanly.
+        LocketBookmarksStore.flushIoForTest();
+        LocketBookmarksStore.initDir(tmpDir);
+        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        List<LocketBookmarksStore.BookmarkEntry> list = LocketBookmarksStore.listBookmarks(null);
+        assertEquals(1, list.size());
+        assertEquals("m1", list.get(0).canonicalUid);
+        assertEquals("Lmao", list.get(0).senderName);
+        assertEquals("hello", list.get(0).caption);
+
+        // Toggle off removes it.
+        assertFalse(LocketBookmarksStore.toggleBookmark(null, m));
+        assertFalse(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertEquals(0, LocketBookmarksStore.getCount(null));
+
+        // Path confinement rejects traversal and sibling prefix escapes.
+        assertFalse(LocketBookmarksStore.isPathConfinedToDir(new File(tmpDir, "../escape.jpg"), tmpDir));
+        assertFalse(LocketBookmarksStore.isPathConfinedToDir(new File(tmpDir.getParentFile(), "bookmarks-test-evil/x.jpg"), tmpDir));
+        assertTrue(LocketBookmarksStore.isPathConfinedToDir(new File(tmpDir, "media/m1.jpg"), tmpDir));
+    }
+
+    @Test
+    void historyFilterDialogModeTogglesAndSummary() {
+        assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
+        assertTrue(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertTrue(LocketHistoryBridge.getFilter().bookmarkedOnly);
+        assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
+
+        LocketHistoryFilterDialog.applyFilter(null, "coffee", LocketHistoryFilterDialog.MEDIA_PHOTO,
+                LocketHistoryFilterDialog.RANGE_7D, true);
+        assertEquals("\"coffee\" · Photos · 7 days · Bookmarked",
+                LocketHistoryFilterDialog.getActiveFilterSummary());
+
+        LocketHistoryFilterDialog.clearSearchMode();
+        assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
+        assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
+    }
+}

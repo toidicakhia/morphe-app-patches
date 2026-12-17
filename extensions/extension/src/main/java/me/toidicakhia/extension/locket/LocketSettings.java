@@ -299,6 +299,22 @@ public final class LocketSettings {
     public static final FeatureStringSetting FRIEND_NICKNAMES = new FeatureStringSetting("locket_extra_friend_nicknames", "{}", LocketPreferences.PROVIDER, "friendNickname");
     public static final FeatureStringSetting FRIEND_LAST_SEND = new FeatureStringSetting("locket_extra_friend_last_send", "{}", LocketPreferences.PROVIDER, "friendLastSend");
     public static final FeatureStringSetting WIDGET_FRIEND_FILTER = new FeatureStringSetting("locket_extra_widget_friend_filter", "", LocketPreferences.PROVIDER, "customFriendWidget");
+    public static final FeatureBoolSetting VIP_AUTO_SAVE = new FeatureBoolSetting("locket_extra_vip_auto_save", false, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Automatically saves incoming photos and videos from starred VIP friends to your chosen folder. Takes effect immediately.");
+    public static final FeatureStringSetting VIP_SAVE_BASE_DIR = new FeatureStringSetting("locket_extra_vip_save_base_dir", "Pictures/Locket", LocketPreferences.PROVIDER, "vipAutoSave")
+            .describe(dir -> dir == null || dir.trim().isEmpty() ? "Pictures/Locket" : dir.trim());
+    public static final FeatureBoolSetting VIP_PER_PERSON_SUBFOLDER = new FeatureBoolSetting("locket_extra_vip_per_person_subfolder", true, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Saves each VIP friend's moments into their own subfolder (e.g., Pictures/image/Lmao). Takes effect immediately.");
+    public static final FeatureBoolSetting HISTORY_SEARCH_BOOKMARKS = new FeatureBoolSetting("locket_extra_history_search_bookmarks", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Enables live History Search & Filters and the offline Bookmarks Vault. Takes effect immediately.");
+    public static final FeatureBoolSetting QUICK_ACTION_PILL = new FeatureBoolSetting("locket_extra_quick_action_pill", true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the floating quick-action pill on Viewfinder (Bookmark, Search) and History (Bookmark, Search, Add to VIP). Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_BOOKMARK = new FeatureBoolSetting("locket_extra_pill_show_bookmark", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Bookmark icon in the floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_SEARCH = new FeatureBoolSetting("locket_extra_pill_show_search", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Search icon in the floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_VIP = new FeatureBoolSetting("locket_extra_pill_show_vip", true, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.");
 
     private static volatile Map<String, String> lastSnapshot;
     static volatile Boolean pausedOverrideForTest;
@@ -823,6 +839,18 @@ public final class LocketSettings {
 
     public static void markCustomCaptionsStudioPatchApplied() {
         markApplied("customCaptionsStudio");
+    }
+
+    public static void markHistoryBridgePatchApplied() {
+        markApplied("historyBridge");
+    }
+
+    public static void markVipAutoSavePatchApplied() {
+        markApplied("vipAutoSave");
+    }
+
+    public static void markHistorySearchBookmarksPatchApplied() {
+        markApplied("historySearchBookmarks");
     }
 
     // ------------------------------------------------------------------

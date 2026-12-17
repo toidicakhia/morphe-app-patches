@@ -1,0 +1,610 @@
+/*
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.locket.history;
+
+import android.os.SystemClock;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
+/**
+ * Native 2.5.2 History feed bridge hooked into {@code Lhq7.<init>(List<Lqi7>)},
+ * {@code Lvn6.invoke} (3-column History Grid), and {@code Lao7.a} (active History moment).
+ *
+ * <p>Responsibilities:
+ * <ul>
+ *   <li>Reflectively extract {@link LocketHistoryMoment} records from {@code Lpi7}/{@code Lwl7}
+ *       objects using cached reflection handles.</li>
+ *   <li>Maintain a bounded cache of observed friends ({@code authorUid -> senderDisplayName}) and
+ *       the most recent indexed moment snapshot for VIP auto-save and manager dialogs.</li>
+ *   <li>Filter {@code Lhq7} feed items and {@code history-grid} photos live while preserving
+ *       {@code Lhq7}'s unique-key invariant ({@code Lqi7.a()}) and empty-feed safety.</li>
+ *   <li>Track the currently displayed History moment and History screen recency for
+ *       {@link LocketQuickActionPill}.</li>
+ * </ul>
+ */
+@SuppressWarnings("unused")
+public final class LocketHistoryBridge {
+
+    public static final int MEDIA_ALL = 0;
+    public static final int MEDIA_PHOTOS = 1;
+    public static final int MEDIA_VIDEOS = 2;
+
+    private static final String TAG = "LocketHistoryBridge";
+    private static final int MAX_KNOWN_FRIENDS = 2000;
+    private static final int MAX_LAST_SNAPSHOT = 500;
+    private static final long HISTORY_ACTIVE_FRESHNESS_MS = 1800L;
+
+    public static final FilterState EMPTY_FILTER = new FilterState("", MEDIA_ALL, 0L, false);
+
+    public static final class FilterState {
+        public final String query;
+        public final int mediaType;
+        public final long fromEpochSeconds;
+        public final boolean bookmarkedOnly;
+
+        public FilterState(String query, int mediaType, long fromEpochSeconds, boolean bookmarkedOnly) {
+            this.query = query == null ? "" : query.trim();
+            this.mediaType = (mediaType == MEDIA_PHOTOS || mediaType == MEDIA_VIDEOS)
+                    ? mediaType : MEDIA_ALL;
+            this.fromEpochSeconds = Math.max(0L, fromEpochSeconds);
+            this.bookmarkedOnly = bookmarkedOnly;
+        }
+
+        public boolean isActive() {
+            return !query.isEmpty()
+                    || mediaType != MEDIA_ALL
+                    || fromEpochSeconds > 0L
+                    || bookmarkedOnly;
+        }
+
+        public boolean isSearchActive() {
+            return !query.isEmpty()
+                    || mediaType != MEDIA_ALL
+                    || fromEpochSeconds > 0L;
+        }
+    }
+
+    private static final ConcurrentHashMap<String, String> KNOWN_FRIENDS = new ConcurrentHashMap<>();
+    private static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
+
+    private static volatile FilterState activeFilter = EMPTY_FILTER;
+    private static volatile LocketHistoryMoment currentMoment;
+    private static volatile boolean historyVisibleFlag;
+    private static volatile long lastHistoryComposeUptimeMs;
+    private static volatile List<LocketHistoryMoment> lastIndexedMoments = Collections.emptyList();
+
+    // Cached reflection handles keyed by runtime class (safe for both real 2.5.2 DEX & JVM tests).
+    private static final ConcurrentHashMap<Class<?>, Pi7Accessor> PI7_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Wl7Accessor> WL7_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Method> KEY_METHOD_CACHE = new ConcurrentHashMap<>();
+
+    private LocketHistoryBridge() {
+    }
+
+    /**
+     * Hooked in {@code Lhq7.<init>(List<Lqi7>)}. Indexes photo items for known friends & VIP
+     * auto-save, enforces {@code Lhq7}'s unique-key invariant, and filters when active.
+     */
+    public static List<?> interceptFeedItems(List<?> rawItems) {
+        if (rawItems == null) {
+            return Collections.emptyList();
+        }
+        if (LocketSettings.isPaused()) {
+            return rawItems;
+        }
+        boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+        boolean vipApplied = LocketSettings.VIP_AUTO_SAVE.isApplied();
+        boolean bridgeApplied = LocketSettings.QUICK_ACTION_PILL.isApplied() || searchActive || vipApplied;
+        if (!bridgeApplied) {
+            return rawItems;
+        }
+
+        FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
+        boolean filtering = filter.isActive();
+        Set<String> bookmarkedUids = (filtering && filter.bookmarkedOnly)
+                ? LocketBookmarksStore.getBookmarkedUidsSnapshot(LocketSettings.getAppContext())
+                : Collections.emptySet();
+
+        List<LocketHistoryMoment> indexed = new ArrayList<>();
+        List<Object> out = new ArrayList<>(rawItems.size());
+        HashSet<String> seenKeys = new HashSet<>(rawItems.size() * 2 + 1);
+
+        for (Object item : rawItems) {
+            if (item == null) {
+                continue;
+            }
+            String key = extractItemKey(item);
+            if (key != null && !seenKeys.add(key)) {
+                // Preserve Lhq7.<init> unique-key invariant ("Failed requirement.").
+                continue;
+            }
+            LocketHistoryMoment moment = extractMomentFromFeedItem(item);
+            if (moment != null) {
+                if (indexed.size() < MAX_LAST_SNAPSHOT) {
+                    indexed.add(moment);
+                }
+                recordKnownFriend(moment);
+                if (!filtering || matchesFilter(moment, filter, bookmarkedUids)) {
+                    out.add(item);
+                }
+            } else {
+                // Non-photo interstitial (Loi7/Lni7): drop while search/bookmark filter is active.
+                if (!filtering) {
+                    out.add(item);
+                }
+            }
+        }
+
+        if (!indexed.isEmpty()) {
+            lastIndexedMoments = Collections.unmodifiableList(indexed);
+            dispatchVipAutoSave(indexed);
+        }
+
+        return out;
+    }
+
+    /**
+     * Hooked in {@code Lvn6.invoke} (3-column {@code history-grid}) which reads {@code Leq7.a:List<Lwl7>}.
+     */
+    public static List<?> interceptGridPhotos(List<?> rawPhotos) {
+        if (rawPhotos == null) {
+            return Collections.emptyList();
+        }
+        if (LocketSettings.isPaused()) {
+            return rawPhotos;
+        }
+        noteHistoryComposed();
+
+        boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+        FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
+        boolean filtering = filter.isActive();
+        Set<String> bookmarkedUids = (filtering && filter.bookmarkedOnly)
+                ? LocketBookmarksStore.getBookmarkedUidsSnapshot(LocketSettings.getAppContext())
+                : Collections.emptySet();
+
+        List<LocketHistoryMoment> indexed = new ArrayList<>();
+        List<Object> out = filtering ? new ArrayList<>(rawPhotos.size()) : null;
+
+        for (Object wl7 : rawPhotos) {
+            if (wl7 == null) {
+                continue;
+            }
+            LocketHistoryMoment moment = extractMomentFromWl7(wl7);
+            if (moment != null) {
+                if (indexed.size() < MAX_LAST_SNAPSHOT) {
+                    indexed.add(moment);
+                }
+                recordKnownFriend(moment);
+                if (filtering && matchesFilter(moment, filter, bookmarkedUids)) {
+                    out.add(wl7);
+                }
+            } else if (filtering) {
+                out.add(wl7);
+            }
+        }
+
+        if (!indexed.isEmpty()) {
+            lastIndexedMoments = Collections.unmodifiableList(indexed);
+            dispatchVipAutoSave(indexed);
+        }
+
+        return filtering ? out : rawPhotos;
+    }
+
+    /** Hooked from {@code Lao7.a} when reading {@code Lao7.B0:Lwl7;}. */
+    public static void onActiveMomentComposed(Object wl7Moment) {
+        onActiveMomentComposed(wl7Moment, true);
+    }
+
+    /** Updates the currently displayed History moment and visibility state. */
+    public static void onActiveMomentComposed(Object wl7Moment, boolean historyVisible) {
+        if (LocketSettings.isPaused()) {
+            return;
+        }
+        historyVisibleFlag = historyVisible;
+        if (historyVisible) {
+            noteHistoryComposed();
+        }
+        LocketHistoryMoment extracted = wl7Moment != null ? extractMomentFromWl7(wl7Moment) : null;
+        if (extracted != null) {
+            recordKnownFriend(extracted);
+        }
+        LocketHistoryMoment prev = currentMoment;
+        currentMoment = extracted;
+        String prevUid = prev != null ? prev.uid : "";
+        String nextUid = extracted != null ? extracted.uid : "";
+        if (!prevUid.equals(nextUid)) {
+            notifyListeners();
+        }
+    }
+
+    /** Marks that the user is back on the Camera viewfinder (clears active History flag). */
+    public static void onCameraViewfinderVisible() {
+        if (historyVisibleFlag) {
+            historyVisibleFlag = false;
+        }
+    }
+
+    public static LocketHistoryMoment getCurrentMoment() {
+        return currentMoment;
+    }
+
+    public static boolean isHistoryScreenActive() {
+        if (!historyVisibleFlag) {
+            return false;
+        }
+        long last = lastHistoryComposeUptimeMs;
+        if (last <= 0L) {
+            return true;
+        }
+        long now = safeUptimeMillis();
+        return now <= 0L || (now - last) <= HISTORY_ACTIVE_FRESHNESS_MS;
+    }
+
+    public static Map<String, String> getKnownFriendsSnapshot() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(KNOWN_FRIENDS));
+    }
+
+    public static String resolveKnownFriendName(String uid) {
+        if (uid == null || uid.trim().isEmpty()) {
+            return "";
+        }
+        String cached = KNOWN_FRIENDS.get(uid.trim());
+        return cached != null ? cached : "";
+    }
+
+    public static List<LocketHistoryMoment> getLastIndexedMomentsSnapshot() {
+        return lastIndexedMoments;
+    }
+
+    public static FilterState getFilter() {
+        return activeFilter;
+    }
+
+    public static void setFilter(FilterState state) {
+        activeFilter = state != null ? state : EMPTY_FILTER;
+        notifyListeners();
+    }
+
+    public static void addChangeListener(Runnable listener) {
+        if (listener != null && !LISTENERS.contains(listener)) {
+            LISTENERS.add(listener);
+        }
+    }
+
+    public static void removeChangeListener(Runnable listener) {
+        if (listener != null) {
+            LISTENERS.remove(listener);
+        }
+    }
+
+    /** Pure-JVM testable filter matcher. */
+    public static boolean matchesFilter(
+            LocketHistoryMoment moment,
+            FilterState filter,
+            Set<String> bookmarkedUids
+    ) {
+        if (moment == null) {
+            return false;
+        }
+        if (filter == null || !filter.isActive()) {
+            return true;
+        }
+        if (filter.bookmarkedOnly) {
+            if (bookmarkedUids == null || !bookmarkedUids.contains(moment.uid)) {
+                return false;
+            }
+        }
+        if (filter.mediaType == MEDIA_PHOTOS && moment.isVideo) {
+            return false;
+        }
+        if (filter.mediaType == MEDIA_VIDEOS && !moment.isVideo) {
+            return false;
+        }
+        if (filter.fromEpochSeconds > 0L && moment.dateSeconds < filter.fromEpochSeconds) {
+            return false;
+        }
+        if (!filter.query.isEmpty()) {
+            String q = filter.query.toLowerCase(Locale.ROOT);
+            String cap = moment.caption.toLowerCase(Locale.ROOT);
+            String ov = moment.overlayText.toLowerCase(Locale.ROOT);
+            String sender = moment.senderName.toLowerCase(Locale.ROOT);
+            String resolved = moment.resolvedDisplayName().toLowerCase(Locale.ROOT);
+            if (!cap.contains(q) && !ov.contains(q) && !sender.contains(q) && !resolved.contains(q)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Resets static state for unit tests. */
+    static void resetForTest() {
+        activeFilter = EMPTY_FILTER;
+        currentMoment = null;
+        historyVisibleFlag = false;
+        lastHistoryComposeUptimeMs = 0L;
+        lastIndexedMoments = Collections.emptyList();
+        KNOWN_FRIENDS.clear();
+        LISTENERS.clear();
+    }
+
+    private static void recordKnownFriend(LocketHistoryMoment moment) {
+        if (moment == null || moment.isOwn || moment.authorUid.isEmpty()) {
+            return;
+        }
+        if (KNOWN_FRIENDS.size() < MAX_KNOWN_FRIENDS || KNOWN_FRIENDS.containsKey(moment.authorUid)) {
+            if (!moment.senderName.isEmpty()) {
+                KNOWN_FRIENDS.put(moment.authorUid, moment.senderName);
+            } else {
+                KNOWN_FRIENDS.putIfAbsent(moment.authorUid, moment.authorUid);
+            }
+        }
+    }
+
+    private static void dispatchVipAutoSave(List<LocketHistoryMoment> indexed) {
+        try {
+            if (LocketSettings.VIP_AUTO_SAVE.isActive()) {
+                LocketVipStore.onMomentsIndexed(indexed);
+            }
+        } catch (Throwable t) {
+            LocketLogger.w(TAG, "VIP auto-save dispatch failed", t);
+        }
+    }
+
+    private static void notifyListeners() {
+        for (Runnable r : LISTENERS) {
+            try {
+                r.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void noteHistoryComposed() {
+        long now = safeUptimeMillis();
+        if (now > 0L) {
+            lastHistoryComposeUptimeMs = now;
+        }
+    }
+
+    private static long safeUptimeMillis() {
+        try {
+            return SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
+
+    private static String extractItemKey(Object item) {
+        try {
+            Class<?> cls = item.getClass();
+            Method m = KEY_METHOD_CACHE.get(cls);
+            if (m == null) {
+                try {
+                    m = cls.getMethod("a");
+                    m.setAccessible(true);
+                    KEY_METHOD_CACHE.put(cls, m);
+                } catch (NoSuchMethodException ignored) {
+                    return null;
+                }
+            }
+            Object res = m.invoke(item);
+            return res instanceof String ? (String) res : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static LocketHistoryMoment extractMomentFromFeedItem(Object item) {
+        try {
+            Pi7Accessor acc = PI7_CACHE.computeIfAbsent(item.getClass(), Pi7Accessor::create);
+            if (acc.photoField == null) {
+                return null;
+            }
+            Object wl7 = acc.photoField.get(item);
+            if (wl7 == null) {
+                return null;
+            }
+            return extractMomentFromWl7(wl7);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static LocketHistoryMoment extractMomentFromWl7(Object wl7) {
+        if (wl7 == null) {
+            return null;
+        }
+        try {
+            Wl7Accessor acc = WL7_CACHE.computeIfAbsent(wl7.getClass(), Wl7Accessor::create);
+            if (acc.uidField == null) {
+                return null;
+            }
+            String uid = asString(acc.uidField.get(wl7));
+            if (uid.isEmpty()) {
+                return null;
+            }
+            String authorUid = acc.authorUidField != null ? asString(acc.authorUidField.get(wl7)) : "";
+            String thumbUrl = acc.thumbUrlField != null ? asString(acc.thumbUrlField.get(wl7)) : "";
+            String caption = acc.captionField != null ? asString(acc.captionField.get(wl7)) : "";
+            long dateSeconds = acc.dateSecondsField != null ? acc.dateSecondsField.getLong(wl7) : 0L;
+            String senderName = acc.senderNameField != null ? asString(acc.senderNameField.get(wl7)) : "";
+            boolean isOwn = acc.isOwnField != null && acc.isOwnField.getBoolean(wl7);
+            boolean isVideo = acc.isVideoField != null && acc.isVideoField.getBoolean(wl7);
+            String videoUrl = acc.videoUrlField != null ? asString(acc.videoUrlField.get(wl7)) : "";
+            String overlayText = acc.overlaysField != null ? extractOverlayText(acc.overlaysField.get(wl7)) : "";
+            return new LocketHistoryMoment(
+                    uid, authorUid, senderName, thumbUrl, videoUrl,
+                    caption, overlayText, dateSeconds, isOwn, isVideo
+            );
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Extracts human-readable overlay/caption text from {@code Lwyd} ({@code SelectedMomentCaption}). */
+    private static String extractOverlayText(Object wyd) {
+        if (wyd == null) {
+            return "";
+        }
+        try {
+            Field bField = findField(wyd.getClass(), "b");
+            if (bField == null) {
+                return "";
+            }
+            Object h4a = bField.get(wyd);
+            if (h4a == null) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String fn : new String[]{"b", "f", "i", "l"}) {
+                Field sf = findField(h4a.getClass(), fn);
+                if (sf != null && sf.getType() == String.class) {
+                    String val = asString(sf.get(h4a));
+                    if (!val.isEmpty()) {
+                        if (sb.length() > 0) {
+                            sb.append(' ');
+                        }
+                        sb.append(val);
+                    }
+                }
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static String asString(Object obj) {
+        return obj instanceof String ? ((String) obj).trim() : "";
+    }
+
+    private static Field findField(Class<?> cls, String name) {
+        try {
+            Field f = cls.getField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException | SecurityException ignored) {
+            try {
+                Field f = cls.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException | SecurityException ignored2) {
+                return null;
+            }
+        }
+    }
+
+    private static final class Pi7Accessor {
+        final Field photoField;
+
+        private Pi7Accessor(Field photoField) {
+            this.photoField = photoField;
+        }
+
+        static Pi7Accessor create(Class<?> cls) {
+            Field f = findField(cls, "b");
+            // Ensure b is an object reference (not primitive int like Lni7.b:I).
+            if (f != null && !f.getType().isPrimitive()) {
+                return new Pi7Accessor(f);
+            }
+            return new Pi7Accessor(null);
+        }
+    }
+
+    private static final class Wl7Accessor {
+        final Field uidField;
+        final Field authorUidField;
+        final Field thumbUrlField;
+        final Field captionField;
+        final Field dateSecondsField;
+        final Field senderNameField;
+        final Field isOwnField;
+        final Field isVideoField;
+        final Field videoUrlField;
+        final Field overlaysField;
+
+        private Wl7Accessor(
+                Field uidField,
+                Field authorUidField,
+                Field thumbUrlField,
+                Field captionField,
+                Field dateSecondsField,
+                Field senderNameField,
+                Field isOwnField,
+                Field isVideoField,
+                Field videoUrlField,
+                Field overlaysField
+        ) {
+            this.uidField = uidField;
+            this.authorUidField = authorUidField;
+            this.thumbUrlField = thumbUrlField;
+            this.captionField = captionField;
+            this.dateSecondsField = dateSecondsField;
+            this.senderNameField = senderNameField;
+            this.isOwnField = isOwnField;
+            this.isVideoField = isVideoField;
+            this.videoUrlField = videoUrlField;
+            this.overlaysField = overlaysField;
+        }
+
+        static Wl7Accessor create(Class<?> cls) {
+            Field a = findField(cls, "a");
+            Field b = findField(cls, "b");
+            Field c = findField(cls, "c");
+            Field d = findField(cls, "d");
+            Field e = findField(cls, "e");
+            Field g = findField(cls, "g");
+            Field i = findField(cls, "i");
+            Field j = findField(cls, "j");
+            Field n = findField(cls, "n");
+            Field p = findField(cls, "p");
+            if (a == null || a.getType() != String.class
+                    || e == null || e.getType() != long.class) {
+                return new Wl7Accessor(null, null, null, null, null, null, null, null, null, null);
+            }
+            return new Wl7Accessor(
+                    a,
+                    b != null && b.getType() == String.class ? b : null,
+                    c != null && c.getType() == String.class ? c : null,
+                    d != null && d.getType() == String.class ? d : null,
+                    e,
+                    g != null && g.getType() == String.class ? g : null,
+                    i != null && i.getType() == boolean.class ? i : null,
+                    j != null && j.getType() == boolean.class ? j : null,
+                    n != null && n.getType() == String.class ? n : null,
+                    p
+            );
+        }
+    }
+}

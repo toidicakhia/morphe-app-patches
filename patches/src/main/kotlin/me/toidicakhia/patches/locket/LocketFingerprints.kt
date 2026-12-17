@@ -1296,3 +1296,29 @@ internal object LocketCaptionPickerSheetFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(string("caption-picker"))
 )
+
+/**
+ * History feed model constructor in 2.5.2 (`Lhq7.<init>(List<Lqi7>)V`).
+ * Stores the ordered feed items and validates unique `Lqi7.a()` keys (throws
+ * `"Failed requirement."` on duplicate keys).
+ */
+internal object LocketHistoryFeedInitFingerprint : Fingerprint(
+    definingClass = "Lhq7;",
+    name = "<init>",
+    parameters = listOf("Ljava/util/List;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    filters = listOf(string("Failed requirement."))
+)
+
+/**
+ * 3-column History Grid lazy items lambda in 2.5.2 (`Lvn6.invoke(Object)Object`),
+ * constructed by `Lun6.a` (`"history-grid"`). Reads `Leq7.a:List<Lwl7>` directly.
+ */
+internal object LocketHistoryGridItemsFingerprint : Fingerprint(
+    definingClass = "Lvn6;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
