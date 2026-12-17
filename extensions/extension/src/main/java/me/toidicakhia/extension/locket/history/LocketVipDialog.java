@@ -116,7 +116,7 @@ public final class LocketVipDialog {
 
         final WeakReference<Activity> actRef = new WeakReference<>(activity);
         final float d = density(activity);
-        final Dialog dialog = new Dialog(activity);
+        final Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         FrameLayout backdrop = new FrameLayout(activity);
@@ -230,8 +230,8 @@ public final class LocketVipDialog {
 
         backdrop.addView(sheet);
         dialog.setContentView(backdrop);
-        LocketBottomSheetChrome.configureWindow(dialog.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), false);
         dialog.show();
+        LocketBottomSheetChrome.configureWindow(dialog.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), false);
         LocketBottomSheetChrome.animateEntrance(sheet, d);
     }
 
@@ -242,13 +242,15 @@ public final class LocketVipDialog {
         private final float d;
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+        private FrameLayout backdropView;
+        private LinearLayout sheetView;
         private TextView summaryView;
         private TextView folderPreviewView;
         private LinearLayout friendsListContainer;
         private boolean dismissed;
 
         ManagerSheet(Activity activity, Runnable onChanged) {
-            super(activity);
+            super(activity, android.R.style.Theme_Translucent_NoTitleBar);
             this.hostRef = new WeakReference<>(activity);
             this.onChanged = onChanged;
             this.d = density(activity);
@@ -256,6 +258,12 @@ public final class LocketVipDialog {
             buildUi(activity);
             refreshFolderPreview();
             populateFriendsAsync();
+        }
+
+        @Override
+        protected void onStart() {
+            super.onStart();
+            LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetView, dp(d, 48), dp(d, 20), false);
         }
 
         private void buildUi(Activity activity) {
@@ -484,9 +492,10 @@ public final class LocketVipDialog {
             sheet.addView(scroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             backdrop.addView(sheet);
+            this.backdropView = backdrop;
+            this.sheetView = sheet;
             setContentView(backdrop);
 
-            LocketBottomSheetChrome.configureWindow(getWindow(), backdrop, sheet, dp(d, 48), dp(d, 20), false);
             setOnShowListener(ignored -> LocketBottomSheetChrome.animateEntrance(sheet, d));
             setOnDismissListener(ignored -> dismissed = true);
         }
@@ -515,7 +524,7 @@ public final class LocketVipDialog {
             if (!isAlive(activity)) {
                 return;
             }
-            Dialog prompt = new Dialog(activity);
+            Dialog prompt = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
             prompt.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
             FrameLayout backdrop = new FrameLayout(activity);
@@ -586,8 +595,8 @@ public final class LocketVipDialog {
 
             backdrop.addView(sheet);
             prompt.setContentView(backdrop);
-            LocketBottomSheetChrome.configureWindow(prompt.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), true);
             prompt.show();
+            LocketBottomSheetChrome.configureWindow(prompt.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), true);
             LocketBottomSheetChrome.animateEntrance(sheet, d);
         }
 

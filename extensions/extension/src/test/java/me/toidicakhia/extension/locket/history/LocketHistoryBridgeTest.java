@@ -153,6 +153,19 @@ class LocketHistoryBridgeTest {
         List<?> grid = LocketHistoryBridge.interceptGridPhotos(Arrays.asList(p1, p2));
         assertEquals(1, grid.size());
         assertEquals(p2, grid.get(0));
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+
+        LocketHistoryBridge.onCameraViewfinderVisible();
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+    }
+
+    @Test
+    void sanitizeSegmentDoesNotSplitUtf16SurrogatePairAtMaxLen() {
+        // 47 ASCII chars + 1 surrogate-pair emoji (2 UTF-16 chars) -> 49 chars; must drop dangling high surrogate.
+        String input = "a".repeat(47) + "\uD83D\uDE00";
+        String sanitized = LocketGallerySaver.sanitizeSingleSegment(input);
+        assertEquals(47, sanitized.length());
+        assertFalse(Character.isHighSurrogate(sanitized.charAt(sanitized.length() - 1)));
     }
 
     public static final class FakePi7 {

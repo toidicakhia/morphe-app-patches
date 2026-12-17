@@ -78,6 +78,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
     private final Runnable onChanged;
     private final float d;
 
+    private FrameLayout backdropView;
+    private LinearLayout sheetView;
     private EditText queryInput;
     private String draftMedia;
     private String draftRange;
@@ -231,7 +233,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
     }
 
     private LocketHistoryFilterDialog(Activity hostActivity, Runnable onChanged) {
-        super(hostActivity);
+        super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
         this.hostRef = new WeakReference<>(hostActivity);
         this.onChanged = onChanged;
         this.d = density(hostActivity);
@@ -240,6 +242,12 @@ public final class LocketHistoryFilterDialog extends Dialog {
         this.draftBookmarkedOnly = activeBookmarkedOnly;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         buildUi(hostActivity);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetView, dp(d, 48), dp(d, 20), true);
     }
 
     private void buildUi(Activity activity) {
@@ -414,9 +422,10 @@ public final class LocketHistoryFilterDialog extends Dialog {
         scroll.addView(content);
         sheet.addView(scroll);
         backdrop.addView(sheet);
+        this.backdropView = backdrop;
+        this.sheetView = sheet;
         setContentView(backdrop);
 
-        LocketBottomSheetChrome.configureWindow(getWindow(), backdrop, sheet, dp(d, 48), dp(d, 20), true);
         setOnShowListener(ignored -> LocketBottomSheetChrome.animateEntrance(sheet, d));
     }
 

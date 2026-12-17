@@ -99,6 +99,8 @@ public final class LocketBookmarksDialog extends Dialog {
     private final List<Bitmap> activeThumbBitmaps = new ArrayList<>();
     private final Runnable searchDebounceRunnable = this::renderList;
 
+    private FrameLayout backdropView;
+    private LinearLayout sheetView;
     private TextView countSubtitle;
     private LinearLayout listCard;
     private List<LocketBookmarksStore.BookmarkEntry> allEntries = new ArrayList<>();
@@ -118,7 +120,7 @@ public final class LocketBookmarksDialog extends Dialog {
     }
 
     private LocketBookmarksDialog(Activity hostActivity, Runnable onChanged) {
-        super(hostActivity);
+        super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
         this.hostRef = new WeakReference<>(hostActivity);
         this.onChanged = onChanged;
         this.d = density(hostActivity);
@@ -126,6 +128,12 @@ public final class LocketBookmarksDialog extends Dialog {
         LocketBookmarksStore.init(hostActivity);
         buildUi(hostActivity);
         reloadBookmarksAsync();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetView, dp(d, 48), dp(d, 20), true);
     }
 
     private void buildUi(Activity activity) {
@@ -193,9 +201,10 @@ public final class LocketBookmarksDialog extends Dialog {
         scroll.addView(content);
         sheet.addView(scroll);
         backdrop.addView(sheet);
+        this.backdropView = backdrop;
+        this.sheetView = sheet;
         setContentView(backdrop);
 
-        LocketBottomSheetChrome.configureWindow(getWindow(), backdrop, sheet, dp(d, 48), dp(d, 20), true);
         setOnShowListener(ignored -> LocketBottomSheetChrome.animateEntrance(sheet, d));
         setOnDismissListener(ignored -> cleanupOnDismiss());
     }
@@ -539,18 +548,26 @@ public final class LocketBookmarksDialog extends Dialog {
         private final Runnable onRemoved;
         private final float d;
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private FrameLayout backdropView;
+        private LinearLayout sheetView;
         private ImageView previewView;
         private Bitmap previewBitmap;
         private boolean detailDismissed;
 
         DetailSheet(Activity activity, LocketBookmarksStore.BookmarkEntry entry, Runnable onRemoved) {
-            super(activity);
+            super(activity, android.R.style.Theme_Translucent_NoTitleBar);
             this.hostRef = new WeakReference<>(activity);
             this.entry = entry;
             this.onRemoved = onRemoved;
             this.d = density(activity);
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             buildDetailUi(activity);
+        }
+
+        @Override
+        protected void onStart() {
+            super.onStart();
+            LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetView, dp(d, 48), dp(d, 22), false);
         }
 
         private void buildDetailUi(Activity activity) {
@@ -650,8 +667,9 @@ public final class LocketBookmarksDialog extends Dialog {
             sheet.addView(actionsCard);
 
             backdrop.addView(sheet);
+            this.backdropView = backdrop;
+            this.sheetView = sheet;
             setContentView(backdrop);
-            LocketBottomSheetChrome.configureWindow(getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), false);
             setOnShowListener(ignored -> LocketBottomSheetChrome.animateEntrance(sheet, d));
             setOnDismissListener(ignored -> {
                 detailDismissed = true;

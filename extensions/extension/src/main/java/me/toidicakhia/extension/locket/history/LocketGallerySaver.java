@@ -192,6 +192,9 @@ public final class LocketGallerySaver {
         while (end > start && isEdgeTrimChar(sb.charAt(end - 1))) {
             end--;
         }
+        if (end > start && Character.isHighSurrogate(sb.charAt(end - 1))) {
+            end--;
+        }
         String result = sb.substring(start, end);
         if (result.isEmpty() || ".".equals(result) || "..".equals(result)) {
             return "";
@@ -220,6 +223,9 @@ public final class LocketGallerySaver {
             start++;
         }
         while (end > start && isEdgeTrimChar(sb.charAt(end - 1))) {
+            end--;
+        }
+        if (end > start && Character.isHighSurrogate(sb.charAt(end - 1))) {
             end--;
         }
         return sb.substring(start, end);

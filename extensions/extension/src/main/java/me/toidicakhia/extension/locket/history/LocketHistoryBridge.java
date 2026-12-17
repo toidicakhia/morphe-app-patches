@@ -18,8 +18,6 @@
  */
 package me.toidicakhia.extension.locket.history;
 
-import android.os.SystemClock;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -62,7 +60,6 @@ public final class LocketHistoryBridge {
     private static final String TAG = "LocketHistoryBridge";
     private static final int MAX_KNOWN_FRIENDS = 2000;
     private static final int MAX_LAST_SNAPSHOT = 500;
-    private static final long HISTORY_ACTIVE_FRESHNESS_MS = 1800L;
 
     public static final FilterState EMPTY_FILTER = new FilterState("", MEDIA_ALL, 0L, false);
 
@@ -100,7 +97,6 @@ public final class LocketHistoryBridge {
     private static volatile FilterState activeFilter = EMPTY_FILTER;
     private static volatile LocketHistoryMoment currentMoment;
     private static volatile boolean historyVisibleFlag;
-    private static volatile long lastHistoryComposeUptimeMs;
     private static volatile List<LocketHistoryMoment> lastIndexedMoments = Collections.emptyList();
 
     // Cached reflection handles keyed by runtime class (safe for both real 2.5.2 DEX & JVM tests).
@@ -183,7 +179,7 @@ public final class LocketHistoryBridge {
         if (LocketSettings.isPaused()) {
             return rawPhotos;
         }
-        noteHistoryComposed();
+        historyVisibleFlag = true;
 
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
@@ -232,9 +228,6 @@ public final class LocketHistoryBridge {
             return;
         }
         historyVisibleFlag = historyVisible;
-        if (historyVisible) {
-            noteHistoryComposed();
-        }
         LocketHistoryMoment extracted = wl7Moment != null ? extractMomentFromWl7(wl7Moment) : null;
         if (extracted != null) {
             recordKnownFriend(extracted);
@@ -260,15 +253,7 @@ public final class LocketHistoryBridge {
     }
 
     public static boolean isHistoryScreenActive() {
-        if (!historyVisibleFlag) {
-            return false;
-        }
-        long last = lastHistoryComposeUptimeMs;
-        if (last <= 0L) {
-            return true;
-        }
-        long now = safeUptimeMillis();
-        return now <= 0L || (now - last) <= HISTORY_ACTIVE_FRESHNESS_MS;
+        return historyVisibleFlag;
     }
 
     public static Map<String, String> getKnownFriendsSnapshot() {
@@ -352,7 +337,6 @@ public final class LocketHistoryBridge {
         activeFilter = EMPTY_FILTER;
         currentMoment = null;
         historyVisibleFlag = false;
-        lastHistoryComposeUptimeMs = 0L;
         lastIndexedMoments = Collections.emptyList();
         KNOWN_FRIENDS.clear();
         LISTENERS.clear();
@@ -387,21 +371,6 @@ public final class LocketHistoryBridge {
                 r.run();
             } catch (Throwable ignored) {
             }
-        }
-    }
-
-    private static void noteHistoryComposed() {
-        long now = safeUptimeMillis();
-        if (now > 0L) {
-            lastHistoryComposeUptimeMs = now;
-        }
-    }
-
-    private static long safeUptimeMillis() {
-        try {
-            return SystemClock.uptimeMillis();
-        } catch (Throwable ignored) {
-            return 0L;
         }
     }
 
