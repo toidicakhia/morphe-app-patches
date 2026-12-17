@@ -1,9 +1,20 @@
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.network.locketSpoofFirebaseCertPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.LOCKET_PACKAGE_NAME
 import org.w3c.dom.Document
@@ -11,6 +22,101 @@ import org.w3c.dom.Element
 
 private val packagePattern = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
 private const val RECEIVER_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+private const val ANDROID_PACKAGE_HEADER = "X-Android-Package"
+private const val FIREBASE_AUTH_API_PREFIX = "Lcom/google/android/gms/internal/firebase-auth-api/"
+private val URL_CONNECTION_TYPES = setOf("Ljava/net/URLConnection;", "Ljava/net/HttpURLConnection;")
+private val HEADER_SETTER_METHODS = setOf("setRequestProperty", "addRequestProperty")
+private const val HEADER_SEARCH_WINDOW = 12
+
+internal fun findFirebaseAndroidPackageHeaderSites(instructions: List<Instruction>): List<Pair<Int, Int>> {
+    val sites = mutableListOf<Pair<Int, Int>>()
+    for (index in instructions.indices) {
+        val instruction = instructions[index]
+        if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) {
+            continue
+        }
+        val literal = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+        if (literal != ANDROID_PACKAGE_HEADER) continue
+        val keyReg = (instruction as? OneRegisterInstruction)?.registerA ?: continue
+
+        val end = minOf(instructions.lastIndex, index + HEADER_SEARCH_WINDOW)
+        for (candidateIndex in (index + 1)..end) {
+            val candidate = instructions[candidateIndex]
+            if (candidate.opcode == Opcode.INVOKE_VIRTUAL || candidate.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+                val methodRef = (candidate as? ReferenceInstruction)?.reference as? MethodReference
+                if (methodRef != null &&
+                    methodRef.definingClass in URL_CONNECTION_TYPES &&
+                    methodRef.name in HEADER_SETTER_METHODS &&
+                    methodRef.parameterTypes == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+                    methodRef.returnType == "V"
+                ) {
+                    val regs = when (candidate) {
+                        is FiveRegisterInstruction if candidate.registerCount == 3 ->
+                            Triple(candidate.registerC, candidate.registerD, candidate.registerE)
+                        is RegisterRangeInstruction if candidate.registerCount == 3 ->
+                            Triple(candidate.startRegister, candidate.startRegister + 1, candidate.startRegister + 2)
+                        else -> null
+                    }
+                    if (regs != null && regs.second == keyReg) {
+                        val (connReg, _, valReg) = regs
+                        if (valReg != connReg && valReg != keyReg && valReg <= 255) {
+                            sites.add(candidateIndex to valReg)
+                        }
+                        break
+                    }
+                }
+            }
+            if (candidate.opcode.setsRegister() && (candidate as? OneRegisterInstruction)?.registerA == keyReg) {
+                break
+            }
+        }
+    }
+    return sites
+}
+
+private val locketSpoofFirebasePackagePatch = bytecodePatch(
+    description = "Spoofs X-Android-Package to the original Locket package for Firebase requests on cloned builds."
+) {
+    execute {
+        val targetTypes = mutableListOf<String>()
+        classDefForEach { classDef ->
+            val hasHeader = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                        ANDROID_PACKAGE_HEADER
+                } == true
+            }
+            if (hasHeader) {
+                targetTypes.add(classDef.type)
+            }
+        }
+
+        var patchedSites = 0
+        var patchedFirebaseAuth = false
+        for (type in targetTypes) {
+            val mutableClass = mutableClassDefBy(type)
+            for (method in mutableClass.methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                val sites = findFirebaseAndroidPackageHeaderSites(instructions)
+                if (sites.isEmpty()) continue
+                for ((invokeIndex, valReg) in sites.sortedByDescending { it.first }) {
+                    method.addInstruction(invokeIndex, "const-string v$valReg, \"$LOCKET_PACKAGE_NAME\"")
+                    patchedSites++
+                }
+                if (type.startsWith(FIREBASE_AUTH_API_PREFIX)) {
+                    patchedFirebaseAuth = true
+                }
+            }
+        }
+
+        if (patchedSites == 0 || !patchedFirebaseAuth) {
+            throw PatchException(
+                "Expected Firebase Auth X-Android-Package header sites to spoof, patched=$patchedSites " +
+                    "(firebaseAuth=$patchedFirebaseAuth)."
+            )
+        }
+    }
+}
 
 internal fun cloneLocketManifest(manifest: Document, packageName: String, label: String) {
     val root = manifest.documentElement
@@ -67,6 +173,7 @@ val locketCloneAppPatch = resourcePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.SYSTEM)
+    dependsOn(locketSpoofFirebasePackagePatch, locketSpoofFirebaseCertPatch)
 
     val clonePackage by stringOption(
         key = "packageName",
