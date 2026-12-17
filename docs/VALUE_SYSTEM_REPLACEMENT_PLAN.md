@@ -275,6 +275,13 @@ option MicroG của 4 app về `shared/gms/MicroGOptions.kt`
 `:patches:test` xanh. Các bộ `VALID_*` vẫn giữ vì JS generation và validator
 hiện tại còn dùng tới.
 
+Render setting trong `LocketExtraDialog` cũng được gom về ba helper:
+`showChoiceDialog` (5 dialog chọn từ danh sách), `showTextDialog` (5 dialog nhập
+text) và overload `showSliderDialog(title, IntSetting, step, suffix, hint, row, description)`
+cho 4 slider gắn với row; bảng màu vàng (`GOLD_COLOR_OPTIONS`) dùng chung cho cả
+mô tả và dialog chọn màu. Các hàm render còn lại giữ riêng vì khác biệt thật
+(slider blur dạng lựa chọn kèm refresh widget, dialog gallery, ...).
+
 Chưa làm: chuyển các option dạng số sang typed `intOption/floatOption`
 (thay đổi metadata, lựa chọn đã lưu của user có thể bị reset — cần chốt riêng)
 và Phase 3 (đổi injection site ở `patches/` sang feature-id).

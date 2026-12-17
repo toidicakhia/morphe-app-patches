@@ -55,6 +55,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -78,6 +82,7 @@ import me.toidicakhia.extension.locket.widget.LocketCustomWidget;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
+import me.toidicakhia.extension.shared.settings.IntSetting;
 
 public final class LocketExtraDialog extends Dialog {
 
@@ -1005,18 +1010,49 @@ public final class LocketExtraDialog extends Dialog {
         scheduleRemainingSections();
     }
 
-    private void showDefaultReactionDialog() {
-        String[] emojis = {"💛", "🔥", "😂", "👍", "💀", "😍", "💝", "❤️", "🥰", "😮", "😢", "👏"};
+    private void showChoiceDialog(String title, String[] labels, String toastMessage,
+                                  IntConsumer onPick) {
         new AlertDialog.Builder(activity)
-                .setTitle("Default reaction")
-                .setItems(emojis, (dialog, which) -> {
-                    LocketSettings.DEFAULT_REACTION.set(activity, emojis[which]);
+                .setTitle(title)
+                .setItems(labels, (dialog, which) -> {
+                    onPick.accept(which);
                     LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Reaction applies after restart", Toast.LENGTH_SHORT)
-                            .show();
+                    if (toastMessage != null) {
+                        Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+                    }
                     refreshContent();
                 })
                 .show();
+    }
+
+    private void showTextDialog(String title, String message, String hint, String initialText,
+                                int inputType, String toastMessage, Consumer<String> onSave) {
+        EditText input = new EditText(activity);
+        input.setHint(hint);
+        if (initialText != null) {
+            input.setText(initialText);
+        }
+        input.setInputType(inputType);
+        new AlertDialog.Builder(activity)
+                .setTitle(title)
+                .setMessage(message)
+                .setView(input)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    onSave.accept(input.getText().toString());
+                    LocketPreferences.flush(activity);
+                    if (toastMessage != null) {
+                        Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+                    }
+                    refreshContent();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showDefaultReactionDialog() {
+        String[] emojis = {"💛", "🔥", "😂", "👍", "💀", "😍", "💝", "❤️", "🥰", "😮", "😢", "👏"};
+        showChoiceDialog("Default reaction", emojis, "Reaction applies after restart",
+                which -> LocketSettings.DEFAULT_REACTION.set(activity, emojis[which]));
     }
 
     private String spoofTimeDescription() {
@@ -1029,96 +1065,72 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showStreakDaysDialog() {
-        EditText input = new EditText(activity);
-        input.setHint("0 = real streak");
-        input.setText(LocketSettings.STREAK_SPOOF_DAYS.get() > 0
-                ? String.valueOf(LocketSettings.STREAK_SPOOF_DAYS.get()) : "");
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        new AlertDialog.Builder(activity)
-                .setTitle("Spoofed streak days")
-                .setMessage("Enter the streak count to display (0-36500). 0 or empty = your real streak.")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String text = input.getText().toString().trim();
+        showTextDialog("Spoofed streak days",
+                "Enter the streak count to display (0-36500). 0 or empty = your real streak.",
+                "0 = real streak",
+                LocketSettings.STREAK_SPOOF_DAYS.get() > 0
+                        ? String.valueOf(LocketSettings.STREAK_SPOOF_DAYS.get()) : null,
+                InputType.TYPE_CLASS_NUMBER, null,
+                text -> {
+                    String trimmed = text.trim();
                     int days = 0;
-                    if (!text.isEmpty()) {
+                    if (!trimmed.isEmpty()) {
                         try {
-                            days = Integer.parseInt(text);
+                            days = Integer.parseInt(trimmed);
                         } catch (NumberFormatException ignored) {
                             days = 0;
                         }
                     }
                     LocketSettings.STREAK_SPOOF_DAYS.set(activity, days);
-                    LocketPreferences.flush(activity);
-                    refreshContent();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     private void showSpoofCoordinatesDialog() {
-        EditText input = new EditText(activity);
-        input.setHint("35.6762, 139.6503 for Tokyo");
-        if (LocketSettings.hasSpoofCoordinates()) {
-            input.setText(String.format(java.util.Locale.US, "%.4f, %.4f",
-                    LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude()));
-        }
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(activity)
-                .setTitle("Spoof coordinates")
-                .setMessage("Enter latitude, longitude. Leave empty and Save to use your real location.")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String text = input.getText().toString().trim();
-                    String[] parts = text.split("[,\\s]+");
-                    if (text.isEmpty()) {
+        showTextDialog("Spoof coordinates",
+                "Enter latitude, longitude. Leave empty and Save to use your real location.",
+                "35.6762, 139.6503 for Tokyo",
+                LocketSettings.hasSpoofCoordinates()
+                        ? String.format(java.util.Locale.US, "%.4f, %.4f",
+                                LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude())
+                        : null,
+                InputType.TYPE_CLASS_TEXT, null,
+                text -> {
+                    String trimmed = text.trim();
+                    String[] parts = trimmed.split("[,\\s]+");
+                    if (trimmed.isEmpty()) {
                         LocketSettings.setSpoofCoordinates(activity, Double.NaN, Double.NaN);
-                        LocketPreferences.flush(activity);
                     } else if (parts.length == 2) {
                         try {
                             LocketSettings.setSpoofCoordinates(activity,
                                     Double.parseDouble(parts[0]),
                                     Double.parseDouble(parts[1]));
-                            LocketPreferences.flush(activity);
                         } catch (NumberFormatException ignored) {
                         }
                     }
-                    refreshContent();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     private void showTimeSpoofDialog() {
-        EditText input = new EditText(activity);
-        input.setHint("2026-12-25 09:30");
-        if (LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
-            input.setText(spoofTimeDescription());
-        }
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(activity)
-                .setTitle("Spoofed time")
-                .setMessage("Enter a date and time (yyyy-MM-dd HH:mm, device timezone). "
-                        + "Leave empty and Save to clear.")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String text = input.getText().toString().trim();
+        showTextDialog("Spoofed time",
+                "Enter a date and time (yyyy-MM-dd HH:mm, device timezone). "
+                        + "Leave empty and Save to clear.",
+                "2026-12-25 09:30",
+                LocketSettings.TIME_SPOOF_MILLIS.get() > 0 ? spoofTimeDescription() : null,
+                InputType.TYPE_CLASS_TEXT, null,
+                text -> {
+                    String trimmed = text.trim();
                     long millis = 0;
-                    if (!text.isEmpty()) {
+                    if (!trimmed.isEmpty()) {
                         try {
                             millis = new java.text.SimpleDateFormat(
                                     "yyyy-MM-dd HH:mm", java.util.Locale.US)
-                                    .parse(text).getTime();
+                                    .parse(trimmed).getTime();
                         } catch (Exception ignored) {
                             millis = 0;
                         }
                     }
                     LocketSettings.TIME_SPOOF_MILLIS.set(activity, millis);
-                    LocketPreferences.flush(activity);
-                    refreshContent();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     private void showCameraFilmStyleDialog() {
@@ -1128,16 +1140,8 @@ public final class LocketExtraDialog extends Dialog {
         for (int i = 0; i < presets.length; i++) {
             labels[i] = presets[i].label;
         }
-        new AlertDialog.Builder(activity)
-                .setTitle("Camera film style")
-                .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setCameraFilmStyle(activity, presets[which].id);
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Film style applies to new captures",
-                            Toast.LENGTH_SHORT).show();
-                    refreshContent();
-                })
-                .show();
+        showChoiceDialog("Camera film style", labels, "Film style applies to new captures",
+                which -> LocketSettings.setCameraFilmStyle(activity, presets[which].id));
     }
 
     private String zoomTapStopsDescription() {
@@ -1146,48 +1150,27 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showZoomTapStopsDialog() {
-        EditText input = new EditText(activity);
-        input.setHint("0.5 1 2 3 5");
-        input.setText(LocketSettings.getZoomTapStopsText());
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(activity)
-                .setTitle("Zoom tap stops")
-                .setMessage("Enter up to 8 zoom ratios separated by spaces "
+        showTextDialog("Zoom tap stops",
+                "Enter up to 8 zoom ratios separated by spaces "
                         + "(for example: 0.5 1 1.5 2 3 5). Stored stops cycle "
-                        + "in order, limited to the lens range.")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    LocketSettings.setZoomTapStops(activity, input.getText().toString());
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Zoom stops updated", Toast.LENGTH_SHORT).show();
-                    refreshContent();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                        + "in order, limited to the lens range.",
+                "0.5 1 2 3 5",
+                LocketSettings.getZoomTapStopsText(),
+                InputType.TYPE_CLASS_TEXT, "Zoom stops updated",
+                text -> LocketSettings.setZoomTapStops(activity, text));
     }
 
     private void showCustomQuickReactionsDialog() {
-        EditText input = new EditText(activity);
-        input.setHint("💛 🔥 😂 👍 💀");
-        input.setText(String.join(
-                " ", LocketSettings.getCustomQuickReactionsList()));
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(activity)
-                .setTitle("Custom quick reactions")
-                .setMessage("Enter up to 20 emojis separated by spaces. They replace "
-                        + "the whole quick-reaction row.")
-                .setView(input)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    LocketSettings.setCustomQuickReactions(
-                            activity, input.getText().toString());
+        showTextDialog("Custom quick reactions",
+                "Enter up to 20 emojis separated by spaces. They replace "
+                        + "the whole quick-reaction row.",
+                "💛 🔥 😂 👍 💀",
+                String.join(" ", LocketSettings.getCustomQuickReactionsList()),
+                InputType.TYPE_CLASS_TEXT, "Reactions apply after restart",
+                text -> {
+                    LocketSettings.setCustomQuickReactions(activity, text);
                     LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(activity, true);
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Reactions apply after restart",
-                            Toast.LENGTH_SHORT).show();
-                    refreshContent();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     private String fontDescription(String family) {
@@ -1215,85 +1198,41 @@ public final class LocketExtraDialog extends Dialog {
                 "sans-serif-medium",
                 "cursive"
         };
-        new AlertDialog.Builder(activity)
-                .setTitle("Font")
-                .setItems(labels, (dialog, which) -> {
-                    LocketSettings.CUSTOM_FONT.set(activity, families[which]);
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Font applies after restart", Toast.LENGTH_SHORT)
-                            .show();
-                    refreshContent();
-                })
-                .show();
+        showChoiceDialog("Font", labels, "Font applies after restart",
+                which -> LocketSettings.CUSTOM_FONT.set(activity, families[which]));
     }
 
+    private static final String[][] GOLD_COLOR_OPTIONS = {
+            {"#FFB703", "Locket yellow"},
+            {"#FFD871", "Light yellow"},
+            {"#FF2D65", "Hot pink"},
+            {"#19F1FF", "Cyan"},
+            {"#88FF6A", "Lime"},
+            {"#EAAAFF", "Lavender"},
+            {"#FFB800", "Amber"},
+            {"#FFFFFF", "White"},
+            {"#000000", "Black"},
+    };
+
     private static String goldColorDescription(String color) {
-        String name;
-        switch (color == null ? "" : color.toUpperCase(java.util.Locale.US)) {
-            case "#FFD871":
-                name = "Light yellow";
-                break;
-            case "#FF2D65":
-                name = "Hot pink";
-                break;
-            case "#19F1FF":
-                name = "Cyan";
-                break;
-            case "#88FF6A":
-                name = "Lime";
-                break;
-            case "#EAAAFF":
-                name = "Lavender";
-                break;
-            case "#FFB800":
-                name = "Amber";
-                break;
-            case "#FFFFFF":
-                name = "White";
-                break;
-            case "#000000":
-                name = "Black";
-                break;
-            default:
-                name = "Locket yellow";
-                break;
+        String upper = color == null ? "" : color.toUpperCase(java.util.Locale.US);
+        for (String[] option : GOLD_COLOR_OPTIONS) {
+            if (option[0].equals(upper)) {
+                return option[1] + ". Applies after restart.";
+            }
         }
-        return name + ". Applies after restart.";
+        return "Locket yellow. Applies after restart.";
     }
 
     private void showGoldColorDialog() {
-        String[] labels = {
-                "Locket yellow",
-                "Light yellow",
-                "Hot pink",
-                "Cyan",
-                "Lime",
-                "Lavender",
-                "Amber",
-                "White",
-                "Black"
-        };
-        String[] colors = {
-                "#FFB703",
-                "#FFD871",
-                "#FF2D65",
-                "#19F1FF",
-                "#88FF6A",
-                "#EAAAFF",
-                "#FFB800",
-                "#FFFFFF",
-                "#000000"
-        };
-        new AlertDialog.Builder(activity)
-                .setTitle("Gold colour")
-                .setItems(labels, (dialog, which) -> {
-                    LocketSettings.setGoldColor(activity, colors[which]);
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Gold colour applies after restart", Toast.LENGTH_SHORT)
-                            .show();
-                    refreshContent();
-                })
-                .show();
+        String[] labels = new String[GOLD_COLOR_OPTIONS.length];
+        String[] colors = new String[GOLD_COLOR_OPTIONS.length];
+        for (int i = 0; i < GOLD_COLOR_OPTIONS.length; i++) {
+            colors[i] = GOLD_COLOR_OPTIONS[i][0];
+            labels[i] = GOLD_COLOR_OPTIONS[i][1];
+        }
+        showChoiceDialog("Gold colour", labels, "Gold colour applies after restart.",
+                which -> LocketSettings.setGoldColor(activity, colors[which]));
     }
 
     private static String videoSizeDescription(int size) {
@@ -1314,16 +1253,8 @@ public final class LocketExtraDialog extends Dialog {
                 "176x176"
         };
         int[] sizes = {0, 720, 576, 480, 368, 256, 176};
-        new AlertDialog.Builder(activity)
-                .setTitle("Video size")
-                .setItems(labels, (dialog, which) -> {
-                    LocketSettings.VIDEO_SIZE.set(activity, sizes[which]);
-                    LocketPreferences.flush(activity);
-                    Toast.makeText(activity, "Video size applies to the next video", Toast.LENGTH_SHORT)
-                            .show();
-                    refreshContent();
-                })
-                .show();
+        showChoiceDialog("Video size", labels, "Video size applies to the next video",
+                which -> LocketSettings.VIDEO_SIZE.set(activity, sizes[which]));
     }
 
     private static String maxVideoLengthDescription(int seconds) {
@@ -1332,21 +1263,12 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showMaxVideoLengthDialog() {
-        showSliderDialog(
-                "Max recording time",
-                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.min(),
-                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.max(),
-                1,
-                LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get(),
+        showSliderDialog("Max recording time", LocketSettings.MAX_VIDEO_LENGTH_SECONDS, 1,
                 " seconds",
                 "Camera recordings stop at this length. Gallery videos are not "
                         + "limited by this value. Applies to the next video you "
                         + "record.",
-                seconds -> {
-                    LocketSettings.MAX_VIDEO_LENGTH_SECONDS.set(activity, seconds);
-                    rows.setDescription(maxVideoLengthRow, maxVideoLengthDescription(seconds));
-                }
-        );
+                maxVideoLengthRow, LocketExtraDialog::maxVideoLengthDescription);
     }
 
     private static String widgetRefreshDescription(int minutes) {
@@ -1355,20 +1277,11 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showWidgetRefreshDialog() {
-        showSliderDialog(
-                "Widget refresh interval",
-                LocketSettings.WIDGET_REFRESH_MINUTES.min(),
-                LocketSettings.WIDGET_REFRESH_MINUTES.max(),
-                1,
-                LocketSettings.WIDGET_REFRESH_MINUTES.get(),
+        showSliderDialog("Widget refresh interval", LocketSettings.WIDGET_REFRESH_MINUTES, 1,
                 " minutes",
                 "How often the widget asks Locket for new Lockets. The alarm is "
                         + "rescheduled on restart, so the new interval applies then.",
-                minutes -> {
-                    LocketSettings.WIDGET_REFRESH_MINUTES.set(activity, minutes);
-                    rows.setDescription(widgetRefreshRow, widgetRefreshDescription(minutes));
-                }
-        );
+                widgetRefreshRow, LocketExtraDialog::widgetRefreshDescription);
     }
 
     private static String widgetBlurStrengthDescription(int strength) {
@@ -1637,38 +1550,32 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showPhotoQualityDialog() {
-        showSliderDialog(
-                "JPEG quality",
-                LocketSettings.PHOTO_QUALITY.min(),
-                LocketSettings.PHOTO_QUALITY.max(),
-                1,
-                LocketSettings.PHOTO_QUALITY.get(),
-                "%",
+        showSliderDialog("JPEG quality", LocketSettings.PHOTO_QUALITY, 1, "%",
                 "Lower quality makes full photos smaller and faster to save. "
                         + "Higher quality keeps more detail. Applies when the camera opens next.",
-                percent -> {
-                    LocketSettings.PHOTO_QUALITY.set(activity, percent);
-                    rows.setDescription(photoQualityRow, photoQualityDescription(percent));
-                }
-        );
+                photoQualityRow, LocketExtraDialog::photoQualityDescription);
     }
 
     private void showVideoQualityDialog() {
-        showSliderDialog(
-                "Video quality",
-                LocketSettings.VIDEO_BITRATE.min(),
-                LocketSettings.VIDEO_BITRATE.max(),
-                LocketSettings.VIDEO_BITRATE_STEP_KBPS,
-                LocketSettings.VIDEO_BITRATE.get(),
-                " kbps",
+        showSliderDialog("Video quality", LocketSettings.VIDEO_BITRATE,
+                LocketSettings.VIDEO_BITRATE_STEP_KBPS, " kbps",
                 LocketSettings.VIDEO_BITRATE.min() + " kbps is about 5.5 MB per 60 seconds "
                         + "with audio; " + LocketSettings.VIDEO_BITRATE.max()
                         + " kbps is about 10 MB. Applies to the next recording.",
-                kbps -> {
-                    LocketSettings.VIDEO_BITRATE.set(activity, kbps);
-                    rows.setDescription(videoQualityRow, videoQualityDescription(kbps));
-                }
-        );
+                videoQualityRow, LocketExtraDialog::videoQualityDescription);
+    }
+
+    private void showSliderDialog(String titleText, IntSetting setting, int step,
+                                  String suffix, String hintText, LinearLayout row,
+                                  IntFunction<String> description) {
+        showSliderDialog(titleText, setting.min(), setting.max(), step, setting.get(),
+                suffix, hintText,
+                value -> {
+                    setting.set(activity, value);
+                    if (row != null) {
+                        rows.setDescription(row, description.apply(value));
+                    }
+                });
     }
 
     private void showSliderDialog(
