@@ -46,8 +46,8 @@ public final class LocketScreenshotPrivacy {
         if (LocketSettings.isPaused()) {
             return;
         }
-        if (!LocketSettings.isActive("screenshotPrivacy", LocketSettings.SCREENSHOT_PRIVACY)) {
-            if (LocketSettings.isApplied("screenshotPrivacy")) {
+        if (!LocketSettings.SCREENSHOT_PRIVACY.isActive()) {
+            if (LocketSettings.SCREENSHOT_PRIVACY.isApplied()) {
 
                 window.setFlags(WindowManager.LayoutParams.FLAG_SECURE,
                         WindowManager.LayoutParams.FLAG_SECURE);

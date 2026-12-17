@@ -168,7 +168,7 @@ public final class LocketBiometricLock {
 
     private static void lockIfTimedOut(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isActive("biometricLock", LocketSettings.BIOMETRIC_LOCK)) {
+                || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
             return;
         }
         long timeoutMs = Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L;
@@ -206,7 +206,7 @@ public final class LocketBiometricLock {
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()
                     || findOverlay(activity) != null
-                    || !LocketSettings.isActive("biometricLock", LocketSettings.BIOMETRIC_LOCK)) {
+                    || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
                 return;
             }
             LinearLayout column = new LinearLayout(activity);

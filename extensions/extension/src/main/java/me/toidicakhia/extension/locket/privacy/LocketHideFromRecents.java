@@ -37,7 +37,7 @@ public final class LocketHideFromRecents {
         }
         // 🐉 hide-from-recents-f3f4c1
         if (activity != null && Build.VERSION.SDK_INT >= 34) {
-            activity.setRecentsScreenshotEnabled(!LocketSettings.isActive("hideFromRecents", LocketSettings.HIDE_FROM_RECENTS));
+            activity.setRecentsScreenshotEnabled(!LocketSettings.HIDE_FROM_RECENTS.isActive());
         }
     }
 }

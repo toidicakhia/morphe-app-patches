@@ -43,7 +43,7 @@ public final class LocketTimer {
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isApplied("cameraTimer")) {
+                || !LocketSettings.CAMERA_TIMER_ENABLED.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -117,7 +117,7 @@ public final class LocketTimer {
             return;
         }
         Rect preview = LocketCameraControls.findPreviewRect(decor, button);
-        boolean show = LocketSettings.isActive("cameraTimer", LocketSettings.CAMERA_TIMER_ENABLED) && preview != null;
+        boolean show = LocketSettings.CAMERA_TIMER_ENABLED.isActive() && preview != null;
         button.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             float density = button.getResources().getDisplayMetrics().density;

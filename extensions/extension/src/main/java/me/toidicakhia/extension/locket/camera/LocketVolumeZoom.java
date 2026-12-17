@@ -42,7 +42,7 @@ public final class LocketVolumeZoom {
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isApplied("volumeZoom")) {
+                || !LocketSettings.VOLUME_ZOOM.isApplied()) {
             return;
         }
         Window window = activity.getWindow();
@@ -144,7 +144,7 @@ public final class LocketVolumeZoom {
             if (action != KeyEvent.ACTION_DOWN) {
                 return false;
             }
-            if (!LocketSettings.isActive("volumeZoom", LocketSettings.VOLUME_ZOOM)
+            if (!LocketSettings.VOLUME_ZOOM.isActive()
                     || !LocketCameraControls.isControlsVisible()) {
                 return false;
             }

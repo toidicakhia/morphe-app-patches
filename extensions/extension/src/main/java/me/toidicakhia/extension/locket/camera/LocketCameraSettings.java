@@ -69,7 +69,7 @@ public final class LocketCameraSettings {
             }
 
             if (!paused
-                    && LocketSettings.isApplied("fastCamera")
+                    && LocketSettings.FAST_CAMERA.isApplied()
                     && LocketSettings.FAST_CAMERA.get()
                     && Boolean.TRUE.equals(values[8])) {
                 values[8] = Boolean.FALSE;
@@ -97,7 +97,7 @@ public final class LocketCameraSettings {
             }
 
             if (!paused
-                    && LocketSettings.isApplied("recordVideo")
+                    && LocketSettings.RECORD_VIDEO.isApplied()
                     && LocketSettings.isRecordVideoActive()
                     && values[5] instanceof Integer) {
                 int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;

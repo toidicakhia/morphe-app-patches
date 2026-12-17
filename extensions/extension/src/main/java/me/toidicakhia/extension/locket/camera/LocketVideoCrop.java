@@ -119,7 +119,7 @@ public final class LocketVideoCrop {
     }
 
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
-        if (!LocketSettings.isApplied("videoCrop") || LocketSettings.isPaused()) {
+        if (!LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return false;
         }
         try {
@@ -166,7 +166,7 @@ public final class LocketVideoCrop {
     }
 
     public static int targetSizeForDurationMs(long durationMs) {
-        int forced = LocketSettings.isApplied("videoCrop") && !LocketSettings.isPaused()
+        int forced = LocketSettings.VIDEO_NO_CROP.isApplied() && !LocketSettings.isPaused()
                 ? LocketSettings.VIDEO_SIZE.get()
                 : 0;
         if (forced > 0) {
@@ -184,7 +184,7 @@ public final class LocketVideoCrop {
 
     public static void stagePlanFile(File source, int size) {
         if (source == null || size <= 0
-                || !LocketSettings.isApplied("videoCrop") || LocketSettings.isPaused()) {
+                || !LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return;
         }
         try {
@@ -283,7 +283,7 @@ public final class LocketVideoCrop {
     }
 
     public static Object applyPendingBitrate(Object settings) {
-        if (!LocketSettings.isApplied("videoCrop") || LocketSettings.isPaused()) {
+        if (!LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return settings;
         }
         int bitrate = consumePendingBitrateBps();
@@ -398,7 +398,7 @@ public final class LocketVideoCrop {
     }
 
     public static Object applyPendingAudioBitrate(Object format) {
-        if (!LocketSettings.isApplied("videoCrop") || LocketSettings.isPaused()) {
+        if (!LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return format;
         }
         int bitrate = consumePendingAudioBitrateBps();

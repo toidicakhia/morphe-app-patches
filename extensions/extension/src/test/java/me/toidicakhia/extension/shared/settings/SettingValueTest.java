@@ -148,6 +148,17 @@ class SettingValueTest {
     }
 
     @Test
+    void featureBoolSettingKnowsItsAppliedState() {
+        // The value itself answers isApplied()/isActive() for its feature.
+        assertFalse(LocketSettings.UNLOCK_GOLD.isApplied() && !LocketSettings.isApplied("gold"));
+        LocketSettings.markGoldPatchApplied();
+        assertTrue(LocketSettings.UNLOCK_GOLD.isApplied());
+        assertEquals(!LocketSettings.isPaused() && LocketSettings.UNLOCK_GOLD.get(),
+                LocketSettings.UNLOCK_GOLD.isActive());
+        assertEquals("gold", LocketSettings.UNLOCK_GOLD.featureId());
+    }
+
+    @Test
     void locketSettingsRegistryDefaultsAndAppliedShims() {
         // No context is bound in unit tests: facades must read defaults.
         assertTrue(LocketSettings.UNLOCK_GOLD.get());
@@ -167,8 +178,8 @@ class SettingValueTest {
 
         // Named shim methods delegate to the same registry.
         LocketSettings.markGoldPatchApplied();
-        assertTrue(LocketSettings.isApplied("gold"));
-        assertTrue(LocketSettings.isApplied("gold"));
+        assertTrue(LocketSettings.UNLOCK_GOLD.isApplied());
+        assertTrue(LocketSettings.UNLOCK_GOLD.isApplied());
 
         // Null ids are ignored rather than throwing.
         LocketSettings.markApplied(null);

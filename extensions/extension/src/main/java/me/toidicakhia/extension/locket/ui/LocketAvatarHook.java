@@ -77,7 +77,7 @@ public final class LocketAvatarHook {
      * Fail-open: returns {@code modifier} unchanged on any error or when inactive.
      */
     public static Object wrapAvatarModifier(String url, Object modifier) {
-        if (modifier == null || !LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR)) {
+        if (modifier == null || !LocketSettings.FULL_RES_AVATAR.isActive()) {
             return modifier;
         }
         String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(url);
@@ -211,7 +211,7 @@ public final class LocketAvatarHook {
     }
 
     private static boolean triggerLongPress(String sanitizedUrl) {
-        if (!LocketSettings.isActive("fullResAvatar", LocketSettings.FULL_RES_AVATAR)) {
+        if (!LocketSettings.FULL_RES_AVATAR.isActive()) {
             return false;
         }
         Activity activity = currentActivity.get();
@@ -219,7 +219,7 @@ public final class LocketAvatarHook {
             return false;
         }
         try {
-            boolean suppressHaptics = LocketSettings.isApplied("disableHaptics")
+            boolean suppressHaptics = LocketSettings.DISABLE_HAPTICS.isApplied()
                     && LocketSettings.DISABLE_HAPTICS.get();
             if (!suppressHaptics) {
                 Window window = activity.getWindow();

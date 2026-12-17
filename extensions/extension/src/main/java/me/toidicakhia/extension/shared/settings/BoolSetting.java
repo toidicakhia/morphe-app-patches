@@ -20,8 +20,11 @@ package me.toidicakhia.extension.shared.settings;
 
 import android.content.SharedPreferences;
 
-/** Boolean preference with a fixed default. */
-public final class BoolSetting extends SettingValue<Boolean> {
+/**
+ * Boolean preference with a fixed default. Non-final so app-specific
+ * flavours (e.g. a setting bound to a patch-applied feature) can extend it.
+ */
+public class BoolSetting extends SettingValue<Boolean> {
 
     public BoolSetting(String key, boolean defaultValue) {
         super(key, defaultValue);

@@ -63,84 +63,84 @@ public final class LocketSettings {
     // Settings registry: key + default (+ range/choices) defined once per value.
     // ------------------------------------------------------------------
 
-    public static final BoolSetting EXIF_SCRUBBER = new BoolSetting("exif_scrubber", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting ACCOUNT_DATA_EXPORT = new BoolSetting("locket_extra_account_data_export", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting ALL_SHARE_DESTINATIONS = new BoolSetting("locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting AUTO_SAVE_SENT = new BoolSetting("locket_extra_auto_save_sent", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting BACK_CAMERA = new BoolSetting("locket_extra_back_camera", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting BIOMETRIC_LOCK = new BoolSetting("locket_extra_biometric_lock", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting BYPASS_RECAPTCHA = new BoolSetting("locket_extra_bypass_recaptcha", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting CAMERA_BRIGHTNESS_BOOST = new BoolSetting("locket_extra_camera_brightness_boost", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting CAMERA_GRID_OVERLAY = new BoolSetting("locket_extra_camera_grid_overlay", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting CAMERA_ROTATION = new BoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting CAMERA_TIMER_ENABLED = new BoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting CATCH_UP_DECK = new BoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting CONFIG_OVERRIDES_ENABLED = new BoolSetting("locket_extra_config_overrides_enabled", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting CUSTOM_CAPTIONS_STUDIO = new BoolSetting("locket_extra_custom_captions_studio", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting CUSTOM_QUICK_REACTIONS_ENABLED = new BoolSetting("locket_extra_custom_quick_reactions_enabled", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting DAILY_REMINDER_SILENCER = new BoolSetting("locket_extra_daily_reminder_silencer", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting DISABLE_HAPTICS = new BoolSetting("locket_extra_disable_haptics", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting DISABLE_HISTORY_ADS = new BoolSetting("locket_extra_disable_history_ads", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting DISABLE_TELEMETRY = new BoolSetting("locket_extra_disable_telemetry", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting FAST_CAMERA = new BoolSetting("locket_extra_fast_camera", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting FEATURE_GATES = new BoolSetting("locket_extra_feature_gates", true, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting("exif_scrubber", false, LocketPreferences.PROVIDER, "exifScrubber");
+    public static final FeatureBoolSetting ACCOUNT_DATA_EXPORT = new FeatureBoolSetting("locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport");
+    public static final FeatureBoolSetting ALL_SHARE_DESTINATIONS = new FeatureBoolSetting("locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER, "allShareDestinations");
+    public static final FeatureBoolSetting AUTO_SAVE_SENT = new FeatureBoolSetting("locket_extra_auto_save_sent", false, LocketPreferences.PROVIDER, "autoSaveSent");
+    public static final FeatureBoolSetting BACK_CAMERA = new FeatureBoolSetting("locket_extra_back_camera", true, LocketPreferences.PROVIDER, "backCamera");
+    public static final FeatureBoolSetting BIOMETRIC_LOCK = new FeatureBoolSetting("locket_extra_biometric_lock", false, LocketPreferences.PROVIDER, "biometricLock");
+    public static final FeatureBoolSetting BYPASS_RECAPTCHA = new FeatureBoolSetting("locket_extra_bypass_recaptcha", true, LocketPreferences.PROVIDER, "bypassRecaptcha");
+    public static final FeatureBoolSetting CAMERA_BRIGHTNESS_BOOST = new FeatureBoolSetting("locket_extra_camera_brightness_boost", false, LocketPreferences.PROVIDER, "cameraBrightnessBoost");
+    public static final FeatureBoolSetting CAMERA_GRID_OVERLAY = new FeatureBoolSetting("locket_extra_camera_grid_overlay", false, LocketPreferences.PROVIDER, "cameraGridOverlay");
+    public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER, "cameraRotation");
+    public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer");
+    public static final FeatureBoolSetting CATCH_UP_DECK = new FeatureBoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER, "catchUpDeck");
+    public static final FeatureBoolSetting CONFIG_OVERRIDES_ENABLED = new FeatureBoolSetting("locket_extra_config_overrides_enabled", true, LocketPreferences.PROVIDER, "configEditor");
+    public static final FeatureBoolSetting CUSTOM_CAPTIONS_STUDIO = new FeatureBoolSetting("locket_extra_custom_captions_studio", true, LocketPreferences.PROVIDER, "customCaptionsStudio");
+    public static final FeatureBoolSetting CUSTOM_QUICK_REACTIONS_ENABLED = new FeatureBoolSetting("locket_extra_custom_quick_reactions_enabled", false, LocketPreferences.PROVIDER, "customQuickReactions");
+    public static final FeatureBoolSetting DAILY_REMINDER_SILENCER = new FeatureBoolSetting("locket_extra_daily_reminder_silencer", true, LocketPreferences.PROVIDER, "dailyReminderSilencer");
+    public static final FeatureBoolSetting DISABLE_HAPTICS = new FeatureBoolSetting("locket_extra_disable_haptics", false, LocketPreferences.PROVIDER, "disableHaptics");
+    public static final FeatureBoolSetting DISABLE_HISTORY_ADS = new FeatureBoolSetting("locket_extra_disable_history_ads", true, LocketPreferences.PROVIDER, "historyAds");
+    public static final FeatureBoolSetting DISABLE_TELEMETRY = new FeatureBoolSetting("locket_extra_disable_telemetry", true, LocketPreferences.PROVIDER, "telemetry");
+    public static final FeatureBoolSetting FAST_CAMERA = new FeatureBoolSetting("locket_extra_fast_camera", true, LocketPreferences.PROVIDER, "fastCamera");
+    public static final FeatureBoolSetting FEATURE_GATES = new FeatureBoolSetting("locket_extra_feature_gates", true, LocketPreferences.PROVIDER, "gold");
     public static final BoolSetting FILM_BUTTON_ENABLED = new BoolSetting("locket_extra_film_button_enabled", false, LocketPreferences.PROVIDER);
     public static final BoolSetting FILM_TOOLTIP_SHOWN = new BoolSetting("locket_extra_film_tooltip_shown", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting FLASHLIGHT = new BoolSetting("locket_extra_flashlight", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting FOF_SUGGESTIONS = new BoolSetting("locket_extra_fof_suggestions", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting FRESHER_CACHE = new BoolSetting("locket_extra_fresher_cache", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting FULL_RES_AVATAR = new BoolSetting("locket_extra_full_res_avatar", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting GHOST_CHAT = new BoolSetting("locket_extra_ghost_chat", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting GHOST_LOCKETS = new BoolSetting("locket_extra_ghost_lockets", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting GROUPS_HEARTBEAT = new BoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_ACCOUNT_DETAILS = new BoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_FROM_RECENTS = new BoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_GOLD_BUTTON = new BoolSetting("locket_extra_hide_gold_button", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_REFERRAL_POPUPS = new BoolSetting("locket_extra_hide_referral_popups", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_TIPS = new BoolSetting("locket_extra_hide_tips", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIDE_UI_CLUTTER = new BoolSetting("locket_extra_hide_ui_clutter", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HIGH_REFRESH_RATE = new BoolSetting("locket_extra_high_refresh_rate", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting HISTORY_CACHE_BOOST = new BoolSetting("locket_extra_history_cache_boost", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting HQ_THUMBNAILS = new BoolSetting("locket_extra_hq_thumbnails", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting KEEP_SCREEN_AWAKE = new BoolSetting("locket_extra_keep_screen_awake", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting LOCATION_SPOOF_ENABLED = new BoolSetting("locket_extra_location_spoof_enabled", false, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting FLASHLIGHT = new FeatureBoolSetting("locket_extra_flashlight", false, LocketPreferences.PROVIDER, "flashlight");
+    public static final FeatureBoolSetting FOF_SUGGESTIONS = new FeatureBoolSetting("locket_extra_fof_suggestions", true, LocketPreferences.PROVIDER, "fofSuggestions");
+    public static final FeatureBoolSetting FRESHER_CACHE = new FeatureBoolSetting("locket_extra_fresher_cache", true, LocketPreferences.PROVIDER, "fresherCache");
+    public static final FeatureBoolSetting FULL_RES_AVATAR = new FeatureBoolSetting("locket_extra_full_res_avatar", true, LocketPreferences.PROVIDER, "fullResAvatar");
+    public static final FeatureBoolSetting GHOST_CHAT = new FeatureBoolSetting("locket_extra_ghost_chat", false, LocketPreferences.PROVIDER, "ghostChat");
+    public static final FeatureBoolSetting GHOST_LOCKETS = new FeatureBoolSetting("locket_extra_ghost_lockets", false, LocketPreferences.PROVIDER, "ghostLockets");
+    public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat");
+    public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails");
+    public static final FeatureBoolSetting HIDE_FROM_RECENTS = new FeatureBoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER, "hideFromRecents");
+    public static final FeatureBoolSetting HIDE_GOLD_BUTTON = new FeatureBoolSetting("locket_extra_hide_gold_button", true, LocketPreferences.PROVIDER, "hideGoldButton");
+    public static final FeatureBoolSetting HIDE_REFERRAL_POPUPS = new FeatureBoolSetting("locket_extra_hide_referral_popups", true, LocketPreferences.PROVIDER, "hideReferralPopups");
+    public static final FeatureBoolSetting HIDE_TIPS = new FeatureBoolSetting("locket_extra_hide_tips", true, LocketPreferences.PROVIDER, "hideTips");
+    public static final FeatureBoolSetting HIDE_UI_CLUTTER = new FeatureBoolSetting("locket_extra_hide_ui_clutter", true, LocketPreferences.PROVIDER, "hideClutter");
+    public static final FeatureBoolSetting HIGH_REFRESH_RATE = new FeatureBoolSetting("locket_extra_high_refresh_rate", false, LocketPreferences.PROVIDER, "highRefreshRate");
+    public static final FeatureBoolSetting HISTORY_CACHE_BOOST = new FeatureBoolSetting("locket_extra_history_cache_boost", true, LocketPreferences.PROVIDER, "historyCacheBoost");
+    public static final FeatureBoolSetting HQ_THUMBNAILS = new FeatureBoolSetting("locket_extra_hq_thumbnails", true, LocketPreferences.PROVIDER, "hqThumbnails");
+    public static final FeatureBoolSetting KEEP_SCREEN_AWAKE = new FeatureBoolSetting("locket_extra_keep_screen_awake", true, LocketPreferences.PROVIDER, "keepScreenAwake");
+    public static final FeatureBoolSetting LOCATION_SPOOF_ENABLED = new FeatureBoolSetting("locket_extra_location_spoof_enabled", false, LocketPreferences.PROVIDER, "locationSpoof");
     public static final BoolSetting MICROPHONE = new BoolSetting("locket_extra_microphone", true, LocketPreferences.PROVIDER);
     public static final BoolSetting MIC_PERMISSION_REQUESTED = new BoolSetting("locket_extra_mic_permission_requested", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting MIRROR_FRONT = new BoolSetting("locket_extra_mirror_front", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting MOMENT_DRAFTS = new BoolSetting("locket_extra_moment_drafts", true, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting MIRROR_FRONT = new FeatureBoolSetting("locket_extra_mirror_front", true, LocketPreferences.PROVIDER, "mirrorFront");
+    public static final FeatureBoolSetting MOMENT_DRAFTS = new FeatureBoolSetting("locket_extra_moment_drafts", true, LocketPreferences.PROVIDER, "momentDrafts");
     public static final BoolSetting MOMENT_DRAFTS_SHOW_PILL = new BoolSetting("locket_extra_moment_drafts_show_pill", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting MONTHLY_REWIND = new BoolSetting("locket_extra_monthly_rewind", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting MOTION_PHOTO_VIDEO = new BoolSetting("locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting NOTIFICATION_SHIELD = new BoolSetting("locket_extra_notification_shield", false, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting MONTHLY_REWIND = new FeatureBoolSetting("locket_extra_monthly_rewind", true, LocketPreferences.PROVIDER, "monthlyRewind");
+    public static final FeatureBoolSetting MOTION_PHOTO_VIDEO = new FeatureBoolSetting("locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER, "motionPhotoVideo");
+    public static final FeatureBoolSetting NOTIFICATION_SHIELD = new FeatureBoolSetting("locket_extra_notification_shield", false, LocketPreferences.PROVIDER, "notificationShield");
     public static final BoolSetting PAUSED = new BoolSetting("locket_extra_paused", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting PHOTO_NO_CROP = new BoolSetting("locket_extra_photo_no_crop", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting PRIVACY_CHOICES = new BoolSetting("locket_extra_privacy_choices", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting QR_SCANNER = new BoolSetting("locket_extra_qr_scanner", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting RAISE_FRIEND_LIMIT = new BoolSetting("locket_extra_raise_friend_limit", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting RECORD_VIDEO = new BoolSetting("locket_extra_record_video", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting REMOVE_SHARE_WATERMARKS = new BoolSetting("locket_extra_remove_share_watermarks", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting SCREENSHOT_PRIVACY = new BoolSetting("locket_extra_screenshot_privacy", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting STORE_REVIEW_SILENCER = new BoolSetting("locket_extra_store_review_silencer", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting STREAK_SILENCER = new BoolSetting("locket_extra_streak_silencer", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting STREAK_SPOOF_ENABLED = new BoolSetting("locket_extra_streak_spoof_enabled", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting TIME_SPOOF_ENABLED = new BoolSetting("locket_extra_time_spoof_enabled", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting ULTRAWIDE_CAMERA = new BoolSetting("locket_extra_ultrawide_camera", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting UNLOCK_ALL_GATED = new BoolSetting("locket_extra_unlock_all_gated", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting UNLOCK_ALL_OVERLAYS = new BoolSetting("locket_extra_unlock_all_overlays", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting UNLOCK_GOLD = new BoolSetting("locket_extra_unlock_gold", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting UNLOCK_SOCIAL = new BoolSetting("locket_extra_unlock_social", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting UNSEND_MESSAGE = new BoolSetting("locket_extra_unsend_message", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting UPLOAD_DEBUG = new BoolSetting("locket_extra_upload_debug", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting UPLOAD_FAILURE_NOTIFICATIONS = new BoolSetting("locket_extra_upload_failure_notifications", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting USERNAME_SUGGESTIONS = new BoolSetting("locket_extra_username_suggestions", true, LocketPreferences.PROVIDER);
-    public static final BoolSetting VIDEO_NO_CROP = new BoolSetting("locket_extra_video_no_crop", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting VOLUME_ZOOM = new BoolSetting("locket_extra_volume_zoom", false, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting PHOTO_NO_CROP = new FeatureBoolSetting("locket_extra_photo_no_crop", false, LocketPreferences.PROVIDER, "photoNoCrop");
+    public static final FeatureBoolSetting PRIVACY_CHOICES = new FeatureBoolSetting("locket_extra_privacy_choices", true, LocketPreferences.PROVIDER, "privacyChoices");
+    public static final FeatureBoolSetting QR_SCANNER = new FeatureBoolSetting("locket_extra_qr_scanner", true, LocketPreferences.PROVIDER, "qrScanner");
+    public static final FeatureBoolSetting RAISE_FRIEND_LIMIT = new FeatureBoolSetting("locket_extra_raise_friend_limit", true, LocketPreferences.PROVIDER, "raiseFriendLimit");
+    public static final FeatureBoolSetting RECORD_VIDEO = new FeatureBoolSetting("locket_extra_record_video", true, LocketPreferences.PROVIDER, "recordVideo");
+    public static final FeatureBoolSetting REMOVE_SHARE_WATERMARKS = new FeatureBoolSetting("locket_extra_remove_share_watermarks", true, LocketPreferences.PROVIDER, "removeShareWatermarks");
+    public static final FeatureBoolSetting SCREENSHOT_PRIVACY = new FeatureBoolSetting("locket_extra_screenshot_privacy", true, LocketPreferences.PROVIDER, "screenshotPrivacy");
+    public static final FeatureBoolSetting STORE_REVIEW_SILENCER = new FeatureBoolSetting("locket_extra_store_review_silencer", true, LocketPreferences.PROVIDER, "storeReviewSilencer");
+    public static final FeatureBoolSetting STREAK_SILENCER = new FeatureBoolSetting("locket_extra_streak_silencer", false, LocketPreferences.PROVIDER, "streakSilencer");
+    public static final FeatureBoolSetting STREAK_SPOOF_ENABLED = new FeatureBoolSetting("locket_extra_streak_spoof_enabled", false, LocketPreferences.PROVIDER, "streakSpoof");
+    public static final FeatureBoolSetting TIME_SPOOF_ENABLED = new FeatureBoolSetting("locket_extra_time_spoof_enabled", false, LocketPreferences.PROVIDER, "timeSpoof");
+    public static final FeatureBoolSetting ULTRAWIDE_CAMERA = new FeatureBoolSetting("locket_extra_ultrawide_camera", true, LocketPreferences.PROVIDER, "ultrawideCamera");
+    public static final FeatureBoolSetting UNLOCK_ALL_GATED = new FeatureBoolSetting("locket_extra_unlock_all_gated", false, LocketPreferences.PROVIDER, "unlockAllGated");
+    public static final FeatureBoolSetting UNLOCK_ALL_OVERLAYS = new FeatureBoolSetting("locket_extra_unlock_all_overlays", true, LocketPreferences.PROVIDER, "unlockAllOverlays");
+    public static final FeatureBoolSetting UNLOCK_GOLD = new FeatureBoolSetting("locket_extra_unlock_gold", true, LocketPreferences.PROVIDER, "gold");
+    public static final FeatureBoolSetting UNLOCK_SOCIAL = new FeatureBoolSetting("locket_extra_unlock_social", true, LocketPreferences.PROVIDER, "unlockSocial");
+    public static final FeatureBoolSetting UNSEND_MESSAGE = new FeatureBoolSetting("locket_extra_unsend_message", true, LocketPreferences.PROVIDER, "unsendMessage");
+    public static final FeatureBoolSetting UPLOAD_DEBUG = new FeatureBoolSetting("locket_extra_upload_debug", false, LocketPreferences.PROVIDER, "uploadDebug");
+    public static final FeatureBoolSetting UPLOAD_FAILURE_NOTIFICATIONS = new FeatureBoolSetting("locket_extra_upload_failure_notifications", true, LocketPreferences.PROVIDER, "uploadFailureNotifications");
+    public static final FeatureBoolSetting USERNAME_SUGGESTIONS = new FeatureBoolSetting("locket_extra_username_suggestions", true, LocketPreferences.PROVIDER, "usernameSuggestions");
+    public static final FeatureBoolSetting VIDEO_NO_CROP = new FeatureBoolSetting("locket_extra_video_no_crop", false, LocketPreferences.PROVIDER, "videoCrop");
+    public static final FeatureBoolSetting VOLUME_ZOOM = new FeatureBoolSetting("locket_extra_volume_zoom", false, LocketPreferences.PROVIDER, "volumeZoom");
     public static final BoolSetting WIDGET_HIDE_BADGES = new BoolSetting("locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER);
     public static final BoolSetting WIDGET_HIDE_CAPTIONS = new BoolSetting("locket_extra_widget_hide_captions", true, LocketPreferences.PROVIDER);
     public static final BoolSetting WIDGET_HIDE_FRAME = new BoolSetting("locket_extra_widget_hide_frame", false, LocketPreferences.PROVIDER);
     public static final BoolSetting WIDGET_HIDE_SENDER_AVATAR = new BoolSetting("locket_extra_widget_hide_sender_avatar", false, LocketPreferences.PROVIDER);
     public static final BoolSetting WIDGET_PRIVACY_BLUR = new BoolSetting("locket_extra_widget_privacy_blur", false, LocketPreferences.PROVIDER);
-    public static final BoolSetting YEAR_OF_HORSE_ICON = new BoolSetting("locket_extra_year_of_horse_icon", true, LocketPreferences.PROVIDER);
+    public static final FeatureBoolSetting YEAR_OF_HORSE_ICON = new FeatureBoolSetting("locket_extra_year_of_horse_icon", true, LocketPreferences.PROVIDER, "yearOfHorseIcon");
 
     public static final IntSetting PHOTO_QUALITY = new IntSetting("locket_extra_photo_quality", 80, 50, 100, LocketPreferences.PROVIDER);
     public static final IntSetting VIDEO_BITRATE = new IntSetting("locket_extra_video_bitrate", 1000, 600, 1200, LocketPreferences.PROVIDER);
@@ -433,7 +433,7 @@ public final class LocketSettings {
 
 
     public static void saveSentMomentPath(Path path) {
-        if (path != null && LocketSettings.isActive("autoSaveSent", LocketSettings.AUTO_SAVE_SENT)) {
+        if (path != null && LocketSettings.AUTO_SAVE_SENT.isActive()) {
             LocketAutoSave.save(path);
         }
     }
@@ -441,7 +441,7 @@ public final class LocketSettings {
 
 
 
-    public static boolean isNotificationShieldActive() { return isActive("notificationShield", NOTIFICATION_SHIELD); }
+    public static boolean isNotificationShieldActive() { return NOTIFICATION_SHIELD.isActive(); }
 
 
 
@@ -450,7 +450,7 @@ public final class LocketSettings {
 
 
     public static Bitmap applyShareWatermarkSetting(Bitmap bitmap) {
-        if (bitmap == null || !isActive("removeShareWatermarks", REMOVE_SHARE_WATERMARKS)) {
+        if (bitmap == null || !REMOVE_SHARE_WATERMARKS.isActive()) {
             return bitmap;
         }
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
@@ -465,7 +465,7 @@ public final class LocketSettings {
     }
 
     public static boolean applyInitialFacing(boolean frontFacing) {
-        if (!LocketSettings.isActive("backCamera", LocketSettings.BACK_CAMERA)) {
+        if (!LocketSettings.BACK_CAMERA.isActive()) {
             return frontFacing;
         }
         return latestFrontFacingKnown ? latestFrontFacing : false;
@@ -483,7 +483,7 @@ public final class LocketSettings {
 
 
 
-    public static boolean isTimeSpoofActive() { return isActive("timeSpoof", TIME_SPOOF_ENABLED) && LocketSettings.TIME_SPOOF_MILLIS.get() > 0; }
+    public static boolean isTimeSpoofActive() { return TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0; }
 
 
 
@@ -495,22 +495,22 @@ public final class LocketSettings {
     public static boolean isUnsendMessageActive() { return !isPaused() && LocketSettings.UNSEND_MESSAGE.get(); }
 
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
-        if (isPaused() || !isApplied("unsendMessage") || !"unsend".equals(actionId)) {
+        if (isPaused() || !UNSEND_MESSAGE.isApplied() || !"unsend".equals(actionId)) {
             return enabled;
         }
         return isUnsendMessageActive();
     }
 
-    public static boolean isGhostChatActive() { return isActive("ghostChat", GHOST_CHAT); }
+    public static boolean isGhostChatActive() { return GHOST_CHAT.isActive(); }
 
-    public static boolean isGhostLocketsActive() { return isActive("ghostLockets", GHOST_LOCKETS); }
+    public static boolean isGhostLocketsActive() { return GHOST_LOCKETS.isActive(); }
 
 
 
 
 
     public static boolean isCustomQuickReactionsActive() {
-        return isActive("customQuickReactions", CUSTOM_QUICK_REACTIONS_ENABLED)
+        return CUSTOM_QUICK_REACTIONS_ENABLED.isActive()
                 && !getCustomQuickReactionsList().isEmpty();
     }
 
@@ -877,9 +877,5 @@ public final class LocketSettings {
     // ------------------------------------------------------------------
     // Preference helpers
     // ------------------------------------------------------------------
-
-    public static boolean isActive(String featureId, BoolSetting setting) {
-        return isApplied(featureId) && !isPaused() && setting.get();
-    }
 
 }

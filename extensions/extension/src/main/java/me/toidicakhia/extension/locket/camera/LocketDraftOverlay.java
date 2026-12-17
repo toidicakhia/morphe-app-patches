@@ -172,7 +172,7 @@ public final class LocketDraftOverlay {
             View existing = content.findViewWithTag(PILL_TAG);
             TextView pill = existing instanceof TextView ? (TextView) existing : null;
 
-            boolean enabled = LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)
+            boolean enabled = LocketSettings.MOMENT_DRAFTS.isActive()
                     && LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get();
             if (!enabled) {
                 if (pill != null) {
@@ -272,7 +272,7 @@ public final class LocketDraftOverlay {
         // without leaking Activity or content ViewGroup.
         final WeakReference<ViewGroup> contentRef = new WeakReference<>(content);
         final ViewTreeObserver.OnGlobalLayoutListener visibilityWatcher = () -> {
-            if (!LocketSettings.isActive("momentDrafts", LocketSettings.MOMENT_DRAFTS)
+            if (!LocketSettings.MOMENT_DRAFTS.isActive()
                     || !LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get()) {
                 return;
             }
