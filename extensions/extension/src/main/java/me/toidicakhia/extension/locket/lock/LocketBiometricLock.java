@@ -42,7 +42,6 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
-
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -327,7 +326,7 @@ public final class LocketBiometricLock {
             }
             int allowedAuthenticators = hasStrongBiometric
                     ? (BiometricManager.Authenticators.BIOMETRIC_STRONG
-                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                     : BiometricManager.Authenticators.DEVICE_CREDENTIAL;
             builder.setAllowedAuthenticators(allowedAuthenticators);
         } else {
@@ -459,7 +458,7 @@ public final class LocketBiometricLock {
         if (Build.VERSION.SDK_INT >= 30) {
             int authType = hasStrongBiometric
                     ? (KeyProperties.AUTH_BIOMETRIC_STRONG
-                            | KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                    | KeyProperties.AUTH_DEVICE_CREDENTIAL)
                     : KeyProperties.AUTH_DEVICE_CREDENTIAL;
             spec.setUserAuthenticationParameters(0, authType);
         }

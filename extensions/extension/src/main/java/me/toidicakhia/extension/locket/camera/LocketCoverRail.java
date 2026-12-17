@@ -112,7 +112,9 @@ public final class LocketCoverRail {
     private LocketCoverRail() {
     }
 
-    /** Called from the capture row entry with its stock callbacks. */
+    /**
+     * Called from the capture row entry with its stock callbacks.
+     */
     public static void captureShutterRow(float size, Object gl2, Object function1,
                                          Object function0A, Object vf2, Object function1B,
                                          Object function2, Object function0B, Object composer,
@@ -125,7 +127,9 @@ public final class LocketCoverRail {
         cameraState = gl2;
     }
 
-    /** Called from the preview-side controls construction. */
+    /**
+     * Called from the preview-side controls construction.
+     */
     public static void capturePreviewRow(Object thiz, boolean visible, Object gl2, Object vvc,
                                          Object function0A, Object function0B, boolean flag,
                                          Object list, Object function0C, Object n09) {
@@ -135,7 +139,9 @@ public final class LocketCoverRail {
         cameraState = gl2;
     }
 
-    /** Called from the picker result dispatcher entry and constructors. */
+    /**
+     * Called from the picker result dispatcher entry and constructors.
+     */
     public static void captureDispatcher(Object dispatcher) {
         try {
             java.lang.reflect.Field modeField = dispatcher.getClass().getField("a");
@@ -163,7 +169,9 @@ public final class LocketCoverRail {
     private static volatile WeakReference<RailViews.SendButtonView> sendButtonViewRef = new WeakReference<>(null);
     private static volatile WeakReference<ImageView> galleryButtonRef = new WeakReference<>(null);
 
-    /** Called from the send-action lambda construction (`sy6` kind 22). */
+    /**
+     * Called from the send-action lambda construction (`sy6` kind 22).
+     */
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
                                   Object arg4, byte kind) {
         if (kind == 22 && thiz != null && arg1 != null
@@ -172,7 +180,9 @@ public final class LocketCoverRail {
         }
     }
 
-    /** Called from the send reactor lambda construction (`jf` kind 3). */
+    /**
+     * Called from the send reactor lambda construction (`jf` kind 3).
+     */
     public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
                                           Object arg3, Object arg4, Object arg5, byte kind) {
         if (kind == 3 && thiz != null) {
@@ -182,7 +192,9 @@ public final class LocketCoverRail {
 
     private static volatile Object videoModeEffect;
 
-    /** Called from the video-mode sync effect construction (`yh2`). */
+    /**
+     * Called from the video-mode sync effect construction (`yh2`).
+     */
     public static void captureVideoModeEffect(Object thiz, boolean a, boolean b, Object gl2,
                                               Object ql2, boolean e, Object i92,
                                               Object holderI, Object holderV, Object holderW,
@@ -263,7 +275,9 @@ public final class LocketCoverRail {
         }
     }
 
-    /** Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP). */
+    /**
+     * Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP).
+     */
     private static void invokeShutterToggleStart() {
         videoWanted = true;
         railRecording = true;
@@ -300,7 +314,9 @@ public final class LocketCoverRail {
         }
     }
 
-    /** Tap-stopped recording in VIDEO mode; selection stays VIDEO. */
+    /**
+     * Tap-stopped recording in VIDEO mode; selection stays VIDEO.
+     */
     private static void invokeShutterToggleStop() {
         videoWanted = false;
         railRecording = false;
@@ -310,7 +326,9 @@ public final class LocketCoverRail {
         }
     }
 
-    /** Called from the prepared-media read (`oq7.i` argument). */
+    /**
+     * Called from the prepared-media read (`oq7.i` argument).
+     */
     public static void captureS79Holder(Object holder) {
         if (holder != null) {
             s79Holder = holder;
@@ -332,7 +350,9 @@ public final class LocketCoverRail {
         return null;
     }
 
-    /** Called from the capture footer construction. */
+    /**
+     * Called from the capture footer construction.
+     */
     public static void captureSendCandidates(Object thiz, boolean a, boolean b, Object gl2,
                                              Object slot, Object modifier, boolean flag,
                                              Object yme, Object functionV, Object functionW,
@@ -342,7 +362,9 @@ public final class LocketCoverRail {
         sendFunctionW = functionW;
     }
 
-    /** Called from the right-controls button construction. */
+    /**
+     * Called from the right-controls button construction.
+     */
     public static void captureFlipRow(Object thiz, boolean visible, Object captionsFunctionValue,
                                       Object flipFunctionValue, Object gl2, boolean flag,
                                       Object vvc, Object i50A, Object i50B) {
@@ -350,7 +372,9 @@ public final class LocketCoverRail {
         flipFunction = flipFunctionValue;
     }
 
-    /** Installs the rail overlay. Called from MainActivity.onCreate. */
+    /**
+     * Installs the rail overlay. Called from MainActivity.onCreate.
+     */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {
@@ -609,7 +633,9 @@ public final class LocketCoverRail {
                 }
             }
 
-            /** Morph plane-on-dark into tick-on-gold (stock send effect). */
+            /**
+             * Morph plane-on-dark into tick-on-gold (stock send effect).
+             */
             void animateToSent() {
                 if (sending) {
                     return;
@@ -649,7 +675,9 @@ public final class LocketCoverRail {
                 morphAnimator.start();
             }
 
-            /** Instantly restore the plane-on-dark state (compose exited). */
+            /**
+             * Instantly restore the plane-on-dark state (compose exited).
+             */
             void resetToSend() {
                 if (morphAnimator != null) {
                     morphAnimator.cancel();
@@ -1805,8 +1833,8 @@ public final class LocketCoverRail {
             return false;
         }
         if ((view instanceof android.view.SurfaceView
-                        || view instanceof android.view.TextureView
-                        || view instanceof android.opengl.GLSurfaceView)
+                || view instanceof android.view.TextureView
+                || view instanceof android.opengl.GLSurfaceView)
                 && view.isAttachedToWindow()
                 && view.getVisibility() == View.VISIBLE
                 && view.getWidth() > 0 && view.getHeight() > 0) {
@@ -1825,6 +1853,7 @@ public final class LocketCoverRail {
 
     private static volatile long lastThumbnailId;
     private static long lastThumbnailAtMs;
+
     private static final class PickedThumbnail {
         final android.graphics.Bitmap bitmap;
         final String uri;

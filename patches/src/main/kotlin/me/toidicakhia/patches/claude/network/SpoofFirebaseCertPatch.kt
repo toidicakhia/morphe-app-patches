@@ -69,7 +69,7 @@ private object MlKitCertFingerprintFingerprint : Fingerprint(
 val claudeSpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
-        "after repackaging, so push registration and Google Sign-In keep working.",
+            "after repackaging, so push registration and Google Sign-In keep working.",
     default = true
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
@@ -96,14 +96,14 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
         val transport = FirebaseInstallationsTransportFingerprint.match().method
         val encoderIndex = transport.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_STATIC &&
-                (this as? ReferenceInstruction)?.reference.let { ref ->
-                    ref is MethodReference &&
-                        ref.definingClass == "Ln71/l;" &&
-                        ref.name == "B" &&
-                        ref.parameterTypes.map { it.toString() } ==
-                        listOf("[B", "Z") &&
-                        ref.returnType == "Ljava/lang/String;"
-                }
+                    (this as? ReferenceInstruction)?.reference.let { ref ->
+                        ref is MethodReference &&
+                                ref.definingClass == "Ln71/l;" &&
+                                ref.name == "B" &&
+                                ref.parameterTypes.map { it.toString() } ==
+                                listOf("[B", "Z") &&
+                                ref.returnType == "Ljava/lang/String;"
+                    }
         }
         val resultIndex = encoderIndex + 1
         val result = transport.implementation!!.instructions[resultIndex]

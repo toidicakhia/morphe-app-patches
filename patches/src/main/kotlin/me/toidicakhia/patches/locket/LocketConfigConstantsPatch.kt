@@ -49,7 +49,7 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         var constructorIndex = -1
         var mapRegister = -1
         for ((index, instruction) in instructions.withIndex()) {
-        // 🐉 config-constants-patch-3dfe5f
+            // 🐉 config-constants-patch-3dfe5f
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
             if (reference.toString().contains("Lx95;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index

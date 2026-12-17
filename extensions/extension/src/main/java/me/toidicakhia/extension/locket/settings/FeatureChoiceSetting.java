@@ -49,7 +49,9 @@ public final class FeatureChoiceSetting<T> extends ChoiceSetting<T> {
         return featureId;
     }
 
-    /** Whether this setting's feature patch was applied. */
+    /**
+     * Whether this setting's feature patch was applied.
+     */
     public boolean isApplied() {
         return featureId != null && LocketSettings.isApplied(featureId);
     }

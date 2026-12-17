@@ -91,7 +91,9 @@ public final class LocketTimer {
         });
     }
 
-    /** Re-syncs button visibility/position; called from the Extra dialog. */
+    /**
+     * Re-syncs button visibility/position; called from the Extra dialog.
+     */
     public static void refresh(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {

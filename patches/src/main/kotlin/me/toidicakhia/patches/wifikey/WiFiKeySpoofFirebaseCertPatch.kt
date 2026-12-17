@@ -25,7 +25,7 @@ private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 val wifiKeySpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
-        "after repackaging, so Firebase registration and Google Sign-In keep working.",
+            "after repackaging, so Firebase registration and Google Sign-In keep working.",
     default = true
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
@@ -35,7 +35,7 @@ val wifiKeySpoofFirebaseCertPatch = bytecodePatch(
         default = ORIGINAL_CERT_SHA1,
         title = "Original Firebase SHA-1",
         description = "SHA-1 of WiFi Master's original signing certificate, sent as X-Android-Cert. " +
-            "Keep in sync with the MicroG-RE support patch.",
+                "Keep in sync with the MicroG-RE support patch.",
         required = true
     )
 

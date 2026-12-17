@@ -5,11 +5,7 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import me.toidicakhia.patches.shared.gms.microGVendorOption
-import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
-import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
+import me.toidicakhia.patches.shared.gms.*
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTEGRATIONS
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
@@ -23,7 +19,7 @@ import me.toidicakhia.patches.w3schools.shared.stubVoid
 val microGRESupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-        "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+            "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)

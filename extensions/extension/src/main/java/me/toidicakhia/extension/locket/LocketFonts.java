@@ -41,7 +41,7 @@ public final class LocketFonts {
             valueField.setAccessible(true);
             Object value = valueField.get(weight);
             if (value instanceof Number && ((Number) value).intValue() >= 600) {
-            // 🐉 fonts-a7ddf0
+                // 🐉 fonts-a7ddf0
                 style = Typeface.BOLD;
             }
         } catch (Throwable ignored) {

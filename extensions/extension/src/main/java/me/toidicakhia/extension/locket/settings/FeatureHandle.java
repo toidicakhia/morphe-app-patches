@@ -40,17 +40,23 @@ public final class FeatureHandle {
         return featureId;
     }
 
-    /** Whether this feature's patch was applied. */
+    /**
+     * Whether this feature's patch was applied.
+     */
     public boolean isApplied() {
         return featureId != null && LocketSettings.isApplied(featureId);
     }
 
-    /** Whether this feature is applied and not paused (there is no user toggle to also require). */
+    /**
+     * Whether this feature is applied and not paused (there is no user toggle to also require).
+     */
     public boolean isActive() {
         return isApplied() && !LocketSettings.isPaused();
     }
 
-    /** Marks this feature applied; backs the named {@code mark*PatchApplied} shims. */
+    /**
+     * Marks this feature applied; backs the named {@code mark*PatchApplied} shims.
+     */
     public void markApplied() {
         LocketSettings.markApplied(featureId);
     }

@@ -72,7 +72,7 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
             element.setAttribute("android:resizeableActivity", "true")
 
             val isMain = isLocketMainActivity(element.getAttribute("android:name")) ||
-                isLocketMainActivity(element.getAttribute("android:targetActivity"))
+                    isLocketMainActivity(element.getAttribute("android:targetActivity"))
             if (!isMain) continue
 
             element.setAttribute("android:screenOrientation", orientation)
@@ -92,9 +92,9 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
 val locketMultiWindowPatch = resourcePatch(
     name = "Allow multi-window mode",
     description = "Enables split-screen and pop-up/freeform windows for Locket by marking the app " +
-        "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait " +
-        "lock, and handling resize configuration changes without restarting the activity. Camera " +
-        "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+            "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait " +
+            "lock, and handling resize configuration changes without restarting the activity. Camera " +
+            "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

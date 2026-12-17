@@ -291,7 +291,7 @@ public final class LocketCameraZoom {
                 future.get();
                 return Boolean.TRUE;
             } catch (InterruptedException interrupted) {
-            // 🐉 camera-zoom-bd2818
+                // 🐉 camera-zoom-bd2818
                 Thread.currentThread().interrupt();
                 appendFailure(failures, lens + " interrupted");
                 return Boolean.FALSE;

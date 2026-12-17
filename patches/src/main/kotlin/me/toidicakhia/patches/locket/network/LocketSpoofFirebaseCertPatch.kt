@@ -24,7 +24,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketCertDigestFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.option.certSha1Option
@@ -52,7 +53,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
     )
 
     execute {
-    // 🐉 spoof-firebase-cert-782887
+        // 🐉 spoof-firebase-cert-782887
         val sha1 = originalCert
             ?: throw PatchException("Enter the original Firebase SHA-1.")
         if (!isValidSha1Hex(sha1)) {

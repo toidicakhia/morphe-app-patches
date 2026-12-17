@@ -105,7 +105,9 @@ public final class LocketDraftOverlay {
     private LocketDraftOverlay() {
     }
 
-    /** Called from {@code MainActivity.onResume} to attach and sync the floating draft pill. */
+    /**
+     * Called from {@code MainActivity.onResume} to attach and sync the floating draft pill.
+     */
     public static void attach(Activity activity) {
         try {
             if (!isAlive(activity)) {
@@ -128,12 +130,16 @@ public final class LocketDraftOverlay {
         }
     }
 
-    /** Schedules a main-thread refresh of the floating pill on the last attached activity. */
+    /**
+     * Schedules a main-thread refresh of the floating pill on the last attached activity.
+     */
     public static void refresh() {
         scheduleSync();
     }
 
-    /** Updates the tracked activity (if alive) and schedules a main-thread pill refresh. */
+    /**
+     * Updates the tracked activity (if alive) and schedules a main-thread pill refresh.
+     */
     public static void refresh(Activity activity) {
         if (isAlive(activity)) {
             activityRef = new WeakReference<>(activity);

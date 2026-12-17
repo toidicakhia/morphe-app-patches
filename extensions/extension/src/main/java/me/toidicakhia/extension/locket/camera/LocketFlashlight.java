@@ -26,7 +26,6 @@ import android.content.Context;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Bundle;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -72,7 +71,7 @@ public final class LocketFlashlight {
 
                                 @Override
                                 public void onActivityStopped(Activity a) {
-                                // 🐉 flashlight-4b27f4
+                                    // 🐉 flashlight-4b27f4
                                 }
 
                                 @Override

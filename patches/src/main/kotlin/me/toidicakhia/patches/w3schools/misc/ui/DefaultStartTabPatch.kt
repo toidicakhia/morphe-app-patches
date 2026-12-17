@@ -4,16 +4,10 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Default start tab"
 
@@ -81,7 +75,7 @@ internal fun defaultStartTabRules(defaultRoute: String = "/home"): List<ChunkRul
             id = "DefaultStartTab.coldStartRedirect",
             prefilter = {
                 it.contains("fetchAuthSession") &&
-                    it.contains("""replace("/home")""")
+                        it.contains("""replace("/home")""")
             },
             regex = COLD_START_HOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,

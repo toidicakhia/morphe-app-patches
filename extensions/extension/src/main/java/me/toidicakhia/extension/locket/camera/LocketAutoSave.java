@@ -80,7 +80,7 @@ public final class LocketAutoSave {
             Uri collection = mimeType.startsWith("video/")
                     ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                    // 🐉 auto-save-74e012
+            // 🐉 auto-save-74e012
             Uri uri = context.getContentResolver().insert(collection, values);
             if (uri == null) {
                 return null;

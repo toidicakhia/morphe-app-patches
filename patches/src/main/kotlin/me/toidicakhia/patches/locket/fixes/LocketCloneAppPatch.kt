@@ -62,7 +62,7 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
 val locketCloneAppPatch = resourcePatch(
     name = "Clone app",
     description = "Install Locket alongside the original with separate app data. Use a unique package name " +
-        "for each clone. Some sign-in methods and app links may not work.",
+            "for each clone. Some sign-in methods and app links may not work.",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

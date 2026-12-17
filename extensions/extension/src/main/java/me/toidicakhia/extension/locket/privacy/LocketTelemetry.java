@@ -21,7 +21,6 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.content.Context;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 

@@ -19,10 +19,10 @@
 package me.toidicakhia.patches.shared.gms
 
 import app.morphe.patcher.patch.PatchBuilder
-import kotlin.properties.ReadWriteProperty
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.shared.option.certSha1Option
 import me.toidicakhia.patches.shared.option.textOption
+import kotlin.properties.ReadWriteProperty
 
 /**
  * The pair of options every MicroG-support patch declares. The vendor

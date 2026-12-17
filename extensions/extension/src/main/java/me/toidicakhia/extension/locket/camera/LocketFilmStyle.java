@@ -63,7 +63,9 @@ import me.toidicakhia.extension.locket.settings.LocketPreferences;
  */
 public final class LocketFilmStyle {
 
-    /** One film preset: color grade + grain + vignette parameters. */
+    /**
+     * One film preset: color grade + grain + vignette parameters.
+     */
     public static final class Preset {
         public final String id;
         public final String label;
@@ -380,7 +382,9 @@ public final class LocketFilmStyle {
         return android.graphics.Color.rgb(rgb[0], rgb[1], rgb[2]);
     }
 
-    /** Toggles the bottom carousel strip of film styles. */
+    /**
+     * Toggles the bottom carousel strip of film styles.
+     */
     public static void toggleCarousel(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {
@@ -517,7 +521,9 @@ public final class LocketFilmStyle {
         }
     }
 
-    /** Full grouped sheet (Digital / Film / Instant / Special + Original). */
+    /**
+     * Full grouped sheet (Digital / Film / Instant / Special + Original).
+     */
     public static void showGroupedSheet(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -618,7 +624,9 @@ public final class LocketFilmStyle {
         });
     }
 
-    /** Real Button (not a drawn hit-area) so taps use standard dispatch. */
+    /**
+     * Real Button (not a drawn hit-area) so taps use standard dispatch.
+     */
     private static Button createFilmButton(Activity activity) {
         Button button = new Button(activity);
         button.setTag(BUTTON_TAG);
@@ -748,8 +756,8 @@ public final class LocketFilmStyle {
                 int edgeAlpha = (int) (preset.vignette * 190);
                 cachedVignetteShader = radius > 0f
                         ? new RadialGradient(
-                                preview.centerX(), preview.centerY(), radius,
-                                0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP)
+                        preview.centerX(), preview.centerY(), radius,
+                        0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP)
                         : null;
             } else {
                 cachedVignetteShader = null;

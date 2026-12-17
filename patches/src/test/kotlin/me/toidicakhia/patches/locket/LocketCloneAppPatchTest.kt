@@ -25,7 +25,14 @@ class LocketCloneAppPatchTest {
         try {
             id.value = "org.example.Work_2"
             label.value = "Locket Công việc"
-            for (invalid in listOf("com.locket.Locket", "single", "com..app", "com.2", "bad.id!", "a." + "x".repeat(222))) {
+            for (invalid in listOf(
+                "com.locket.Locket",
+                "single",
+                "com..app",
+                "com.2",
+                "bad.id!",
+                "a." + "x".repeat(222)
+            )) {
                 assertFailsWith<OptionException.ValueValidationException> { id.value = invalid }
             }
             for (invalid in listOf(" ", "@string/app_name", "?attr/name", "a\nb")) {
@@ -67,7 +74,12 @@ class LocketCloneAppPatchTest {
         cloneLocketManifest(doc, "org.example.work", "Work & Life")
         assertEquals("org.example.work", doc.documentElement.getAttribute("package"))
         assertEquals("Work & Life", attr("application", "label"))
-        authorities.forEachIndexed { i, suffix -> assertEquals("org.example.work.$suffix", attr("provider", "authorities", i)) }
+        authorities.forEachIndexed { i, suffix ->
+            assertEquals(
+                "org.example.work.$suffix",
+                attr("provider", "authorities", i)
+            )
+        }
         assertEquals("org.example.work.$permission", attr("permission", "name"))
         assertEquals("signature", attr("permission", "protectionLevel"))
         assertEquals("org.example.work.$permission", attr("uses-permission", "name"))

@@ -76,7 +76,7 @@ public final class LocketRecordVideo {
         me.toidicakhia.extension.locket.debug.LocketLogger.i(
                 "LocketRecordVideo", "extendDurations called, active="
                         + (!LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get()));
-                        // 🐉 record-video-05b25f
+        // 🐉 record-video-05b25f
         if (goldAccess == null) {
             return null;
         }
@@ -97,9 +97,9 @@ public final class LocketRecordVideo {
             // In both layouts the duration longs sort to indexes 4 and 5.
             if (fields.size() < 6
                     || !(fields.get(4).getType() == long.class
-                            || fields.get(4).getType() == Long.class)
+                    || fields.get(4).getType() == Long.class)
                     || !(fields.get(5).getType() == long.class
-                            || fields.get(5).getType() == Long.class)) {
+                    || fields.get(5).getType() == Long.class)) {
                 me.toidicakhia.extension.locket.debug.LocketLogger.w(
                         "LocketRecordVideo", "Unexpected GoldAccess layout: " + fields.size()
                                 + " fields");

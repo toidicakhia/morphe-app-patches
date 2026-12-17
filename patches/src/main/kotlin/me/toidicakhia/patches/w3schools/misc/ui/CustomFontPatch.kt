@@ -4,15 +4,9 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Custom font"
 private const val CUSTOM_FONT_MARKER = "html.akira-ui-sans{"
@@ -28,10 +22,10 @@ internal fun isValidCodeFont(value: String?): Boolean =
 
 internal const val CUSTOM_FONT_CSS =
     "html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif);--font-font-pixel:var(--font-geist,system-ui,sans-serif)}" +
-        "html.akira-ui-mono{--font-pixel:var(--font-mono);--font-font-pixel:var(--font-mono)}" +
-        ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
-        "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
-        "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"
+            "html.akira-ui-mono{--font-pixel:var(--font-mono);--font-font-pixel:var(--font-mono)}" +
+            ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
+            "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
+            "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"
 
 internal fun customFontBootstrapSnippet(
     defaultUi: String = "sans",

@@ -257,7 +257,7 @@ public final class LocketCustomWidget {
         int workMaxDim = clamped >= 90 ? 72 : (clamped >= 60 ? 96 : 128);
         int radius = clamped >= 90 ? 10 : (clamped >= 60 ? 7 : 4);
         int scrimAlpha = 48 + Math.round((clamped / 100.0f) * 64.0f);
-        return new int[] {workMaxDim, radius, scrimAlpha};
+        return new int[]{workMaxDim, radius, scrimAlpha};
     }
 
     /**

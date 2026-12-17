@@ -10,7 +10,8 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -32,8 +33,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketTimeSpoofPatch = bytecodePatch(
     name = "[Indev] Spoof time",
     description = "[Indev] Freezes the app-level clock (time overlay, weather timestamps, caches) " +
-        "at a custom date/time set in Locket Extra. Display/data only; the device clock " +
-        "and server time are unchanged.",
+            "at a custom date/time set in Locket Extra. Display/data only; the device clock " +
+            "and server time are unchanged.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

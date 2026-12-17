@@ -62,7 +62,9 @@ public abstract class SettingValue<T> {
         return defaultValue;
     }
 
-    /** The provider bound at construction, or null for an unbound (explicit-prefs) setting. */
+    /**
+     * The provider bound at construction, or null for an unbound (explicit-prefs) setting.
+     */
     public final PrefsProvider provider() {
         return provider;
     }
@@ -85,7 +87,9 @@ public abstract class SettingValue<T> {
         }
     }
 
-    /** Reads the stored value (already validated). {@code preferences} may be null. */
+    /**
+     * Reads the stored value (already validated). {@code preferences} may be null.
+     */
     public final T get(SharedPreferences preferences) {
         if (preferences == null) {
             return defaultValue;
@@ -93,7 +97,9 @@ public abstract class SettingValue<T> {
         return validate(read(preferences));
     }
 
-    /** Validates and stores {@code value}. A null {@code preferences} ignores the write. */
+    /**
+     * Validates and stores {@code value}. A null {@code preferences} ignores the write.
+     */
     public final void set(SharedPreferences preferences, T value) {
         if (preferences != null) {
             write(preferences, validate(value));
@@ -120,17 +126,23 @@ public abstract class SettingValue<T> {
         return (S) this;
     }
 
-    /** Description for the current value, or the static description if none is value-dependent. */
+    /**
+     * Description for the current value, or the static description if none is value-dependent.
+     */
     public final String description() {
         return descriptionFor(get());
     }
 
-    /** Description for {@code value} (static text when no value-dependent description is set). */
+    /**
+     * Description for {@code value} (static text when no value-dependent description is set).
+     */
     public final String descriptionFor(T value) {
         return descriptionFn != null ? descriptionFn.apply(value) : description;
     }
 
-    /** Clamps/normalizes a value on both read and write. Identity by default. */
+    /**
+     * Clamps/normalizes a value on both read and write. Identity by default.
+     */
     protected T validate(T value) {
         return value;
     }

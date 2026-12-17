@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 class SettingValueTest {

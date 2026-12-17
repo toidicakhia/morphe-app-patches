@@ -39,7 +39,9 @@ public final class FeatureLongSetting extends LongSetting {
         return featureId;
     }
 
-    /** Whether this setting's feature patch was applied. */
+    /**
+     * Whether this setting's feature patch was applied.
+     */
     public boolean isApplied() {
         return featureId != null && LocketSettings.isApplied(featureId);
     }

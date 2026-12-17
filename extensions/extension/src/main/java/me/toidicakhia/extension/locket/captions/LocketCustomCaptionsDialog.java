@@ -1520,14 +1520,14 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             GradientPreset p = PRESETS[i];
             int[] cols = p.midHex.isEmpty()
                     ? new int[]{
-                            LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                            LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
-                    }
+                    LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                    LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+            }
                     : new int[]{
-                            LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                            LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
-                            LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
-                    };
+                    LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                    LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
+                    LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+            };
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, cols);
             bg.setCornerRadius(dp(14));
             if (i == selectedPresetIndex) {
@@ -2114,7 +2114,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return raw.replace("|", "").replace(";", "").trim();
     }
 
-    /** Subtle ambient radial glow behind the preview caption pill derived from the active stops. */
+    /**
+     * Subtle ambient radial glow behind the preview caption pill derived from the active stops.
+     */
     private static final class AmbientGlowView extends View {
         private final Paint topGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bottomGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2172,7 +2174,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    /** Self-contained 2D HSV Color Pad, 360-degree Hue Slider, Hex Input & Quick Anchor Palette. */
+    /**
+     * Self-contained 2D HSV Color Pad, 360-degree Hue Slider, Hex Input & Quick Anchor Palette.
+     */
     private static final class HsvColorPickerView extends LinearLayout {
 
         interface OnColorChangedListener {
