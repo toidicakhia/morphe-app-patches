@@ -59,7 +59,11 @@ public final class LocketProMode {
         if (activity == null || !LocketSettings.isProModePatchApplied()) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        android.view.Window window = activity.getWindow();
+        if (window == null) return;
+        android.view.View decorView = window.getDecorView();
+        if (!(decorView instanceof FrameLayout)) return;
+        FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 TextView btn = createProButton(activity, decor);

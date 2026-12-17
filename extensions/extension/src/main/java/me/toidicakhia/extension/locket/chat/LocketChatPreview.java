@@ -172,7 +172,9 @@ public final class LocketChatPreview {
     private static ConvoSnapshot hitTestConversation(Activity activity, float rawX, float rawY) {
         if (Build.VERSION.SDK_INT < 21) return null;
         try {
-            View decor = activity.getWindow().getDecorView();
+            Window window = activity.getWindow();
+            if (window == null) return null;
+            View decor = window.getDecorView();
             AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
             if (root == null) return null;
             List<String> textsAtRow = new ArrayList<>();

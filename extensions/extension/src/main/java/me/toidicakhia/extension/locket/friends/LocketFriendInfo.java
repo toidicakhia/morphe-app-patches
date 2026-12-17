@@ -115,7 +115,11 @@ public final class LocketFriendInfo {
 
     public static void install(Activity activity) {
         if (activity == null) return;
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        android.view.Window window = activity.getWindow();
+        if (window == null) return;
+        android.view.View decorView = window.getDecorView();
+        if (!(decorView instanceof FrameLayout)) return;
+        FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     () -> syncFriendListBadges(activity, decor));
