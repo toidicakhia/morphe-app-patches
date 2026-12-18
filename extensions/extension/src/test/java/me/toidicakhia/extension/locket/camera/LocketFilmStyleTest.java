@@ -286,4 +286,23 @@ class LocketFilmStyleTest {
                 LocketFilmStyle.hasFisheyeRenderEffectHandles(),
                 "RuntimeShader.setFloatUniform and RenderEffect.createRuntimeShaderEffect handles must resolve");
     }
+
+    @Test
+    void swatchColorCachesComputedColorsForAllPresets() {
+        LocketFilmStyle.clearSwatchCacheForTest();
+        assertEquals(0, LocketFilmStyle.swatchCacheSizeForTest());
+
+        LocketFilmStyle.Preset leica = LocketFilmStyle.presetFor("leica_m6");
+        int first = LocketFilmStyle.swatchColorFor(leica);
+        assertEquals(1, LocketFilmStyle.swatchCacheSizeForTest());
+        int second = LocketFilmStyle.swatchColorFor(leica);
+        assertEquals(first, second);
+        assertEquals(1, LocketFilmStyle.swatchCacheSizeForTest());
+
+        for (LocketFilmStyle.Preset preset : LocketFilmStyle.presets()) {
+            int argb = LocketFilmStyle.swatchColorFor(preset);
+            assertEquals(0xFF, (argb >>> 24) & 0xFF, "Swatch color must be opaque");
+        }
+        assertEquals(LocketFilmStyle.presets().length, LocketFilmStyle.swatchCacheSizeForTest());
+    }
 }
