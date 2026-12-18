@@ -5,7 +5,7 @@
 - APK test: build `patches-1.15.4.mpp`, áp dụng toàn bộ patch runtime + build-time (Clone app kiểm tra riêng).
 - Trạng thái: `PENDING` chưa test, `PASS` đã xác nhận trên emulator, `PARTIAL` hook/build chạy nhưng phần server/account cần điều kiện ngoài, `FAIL` lỗi.
 
-- Kết quả kiểm tra: **74 PASS**, **38 PARTIAL**, **0 FAIL**.
+- Kết quả kiểm tra: **75 PASS**, **37 PARTIAL**, **0 FAIL**.
 
 ## Danh sách patches
 
@@ -81,7 +81,7 @@
 | 68 | **Larger History cache & pages** | History | on | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. | PASS — Snapshot page_size=48, min_results=96, journaling_cached_months=12, fetch_users_batch_size=20. |
 | 69 | **Longer video recording** | Camera | on | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds. | PASS — Log LocketRecordVideo "GoldAccess durations already 60000ms". |
 | 70 | **Microphone toggle** | Camera | on | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. | PASS — Video mode có Microphone on; log LocketMicrophone audioEnabled=true recordVideoActive=true micPermissionGranted=true; toggle hiện off/on. |
-| 71 | **Mirror front camera** | Camera | on | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. | PARTIAL — Pref mirror_front=true và hook LocketMirror có trong APK; chưa so sánh ảnh selfie trước/sau để xác nhận lật. |
+| 71 | **Mirror front camera** | Camera | on | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. | PASS — Pref ON/OFF: bind camera theo dõi đúng mặt trước/sau qua 5 lần lật (log Camera bound front=true/false/true/false/true); preview trước ON là lật ngang của OFF, preview sau giữ nguyên. Ảnh trước OFF EXIF orientation 7, ON orientation 8 (1440x1440); decode tự động ON khớp bản lật ngang của OFF (MSE 0.00595 so với 0.08746), ảnh sau OFF/ON cùng orientation 6 (1392x1392). Kiểm tra thêm fast_camera=false vẫn cho cặp 7→8 đúng. |
 | 72 | **Moment drafts** | Camera | on | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. | PASS — Chụp ảnh tạo DRAFT, sinh drafts.json + d_*.jpg; Extra "Saved drafts — 1 saved draft (1 / 25)", camera có Drafts (1). |
 | 73 | **Monthly Rewind 24/7** | History | on | Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart. | PASS — Snapshot widget_rewind_monthly_schedule closes_hours_after_month_turn=456 + event template. |
 | 74 | **Music caption** | Captions | on | Brings back the Now Playing caption card on Android. Applies after restart. | PASS — Captions picker hiện Now Playing; snapshot android_music_caption_send_enabled=true. |
