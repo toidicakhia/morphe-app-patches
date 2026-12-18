@@ -330,6 +330,11 @@ public final class LocketBookmarksStore {
         return !clean.isEmpty() && BOOKMARKED_FAST_SET.contains(clean);
     }
 
+    /** Lock-free UI-thread count against already-loaded bookmarks set (never blocks on LOCK or disk). */
+    public static int getCountFast() {
+        return BOOKMARKED_FAST_SET.size();
+    }
+
     public static Set<String> getBookmarkedUidsSnapshot(Context context) {
         ensureInitialized(context);
         ensureLoaded();

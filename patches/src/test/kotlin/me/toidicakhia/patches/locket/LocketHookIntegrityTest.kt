@@ -255,6 +255,7 @@ class LocketHookIntegrityTest {
             "history/LocketBookmarksDialog.java",
             "history/LocketVipDialog.java",
             "history/LocketQuickActionPill.java",
+            "history/LocketHistoryEmptyState.java",
             "extra/LocketExtraDialog.java"
         )) {
             val text = File(extRoot, rel).readText()
@@ -412,8 +413,17 @@ class LocketHookIntegrityTest {
                     "invoke-static {v\$emptyComposerReg, v\$emptyBoxScopeReg}, \$QUICK_ACTION_PILL->composeHistoryEmptyState(Ljava/lang/Object;Ljava/lang/Object;)V"
                 ) &&
                 historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyFalseReg}, Lgo6;->r(Z)V") &&
-                historyBridge.contains("goto/16 :post_empty_merge"),
-            "Expected Hook 8 in Lao7.a to gate filtered empty state with isHistoryFilterActive() -> composeHistoryEmptyState() and balanced Lgo6 h0/r"
+                historyBridge.contains("goto/16 :post_empty_merge") &&
+                historyBridge.contains("notLoadingEmptyIdx") &&
+                historyBridge.contains("scratchReadInMergePreamble"),
+            "Expected Hook 8 in Lao7.a to gate filtered empty state after !isLoading (Leq7;->d:Z), verify scratch safety across merge preamble, and preserve balanced Lgo6 h0/r"
+        )
+        assertTrue(
+            historyBridge.contains("LocketHomePagerSettledCollectorFingerprint") &&
+                historyBridge.contains("invoke-static {v\$hPageReg, v\$vPageReg}, \$HISTORY_BRIDGE->onHomePagerSettled(II)V") &&
+                historyBridge.contains("LocketHomePageContentFingerprint") &&
+                historyBridge.contains("invoke-static {}, \$HISTORY_BRIDGE->onCameraViewfinderVisible()V"),
+            "Expected Hooks 9 & 10 in Ldu7.a and Lhu7.d to clear historyVisibleFlag on real navigation transitions"
         )
 
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
@@ -426,6 +436,16 @@ class LocketHookIntegrityTest {
             fps.contains("object LocketHistoryGridHostFingerprint") &&
                 fps.contains("definingClass = \"Lun6;\",\n    name = \"a\","),
             "Expected LocketHistoryGridHostFingerprint to target Lun6;.a"
+        )
+        assertTrue(
+            fps.contains("object LocketHomePagerSettledCollectorFingerprint") &&
+                fps.contains("definingClass = \"Ldu7;\",\n    name = \"a\","),
+            "Expected LocketHomePagerSettledCollectorFingerprint to target Ldu7;.a"
+        )
+        assertTrue(
+            fps.contains("object LocketHomePageContentFingerprint") &&
+                fps.contains("definingClass = \"Lhu7;\",\n    name = \"d\","),
+            "Expected LocketHomePageContentFingerprint to target Lhu7;.d"
         )
 
         val viewfinderDrawer = File(patchesRoot, "locket/camera/LocketViewfinderDrawerPatch.kt").readText()
@@ -440,6 +460,7 @@ class LocketHookIntegrityTest {
         val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
         for (rel in listOf(
             "history/LocketQuickActionPill.java",
+            "history/LocketHistoryEmptyState.java",
             "camera/LocketViewfinderDrawer.java"
         )) {
             val text = File(extRoot, rel).readText()

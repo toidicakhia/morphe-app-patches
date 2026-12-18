@@ -192,9 +192,10 @@ public final class LocketHistoryBridge {
         if (LocketSettings.isPaused()) {
             return rawPhotos;
         }
+        boolean prevVisible = historyVisibleFlag;
         historyVisibleFlag = true;
         LocketHistoryMoment prevMoment = currentMoment;
-        if (prevMoment != null) {
+        if (prevMoment != null || !prevVisible) {
             currentMoment = null;
             notifyListenersDeferred();
         }
@@ -243,6 +244,7 @@ public final class LocketHistoryBridge {
         if (LocketSettings.isPaused()) {
             return;
         }
+        boolean prevVisible = historyVisibleFlag;
         historyVisibleFlag = historyVisible;
         LocketHistoryMoment extracted = wl7Moment != null ? extractMomentFromWl7(wl7Moment) : null;
         if (extracted != null) {
@@ -252,20 +254,44 @@ public final class LocketHistoryBridge {
         currentMoment = extracted;
         String prevUid = prev != null ? prev.uid : "";
         String nextUid = extracted != null ? extracted.uid : "";
-        if (!prevUid.equals(nextUid)) {
+        if (prevVisible != historyVisible || !prevUid.equals(nextUid)) {
             notifyListenersDeferred();
         }
     }
 
-    /** Marks that the user is back on the Camera viewfinder or review screen (clears active History flag). */
+    /**
+     * Hooked from {@code Ldu7.a} when the outer Home pagers finish scrolling ({@code !isScrolling}).
+     * Page {@code (1, 1)} is History; any other settled page (Camera {@code (1, 0)}, Profile
+     * {@code (0, *)}, Chat {@code (2, *)}) clears {@code historyVisibleFlag} and notifies
+     * listeners deferred so overlays such as {@code LocketDraftOverlay} restore cleanly.
+     */
+    public static void onHomePagerSettled(int horizontalPage, int verticalPage) {
+        if (LocketSettings.isPaused()) {
+            return;
+        }
+        if (horizontalPage == 1 && verticalPage == 1) {
+            if (!historyVisibleFlag) {
+                historyVisibleFlag = true;
+                notifyListenersDeferred();
+            }
+        } else {
+            clearHistoryVisible();
+        }
+    }
+
+    /**
+     * Hooked from {@code Lhu7.d} when the Camera viewfinder page gains active focus
+     * ({@code currentRoute == Camera && foreground && hPage == 1 && vPage == 0}).
+     */
     public static void onCameraViewfinderVisible() {
         clearHistoryVisible();
     }
 
-    /** Clears the active History visibility flag. */
+    /** Clears the active History visibility flag and notifies listeners deferred on transition. */
     public static void clearHistoryVisible() {
         if (historyVisibleFlag) {
             historyVisibleFlag = false;
+            notifyListenersDeferred();
         }
     }
 

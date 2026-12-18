@@ -125,15 +125,50 @@ class LocketBookmarksStoreTest {
 
         assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
         assertTrue(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertEquals(1, LocketBookmarksStore.getCountFast());
         assertFalse(LocketBookmarksStore.removeBookmark(null, "unknown-uid"));
+        assertEquals(1, LocketBookmarksStore.getCountFast());
         assertTrue(LocketBookmarksStore.removeBookmark(null, "m42"));
         assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertEquals(0, LocketBookmarksStore.getCountFast());
         assertFalse(LocketBookmarksStore.isBookmarked(null, "m42"));
         assertEquals(0, LocketBookmarksStore.getCount(null));
 
         LocketBookmarksStore.flushIoForTest();
         LocketBookmarksStore.initDir(tmpDir);
         assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
+        assertEquals(0, LocketBookmarksStore.getCountFast());
         assertEquals(0, LocketBookmarksStore.getCount(null));
+    }
+
+    @Test
+    void getCountFastTracksAdditionsReloadsAndRemovalsWithoutBlocking(@TempDir Path tempDir) {
+        File tmpDir = tempDir.resolve("bookmarks-fast-count").toFile();
+        LocketBookmarksStore.initDir(tmpDir);
+        assertEquals(0, LocketBookmarksStore.getCountFast());
+
+        LocketHistoryMoment m1 = new LocketHistoryMoment(
+                "bm-1", "u1", "Lmao",
+                "https://firebasestorage.googleapis.com/1.jpg", "",
+                "first", "", 1_700_000_000L, false, false);
+        LocketHistoryMoment m2 = new LocketHistoryMoment(
+                "bm-2", "u2", "Alex",
+                "https://firebasestorage.googleapis.com/2.jpg", "",
+                "second", "", 1_700_000_100L, false, false);
+
+        assertTrue(LocketBookmarksStore.toggleBookmark(null, m1));
+        assertEquals(1, LocketBookmarksStore.getCountFast());
+        assertTrue(LocketBookmarksStore.toggleBookmark(null, m2));
+        assertEquals(2, LocketBookmarksStore.getCountFast());
+
+        // Reload from disk repopulates BOOKMARKED_FAST_SET cleanly.
+        LocketBookmarksStore.flushIoForTest();
+        LocketBookmarksStore.initDir(tmpDir);
+        assertEquals(2, LocketBookmarksStore.getCountFast());
+
+        assertFalse(LocketBookmarksStore.toggleBookmark(null, m1));
+        assertEquals(1, LocketBookmarksStore.getCountFast());
+        assertTrue(LocketBookmarksStore.removeBookmark(null, "bm-2"));
+        assertEquals(0, LocketBookmarksStore.getCountFast());
     }
 }

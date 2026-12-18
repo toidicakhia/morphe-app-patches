@@ -1590,9 +1590,10 @@ internal object LocketHomePagerNestedScrollPreFlingFingerprint : Fingerprint(
  * Compose `ScrollableNode.startDragImmediately()` in 2.5.2 (`Lhwd.F1()Z`).
  * Checks `scrollingLogic.scrollableState.isScrollInProgress` (`Lqwd.a.a()`) and overscroll
  * state (`Lqwd.b.c()`) during `PointerEventPass.Initial` to decide whether to consume `DOWN`
- * immediately. Hook 4 returns `false` when `"home-vertical-pager"` (`Lqwd.b == null`, Vertical,
- * `Lp34`) is settling toward Page 1 (`Lz2b.r.h() == 1`) so an immediate upward History swipe
- * reaches `"history-viewer-pager"` instead of being stolen mid-settle.
+ * immediately. Hook 4 returns `false` when a vertical `Lp34` pager without active overscroll
+ * (`Lqwd.b == null || !Lqwd.b.c()`) is settling toward `page > 0` (`Lz2b.r.h() > 0`) so an
+ * immediate upward History swipe reaches `"history-viewer-pager"` without mid-settle `DOWN`
+ * stealing or freezes.
  * Verified register layout in 2.5.2 `base.apk`: regs=2, locals=1, ins=1.
  */
 internal object LocketScrollableStartDragImmediatelyFingerprint : Fingerprint(
@@ -1601,4 +1602,43 @@ internal object LocketScrollableStartDragImmediatelyFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Home horizontal/vertical pager `snapshotFlow` settle collector in 2.5.2 (`Ldu7.a`).
+ * Invoked inside `Lo72`'s `LaunchedEffect(hPager, vPager)` whenever `isScrolling` transitions;
+ * holds `a:Lp34;` (`hPager`, 0=Profile, 1=Home, 2=Chat) and `c:Lp34;` (`vPager`, 0=Camera, 1=History).
+ * Verified register layout in 2.5.2 `base.apk`: regs=9, locals=6, ins=3.
+ */
+internal object LocketHomePagerSettledCollectorFingerprint : Fingerprint(
+    definingClass = "Ldu7;",
+    name = "a",
+    parameters = listOf("Z", "Lpl3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Home vertical pager page host composable in 2.5.2 (`Lhu7.d`).
+ * Computes `Lhu7.b` (`isCameraFocused = currentRoute == Lx6.a && foreground && hPage == 1 && vPage == 0`)
+ * when composing the Camera page (`Lx6.a`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=20, locals=10, ins=10.
+ */
+internal object LocketHomePageContentFingerprint : Fingerprint(
+    definingClass = "Lhu7;",
+    name = "d",
+    parameters = listOf(
+        "Z",
+        "Ld7;",
+        "Lp34;",
+        "Lp34;",
+        "Lssd;",
+        "Ljne;",
+        "Lyte;",
+        "Lnb3;",
+        "Ld7;",
+        "Lgo6;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )

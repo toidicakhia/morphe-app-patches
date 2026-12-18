@@ -463,8 +463,8 @@ class LocketQuickActionPillTest {
     @Test
     void emptyStateCopyHandlesBookmarksOnlySearchQueryMediaDateAndVaultCta() {
         // 1. Bookmarks-only with empty vault -> no secondary CTA
-        LocketQuickActionPill.EmptyStateCopy bmEmptyVault =
-                LocketQuickActionPill.resolveEmptyStateCopy(true, false, "", 0);
+        LocketHistoryEmptyState.EmptyStateCopy bmEmptyVault =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(true, false, "", 0);
         assertTrue(bmEmptyVault.showBookmarkEmblem);
         assertEquals("No bookmarked moments", bmEmptyVault.headline);
         assertEquals("Tap the bookmark icon on any moment to save it here.", bmEmptyVault.subtitle);
@@ -473,16 +473,16 @@ class LocketQuickActionPillTest {
         assertNull(bmEmptyVault.secondaryCtaLabel);
 
         // 2. Bookmarks-only with offline bookmarks in Vault -> shows Open Bookmarks Vault CTA
-        LocketQuickActionPill.EmptyStateCopy bmWithVault =
-                LocketQuickActionPill.resolveEmptyStateCopy(true, false, "", 5);
+        LocketHistoryEmptyState.EmptyStateCopy bmWithVault =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(true, false, "", 5);
         assertTrue(bmWithVault.showBookmarkEmblem);
         assertEquals("No bookmarked moments", bmWithVault.headline);
         assertTrue(bmWithVault.hasSecondaryCta());
         assertEquals("Open Bookmarks Vault", bmWithVault.secondaryCtaLabel);
 
         // 3. Search with short text query -> Search emblem, quoted query, no Vault CTA
-        LocketQuickActionPill.EmptyStateCopy searchQuery =
-                LocketQuickActionPill.resolveEmptyStateCopy(false, true, "  matcha latte  ", 12);
+        LocketHistoryEmptyState.EmptyStateCopy searchQuery =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(false, true, "  matcha latte  ", 12);
         assertFalse(searchQuery.showBookmarkEmblem);
         assertEquals("No matching moments", searchQuery.headline);
         assertEquals("No moments matched \"matcha latte\".", searchQuery.subtitle);
@@ -491,30 +491,30 @@ class LocketQuickActionPillTest {
 
         // 4. Search with long query (> 26 chars) -> ellipsized cleanly to <= 26 chars
         String longQuery = "a very long caption search query from last summer";
-        LocketQuickActionPill.EmptyStateCopy searchLong =
-                LocketQuickActionPill.resolveEmptyStateCopy(false, true, longQuery, 0);
+        LocketHistoryEmptyState.EmptyStateCopy searchLong =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(false, true, longQuery, 0);
         assertFalse(searchLong.showBookmarkEmblem);
         assertEquals("No matching moments", searchLong.headline);
-        String ellipsized = LocketQuickActionPill.ellipsizeQuery(longQuery, 26);
+        String ellipsized = LocketHistoryEmptyState.ellipsizeQuery(longQuery, 26);
         assertTrue(ellipsized.length() <= 26, "Expected ellipsized length <= 26, got " + ellipsized.length());
         assertTrue(ellipsized.endsWith("\u2026"));
         assertEquals("No moments matched \"" + ellipsized + "\".", searchLong.subtitle);
 
         // Exactly 26 chars is NOT truncated
         String exact26 = "12345678901234567890123456";
-        assertEquals(exact26, LocketQuickActionPill.ellipsizeQuery(exact26, 26));
+        assertEquals(exact26, LocketHistoryEmptyState.ellipsizeQuery(exact26, 26));
 
         // 5. Search with media/date filter only (no text query)
-        LocketQuickActionPill.EmptyStateCopy filterOnly =
-                LocketQuickActionPill.resolveEmptyStateCopy(false, true, "", 0);
+        LocketHistoryEmptyState.EmptyStateCopy filterOnly =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(false, true, "", 0);
         assertFalse(filterOnly.showBookmarkEmblem);
         assertEquals("No matching moments", filterOnly.headline);
         assertEquals("No moments matched your active filters.", filterOnly.subtitle);
         assertFalse(filterOnly.hasSecondaryCta());
 
         // 6. Combined Bookmarks + Search with Vault items -> Search copy + conditional Vault CTA
-        LocketQuickActionPill.EmptyStateCopy combinedWithVault =
-                LocketQuickActionPill.resolveEmptyStateCopy(true, true, "coffee", 3);
+        LocketHistoryEmptyState.EmptyStateCopy combinedWithVault =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(true, true, "coffee", 3);
         assertFalse(combinedWithVault.showBookmarkEmblem);
         assertEquals("No matching moments", combinedWithVault.headline);
         assertEquals("No moments matched \"coffee\".", combinedWithVault.subtitle);
@@ -523,29 +523,53 @@ class LocketQuickActionPillTest {
     }
 
     @Test
-    void centerVerticalShiftPaddingAndSubtitleWrappingStayBounded() {
+    void centerVerticalShiftPaddingWidthClampAndTextWrappingStayBounded() {
         for (float dy : new float[]{-120f, -16f, 0f, 24.5f, 98f}) {
-            float topPad = LocketQuickActionPill.computeCenterTopPaddingDp(dy);
-            float bottomPad = LocketQuickActionPill.computeCenterBottomPaddingDp(dy);
+            float topPad = LocketHistoryEmptyState.computeCenterTopPaddingDp(dy);
+            float bottomPad = LocketHistoryEmptyState.computeCenterBottomPaddingDp(dy);
             assertTrue(topPad >= 0f && bottomPad >= 0f);
             assertTrue(topPad == 0f || bottomPad == 0f);
             assertEquals(dy, (topPad - bottomPad) * 0.5f, 0.0001f);
         }
 
+        // Narrow-width clamping prevents overflow on <220dp containers while keeping 300dp cap on phones
+        assertEquals(300f, LocketHistoryEmptyState.computeContentWidthDp(360f), 0.001f);
+        assertEquals(300f, LocketHistoryEmptyState.computeContentWidthDp(0f), 0.001f);
+        assertEquals(232f, LocketHistoryEmptyState.computeContentWidthDp(280f), 0.001f);
+        assertEquals(184f, LocketHistoryEmptyState.computeContentWidthDp(200f), 0.001f);
+        assertEquals(144f, LocketHistoryEmptyState.computeContentWidthDp(160f), 0.001f);
+        assertEquals(120f, LocketHistoryEmptyState.computeContentWidthDp(110f), 0.001f);
+
+        // Accessible secondary CTA touch target (>= 44dp)
+        assertTrue(LocketHistoryEmptyState.EMPTY_SECONDARY_CTA_HEIGHT_DP >= 44f,
+                "Secondary CTA touch height must be >= 44dp");
+
+        // Single-line (maxLines <= 1) ellipsizes overflowing headlines cleanly
+        LocketHistoryEmptyState.TextWidthMeasurer fixedCharWidth = s -> s.length() * 10f;
+        String[] singleFit = LocketHistoryEmptyState.wrapTextLines(
+                "No bookmarked moments", 300f, fixedCharWidth, 1);
+        assertEquals(1, singleFit.length);
+        assertEquals("No bookmarked moments", singleFit[0]);
+
+        String[] singleOverflow = LocketHistoryEmptyState.wrapTextLines(
+                "No bookmarked moments", 140f, fixedCharWidth, 1);
+        assertEquals(1, singleOverflow.length);
+        assertTrue(singleOverflow[0].endsWith("\u2026"));
+        assertTrue(fixedCharWidth.measure(singleOverflow[0]) <= 140f);
+
         // Subtitle wrapping caps cleanly at 2 lines with ellipsis on overflow
-        LocketQuickActionPill.TextWidthMeasurer fixedCharWidth = s -> s.length() * 10f;
-        String[] shortLines = LocketQuickActionPill.wrapTextLines(
+        String[] shortLines = LocketHistoryEmptyState.wrapTextLines(
                 "No moments matched.", 300f, fixedCharWidth, 2);
         assertEquals(1, shortLines.length);
         assertEquals("No moments matched.", shortLines[0]);
 
-        String[] twoLines = LocketQuickActionPill.wrapTextLines(
+        String[] twoLines = LocketHistoryEmptyState.wrapTextLines(
                 "Tap the bookmark icon on any moment to save it here.", 280f, fixedCharWidth, 2);
         assertEquals(2, twoLines.length);
         assertTrue(fixedCharWidth.measure(twoLines[0]) <= 280f);
         assertTrue(fixedCharWidth.measure(twoLines[1]) <= 280f);
 
-        String[] overflowLines = LocketQuickActionPill.wrapTextLines(
+        String[] overflowLines = LocketHistoryEmptyState.wrapTextLines(
                 "wordone wordtwo wordthree wordfour wordfive wordsix wordseven", 140f, fixedCharWidth, 2);
         assertEquals(2, overflowLines.length);
         assertTrue(overflowLines[1].endsWith("\u2026"));
@@ -562,6 +586,7 @@ class LocketQuickActionPillTest {
         assertEquals(void.class, m.getReturnType());
 
         assertDoesNotThrow(() -> LocketQuickActionPill.composeHistoryEmptyState(null, null));
+        assertDoesNotThrow(() -> LocketHistoryEmptyState.composeHistoryEmptyState(null, null));
     }
 
     @SuppressWarnings("unused")

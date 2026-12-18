@@ -338,6 +338,7 @@ public final class LocketGhostMode {
         if (convId == null || convId.isEmpty()) {
             return;
         }
+        LocketHistoryBridge.clearHistoryVisible();
         ActiveChatState prev = ACTIVE_CHAT.get();
         long effectiveTs = latestTimestamp;
         if (prev != null && convId.equals(prev.conversationId)) {

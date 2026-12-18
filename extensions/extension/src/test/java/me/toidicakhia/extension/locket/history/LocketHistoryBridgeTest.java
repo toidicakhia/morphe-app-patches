@@ -38,8 +38,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketHistoryBridgeTest {
@@ -236,6 +238,83 @@ class LocketHistoryBridgeTest {
     }
 
     @Test
+    void clearHistoryVisibleAndPagerSettleNotifyListenersOnlyOnTransitions() {
+        AtomicInteger notifications = new AtomicInteger();
+        LocketHistoryBridge.addChangeListener(notifications::incrementAndGet);
+
+        // Clearing while already false is a no-op (no listener spam).
+        LocketHistoryBridge.clearHistoryVisible();
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(0, notifications.get());
+
+        // Enter empty filtered History (wl7Moment == null, historyVisible == true) -> notifies once.
+        LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(1, notifications.get());
+
+        // Settling on History (h=1, v=1) keeps flag true without spurious notifications.
+        LocketHistoryBridge.onHomePagerSettled(1, 1);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(1, notifications.get());
+
+        // Returning to Camera (h=1, v=0) clears historyVisibleFlag and notifies listeners (e.g. LocketDraftOverlay).
+        LocketHistoryBridge.onHomePagerSettled(1, 0);
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(2, notifications.get());
+
+        // Repeated Camera settle is a no-op.
+        LocketHistoryBridge.onHomePagerSettled(1, 0);
+        assertEquals(2, notifications.get());
+
+        // Settling directly onto History (h=1, v=1) marks active and notifies.
+        LocketHistoryBridge.onHomePagerSettled(1, 1);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(3, notifications.get());
+
+        // Settling onto Chat (h=2, v=1) clears historyVisibleFlag and notifies.
+        LocketHistoryBridge.onHomePagerSettled(2, 1);
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(4, notifications.get());
+
+        // Settling onto Profile (h=0, v=1) from History clears historyVisibleFlag and notifies.
+        LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertEquals(5, notifications.get());
+        LocketHistoryBridge.onHomePagerSettled(0, 1);
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(6, notifications.get());
+
+        // Camera focus callback clears historyVisibleFlag and notifies on transition.
+        LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertEquals(7, notifications.get());
+        LocketHistoryBridge.onCameraViewfinderVisible();
+        assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+        assertEquals(8, notifications.get());
+        LocketHistoryBridge.onCameraViewfinderVisible();
+        assertEquals(8, notifications.get());
+    }
+
+    @Test
+    void captureActiveChatClearsHistoryVisibleFlagImmediately() {
+        AtomicInteger notifications = new AtomicInteger();
+        LocketHistoryBridge.addChangeListener(notifications::incrementAndGet);
+
+        LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        int beforeChat = notifications.get();
+
+        FakeChatViewModel chatVm = new FakeChatViewModel("conv-123");
+        try {
+            LocketGhostMode.captureActiveChat(chatVm);
+            assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+            assertTrue(LocketGhostMode.hasActiveChat());
+            assertEquals("conv-123", LocketGhostMode.getActiveConversationId());
+            assertEquals(beforeChat + 1, notifications.get());
+        } finally {
+            LocketGhostMode.clearActiveChat(chatVm);
+        }
+    }
+
+    @Test
     void isHistoryFilterActiveRespectsFeatureGateFilterStateAndPausedFlag() throws Exception {
         // Not applied yet -> false even with an active filter.
         LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
@@ -372,6 +451,14 @@ class LocketHistoryBridgeTest {
                 @Override public boolean commit() { return true; }
                 @Override public void apply() {}
             };
+        }
+    }
+
+    public static final class FakeChatViewModel {
+        public final String b;
+
+        FakeChatViewModel(String conversationId) {
+            this.b = conversationId;
         }
     }
 

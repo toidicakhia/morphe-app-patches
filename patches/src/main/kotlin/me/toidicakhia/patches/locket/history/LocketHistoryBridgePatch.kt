@@ -29,6 +29,7 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -375,12 +376,13 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // 8. Hook 8 — Native Compose empty-filter gate inside Lao7.a's `hq7.a.isEmpty()` branch.
-        //    Placed right before `iget-boolean v7, v1, Leq7;->d:Z` so when a Bookmark/Search filter
-        //    is active, BOTH stock `"Send your first Locket"` AND the `eq7.e` empty-group void
-        //    (`0x954faf73`) are bypassed cleanly while preserving exact Compose `h0`/`r` group
-        //    balance and jumping to the post-pager merge preamble (`+0213`) so the header, pill,
-        //    and bottom dock still render.
+        // 8. Hook 8 — Native Compose empty-filter gate inside Lao7.a's `hq7.a.isEmpty()` branch,
+        //    placed right at the `!eq7.d` (`isLoading == false`) branch target so cold-load shimmer
+        //    and loading spinners still render cleanly without flashing the filter-empty state.
+        //    When `isLoading == false` and a Bookmark/Search filter is active, BOTH stock
+        //    `"Send your first Locket"` AND the `eq7.e` empty-group void (`0x954faf73`) are bypassed
+        //    cleanly while preserving exact Compose `h0`/`r` group balance and jumping to the
+        //    post-pager merge preamble so the header, pill, and bottom dock still render.
         val emptyViewerInsns = viewerMethod.instructions.toList()
         val emptyLoadingReadIdx = emptyViewerInsns.indexOfFirst { insn ->
             insn.opcode == Opcode.IGET_BOOLEAN &&
@@ -397,6 +399,28 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         }
         val emptyFalseReg = (emptyFalseConstInsn as OneRegisterInstruction).registerA
         val emptyScratchReg = (emptyViewerInsns[emptyLoadingReadIdx] as TwoRegisterInstruction).registerA
+
+        val emptyLoadingBranchIdx = emptyLoadingReadIdx + 1
+        val emptyLoadingBranchInsn = emptyViewerInsns.getOrNull(emptyLoadingBranchIdx)
+        if (emptyLoadingBranchInsn?.opcode != Opcode.IF_EQZ ||
+            (emptyLoadingBranchInsn as OneRegisterInstruction).registerA != emptyScratchReg
+        ) {
+            throw PatchException(
+                "Expected if-eqz v$emptyScratchReg immediately after Leq7;->d:Z in Lao7.a."
+            )
+        }
+        val viewerCodeUnits = IntArray(emptyViewerInsns.size)
+        var viewerOffset = 0
+        for (i in emptyViewerInsns.indices) {
+            viewerCodeUnits[i] = viewerOffset
+            viewerOffset += emptyViewerInsns[i].codeUnits
+        }
+        val notLoadingTargetOffset = viewerCodeUnits[emptyLoadingBranchIdx] +
+                (emptyLoadingBranchInsn as OffsetInstruction).codeOffset
+        val notLoadingEmptyIdx = viewerCodeUnits.indexOfFirst { it == notLoadingTargetOffset }
+        if (notLoadingEmptyIdx <= emptyLoadingBranchIdx) {
+            throw PatchException("Could not resolve !isLoading empty branch target after Leq7;->d:Z in Lao7.a.")
+        }
 
         val pagerCallIdx = (0 until emptyLoadingReadIdx).lastOrNull { idx ->
             val insn = emptyViewerInsns[idx]
@@ -416,22 +440,38 @@ internal val locketHistoryBridgePatch = bytecodePatch(
                 "Mismatched false register closing pager group in Lao7.a: expected v$emptyFalseReg, found v${pagerCloseInsn.registerD}."
             )
         }
-        val firstEmptyGroupIdx = (emptyLoadingReadIdx + 1..minOf(emptyViewerInsns.lastIndex, emptyLoadingReadIdx + 8))
+        val notLoadingGroupIdx = (notLoadingEmptyIdx..minOf(emptyViewerInsns.lastIndex, notLoadingEmptyIdx + 6))
             .firstOrNull { idx ->
                 emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
                         (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->h0(I)V"
-            } ?: throw PatchException("Could not locate Lgo6;->h0(I)V after Leq7;->d:Z in Lao7.a.")
-        if ((emptyViewerInsns[firstEmptyGroupIdx] as FiveRegisterInstruction).registerC != emptyComposerReg) {
-            throw PatchException("Composer register mismatch across Lao7.a empty branch.")
+            } ?: throw PatchException("Could not locate Lgo6;->h0(I)V at !isLoading empty branch in Lao7.a.")
+        val notLoadingGroupInsn = emptyViewerInsns[notLoadingGroupIdx] as FiveRegisterInstruction
+        if (notLoadingGroupInsn.registerC != emptyComposerReg || notLoadingGroupInsn.registerD != emptyScratchReg) {
+            throw PatchException(
+                "Unexpected composer/scratch register at !isLoading empty group in Lao7.a: " +
+                        "composer=v${notLoadingGroupInsn.registerC} (expected v$emptyComposerReg), " +
+                        "keyReg=v${notLoadingGroupInsn.registerD} (expected v$emptyScratchReg)."
+            )
+        }
+        val scratchReadBeforeGroupConst = (notLoadingEmptyIdx until notLoadingGroupIdx).any { idx ->
+            readsRegister(emptyViewerInsns[idx], emptyScratchReg)
+        }
+        if (scratchReadBeforeGroupConst) {
+            throw PatchException("Scratch register v$emptyScratchReg is read before !isLoading group open in Lao7.a.")
         }
 
         val postEmptyMergeIdx = pagerCloseIdx + 1
-        val mergeGotoPresent = (postEmptyMergeIdx..minOf(emptyLoadingReadIdx - 1, postEmptyMergeIdx + 10)).any { idx ->
+        val mergeGotoIdx = (postEmptyMergeIdx..minOf(emptyLoadingReadIdx - 1, postEmptyMergeIdx + 10)).firstOrNull { idx ->
             val op = emptyViewerInsns[idx].opcode
             op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
+        } ?: throw PatchException("Could not confirm post-empty merge goto after Lju7;->f in Lao7.a.")
+        val scratchReadInMergePreamble = (postEmptyMergeIdx..mergeGotoIdx).any { idx ->
+            readsRegister(emptyViewerInsns[idx], emptyScratchReg)
         }
-        if (!mergeGotoPresent) {
-            throw PatchException("Could not confirm post-empty merge goto after Lju7;->f in Lao7.a.")
+        if (scratchReadInMergePreamble) {
+            throw PatchException(
+                "Post-empty merge preamble ($postEmptyMergeIdx..$mergeGotoIdx) reads scratch register v$emptyScratchReg in Lao7.a."
+            )
         }
 
         val boxScopeCastIdx = (0 until emptyLoadingReadIdx).firstOrNull { idx ->
@@ -440,11 +480,11 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         } ?: throw PatchException("Could not locate Lnp1 check-cast in Lao7.a.")
         val emptyBoxScopeReg = (emptyViewerInsns[boxScopeCastIdx] as OneRegisterInstruction).registerA
 
-        val emptyAlignIdx = (emptyLoadingReadIdx + 1..minOf(emptyViewerInsns.lastIndex, emptyLoadingReadIdx + 40))
+        val emptyAlignIdx = (notLoadingEmptyIdx..minOf(emptyViewerInsns.lastIndex, notLoadingEmptyIdx + 12))
             .firstOrNull { idx ->
                 emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
                         (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lnp1;->a(Lu3a;Lot;)Lu3a;"
-            } ?: throw PatchException("Could not confirm live Lnp1 boxScope after Leq7;->d:Z in Lao7.a.")
+            } ?: throw PatchException("Could not confirm live Lnp1 boxScope at !isLoading empty branch in Lao7.a.")
         if ((emptyViewerInsns[emptyAlignIdx] as FiveRegisterInstruction).registerC != emptyBoxScopeReg) {
             throw PatchException(
                 "BoxScope register mismatch in Lao7.a empty branch: cast=v$emptyBoxScopeReg, align=v${(emptyViewerInsns[emptyAlignIdx] as FiveRegisterInstruction).registerC}."
@@ -460,9 +500,9 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         }
 
         val postEmptyMergeTarget = viewerMethod.getInstruction(postEmptyMergeIdx)
-        val stockEmptyTarget = viewerMethod.getInstruction(emptyLoadingReadIdx)
+        val stockEmptyTarget = viewerMethod.getInstruction(notLoadingEmptyIdx)
         viewerMethod.addInstructionsWithLabels(
-            emptyLoadingReadIdx,
+            notLoadingEmptyIdx,
             """
                 invoke-static {}, $HISTORY_BRIDGE->isHistoryFilterActive()Z
                 move-result v$emptyScratchReg
@@ -476,5 +516,109 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             ExternalLabel("stock_empty_state", stockEmptyTarget),
             ExternalLabel("post_empty_merge", postEmptyMergeTarget)
         )
+
+        // 9. Hook 9 — Zero-jank History visibility sync when outer Home pagers finish scrolling
+        //    in Ldu7.a (`LaunchedEffect(hPager, vPager)` snapshotFlow collector, outside Compose
+        //    composition). Reports settled `(hPager.p(), vPager.p())` whenever `!isScrolling` so
+        //    History -> Camera `(1, 0)`, History -> Chat `(2, *)`, and History -> Profile `(0, *)`
+        //    always clear `historyVisibleFlag` and notify listeners deferred.
+        val pagerSettledMethod = LocketHomePagerSettledCollectorFingerprint.matchSingle().method
+        val settledInsns = pagerSettledMethod.instructions.toList()
+        val clearFlagSetIdx = settledInsns.indices.lastOrNull { idx ->
+            settledInsns[idx].opcode == Opcode.INVOKE_INTERFACE &&
+                    (settledInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lmda;->setValue(Ljava/lang/Object;)V"
+        } ?: throw PatchException("Could not locate final Lmda;->setValue call in Ldu7.a.")
+
+        val thisLoadIdx = clearFlagSetIdx - 1
+        val thisLoadInsn = settledInsns.getOrNull(thisLoadIdx)
+        if (thisLoadInsn?.opcode != Opcode.IGET_OBJECT ||
+            (thisLoadInsn as? ReferenceInstruction)?.reference?.toString() != "Ldu7;->v:Lmda;"
+        ) {
+            throw PatchException("Expected Ldu7;->v:Lmda; load immediately before setValue in Ldu7.a.")
+        }
+        val settledThisReg = (thisLoadInsn as TwoRegisterInstruction).registerB
+
+        val notScrollingBranchIdx = (maxOf(0, thisLoadIdx - 5) until thisLoadIdx).lastOrNull { idx ->
+            settledInsns[idx].opcode == Opcode.IF_NEZ
+        } ?: throw PatchException("Could not locate if-nez !isScrolling guard before Ldu7;->v in Ldu7.a.")
+        val isScrollingReg = (settledInsns[notScrollingBranchIdx] as OneRegisterInstruction).registerA
+
+        val settledInsertIdx = notScrollingBranchIdx + 1
+        val totalSettledRegs = pagerSettledMethod.implementation?.registerCount ?: 0
+        val liveTailRegs = mutableSetOf(settledThisReg, isScrollingReg)
+        val deadScratchRegs = (0 until minOf(16, totalSettledRegs)).filter { reg ->
+            reg !in liveTailRegs && (settledInsertIdx..settledInsns.lastIndex).none { idx ->
+                readsRegister(settledInsns[idx], reg)
+            }
+        }
+        if (settledThisReg > 15 || deadScratchRegs.size < 2) {
+            throw PatchException(
+                "Could not find two dead 4-bit scratch registers in Ldu7.a tail (this=v$settledThisReg, dead=$deadScratchRegs)."
+            )
+        }
+        val hPageReg = deadScratchRegs[0]
+        val vPageReg = deadScratchRegs[1]
+
+        pagerSettledMethod.addInstructions(
+            settledInsertIdx,
+            """
+                iget-object v$hPageReg, v$settledThisReg, Ldu7;->a:Lp34;
+                invoke-virtual {v$hPageReg}, Lz2b;->p()I
+                move-result v$hPageReg
+                iget-object v$vPageReg, v$settledThisReg, Ldu7;->c:Lp34;
+                invoke-virtual {v$vPageReg}, Lz2b;->p()I
+                move-result v$vPageReg
+                invoke-static {v$hPageReg, v$vPageReg}, $HISTORY_BRIDGE->onHomePagerSettled(II)V
+            """.trimIndent()
+        )
+
+        // 10. Hook 10 — Camera viewfinder focus signal inside Lhu7.d (Camera page `Lx6.a` branch).
+        //     Fires `LocketHistoryBridge.onCameraViewfinderVisible()` strictly when `Lhu7.b`'s
+        //     `isCameraFocused` boolean (`currentRoute == Lx6.a && foreground && hPage == 1 && vPage == 0`)
+        //     is true, covering non-animated `scrollToPage(0)` / instant back returns too.
+        val homePageMethod = LocketHomePageContentFingerprint.matchSingle().method
+        val homePageInsns = homePageMethod.instructions.toList()
+        val cameraFocusLocalIdx = homePageInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.SGET_OBJECT &&
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lhu7;->b:Lns4;"
+        }
+        if (cameraFocusLocalIdx <= 1) {
+            throw PatchException("Could not locate Lhu7;->b:Lns4; in Lhu7.d.")
+        }
+        val cameraFocusBoxIdx = (maxOf(0, cameraFocusLocalIdx - 4) until cameraFocusLocalIdx).lastOrNull { idx ->
+            homePageInsns[idx].opcode == Opcode.INVOKE_STATIC &&
+                    (homePageInsns[idx] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;"
+        } ?: throw PatchException("Could not locate Boolean.valueOf(Z) before Lhu7;->b in Lhu7.d.")
+        val cameraFocusedReg = (homePageInsns[cameraFocusBoxIdx] as FiveRegisterInstruction).registerC
+        if (cameraFocusedReg > 15) {
+            throw PatchException("Unexpected high register v$cameraFocusedReg for isCameraFocused in Lhu7.d.")
+        }
+
+        val cameraFocusBoxTarget = homePageMethod.getInstruction(cameraFocusBoxIdx)
+        homePageMethod.addInstructionsWithLabels(
+            cameraFocusBoxIdx,
+            """
+                if-eqz v$cameraFocusedReg, :skip_camera_visible
+                invoke-static {}, $HISTORY_BRIDGE->onCameraViewfinderVisible()V
+            """.trimIndent(),
+            ExternalLabel("skip_camera_visible", cameraFocusBoxTarget)
+        )
+    }
+}
+
+private fun readsRegister(insn: Instruction, reg: Int): Boolean {
+    val isTwoAddr = insn.opcode.name.endsWith("/2addr")
+    return when {
+        isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg -> true
+        insn is TwoRegisterInstruction && insn.registerB == reg -> true
+        insn is ThreeRegisterInstruction && insn.registerC == reg -> true
+        insn is FiveRegisterInstruction -> {
+            val regs = intArrayOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+            (0 until insn.registerCount).any { regs[it] == reg }
+        }
+        insn is RegisterRangeInstruction -> reg in insn.startRegister until (insn.startRegister + insn.registerCount)
+        !insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == reg -> true
+        else -> false
     }
 }

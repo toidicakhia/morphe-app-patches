@@ -43,7 +43,7 @@ private const val SETTINGS_ROW_METHOD =
  * Injects the Locket Extra settings entrypoints into Locket:
  * - Hooks `MainActivity.onResume` -> `LocketExtraEntry.install(Activity)`
  * - Hooks `MainActivity.onNewIntent` -> `LocketExtraEntry.handleIntent(Activity, Intent)`
- * - Appends a "Locket Extra" row to the Profile -> Support section composable (`zg6.invoke`)
+ * - Appends a "Locket Extra" row to the Profile -> Support section composable (`Lnj6.invoke`)
  */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
@@ -74,7 +74,7 @@ internal val locketExtraMenuPatch = bytecodePatch(
         }
         // 🐉 extra-menu-patch-da8bfb
         if (rowCall < 0) {
-            throw PatchException("Could not find the Support row composable in zg6.invoke.")
+            throw PatchException("Could not find the Support row composable in Lnj6.invoke.")
         }
 
         supportMethod.addInstructions(
