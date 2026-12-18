@@ -37,9 +37,13 @@ private const val BRIDGE =
 
 /**
  * Shared internal dependency patch for Custom Captions Studio and the Location/Streak/Time
- * spoofers. Wraps `Lst2.h` `p3` (`Function1 onSelect`) with `LocketCaptionSheetBridge.wrapOnSelect`
- * so tapping an injected `caption:extra_*` shortcut card dismisses the Compose Captions sheet and
- * opens the corresponding native configurator dialog instead of attaching a sentinel caption.
+ * spoofers. Hooks `Lst2.h` at method entry to:
+ * 1. Prepend the `"Locket Extra"` shortcuts `Lze2` section onto `p1` (`List<Lze2>`, used ONLY by
+ *    the Captions picker sheet and NOT by the Capture Review pager, keeping `"Add a message"` at
+ *    index 0 on fresh captures).
+ * 2. Wrap `p3` (`Function1 onSelect`) with `LocketCaptionSheetBridge.wrapOnSelect` so tapping an
+ *    injected `caption:extra_*` shortcut card dismisses the Compose Captions sheet and opens the
+ *    corresponding native configurator dialog instead of attaching a sentinel caption.
  */
 internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
     description = "Wires Custom Captions Studio and Spoofer shortcuts into Locket's native " +
@@ -60,9 +64,15 @@ internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
             }
             // In 2.5.2 Lst2.h has regs=55 (locals v0..v43, params p0..p10 = v44..v54).
             // Before instruction 0, v0 and v1 are dead (overwritten at [0] and [2]).
+            // p1 (v45) is List<Lze2> (Captions picker sheet sections), p3 (v47) is onSelect,
+            // and p4 (v48) is onDismiss.
             addInstructions(
                 0,
                 """
+                    move-object/from16 v0, p1
+                    invoke-static {v0}, $BRIDGE->prependShortcutsSection(Ljava/util/List;)Ljava/util/List;
+                    move-result-object v0
+                    move-object/16 p1, v0
                     move-object/from16 v0, p3
                     move-object/from16 v1, p4
                     invoke-static {v0, v1}, $BRIDGE->wrapOnSelect(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;

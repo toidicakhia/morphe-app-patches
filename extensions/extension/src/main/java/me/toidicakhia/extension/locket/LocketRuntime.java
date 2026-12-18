@@ -663,9 +663,7 @@ public final class LocketRuntime {
         boolean presets = LocketSettings.PRESET_CAPTIONS.isApplied();
         boolean keepHoliday = LocketSettings.KEEP_HOLIDAY_CAPTIONS.isApplied();
         boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive();
-        JSONObject shortcutsSection = LocketCaptionSheetBridge.buildShortcutsSection();
-        boolean hasShortcuts = shortcutsSection != null;
-        if (!presets && !keepHoliday && !customActive && !hasShortcuts) {
+        if (!presets && !keepHoliday && !customActive) {
             return;
         }
         try {
@@ -677,6 +675,9 @@ public final class LocketRuntime {
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
+            // Never allow "Locket Extra" shortcuts into overlay_items so index 0 always stays
+            // stock "General" -> caption:standard ("Add a message") on Capture Review.
+            // Shortcuts are injected solely into the Captions picker bottom sheet via Lst2.h.
             catalog = LocketCaptionPresets.removeSectionByTitle(
                     catalog, LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
             if (presets) {
@@ -692,17 +693,6 @@ public final class LocketRuntime {
                 if (customSection != null) {
                     catalog.put(customSection);
                 }
-            }
-            if (hasShortcuts) {
-                JSONArray prepended = new JSONArray();
-                prepended.put(shortcutsSection);
-                for (int i = 0; i < catalog.length(); i++) {
-                    Object entry = catalog.opt(i);
-                    if (entry != null) {
-                        prepended.put(entry);
-                    }
-                }
-                catalog = prepended;
             }
             if (hadExisting || catalog.length() > 0) {
                 values.put(OVERLAY_ITEMS_KEY, catalog.toString());

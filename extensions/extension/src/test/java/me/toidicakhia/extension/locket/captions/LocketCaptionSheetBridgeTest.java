@@ -36,6 +36,8 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -125,7 +127,7 @@ class LocketCaptionSheetBridgeTest {
     }
 
     @Test
-    void addOverlayItemsPrependsShortcutsSectionIdempotentlyAndRespectsPause() throws Exception {
+    void addOverlayItemsKeepsGeneralAtIndexZeroDoesNotInjectLocketExtraAndAppendsCustom() throws Exception {
         LocketSettings.markApplied("locationSpoof");
         LocketSettings.markApplied("streakSpoof");
         LocketSettings.markApplied("customCaptionsStudio");
@@ -134,24 +136,175 @@ class LocketCaptionSheetBridgeTest {
                 "\u2615|Coffee|#111111|#222222"
         ).apply();
 
+        String stockJson = "[{\"section\":\"General\",\"items\":[{\"overlay_id\":\"caption:standard\"}]}]";
         Map<String, String> values = new HashMap<>();
-        values.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
+        values.put("overlay_items", stockJson);
 
         LocketRuntime.addOverlayItemsConfigConstant(values);
         LocketRuntime.addOverlayItemsConfigConstant(values);
 
         JSONArray catalog = new JSONArray(values.get("overlay_items"));
-        assertEquals(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE, catalog.getJSONObject(0).getString("section"));
-        assertEquals("General", catalog.getJSONObject(1).getString("section"));
-        assertEquals(LocketCaptionPresets.CUSTOM_SECTION_TITLE, catalog.getJSONObject(2).getString("section"));
-        assertEquals(3, catalog.length());
+        assertEquals(2, catalog.length());
+        assertEquals("General", catalog.getJSONObject(0).getString("section"));
+        assertEquals(
+                "caption:standard",
+                catalog.getJSONObject(0).getJSONArray("items").getJSONObject(0).getString("overlay_id")
+        );
+        assertEquals(LocketCaptionPresets.CUSTOM_SECTION_TITLE, catalog.getJSONObject(1).getString("section"));
+
+        // Verify no "Locket Extra" section was injected anywhere into overlay_items.
+        for (int i = 0; i < catalog.length(); i++) {
+            assertFalse(
+                    LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE.equals(
+                            catalog.getJSONObject(i).optString("section")
+                    ),
+                    "overlay_items must never contain Locket Extra shortcuts"
+            );
+        }
+
+        // Even if only spoofer patches are applied (no custom captions / presets / holiday),
+        // overlay_items must remain untouched so caption:standard stays at index 0.
+        LocketSettings.unmarkApplied("customCaptionsStudio");
+        Map<String, String> spoofOnlyValues = new HashMap<>();
+        spoofOnlyValues.put("overlay_items", stockJson);
+        LocketRuntime.addOverlayItemsConfigConstant(spoofOnlyValues);
+        assertEquals(stockJson, spoofOnlyValues.get("overlay_items"));
+        LocketSettings.markApplied("customCaptionsStudio");
 
         // When paused, overlay_items is left untouched.
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         Map<String, String> pausedValues = new HashMap<>();
-        pausedValues.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
+        pausedValues.put("overlay_items", stockJson);
         LocketRuntime.addOverlayItemsConfigConstant(pausedValues);
-        assertEquals("[{\"section\":\"General\",\"items\":[]}]", pausedValues.get("overlay_items"));
+        assertEquals(stockJson, pausedValues.get("overlay_items"));
+    }
+
+    @Test
+    void prependShortcutsSectionIsIdempotentRespectsPauseAndPreservesStockOrder() {
+        assertNull(LocketCaptionSheetBridge.prependShortcutsSection(
+                null,
+                () -> new FakeCaptionSection(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE),
+                LocketCaptionSheetBridge::readSectionTitle
+        ));
+
+        FakeCaptionSection general = new FakeCaptionSection("General");
+        FakeCaptionSection decorative = new FakeCaptionSection("Decorative");
+        List<FakeCaptionSection> stockSections = Arrays.asList(general, decorative);
+        AtomicInteger factoryCalls = new AtomicInteger(0);
+
+        List<?> firstPass = LocketCaptionSheetBridge.prependShortcutsSection(
+                stockSections,
+                () -> {
+                    factoryCalls.incrementAndGet();
+                    return new FakeCaptionSection(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
+                },
+                LocketCaptionSheetBridge::readSectionTitle
+        );
+        assertNotNull(firstPass);
+        assertEquals(3, firstPass.size());
+        assertEquals(1, factoryCalls.get());
+        assertEquals(
+                LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE,
+                LocketCaptionSheetBridge.readSectionTitle(firstPass.get(0))
+        );
+        assertSame(general, firstPass.get(1));
+        assertSame(decorative, firstPass.get(2));
+
+        // Second pass simulates Compose recomposition passing the already-prepended list back
+        // into Lst2.h -> must be idempotent and never duplicate "Locket Extra".
+        List<?> secondPass = LocketCaptionSheetBridge.prependShortcutsSection(
+                firstPass,
+                () -> {
+                    factoryCalls.incrementAndGet();
+                    return new FakeCaptionSection(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
+                },
+                LocketCaptionSheetBridge::readSectionTitle
+        );
+        assertSame(firstPass, secondPass);
+        assertEquals(1, factoryCalls.get(), "Recomposition must not rebuild shortcuts section");
+
+        // When paused, an already-prepended list has "Locket Extra" stripped out, and a stock
+        // list is returned untouched.
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        List<?> pausedFromPrepended = LocketCaptionSheetBridge.prependShortcutsSection(
+                firstPass,
+                () -> new FakeCaptionSection(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE),
+                LocketCaptionSheetBridge::readSectionTitle
+        );
+        assertEquals(2, pausedFromPrepended.size());
+        assertSame(general, pausedFromPrepended.get(0));
+        assertSame(decorative, pausedFromPrepended.get(1));
+
+        List<?> pausedFromStock = LocketCaptionSheetBridge.prependShortcutsSection(
+                stockSections,
+                () -> new FakeCaptionSection(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE),
+                LocketCaptionSheetBridge::readSectionTitle
+        );
+        assertSame(stockSections, pausedFromStock);
+
+        // Verify stripCaptionPrefix helper strips "caption:" for Lmn9.Z idSuffix argument.
+        assertEquals(
+                "extra_custom_captions",
+                LocketCaptionSheetBridge.stripCaptionPrefix(LocketCaptionSheetBridge.ID_CUSTOM_CAPTIONS)
+        );
+        assertEquals("plain_id", LocketCaptionSheetBridge.stripCaptionPrefix("plain_id"));
+    }
+
+    @Test
+    void replaceCustomSectionInListPreservesIndexZeroAndAppendsOrReplacesAtEnd() {
+        FakeCaptionSection general = new FakeCaptionSection("General");
+        FakeCaptionSection holiday = new FakeCaptionSection("Holiday");
+        FakeCaptionSection oldCustom = new FakeCaptionSection(LocketCaptionPresets.CUSTOM_SECTION_TITLE);
+        FakeCaptionSection newCustom = new FakeCaptionSection(LocketCaptionPresets.CUSTOM_SECTION_TITLE);
+
+        // 1. Append when no prior Custom section exists -> General stays at index 0.
+        List<FakeCaptionSection> appended = LocketCaptionPresets.replaceCustomSectionInList(
+                Arrays.asList(general, holiday),
+                s -> s.a,
+                newCustom
+        );
+        assertEquals(3, appended.size());
+        assertSame(general, appended.get(0));
+        assertSame(holiday, appended.get(1));
+        assertSame(newCustom, appended.get(2));
+
+        // 2. Replace existing Custom section -> old removed, new appended at END, no duplicates.
+        List<FakeCaptionSection> replaced = LocketCaptionPresets.replaceCustomSectionInList(
+                Arrays.asList(general, oldCustom, holiday, oldCustom),
+                s -> s.a,
+                newCustom
+        );
+        assertEquals(3, replaced.size());
+        assertSame(general, replaced.get(0));
+        assertSame(holiday, replaced.get(1));
+        assertSame(newCustom, replaced.get(2));
+
+        // 3. Passing null removes Custom section while keeping index 0 intact.
+        List<FakeCaptionSection> removed = LocketCaptionPresets.replaceCustomSectionInList(
+                replaced,
+                s -> s.a,
+                null
+        );
+        assertEquals(2, removed.size());
+        assertSame(general, removed.get(0));
+        assertSame(holiday, removed.get(1));
+    }
+
+    @Test
+    void liveSyncDegradesGracefullyWhenSendViewModelUnavailable() {
+        LocketCaptionPresets.captureSendViewModel(null);
+        assertFalse(LocketCaptionPresets.isLiveSyncAvailable());
+        assertFalse(LocketCaptionPresets.pushLiveCustomCaptions());
+
+        // Captured object without Ld1e.i StateFlow or with empty sections degrades to false.
+        LocketCaptionPresets.captureSendViewModel(new Object());
+        assertFalse(LocketCaptionPresets.isLiveSyncAvailable());
+        assertFalse(LocketCaptionPresets.pushLiveCustomCaptions());
+
+        FakeSendViewModel emptyVm = new FakeSendViewModel(new FakeStateFlow(new FakeSendUiState(Collections.emptyList())));
+        LocketCaptionPresets.captureSendViewModel(emptyVm);
+        assertFalse(LocketCaptionPresets.isLiveSyncAvailable());
+        assertFalse(LocketCaptionPresets.pushLiveCustomCaptions());
     }
 
     @Test
@@ -325,8 +478,48 @@ class LocketCaptionSheetBridgeTest {
         }
     }
 
+    private static final class FakeCaptionSection {
+        final String a;
+
+        FakeCaptionSection(String title) {
+            this.a = title;
+        }
+    }
+
+    private static final class FakeSendUiState {
+        @SuppressWarnings("unused")
+        final List<?> q;
+
+        FakeSendUiState(List<?> sections) {
+            this.q = sections;
+        }
+    }
+
+    private static final class FakeStateFlow {
+        private final Object value;
+
+        FakeStateFlow(Object value) {
+            this.value = value;
+        }
+
+        @SuppressWarnings("unused")
+        public Object getValue() {
+            return value;
+        }
+    }
+
+    private static final class FakeSendViewModel {
+        @SuppressWarnings("unused")
+        final FakeStateFlow i;
+
+        FakeSendViewModel(FakeStateFlow i) {
+            this.i = i;
+        }
+    }
+
     private static void resetState(SharedPreferences mockPrefs) throws Exception {
         LocketCaptionPresets.setPatchCustomPresets("");
+        LocketCaptionPresets.captureSendViewModel(null);
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
         LocketSettings.unmarkApplied("presetCaptions");

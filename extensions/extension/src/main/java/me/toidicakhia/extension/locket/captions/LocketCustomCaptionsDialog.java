@@ -107,6 +107,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private static final int COLOR_DANGER = 0xFFFF453A;
     private static final int COLOR_DANGER_TINT = 0x26FF453A;
     private static final int COLOR_DANGER_STROKE = 0x44FF453A;
+    private static final int COLOR_LIVE_GREEN = 0xFF34C759;
+    private static final int COLOR_LIVE_GREEN_TINT = 0x2634C759;
+    private static final int COLOR_LIVE_GREEN_STROKE = 0x5534C759;
 
     private static final int TAB_PRESETS = 0;
     private static final int TAB_CUSTOM = 1;
@@ -157,10 +160,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             "\uD83C\uDF38", "\u26A1", "\uD83E\uDD42", "\uD83E\uDDF8",
     };
 
-    private static volatile Typeface cachedRegularFont;
-    private static volatile Typeface cachedMediumFont;
-    private static volatile boolean fontsLoaded;
-
     private static WeakReference<LocketCustomCaptionsDialog> activeDialogRef =
             new WeakReference<>(null);
 
@@ -178,8 +177,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private ScrollView mainScrollView;
 
     // Header & status views
+    private TextView liveBadgePill;
     private TextView countBadgePill;
     private View disabledWarningBar;
+    private TextView footerNoticeView;
 
     // Hero live preview stage views
     private AmbientGlowView stageGlowView;
@@ -309,52 +310,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private static Typeface resolveBoldFont(Activity activity) {
-        Typeface override = LocketFonts.override(Typeface.BOLD);
-        if (override != null) {
-            return override;
-        }
-        ensureAssetFontsLoaded(activity);
-        if (cachedMediumFont != null) {
-            return Typeface.create(cachedMediumFont, Typeface.BOLD);
-        }
-        return Typeface.create("sans-serif-medium", Typeface.BOLD);
+        return LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_BOLD);
     }
 
     private static Typeface resolveMediumFont(Activity activity) {
-        Typeface override = LocketFonts.override(Typeface.NORMAL);
-        if (override != null) {
-            return override;
-        }
-        ensureAssetFontsLoaded(activity);
-        if (cachedMediumFont != null) {
-            return cachedMediumFont;
-        }
-        if (cachedRegularFont != null) {
-            return cachedRegularFont;
-        }
-        return Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    }
-
-    private static void ensureAssetFontsLoaded(Activity activity) {
-        if (fontsLoaded || activity == null) {
-            return;
-        }
-        synchronized (LocketCustomCaptionsDialog.class) {
-            if (fontsLoaded) {
-                return;
-            }
-            try {
-                cachedRegularFont = Typeface.createFromAsset(
-                        activity.getAssets(), "fonts/ProximaSoft.otf");
-            } catch (RuntimeException ignored) {
-            }
-            try {
-                cachedMediumFont = Typeface.createFromAsset(
-                        activity.getAssets(), "fonts/ProximaSoftMedium.otf");
-            } catch (RuntimeException ignored) {
-            }
-            fontsLoaded = true;
-        }
+        return LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_MEDIUM);
     }
 
     @Override
@@ -579,6 +539,15 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         title.setLayoutParams(titleLp);
         header.addView(title);
 
+        liveBadgePill = buildLivePill();
+        LinearLayout.LayoutParams liveLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        liveLp.rightMargin = dp(6);
+        liveBadgePill.setLayoutParams(liveLp);
+        liveBadgePill.setVisibility(
+                LocketCaptionPresets.isLiveSyncAvailable() ? View.VISIBLE : View.GONE);
+        header.addView(liveBadgePill);
+
         countBadgePill = buildGoldPill(cards.size() + " / " + MAX_CUSTOM_CARDS);
         LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -588,6 +557,21 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
         header.addView(buildCloseButton());
         return header;
+    }
+
+    private TextView buildLivePill() {
+        TextView pill = new TextView(getContext());
+        pill.setText("\u25CF LIVE");
+        pill.setTextColor(COLOR_LIVE_GREEN);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        pill.setTypeface(fontBold);
+        pill.setPadding(dp(7), dp(3), dp(7), dp(3));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(COLOR_LIVE_GREEN_TINT);
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(dp(1), COLOR_LIVE_GREEN_STROKE);
+        pill.setBackground(bg);
+        return pill;
     }
 
     private TextView buildGoldPill(String text) {
@@ -655,13 +639,17 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         enableBtn.setOnClickListener(v -> {
             LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(hostActivity, true);
             LocketPreferences.flush(hostActivity);
+            boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
+            updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
             refreshWarningBarVisibility();
             if (onChanged != null) {
                 onChanged.run();
             }
             Toast.makeText(
                     hostActivity,
-                    "Custom captions enabled. Restart Locket to apply.",
+                    syncedLive
+                            ? "Custom captions enabled. Updated live."
+                            : "Custom captions enabled. Restart Locket to apply.",
                     Toast.LENGTH_SHORT
             ).show();
         });
@@ -671,7 +659,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private View buildFooterNotice() {
         TextView notice = new TextView(getContext());
-        notice.setText("Restart Locket to refresh the caption picker");
         notice.setTextColor(COLOR_WHITE_50);
         notice.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         notice.setTypeface(fontMedium);
@@ -679,7 +666,20 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         notice.setPadding(dp(16), dp(10), dp(16), dp(2));
         notice.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        this.footerNoticeView = notice;
+        updateLiveSyncIndicators(LocketCaptionPresets.isLiveSyncAvailable());
         return notice;
+    }
+
+    private void updateLiveSyncIndicators(boolean liveAvailable) {
+        if (liveBadgePill != null) {
+            liveBadgePill.setVisibility(liveAvailable ? View.VISIBLE : View.GONE);
+        }
+        if (footerNoticeView != null) {
+            footerNoticeView.setText(liveAvailable
+                    ? "Updated live in the caption picker"
+                    : "Restart Locket to refresh the caption picker");
+        }
     }
 
     private TextView buildSectionHeader(String text) {
@@ -1905,13 +1905,17 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
         LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
         LocketPreferences.flush(hostActivity);
+        boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
+        updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
         if (onChanged != null) {
             onChanged.run();
         }
         if (showConfirmation) {
             Toast.makeText(
                     hostActivity,
-                    "Saved. Restart Locket to refresh the caption picker.",
+                    syncedLive
+                            ? "Updated live in the caption picker."
+                            : "Saved. Restart Locket to refresh the caption picker.",
                     Toast.LENGTH_SHORT
             ).show();
         }

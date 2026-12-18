@@ -1273,9 +1273,29 @@ internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
 )
 
 /**
+ * Send / Capture Review ViewModel constructor in 2.5.2 (`Ld1e.<init>`).
+ * Holds `i:Liue;` (`MutableStateFlow<Ln3e>`) whose `Ln3e.q:List<Lze2>` feeds both the Capture
+ * Review caption pager (`Ln3e.c()`) and the Captions picker bottom sheet (`Lst2.h`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=9, ins=5, p0=v4 (`this`).
+ */
+internal object LocketSendViewModelInitFingerprint : Fingerprint(
+    definingClass = "Ld1e;",
+    name = "<init>",
+    parameters = listOf(
+        "Lcm;",
+        "Ll13;",
+        "Ln8;",
+        "Lff;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
  * Native Compose Captions picker bottom sheet in 2.5.2 (`Lst2.h`, `regs=55`, string
- * `"caption-picker"`). `p3` (`v47`) is `Function1<String, Unit> onSelectCaption` (invoked with
- * `Lfe2.a` overlay_id) and `p4` (`v48`) is `Function0<Unit> onDismiss`.
+ * `"caption-picker"`). `p1` (`v45`) is `List<Lze2>` (`captionSections`), `p3` (`v47`) is
+ * `Function1<String, Unit> onSelectCaption` (invoked with `Lfe2.a` overlay_id), and `p4` (`v48`)
+ * is `Function0<Unit> onDismiss`.
  */
 internal object LocketCaptionPickerSheetFingerprint : Fingerprint(
     definingClass = "Lst2;",

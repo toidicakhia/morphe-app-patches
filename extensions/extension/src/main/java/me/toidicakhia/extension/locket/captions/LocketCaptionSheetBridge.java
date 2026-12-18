@@ -31,16 +31,22 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -49,9 +55,9 @@ import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 
 /**
  * Injects quick-access shortcut cards (Custom Captions Studio + Location/Streak/Time Spoofers)
- * into Locket's {@code overlay_items} catalog and intercepts taps inside Locket 2.5.2's
- * Compose Captions bottom sheet ({@code Lst2.h}) so sentinel IDs open native dialogs instead of
- * attaching to the captured Moment.
+ * directly into Locket 2.5.2's Compose Captions picker bottom sheet ({@code Lst2.h}) without
+ * modifying {@code overlay_items} index 0, and intercepts taps inside {@code Lst2.h} so sentinel
+ * IDs open native dialogs instead of attaching to the captured Moment.
  */
 @SuppressWarnings("unused")
 public final class LocketCaptionSheetBridge {
@@ -64,6 +70,7 @@ public final class LocketCaptionSheetBridge {
     public static final String ID_SPOOF_STREAK = "caption:extra_spoof_streak";
     public static final String ID_SPOOF_TIME = "caption:extra_spoof_time";
 
+    private static final String CAPTION_ID_PREFIX = "caption:";
     private static final String SHORTCUT_BG_TOP = "#2C2C2E";
     private static final String SHORTCUT_BG_BOTTOM = "#1F1F22";
     private static final String SHORTCUT_TEXT_GOLD = "#FFB800FF";
@@ -72,10 +79,19 @@ public final class LocketCaptionSheetBridge {
     private static final String[] OVERLAY_ID_FIELD_CANDIDATES = {
             "overlay_id", "overlayId", "id", "a"
     };
+    private static final String[] SECTION_TITLE_FIELD_CANDIDATES = {
+            "a", "title", "section"
+    };
 
     private static final Field NO_FIELD_SENTINEL;
     private static final ConcurrentHashMap<Class<?>, Field> OVERLAY_ID_FIELD_CACHE =
             new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Field> SECTION_TITLE_FIELD_CACHE =
+            new ConcurrentHashMap<>();
+
+    private static volatile boolean nativeBuildersResolved;
+    private static volatile Method cachedCaptionFactoryMethod;
+    private static volatile Constructor<?> cachedSectionCtor;
 
     private static volatile boolean kotlinUnitResolved;
     private static volatile Object cachedKotlinUnit;
@@ -172,6 +188,229 @@ public final class LocketCaptionSheetBridge {
     }
 
     /**
+     * Hooked at entry of {@code Lst2.h} on {@code p1} ({@code List<Lze2>}, the Captions picker
+     * bottom sheet section list — NOT used by the Capture Review pager).
+     *
+     * <p>Prepends a native {@code Lze2("Locket Extra", items)} section built via Locket 2.5.2's
+     * {@code Lmn9.Z} helper. Idempotent across Compose recompositions: if {@code "Locket Extra"}
+     * is already present in {@code existingSections}, returns {@code existingSections} unchanged.
+     * When paused, strips any previously injected {@code "Locket Extra"} section.
+     */
+    public static List<?> prependShortcutsSection(List<?> existingSections) {
+        return prependShortcutsSection(
+                existingSections,
+                LocketCaptionSheetBridge::buildNativeShortcutsSection,
+                LocketCaptionSheetBridge::readSectionTitle
+        );
+    }
+
+    static List<?> prependShortcutsSection(
+            List<?> existingSections,
+            Supplier<Object> shortcutsSectionFactory,
+            Function<Object, String> sectionTitleExtractor
+    ) {
+        if (existingSections == null) {
+            return null;
+        }
+        boolean hasExistingShortcutSection = containsShortcutSection(
+                existingSections, sectionTitleExtractor);
+        if (LocketSettings.isPaused()) {
+            if (!hasExistingShortcutSection) {
+                return existingSections;
+            }
+            List<Object> stripped = new ArrayList<>(existingSections.size());
+            for (Object section : existingSections) {
+                if (!SHORTCUT_SECTION_TITLE.equals(extractTitleSafe(section, sectionTitleExtractor))) {
+                    stripped.add(section);
+                }
+            }
+            return stripped;
+        }
+        if (hasExistingShortcutSection) {
+            return existingSections;
+        }
+        Object shortcutsSection = shortcutsSectionFactory == null
+                ? null
+                : shortcutsSectionFactory.get();
+        if (shortcutsSection == null) {
+            return existingSections;
+        }
+        List<Object> prepended = new ArrayList<>(existingSections.size() + 1);
+        prepended.add(shortcutsSection);
+        prepended.addAll(existingSections);
+        return prepended;
+    }
+
+    private static boolean containsShortcutSection(
+            List<?> sections,
+            Function<Object, String> sectionTitleExtractor
+    ) {
+        for (Object section : sections) {
+            if (SHORTCUT_SECTION_TITLE.equals(extractTitleSafe(section, sectionTitleExtractor))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String extractTitleSafe(
+            Object section,
+            Function<Object, String> sectionTitleExtractor
+    ) {
+        if (section == null || sectionTitleExtractor == null) {
+            return null;
+        }
+        try {
+            return sectionTitleExtractor.apply(section);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object buildNativeShortcutsSection() {
+        if (LocketSettings.isPaused()) {
+            return null;
+        }
+        boolean wantCustom = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied();
+        boolean wantLocation = LocketSettings.LOCATION_SPOOF_ENABLED.isApplied();
+        boolean wantStreak = LocketSettings.STREAK_SPOOF_ENABLED.isApplied();
+        boolean wantTime = LocketSettings.TIME_SPOOF_ENABLED.isApplied();
+        if (!wantCustom && !wantLocation && !wantStreak && !wantTime) {
+            return null;
+        }
+        try {
+            ensureNativeBuildersResolved();
+            Method captionFactory = cachedCaptionFactoryMethod;
+            Constructor<?> sectionCtor = cachedSectionCtor;
+            if (captionFactory == null || sectionCtor == null) {
+                return null;
+            }
+            List<String> bgColors = Arrays.asList(SHORTCUT_BG_TOP, SHORTCUT_BG_BOTTOM);
+            List<Object> items = new ArrayList<>(4);
+            if (wantCustom) {
+                items.add(buildNativeShortcutItem(
+                        captionFactory,
+                        ID_CUSTOM_CAPTIONS,
+                        "Custom Captions",
+                        "\u2728",
+                        bgColors,
+                        SHORTCUT_TEXT_GOLD
+                ));
+            }
+            if (wantLocation) {
+                items.add(buildNativeShortcutItem(
+                        captionFactory,
+                        ID_SPOOF_LOCATION,
+                        "Location Spoofer",
+                        "\uD83D\uDCCD",
+                        bgColors,
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (wantStreak) {
+                items.add(buildNativeShortcutItem(
+                        captionFactory,
+                        ID_SPOOF_STREAK,
+                        "Streak Spoofer",
+                        "\uD83D\uDD25",
+                        bgColors,
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (wantTime) {
+                items.add(buildNativeShortcutItem(
+                        captionFactory,
+                        ID_SPOOF_TIME,
+                        "Time Spoofer",
+                        "\u23F0",
+                        bgColors,
+                        SHORTCUT_TEXT_WHITE
+                ));
+            }
+            if (items.isEmpty()) {
+                return null;
+            }
+            return sectionCtor.newInstance(SHORTCUT_SECTION_TITLE, items);
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to build native Locket Extra picker section", error);
+            return null;
+        }
+    }
+
+    private static Object buildNativeShortcutItem(
+            Method captionFactory,
+            String fullOverlayId,
+            String label,
+            String emoji,
+            List<String> gradientColors,
+            String textColorHex
+    ) throws Exception {
+        // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
+        //        String textColorHex) prepends "caption:" to idSuffix.
+        String idSuffix = stripCaptionPrefix(fullOverlayId);
+        return captionFactory.invoke(null, idSuffix, label, emoji, gradientColors, textColorHex);
+    }
+
+    static String stripCaptionPrefix(String overlayId) {
+        if (overlayId != null && overlayId.startsWith(CAPTION_ID_PREFIX)) {
+            return overlayId.substring(CAPTION_ID_PREFIX.length());
+        }
+        return overlayId == null ? "" : overlayId;
+    }
+
+    private static void ensureNativeBuildersResolved() {
+        if (nativeBuildersResolved) {
+            return;
+        }
+        synchronized (LocketCaptionSheetBridge.class) {
+            if (nativeBuildersResolved) {
+                return;
+            }
+            try {
+                Class<?> factoryClass = Class.forName("mn9");
+                Method factoryMethod = factoryClass.getDeclaredMethod(
+                        "Z",
+                        String.class,
+                        String.class,
+                        String.class,
+                        List.class,
+                        String.class
+                );
+                factoryMethod.setAccessible(true);
+                Class<?> sectionClass = Class.forName("ze2");
+                Constructor<?> ctor = sectionClass.getDeclaredConstructor(String.class, List.class);
+                ctor.setAccessible(true);
+                cachedCaptionFactoryMethod = factoryMethod;
+                cachedSectionCtor = ctor;
+            } catch (Throwable error) {
+                LocketLogger.w(LOG_TAG, "Unable to resolve Locket 2.5.2 Lmn9.Z / Lze2 builders", error);
+            }
+            nativeBuildersResolved = true;
+        }
+    }
+
+    static String readSectionTitle(Object section) {
+        if (section == null) {
+            return null;
+        }
+        Class<?> type = section.getClass();
+        Field field = SECTION_TITLE_FIELD_CACHE.get(type);
+        if (field == null) {
+            field = resolveStringField(type, SECTION_TITLE_FIELD_CANDIDATES);
+            SECTION_TITLE_FIELD_CACHE.put(type, field);
+        }
+        if (field == NO_FIELD_SENTINEL) {
+            return null;
+        }
+        try {
+            Object value = field.get(section);
+            return value instanceof String ? (String) value : null;
+        } catch (IllegalAccessException ignored) {
+            return null;
+        }
+    }
+
+    /**
      * Returns {@code true} if {@code overlayId} is one of our injected shortcut sentinel IDs.
      */
     public static boolean isShortcutId(String overlayId) {
@@ -214,7 +453,11 @@ public final class LocketCaptionSheetBridge {
     }
 
     private static Field resolveOverlayIdField(Class<?> type) {
-        for (String name : OVERLAY_ID_FIELD_CANDIDATES) {
+        return resolveStringField(type, OVERLAY_ID_FIELD_CANDIDATES);
+    }
+
+    private static Field resolveStringField(Class<?> type, String[] candidates) {
+        for (String name : candidates) {
             for (Class<?> current = type; current != null && current != Object.class;
                  current = current.getSuperclass()) {
                 try {
