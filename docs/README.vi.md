@@ -2,7 +2,7 @@
 
 # toidicakhia's Morphe Patches
 
-**Bộ sưu tập 206 bản vá ứng dụng Android dành cho 15 ứng dụng, được xây dựng cho [Morphe](https://morphe.software).**
+**Tổng hợp 206 bản vá cho 15 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
@@ -12,25 +12,25 @@
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
-<p> <a href="#nội-dung">Ứng dụng được hỗ trợ</a> • <a href="#cách-sử-dụng">Cách sử dụng</a> • <a href="#tự-build-từ-mã-nguồn">Build</a> • <a href="#đóng-góp">Đóng góp</a> • <a href="#ủng-hộ--quyên-góp">Quyên góp</a> • <a href="PATCHES.md">Danh sách bản vá</a> • <a href="../CHANGELOG.md">Lịch sử thay đổi</a> </p>
+<p> <a href="#danh-sách-ứng-dụng">Ứng dụng hỗ trợ</a> • <a href="#cách-sử-dụng">Cách sử dụng</a> • <a href="#tự-build-từ-mã-nguồn">Tự build</a> • <a href="#đóng-góp">Đóng góp</a> • <a href="#ủng-hộ">Ủng hộ</a> • <a href="PATCHES.md">Chi tiết bản vá</a> • <a href="../CHANGELOG.md">Lịch sử thay đổi</a> </p>
 
 </div>
 
 ---
 
 > [!TIP]
-> Gặp lỗi, muốn có tính năng mới hoặc cần hỗ trợ phiên bản ứng dụng mới hơn? **[Mở issue](https://github.com/toidicakhia/morphe-app-patches/issues)** và chọn mẫu phù hợp:
+> Bạn gặp lỗi, muốn đề xuất tính năng mới hoặc cần cập nhật khi ứng dụng có bản mới? Hãy **[mở issue](https://github.com/toidicakhia/morphe-app-patches/issues)** và chọn đúng mẫu nhé:
 >
-> * **Bug report** — báo lỗi trên các phiên bản hiện được hỗ trợ
-> * **Feature request** — ý tưởng cho bản vá hoặc cải tiến mới
-> * **Suggest new app** — ứng dụng chưa có trong bộ patch này
-> * **Suggest app update** — phiên bản mới hơn của ứng dụng đã được hỗ trợ
+> * **Bug report** — báo lỗi trên phiên bản đang được hỗ trợ
+> * **Feature request** — đề xuất ý tưởng bản vá hoặc cải tiến mới
+> * **Suggest new app** — yêu cầu thêm ứng dụng chưa có trong danh sách
+> * **Suggest app update** — báo khi ứng dụng đã có phiên bản mới hơn
 
 ---
 
-## Nội dung
+## Danh sách ứng dụng
 
-Bộ patch này hiện có **206 bản vá** cho **15 ứng dụng**. Chỉ các **phiên bản chính xác** được liệt kê bên dưới mới được hỗ trợ — bản phát hành mới hơn thường cần cập nhật fingerprint.
+Bộ patch này hiện có **206 bản vá** cho **15 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
 
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -50,52 +50,52 @@ Bộ patch này hiện có **206 bản vá** cho **15 ứng dụng**. Chỉ các
 | 14 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 15 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `7` | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
-> Mô tả đầy đủ, tuỳ chọn và ghi chú tương thích cho từng bản vá có trong **[PATCHES.md](PATCHES.md)**. Lịch sử phát hành được ghi trong **[CHANGELOG.md](../CHANGELOG.md)**.
+> Xem mô tả chi tiết, các tùy chọn và lưu ý tương thích của từng bản vá tại **[PATCHES.md](PATCHES.md)**, và lịch sử cập nhật tại **[CHANGELOG.md](../CHANGELOG.md)**.
 
 ---
 
 ## Cách sử dụng
 
-1. **Cài Morphe** — Tải [Morphe Manager](https://github.com/MorpheApp/morphe-manager) (Android) hoặc [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop).
-2. **Thêm nguồn này** — Nhấn nút **Thêm vào Morphe** ở đầu trang, hoặc thêm URL của file `patches-bundle.json` được tạo tự động.
-3. **Chọn & patch** — Chọn ứng dụng mục tiêu và các bản vá bạn muốn áp dụng.
-4. **Cài APK** — Gỡ ứng dụng gốc trước nếu gặp xung đột chữ ký.
+1. **Cài Morphe** — Tải [Morphe Manager](https://github.com/MorpheApp/morphe-manager) (cho Android) hoặc [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) (cho máy tính).
+2. **Thêm nguồn patch** — Nhấn nút **Thêm vào Morphe** ở đầu trang, hoặc dán URL của file `patches-bundle.json` được tạo tự động.
+3. **Chọn & patch** — Chọn ứng dụng bạn muốn cùng các bản vá cần áp dụng rồi tiến hành patch.
+4. **Cài đặt APK** — Nếu báo xung đột chữ ký, bạn hãy gỡ ứng dụng gốc trước khi cài bản đã patch.
 
 > [!NOTE]
-> APK đã patch được ký bằng khoá khác. **Hãy sao lưu dữ liệu ứng dụng** trước khi thay thế bản gốc. Một số bản vá cố ý bỏ quyền hoặc tính năng (ví dụ quyền Internet trong Universal Copy).
+> File APK sau khi patch sẽ được ký bằng khóa khác. Vì vậy, **hãy sao lưu dữ liệu ứng dụng** trước khi gỡ bản gốc nhé. Ngoài ra, một số bản vá có chủ đích tắt bớt quyền hoặc tính năng nhất định (ví dụ như bỏ quyền Internet trên Universal Copy).
 
 ---
 
 ## Tự build từ mã nguồn
 
-Yêu cầu: **JDK 21**, **Android SDK 36** (`ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`), cùng thông tin đăng nhập GitHub có quyền `read:packages` cho Morphe GitHub Packages registry.
+Yêu cầu môi trường: **JDK 21**, **Android SDK 36** (cấu hình qua biến `ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`), và tài khoản GitHub có token quyền `read:packages` để tải từ Morphe GitHub Packages registry.
 
 ```bash
-export GITHUB_ACTOR=<your GitHub user>
-export GITHUB_TOKEN=<token with read:packages>
+export GITHUB_ACTOR=<tên tài khoản GitHub của bạn>
+export GITHUB_TOKEN=<token có quyền read:packages>
 
 ./gradlew :patches:buildAndroid
 ```
 
-Bundle được tạo tại `patches/build/libs/patches-*.mpp` và có thể áp dụng bằng Morphe Desktop hoặc Morphe CLI.
-Xem [CONTRIBUTING.md](CONTRIBUTING.md) để biết hướng dẫn đầy đủ về cài đặt, build và phát triển.
+File bundle sau khi build sẽ nằm ở `patches/build/libs/patches-*.mpp` và có thể dùng trực tiếp với Morphe Desktop hoặc Morphe CLI.\
+Xem thêm **[CONTRIBUTING.md](CONTRIBUTING.md)** để biết hướng dẫn đầy đủ về cài đặt, build và phát triển.
 
 ---
 
 ## Đóng góp
 
-Mọi đóng góp đều được hoan nghênh — bản vá mới, cập nhật fingerprint, sửa lỗi và cải thiện tài liệu.
+Mọi đóng góp đều rất được hoan nghênh — từ thêm bản vá mới, cập nhật fingerprint, sửa lỗi cho đến hoàn thiện tài liệu.
 
 * **Báo lỗi & đề xuất tính năng:** Mở báo cáo qua [GitHub Issues](https://github.com/toidicakhia/morphe-app-patches/issues).
-* **Pull requests:** Xem **[CONTRIBUTING.md](CONTRIBUTING.md)** để biết yêu cầu, hướng dẫn code và mẹo làm việc với patch.
+* **Gửi Pull Request:** Đọc **[CONTRIBUTING.md](CONTRIBUTING.md)** trước để nắm rõ yêu cầu, quy chuẩn code và một số mẹo khi làm việc với patch.
 
 ---
 
-## Ủng hộ & Quyên góp
+## Ủng hộ
 
-Các bản vá này được duy trì miễn phí trong thời gian rảnh. Việc ủng hộ giúp trang trải thời gian cập nhật fingerprint cho các phiên bản ứng dụng mới. Quyên góp hoàn toàn tự nguyện — dùng patch, gắn sao repo và báo lỗi cũng đã là cách giúp đỡ rất lớn!
+Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong thời gian rảnh. Nếu thấy hữu ích, bạn có thể mời mình một ly cà phê để có thêm động lực cập nhật fingerprint mỗi khi ứng dụng ra bản mới. Mọi sự ủng hộ đều hoàn toàn tự nguyện — thực ra chỉ cần bạn dùng patch, gắn sao (star) cho repo hay báo lỗi giúp mình thôi là đã quý lắm rồi!
 
-| Kênh | Liên kết / Chi tiết |
+| Kênh | Liên kết / Thông tin |
 | --- | --- |
 | **Ko-fi** | [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia) |
 | **Zypage** | [zypage.com/toidicakhia](https://zypage.com/toidicakhia) |
@@ -109,18 +109,18 @@ Các bản vá này được duy trì miễn phí trong thời gian rảnh. Vi�
 </details>
 
 > [!CAUTION]
-> Luôn kiểm tra kỹ **mạng** (`ERC20` cho ETH, `TRC20` cho USDT) trước khi gửi bất kỳ loại tiền mã hoá nào.
+> Hãy kiểm tra kỹ **mạng chuyển** (`ERC20` cho ETH, `TRC20` cho USDT) trước khi gửi tiền mã hóa nhé.
 
 ---
 
-## Ghi công
+## Ghi nhận đóng góp
 
-* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit và nghiên cứu patch Locket (GPL-3.0).
-* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Nhờ những bản sửa lỗi rất thú vị!
-* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá W3Schools.
+* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit và các nghiên cứu về patch Locket (GPL-3.0).
+* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Cảm ơn vì những bản sửa lỗi rất thú vị!
+* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá dành cho W3Schools.
 
 ---
 
 ## Giấy phép
 
-Dự án này được phát hành theo **[GNU General Public License v3.0](../LICENSE)**.
+Dự án này được phát hành theo giấy phép **[GNU General Public License v3.0](../LICENSE)**.
