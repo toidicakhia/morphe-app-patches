@@ -65,10 +65,10 @@ rewriting the old one.
 The [app version check workflow](../.github/workflows/app-version-check.yml) runs daily. It
 compares the versions declared in `patches-list.json` with the latest published app versions
 from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
-collects apps that published something newer in the tracking issue labelled
-`app-version-report`. The issue is updated on every run, and closed once every supported app
-is current again. Optionally set a `DISCORD_WEBHOOK_URL` secret to also post versions that
-were not in the previous report.
+collects apps that published something newer in one issue per app labelled
+`app-version-report`. Each app issue is updated on every run and closed once that app is
+current again; the old single tracking issue is closed automatically. Optionally set a
+`DISCORD_WEBHOOK_URL` secret to also post versions that were not in the previous report.
 
 APKMirror is behind Cloudflare, so the workflow runs a FlareSolverr service container and the
 script talks to it at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). A source that

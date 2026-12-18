@@ -26,9 +26,9 @@ Outputs:
 
 * a Markdown table on stdout and in `$GITHUB_STEP_SUMMARY`;
 * a JSON report (`--json-out`), uploaded as a workflow artifact;
-* one tracking issue, created or updated through the `gh` CLI, plus a comment
-  for every version that appeared since the previous report. When nothing is
-  behind, an open tracking issue is closed again;
+* one issue per app with a newer upstream version (label `app-version-report`),
+  created or updated through the `gh` CLI, plus a comment when an app's latest
+  reported version changes. When an app is up to date again, its issue is closed;
 * an optional Discord webhook post (`DISCORD_WEBHOOK_URL`), only for versions
   that were not in the previous report.
 
@@ -63,9 +63,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PATCHES_LIST = REPO_ROOT / "patches-list.json"
 DEFAULT_JSON_OUT = Path("app-version-report.json")
 
-# Hidden marker so the tracking issue can be found again after its title or
-# labels change.
+# Hidden markers so an app's issue can be found again after its title or
+# labels change. REPORT_MARKER is the old single tracking issue marker, kept
+# only to close that issue after the switch to per-app issues.
 REPORT_MARKER = "<!-- app-version-report -->"
+APP_MARKER_PREFIX = "<!-- app-version-report:"
+APP_MARKER_RE = re.compile(r"<!-- app-version-report:([^\s>]+) -->")
 REPORT_LABEL = "app-version-report"
 REPORT_TITLE = "New app versions available"
 WORKFLOW_FILE = "app-version-check.yml"
@@ -582,33 +585,40 @@ def render_summary(results: list[AppResult], bundle_version: str, generated: str
     return "\n".join(lines)
 
 
-def render_issue_body(
-    results: list[AppResult],
+def app_marker(package: str) -> str:
+    return f"{APP_MARKER_PREFIX}{package} -->"
+
+
+def issue_title(result: AppResult) -> str:
+    supported = result.app.latest_supported or "any"
+    return f"App update available: {result.app.name} {supported} → {result.latest}"
+
+
+def render_app_issue_body(
+    result: AppResult,
     bundle_version: str,
     generated: str,
     run_url: str,
 ) -> str:
-    updates = [r for r in results if r.status == STATUS_UPDATE]
-    unknown = [r for r in results if r.status == STATUS_UNKNOWN]
     lines = [
-        REPORT_MARKER,
-        "## New upstream app versions",
+        app_marker(result.app.package),
+        f"## {result.app.name} — new upstream version",
         "",
-        f"Patch bundle **{bundle_version or 'unknown'}** supports the versions below. "
-        "These apps have published something newer, so their patches have not been "
-        "checked against it yet.",
+        f"Patch bundle **{bundle_version or 'unknown'}** supports "
+        f"**{supported_label(result.app)}** for `{result.app.package}`. The stores "
+        "report a newer version, so the patches have not been checked against it yet.",
         "",
-        results_table(updates),
+        results_table([result]),
         "",
         "Supporting a newer version means re-checking every patch against the new APK; "
         "it is not guaranteed and has no timeline.",
     ]
-    if unknown:
+    if result.errors:
         lines += [
             "",
-            "<details><summary>Could not be checked</summary>",
+            "<details><summary>Some sources could not be read</summary>",
             "",
-            *[f"- {r.app.name} (`{r.app.package}`) — {r.error}" for r in unknown],
+            *[f"- {name}: {message}" for name, message in result.errors.items()],
             "",
             "</details>",
         ]
@@ -657,20 +667,27 @@ def gh(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def find_tracking_issue() -> dict | None:
+def find_report_issues() -> tuple[dict[str, dict], list[dict]]:
+    """Return open per-app issues by package, plus any legacy tracking issue."""
     listed = gh(
         "issue", "list",
         "--state", "open",
-        "--limit", "50",
+        "--limit", "500",
         "--json", "number,body,title,url",
     )
     if listed.returncode != 0:
         print(f"gh issue list failed: {listed.stderr.strip()}", file=sys.stderr)
-        return None
+        return {}, []
+    issues: dict[str, dict] = {}
+    legacy: list[dict] = []
     for issue in json.loads(listed.stdout or "[]"):
-        if REPORT_MARKER in (issue.get("body") or ""):
-            return issue
-    return None
+        body = issue.get("body") or ""
+        match = APP_MARKER_RE.search(body)
+        if match:
+            issues.setdefault(match.group(1), issue)
+        elif REPORT_MARKER in body:
+            legacy.append(issue)
+    return issues, legacy
 
 
 def ensure_label() -> None:
@@ -691,69 +708,101 @@ def write_temp(text: str) -> str:
     return handle.name
 
 
-def publish_issue(
+def publish_issues(
     results: list[AppResult],
     bundle_version: str,
     generated: str,
     run_url: str,
-    previous: dict[str, str],
+    issues: dict[str, dict],
+    legacy: list[dict],
 ) -> None:
     updates = [r for r in results if r.status == STATUS_UPDATE]
-    body = render_issue_body(results, bundle_version, generated, run_url)
-    body_file = write_temp(body)
-    existing = find_tracking_issue()
+    checked = {result.app.package: result for result in results}
+    previous = {
+        package: parse_previous_latest(issue.get("body") or "").get(package, "")
+        for package, issue in issues.items()
+    }
+    label_ready = False
 
-    if not updates:
-        if existing is None:
-            print("No open tracking issue and nothing to report.")
-            return
+    for result in updates:
+        package = result.app.package
+        body_file = write_temp(
+            render_app_issue_body(result, bundle_version, generated, run_url)
+        )
+        title = issue_title(result)
+        issue = issues.get(package)
+        if issue is None:
+            if not label_ready:
+                ensure_label()
+                label_ready = True
+            created = gh(
+                "issue", "create",
+                "--title", title,
+                "--body-file", body_file,
+                "--label", REPORT_LABEL,
+            )
+            if created.returncode != 0:
+                print(
+                    f"gh issue create failed for {package}: {created.stderr.strip()}",
+                    file=sys.stderr,
+                )
+            else:
+                print(f"Opened issue for {result.app.name}: {created.stdout.strip()}")
+            continue
+
+        edited = gh(
+            "issue", "edit", str(issue["number"]),
+            "--title", title,
+            "--body-file", body_file,
+        )
+        if edited.returncode != 0:
+            print(
+                f"gh issue edit failed for {package}: {edited.stderr.strip()}",
+                file=sys.stderr,
+            )
+            continue
+        print(f"Updated issue #{issue['number']} for {result.app.name}.")
+        if previous.get(package) != result.latest:
+            comment_file = write_temp(
+                f"Newer upstream version reported: "
+                f"{previous.get(package) or 'unknown'} → **{result.latest}** ({generated})."
+            )
+            gh(
+                "issue", "comment", str(issue["number"]),
+                "--body-file", comment_file,
+            )
+
+    for package, issue in issues.items():
+        result = checked.get(package)
+        if result is None or result.status in (STATUS_UPDATE, STATUS_UNKNOWN):
+            continue
         closed = gh(
-            "issue", "close", str(existing["number"]),
-            "--comment", f"All supported apps are up to date again ({generated}).",
+            "issue", "close", str(issue["number"]),
+            "--comment",
+            f"{result.app.name} no longer reports a newer upstream version ({generated}).",
         )
         if closed.returncode == 0:
-            print(f"Closed issue #{existing['number']}.")
+            print(f"Closed issue #{issue['number']} for {result.app.name}.")
         else:
-            print(f"gh issue close failed: {closed.stderr.strip()}", file=sys.stderr)
-        return
-
-    if existing is None:
-        ensure_label()
-        created = gh(
-            "issue", "create",
-            "--title", f"{REPORT_TITLE} ({len(updates)})",
-            "--body-file", body_file,
-            "--label", REPORT_LABEL,
-        )
-        if created.returncode != 0:
-            print(f"gh issue create failed: {created.stderr.strip()}", file=sys.stderr)
-        else:
-            print(f"Opened tracking issue: {created.stdout.strip()}")
-        return
-
-    edited = gh(
-        "issue", "edit", str(existing["number"]),
-        "--title", f"{REPORT_TITLE} ({len(updates)})",
-        "--body-file", body_file,
-    )
-    if edited.returncode != 0:
-        print(f"gh issue edit failed: {edited.stderr.strip()}", file=sys.stderr)
-        return
-    print(f"Updated issue #{existing['number']}.")
-
-    appeared = [
-        result for result in updates if previous.get(result.app.package) != result.latest
-    ]
-    if appeared:
-        comment_file = write_temp(
-            "New since the last report:\n\n"
-            + "\n".join(
-                f"- **{r.app.name}** `{r.app.package}`: "
-                f"{r.app.latest_supported or 'any'} → **{r.latest}**"
-                for r in appeared
+            print(
+                f"gh issue close failed for {package}: {closed.stderr.strip()}",
+                file=sys.stderr,
             )
+
+    for issue in legacy:
+        closed = gh(
+            "issue", "close", str(issue["number"]),
+            "--comment",
+            f"Version reports now use one issue per app; see issues labelled "
+            f"`{REPORT_LABEL}` ({generated}).",
         )
-        gh("issue", "comment", str(existing["number"]), "--body-file", comment_file)
+        if closed.returncode == 0:
+            print(f"Closed legacy tracking issue #{issue['number']}.")
+        else:
+            print(
+                f"gh issue close failed for legacy issue: {closed.stderr.strip()}",
+                file=sys.stderr,
+            )
 
 
 def notify_discord(
@@ -815,7 +864,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--timeout", type=float, default=30.0, help="Per-request timeout in seconds")
     parser.add_argument("--jobs", type=int, default=4, help="Apps checked concurrently (default: 4)")
     parser.add_argument("--dry-run", action="store_true", help="Do not touch issues or webhooks")
-    parser.add_argument("--no-issue", action="store_true", help="Skip the tracking issue")
+    parser.add_argument("--no-issue", action="store_true", help="Skip creating or updating issues")
     parser.add_argument("--no-discord", action="store_true", help="Skip the Discord webhook")
     return parser.parse_args(argv)
 
@@ -883,16 +932,24 @@ def main(argv: list[str]) -> int:
     if server and repository and run_id:
         run_url = f"{server}/{repository}/actions/runs/{run_id}"
 
-    existing = None if args.dry_run else find_tracking_issue()
-    previous = parse_previous_latest((existing or {}).get("body") or "")
+    issues, legacy = ({}, []) if args.dry_run else find_report_issues()
+    previous = {
+        package: parse_previous_latest(issue.get("body") or "").get(package, "")
+        for package, issue in issues.items()
+    }
 
     if args.dry_run:
+        updates = [result for result in results if result.status == STATUS_UPDATE]
         print()
-        print(render_issue_body(results, bundle_version, generated, run_url))
+        if not updates:
+            print("No app has a newer upstream version.")
+        for result in updates:
+            print(render_app_issue_body(result, bundle_version, generated, run_url))
+            print()
         return 0
 
     if not args.no_issue:
-        publish_issue(results, bundle_version, generated, run_url, previous)
+        publish_issues(results, bundle_version, generated, run_url, issues, legacy)
 
     webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
     if webhook and not args.no_discord:

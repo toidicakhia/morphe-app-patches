@@ -1,9 +1,10 @@
 name: App Version Check
 
 # Watches the stores for the apps this bundle patches and reports the ones that
-# published something newer than the newest supported version. Results land in
-# one tracking issue (label `app-version-report`), in the job summary, and in an
-# uploaded JSON artifact. Nothing in the repository is modified.
+# published something newer than the newest supported version. Each such app
+# gets its own issue (label `app-version-report`) that is updated daily and
+# closed once the app is current again. Results also land in the job summary and
+# an uploaded JSON artifact. Nothing in the repository is modified.
 
 on:
   schedule:

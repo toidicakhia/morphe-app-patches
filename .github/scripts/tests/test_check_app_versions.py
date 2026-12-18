@@ -8,6 +8,7 @@ Run with:
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -241,27 +242,146 @@ class RenderingTests(unittest.TestCase):
             ),
         ]
 
-    def test_issue_body_lists_only_updates_and_marks_unknowns(self) -> None:
-        body = cav.render_issue_body(self.results(), "1.15.4", "2026-01-01 00:00 UTC", "")
+    def test_app_issue_body_renders_only_that_app(self) -> None:
+        results = self.results()
+        body = cav.render_app_issue_body(results[0], "1.15.4", "2026-01-01 00:00 UTC", "")
 
-        self.assertIn(cav.REPORT_MARKER, body)
-        self.assertIn("com.locket.Locket", body)
+        self.assertIn(cav.app_marker("com.locket.Locket"), body)
+        self.assertNotIn(cav.REPORT_MARKER, body)
+        self.assertIn("Locket Widget", body)
         self.assertIn("2.6.0", body)
         self.assertIn("play 2.6.0, apkcube 2.6.0", body)
         self.assertNotIn("com.w3schools.app.prod", body)
+        self.assertNotIn("G Navigation", body)
+        self.assertEqual(
+            cav.parse_previous_latest(body), {"com.locket.Locket": "2.6.0"}
+        )
+
+    def test_app_issue_body_lists_source_errors(self) -> None:
+        results = self.results()
+        body = cav.render_app_issue_body(results[2], "1.15.4", "2026-01-01 00:00 UTC", "")
+
         self.assertIn("G Navigation", body)
         self.assertIn("apkpure: HTTP 400", body)
+        self.assertEqual(cav.parse_previous_latest(body), {})
 
-    def test_previous_latest_round_trips_through_the_issue_body(self) -> None:
-        body = cav.render_issue_body(self.results(), "1.15.4", "2026-01-01 00:00 UTC", "")
+    def test_issue_title_shows_supported_and_latest(self) -> None:
+        results = self.results()
+        self.assertEqual(
+            cav.issue_title(results[0]),
+            "App update available: Locket Widget 2.5.2 → 2.6.0",
+        )
 
-        self.assertEqual(cav.parse_previous_latest(body), {"com.locket.Locket": "2.6.0"})
+    def test_app_marker_does_not_match_legacy_marker(self) -> None:
+        self.assertIsNone(cav.APP_MARKER_RE.search(cav.REPORT_MARKER))
+        match = cav.APP_MARKER_RE.search(cav.app_marker("com.locket.Locket"))
+        self.assertIsNotNone(match)
+        self.assertEqual(match.group(1), "com.locket.Locket")
 
     def test_summary_reports_counts(self) -> None:
         summary = cav.render_summary(self.results(), "1.15.4", "2026-01-01 00:00 UTC")
 
         self.assertIn("1 of 3 supported apps", summary)
         self.assertIn("Could not be checked", summary)
+
+
+class PublishIssuesTests(unittest.TestCase):
+    def result(self, package: str, name: str, supported: str, latest: str, status: str) -> cav.AppResult:
+        return cav.AppResult(
+            app=app(package, name, (supported,)),
+            versions={"play": latest} if latest else {},
+        )
+
+    def test_creates_updates_edits_changed_and_closes_current(self) -> None:
+        update = self.result("com.a.app", "A App", "1.0", "1.1", cav.STATUS_UPDATE)
+        current = self.result("com.b.app", "B App", "2.0", "2.0", cav.STATUS_CURRENT)
+        issues = {
+            "com.a.app": {
+                "number": 10,
+                "body": cav.app_marker("com.a.app")
+                + "\n| App | Package | Supported | Latest | Sources |\n"
+                "| --- | --- | --- | --- | --- |\n"
+                "| A App | `com.a.app` | 1.0 | 1.1 | play 1.1 |\n",
+            },
+            "com.b.app": {"number": 11, "body": cav.app_marker("com.b.app")},
+        }
+        calls: list[tuple[str, ...]] = []
+
+        def fake_gh(*args: str):
+            calls.append(args)
+            return subprocess.CompletedProcess(["gh", *args], 0, "https://example/12\n", "")
+
+        with mock.patch.object(cav, "gh", side_effect=fake_gh), mock.patch.object(
+            cav, "ensure_label"
+        ):
+            cav.publish_issues(
+                [update, current], "1.0.0", "2026-01-01 00:00 UTC", "", issues, []
+            )
+
+        verbs = [(args[0], args[1], args[2]) for args in calls]
+        self.assertIn(("issue", "edit", "10"), verbs)
+        self.assertIn(("issue", "close", "11"), verbs)
+        self.assertNotIn(("issue", "create"), verbs)
+        edit = next(args for args in calls if args[:3] == ("issue", "edit", "10"))
+        self.assertIn("App update available: A App 1.0 → 1.1", edit)
+        # The reported latest did not change, so no comment is posted.
+        self.assertFalse(any(args[:2] == ("issue", "comment") for args in calls))
+
+    def test_creates_issue_for_new_update_with_label(self) -> None:
+        update = self.result("com.c.app", "C App", "3.0", "3.1", cav.STATUS_UPDATE)
+        calls: list[tuple[str, ...]] = []
+
+        def fake_gh(*args: str):
+            calls.append(args)
+            return subprocess.CompletedProcess(["gh", *args], 0, "https://example/12\n", "")
+
+        with mock.patch.object(cav, "gh", side_effect=fake_gh), mock.patch.object(
+            cav, "ensure_label"
+        ) as ensure:
+            cav.publish_issues([update], "1.0.0", "2026-01-01 00:00 UTC", "", {}, [])
+
+        ensure.assert_called_once()
+        create = next(args for args in calls if args[:2] == ("issue", "create"))
+        self.assertIn("--label", create)
+        self.assertIn(cav.REPORT_LABEL, create)
+        self.assertIn("App update available: C App 3.0 → 3.1", create)
+
+    def test_comments_when_reported_version_increases(self) -> None:
+        update = self.result("com.a.app", "A App", "1.0", "1.2", cav.STATUS_UPDATE)
+        issues = {
+            "com.a.app": {
+                "number": 10,
+                "body": cav.app_marker("com.a.app")
+                + "\n| App | Package | Supported | Latest | Sources |\n"
+                "| --- | --- | --- | --- | --- |\n"
+                "| A App | `com.a.app` | 1.0 | 1.1 | play 1.1 |\n",
+            }
+        }
+        calls: list[tuple[str, ...]] = []
+
+        def fake_gh(*args: str):
+            calls.append(args)
+            return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+
+        with mock.patch.object(cav, "gh", side_effect=fake_gh):
+            cav.publish_issues(
+                [update], "1.0.0", "2026-01-01 00:00 UTC", "", issues, []
+            )
+        self.assertTrue(any(args[:2] == ("issue", "comment") for args in calls))
+
+    def test_closes_legacy_tracking_issue(self) -> None:
+        legacy = [{"number": 7, "body": cav.REPORT_MARKER}]
+        calls: list[tuple[str, ...]] = []
+
+        def fake_gh(*args: str):
+            calls.append(args)
+            return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+
+        with mock.patch.object(cav, "gh", side_effect=fake_gh):
+            cav.publish_issues([], "1.0.0", "2026-01-01 00:00 UTC", "", {}, legacy)
+        self.assertTrue(
+            any(args[:3] == ("issue", "close", "7") for args in calls)
+        )
 
 
 if __name__ == "__main__":
