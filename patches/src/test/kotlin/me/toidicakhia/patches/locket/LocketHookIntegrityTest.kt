@@ -378,6 +378,7 @@ class LocketHookIntegrityTest {
     @Test
     fun `native Compose pill and drawer hooks are pinned with zero polling timers`() {
         val historyBridge = File(patchesRoot, "locket/history/LocketHistoryBridgePatch.kt").readText()
+            .replace("\r\n", "\n")
         assertTrue(
             historyBridge.contains("LocketCameraLayoutFingerprint") &&
                 historyBridge.contains(
@@ -415,15 +416,26 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyFalseReg}, Lgo6;->r(Z)V") &&
                 historyBridge.contains("goto/16 :post_empty_merge") &&
                 historyBridge.contains("notLoadingEmptyIdx") &&
+                historyBridge.contains("notLoadingGroupConstIdx") &&
+                historyBridge.contains("STOCK_EMPTY_STATE_GROUP_KEY = 0x37aa1aa7") &&
+                historyBridge.contains("Opcode.MOVE_FROM16") &&
+                historyBridge.contains("viewerMethod.getInstruction(notLoadingGroupConstIdx)") &&
+                historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingGroupConstIdx,") &&
+                !historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingEmptyIdx,") &&
                 historyBridge.contains("scratchReadInMergePreamble"),
-            "Expected Hook 8 in Lao7.a to gate filtered empty state after !isLoading (Leq7;->d:Z), verify scratch safety across merge preamble, and preserve balanced Lgo6 h0/r"
+            "Expected Hook 8 in Lao7.a to insert at notLoadingGroupConstIdx (not branch-target notLoadingEmptyIdx), verify move/from16 preamble + zero incoming branches + 0x37aa1aa7 group const, and preserve balanced Lgo6 h0/r"
         )
         assertTrue(
             historyBridge.contains("LocketHomePagerSettledCollectorFingerprint") &&
                 historyBridge.contains("invoke-static {v\$hPageReg, v\$vPageReg}, \$HISTORY_BRIDGE->onHomePagerSettled(II)V") &&
                 historyBridge.contains("LocketHomePageContentFingerprint") &&
-                historyBridge.contains("invoke-static {}, \$HISTORY_BRIDGE->onCameraViewfinderVisible()V"),
-            "Expected Hooks 9 & 10 in Ldu7.a and Lhu7.d to clear historyVisibleFlag on real navigation transitions"
+                historyBridge.contains("invoke-static {}, \$HISTORY_BRIDGE->onCameraViewfinderVisible()V") &&
+                historyBridge.contains("cameraBoxedResultReg == cameraFocusedReg") &&
+                historyBridge.contains("cameraFocusLocalIncoming") &&
+                historyBridge.contains("homePageMethod.getInstruction(cameraFocusLocalIdx)") &&
+                historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusLocalIdx,") &&
+                !historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusBoxIdx,"),
+            "Expected Hook 9 in Ldu7.a and Hook 10 in Lhu7.d (inserted at cameraFocusLocalIdx after move-result-object, not branch-target cameraFocusBoxIdx) to clear historyVisibleFlag on real navigation transitions"
         )
 
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
