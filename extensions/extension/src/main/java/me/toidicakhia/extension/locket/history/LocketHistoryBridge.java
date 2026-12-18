@@ -18,6 +18,9 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -30,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -93,6 +97,12 @@ public final class LocketHistoryBridge {
 
     private static final ConcurrentHashMap<String, String> KNOWN_FRIENDS = new ConcurrentHashMap<>();
     private static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
+    private static final AtomicBoolean PENDING_DEFERRED_NOTIFY = new AtomicBoolean(false);
+    private static volatile Handler mainHandler;
+    private static final Runnable FLUSH_LISTENERS = () -> {
+        PENDING_DEFERRED_NOTIFY.set(false);
+        notifyListeners();
+    };
 
     private static volatile FilterState activeFilter = EMPTY_FILTER;
     private static volatile LocketHistoryMoment currentMoment;
@@ -186,7 +196,7 @@ public final class LocketHistoryBridge {
         LocketHistoryMoment prevMoment = currentMoment;
         if (prevMoment != null) {
             currentMoment = null;
-            notifyListeners();
+            notifyListenersDeferred();
         }
 
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
@@ -243,7 +253,7 @@ public final class LocketHistoryBridge {
         String prevUid = prev != null ? prev.uid : "";
         String nextUid = extracted != null ? extracted.uid : "";
         if (!prevUid.equals(nextUid)) {
-            notifyListeners();
+            notifyListenersDeferred();
         }
     }
 
@@ -352,6 +362,8 @@ public final class LocketHistoryBridge {
         lastDispatchedVipUids = Collections.emptyList();
         KNOWN_FRIENDS.clear();
         LISTENERS.clear();
+        PENDING_DEFERRED_NOTIFY.set(false);
+        mainHandler = null;
     }
 
     private static void recordKnownFriend(LocketHistoryMoment moment) {
@@ -383,6 +395,46 @@ public final class LocketHistoryBridge {
             LocketVipStore.onMomentsIndexed(indexed);
         } catch (Throwable t) {
             LocketLogger.w(TAG, "VIP auto-save dispatch failed", t);
+        }
+    }
+
+    private static void notifyListenersDeferred() {
+        Handler handler = getMainHandlerSafe();
+        if (handler != null) {
+            if (!PENDING_DEFERRED_NOTIFY.compareAndSet(false, true)) {
+                return;
+            }
+            boolean posted;
+            try {
+                posted = handler.post(FLUSH_LISTENERS);
+            } catch (Throwable ignored) {
+                posted = false;
+            }
+            if (!posted) {
+                PENDING_DEFERRED_NOTIFY.set(false);
+                notifyListeners();
+            }
+            return;
+        }
+        // Pure-JVM headless unit tests (no Android Looper): execute synchronously.
+        notifyListeners();
+    }
+
+    private static Handler getMainHandlerSafe() {
+        Handler existing = mainHandler;
+        if (existing != null) {
+            return existing;
+        }
+        try {
+            Looper main = Looper.getMainLooper();
+            if (main == null) {
+                return null;
+            }
+            Handler created = new Handler(main);
+            mainHandler = created;
+            return created;
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

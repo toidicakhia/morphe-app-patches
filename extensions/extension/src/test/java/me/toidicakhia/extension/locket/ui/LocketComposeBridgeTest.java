@@ -155,8 +155,129 @@ class LocketComposeBridgeTest {
                 IllegalArgumentException.class,
                 () -> LocketComposeBridge.setTickStateForTest(new Object())
         );
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> LocketComposeBridge.setCameraTickStateForTest(new Object())
+        );
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> LocketComposeBridge.setHistoryTickStateForTest(new Object())
+        );
         LocketComposeBridge.setTickStateForTest(null);
+        LocketComposeBridge.setHistoryTickStateForTest(null);
         assertEquals(0, LocketComposeBridge.observeStateTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+    }
+
+    @Test
+    void cameraAndHistoryTickChannelsAreStrictlyIsolated() {
+        // 1. Pure-JVM fallback counters stay isolated across channels
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifyCameraChanged();
+        LocketComposeBridge.notifyCameraChanged();
+        assertEquals(2, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifyHistoryChanged();
+        assertEquals(2, LocketComposeBridge.observeCameraTick());
+        assertEquals(1, LocketComposeBridge.observeHistoryTick());
+
+        // Legacy notifyStateChanged advances both channels
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(3, LocketComposeBridge.observeCameraTick());
+        assertEquals(2, LocketComposeBridge.observeHistoryTick());
+
+        // 2. Independent Lv3b-shaped snapshot states stay isolated across channels
+        LocketComposeBridge.resetForTest();
+        FakeSnapshotIntState cameraState = new FakeSnapshotIntState(10);
+        FakeSnapshotIntState historyState = new FakeSnapshotIntState(20);
+        LocketComposeBridge.setCameraTickStateForTest(cameraState);
+        LocketComposeBridge.setHistoryTickStateForTest(historyState);
+
+        assertEquals(10, LocketComposeBridge.observeCameraTick());
+        assertEquals(20, LocketComposeBridge.observeHistoryTick());
+        assertEquals(1, cameraState.readCount);
+        assertEquals(1, historyState.readCount);
+
+        LocketComposeBridge.notifyCameraChanged();
+        assertEquals(11, cameraState.value);
+        assertEquals(1, cameraState.writeCount);
+        assertEquals(20, historyState.value);
+        assertEquals(0, historyState.writeCount);
+
+        LocketComposeBridge.notifyHistoryChanged();
+        assertEquals(11, cameraState.value);
+        assertEquals(1, cameraState.writeCount);
+        assertEquals(21, historyState.value);
+        assertEquals(1, historyState.writeCount);
+
+        // Legacy observeStateTick subscribes to both snapshot states and returns camera tick
+        int beforeCameraReads = cameraState.readCount;
+        int beforeHistoryReads = historyState.readCount;
+        assertEquals(11, LocketComposeBridge.observeStateTick());
+        assertEquals(beforeCameraReads + 1, cameraState.readCount);
+        assertEquals(beforeHistoryReads + 1, historyState.readCount);
+    }
+
+    @Test
+    void coalescedDispatcherTurnsBurstIntoSingleDeferredFlushPerChannel() {
+        FakeSnapshotIntState cameraState = new FakeSnapshotIntState(0);
+        FakeSnapshotIntState historyState = new FakeSnapshotIntState(0);
+        LocketComposeBridge.setCameraTickStateForTest(cameraState);
+        LocketComposeBridge.setHistoryTickStateForTest(historyState);
+
+        List<Runnable> postedQueue = new ArrayList<>();
+        LocketComposeBridge.setMainThreadPosterForTest(action -> {
+            postedQueue.add(action);
+            return true;
+        });
+
+        // Rapid burst of 20 camera notifications -> ZERO synchronous Lv3b writes, 1 queued flush
+        for (int i = 0; i < 20; i++) {
+            LocketComposeBridge.notifyCameraChanged();
+        }
+        assertEquals(0, cameraState.value);
+        assertEquals(0, cameraState.writeCount);
+        assertEquals(1, postedQueue.size());
+
+        // Rapid burst of 15 history notifications -> independent coalesced flush, 0 sync writes
+        for (int i = 0; i < 15; i++) {
+            LocketComposeBridge.notifyHistoryChanged();
+        }
+        assertEquals(0, historyState.value);
+        assertEquals(0, historyState.writeCount);
+        assertEquals(2, postedQueue.size());
+
+        // Combined notifyStateChanged while both are already pending -> still coalesced (no extra posts)
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(2, postedQueue.size());
+        assertEquals(0, cameraState.writeCount);
+        assertEquals(0, historyState.writeCount);
+
+        // Drain queued runnables -> exactly 1 increment on camera and 1 increment on history
+        List<Runnable> batch = new ArrayList<>(postedQueue);
+        postedQueue.clear();
+        for (Runnable r : batch) {
+            r.run();
+        }
+        assertEquals(1, cameraState.value);
+        assertEquals(1, cameraState.writeCount);
+        assertEquals(1, historyState.value);
+        assertEquals(1, historyState.writeCount);
+
+        // Subsequent notification after flush schedules a fresh coalesced flush cleanly
+        LocketComposeBridge.notifyCameraChanged();
+        LocketComposeBridge.notifyCameraChanged();
+        assertEquals(1, postedQueue.size());
+        assertEquals(1, cameraState.value);
+        postedQueue.remove(0).run();
+        assertEquals(2, cameraState.value);
+        assertEquals(2, cameraState.writeCount);
+        assertEquals(1, historyState.value);
+        assertEquals(1, historyState.writeCount);
     }
 
     // -------------------------------------------------------------------------

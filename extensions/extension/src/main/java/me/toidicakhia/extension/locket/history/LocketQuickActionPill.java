@@ -141,7 +141,7 @@ public final class LocketQuickActionPill {
     private static final float CHIP_STROKE_DP = 1f;
     private static final float CHIP_MIN_WIDTH_DP = 80f;
 
-    private static final Runnable BRIDGE_LISTENER = LocketQuickActionPill::refresh;
+    private static final Runnable BRIDGE_LISTENER = LocketComposeBridge::notifyHistoryChanged;
 
     // Cached reflection handles for Lhm2 (CaptureUi) and Lao7 (History viewer lambda).
     private static final ConcurrentHashMap<Class<?>, CaptureUiAccessor> CAPTURE_UI_CACHE =
@@ -354,14 +354,12 @@ public final class LocketQuickActionPill {
      */
     public static void composeViewfinderPill(Object composer, Object captureUi) {
         LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_ROOT, () -> {
-            LocketComposeBridge.observeStateTick();
+            LocketComposeBridge.observeCameraTick();
 
             boolean reviewScreen = isCaptureUiReviewScreen(captureUi);
             boolean recordingOrBusy = isCaptureUiRecordingOrBusy(captureUi);
             if (reviewScreen) {
                 LocketHistoryBridge.clearHistoryVisible();
-            } else {
-                LocketHistoryBridge.onCameraViewfinderVisible();
             }
 
             if (!LocketSettings.QUICK_ACTION_PILL.isActive()
@@ -481,7 +479,7 @@ public final class LocketQuickActionPill {
      */
     public static void composeHistoryPill(Object composer, Object boxScope, Object ao7Instance) {
         LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_ROOT, () -> {
-            LocketComposeBridge.observeStateTick();
+            LocketComposeBridge.observeHistoryTick();
 
             if (!LocketSettings.QUICK_ACTION_PILL.isActive()
                     || LocketCompactPreviewScale.isCoverLayout()) {

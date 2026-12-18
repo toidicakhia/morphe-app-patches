@@ -47,7 +47,6 @@ import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
-import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
@@ -148,7 +147,6 @@ public final class LocketViewfinderDrawer {
     static final int COLOR_DOT_OUTLINE = 0xD9000000;
     static final int COLOR_BADGE_TEXT = 0xFF171717;
 
-    private static final Runnable EXTERNAL_CHANGE_LISTENER = LocketViewfinderDrawer::refresh;
     private static volatile DrawerRenderer cachedRenderer;
 
     private static boolean callbacksRegistered;
@@ -173,8 +171,8 @@ public final class LocketViewfinderDrawer {
     }
 
     /**
-     * Initializes preferences, draft store, grid style, activity tracking, and history change
-     * listener on {@code MainActivity}. Hooked from {@code MainActivity.onCreate}.
+     * Initializes preferences, draft store, grid style, activity tracking, and lifecycle callbacks
+     * on {@code MainActivity}. Hooked from {@code MainActivity.onCreate}.
      */
     public static void install(Activity activity) {
         if (!isAlive(activity)) {
@@ -185,8 +183,8 @@ public final class LocketViewfinderDrawer {
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
             syncDraftOverlaySuppression();
+            syncLegacyGridViewVisibility(activity);
             LocketComposeBridge.trackActivity(activity);
-            LocketHistoryBridge.addChangeListener(EXTERNAL_CHANGE_LISTENER);
             registerLifecycleCallbacks(activity);
 
             if (activityRef.get() != activity) {
@@ -194,7 +192,7 @@ public final class LocketViewfinderDrawer {
                 lastViewportHeightDp = 0f;
                 activityRef = new WeakReference<>(activity);
             }
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         } catch (Throwable t) {
             LocketLogger.w(TAG, "Failed installing viewfinder drawer", t);
         }
@@ -230,11 +228,13 @@ public final class LocketViewfinderDrawer {
      * triggers an instant next-frame Jetpack Compose recomposition via {@link LocketComposeBridge}.
      */
     public static void refresh() {
+        loadGridStyleIfNeeded();
         syncDraftOverlaySuppression();
+        syncLegacyGridViewVisibility(resolveActiveActivity());
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
         }
-        LocketComposeBridge.notifyStateChanged();
+        LocketComposeBridge.notifyCameraChanged();
     }
 
     /**
@@ -253,13 +253,11 @@ public final class LocketViewfinderDrawer {
     }
 
     private static void composeDrawerContent(Object composer, Object captureUi) {
-        // Subscribe this Compose RecomposeScope to instant zero-polling state updates.
-        LocketComposeBridge.observeStateTick();
+        // Subscribe this Compose RecomposeScope to instant zero-polling camera-channel state updates.
+        LocketComposeBridge.observeCameraTick();
         loadGridStyleIfNeeded();
-        syncDraftOverlaySuppression();
 
         Activity activity = resolveActiveActivity();
-        syncLegacyGridViewVisibility(activity);
 
         boolean reviewOrRecording = isReviewOrRecording(captureUi);
         int[] visibleIcons = resolveVisibleIcons();
@@ -455,7 +453,7 @@ public final class LocketViewfinderDrawer {
                 if (paused != null && paused == activityRef.get()) {
                     if (drawerExpanded) {
                         resetDrawerImmediate();
-                        LocketComposeBridge.notifyStateChanged();
+                        LocketComposeBridge.notifyCameraChanged();
                     }
                 }
             }
@@ -463,7 +461,6 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityDestroyed(Activity destroyed) {
                 if (destroyed != null && destroyed == activityRef.get()) {
-                    LocketHistoryBridge.removeChangeListener(EXTERNAL_CHANGE_LISTENER);
                     resetDrawerImmediate();
                     lastViewportHeightDp = 0f;
                     activityRef.clear();
@@ -577,7 +574,7 @@ public final class LocketViewfinderDrawer {
                     || measuredDp <= COMPACT_VIEWFINDER_MAX_DP
                     || computeDrawerLayoutScale(measuredDp, 1f, 4) < 0.999f;
             if (breakpointChanged) {
-                LocketComposeBridge.notifyStateChanged();
+                LocketComposeBridge.notifyCameraChanged();
             }
         }
     }
@@ -1151,7 +1148,7 @@ public final class LocketViewfinderDrawer {
         }
         drawerExpanded = expanded;
         performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
-        LocketComposeBridge.notifyStateChanged();
+        LocketComposeBridge.notifyCameraChanged();
     }
 
     private static void handleTap(int btn) {
@@ -1165,7 +1162,7 @@ public final class LocketViewfinderDrawer {
             }
             syncLegacyGridViewVisibility(activity);
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
             int next = cycleNextTimerSec(current);
@@ -1180,7 +1177,7 @@ public final class LocketViewfinderDrawer {
                 LocketTimer.refresh(activity);
             }
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         } else if (btn == BTN_MIC) {
             boolean currentlyEnabled = LocketSettings.MICROPHONE.get();
             boolean hasPerm = hasMicPermission(ctx);
@@ -1202,7 +1199,7 @@ public final class LocketViewfinderDrawer {
                 showSafeToast(ctx, "Mic OFF \u2014 next video is silent");
             }
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         } else if (btn == BTN_DRAFTS) {
             toggleExpanded(false);
             if (isAlive(activity)) {
@@ -1229,7 +1226,7 @@ public final class LocketViewfinderDrawer {
             syncLegacyGridViewVisibility(activity);
             performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
             showSafeToast(ctx, "Grid: " + formatGridStyleLabel(next));
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
             int last = LocketSettings.TIMER_SECONDS.get();
@@ -1245,7 +1242,7 @@ public final class LocketViewfinderDrawer {
                 LocketTimer.refresh(activity);
             }
             performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
-            LocketComposeBridge.notifyStateChanged();
+            LocketComposeBridge.notifyCameraChanged();
         }
     }
 
