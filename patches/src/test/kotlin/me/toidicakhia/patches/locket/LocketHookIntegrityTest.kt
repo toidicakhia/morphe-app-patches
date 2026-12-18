@@ -65,6 +65,8 @@ class LocketHookIntegrityTest {
         // so every onCreate helper hook must use invoke-static/range {p0 .. p0}.
         val onCreateHooks = listOf(
             "locket/LocketPatchFactories.kt" to "invoke-static/range {p0 .. p0}, \$helperClass->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketAlwaysOnFlashPatch.kt" to "invoke-static/range {p0 .. p0}, \$ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketViewfinderDrawerPatch.kt" to "invoke-static/range {p0 .. p0}, \$VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
@@ -75,6 +77,7 @@ class LocketHookIntegrityTest {
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
             "locket/history/LocketHistoryBridgePatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_ACTION_PILL->install(Landroid/app/Activity;)V",
+            "locket/privacy/LocketPrivacyGhostChatPatch.kt" to "invoke-static/range {p0 .. p0}, \$GHOST_MODE->install(Landroid/app/Activity;)V",
             "locket/ui/LocketOledBlackPatch.kt" to "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V"
         )
         for ((path, expected) in onCreateHooks) {
@@ -202,6 +205,9 @@ class LocketHookIntegrityTest {
     @Test
     fun `restored 2_5_2 feature patches preserve register safety and feature gates`() {
         val captionShortcuts = File(patchesRoot, "locket/captions/LocketCaptionSheetShortcutsPatch.kt").readText()
+        assertTrue(captionShortcuts.contains("move-object/from16 v0, p1"))
+        assertTrue(captionShortcuts.contains("invoke-static {v0}, \$BRIDGE->prependShortcutsSection(Ljava/util/List;)Ljava/util/List;"))
+        assertTrue(captionShortcuts.contains("move-object/16 p1, v0"))
         assertTrue(captionShortcuts.contains("move-object/from16 v0, p3"))
         assertTrue(captionShortcuts.contains("move-object/from16 v1, p4"))
         assertTrue(captionShortcuts.contains("check-cast v0, Lkotlin/jvm/functions/Function1;"))
@@ -246,7 +252,6 @@ class LocketHookIntegrityTest {
 
         val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
         for (rel in listOf(
-            "ui/LocketTheme.java",
             "history/LocketBookmarksDialog.java",
             "history/LocketVipDialog.java",
             "history/LocketQuickActionPill.java",
@@ -258,10 +263,114 @@ class LocketHookIntegrityTest {
                 "Hardcoded com.locket.Locket package literal found in $rel"
             )
         }
-        val fontsText = File(extRoot, "LocketFonts.java").readText()
+        for (rel in listOf(
+            "LocketFonts.java",
+            "ui/LocketTheme.java",
+            "camera/LocketAlwaysOnFlash.java"
+        )) {
+            val text = File(extRoot, rel).readText()
+            assertTrue(
+                text.contains("context.getPackageName()") && text.contains("\"com.locket.Locket\""),
+                "$rel should resolve via context.getPackageName() first and fall back to com.locket.Locket"
+            )
+        }
+    }
+
+    @Test
+    fun `wave 1 to 3 parity hooks and patch invariants are pinned`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
-            fontsText.contains("context.getPackageName()") && fontsText.contains("\"com.locket.Locket\""),
-            "LocketFonts.java should resolve via context.getPackageName() first and fall back to com.locket.Locket"
+            fps.contains("object LocketCaptionPickerSheetFingerprint") &&
+                fps.contains("definingClass = \"Lst2;\",\n    name = \"h\","),
+            "Expected LocketCaptionPickerSheetFingerprint to target Lst2;.h"
+        )
+        assertTrue(
+            fps.contains("object LocketSendViewModelInitFingerprint") &&
+                fps.contains("definingClass = \"Ld1e;\",\n    name = \"<init>\","),
+            "Expected LocketSendViewModelInitFingerprint to target Ld1e;.<init>"
+        )
+
+        val captionShortcuts = File(patchesRoot, "locket/captions/LocketCaptionSheetShortcutsPatch.kt").readText()
+        assertTrue(
+            captionShortcuts.contains("LocketCaptionPickerSheetFingerprint") &&
+                captionShortcuts.contains("move-object/from16 v0, p1") &&
+                captionShortcuts.contains("invoke-static {v0}, \$BRIDGE->prependShortcutsSection(Ljava/util/List;)Ljava/util/List;") &&
+                captionShortcuts.contains("move-object/16 p1, v0"),
+            "Expected LocketCaptionSheetShortcutsPatch to prepend shortcuts onto Lst2.h p1"
+        )
+
+        val customCaptions = File(patchesRoot, "locket/captions/LocketCustomCaptionsPatch.kt").readText()
+        assertTrue(
+            customCaptions.contains("LocketSendViewModelInitFingerprint") &&
+                customCaptions.contains("invoke-static/range {p0 .. p0}, \$CAPTION_PRESETS->captureSendViewModel(Ljava/lang/Object;)V"),
+            "Expected LocketCustomCaptionsPatch to capture SendViewModel from Ld1e.<init>"
+        )
+
+        val alwaysOnFlash = File(patchesRoot, "locket/camera/LocketAlwaysOnFlashPatch.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            alwaysOnFlash.contains("definingClass = \"Lja2;\",\n    name = \"h1\","),
+            "Expected LocketAlwaysOnFlashPatch to target Lja2;.h1"
+        )
+        assertTrue(
+            alwaysOnFlash.contains("invoke-static {}, \$ALWAYS_ON_FLASH->shouldKeepTorchOnRebind()Z"),
+            "Expected LocketAlwaysOnFlashPatch to guard Lja2.h1 with shouldKeepTorchOnRebind()"
+        )
+        assertTrue(
+            alwaysOnFlash.contains("invoke-static/range {p0 .. p0}, \$ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V"),
+            "Expected LocketAlwaysOnFlashPatch to install LocketAlwaysOnFlash on MainActivity.onCreate"
+        )
+
+        val viewfinderDrawer = File(patchesRoot, "locket/camera/LocketViewfinderDrawerPatch.kt").readText()
+        assertTrue(
+            viewfinderDrawer.contains("markViewfinderDrawerPatchApplied()V") &&
+                viewfinderDrawer.contains("invoke-static/range {p0 .. p0}, \$VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V"),
+            "Expected LocketViewfinderDrawerPatch to mark applied and install LocketViewfinderDrawer on MainActivity.onCreate"
+        )
+
+        val ghostLockets = File(patchesRoot, "locket/privacy/LocketPrivacyGhostLocketsPatch.kt").readText()
+        assertTrue(
+            ghostLockets.contains("invoke-static/range {p0 .. p0}, \$GHOST_MODE->captureHistoryViewModel(Ljava/lang/Object;)V"),
+            "Expected LocketPrivacyGhostLocketsPatch to capture HistoryViewModel"
+        )
+        assertTrue(
+            ghostLockets.contains("invoke-static/range {p1 .. p1}, \$GHOST_MODE->shouldSkipAutoMarkMomentViewed(Ljava/lang/String;)Z"),
+            "Expected LocketPrivacyGhostLocketsPatch to guard auto-view entry with shouldSkipAutoMarkMomentViewed"
+        )
+        assertTrue(
+            ghostLockets.contains("invoke-static/range {v\$scratch .. v\$scratch}, \$GHOST_MODE->shouldBlockMarkMomentViewed(Ljava/lang/String;)Z"),
+            "Expected LocketPrivacyGhostLocketsPatch to guard markMomentAsViewed with shouldBlockMarkMomentViewed"
+        )
+
+        val ghostChat = File(patchesRoot, "locket/privacy/LocketPrivacyGhostChatPatch.kt").readText()
+        assertTrue(
+            ghostChat.contains("invoke-static/range {p0 .. p0}, \$GHOST_MODE->install(Landroid/app/Activity;)V"),
+            "Expected LocketPrivacyGhostChatPatch to install LocketGhostMode on MainActivity.onCreate"
+        )
+        assertTrue(
+            ghostChat.contains("invoke-static/range {p0 .. p0}, \$GHOST_MODE->captureActiveChat(Ljava/lang/Object;)V"),
+            "Expected LocketPrivacyGhostChatPatch to capture active ChatViewModel on init"
+        )
+        assertTrue(
+            ghostChat.contains("invoke-static/range {v\$vmReg .. v\$tsHiReg}, \$GHOST_MODE->captureActiveChat(Ljava/lang/Object;J)V"),
+            "Expected LocketPrivacyGhostChatPatch to capture active chat and timestamp"
+        )
+        assertTrue(
+            ghostChat.contains("invoke-static/range {v\$convIdReg .. v\$convIdReg}, \$GHOST_MODE->shouldBlockMarkChatRead(Ljava/lang/String;)Z"),
+            "Expected LocketPrivacyGhostChatPatch to guard markAsRead with shouldBlockMarkChatRead"
+        )
+
+        val proModeFiles = patchesRoot.walkTopDown()
+            .filter { it.isFile && it.name == "LocketProModePatch.kt" }
+            .toList()
+        assertTrue(
+            proModeFiles.isEmpty(),
+            "LocketProModePatch.kt must not exist, found: ${proModeFiles.map { it.relativeTo(patchesRoot).path }}"
+        )
+
+        val customFont = File(patchesRoot, "locket/ui/LocketCustomFontPatch.kt").readText()
+        assertTrue(
+            customFont.contains("default = false"),
+            "Expected LocketCustomFontPatch.kt to keep default = false"
         )
     }
 }
