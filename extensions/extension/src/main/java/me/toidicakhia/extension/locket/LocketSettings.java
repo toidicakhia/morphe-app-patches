@@ -524,10 +524,6 @@ public final class LocketSettings {
         markApplied("hideBirthdayPrompt");
     }
 
-    public static boolean isHideBirthdayPromptPatchApplied() {
-        return isApplied("hideBirthdayPrompt");
-    }
-
     public static void markHideGoldButtonPatchApplied() {
         markApplied("hideGoldButton");
     }

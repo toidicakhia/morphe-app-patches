@@ -27,6 +27,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -294,6 +295,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val oe8Class = classDefBy("Loe8;")
         if (oe8Class.methods.none { m ->
                 m.name == "L" &&
+                        AccessFlags.STATIC.isSet(m.accessFlags) &&
                         m.returnType == "Lu3a;" &&
                         m.parameterTypes.map { it.toString() } == listOf("Lu3a;", "Lkotlin/jvm/functions/Function1;")
             }
@@ -303,6 +305,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val x2dClass = classDefBy("Lx2d;")
         if (x2dClass.methods.none { m ->
                 m.name == "c" &&
+                        !AccessFlags.STATIC.isSet(m.accessFlags) &&
                         m.returnType == "V" &&
                         m.parameterTypes.map { it.toString() } == listOf("F")
             }

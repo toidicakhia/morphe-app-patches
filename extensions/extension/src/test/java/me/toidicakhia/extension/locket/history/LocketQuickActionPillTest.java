@@ -746,6 +746,61 @@ class LocketQuickActionPillTest {
                 "Must hard-hide when isZooming == true and graphicsLayerAlpha is unavailable");
     }
 
+    @Test
+    void composeHistoryPillSuppressesCapturedClicksWhenZoomStartsBeforeRecomposition() throws Exception {
+        enableAllHistoryPillButtons();
+        PillComposeHarness harness = installComposeHarness(true);
+        List<String> actions = new ArrayList<>();
+        LocketQuickActionPill.setActionSpyForTest(actions::add);
+
+        FakeWl7 friendMoment = new FakeWl7(
+                "m3", "friend_3", "https://example.com/t3.jpg", "race", 1_700_000_002L, "Kai", false, false, null
+        );
+        CountingFloatState zoomFadeState = new CountingFloatState(1.0f);
+        FakeBooleanState isZoomingState = new FakeBooleanState(false);
+        FakeAo7 ao7 = new FakeAo7(friendMoment, zoomFadeState, isZoomingState);
+
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7);
+
+        assertEquals(4, harness.clickLambdas.size());
+        assertEquals(2, harness.longClickLambdas.size());
+
+        // Simulate same-frame zoom start (h1 flips true) before recomposition replaces captured lambdas
+        isZoomingState.value = true;
+
+        for (Callable<Object> click : harness.clickLambdas) {
+            click.call();
+        }
+        for (Callable<Object> longClick : harness.longClickLambdas) {
+            longClick.call();
+        }
+        assertTrue(actions.isEmpty(),
+                "Captured click/long-click lambdas must re-check live h1 and no-op once zoom starts, got: " + actions);
+    }
+
+    @Test
+    void composeViewfinderPillOmitsZoomFadeGraphicsLayer() throws Exception {
+        enableAllHistoryPillButtons();
+        PillComposeHarness harness = installComposeHarness(true);
+        FakeComposer composer = new FakeComposer();
+        FakeCaptureUi idleCaptureUi = new FakeCaptureUi(false, false, false, false);
+
+        LocketQuickActionPill.composeViewfinderPill(composer, idleCaptureUi);
+
+        // 1 capsule + 2 buttons (Bookmark, Search), none with zoomFadeState attached
+        assertEquals(3, harness.emittedBoxes.size());
+        assertTrue(harness.graphicsLayerStates.isEmpty(),
+                "Viewfinder pill must pass zoomFadeState == null");
+        assertTrue(harness.graphicsLayerLambdas.isEmpty(),
+                "Viewfinder pill must not attach graphicsLayer alpha");
+        for (String boxMod : harness.emittedBoxes) {
+            assertFalse(boxMod.contains("graphicsLayer("),
+                    "Unexpected graphicsLayer modifier on viewfinder pill: " + boxMod);
+        }
+    }
+
     private static void enableAllHistoryPillButtons() throws Exception {
         LocketSettings.markApplied("historyBridge");
         LocketSettings.markApplied("historySearchBookmarks");
@@ -987,7 +1042,7 @@ class LocketQuickActionPillTest {
     }
 
     public static final class FakeBooleanState implements FakeState {
-        final boolean value;
+        boolean value;
 
         FakeBooleanState(boolean value) {
             this.value = value;

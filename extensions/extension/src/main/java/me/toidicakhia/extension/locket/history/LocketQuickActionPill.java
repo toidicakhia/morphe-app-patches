@@ -682,12 +682,12 @@ public final class LocketQuickActionPill {
                             "Bookmark",
                             allowClicks,
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onBookmarkLongPress(true);
                                 }
                             },
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onBookmarkTap(true, current);
                                 }
                             },
@@ -716,12 +716,12 @@ public final class LocketQuickActionPill {
                             "Search History",
                             allowClicks,
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onSearchLongPress();
                                 }
                             },
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onSearchTap();
                                 }
                             },
@@ -748,7 +748,7 @@ public final class LocketQuickActionPill {
                             allowClicks,
                             null,
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onVipTap(current);
                                 }
                             },
@@ -775,7 +775,7 @@ public final class LocketQuickActionPill {
                             allowClicks && !momentViewed,
                             null,
                             () -> {
-                                if (!isZooming) {
+                                if (!isZooming && !resolveIsZooming(ao7Instance)) {
                                     onGhostViewTap(current);
                                 }
                             },
