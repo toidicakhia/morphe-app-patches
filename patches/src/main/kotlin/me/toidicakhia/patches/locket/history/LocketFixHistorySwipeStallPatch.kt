@@ -45,12 +45,16 @@ private const val OVERSCROLL_FACTORY_REF = "Lm0b;->b(Lgo6;)Ll0b;"
 private const val PAGER_FLING_BEHAVIOR_REF = "Lmt7;->x(Lz2b;Lr2b;Lgj5;Lgo6;II)Lpff;"
 private const val DEFAULT_NESTED_SCROLL_REF = "Lmt7;->J(Lz2b;Lmxa;Lgo6;I)Lo34;"
 private const val SNAPPY_SPRING_FACTORY_REF = "Lza8;->S()Lqse;"
+private const val SPRING_SPEC_TYPE = "Lqse;"
+private const val SPRING_SPEC_INIT_REF = "Lqse;-><init>(FFLjava/lang/Object;)V"
+private const val FLOAT_VALUE_OF_REF = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
 private const val HOME_PAGER_NESTED_SCROLL_TYPE = "Lgu7;"
 private const val HOME_PAGER_NESTED_SCROLL_INIT_REF = "Lgu7;-><init>(Lp34;Lpff;)V"
 
 private const val SCROLLING_LOGIC_FIELD_REF = "Lhwd;->e1:Lqwd;"
 private const val SCROLLABLE_STATE_FIELD_REF = "Lqwd;->a:Liwd;"
 private const val OVERSCROLL_EFFECT_FIELD_REF = "Lqwd;->b:Ll0b;"
+private const val OVERSCROLL_IS_IN_PROGRESS_REF = "Ll0b;->c()Z"
 private const val ORIENTATION_FIELD_REF = "Lqwd;->d:Lmxa;"
 private const val IS_SCROLL_IN_PROGRESS_REF = "Liwd;->a()Z"
 private const val PAGER_STATE_SUBCLASS_TYPE = "Lp34;"
@@ -67,16 +71,19 @@ private const val VELOCITY_BOX_REF = "Lpeg;->a(J)Lpeg;"
 private const val DEFAULT_FLING_MASK = 0x1e
 private const val CUSTOM_SPRING_FLING_MASK = 0x16
 private const val NESTED_SCROLL_DEFAULT_BIT = 0x800
+private const val SPRING_DAMPING_NO_BOUNCY_BITS = 0x3f800000 // 1.0f
+private const val HISTORY_SPRING_STIFFNESS_BITS = 0x44bb8000 // 1500.0f
 private const val STOCK_PRE_FLING_DEADZONE_BITS = 0x38d1b717 // 1e-4f
 private const val PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a // 0.02f
 
 @Suppress("unused")
 val locketFixHistorySwipeStallPatch = bytecodePatch(
     name = "Fix history swipe stall",
-    description = "Fixes rapid upward swipes in History stalling or stopping on the first swipe " +
-        "by disabling overscroll stretch on the outer Camera/History pager, tightening its " +
-        "settle spring, raising its nested-scroll pre-fling deadzone, and letting immediate " +
-        "upward History gestures pass through while the outer pager settles to Page 1.",
+    description = "Fixes rapid upward swipes in History stalling or stopping by disabling " +
+        "overscroll stretch on the outer Camera/History pager, tightening settle springs " +
+        "(815.67f on the outer pager, 1500f critically damped on the History pager), raising " +
+        "the nested-scroll pre-fling deadzone, and letting mid-settle catches pass through " +
+        "without freezing momentum.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -172,6 +179,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         if (pagerFlingRange.registerCount != 6) {
             throw PatchException("Expected 6 range registers for $PAGER_FLING_BEHAVIOR_REF in Lju7;->f.")
         }
+        val pagerSnapDistArgReg = pagerFlingRange.startRegister + 1
         val pagerSpringArgReg = pagerFlingRange.startRegister + 2
         val pagerDefaultArgReg = pagerFlingRange.startRegister + 5
 
@@ -183,6 +191,28 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         }
         if (!hasStockDefaultMaskInHelper) {
             throw PatchException("Expected const/16 v$pagerDefaultArgReg, 0x1e before $PAGER_FLING_BEHAVIOR_REF in Lju7;->f.")
+        }
+
+        val stockNullSnapDistIdx = (maxOf(0, pagerFlingCallIdx - 8) until pagerFlingCallIdx).lastOrNull { idx ->
+            val insn = pagerInsns[idx]
+            insn.opcode == Opcode.CONST_4 &&
+                (insn as OneRegisterInstruction).registerA == pagerSnapDistArgReg &&
+                (insn as NarrowLiteralInstruction).narrowLiteral == 0
+        } ?: throw PatchException(
+            "Expected const/4 v$pagerSnapDistArgReg, 0x0 before $PAGER_FLING_BEHAVIOR_REF in Lju7;->f."
+        )
+        val snapDistModifiedBeforeCall = (stockNullSnapDistIdx + 1 until pagerFlingCallIdx).any { idx ->
+            writesRegister(pagerInsns[idx], pagerSnapDistArgReg)
+        }
+        if (snapDistModifiedBeforeCall ||
+            pagerSnapDistArgReg > 15 ||
+            pagerSpringArgReg > 15 ||
+            pagerDefaultArgReg > 15
+        ) {
+            throw PatchException(
+                "Unexpected fling argument register layout in Lju7;->f: " +
+                    "snapDist=v$pagerSnapDistArgReg, spring=v$pagerSpringArgReg, default=v$pagerDefaultArgReg."
+            )
         }
 
         // Confirm dead scratch register v6 (copied from p14 `$changed` at entry, last read by
@@ -229,16 +259,31 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // Apply Hook 2A (before `Lmt7;->x`, gated strictly on home-vertical-pager's Lgu7 + mask bit).
+        // Apply Hook 2A (before `Lmt7;->x`):
+        //   - "home-vertical-pager"  ((v7 & 0x800) == 0 && v14 instanceof Lgu7):
+        //     Lza8;->S() (815.67f, dampingRatio=1.0f, visibilityThreshold=1.0f) + defaultMask=0x16.
+        //   - "history-viewer-pager" ((v7 & 0x800) != 0):
+        //     new Lqse(1.0f, 1500.0f, Float.valueOf(1.0f)) + defaultMask=0x16.
+        //     Uses dead scratch v6 plus fling args v1 (restored to 0), v2, v5 (set to 0x16).
         pagerMethod.addInstructions(
             pagerFlingCallIdx,
             """
                 and-int/lit16 v$flingScratchReg, v$defaultMaskReg, 0x800
-                if-nez v$flingScratchReg, :keep_default_spring
+                if-nez v$flingScratchReg, :history_pager_spring
                 instance-of v$flingScratchReg, v$paramConnReg, $HOME_PAGER_NESTED_SCROLL_TYPE
                 if-eqz v$flingScratchReg, :keep_default_spring
                 invoke-static {}, $SNAPPY_SPRING_FACTORY_REF
                 move-result-object v$pagerSpringArgReg
+                const/16 v$pagerDefaultArgReg, 0x${CUSTOM_SPRING_FLING_MASK.toString(16)}
+                goto :keep_default_spring
+                :history_pager_spring
+                const/high16 v$flingScratchReg, 0x${SPRING_DAMPING_NO_BOUNCY_BITS.toString(16)}
+                invoke-static {v$flingScratchReg}, $FLOAT_VALUE_OF_REF
+                move-result-object v$pagerDefaultArgReg
+                new-instance v$pagerSpringArgReg, $SPRING_SPEC_TYPE
+                const v$pagerSnapDistArgReg, 0x${HISTORY_SPRING_STIFFNESS_BITS.toString(16)}
+                invoke-direct {v$pagerSpringArgReg, v$flingScratchReg, v$pagerSnapDistArgReg, v$pagerDefaultArgReg}, $SPRING_SPEC_INIT_REF
+                const/4 v$pagerSnapDistArgReg, 0x0
                 const/16 v$pagerDefaultArgReg, 0x${CUSTOM_SPRING_FLING_MASK.toString(16)}
                 :keep_default_spring
                 nop
@@ -429,10 +474,14 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
 
         // ---------------------------------------------------------------------
         // Hook 4: Lhwd;->F1()Z (ScrollableNode.startDragImmediately)
-        //   When isScrollInProgress is true on "home-vertical-pager"
-        //   (Lqwd.b == null via Hook 1, Vertical orientation, Lp34 PagerState)
-        //   AND it is settling toward Page 1 (Lz2b.r.h() == 1), return false
-        //   so PointerEventPass.Initial does not steal DOWN from History.
+        //   When isScrollInProgress is true on a Vertical Lp34 PagerState
+        //   without active overscroll (Lqwd.b == null || !Lqwd.b.c()) AND it
+        //   is settling toward page >= 1 (Lz2b.r.h() > 0), return false so
+        //   PointerEventPass.Initial does not steal DOWN from History or freeze
+        //   mid-settle momentum during touch slop:
+        //     - "home-vertical-pager" ({0, 1}): r > 0 === r == 1 (1 -> 0 intact).
+        //     - "history-viewer-pager": preserves StretchOverscrollEffect when
+        //       Lqwd.b.c() == true, and avoids 1-4f DOWN freeze on forward catches.
         //   Uses only the stock 2 registers (v0, v1) with zero outs increase.
         // ---------------------------------------------------------------------
         val startDragMethod = LocketScrollableStartDragImmediatelyFingerprint.matchSingle().method
@@ -486,7 +535,11 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             """
                 if-eqz v$scratchReg, :stock_not_scrolling
                 iget-object v$scratchReg, v$qwdReg, $OVERSCROLL_EFFECT_FIELD_REF
+                if-eqz v$scratchReg, :check_orientation
+                invoke-interface {v$scratchReg}, $OVERSCROLL_IS_IN_PROGRESS_REF
+                move-result v$scratchReg
                 if-nez v$scratchReg, :return_true
+                :check_orientation
                 iget-object v$scratchReg, v$qwdReg, $ORIENTATION_FIELD_REF
                 if-eqz v$scratchReg, :return_true
                 invoke-virtual {v$scratchReg}, $ENUM_ORDINAL_REF
@@ -500,12 +553,12 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 if-eqz v$qwdReg, :return_true
                 invoke-virtual {v$qwdReg}, $INT_STATE_GET_REF
                 move-result v$scratchReg
-                const/4 v$qwdReg, 0x1
-                if-ne v$scratchReg, v$qwdReg, :return_true
-                const/4 v$scratchReg, 0x0
-                return v$scratchReg
+                if-gtz v$scratchReg, :return_false
                 :return_true
                 const/4 v$scratchReg, 0x1
+                return v$scratchReg
+                :return_false
+                const/4 v$scratchReg, 0x0
                 return v$scratchReg
                 :stock_not_scrolling
                 nop

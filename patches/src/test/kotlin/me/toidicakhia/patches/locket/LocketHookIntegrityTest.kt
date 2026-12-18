@@ -477,17 +477,26 @@ class LocketHookIntegrityTest {
         )
         assertTrue(
             swipeStall.contains("invoke-static {}, \$SNAPPY_SPRING_FACTORY_REF") &&
+                swipeStall.contains("HISTORY_SPRING_STIFFNESS_BITS = 0x44bb8000") &&
+                swipeStall.contains("Lqse;-><init>(FFLjava/lang/Object;)V") &&
+                swipeStall.contains("new-instance v\$pagerSpringArgReg, \$SPRING_SPEC_TYPE") &&
+                swipeStall.contains("invoke-direct {v\$pagerSpringArgReg, v\$flingScratchReg, v\$pagerSnapDistArgReg, v\$pagerDefaultArgReg}, \$SPRING_SPEC_INIT_REF") &&
+                swipeStall.contains("const/4 v\$pagerSnapDistArgReg, 0x0") &&
+                swipeStall.contains(":history_pager_spring") &&
                 swipeStall.contains("PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a"),
-            "Expected Hook 2A/2B snappy spring and Hook 3 raised pre-fling deadzone (0.02f)"
+            "Expected Hook 2A/2B snappy spring (815.67f home + 1500f Lqse history) and Hook 3 raised pre-fling deadzone (0.02f)"
         )
         assertTrue(
             swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$OVERSCROLL_EFFECT_FIELD_REF") &&
+                swipeStall.contains("OVERSCROLL_IS_IN_PROGRESS_REF = \"Ll0b;->c()Z\"") &&
+                swipeStall.contains("invoke-interface {v\$scratchReg}, \$OVERSCROLL_IS_IN_PROGRESS_REF") &&
                 swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$ORIENTATION_FIELD_REF") &&
                 swipeStall.contains("instance-of v\$scratchReg, v\$qwdReg, \$PAGER_STATE_SUBCLASS_TYPE") &&
                 swipeStall.contains("iget-object v\$qwdReg, v\$qwdReg, \$TARGET_PAGE_FIELD_REF") &&
                 swipeStall.contains("invoke-virtual {v\$qwdReg}, \$INT_STATE_GET_REF") &&
+                swipeStall.contains("if-gtz v\$scratchReg, :return_false") &&
                 swipeStall.contains(":stock_not_scrolling"),
-            "Expected Hook 4 in Lhwd.F1 to gate startDragImmediately on home-vertical-pager settling to Page 1"
+            "Expected Hook 4 in Lhwd.F1 to gate startDragImmediately on vertical Lp34 pagers without active overscroll (Ll0b.c()) settling to page > 0 (if-gtz)"
         )
         assertTrue(
             swipeStall.contains("iget-object v\$offsetScratchReg, v\$pagerStateReg, \$TARGET_PAGE_FIELD_REF") &&
