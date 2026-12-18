@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.ui;
 
 import android.app.Activity;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.HapticFeedbackConstants;
@@ -28,6 +29,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.Window;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
@@ -36,6 +38,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -55,7 +58,12 @@ public final class LocketAvatarHook {
     private static final float DEFAULT_TOUCH_SLOP_PX = 24f;
     private static final long DEFAULT_LONG_PRESS_TIMEOUT_MS = 400L;
 
+    public static final int ACTION_VIEW_FULL_RES_AVATAR_ID = 0x5F4C4F43;
+    public static final String ACTION_VIEW_FULL_RES_AVATAR_LABEL =
+            "View full-res profile picture";
+
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
+    private static volatile String lastSeenAvatarUrl;
     private static volatile ModifierChainer modifierChainerOverride;
     private static volatile ComposeBridge cachedBridge;
     private static volatile boolean bridgeResolutionFailed;
@@ -68,6 +76,98 @@ public final class LocketAvatarHook {
     public static void onActivityResumed(Activity activity) {
         if (activity != null) {
             currentActivity = new WeakReference<>(activity);
+            installDecorAccessibilityAction(activity);
+        }
+    }
+
+    /** Returns the most recently rendered sanitized avatar URL, if any. */
+    public static String getLastSeenAvatarUrl() {
+        return lastSeenAvatarUrl;
+    }
+
+    /** Opens the full-res avatar dialog for {@code rawUrl} when the feature is active. */
+    public static boolean openAvatar(Activity activity, String rawUrl) {
+        if (!LocketSettings.isFullResAvatarActive() || !LocketUiKit.isActivityAlive(activity)) {
+            return false;
+        }
+        String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(rawUrl);
+        if (sanitized == null) {
+            return false;
+        }
+        LocketAvatarDialog.showForUrl(activity, sanitized);
+        return true;
+    }
+
+    /** Opens the most recently rendered avatar for TalkBack / accessibility triggers. */
+    public static boolean openLastAvatar(Activity activity) {
+        return openAvatar(activity, lastSeenAvatarUrl);
+    }
+
+    /**
+     * Attaches an accessible TalkBack custom action onto an Android {@link View} so users with
+     * screen readers or switch access can open the full-resolution avatar viewer without relying
+     * on raw long-press touch gestures.
+     */
+    public static void attachAccessibleAvatarAction(View view, String rawUrl) {
+        if (view == null) {
+            return;
+        }
+        final String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(rawUrl);
+        if (sanitized == null) {
+            return;
+        }
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                if (LocketSettings.isFullResAvatarActive()) {
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            ACTION_VIEW_FULL_RES_AVATAR_ID,
+                            ACTION_VIEW_FULL_RES_AVATAR_LABEL
+                    ));
+                }
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == ACTION_VIEW_FULL_RES_AVATAR_ID) {
+                    return triggerLongPress(sanitized);
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+    }
+
+    private static void installDecorAccessibilityAction(Activity activity) {
+        try {
+            Window window = activity.getWindow();
+            View decor = window != null ? window.getDecorView() : null;
+            if (decor == null || decor.getAccessibilityDelegate() != null) {
+                return;
+            }
+            decor.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    if (LocketSettings.isFullResAvatarActive() && lastSeenAvatarUrl != null) {
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                                ACTION_VIEW_FULL_RES_AVATAR_ID,
+                                ACTION_VIEW_FULL_RES_AVATAR_LABEL
+                        ));
+                    }
+                }
+
+                @Override
+                public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                    if (action == ACTION_VIEW_FULL_RES_AVATAR_ID) {
+                        String url = lastSeenAvatarUrl;
+                        return url != null && triggerLongPress(url);
+                    }
+                    return super.performAccessibilityAction(host, action, args);
+                }
+            });
+        } catch (Throwable ignored) {
+            // Fail-open when decor view is not yet attached or delegate is unavailable.
         }
     }
 
@@ -84,6 +184,7 @@ public final class LocketAvatarHook {
         if (sanitized == null) {
             return modifier;
         }
+        lastSeenAvatarUrl = sanitized;
         ModifierChainer testChainer = modifierChainerOverride;
         if (testChainer != null) {
             return testChainer.chain(modifier, sanitized);
@@ -118,6 +219,7 @@ public final class LocketAvatarHook {
     static void resetForTest() {
         modifierChainerOverride = null;
         currentActivity = new WeakReference<>(null);
+        lastSeenAvatarUrl = null;
     }
 
     /**
@@ -325,6 +427,7 @@ public final class LocketAvatarHook {
         final Field changePressedField;         // Lfmb;->d:Z
         final Field changePrevPressedField;     // Lfmb;->h:Z
         final Method changeConsumeMethod;       // Lfmb;->a()V
+        final ComposeSemanticsBridge semanticsBridge; // optional fail-open Compose a11y bridge
 
         ComposeBridge(ClassLoader loader) throws Exception {
             this.loader = loader;
@@ -377,6 +480,7 @@ public final class LocketAvatarHook {
             this.changePressedField = changeClass.getField("d");
             this.changePrevPressedField = changeClass.getField("h");
             this.changeConsumeMethod = changeClass.getMethod("a");
+            this.semanticsBridge = ComposeSemanticsBridge.tryCreate(loader, modifierIface);
         }
 
         Object wrapModifier(Object modifier, String sanitizedUrl) throws Exception {
@@ -420,7 +524,132 @@ public final class LocketAvatarHook {
                     6
             );
             Object chained = modifierThen.invoke(baseModifier, pointerElement);
-            return chained != null ? chained : modifier;
+            Object result = chained != null ? chained : modifier;
+            if (semanticsBridge != null) {
+                Object withSemantics = semanticsBridge.tryAttachCustomAction(
+                        result, modifierThen, sanitizedUrl);
+                if (withSemantics != null) {
+                    result = withSemantics;
+                }
+            }
+            return result;
+        }
+    }
+
+    /**
+     * Optional fail-open Jetpack Compose semantics bridge. When Compose semantics classes are
+     * available unobfuscated on the host classpath, attaches a {@code CustomAccessibilityAction}
+     * ("View full-res profile picture") so TalkBack users can invoke the full-res avatar viewer
+     * directly on the avatar node.
+     */
+    private static final class ComposeSemanticsBridge {
+        private final ClassLoader loader;
+        private final Constructor<?> appendedSemanticsCtor;
+        private final Class<?> function0Iface;
+        private final Class<?> function1Iface;
+        private final Constructor<?> customActionCtor;
+        private final Method setCustomActionsMethod;
+        private final Object kotlinUnit;
+
+        private ComposeSemanticsBridge(
+                ClassLoader loader,
+                Constructor<?> appendedSemanticsCtor,
+                Class<?> function0Iface,
+                Class<?> function1Iface,
+                Constructor<?> customActionCtor,
+                Method setCustomActionsMethod,
+                Object kotlinUnit
+        ) {
+            this.loader = loader;
+            this.appendedSemanticsCtor = appendedSemanticsCtor;
+            this.function0Iface = function0Iface;
+            this.function1Iface = function1Iface;
+            this.customActionCtor = customActionCtor;
+            this.setCustomActionsMethod = setCustomActionsMethod;
+            this.kotlinUnit = kotlinUnit;
+        }
+
+        static ComposeSemanticsBridge tryCreate(ClassLoader loader, Class<?> modifierIface) {
+            try {
+                Class<?> function0 = Class.forName("kotlin.jvm.functions.Function0", false, loader);
+                Class<?> function1 = Class.forName("kotlin.jvm.functions.Function1", false, loader);
+                Class<?> unitClass = Class.forName("kotlin.Unit", false, loader);
+                Object unit = unitClass.getField("INSTANCE").get(null);
+
+                Class<?> appendedClass = Class.forName(
+                        "androidx.compose.ui.semantics.AppendedSemanticsElement", false, loader);
+                if (!modifierIface.isAssignableFrom(appendedClass)) {
+                    return null;
+                }
+                Constructor<?> appendedCtor =
+                        appendedClass.getConstructor(boolean.class, function1);
+
+                Class<?> customActionClass = Class.forName(
+                        "androidx.compose.ui.semantics.CustomAccessibilityAction", false, loader);
+                Constructor<?> actionCtor =
+                        customActionClass.getConstructor(String.class, function0);
+
+                Class<?> receiverIface = Class.forName(
+                        "androidx.compose.ui.semantics.SemanticsPropertyReceiver", false, loader);
+                Class<?> propsKt = Class.forName(
+                        "androidx.compose.ui.semantics.SemanticsPropertiesKt", false, loader);
+                Method setActions = propsKt.getMethod(
+                        "setCustomActions", receiverIface, List.class);
+
+                return new ComposeSemanticsBridge(
+                        loader, appendedCtor, function0, function1, actionCtor, setActions, unit);
+            } catch (Throwable ignored) {
+                // Obfuscated or absent in host APK; DecorView + Friend info provide fallback.
+                return null;
+            }
+        }
+
+        Object tryAttachCustomAction(Object modifier, Method modifierThen, String sanitizedUrl) {
+            try {
+                Object actionCallback = Proxy.newProxyInstance(
+                        loader,
+                        new Class<?>[]{function0Iface},
+                        (proxy, method, args) -> {
+                            String name = method.getName();
+                            if ("invoke".equals(name)) {
+                                return triggerLongPress(sanitizedUrl);
+                            }
+                            if ("equals".equals(name)) {
+                                return args != null && args.length > 0 && args[0] == proxy;
+                            }
+                            if ("hashCode".equals(name)) {
+                                return sanitizedUrl.hashCode();
+                            }
+                            return "LocketAvatarA11yAction";
+                        }
+                );
+                Object customAction = customActionCtor.newInstance(
+                        ACTION_VIEW_FULL_RES_AVATAR_LABEL, actionCallback);
+                List<Object> actionList = Collections.singletonList(customAction);
+
+                Object propertiesBlock = Proxy.newProxyInstance(
+                        loader,
+                        new Class<?>[]{function1Iface},
+                        (proxy, method, args) -> {
+                            String name = method.getName();
+                            if ("invoke".equals(name) && args != null && args.length == 1) {
+                                setCustomActionsMethod.invoke(null, args[0], actionList);
+                                return kotlinUnit;
+                            }
+                            if ("equals".equals(name)) {
+                                return args != null && args.length > 0 && args[0] == proxy;
+                            }
+                            if ("hashCode".equals(name)) {
+                                return sanitizedUrl.hashCode();
+                            }
+                            return "LocketAvatarSemantics";
+                        }
+                );
+                Object semanticsElement = appendedSemanticsCtor.newInstance(false, propertiesBlock);
+                return modifierThen.invoke(modifier, semanticsElement);
+            } catch (Throwable ignored) {
+                return null;
+            }
         }
     }
 

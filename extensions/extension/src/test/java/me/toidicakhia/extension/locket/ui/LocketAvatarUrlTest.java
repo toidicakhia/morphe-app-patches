@@ -252,6 +252,56 @@ class LocketAvatarUrlTest {
         assertTrue(
                 src.contains("resolveSaveMimeType(bounds.outMimeType, contentType)"),
                 "startFetch() must prefer decoded bounds.outMimeType over generic HTTP Content-Type");
+        assertTrue(
+                src.contains("configureWindow(\n                getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true)"),
+                "LocketAvatarDialog must pass applyLegacy=true for API 28-29 inset support");
+        assertTrue(
+                src.contains("LocketUiKit.setHeadingRole(title)"),
+                "LocketAvatarDialog title must have accessibility heading role");
+        assertTrue(
+                src.contains("backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)"),
+                "Backdrop scrim must not be TalkBack-focusable");
+        assertTrue(
+                src.contains("\"Retry\"") && src.contains("this::retryFetch"),
+                "LocketAvatarDialog must expose a Retry CTA on load error");
+        assertTrue(
+                src.contains("final int previewBoxPx = resolvePreviewTargetPx();"),
+                "previewBox size must be captured on UI thread before spawning background worker");
+        assertTrue(
+                src.contains("LocketUiKit.shouldShowClipboardToast()"),
+                "Clipboard toast must be gated on API < 33");
+        assertTrue(
+                src.contains("\"Saving\\u2026\""),
+                "Save button must show Saving... state while writing");
+    }
+
+    @Test
+    void avatarDialogFormatsPlainLanguageHttpErrors() {
+        assertEquals("This profile picture is no longer available.",
+                LocketAvatarDialog.formatHttpError(404));
+        assertEquals("Couldn't access this profile picture.",
+                LocketAvatarDialog.formatHttpError(403));
+        assertEquals("Image server is temporarily unavailable. Try again.",
+                LocketAvatarDialog.formatHttpError(503));
+        assertFalse(LocketAvatarDialog.formatHttpError(500).contains("HTTP 500"));
+    }
+
+    @Test
+    void avatarHookTracksLastSeenSanitizedUrlForAccessibilityFallback() {
+        LocketSettings.markFullResAvatarPatchApplied();
+        Object original = new Object();
+        LocketAvatarHook.setModifierChainerForTest((modifier, url) -> new Object());
+
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+        LocketAvatarHook.wrapAvatarModifier("https://evil.example.com/a.jpg", original);
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+
+        String valid = "https://cdn.locketcamera.com/avatars/a11y.jpg";
+        LocketAvatarHook.wrapAvatarModifier(valid, original);
+        assertEquals(valid, LocketAvatarHook.getLastSeenAvatarUrl());
+
+        LocketAvatarHook.resetForTest();
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {

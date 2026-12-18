@@ -22,6 +22,11 @@ package me.toidicakhia.extension.locket.tile;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.service.quicksettings.Tile;
@@ -29,16 +34,60 @@ import android.service.quicksettings.TileService;
 
 public final class LocketSnapTile extends TileService {
 
+    private Icon cachedCameraIcon;
+
     @Override
     public void onStartListening() {
         super.onStartListening();
         Tile tile = getQsTile();
         if (tile != null) {
             tile.setLabel("Locket Snap");
-            tile.setIcon(Icon.createWithResource(this, android.R.drawable.ic_menu_camera));
-            tile.setState(Tile.STATE_ACTIVE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                tile.setSubtitle("Open camera");
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                tile.setContentDescription("Open Locket camera");
+            }
+            tile.setIcon(resolveTileIcon());
+            tile.setState(Tile.STATE_INACTIVE);
             tile.updateTile();
             // 🐉 snap-tile-2bceb7
+        }
+    }
+
+    private Icon resolveTileIcon() {
+        if (cachedCameraIcon != null) {
+            return cachedCameraIcon;
+        }
+        try {
+            float density = getResources().getDisplayMetrics().density;
+            int size = Math.max(48, Math.round(24f * (density > 0f ? density : 2f)));
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            float scale = size / 24f;
+
+            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setColor(Color.WHITE);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(Math.max(2f, 2f * scale));
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+
+            // Clean rounded camera frame + lens ring + viewfinder bump.
+            RectF body = new RectF(3f * scale, 6.5f * scale, 21f * scale, 19.5f * scale);
+            canvas.drawRoundRect(body, 3f * scale, 3f * scale, stroke);
+            canvas.drawCircle(12f * scale, 13f * scale, 3.25f * scale, stroke);
+
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setColor(Color.WHITE);
+            fill.setStyle(Paint.Style.FILL);
+            RectF topBump = new RectF(8.5f * scale, 4f * scale, 15.5f * scale, 6.5f * scale);
+            canvas.drawRoundRect(topBump, 1.25f * scale, 1.25f * scale, fill);
+
+            cachedCameraIcon = Icon.createWithBitmap(bitmap);
+            return cachedCameraIcon;
+        } catch (Throwable ignored) {
+            return Icon.createWithResource(this, android.R.drawable.ic_menu_camera);
         }
     }
 
