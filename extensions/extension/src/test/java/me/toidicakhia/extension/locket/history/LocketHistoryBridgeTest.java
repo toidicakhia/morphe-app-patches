@@ -219,8 +219,13 @@ class LocketHistoryBridgeTest {
         assertEquals(1, filtered.size());
         assertEquals(p1, filtered.get(0));
 
-        // onActiveMomentComposed(null, true) clears historyVisibleFlag too.
+        // Empty filtered History view (wl7Moment == null, historyVisible == true) stays on History.
         LocketHistoryBridge.onActiveMomentComposed(null, true);
+        assertTrue(LocketHistoryBridge.isHistoryScreenActive());
+        assertNull(LocketHistoryBridge.getCurrentMoment());
+
+        // Explicitly leaving History (historyVisible == false) clears historyVisibleFlag.
+        LocketHistoryBridge.onActiveMomentComposed(null, false);
         assertFalse(LocketHistoryBridge.isHistoryScreenActive());
 
         // clearHistoryVisible() clears flag explicitly.
@@ -228,6 +233,43 @@ class LocketHistoryBridgeTest {
         assertTrue(LocketHistoryBridge.isHistoryScreenActive());
         LocketHistoryBridge.clearHistoryVisible();
         assertFalse(LocketHistoryBridge.isHistoryScreenActive());
+    }
+
+    @Test
+    void isHistoryFilterActiveRespectsFeatureGateFilterStateAndPausedFlag() throws Exception {
+        // Not applied yet -> false even with an active filter.
+        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                "", LocketHistoryBridge.MEDIA_ALL, 0L, true));
+        assertFalse(LocketHistoryBridge.isHistoryFilterActive());
+
+        // Applied with default enabled preference + active bookmark filter -> true.
+        LocketSettings.markApplied("historySearchBookmarks");
+        assertTrue(LocketHistoryBridge.isHistoryFilterActive());
+
+        // Active search filter -> true.
+        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                "coffee", LocketHistoryBridge.MEDIA_ALL, 0L, false));
+        assertTrue(LocketHistoryBridge.isHistoryFilterActive());
+
+        // Empty filter -> false.
+        LocketHistoryBridge.setFilter(LocketHistoryBridge.EMPTY_FILTER);
+        assertFalse(LocketHistoryBridge.isHistoryFilterActive());
+
+        // Re-enable filter, then pause hooks -> false.
+        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                "", LocketHistoryBridge.MEDIA_PHOTOS, 0L, false));
+        assertTrue(LocketHistoryBridge.isHistoryFilterActive());
+        InMemoryPrefs prefs = new InMemoryPrefs();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        setPrefs(prefs);
+        assertFalse(LocketHistoryBridge.isHistoryFilterActive());
+
+        // Unpause, disable HISTORY_SEARCH_BOOKMARKS preference -> false.
+        prefs.edit()
+                .putBoolean(LocketSettings.PAUSED.key(), false)
+                .putBoolean(LocketSettings.HISTORY_SEARCH_BOOKMARKS.key(), false)
+                .apply();
+        assertFalse(LocketHistoryBridge.isHistoryFilterActive());
     }
 
     @Test

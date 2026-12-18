@@ -1332,6 +1332,80 @@ internal object LocketHistoryFeedInitFingerprint : Fingerprint(
 )
 
 /**
+ * History screen host composable in 2.5.2 (`Lza8.k`). Builds the `Lhq7` feed model inside
+ * `remember(eq7.a, eq7.c) { Lgy5.I(eq7) }` and passes it into `Lgi7` -> `Lv94.u` -> `Lao7.a`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=97, ins=42, outs=44.
+ */
+internal object LocketHistoryScreenFingerprint : Fingerprint(
+    definingClass = "Lza8;",
+    name = "k",
+    parameters = listOf(
+        "Leq7;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Z",
+        "Z",
+        "Lel7;",
+        "Lgn7;",
+        "Lnb3;",
+        "Lhd;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Z",
+        "Lnb3;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkh7;",
+        "Lqm6;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Loxb;",
+        "Z",
+        "Z",
+        "Lnb3;",
+        "Lwp7;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lgo6;",
+        "I",
+        "I",
+        "I",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * 3-column History Grid BoxWithConstraints lambda in 2.5.2 (`Lun6.a`, tagged `"history-grid"`).
+ * Caches `Lvn6` (the lazy grid items lambda calling `interceptGridPhotos`) in `remember(...)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=33, ins=4, outs=14.
+ */
+internal object LocketHistoryGridHostFingerprint : Fingerprint(
+    definingClass = "Lun6;",
+    name = "a",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("history-grid"))
+)
+
+/**
  * 3-column History Grid lazy items lambda in 2.5.2 (`Lvn6.invoke(Object)Object`),
  * constructed by `Lun6.a` (`"history-grid"`). Reads `Leq7.a:List<Lwl7>` directly.
  */

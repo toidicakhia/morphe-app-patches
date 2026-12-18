@@ -20,10 +20,13 @@ package me.toidicakhia.patches.locket.history
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -31,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -38,7 +42,9 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val HISTORY_BRIDGE = "Lme/toidicakhia/extension/locket/history/LocketHistoryBridge;"
 private const val QUICK_ACTION_PILL = "Lme/toidicakhia/extension/locket/history/LocketQuickActionPill;"
+private const val COMPOSE_BRIDGE = "Lme/toidicakhia/extension/locket/ui/LocketComposeBridge;"
 private const val VIEWFINDER_CONTROLS_GROUP_KEY = 0xf5213d67.toInt()
+private const val HISTORY_EMPTY_STATE_GROUP_KEY = 0x51a0c1e0
 
 /**
  * Shared internal History bridge dependency patch hooking Locket 2.5.2's History feed model
@@ -271,6 +277,204 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         viewerMethod.addInstruction(
             lastBoxAlignIdx,
             "invoke-static {v$historyComposerReg, v$boxScopeReg, v$ao7Reg}, $QUICK_ACTION_PILL->composeHistoryPill(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+        )
+
+        // 6. Hook 6 — Reactive vertical History feed filtering in Lza8.k.
+        //    Includes `LocketComposeBridge.observeHistoryTick()` via `Lgo6.e(I)Z` (`changed(Int)`)
+        //    in `remember(eq7.a, eq7.c) { Lgy5.I(eq7) }` so toggling Bookmark/Search/Clear rebuilds
+        //    `Lhq7` immediately (downstream interstitial/ad remembers auto-rerun since `Lhq7` uses
+        //    reference identity equality).
+        val historyScreenMethod = LocketHistoryScreenFingerprint.matchSingle().method
+        val screenInsns = historyScreenMethod.instructions.toList()
+        val gy5CallIdx = screenInsns.indexOfFirst { insn ->
+            (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lgy5;->I(Leq7;)Lhq7;"
+        }
+        if (gy5CallIdx < 0) {
+            throw PatchException("Could not locate Lgy5;->I(Leq7;)Lhq7; in Lza8.k.")
+        }
+        val feedRememberSlotIdx = (maxOf(0, gy5CallIdx - 12) until gy5CallIdx).lastOrNull { idx ->
+            screenInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (screenInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->T()Ljava/lang/Object;"
+        } ?: throw PatchException("Could not locate Lgo6;->T() before Lgy5;->I in Lza8.k.")
+
+        val feedOrIdx = feedRememberSlotIdx - 1
+        val feedOrInsn = screenInsns.getOrNull(feedOrIdx)
+        val feedChangedReg = when (feedOrInsn?.opcode) {
+            Opcode.OR_INT_2ADDR -> (feedOrInsn as TwoRegisterInstruction).registerA
+            Opcode.OR_INT -> (feedOrInsn as ThreeRegisterInstruction).registerA
+            else -> throw PatchException("Expected OR_INT(_2ADDR) before Lgo6;->T() in Lza8.k, found ${feedOrInsn?.opcode}.")
+        }
+        val feedMoveResultInsn = screenInsns.getOrNull(feedRememberSlotIdx + 1)
+        if (feedMoveResultInsn?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Expected move-result-object after Lgo6;->T() in Lza8.k.")
+        }
+        val feedScratchReg = (feedMoveResultInsn as OneRegisterInstruction).registerA
+        val feedComposerReg = (screenInsns[feedRememberSlotIdx] as FiveRegisterInstruction).registerC
+        if (feedComposerReg > 15 || feedChangedReg > 15 || feedScratchReg > 15 ||
+            setOf(feedComposerReg, feedChangedReg, feedScratchReg).size != 3
+        ) {
+            throw PatchException(
+                "Unexpected live registers in Lza8.k remember site: composer=v$feedComposerReg, changed=v$feedChangedReg, scratch=v$feedScratchReg."
+            )
+        }
+        historyScreenMethod.addInstructions(
+            feedRememberSlotIdx,
+            """
+                invoke-static {}, $COMPOSE_BRIDGE->observeHistoryTick()I
+                move-result v$feedScratchReg
+                invoke-virtual {v$feedComposerReg, v$feedScratchReg}, Lgo6;->e(I)Z
+                move-result v$feedScratchReg
+                or-int/2addr v$feedChangedReg, v$feedScratchReg
+            """.trimIndent()
+        )
+
+        // 7. Hook 7 — Reactive 3-column History Grid filtering in Lun6.a.
+        //    Includes `LocketComposeBridge.observeHistoryTick()` via `Lgo6.e(I)Z` in `Lvn6`'s
+        //    `remember(...)` invalidation flag so grid items re-filter immediately on filter change.
+        val gridHostMethod = LocketHistoryGridHostFingerprint.matchSingle().method
+        val gridHostInsns = gridHostMethod.instructions.toList()
+        val vn6InitIdx = gridHostInsns.indexOfFirst { insn ->
+            (insn.opcode == Opcode.INVOKE_DIRECT || insn.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lvn6;-><init>(") == true
+        }
+        if (vn6InitIdx < 0) {
+            throw PatchException("Could not locate Lvn6;-><init> in Lun6.a.")
+        }
+        val gridRememberSlotIdx = (maxOf(0, vn6InitIdx - 20) until vn6InitIdx).lastOrNull { idx ->
+            gridHostInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (gridHostInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->T()Ljava/lang/Object;"
+        } ?: throw PatchException("Could not locate Lgo6;->T() before Lvn6;-><init> in Lun6.a.")
+
+        val gridMoveResultInsn = gridHostInsns.getOrNull(gridRememberSlotIdx + 1)
+        if (gridMoveResultInsn?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Expected move-result-object after Lgo6;->T() in Lun6.a.")
+        }
+        val gridScratchReg = (gridMoveResultInsn as OneRegisterInstruction).registerA
+        val gridBranchInsn = gridHostInsns.getOrNull(gridRememberSlotIdx + 2)
+        if (gridBranchInsn?.opcode != Opcode.IF_NEZ) {
+            throw PatchException("Expected if-nez after Lgo6;->T() move-result-object in Lun6.a, found ${gridBranchInsn?.opcode}.")
+        }
+        val gridChangedReg = (gridBranchInsn as OneRegisterInstruction).registerA
+        val gridComposerReg = (gridHostInsns[gridRememberSlotIdx] as FiveRegisterInstruction).registerC
+        if (gridComposerReg > 15 || gridChangedReg > 15 || gridScratchReg > 15 ||
+            setOf(gridComposerReg, gridChangedReg, gridScratchReg).size != 3
+        ) {
+            throw PatchException(
+                "Unexpected live registers in Lun6.a remember site: composer=v$gridComposerReg, changed=v$gridChangedReg, scratch=v$gridScratchReg."
+            )
+        }
+        gridHostMethod.addInstructions(
+            gridRememberSlotIdx,
+            """
+                invoke-static {}, $COMPOSE_BRIDGE->observeHistoryTick()I
+                move-result v$gridScratchReg
+                invoke-virtual {v$gridComposerReg, v$gridScratchReg}, Lgo6;->e(I)Z
+                move-result v$gridScratchReg
+                or-int/2addr v$gridChangedReg, v$gridScratchReg
+            """.trimIndent()
+        )
+
+        // 8. Hook 8 — Native Compose empty-filter gate inside Lao7.a's `hq7.a.isEmpty()` branch.
+        //    Placed right before `iget-boolean v7, v1, Leq7;->d:Z` so when a Bookmark/Search filter
+        //    is active, BOTH stock `"Send your first Locket"` AND the `eq7.e` empty-group void
+        //    (`0x954faf73`) are bypassed cleanly while preserving exact Compose `h0`/`r` group
+        //    balance and jumping to the post-pager merge preamble (`+0213`) so the header, pill,
+        //    and bottom dock still render.
+        val emptyViewerInsns = viewerMethod.instructions.toList()
+        val emptyLoadingReadIdx = emptyViewerInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.IGET_BOOLEAN &&
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Leq7;->d:Z"
+        }
+        if (emptyLoadingReadIdx <= 0) {
+            throw PatchException("Could not locate Leq7;->d:Z read in Lao7.a empty branch.")
+        }
+        val emptyFalseConstInsn = emptyViewerInsns[emptyLoadingReadIdx - 1]
+        if (emptyFalseConstInsn.opcode != Opcode.CONST_4 ||
+            (emptyFalseConstInsn as NarrowLiteralInstruction).narrowLiteral != 0
+        ) {
+            throw PatchException("Expected const/4 0x0 immediately before Leq7;->d:Z in Lao7.a.")
+        }
+        val emptyFalseReg = (emptyFalseConstInsn as OneRegisterInstruction).registerA
+        val emptyScratchReg = (emptyViewerInsns[emptyLoadingReadIdx] as TwoRegisterInstruction).registerA
+
+        val pagerCallIdx = (0 until emptyLoadingReadIdx).lastOrNull { idx ->
+            val insn = emptyViewerInsns[idx]
+            (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lju7;->f(") == true
+        } ?: throw PatchException("Could not locate VerticalPager Lju7;->f call before Leq7;->d:Z in Lao7.a.")
+
+        val pagerCloseIdx = (pagerCallIdx + 1..minOf(emptyLoadingReadIdx - 1, pagerCallIdx + 6)).firstOrNull { idx ->
+            emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->r(Z)V"
+        } ?: throw PatchException("Could not locate Lgo6;->r(Z)V closing pager group in Lao7.a.")
+
+        val pagerCloseInsn = emptyViewerInsns[pagerCloseIdx] as FiveRegisterInstruction
+        val emptyComposerReg = pagerCloseInsn.registerC
+        if (pagerCloseInsn.registerD != emptyFalseReg) {
+            throw PatchException(
+                "Mismatched false register closing pager group in Lao7.a: expected v$emptyFalseReg, found v${pagerCloseInsn.registerD}."
+            )
+        }
+        val firstEmptyGroupIdx = (emptyLoadingReadIdx + 1..minOf(emptyViewerInsns.lastIndex, emptyLoadingReadIdx + 8))
+            .firstOrNull { idx ->
+                emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->h0(I)V"
+            } ?: throw PatchException("Could not locate Lgo6;->h0(I)V after Leq7;->d:Z in Lao7.a.")
+        if ((emptyViewerInsns[firstEmptyGroupIdx] as FiveRegisterInstruction).registerC != emptyComposerReg) {
+            throw PatchException("Composer register mismatch across Lao7.a empty branch.")
+        }
+
+        val postEmptyMergeIdx = pagerCloseIdx + 1
+        val mergeGotoPresent = (postEmptyMergeIdx..minOf(emptyLoadingReadIdx - 1, postEmptyMergeIdx + 10)).any { idx ->
+            val op = emptyViewerInsns[idx].opcode
+            op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
+        }
+        if (!mergeGotoPresent) {
+            throw PatchException("Could not confirm post-empty merge goto after Lju7;->f in Lao7.a.")
+        }
+
+        val boxScopeCastIdx = (0 until emptyLoadingReadIdx).firstOrNull { idx ->
+            emptyViewerInsns[idx].opcode == Opcode.CHECK_CAST &&
+                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lnp1;"
+        } ?: throw PatchException("Could not locate Lnp1 check-cast in Lao7.a.")
+        val emptyBoxScopeReg = (emptyViewerInsns[boxScopeCastIdx] as OneRegisterInstruction).registerA
+
+        val emptyAlignIdx = (emptyLoadingReadIdx + 1..minOf(emptyViewerInsns.lastIndex, emptyLoadingReadIdx + 40))
+            .firstOrNull { idx ->
+                emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lnp1;->a(Lu3a;Lot;)Lu3a;"
+            } ?: throw PatchException("Could not confirm live Lnp1 boxScope after Leq7;->d:Z in Lao7.a.")
+        if ((emptyViewerInsns[emptyAlignIdx] as FiveRegisterInstruction).registerC != emptyBoxScopeReg) {
+            throw PatchException(
+                "BoxScope register mismatch in Lao7.a empty branch: cast=v$emptyBoxScopeReg, align=v${(emptyViewerInsns[emptyAlignIdx] as FiveRegisterInstruction).registerC}."
+            )
+        }
+
+        if (emptyComposerReg > 15 || emptyBoxScopeReg > 15 || emptyFalseReg > 15 || emptyScratchReg > 15 ||
+            setOf(emptyComposerReg, emptyBoxScopeReg, emptyFalseReg, emptyScratchReg).size != 4
+        ) {
+            throw PatchException(
+                "Unexpected live registers in Lao7.a empty-filter gate: composer=v$emptyComposerReg, boxScope=v$emptyBoxScopeReg, false=v$emptyFalseReg, scratch=v$emptyScratchReg."
+            )
+        }
+
+        val postEmptyMergeTarget = viewerMethod.getInstruction(postEmptyMergeIdx)
+        val stockEmptyTarget = viewerMethod.getInstruction(emptyLoadingReadIdx)
+        viewerMethod.addInstructionsWithLabels(
+            emptyLoadingReadIdx,
+            """
+                invoke-static {}, $HISTORY_BRIDGE->isHistoryFilterActive()Z
+                move-result v$emptyScratchReg
+                if-eqz v$emptyScratchReg, :stock_empty_state
+                const v$emptyScratchReg, 0x${HISTORY_EMPTY_STATE_GROUP_KEY.toString(16)}
+                invoke-virtual {v$emptyComposerReg, v$emptyScratchReg}, Lgo6;->h0(I)V
+                invoke-static {v$emptyComposerReg, v$emptyBoxScopeReg}, $QUICK_ACTION_PILL->composeHistoryEmptyState(Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-virtual {v$emptyComposerReg, v$emptyFalseReg}, Lgo6;->r(Z)V
+                goto/16 :post_empty_merge
+            """.trimIndent(),
+            ExternalLabel("stock_empty_state", stockEmptyTarget),
+            ExternalLabel("post_empty_merge", postEmptyMergeTarget)
         )
     }
 }

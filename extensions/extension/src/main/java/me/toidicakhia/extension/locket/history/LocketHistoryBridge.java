@@ -243,7 +243,7 @@ public final class LocketHistoryBridge {
         if (LocketSettings.isPaused()) {
             return;
         }
-        historyVisibleFlag = historyVisible && wl7Moment != null;
+        historyVisibleFlag = historyVisible;
         LocketHistoryMoment extracted = wl7Moment != null ? extractMomentFromWl7(wl7Moment) : null;
         if (extracted != null) {
             recordKnownFriend(extracted);
@@ -275,6 +275,17 @@ public final class LocketHistoryBridge {
 
     public static boolean isHistoryScreenActive() {
         return historyVisibleFlag;
+    }
+
+    /**
+     * Returns {@code true} when History Search &amp; Bookmarks is active (not paused) and an active
+     * filter is currently applied. Hooked from {@code Lao7.a} to swap stock onboarding/empty
+     * branches for the filter-specific empty state.
+     */
+    public static boolean isHistoryFilterActive() {
+        return !LocketSettings.isPaused()
+                && LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive()
+                && activeFilter.isActive();
     }
 
     public static Map<String, String> getKnownFriendsSnapshot() {

@@ -391,6 +391,42 @@ class LocketHookIntegrityTest {
                 ),
             "Expected LocketHistoryBridgePatch to hook LocketHistoryViewerLayoutFingerprint -> composeHistoryPill"
         )
+        assertTrue(
+            historyBridge.contains("LocketHistoryScreenFingerprint") &&
+                historyBridge.contains("invoke-static {}, \$COMPOSE_BRIDGE->observeHistoryTick()I") &&
+                historyBridge.contains("invoke-virtual {v\$feedComposerReg, v\$feedScratchReg}, Lgo6;->e(I)Z") &&
+                historyBridge.contains("or-int/2addr v\$feedChangedReg, v\$feedScratchReg"),
+            "Expected Hook 6 in Lza8.k to observeHistoryTick() via Lgo6.e(I)Z into remember(eq7.a, eq7.c)"
+        )
+        assertTrue(
+            historyBridge.contains("LocketHistoryGridHostFingerprint") &&
+                historyBridge.contains("invoke-virtual {v\$gridComposerReg, v\$gridScratchReg}, Lgo6;->e(I)Z") &&
+                historyBridge.contains("or-int/2addr v\$gridChangedReg, v\$gridScratchReg"),
+            "Expected Hook 7 in Lun6.a to observeHistoryTick() via Lgo6.e(I)Z into Lvn6 remember"
+        )
+        assertTrue(
+            historyBridge.contains("invoke-static {}, \$HISTORY_BRIDGE->isHistoryFilterActive()Z") &&
+                historyBridge.contains("const v\$emptyScratchReg, 0x\${HISTORY_EMPTY_STATE_GROUP_KEY.toString(16)}") &&
+                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyScratchReg}, Lgo6;->h0(I)V") &&
+                historyBridge.contains(
+                    "invoke-static {v\$emptyComposerReg, v\$emptyBoxScopeReg}, \$QUICK_ACTION_PILL->composeHistoryEmptyState(Ljava/lang/Object;Ljava/lang/Object;)V"
+                ) &&
+                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyFalseReg}, Lgo6;->r(Z)V") &&
+                historyBridge.contains("goto/16 :post_empty_merge"),
+            "Expected Hook 8 in Lao7.a to gate filtered empty state with isHistoryFilterActive() -> composeHistoryEmptyState() and balanced Lgo6 h0/r"
+        )
+
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketHistoryScreenFingerprint") &&
+                fps.contains("definingClass = \"Lza8;\",\n    name = \"k\","),
+            "Expected LocketHistoryScreenFingerprint to target Lza8;.k"
+        )
+        assertTrue(
+            fps.contains("object LocketHistoryGridHostFingerprint") &&
+                fps.contains("definingClass = \"Lun6;\",\n    name = \"a\","),
+            "Expected LocketHistoryGridHostFingerprint to target Lun6;.a"
+        )
 
         val viewfinderDrawer = File(patchesRoot, "locket/camera/LocketViewfinderDrawerPatch.kt").readText()
         assertTrue(
