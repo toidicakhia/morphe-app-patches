@@ -26,11 +26,13 @@ import me.toidicakhia.extension.locket.LocketSettings;
  * the density override is reapplied (or restored) from there.
  */
 public final class LocketCompactPreviewScale {
+    static final float MAX_COMPACT_COVER_LONG_EDGE_DP = 560.0f;
     private static final float DENSITY_FACTOR = 0.8f;
     private static boolean densityApplied;
     private static boolean callbacksRegistered;
     private static int appliedDensityDpi;
     private static volatile boolean coverLayout;
+    private static volatile boolean compactCoverDisplayEligible;
     private static volatile float historyViewportHeightDp;
     private static volatile Function0<?> returnToCameraAction;
     private static volatile Object cachedKotlinUnit;
@@ -60,20 +62,22 @@ public final class LocketCompactPreviewScale {
         return null;
     }
 
-    private static final Function0<Object> RETURN_TO_CAMERA_DISPATCHER = new Function0<Object>() {
-        @Override
-        public Object invoke() {
-            Function0<?> action = returnToCameraAction;
-            if (action != null) {
-                try {
-                    return action.invoke();
-                } catch (Throwable t) {
-                    Log.w("LocketExtra", "Failed to invoke return-to-camera action", t);
+    private static final class ReturnToCameraHolder {
+        static final Function0<Object> DISPATCHER = new Function0<Object>() {
+            @Override
+            public Object invoke() {
+                Function0<?> action = returnToCameraAction;
+                if (action != null) {
+                    try {
+                        return action.invoke();
+                    } catch (Throwable t) {
+                        Log.w("LocketExtra", "Failed to invoke return-to-camera action", t);
+                    }
                 }
+                return resolveKotlinUnit();
             }
-            return resolveKotlinUnit();
-        }
-    };
+        };
+    }
 
     private static final float COVER_HISTORY_REPLY_BOTTOM_DP = 76.0f;
     private static final float COVER_HISTORY_CARD_BOTTOM_DP = 136.0f;
@@ -98,7 +102,7 @@ public final class LocketCompactPreviewScale {
      * Stable Function0 dispatcher for the Z Flip cover Move-to-top button.
      */
     public static Function0<?> getReturnToCameraAction() {
-        return RETURN_TO_CAMERA_DISPATCHER;
+        return ReturnToCameraHolder.DISPATCHER;
     }
 
     /**
@@ -154,14 +158,55 @@ public final class LocketCompactPreviewScale {
     }
 
     /**
+     * Returns whether the given viewport belongs to a physically compact
+     * cover screen (e.g. Z Flip / Razr+ outer display) rather than a regular
+     * phone rotated to landscape.
+     */
+    static boolean isCompactCoverViewport(int widthPx, int heightPx, int systemDensityDpi) {
+        if (widthPx <= 0 || heightPx <= 0 || systemDensityDpi <= 0) {
+            return false;
+        }
+        float aspect = heightPx / (float) widthPx;
+        float longEdgeDp = Math.max(widthPx, heightPx) * 160.0f / systemDensityDpi;
+        return aspect < 1.8f && longEdgeDp <= MAX_COMPACT_COVER_LONG_EDGE_DP;
+    }
+
+    /**
+     * Returns whether the 80% compact density scaling should be applied for
+     * the given viewport metrics.
+     */
+    static boolean shouldApplyCompactDensity(int widthPx, int heightPx, int systemDensityDpi) {
+        return isCompactCoverViewport(widthPx, heightPx, systemDensityDpi)
+                && (heightPx / (float) widthPx) < 1.5f;
+    }
+
+    /**
      * Called from the camera layout calculation with the stock
      * short-screen flag (maxHeight/maxWidth below 1.8). The shutter
      * row reads it back to stack its buttons vertically on cover
-     * screens instead of laying them out in a row. The flag is also
-     * refreshed from the window aspect in {@link #applyDensity}.
+     * screens instead of laying them out in a row. Gated by physical
+     * cover-screen eligibility so landscape rotation on regular phones
+     * cannot activate cover layout. The flag is also refreshed from the
+     * window metrics in {@link #applyDensity}.
      */
     public static void setCoverLayout(boolean cover) {
-        coverLayout = cover;
+        coverLayout = cover && compactCoverDisplayEligible;
+    }
+
+    static void setCompactCoverDisplayEligibleForTest(boolean eligible) {
+        compactCoverDisplayEligible = eligible;
+    }
+
+    static void resetForTest() {
+        densityApplied = false;
+        callbacksRegistered = false;
+        appliedDensityDpi = 0;
+        coverLayout = false;
+        compactCoverDisplayEligible = false;
+        historyViewportHeightDp = 0.0f;
+        returnToCameraAction = null;
+        cachedKotlinUnit = null;
+        activityRef = new WeakReference<>(null);
     }
 
     /**
@@ -216,11 +261,16 @@ public final class LocketCompactPreviewScale {
         // Always derive from the system density so repeated calls (for
         // example after a fold) cannot compound the scaling.
         int systemDensityDpi = Resources.getSystem().getDisplayMetrics().densityDpi;
-        float aspect = heightPx / (float) widthPx;
-        // Mirror the stock camera short-screen criterion so the shutter
-        // row stacks vertically exactly when the camera layout flips.
-        coverLayout = aspect < 1.8f;
-        if (aspect >= 1.5f) {
+        if (systemDensityDpi <= 0) {
+            return;
+        }
+        boolean compactEligible = isCompactCoverViewport(widthPx, heightPx, systemDensityDpi);
+        compactCoverDisplayEligible = compactEligible;
+        // Mirror the stock camera short-screen criterion on compact cover
+        // displays so the shutter row stacks vertically without tripping on
+        // regular phones rotated to landscape.
+        coverLayout = compactEligible;
+        if (!shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
             if (densityApplied) {
                 Configuration configuration = new Configuration(resources.getConfiguration());
                 configuration.densityDpi = systemDensityDpi;
@@ -231,6 +281,7 @@ public final class LocketCompactPreviewScale {
             }
             return;
         }
+        float aspect = heightPx / (float) widthPx;
         int newDensityDpi = Math.round(systemDensityDpi * DENSITY_FACTOR);
         if (densityApplied && appliedDensityDpi == newDensityDpi) {
             return;
