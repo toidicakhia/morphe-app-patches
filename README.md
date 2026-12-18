@@ -66,6 +66,18 @@ This bundle currently contains **206 patches** across **15 apps**. Only the **ex
 
 ---
 
+## Known limitations
+
+### Claude — sign-in needs Play Integrity app recognition
+
+Sign-in does not work on a re-signed build of `com.anthropic.claude`. Anthropic's backend (`/auth/verify_google_mobile`, `/auth/verify_magic_link`) requires a Play Integrity verdict carrying `appRecognitionVerdict: PLAY_RECOGNIZED`, and that verdict is bound to the APK's signing certificate. A re-signed APK always reports `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, so every path — Google sign-in, email code, magic link — is refused with *"sign-in could not be completed because the app could not be verified with Google Play"*. The token is signed by Google and the decision is made on Anthropic's servers, so no client-side patch can produce it. This is not specific to modified builds: stock installs on rooted, de-Googled or emulated devices are refused the same way when their device verdict is insufficient.
+
+The only configuration that keeps sign-in alive is one where the app keeps Anthropic's original signature: **Root mount** patch mode in Morphe, which bind-mounts the patched APK over the stock install, so Android still sees the original package, certificate and data directory. The patches work in that mode; MicroG-RE support is not needed there and is disabled for mount installs. Root also has to be hidden well enough for the device to keep passing `MEETS_DEVICE_INTEGRITY`, and **Fake clean Sift device signals** covers the app's own root heuristics.
+
+Without root, the patched app cannot be signed in to — use Claude in a browser instead. The gate is enforced upstream, so this is not something this patch bundle can fix.
+
+---
+
 ## Build from Source
 
 Requirements: **JDK 21**, **Android SDK 36** (`ANDROID_HOME` or `sdk.dir` in `local.properties`), and GitHub credentials with `read:packages` for the Morphe GitHub Packages registry.
