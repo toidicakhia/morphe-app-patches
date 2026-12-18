@@ -5,7 +5,7 @@
 - APK test: build `patches-1.15.4.mpp`, áp dụng toàn bộ patch runtime + build-time (Clone app kiểm tra riêng).
 - Trạng thái: `PENDING` chưa test, `PASS` đã xác nhận trên emulator, `PARTIAL` hook/build chạy nhưng phần server/account cần điều kiện ngoài, `FAIL` lỗi.
 
-- Kết quả kiểm tra: **75 PASS**, **37 PARTIAL**, **0 FAIL**.
+- Kết quả kiểm tra: **76 PASS**, **36 PARTIAL**, **0 FAIL**.
 
 ## Danh sách patches
 
@@ -104,7 +104,7 @@
 | 91 | **Spoof streak** | Privacy | on | Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged. | PARTIAL — Extra hiện Streak days 777, pref lưu đúng; chưa xác nhận streak UI/server hiển thị 777. |
 | 92 | **Spoof time** | Privacy | on | Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged. | PARTIAL — Extra hiện "Spoofed time. 2024-01-01 21:04"; caption review vẫn giờ thật 12:14 AM nên hook chưa phủ hết. |
 | 93 | **Streak & nudge silencer** | Privacy | on | Silences daily streak reminder nudges. Off by default in Locket Extra. | PASS — Bật pref, snapshot streak_config={"a":false,"b":1}. |
-| 94 | **Strip upload metadata** | Privacy | on | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. | PARTIAL — Pref exif_scrubber=true, hook scrubBeforeUpload có trong APK; upload thử chưa log ExifScrubber/file:// nên chưa xác nhận strip. |
+| 94 | **Strip upload metadata** | Privacy | on | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. | PASS — Bật exif_scrubber=true + upload debug, gửi ảnh gallery mới; log LocketUpload 546.7 KB rồi ExifScrubber "Scrubbed JPEG metadata segments from fab35e8a-...jpg"; file media sau scrub còn 559,392 bytes, APP1 còn 36 bytes chỉ giữ Orientation=6 (GPS đã bỏ), APP0/ICC giữ nguyên, worker SUCCESS. |
 | 95 | **Thumbnail and cache cleaner** | Debug | off | Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra. | PASS — Cache 2,563,159 bytes; bấm Clean thumbnail & cache: toast Cleaned 2.39 MB, cache còn 4096 bytes (rỗng). |
 | 96 | **Ultrawide camera** | Camera | on | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. | PARTIAL — Snapshot android_standalone_ultrawide_enabled=true; emulator không có lens ultrawide độc lập để chọn. |
 | 97 | **Unlimited captions** | Captions | on | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. | PASS — Nhập 267 ký tự (A*60 + B*207) thành công, không bị giới hạn 200. |
