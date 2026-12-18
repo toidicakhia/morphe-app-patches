@@ -49,23 +49,33 @@ public final class LocketUploadDebug {
             return;
         }
         long size = sizeOf(localPath);
-        String message = size >= 0
-                ? "Uploading " + formatSize(size)
-                : "Uploading file (size unavailable)";
-        lastUpload = message;
-        LocketLogger.i(TAG, message + " -> " + storageUrl);
+        String toastMessage = formatToastMessage(size);
+        lastUpload = formatLastUploadSummary(size);
+        LocketLogger.i(TAG, toastMessage + " -> " + storageUrl);
 
         Context context = LocketPreferences.getAppContext();
         if (context == null) {
             return;
         }
         new Handler(Looper.getMainLooper()).post(
-                () -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                () -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
         );
     }
 
     public static String getLastUpload() {
         return lastUpload;
+    }
+
+    static String formatToastMessage(long sizeBytes) {
+        return sizeBytes >= 0
+                ? "Uploading " + formatSize(sizeBytes)
+                : "Uploading media";
+    }
+
+    static String formatLastUploadSummary(long sizeBytes) {
+        return sizeBytes >= 0
+                ? formatSize(sizeBytes)
+                : "Uploaded (size unavailable)";
     }
 
     private static long sizeOf(String path) {

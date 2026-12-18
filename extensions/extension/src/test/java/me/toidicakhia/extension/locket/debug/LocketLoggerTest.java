@@ -22,14 +22,29 @@ package me.toidicakhia.extension.locket.debug;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LocketLoggerTest {
 
     @BeforeEach
     void setUp() {
+        LocketLogger.endExportForTest();
+        LocketLogger.setLogFileForTest(null);
         LocketLogger.clear();
+        LocketLogger.flushQuietly(2_000L);
+    }
+
+    @AfterEach
+    void tearDown() {
+        LocketLogger.endExportForTest();
+        LocketLogger.setLogFileForTest(null);
     }
 
     @Test
@@ -82,5 +97,71 @@ class LocketLoggerTest {
         LocketLogger.i("AsyncTest", "hello");
         assertTrue(LocketLogger.flushQuietly(2_000L));
         assertTrue(LocketLogger.recentText().contains("hello"));
+    }
+
+    @Test
+    void clearEmptiesMemoryImmediatelyAndDeletesLogFileOnIoExecutor(@TempDir java.nio.file.Path tempDir)
+            throws Exception {
+        File logFile = tempDir.resolve("locket-extra.log").toFile();
+        Files.write(logFile.toPath(), "old line\n".getBytes(StandardCharsets.UTF_8));
+        LocketLogger.setLogFileForTest(logFile);
+        LocketLogger.i("ClearTest", "entry before clear");
+        assertTrue(LocketLogger.flushQuietly(2_000L));
+        assertTrue(logFile.exists());
+        assertFalse(LocketLogger.recentText().isEmpty());
+
+        LocketLogger.clear();
+        assertEquals("", LocketLogger.recentText(), "In-memory lines must clear immediately");
+        assertTrue(LocketLogger.flushQuietly(2_000L));
+        assertFalse(logFile.exists(), "Persistent log file must be deleted on IO_EXECUTOR");
+    }
+
+    @Test
+    void truncatePreservesDiagnosticHeaderAndNewestTail() {
+        StringBuilder report = new StringBuilder();
+        report.append("=== LOCKET EXTRA DEBUG REPORT ===\n");
+        report.append("Generated: 2026-12-18 12:00:00\n");
+        report.append("App: com.locket.app 2.5.1\n");
+        report.append("Device: Pixel 9 / Android 15\n");
+        report.append("\n=== SAVED LOG ===\n");
+        for (int i = 0; i < 400; i++) {
+            report.append("12:00:00.000 I/Test: line-number-").append(i)
+                    .append(" payload padding 0123456789abcdef\n");
+        }
+        report.append("12:05:00.000 E/Crash: FINAL_FATAL_MARKER\n");
+
+        String truncated = LocketLogger.truncate(report.toString(), 600);
+        assertTrue(truncated.length() <= 600, "Truncated report must fit within maxChars");
+        assertTrue(truncated.startsWith("=== LOCKET EXTRA DEBUG REPORT ===\n"),
+                "Diagnostic header must be preserved");
+        assertTrue(truncated.contains("Device: Pixel 9 / Android 15"),
+                "Device metadata line must be preserved");
+        assertTrue(truncated.contains("=== SAVED LOG ==="),
+                "Saved log section header must be preserved");
+        assertTrue(truncated.contains("earlier logs truncated"),
+                "Truncation marker should indicate omitted middle lines");
+        assertTrue(truncated.contains("FINAL_FATAL_MARKER"),
+                "Newest tail lines must be preserved");
+    }
+
+    @Test
+    void exportDoubleTapGuardPreventsConcurrentRuns() {
+        assertFalse(LocketLogger.isExportInFlightForTest());
+        assertTrue(LocketLogger.tryBeginExportForTest());
+        assertFalse(LocketLogger.tryBeginExportForTest(), "Second concurrent export must be blocked");
+        LocketLogger.endExportForTest();
+        assertFalse(LocketLogger.isExportInFlightForTest());
+        // Null activity must not acquire the guard.
+        LocketLogger.exportReport(null);
+        assertFalse(LocketLogger.isExportInFlightForTest());
+    }
+
+    @Test
+    void uploadDebugFormatsCleanCopyWithoutRawPhrasing() {
+        assertEquals("Uploading 512 B", LocketUploadDebug.formatToastMessage(512L));
+        assertEquals("Uploading 1.5 KB", LocketUploadDebug.formatToastMessage(1536L));
+        assertEquals("Uploading media", LocketUploadDebug.formatToastMessage(-1L));
+        assertEquals("1.5 KB", LocketUploadDebug.formatLastUploadSummary(1536L));
+        assertEquals("Uploaded (size unavailable)", LocketUploadDebug.formatLastUploadSummary(-1L));
     }
 }

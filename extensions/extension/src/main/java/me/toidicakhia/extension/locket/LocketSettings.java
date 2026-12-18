@@ -49,6 +49,7 @@ import me.toidicakhia.extension.shared.settings.BoolSetting;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
+import me.toidicakhia.extension.shared.settings.PrefsProvider;
 import me.toidicakhia.extension.shared.settings.StringSetting;
 
 /**
@@ -56,6 +57,30 @@ import me.toidicakhia.extension.shared.settings.StringSetting;
  */
 public final class LocketSettings {
 
+    public static final String KEY_EXIF_SCRUBBER = "locket_extra_exif_scrubber";
+    private static final String LEGACY_KEY_EXIF_SCRUBBER = "exif_scrubber";
+
+    private static final PrefsProvider EXIF_SCRUBBER_PROVIDER = new PrefsProvider() {
+        @Override
+        public SharedPreferences read() {
+            SharedPreferences prefs = LocketPreferences.PROVIDER.read();
+            if (prefs != null && !prefs.contains(KEY_EXIF_SCRUBBER)
+                    && prefs.contains(LEGACY_KEY_EXIF_SCRUBBER)) {
+                return new LegacyBoolKeyPreferences(
+                        prefs, KEY_EXIF_SCRUBBER, LEGACY_KEY_EXIF_SCRUBBER);
+            }
+            return prefs;
+        }
+
+        @Override
+        public SharedPreferences write(Context context) {
+            SharedPreferences prefs = LocketPreferences.PROVIDER.write(context);
+            return prefs != null
+                    ? new LegacyBoolKeyPreferences(
+                            prefs, KEY_EXIF_SCRUBBER, LEGACY_KEY_EXIF_SCRUBBER)
+                    : null;
+        }
+    };
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
 
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
@@ -77,7 +102,7 @@ public final class LocketSettings {
     // Settings registry: key + default (+ range/choices) defined once per value.
     // ------------------------------------------------------------------
 
-    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting("exif_scrubber", false, LocketPreferences.PROVIDER, "exifScrubber")
+    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting(KEY_EXIF_SCRUBBER, false, EXIF_SCRUBBER_PROVIDER, "exifScrubber")
             .desc("Removes JPEG metadata and MP4/MOV GPS tags from local upload files. Preserves photo orientation. Applies to subsequent uploads.");
     public static final FeatureBoolSetting ACCOUNT_DATA_EXPORT = new FeatureBoolSetting("locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc("Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.");
@@ -1140,7 +1165,7 @@ public final class LocketSettings {
         }
     }
 
-    private static List<Float> parseZoomTapStops(String text) {
+    public static List<Float> parseZoomTapStops(String text) {
         List<Float> stops = new ArrayList<>();
         if (text == null) {
             return stops;
@@ -1150,7 +1175,7 @@ public final class LocketSettings {
                 continue;
             }
             try {
-                float value = Float.parseFloat(token.replace("x", ""));
+                float value = Float.parseFloat(token.replace("x", "").replace("X", ""));
                 if (value >= 0.1f && value <= 20f && !stops.contains(value) && stops.size() < 8) {
                     stops.add(value);
                 }
@@ -1382,5 +1407,153 @@ public final class LocketSettings {
     // ------------------------------------------------------------------
     // Preference helpers
     // ------------------------------------------------------------------
+
+    /**
+     * Wraps a {@link SharedPreferences} instance so a boolean setting transparently falls back
+     * to a legacy key when reading and deletes that legacy key atomically when writing.
+     */
+    private static final class LegacyBoolKeyPreferences implements SharedPreferences {
+        private final SharedPreferences delegate;
+        private final String canonicalKey;
+        private final String legacyKey;
+
+        LegacyBoolKeyPreferences(SharedPreferences delegate, String canonicalKey, String legacyKey) {
+            this.delegate = delegate;
+            this.canonicalKey = canonicalKey;
+            this.legacyKey = legacyKey;
+        }
+
+        @Override
+        public Map<String, ?> getAll() {
+            return delegate.getAll();
+        }
+
+        @Override
+        public String getString(String key, String defValue) {
+            return delegate.getString(key, defValue);
+        }
+
+        @Override
+        public Set<String> getStringSet(String key, Set<String> defValues) {
+            return delegate.getStringSet(key, defValues);
+        }
+
+        @Override
+        public int getInt(String key, int defValue) {
+            return delegate.getInt(key, defValue);
+        }
+
+        @Override
+        public long getLong(String key, long defValue) {
+            return delegate.getLong(key, defValue);
+        }
+
+        @Override
+        public float getFloat(String key, float defValue) {
+            return delegate.getFloat(key, defValue);
+        }
+
+        @Override
+        public boolean getBoolean(String key, boolean defValue) {
+            if (canonicalKey.equals(key) && !delegate.contains(canonicalKey)) {
+                return delegate.getBoolean(legacyKey, defValue);
+            }
+            return delegate.getBoolean(key, defValue);
+        }
+
+        @Override
+        public boolean contains(String key) {
+            return delegate.contains(key)
+                    || (canonicalKey.equals(key) && delegate.contains(legacyKey));
+        }
+
+        @Override
+        public Editor edit() {
+            return new LegacyCleanupEditor(delegate.edit(), canonicalKey, legacyKey);
+        }
+
+        @Override
+        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+            delegate.registerOnSharedPreferenceChangeListener(l);
+        }
+
+        @Override
+        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+            delegate.unregisterOnSharedPreferenceChangeListener(l);
+        }
+
+        private static final class LegacyCleanupEditor implements Editor {
+            private final Editor delegate;
+            private final String canonicalKey;
+            private final String legacyKey;
+
+            LegacyCleanupEditor(Editor delegate, String canonicalKey, String legacyKey) {
+                this.delegate = delegate;
+                this.canonicalKey = canonicalKey;
+                this.legacyKey = legacyKey;
+            }
+
+            @Override
+            public Editor putString(String key, String value) {
+                delegate.putString(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putStringSet(String key, Set<String> values) {
+                delegate.putStringSet(key, values);
+                return this;
+            }
+
+            @Override
+            public Editor putInt(String key, int value) {
+                delegate.putInt(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putLong(String key, long value) {
+                delegate.putLong(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putFloat(String key, float value) {
+                delegate.putFloat(key, value);
+                return this;
+            }
+
+            @Override
+            public Editor putBoolean(String key, boolean value) {
+                delegate.putBoolean(key, value);
+                if (canonicalKey.equals(key)) {
+                    delegate.remove(legacyKey);
+                }
+                return this;
+            }
+
+            @Override
+            public Editor remove(String key) {
+                delegate.remove(key);
+                return this;
+            }
+
+            @Override
+            public Editor clear() {
+                delegate.clear();
+                return this;
+            }
+
+            @Override
+            public boolean commit() {
+                return delegate.commit();
+            }
+
+            @Override
+            public void apply() {
+                delegate.apply();
+            }
+        }
+    }
 
 }

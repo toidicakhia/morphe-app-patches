@@ -22,11 +22,12 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -46,6 +47,7 @@ import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Attaches a lightweight top-left pill to {@code MainActivity}'s {@code android.R.id.content}
@@ -73,14 +75,15 @@ public final class LocketDraftOverlay {
     private static final long COLD_START_RESYNC_DELAY_MS = 350L;
     private static final long PREVIEW_SCAN_THROTTLE_MS = 64L;
 
-    private static final int COLOR_GOLD = 0xFFE8B84B;
+    private static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
     private static final int COLOR_DRAFT_BG = 0xD91A1A1D;
-    private static final int COLOR_SAVED_BG = 0xB31C1C1E;
-    private static final int COLOR_SAVED_STROKE = 0x33FFFFFF;
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_SAVED_BG = 0xCC1C1C1E;
+    private static final int COLOR_SAVED_STROKE = 0x44FFFFFF;
+    private static final int COLOR_WHITE = LocketUiKit.COLOR_TEXT_PRIMARY;
 
-    private static final int BASE_MARGIN_LEFT_DP = 14;
-    private static final int BASE_MARGIN_TOP_DP = 10;
+    private static final int BASE_MARGIN_START_DP = 14;
+    private static final int BASE_MARGIN_TOP_DP = 4;
+    private static final int PILL_VISUAL_INSET_V_DP = 7;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Runnable SYNC_RUNNABLE = new Runnable() {
@@ -275,13 +278,15 @@ public final class LocketDraftOverlay {
         pill.setSingleLine(true);
         pill.setClickable(true);
         pill.setFocusable(true);
-        pill.setMinimumHeight(dp(density, 34));
-        pill.setPadding(dp(density, 12), dp(density, 6), dp(density, 12), dp(density, 6));
+        int minTouchPx = dp(density, LocketUiKit.TOUCH_TARGET_DP);
+        pill.setMinimumHeight(minTouchPx);
+        pill.setMinimumWidth(minTouchPx);
         pill.setElevation(dp(density, 6));
+        LocketUiKit.setButtonRole(pill);
 
         pill.setVisibility(View.GONE);
 
-        int baseLeft = dp(density, BASE_MARGIN_LEFT_DP);
+        int baseStart = dp(density, BASE_MARGIN_START_DP);
         int baseTop = dp(density, BASE_MARGIN_TOP_DP);
         int fallbackTop = resolveFallbackStatusBarHeight(activity);
 
@@ -290,9 +295,9 @@ public final class LocketDraftOverlay {
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.LEFT
+                    Gravity.TOP | Gravity.START
             );
-            flp.leftMargin = baseLeft;
+            flp.setMarginStart(baseStart);
             flp.topMargin = baseTop + fallbackTop;
             lp = flp;
         } else {
@@ -300,7 +305,7 @@ public final class LocketDraftOverlay {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            mlp.leftMargin = baseLeft;
+            mlp.setMarginStart(baseStart);
             mlp.topMargin = baseTop + fallbackTop;
             lp = mlp;
         }
@@ -353,12 +358,12 @@ public final class LocketDraftOverlay {
 
         // Observe WindowInsets without consuming them so host Compose layout is unaffected.
         pill.setOnApplyWindowInsetsListener((view, insets) -> {
-            applyInsetsToPill(view, insets, baseLeft, baseTop);
+            applyInsetsToPill(view, insets, baseStart, baseTop);
             return insets;
         });
         WindowInsets rootInsets = content.getRootWindowInsets();
         if (rootInsets != null) {
-            applyInsetsToPill(pill, rootInsets, baseLeft, baseTop);
+            applyInsetsToPill(pill, rootInsets, baseStart, baseTop);
         }
         pill.requestApplyInsets();
         return pill;
@@ -405,28 +410,29 @@ public final class LocketDraftOverlay {
     }
 
     private static void applyInsetsToPill(
-            View pill, WindowInsets insets, int baseLeftPx, int baseTopPx) {
+            View pill, WindowInsets insets, int baseStartPx, int baseTopPx) {
         try {
             if (pill == null || insets == null) {
                 return;
             }
+            boolean rtl = pill.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             int topInset;
-            int leftInset;
+            int startInset;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Insets bars = ModernInsets.topAndCutout(insets);
                 topInset = bars.top;
-                leftInset = bars.left;
+                startInset = rtl ? bars.right : bars.left;
             } else {
                 topInset = readLegacyTopInset(insets);
-                leftInset = readLegacyLeftInset(insets);
+                startInset = rtl ? readLegacyRightInset(insets) : readLegacyLeftInset(insets);
             }
             ViewGroup.LayoutParams rawLp = pill.getLayoutParams();
             if (rawLp instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rawLp;
-                int targetLeft = baseLeftPx + leftInset;
+                int targetStart = baseStartPx + startInset;
                 int targetTop = baseTopPx + topInset;
-                if (mlp.leftMargin != targetLeft || mlp.topMargin != targetTop) {
-                    mlp.leftMargin = targetLeft;
+                if (mlp.getMarginStart() != targetStart || mlp.topMargin != targetTop) {
+                    mlp.setMarginStart(targetStart);
                     mlp.topMargin = targetTop;
                     pill.setLayoutParams(mlp);
                 }
@@ -446,22 +452,38 @@ public final class LocketDraftOverlay {
         return insets.getSystemWindowInsetLeft();
     }
 
+    @SuppressWarnings("deprecation")
+    private static int readLegacyRightInset(WindowInsets insets) {
+        return insets.getSystemWindowInsetRight();
+    }
+
     private static void applySaveDraftStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_GOLD);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_DRAFT_BG);
-        bg.setCornerRadius(dp(density, 18));
-        bg.setStroke(Math.max(1, dp(density, 1.5f)), COLOR_GOLD);
-        pill.setBackground(bg);
+        applyInsetPillBackground(
+                pill, density, COLOR_DRAFT_BG, Math.max(1, dp(density, 1.5f)), COLOR_GOLD);
     }
 
     private static void applySavedCountStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_WHITE);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_SAVED_BG);
-        bg.setCornerRadius(dp(density, 18));
-        bg.setStroke(Math.max(1, dp(density, 1f)), COLOR_SAVED_STROKE);
-        pill.setBackground(bg);
+        applyInsetPillBackground(
+                pill, density, COLOR_SAVED_BG, Math.max(1, dp(density, 1f)), COLOR_SAVED_STROKE);
+    }
+
+    private static void applyInsetPillBackground(
+            TextView pill, float density, int fillColor, int strokePx, int strokeColor) {
+        int radius = dp(density, 18);
+        int vInset = dp(density, PILL_VISUAL_INSET_V_DP);
+        GradientDrawable visual = LocketUiKit.roundedRect(fillColor, radius, strokePx, strokeColor);
+        Drawable insetVisual = new InsetDrawable(visual, 0, vInset, 0, vInset);
+        Drawable mask = new InsetDrawable(
+                LocketUiKit.roundedRect(0xFFFFFFFF, radius), 0, vInset, 0, vInset);
+        pill.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE),
+                insetVisual,
+                mask
+        ));
+        pill.setPaddingRelative(
+                dp(density, 12), dp(density, 6) + vInset, dp(density, 12), dp(density, 6) + vInset);
     }
 
     private static void handleSaveDraftTap() {
@@ -500,8 +522,8 @@ public final class LocketDraftOverlay {
         }
     }
 
-    private static Typeface resolveBoldFont(Context context) {
-        return LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
+    private static Typeface resolveBoldFont(Activity activity) {
+        return LocketFonts.brandBold(activity);
     }
 
     private static int resolveFallbackStatusBarHeight(Activity activity) {

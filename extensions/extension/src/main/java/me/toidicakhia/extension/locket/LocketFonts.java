@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Handles Proxima Soft resource typography, system font overrides, and custom .ttf/.otf font import for Locket.
+// Handles Proxima Soft resource typography, system font overrides with weight preservation, and custom .ttf/.otf font import for Locket.
 
 package me.toidicakhia.extension.locket;
 
@@ -28,6 +28,7 @@ import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,7 +53,6 @@ import me.toidicakhia.extension.locket.settings.LocketPreferences;
 public final class LocketFonts {
 
     private static final String TAG = "LocketFonts";
-
     public static final int WEIGHT_REGULAR = 400;
     public static final int WEIGHT_MEDIUM = 500;
     public static final int WEIGHT_SEMIBOLD = 600;
@@ -80,6 +80,8 @@ public final class LocketFonts {
     };
 
     private static final ConcurrentHashMap<String, Typeface> PROXIMA_CACHE =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Typeface> TYPEFACE_CACHE =
             new ConcurrentHashMap<>();
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -169,9 +171,13 @@ public final class LocketFonts {
             if (FAMILY_CUSTOM_FILE.equals(family)) {
                 Typeface base = loadCustomImportedTypeface(resolvedContext);
                 if (base != null) {
-                    return applyStyle(base, style);
+                    return applyWeight(base, clampWeight(weight));
                 }
             } else if (!FAMILY_DEFAULT.equals(family)) {
+                Typeface override = overrideForWeight(weight);
+                if (override != null) {
+                    return override;
+                }
                 try {
                     Typeface system = Typeface.create(family, style);
                     if (system != null) {
@@ -222,23 +228,31 @@ public final class LocketFonts {
         if (FAMILY_DEFAULT.equals(family)) {
             return null;
         }
-        int style = Typeface.NORMAL;
-        try {
-            Field weightField = resourceFont.getClass().getDeclaredField("b");
-            weightField.setAccessible(true);
-            Object weight = weightField.get(resourceFont);
-            if (weight != null) {
-                Field valueField = weight.getClass().getDeclaredField("a");
-                valueField.setAccessible(true);
-                Object value = valueField.get(weight);
-                if (value instanceof Number && ((Number) value).intValue() >= WEIGHT_SEMIBOLD) {
-                    // 🐉 fonts-a7ddf0
-                    style = Typeface.BOLD;
-                }
-            }
-        } catch (Throwable ignored) {
+        int weight = extractResourceWeight(resourceFont);
+        return overrideForWeight(weight);
+    }
+
+    public static Typeface overrideForWeight(int weight) {
+        if (!LocketSettings.CUSTOM_FONT.isApplied() || LocketSettings.isPaused()) {
+            return null;
         }
-        return resolveOverrideTypeface(family, style, LocketSettings.getAppContext());
+        String family = normalizeFontFamily(LocketSettings.CUSTOM_FONT.get());
+        if (FAMILY_DEFAULT.equals(family)) {
+            return null;
+        }
+        int clamped = clampWeight(weight);
+        if (FAMILY_CUSTOM_FILE.equals(family)) {
+            Typeface base = loadCustomImportedTypeface(LocketSettings.getAppContext());
+            if (base == null) {
+                return null;
+            }
+            return applyWeight(base, clamped);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return getOrCreateWeighted(family, clamped);
+        }
+        int style = clamped >= WEIGHT_SEMIBOLD ? Typeface.BOLD : Typeface.NORMAL;
+        return override(style);
     }
 
     public static Typeface override(int style) {
@@ -250,6 +264,56 @@ public final class LocketFonts {
             return null;
         }
         return resolveOverrideTypeface(family, style, LocketSettings.getAppContext());
+    }
+
+    /** Cached Proxima Soft (or active custom/imported font override) at Regular (400). */
+    public static Typeface brandRegular(Context context) {
+        return resolveUiTypeface(context, WEIGHT_REGULAR);
+    }
+
+    /** Cached Proxima Soft (or active custom/imported font override) at Medium (500). */
+    public static Typeface brandMedium(Context context) {
+        return resolveUiTypeface(context, WEIGHT_MEDIUM);
+    }
+
+    /** Cached Proxima Soft (or active custom/imported font override) at SemiBold (600). */
+    public static Typeface brandSemiBold(Context context) {
+        return resolveUiTypeface(context, WEIGHT_SEMIBOLD);
+    }
+
+    /** Cached Proxima Soft (or active custom/imported font override) at Bold (700). */
+    public static Typeface brandBold(Context context) {
+        return resolveUiTypeface(context, WEIGHT_BOLD);
+    }
+
+    static int clampWeight(int weight) {
+        if (weight <= 0) {
+            return WEIGHT_REGULAR;
+        }
+        return Math.max(100, Math.min(1000, weight));
+    }
+
+    static int extractResourceWeight(Object resourceFont) {
+        if (resourceFont == null) {
+            return WEIGHT_REGULAR;
+        }
+        try {
+            Field weightField = resourceFont.getClass().getDeclaredField("b");
+            weightField.setAccessible(true);
+            Object weight = weightField.get(resourceFont);
+            if (weight == null) {
+                return WEIGHT_REGULAR;
+            }
+            Field valueField = weight.getClass().getDeclaredField("a");
+            valueField.setAccessible(true);
+            Object value = valueField.get(weight);
+            if (value instanceof Number) {
+                // 🐉 fonts-a7ddf0
+                return clampWeight(((Number) value).intValue());
+            }
+        } catch (Throwable ignored) {
+        }
+        return WEIGHT_REGULAR;
     }
 
     /** Normalizes any saved/imported font option into a known system family, {@code custom_file}, or {@code default}. */
@@ -594,8 +658,18 @@ public final class LocketFonts {
             Typeface base = loadCustomImportedTypeface(context);
             return base != null ? applyStyle(base, style) : null;
         }
+        String key = "s:" + family + ":" + style;
+        Typeface cached = TYPEFACE_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
         try {
-            return Typeface.create(family, style);
+            Typeface created = Typeface.create(family, style);
+            if (created != null) {
+                Typeface existing = TYPEFACE_CACHE.putIfAbsent(key, created);
+                return existing != null ? existing : created;
+            }
+            return null;
         } catch (RuntimeException ignored) {
             return null;
         }
@@ -611,6 +685,57 @@ public final class LocketFonts {
         } catch (RuntimeException ignored) {
             return base;
         }
+    }
+
+    private static Typeface applyWeight(Typeface base, int weight) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                Typeface weighted = Typeface.create(base, weight, false);
+                if (weighted != null) {
+                    return weighted;
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return applyStyle(base, weight >= WEIGHT_SEMIBOLD ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    private static Typeface getOrCreateWeighted(String family, int weight) {
+        String key = "w:" + family + ":" + weight;
+        Typeface cached = TYPEFACE_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        try {
+            Typeface base = getBaseFamily(family);
+            if (base == null) {
+                return null;
+            }
+            Typeface created = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? Typeface.create(base, weight, false)
+                    : Typeface.create(base, weight >= WEIGHT_SEMIBOLD ? Typeface.BOLD : Typeface.NORMAL);
+            if (created != null) {
+                Typeface existing = TYPEFACE_CACHE.putIfAbsent(key, created);
+                return existing != null ? existing : created;
+            }
+            return null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static Typeface getBaseFamily(String family) {
+        String baseKey = "base:" + family;
+        Typeface base = TYPEFACE_CACHE.get(baseKey);
+        if (base != null) {
+            return base;
+        }
+        Typeface created = Typeface.create(family, Typeface.NORMAL);
+        if (created != null) {
+            Typeface existing = TYPEFACE_CACHE.putIfAbsent(baseKey, created);
+            return existing != null ? existing : created;
+        }
+        return null;
     }
 
     static int resolveFontResId(FontIdentifierLookup lookup, String resName, String packageName) {
@@ -709,5 +834,11 @@ public final class LocketFonts {
         } catch (RuntimeException ignored) {
         }
         return null;
+    }
+
+    static void clearCacheForTest() {
+        PROXIMA_CACHE.clear();
+        TYPEFACE_CACHE.clear();
+        customFontCache = new CustomFontCache(null, -1L, 0L);
     }
 }

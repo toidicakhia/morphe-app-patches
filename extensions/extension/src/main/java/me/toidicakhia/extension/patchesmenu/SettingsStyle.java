@@ -8,7 +8,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 /**
@@ -27,7 +29,9 @@ public final class SettingsStyle {
 
     private final Context context;
     private final float density;
-    private final java.util.Map<Long, Drawable> iconCache = new java.util.HashMap<>();
+    private final java.util.Map<Integer, Drawable.ConstantState> iconStateCache =
+            new java.util.HashMap<>();
+    public final boolean dark;
     public final int screenBackground;
     public final int cardSurface;
     public final int divider;
@@ -50,6 +54,7 @@ public final class SettingsStyle {
                          Typeface regularTypeface,
                          Typeface mediumTypeface) {
         this.context = context;
+        this.dark = dark;
         this.density = context.getResources().getDisplayMetrics().density;
         this.screenBackground = screenBackground;
         this.cardSurface = cardSurface;
@@ -60,6 +65,10 @@ public final class SettingsStyle {
         this.regularTypeface = regularTypeface;
         this.mediumTypeface = mediumTypeface;
         this.rippleColor = dark ? 0x33FFFFFF : 0x1F000000;
+    }
+
+    public Typeface regularTypeface() {
+        return regularTypeface;
     }
 
     public int dp(float value) {
@@ -75,13 +84,44 @@ public final class SettingsStyle {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
         view.setTextColor(color);
         view.setTypeface(typeface != null ? typeface : regularTypeface);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return view;
+    }
+
+    /**
+     * Builds a section heading visually separated from 14sp body descriptions
+     * via accent colour, uppercase tracking, and semibold weight.
+     */
+    public TextView sectionHeaderText(String title) {
+        Typeface base = mediumTypeface != null ? mediumTypeface : regularTypeface;
+        Typeface headingTypeface = base;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && base != null) {
+            try {
+                headingTypeface = Typeface.create(base, 600, false);
+            } catch (RuntimeException ignored) {
+                headingTypeface = base;
+            }
+        }
+        TextView header = text(title, 12.5f, accent, headingTypeface);
+        header.setAllCaps(true);
+        header.setLetterSpacing(0.08f);
+        header.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        markHeading(header);
+        return header;
     }
 
     public GradientDrawable rounded(int color, int radiusDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radiusDp));
+        return drawable;
+    }
+
+    public GradientDrawable rounded(int color, int radiusDp, int strokeWidthDp, int strokeColor) {
+        GradientDrawable drawable = rounded(color, radiusDp);
+        if (strokeWidthDp > 0) {
+            drawable.setStroke(dp(strokeWidthDp), strokeColor);
+        }
         return drawable;
     }
 
@@ -93,21 +133,51 @@ public final class SettingsStyle {
         );
     }
 
+    public void setPaddingRelativeDp(
+            View view, float startDp, float topDp, float endDp, float bottomDp) {
+        if (view == null) {
+            return;
+        }
+        view.setPaddingRelative(dp(startDp), dp(topDp), dp(endDp), dp(bottomDp));
+    }
+
+    public void setMarginsRelativeDp(
+            ViewGroup.MarginLayoutParams params,
+            float startDp,
+            float topDp,
+            float endDp,
+            float bottomDp
+    ) {
+        if (params == null) {
+            return;
+        }
+        params.setMarginStart(dp(startDp));
+        params.topMargin = dp(topDp);
+        params.setMarginEnd(dp(endDp));
+        params.bottomMargin = dp(bottomDp);
+    }
+
     public Drawable icon(int resourceId, int tint) {
         if (resourceId == 0) {
             return null;
         }
-        // Menus reuse a handful of icons across dozens of rows (every camera
-        // row shares one). Cache the tinted drawable instead of decoding and
-        // mutating it per row. Sharing one instance is safe here: every use
-        // is an ImageView, which resets the drawable bounds to its own size
-        // before drawing.
-        long key = (((long) resourceId) << 32) | (tint & 0xFFFFFFFFL);
-        Drawable cached = iconCache.get(key);
-        if (cached != null) {
-            return cached;
+        // Cache immutable ConstantState instead of a live mutable Drawable so each
+        // ImageView receives its own independent mutated instance (no bounds/tint bleed).
+        Drawable drawable;
+        Drawable.ConstantState cachedState = iconStateCache.get(resourceId);
+        if (cachedState != null) {
+            drawable = cachedState.newDrawable(context.getResources());
+        } else {
+            drawable = context.getDrawable(resourceId);
+            if (drawable == null) {
+                return null;
+            }
+            Drawable.ConstantState state = drawable.getConstantState();
+            if (state != null) {
+                iconStateCache.put(resourceId, state);
+                drawable = state.newDrawable(context.getResources());
+            }
         }
-        Drawable drawable = context.getDrawable(resourceId);
         if (drawable == null) {
             return null;
         }
@@ -115,18 +185,17 @@ public final class SettingsStyle {
         if (tint != 0) {
             drawable.setTint(tint);
         }
-        iconCache.put(key, drawable);
         return drawable;
     }
 
     public static void markHeading(View view) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             view.setAccessibilityHeading(true);
         }
     }
 
     public static int withAlpha(int color, float alpha) {
-        int value = Math.round(alpha * 255f);
-        return (color & 0x00FFFFFF) | (value << 24);
+        int clamped = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
+        return (color & 0x00FFFFFF) | (clamped << 24);
     }
 }

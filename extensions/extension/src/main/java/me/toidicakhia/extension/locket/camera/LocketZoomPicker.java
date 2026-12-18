@@ -48,6 +48,7 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
@@ -92,6 +93,8 @@ public final class LocketZoomPicker {
     private static final float TOUCH_TARGET_DP = 48f;
     private static final float BUTTON_DIAMETER_DP = 34f;
     private static final long POSITION_POLL_MS = 200L;
+    static final int PILL_BG_COLOR = 0x99000000;
+    static final int PILL_STROKE_COLOR = 0x44FFFFFF;
 
     private static final float EPSILON = 0.01f;
 
@@ -299,7 +302,8 @@ public final class LocketZoomPicker {
             suffixView.setText("x");
 
             trigger = pill(context, density, numberView, suffixView);
-            trigger.setContentDescription("Zoom");
+            trigger.setContentDescription(formatContentDescription(formatRatio(1.0f)));
+            LocketUiKit.setButtonRole(trigger);
             trigger.setOnClickListener(ignored -> cycleToNext());
             FrameLayout.LayoutParams triggerParams = new FrameLayout.LayoutParams(
                     Math.round(TOUCH_TARGET_DP * density),
@@ -310,6 +314,7 @@ public final class LocketZoomPicker {
 
         void setTriggerRatio(float ratio) {
             numberView.setText(formatRatioNumber(ratio));
+            trigger.setContentDescription(formatContentDescription(formatRatio(ratio)));
             shownRatio = ratio;
         }
 
@@ -478,7 +483,8 @@ public final class LocketZoomPicker {
                 lastAppliedRatio = Float.NaN;
             }
             String numberText = formatRatioNumber(display);
-            if (!numberText.contentEquals(numberView.getText())) {
+            CharSequence currentNumberText = numberView.getText();
+            if (currentNumberText == null || !numberText.contentEquals(currentNumberText)) {
                 setTriggerRatio(display);
             }
         }
@@ -502,12 +508,13 @@ public final class LocketZoomPicker {
             int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0x33000000);
+            circle.setColor(PILL_BG_COLOR);
+            circle.setStroke(Math.max(1, Math.round(density)), PILL_STROKE_COLOR);
             GradientDrawable mask = new GradientDrawable();
             mask.setShape(GradientDrawable.OVAL);
             mask.setColor(Color.WHITE);
             view.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x1FFFFFFF),
+                    ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE),
                     new InsetDrawable(circle, inset, inset, inset, inset),
                     new InsetDrawable(mask, inset, inset, inset, inset)));
             view.setClickable(true);
@@ -524,6 +531,13 @@ public final class LocketZoomPicker {
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             return view;
         }
+    }
+
+    static String formatContentDescription(String ratioText) {
+        if (ratioText == null || ratioText.isEmpty()) {
+            return "Zoom";
+        }
+        return "Zoom " + ratioText;
     }
 
     public static ZoomStep nextStep(
@@ -666,7 +680,10 @@ public final class LocketZoomPicker {
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                 params.gravity = Gravity.TOP | Gravity.END;
-                params.setMargins(0, targetInset, targetInset, 0);
+                params.setMarginStart(0);
+                params.topMargin = targetInset;
+                params.setMarginEnd(targetInset);
+                params.bottomMargin = 0;
                 views.container.setTag(CONTAINER_TAG);
                 ((ViewGroup) host).addView(views.container, params);
 

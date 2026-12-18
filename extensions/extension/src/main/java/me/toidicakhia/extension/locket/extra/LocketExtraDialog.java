@@ -29,10 +29,8 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -46,7 +44,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -58,15 +55,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.text.Normalizer;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -105,6 +108,7 @@ import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketBaseSheetDialog;
+import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketIcons;
 import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketOptionPickerDialog;
@@ -113,6 +117,7 @@ import me.toidicakhia.extension.locket.ui.LocketSheetComponents.OptionGroupViews
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
 import me.toidicakhia.extension.locket.ui.LocketToggleView;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import me.toidicakhia.extension.locket.widget.LocketCustomWidget;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
@@ -133,6 +138,36 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private static final String DEFAULT_ZOOM_TAP_STOPS_TEXT = "0.5, 1, 2, 3, 5";
     private static final List<Double> DEFAULT_ZOOM_TAP_STOPS =
             Arrays.asList(0.5d, 1.0d, 2.0d, 3.0d, 5.0d);
+
+    private static final Pattern STRICT_DATE_TIME_PATTERN =
+            Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$");
+    private static final Pattern DIGITS_ONLY_PATTERN = Pattern.compile("^\\d+$");
+
+    private static final int MAX_STREAK_DAYS = 36500;
+    private static final int MAX_ZOOM_STOPS = 8;
+    private static final int MAX_QUICK_REACTIONS = 20;
+    private static final int MAX_REACTION_TOKEN_LENGTH = 64;
+
+    private static final String[] FONT_LABELS = {
+            "System",
+            "Sans serif",
+            "Serif",
+            "Monospace",
+            "Condensed",
+            "Light",
+            "Medium",
+            "Cursive"
+    };
+    private static final String[] FONT_FAMILIES = {
+            "",
+            "sans-serif",
+            "serif",
+            "monospace",
+            "sans-serif-condensed",
+            "sans-serif-light",
+            "sans-serif-medium",
+            "cursive"
+    };
 
     private static final ExecutorService DIALOG_IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketExtraDialogIO");
@@ -212,7 +247,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         }
     }
 
+    private final WeakReference<Activity> ownerActivityRef;
     private final SettingsStyle legacyStyle;
+    private final List<WeakReference<Dialog>> activeChildDialogs = new ArrayList<>();
     private final List<View> pauseAffectedRows = new ArrayList<>();
     private final List<OptionGroupViews> pauseAffectedOptionGroups = new ArrayList<>();
     private final List<SearchEntry> searchEntries = new ArrayList<>();
@@ -273,8 +310,48 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     public LocketExtraDialog(Activity activity) {
         super(activity, null);
+        this.ownerActivityRef = new WeakReference<>(activity);
         this.legacyStyle = createStyle(activity);
         buildUi(activity);
+    }
+
+    boolean isForActivity(Activity candidate) {
+        return candidate != null && ownerActivityRef.get() == candidate;
+    }
+
+    private void trackChildDialog(Dialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        Iterator<WeakReference<Dialog>> iterator = activeChildDialogs.iterator();
+        while (iterator.hasNext()) {
+            Dialog existing = iterator.next().get();
+            if (existing == null || !existing.isShowing()) {
+                iterator.remove();
+            }
+        }
+        activeChildDialogs.add(new WeakReference<>(dialog));
+    }
+
+    private void showTrackedChildDialog(Dialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        dialog.show();
+        trackChildDialog(dialog);
+    }
+
+    private void dismissAllChildDialogs() {
+        for (WeakReference<Dialog> ref : activeChildDialogs) {
+            Dialog child = ref.get();
+            if (child != null && child.isShowing()) {
+                try {
+                    child.dismiss();
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
+        activeChildDialogs.clear();
     }
 
     // ------------------------------------------------------------------
@@ -395,6 +472,282 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     // ------------------------------------------------------------------
+    // Pure Validation & Formatting Helpers (JVM-Testable)
+    // ------------------------------------------------------------------
+
+    /**
+     * Validates strict {@code yyyy-MM-dd HH:mm} spoofed time input.
+     * Empty input is valid (clears spoofed time).
+     */
+    public static String validateTimeSpoofInput(String input) {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (!STRICT_DATE_TIME_PATTERN.matcher(trimmed).matches()) {
+            return "Use format yyyy-MM-dd HH:mm (for example: 2026-12-25 09:30).";
+        }
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+        sdf.setLenient(false);
+        ParsePosition pos = new ParsePosition(0);
+        Date parsed = sdf.parse(trimmed, pos);
+        if (parsed == null || pos.getIndex() != trimmed.length()) {
+            return "Invalid calendar date or time. Check month, day, and 24-hour clock.";
+        }
+        if (parsed.getTime() <= 0L) {
+            return "Date must be after 1970-01-01 00:00.";
+        }
+        return null;
+    }
+
+    /**
+     * Parses a validated spoofed time input into epoch milliseconds ({@code 0L} when empty).
+     * Throws {@link IllegalArgumentException} if non-empty input is invalid.
+     */
+    public static long parseTimeSpoofMillis(String input) {
+        String error = validateTimeSpoofInput(input);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return 0L;
+        }
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+        sdf.setLenient(false);
+        Date parsed = sdf.parse(trimmed, new ParsePosition(0));
+        if (parsed == null) {
+            throw new IllegalArgumentException("Invalid date/time");
+        }
+        return parsed.getTime();
+    }
+
+    public static String formatTimeSpoofInput(long millis) {
+        if (millis <= 0L) {
+            return "";
+        }
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(millis));
+    }
+
+    public static String spoofTimeDisplayDescription(long millis) {
+        if (millis <= 0L) {
+            return "Not set";
+        }
+        return java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, Locale.getDefault())
+                .format(new Date(millis));
+    }
+
+    /** Validates spoofed streak days (empty or integer in 0..36500). */
+    public static String validateStreakDaysInput(String input) {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (!DIGITS_ONLY_PATTERN.matcher(trimmed).matches()) {
+            return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
+        }
+        try {
+            long value = Long.parseLong(trimmed);
+            if (value < 0 || value > MAX_STREAK_DAYS) {
+                return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
+            }
+            return null;
+        } catch (NumberFormatException ignored) {
+            return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
+        }
+    }
+
+    /** Parses a validated streak days input ({@code 0} when empty). */
+    public static int parseStreakDays(String input) {
+        String error = validateStreakDaysInput(input);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        String trimmed = input == null ? "" : input.trim();
+        return trimmed.isEmpty() ? 0 : Integer.parseInt(trimmed);
+    }
+
+    /** Validates latitude, longitude coordinates (empty clears to real location). */
+    public static String validateSpoofCoordinatesInput(String input) {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.startsWith(",") || trimmed.endsWith(",")) {
+            return "Enter latitude and longitude separated by a comma (e.g. 35.6762, 139.6503).";
+        }
+        String[] parts = trimmed.split("[,\\s]+");
+        if (parts.length != 2) {
+            return "Enter exactly two numbers: latitude, longitude (e.g. 35.6762, 139.6503).";
+        }
+        double lat;
+        double lon;
+        try {
+            lat = Double.parseDouble(parts[0]);
+            lon = Double.parseDouble(parts[1]);
+        } catch (NumberFormatException ignored) {
+            return "Coordinates must be valid numbers (e.g. 35.6762, 139.6503).";
+        }
+        if (Double.isNaN(lat) || Double.isInfinite(lat)
+                || Double.isNaN(lon) || Double.isInfinite(lon)) {
+            return "Coordinates must be finite numbers.";
+        }
+        if (lat < -90.0 || lat > 90.0) {
+            return "Latitude must be between -90 and 90.";
+        }
+        if (lon < -180.0 || lon > 180.0) {
+            return "Longitude must be between -180 and 180.";
+        }
+        return null;
+    }
+
+    /** Parses validated coordinates ({@code null} when empty, else {@code [lat, lon]}). */
+    public static double[] parseSpoofCoordinates(String input) {
+        String error = validateSpoofCoordinatesInput(input);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String[] parts = trimmed.split("[,\\s]+");
+        return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
+    }
+
+    public static String formatCoordinates(double latitude, double longitude) {
+        return String.format(Locale.US, "%.4f, %.4f", latitude, longitude);
+    }
+
+    /** Validates space/comma-separated zoom tap stops (empty resets to defaults). */
+    public static String validateZoomTapStopsInput(String input) {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String[] tokens = trimmed.split("[\\s,]+");
+        List<Float> stops = new ArrayList<>();
+        for (String token : tokens) {
+            if (token.isEmpty()) {
+                continue;
+            }
+            String cleaned = (token.endsWith("x") || token.endsWith("X"))
+                    ? token.substring(0, token.length() - 1)
+                    : token;
+            if (cleaned.isEmpty()) {
+                return "Each zoom stop must be a number between 0.1 and 20 (e.g. 0.5 1 2 3 5).";
+            }
+            float value;
+            try {
+                value = Float.parseFloat(cleaned);
+            } catch (NumberFormatException ignored) {
+                return "Invalid zoom stop \"" + token
+                        + "\". Use numbers between 0.1 and 20 (e.g. 0.5 1 2 3 5).";
+            }
+            if (Float.isNaN(value) || Float.isInfinite(value) || value < 0.1f || value > 20f) {
+                return "Each zoom stop must be between 0.1 and 20.";
+            }
+            if (!stops.contains(value)) {
+                stops.add(value);
+                if (stops.size() > MAX_ZOOM_STOPS) {
+                    return "Enter at most " + MAX_ZOOM_STOPS + " unique zoom stops.";
+                }
+            }
+        }
+        if (stops.isEmpty()) {
+            return "Enter zoom ratios separated by spaces (e.g. 0.5 1 2 3 5).";
+        }
+        return null;
+    }
+
+    /** Normalizes validated zoom stops (including uppercase 'X' suffixes) for LocketSettings. */
+    public static String normalizeZoomTapStopsInput(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Validates space/comma-separated custom quick reactions (empty clears reactions). */
+    public static String validateCustomQuickReactionsInput(String input) {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String[] tokens = trimmed.split("[\\s,]+");
+        List<String> reactions = new ArrayList<>();
+        for (String token : tokens) {
+            if (token.isEmpty()) {
+                continue;
+            }
+            if (token.length() > MAX_REACTION_TOKEN_LENGTH) {
+                return "Each reaction must be " + MAX_REACTION_TOKEN_LENGTH
+                        + " characters or fewer.";
+            }
+            if (!reactions.contains(token)) {
+                reactions.add(token);
+                if (reactions.size() > MAX_QUICK_REACTIONS) {
+                    return "Enter at most " + MAX_QUICK_REACTIONS
+                            + " unique reactions separated by spaces.";
+                }
+            }
+        }
+        if (reactions.isEmpty()) {
+            return "Enter emojis separated by spaces, or leave empty to clear.";
+        }
+        return null;
+    }
+
+    public static String formatSeconds(int seconds) {
+        return seconds == 1 ? "1 second" : seconds + " seconds";
+    }
+
+    public static String formatMinutes(int minutes) {
+        return minutes == 1 ? "1 minute" : minutes + " minutes";
+    }
+
+    public static String formatDays(int days) {
+        return days == 1 ? "1 day" : days + " days";
+    }
+
+    public static String formatOverridesDescription(int count) {
+        if (count <= 0) {
+            return "No overrides \u2014 stock values";
+        }
+        return count == 1 ? "1 override active" : count + " overrides active";
+    }
+
+    public static String formatSavedDraftsDescription(int count, int maxDrafts) {
+        if (count <= 0) {
+            return "No saved drafts yet.";
+        }
+        return count + " of " + maxDrafts + " drafts saved.";
+    }
+
+    public static String fontDisplayName(String family) {
+        if (family == null || family.isEmpty()) {
+            return FONT_LABELS[0];
+        }
+        for (int i = 0; i < FONT_FAMILIES.length; i++) {
+            if (FONT_FAMILIES[i].equals(family)) {
+                return FONT_LABELS[i];
+            }
+        }
+        return family;
+    }
+
+    public static String biometricTimeoutDescription(int seconds) {
+        if (seconds <= 0) {
+            return "Immediately";
+        }
+        if (seconds < 60) {
+            return formatSeconds(seconds);
+        }
+        return formatMinutes(seconds / 60);
+    }
+
+    // ------------------------------------------------------------------
     // Sheet lifecycle
     // ------------------------------------------------------------------
 
@@ -421,7 +774,13 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     @Override
     protected void onSheetStarted() {
         initialFocusSeen = false;
+        LocketBottomSheetChrome.applyTabletMaxWidth(sheetContainer);
         refreshDynamicSubtitlesAsync();
+    }
+
+    @Override
+    protected void onSheetDismissed() {
+        dismissAllChildDialogs();
     }
 
     @Override
@@ -467,6 +826,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         sheetLp.topMargin = theme.dp(48);
         sheet.setLayoutParams(sheetLp);
+        LocketBottomSheetChrome.applyTabletMaxWidth(sheet);
         this.sheetContainer = sheet;
 
         LinearLayout dragHandle = new LinearLayout(host);
@@ -546,6 +906,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         title.setTypeface(theme.fontBold);
         title.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LocketUiKit.setHeadingRole(title);
         header.addView(title);
 
         headerStatusPill = ui.buildPill(
@@ -725,7 +1086,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         for (Map.Entry<FilterCategory, TextView> e : categoryChips.entrySet()) {
             boolean selected = e.getKey() == activeCategory;
             TextView chip = e.getValue();
-            chip.setSelected(selected);
+            LocketUiKit.setSelectedState(chip, selected);
             chip.setTextColor(selected ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE_60);
             chip.setTypeface(selected ? theme.fontBold : theme.fontSemibold);
             GradientDrawable bg = new GradientDrawable();
@@ -777,7 +1138,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         btnBg.setCornerRadius(theme.dp(20));
         btn.setBackground(btnBg);
-        btn.setOnClickListener(v -> restartLocket());
+        LocketUiKit.setButtonRole(btn);
+        btn.setOnClickListener(v -> confirmRestart(host));
         banner.addView(btn);
         return banner;
     }
@@ -870,6 +1232,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         );
         btnBg.setCornerRadius(theme.dp(20));
         clearBtn.setBackground(btnBg);
+        LocketUiKit.setButtonRole(clearBtn);
         clearBtn.setOnClickListener(v -> {
             activeCategory = FilterCategory.ALL;
             refreshCategoryChipStyles();
@@ -2762,7 +3125,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Restart Locket",
                 "Closes and reopens Locket so changed settings take effect",
                 LocketTheme.COLOR_WHITE,
-                this::restartLocket
+                () -> confirmRestart(host)
         );
         registerSearchEntry(rowFromSubtitle(restartSub), null, "system restart locket relaunch apply changes", "", FilterCategory.SYSTEM, null);
 
@@ -2881,7 +3244,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             }
             showRestartBanner();
         });
-        new LocketOptionPickerDialog(host, theme, b.build(), null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, b.build(), null));
     }
 
     private void showFontPicker(Activity host) {
@@ -2922,7 +3285,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     syncFontUi(host);
                     showRestartBanner();
                 });
-        new LocketOptionPickerDialog(host, theme, b.build(), null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, b.build(), null));
     }
 
     private void showCameraFilmStylePicker(Activity host, TextView chip) {
@@ -2943,7 +3306,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             }
             invalidateFilmTint(host);
         });
-        new LocketOptionPickerDialog(host, theme, b.build(), null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, b.build(), null));
     }
 
     private void showTorchHoldDelayPicker(Activity host, Runnable onSaved) {
@@ -2969,7 +3332,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketAlwaysOnFlash.refresh();
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showZoomTapStopsPicker(Activity host, TextView chip) {
@@ -2985,7 +3348,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7", "0.5, 1, 2, 3, 5")
                 .addPreset("1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (No ultrawide)", "1, 2, 3")
                 .onSave(val -> {
-                    LocketSettings.setZoomTapStops(host, val);
+                    String error = validateZoomTapStopsInput(val);
+                    if (error != null) {
+                        Toast.makeText(host, error, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    LocketSettings.setZoomTapStops(host, normalizeZoomTapStopsInput(val));
                     LocketPreferences.flush(host);
                     if (chip != null) {
                         chip.setText(formatZoomStopsChip());
@@ -3000,7 +3368,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     }
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
     }
 
     private void showPhotoQualityPicker(Activity host, TextView chip) {
@@ -3024,7 +3392,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     }
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
     }
 
     private void showVideoBitratePicker(Activity host, Runnable onSaved) {
@@ -3044,7 +3412,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showMaxVideoLengthPicker(Activity host, Runnable onSaved) {
@@ -3064,7 +3432,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showVideoSizePicker(Activity host, Runnable onSaved) {
@@ -3085,7 +3453,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showDefaultReactionPicker(Activity host, TextView chip) {
@@ -3111,7 +3479,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     showRestartBanner();
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
     }
 
     private void showCustomQuickReactionsPicker(Activity host, Runnable onSaved) {
@@ -3126,6 +3494,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("Warm (\uD83D\uDC9B \uD83E\uDD70 \u2728 \uD83D\uDD25 \uD83D\uDE02)", "\uD83D\uDC9B \uD83E\uDD70 \u2728 \uD83D\uDD25 \uD83D\uDE02")
                 .addPreset("Hype (\uD83D\uDD25 \uD83D\uDC80 \uD83D\uDE2D \uD83D\uDCAF \uD83E\uDEF6)", "\uD83D\uDD25 \uD83D\uDC80 \uD83D\uDE2D \uD83D\uDCAF \uD83E\uDEF6")
                 .onSave(val -> {
+                    String error = validateCustomQuickReactionsInput(val);
+                    if (error != null) {
+                        Toast.makeText(host, error, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     LocketSettings.setCustomQuickReactions(host, val);
                     LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(host, true);
                     LocketPreferences.flush(host);
@@ -3144,7 +3517,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     showRestartBanner();
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showVipFolderPicker(Activity host) {
@@ -3167,7 +3540,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     syncVipFolderUi();
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
     }
 
     private void showBiometricTimeoutPicker(Activity host, Runnable onSaved) {
@@ -3188,7 +3561,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showWidgetRefreshPicker(Activity host, TextView chip) {
@@ -3213,7 +3586,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     showRestartBanner();
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, null).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
     }
 
     private void showWidgetBatteryThresholdPicker(Activity host, Runnable onSaved) {
@@ -3233,7 +3606,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showWidgetBlurStrengthPicker(Activity host, Runnable onSaved) {
@@ -3252,11 +3625,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     notifyWidgetChanged(host);
                 })
                 .build();
-        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, onSaved));
     }
 
     private void showFriendNicknamesSheet(Activity host) {
-        new SimpleModalSheet(host, theme, "Friend Nicknames", "Set or remove custom display nicknames", true) {
+        showTrackedChildDialog(new SimpleModalSheet(host, theme, "Friend Nicknames", "Set or remove custom display nicknames", true) {
             @Override
             protected void populateBody(Activity a, LinearLayout body) {
                 LinearLayout card = ui.buildCard();
@@ -3288,7 +3661,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     dismiss();
                 }));
             }
-        }.show();
+        });
     }
 
     private void showFriendLastSendSheet(Activity host) {
@@ -3296,7 +3669,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         String message = lines.isEmpty()
                 ? "No friend Locket timestamps recorded yet."
                 : TextUtils.join("\n", lines);
-        new SimpleModalSheet(host, theme, "Friend Last Locket Sent", "Most recent recorded moment per friend", false) {
+        showTrackedChildDialog(new SimpleModalSheet(host, theme, "Friend Last Locket Sent", "Most recent recorded moment per friend", false) {
             @Override
             protected void populateBody(Activity a, LinearLayout body) {
                 LinearLayout card = ui.buildCard();
@@ -3310,11 +3683,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 card.addView(tv);
                 body.addView(card);
             }
-        }.show();
+        });
     }
 
     private void showWidgetNightHoursSheet(Activity host, Runnable onSaved) {
-        new SimpleModalSheet(host, theme, "Sleep Hours Window", "Enter 24-hour start and end hours (0\u201323)", true) {
+        showTrackedChildDialog(new SimpleModalSheet(host, theme, "Sleep Hours Window", "Enter 24-hour start and end hours (0\u201323)", true) {
             @Override
             protected void populateBody(Activity a, LinearLayout body) {
                 LinearLayout card = ui.buildCard();
@@ -3349,11 +3722,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     dismiss();
                 }));
             }
-        }.show();
+        });
     }
 
     private void showWidgetFriendFilterSheet(Activity host, TextView chip) {
-        new SimpleModalSheet(host, theme, "Custom Friend Widget Filter",
+        showTrackedChildDialog(new SimpleModalSheet(host, theme, "Custom Friend Widget Filter",
                 "Comma-separated friend name, username, or UID (empty = all friends)", true) {
             @Override
             protected void populateBody(Activity a, LinearLayout body) {
@@ -3382,17 +3755,17 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     dismiss();
                 }));
             }
-        }.show();
+        });
     }
 
     private void confirmReset(Activity host) {
-        ui.showConfirmSheet(
+        Dialog dialog = LocketUiKit.showConfirmDialog(
                 host,
                 "Reset settings?",
                 "This clears all saved Locket Extra settings back to defaults.",
                 "Reset",
-                true,
                 "Cancel",
+                true,
                 () -> {
                     LocketPreferences.resetToDefaults(host);
                     LocketPreferences.flush(host);
@@ -3401,6 +3774,20 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     dismiss();
                 }
         );
+        trackChildDialog(dialog);
+    }
+
+    private void confirmRestart(Activity host) {
+        Dialog dialog = LocketUiKit.showConfirmDialog(
+                host,
+                "Restart Locket",
+                "Locket will close and reopen so your pending changes take effect.",
+                "Restart",
+                "Cancel",
+                true,
+                this::restartLocket
+        );
+        trackChildDialog(dialog);
     }
 
     // ------------------------------------------------------------------
@@ -3455,6 +3842,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             return;
         }
         TextView header = ui.addSection(parent, headerTitle, card);
+        LocketUiKit.setHeadingRole(header);
         searchSections.add(new SearchSection(header, card));
     }
 
@@ -4118,7 +4506,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             ClipboardManager clipboard = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
                 clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, text));
-                if (toastMessage != null && !toastMessage.isEmpty()) {
+                if (toastMessage != null && !toastMessage.isEmpty()
+                        && LocketUiKit.shouldShowClipboardToast()) {
                     Toast.makeText(host, toastMessage, Toast.LENGTH_SHORT).show();
                 }
             }
@@ -4144,17 +4533,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     // ------------------------------------------------------------------
 
     static void styleDialog(Activity activity, Dialog dialog) {
-        Window window = dialog.getWindow();
-        if (window == null) {
-            return;
-        }
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(0.6f);
-        window.setLayout(
-                Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.86f),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LocketUiKit.styleDarkDialogWindow(activity, dialog);
     }
 
     private static SettingsStyle createStyle(Activity activity) {
@@ -4199,6 +4578,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
             slp.topMargin = theme.dp(56);
             sheet.setLayoutParams(slp);
+            LocketBottomSheetChrome.applyTabletMaxWidth(sheet);
             this.sheetContainer = sheet;
 
             LinearLayout dragHandle = new LinearLayout(host);

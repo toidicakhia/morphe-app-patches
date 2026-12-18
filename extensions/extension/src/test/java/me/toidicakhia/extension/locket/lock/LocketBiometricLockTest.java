@@ -103,4 +103,29 @@ class LocketBiometricLockTest {
         assertFalse(LocketBiometricLock.shouldDisableLockOnError(10, 33)); // USER_CANCELED
         assertFalse(LocketBiometricLock.shouldDisableLockOnError(15, 33)); // SECURITY_UPDATE_REQUIRED
     }
+
+    @Test
+    void lockScreenConsumesBackAndEscapeKeys() {
+        assertTrue(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_BACK));
+        assertTrue(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_ESCAPE));
+        assertFalse(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_VOLUME_UP));
+    }
+
+    @Test
+    void accessibilityShieldOnlyHidesUnshieldedDecorChildren() {
+        assertTrue(LocketBiometricLock.shouldShieldChild(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO));
+        assertTrue(LocketBiometricLock.shouldShieldChild(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES));
+        assertFalse(LocketBiometricLock.shouldShieldChild(
+                android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS));
+    }
+
+    @Test
+    void lockStateExposesLockedStatusAcrossLifecycle() {
+        LocketBiometricLock.LockState state = new LocketBiometricLock.LockState();
+        assertFalse(state.isLocked());
+        state.onLockShown();
+        assertTrue(state.isLocked());
+        state.onUnlocked(1_000L);
+        assertFalse(state.isLocked());
+    }
 }
