@@ -118,7 +118,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting CAMERA_GRID_OVERLAY = new FeatureBoolSetting("locket_extra_camera_grid_overlay", false, LocketPreferences.PROVIDER, "cameraGridOverlay")
             .desc("Draws a rule-of-thirds grid over the viewfinder. Takes effect immediately.");
     public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER, "cameraRotation")
-            .desc("Lets the camera viewfinder rotate with the device. Applies after restart.");
+            .desc("Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.");
     public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer")
             .desc("Shows a timer button in the preview's bottom-right corner. Tap to count down (3s, long-press cycles 3/5/10s), then it taps the shutter for you. Takes effect immediately.");
     public static final FeatureBoolSetting CATCH_UP_DECK = new FeatureBoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER, "catchUpDeck")

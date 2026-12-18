@@ -445,10 +445,11 @@ public final class LocketRuntime {
     }
 
     public static void addCameraRotationConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.CAMERA_ROTATION.isActive()) {
+        if (values == null || !LocketSettings.CAMERA_ROTATION.isApplied()
+                || LocketSettings.isPaused()) {
             return;
         }
-        values.put(ORIENTATION_ROTATION_KEY, "true");
+        values.put(ORIENTATION_ROTATION_KEY, bool(LocketSettings.CAMERA_ROTATION.get()));
     }
 
     public static void addGroupsHeartbeatConfigConstant(Map<String, String> values) {

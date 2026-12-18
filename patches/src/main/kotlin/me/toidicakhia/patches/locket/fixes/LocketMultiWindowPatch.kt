@@ -28,14 +28,16 @@ import me.toidicakhia.patches.shared.option.choiceOption
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-internal val VALID_MULTI_WINDOW_ORIENTATIONS = setOf("unspecified", "sensorPortrait")
+internal val VALID_MULTI_WINDOW_ORIENTATIONS = setOf("portrait", "sensorPortrait", "unspecified")
 
-/** Config flags an activity must declare to survive multi-window resizes without being recreated. */
+/** Config flags an activity must declare to survive multi-window resizes and fold/density changes without being recreated. */
 internal val MULTI_WINDOW_CONFIG_CHANGES = listOf(
     "screenSize",
     "smallestScreenSize",
     "screenLayout",
     "orientation",
+    "density",
+    "fontScale",
 )
 
 internal fun isValidMultiWindowOrientation(value: String?): Boolean =
@@ -53,10 +55,12 @@ private fun isLocketMainActivity(name: String?): Boolean =
     name == "com.locket.app.MainActivity" || name == "MainActivity" || name?.endsWith(".MainActivity") == true
 
 /**
- * Marks the app and every activity resizeable, and unlocks the main activity for
- * multi-window: applies [orientation], drops its aspect-ratio caps, and unions the
- * config changes needed so resizing (split-screen divider drags, pop-up windows)
- * does not recreate the activity. Returns true when a main activity was updated.
+ * Marks the app and every activity resizeable, and configures the main activity for
+ * multi-window: applies [orientation] (keeping portrait by default so Locket's in-place
+ * camera rotation works without OS landscape recreation), drops its aspect-ratio caps,
+ * and unions the config changes needed so resizing (split-screen divider drags, pop-up
+ * windows, fold/density changes) does not recreate the activity. Returns true when a
+ * main activity was updated.
  */
 internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boolean {
     require(orientation in VALID_MULTI_WINDOW_ORIENTATIONS) { "Invalid orientation '$orientation'." }
@@ -92,8 +96,10 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
 val locketMultiWindowPatch = resourcePatch(
     name = "Allow multi-window mode",
     description = "Enables split-screen and pop-up/freeform windows for Locket by marking the app " +
-            "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait " +
-            "lock, and handling resize configuration changes without restarting the activity. Camera " +
+            "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and " +
+            "handling resize and density configuration changes without restarting the activity. " +
+            "Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing " +
+            "(switch Orientation to follow system Auto-Rotate if you want landscape). Camera " +
             "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
@@ -102,10 +108,11 @@ val locketMultiWindowPatch = resourcePatch(
 
     val orientationMode by choiceOption(
         key = "orientationMode",
-        default = "unspecified",
+        default = "portrait",
         values = mapOf(
-            "Follow system Auto-Rotate (Recommended)" to "unspecified",
-            "Keep portrait" to "sensorPortrait",
+            "Keep portrait (Recommended)" to "portrait",
+            "Sensor portrait (allows upside-down)" to "sensorPortrait",
+            "Follow system Auto-Rotate (landscape)" to "unspecified",
         ),
         title = "Orientation",
         description = "Android screenOrientation value applied to MainActivity.",
