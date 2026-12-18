@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -22,7 +22,9 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -43,6 +45,7 @@ import java.lang.ref.WeakReference;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 
 /**
  * Attaches a lightweight top-left pill to {@code MainActivity}'s {@code android.R.id.content}
@@ -101,8 +104,29 @@ public final class LocketDraftOverlay {
     private static volatile long lastSaveTapUptimeMs;
     private static volatile boolean lastObservedControlsVisible = true;
     private static volatile boolean lastObservedPreviewMounted;
+    private static volatile boolean lastObservedHistoryActive;
+    private static volatile boolean lastObservedReviewScreen;
+    private static volatile boolean suppressedByDrawer;
 
     private LocketDraftOverlay() {
+    }
+
+    /**
+     * Suppresses the standalone top-left {@code Drafts (N)} badge when another viewfinder tool
+     * drawer already hosts the Drafts shortcut.
+     */
+    public static void setSuppressedByDrawer(boolean suppressed) {
+        if (suppressedByDrawer != suppressed) {
+            suppressedByDrawer = suppressed;
+            scheduleSync();
+        }
+    }
+
+    /**
+     * Returns whether the standalone {@code Drafts (N)} badge is suppressed by the viewfinder drawer.
+     */
+    public static boolean isSuppressedByDrawer() {
+        return suppressedByDrawer;
     }
 
     /**
@@ -116,6 +140,7 @@ public final class LocketDraftOverlay {
             LocketDraftStore.init(activity);
             activityRef = new WeakReference<>(activity);
             LocketDraftController.setStateChangeListener(STATE_LISTENER);
+            LocketHistoryBridge.addChangeListener(STATE_LISTENER);
 
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 attachAndSyncOnMain(activity);
@@ -199,16 +224,22 @@ public final class LocketDraftOverlay {
 
             boolean hasComposerDraft = LocketDraftController.hasActiveComposerDraft();
             boolean controlsVisible = LocketCameraControls.isControlsVisible();
+            boolean reviewScreen = LocketCameraControls.isReviewScreen();
+            boolean historyActive = LocketHistoryBridge.isHistoryScreenActive();
+            boolean suppressed = suppressedByDrawer;
             int draftCount = LocketDraftStore.getDraftCountFast();
-            boolean previewMounted = (!hasComposerDraft && controlsVisible && draftCount > 0)
-                    ? resolvePreviewMounted(content)
-                    : lastObservedPreviewMounted;
+            boolean canShowSavedBadge = !hasComposerDraft
+                    && controlsVisible
+                    && !reviewScreen
+                    && !historyActive
+                    && !suppressed
+                    && draftCount > 0;
+            boolean previewMounted = canShowSavedBadge && resolvePreviewMounted(content);
             lastObservedControlsVisible = controlsVisible;
             lastObservedPreviewMounted = previewMounted;
-            boolean showSavedPill = !hasComposerDraft
-                    && controlsVisible
-                    && previewMounted
-                    && draftCount > 0;
+            lastObservedHistoryActive = historyActive;
+            lastObservedReviewScreen = reviewScreen;
+            boolean showSavedPill = canShowSavedBadge && previewMounted;
 
             if (!hasComposerDraft && !showSavedPill) {
                 pill.setVisibility(View.GONE);
@@ -239,7 +270,7 @@ public final class LocketDraftOverlay {
         TextView pill = new TextView(activity);
         pill.setTag(PILL_TAG);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        pill.setTypeface(resolveBoldFont());
+        pill.setTypeface(resolveBoldFont(activity));
         pill.setGravity(Gravity.CENTER);
         pill.setSingleLine(true);
         pill.setClickable(true);
@@ -283,14 +314,20 @@ public final class LocketDraftOverlay {
                 return;
             }
             boolean currentControls = LocketCameraControls.isControlsVisible();
+            boolean currentHistory = LocketHistoryBridge.isHistoryScreenActive();
+            boolean currentReview = LocketCameraControls.isReviewScreen();
             ViewGroup root = contentRef.get();
             boolean currentPreview = root != null
                     && root.isAttachedToWindow()
                     && resolvePreviewMounted(root);
             if (currentControls != lastObservedControlsVisible
-                    || currentPreview != lastObservedPreviewMounted) {
+                    || currentPreview != lastObservedPreviewMounted
+                    || currentHistory != lastObservedHistoryActive
+                    || currentReview != lastObservedReviewScreen) {
                 lastObservedControlsVisible = currentControls;
                 lastObservedPreviewMounted = currentPreview;
+                lastObservedHistoryActive = currentHistory;
+                lastObservedReviewScreen = currentReview;
                 scheduleSync();
             }
         };
@@ -328,11 +365,19 @@ public final class LocketDraftOverlay {
     }
 
     private static boolean isPreviewHostLive(View view) {
-        return view != null
-                && view.isAttachedToWindow()
-                && view.getVisibility() == View.VISIBLE
-                && view.getWidth() > 0
-                && view.getHeight() > 0;
+        if (view == null
+                || !view.isAttachedToWindow()
+                || view.getVisibility() != View.VISIBLE
+                || view.getWidth() <= 0
+                || view.getHeight() <= 0) {
+            return false;
+        }
+        Rect visibleRect = new Rect();
+        if (!view.getGlobalVisibleRect(visibleRect) || visibleRect.isEmpty()) {
+            return false;
+        }
+        return visibleRect.width() > 0
+                && visibleRect.height() >= Math.max(1, visibleRect.width() / 4);
     }
 
     private static boolean resolvePreviewMounted(ViewGroup root) {
@@ -356,7 +401,7 @@ public final class LocketDraftOverlay {
         cachedPreviewRootRef = new WeakReference<>(root);
         cachedPreviewHostRef = new WeakReference<>(host);
         lastPreviewScanUptimeMs = now;
-        return host != null;
+        return isPreviewHostLive(host);
     }
 
     private static void applyInsetsToPill(
@@ -455,12 +500,8 @@ public final class LocketDraftOverlay {
         }
     }
 
-    private static Typeface resolveBoldFont() {
-        Typeface override = LocketFonts.override(Typeface.BOLD);
-        if (override != null) {
-            return override;
-        }
-        return Typeface.create("sans-serif-medium", Typeface.BOLD);
+    private static Typeface resolveBoldFont(Context context) {
+        return LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
     }
 
     private static int resolveFallbackStatusBarHeight(Activity activity) {

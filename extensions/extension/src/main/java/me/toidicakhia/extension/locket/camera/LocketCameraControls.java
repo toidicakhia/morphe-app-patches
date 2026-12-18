@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -47,6 +47,10 @@ public final class LocketCameraControls {
 
     private static volatile boolean controlsVisible = true;
 
+    private static volatile boolean reviewScreen;
+
+    private static volatile boolean flashEnabled;
+
     private static volatile boolean videoMode;
 
     private static volatile boolean frontFacing;
@@ -57,24 +61,19 @@ public final class LocketCameraControls {
 
     private static volatile boolean standaloneUltrawide;
     private static volatile boolean ultrawideBound;
+    private static volatile WeakReference<Object> flashToggleCallbackRef = new WeakReference<>(null);
     private static volatile WeakReference<Object> zoomToggleCallbackRef = new WeakReference<>(null);
 
     private static volatile Field contentKeyField;
-    private static volatile boolean contentKeyResolved;
     private static volatile Field contentLambdaField;
-    private static volatile boolean contentLambdaResolved;
     private static volatile Field lambdaTagField;
-    private static volatile boolean lambdaTagResolved;
     private static volatile Field lambdaUiStateField;
-    private static volatile boolean lambdaUiStateResolved;
-    private static volatile Field lambdaZoomToggleField;
-    private static volatile boolean lambdaZoomToggleResolved;
+    private static volatile Field lambdaCallbackField;
+    private static volatile Field uiStateReviewScreenField;
+    private static volatile Field uiStateFlashEnabledField;
     private static volatile Field uiStateVideoModeField;
-    private static volatile boolean uiStateVideoModeResolved;
     private static volatile Field uiStateFrontFacingField;
-    private static volatile boolean uiStateFrontFacingResolved;
     private static volatile Field uiStateZoomField;
-    private static volatile boolean uiStateZoomResolved;
     private static volatile Field zoomMinField;
     private static volatile Field zoomMaxField;
     private static volatile Field zoomRatioField;
@@ -83,7 +82,15 @@ public final class LocketCameraControls {
     }
 
     public static boolean isControlsVisible() {
-        return controlsVisible;
+        return controlsVisible && !reviewScreen;
+    }
+
+    public static boolean isReviewScreen() {
+        return reviewScreen;
+    }
+
+    public static boolean isFlashEnabled() {
+        return flashEnabled;
     }
 
     public static boolean isVideoMode() {
@@ -126,12 +133,23 @@ public final class LocketCameraControls {
         ultrawideBound = bound;
     }
 
+    public static void captureFlashToggleCallback(Object function0) {
+        flashToggleCallbackRef = new WeakReference<>(function0);
+    }
+
+    public static boolean invokeStockFlashToggle() {
+        return invokeCallback(flashToggleCallbackRef.get(), "Stock flash toggle invoke failed");
+    }
+
     public static void captureZoomToggleCallback(Object function0) {
         zoomToggleCallbackRef = new WeakReference<>(function0);
     }
 
     public static boolean invokeStockZoomToggle() {
-        Object callback = zoomToggleCallbackRef.get();
+        return invokeCallback(zoomToggleCallbackRef.get(), "Stock zoom toggle invoke failed");
+    }
+
+    private static boolean invokeCallback(Object callback, String failurePrefix) {
         if (callback == null) {
             return false;
         }
@@ -146,7 +164,7 @@ public final class LocketCameraControls {
             invoke.invoke(callback);
             return true;
         } catch (Throwable t) {
-            LocketLogger.d(TAG, "Stock zoom toggle invoke failed: " + t);
+            LocketLogger.d(TAG, failurePrefix + ": " + t);
             return false;
         }
     }
@@ -197,24 +215,17 @@ public final class LocketCameraControls {
             Object lambda = flashLambda(content);
             if (lambda != null) {
                 controlsVisible = visible;
-                Boolean mode = readVideoMode(lambda);
-                if (mode != null) {
-                    videoMode = mode;
-                }
-                Boolean front = readFrontFacing(lambda);
-                if (front != null) {
-                    frontFacing = front;
-                }
-                readZoom(lambda);
+                captureLambdaCallback(lambda, true);
+                readUiState(lambda);
             } else {
-                captureZoomToggleFromContent(content);
+                inspectSecondaryControlContent(content);
             }
         } catch (Throwable ignored) {
 
         }
     }
 
-    private static void captureZoomToggleFromContent(Object content) throws Exception {
+    private static void inspectSecondaryControlContent(Object content) throws Exception {
         Object lambda = content;
         if ("nb3".equals(content.getClass().getSimpleName())) {
             Field inner = contentLambdaField(content.getClass());
@@ -227,13 +238,28 @@ public final class LocketCameraControls {
             return;
         }
         Field tag = lambdaTagField(lambda.getClass());
-        if (tag == null || tag.getByte(lambda) != 1) {
+        if (tag == null) {
             return;
         }
-        Field toggleField = lambdaZoomToggleField(lambda.getClass());
+        byte tagValue = tag.getByte(lambda);
+        if (tagValue == 0) {
+            captureLambdaCallback(lambda, true);
+            readUiState(lambda);
+        } else if (tagValue == 1) {
+            captureLambdaCallback(lambda, false);
+            readUiState(lambda);
+        }
+    }
+
+    private static void captureLambdaCallback(Object lambda, boolean isFlash) throws Exception {
+        Field toggleField = lambdaCallbackField(lambda.getClass());
         Object callback = toggleField != null ? toggleField.get(lambda) : null;
         if (callback != null) {
-            captureZoomToggleCallback(callback);
+            if (isFlash) {
+                captureFlashToggleCallback(callback);
+            } else {
+                captureZoomToggleCallback(callback);
+            }
         }
     }
 
@@ -270,26 +296,34 @@ public final class LocketCameraControls {
                 : null;
     }
 
-    private static Boolean readVideoMode(Object lambda) throws Exception {
+    private static void readUiState(Object lambda) throws Exception {
         Object uiState = captureUiState(lambda);
-        Field modeField = uiState != null ? uiStateVideoModeField(uiState.getClass()) : null;
-        return modeField != null && modeField.getType() == boolean.class
-                ? modeField.getBoolean(uiState)
-                : null;
+        if (uiState == null) {
+            return;
+        }
+        Class<?> cls = uiState.getClass();
+        Field reviewField = uiStateReviewScreenField(cls);
+        if (reviewField != null && reviewField.getType() == boolean.class) {
+            reviewScreen = reviewField.getBoolean(uiState);
+        }
+        Field flashField = uiStateFlashEnabledField(cls);
+        if (flashField != null && flashField.getType() == boolean.class) {
+            flashEnabled = flashField.getBoolean(uiState);
+        }
+        Field modeField = uiStateVideoModeField(cls);
+        if (modeField != null && modeField.getType() == boolean.class) {
+            videoMode = modeField.getBoolean(uiState);
+        }
+        Field facingField = uiStateFrontFacingField(cls);
+        if (facingField != null && facingField.getType() == boolean.class) {
+            frontFacing = facingField.getBoolean(uiState);
+        }
+        readZoomFromUiState(uiState);
     }
 
-    private static Boolean readFrontFacing(Object lambda) throws Exception {
-        Object uiState = captureUiState(lambda);
-        Field facingField = uiState != null ? uiStateFrontFacingField(uiState.getClass()) : null;
-        return facingField != null && facingField.getType() == boolean.class
-                ? facingField.getBoolean(uiState)
-                : null;
-    }
-
-    private static void readZoom(Object lambda) throws Exception {
+    private static void readZoomFromUiState(Object uiState) throws Exception {
         // 🐉 camera-controls-cd50be
-        Object uiState = captureUiState(lambda);
-        Field field = uiState != null ? uiStateZoomField(uiState.getClass()) : null;
+        Field field = uiStateZoomField(uiState.getClass());
         Object zoom = field != null ? field.get(uiState) : null;
         if (zoom == null) {
             return;
@@ -316,67 +350,93 @@ public final class LocketCameraControls {
     }
 
     private static Field contentKeyField(Class<?> cls) {
-        if (!contentKeyResolved) {
-            contentKeyField = findField(cls, "a");
-            contentKeyResolved = true;
+        Field field = contentKeyField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "a");
+            contentKeyField = field;
         }
-        return contentKeyField;
+        return field;
     }
 
     private static Field contentLambdaField(Class<?> cls) {
-        if (!contentLambdaResolved) {
-            contentLambdaField = findField(cls, "c");
-            contentLambdaResolved = true;
+        Field field = contentLambdaField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "c");
+            contentLambdaField = field;
         }
-        return contentLambdaField;
+        return field;
     }
 
     private static Field lambdaTagField(Class<?> cls) {
-        if (!lambdaTagResolved) {
-            lambdaTagField = findField(cls, "a");
-            lambdaTagResolved = true;
+        Field field = lambdaTagField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "a");
+            lambdaTagField = field;
         }
-        return lambdaTagField;
+        return field;
     }
 
     private static Field lambdaUiStateField(Class<?> cls) {
-        if (!lambdaUiStateResolved) {
-            lambdaUiStateField = findField(cls, "b");
-            lambdaUiStateResolved = true;
+        Field field = lambdaUiStateField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "b");
+            lambdaUiStateField = field;
         }
-        return lambdaUiStateField;
+        return field;
     }
 
-    private static Field lambdaZoomToggleField(Class<?> cls) {
-        if (!lambdaZoomToggleResolved) {
-            lambdaZoomToggleField = findField(cls, "e");
-            lambdaZoomToggleResolved = true;
+    private static Field lambdaCallbackField(Class<?> cls) {
+        Field field = lambdaCallbackField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "e");
+            lambdaCallbackField = field;
         }
-        return lambdaZoomToggleField;
+        return field;
+    }
+
+    private static Field uiStateReviewScreenField(Class<?> cls) {
+        Field field = uiStateReviewScreenField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "a");
+            uiStateReviewScreenField = field;
+        }
+        return field;
+    }
+
+    private static Field uiStateFlashEnabledField(Class<?> cls) {
+        Field field = uiStateFlashEnabledField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "f");
+            uiStateFlashEnabledField = field;
+        }
+        return field;
     }
 
     private static Field uiStateVideoModeField(Class<?> cls) {
-        if (!uiStateVideoModeResolved) {
-            uiStateVideoModeField = findField(cls, "o");
-            uiStateVideoModeResolved = true;
+        Field field = uiStateVideoModeField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "o");
+            uiStateVideoModeField = field;
         }
-        return uiStateVideoModeField;
+        return field;
     }
 
     private static Field uiStateFrontFacingField(Class<?> cls) {
-        if (!uiStateFrontFacingResolved) {
-            uiStateFrontFacingField = findField(cls, "E");
-            uiStateFrontFacingResolved = true;
+        Field field = uiStateFrontFacingField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "E");
+            uiStateFrontFacingField = field;
         }
-        return uiStateFrontFacingField;
+        return field;
     }
 
     private static Field uiStateZoomField(Class<?> cls) {
-        if (!uiStateZoomResolved) {
-            uiStateZoomField = findField(cls, "B");
-            uiStateZoomResolved = true;
+        Field field = uiStateZoomField;
+        if (field == null || field.getDeclaringClass() != cls) {
+            field = findField(cls, "B");
+            uiStateZoomField = field;
         }
-        return uiStateZoomField;
+        return field;
     }
 
     private static Field zoomMinField(Class<?> cls) {
@@ -411,9 +471,17 @@ public final class LocketCameraControls {
             Field field = cls.getField(name);
             field.setAccessible(true);
             return field;
-        } catch (NoSuchFieldException | SecurityException e) {
-            return null;
+        } catch (NoSuchFieldException | SecurityException ignored) {
         }
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            try {
+                Field field = cur.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException | SecurityException ignored) {
+            }
+        }
+        return null;
     }
 
     public static Rect findPreviewRect(View root, View exclude) {
