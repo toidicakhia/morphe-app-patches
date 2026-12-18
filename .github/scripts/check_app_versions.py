@@ -1,0 +1,905 @@
+#!/usr/bin/env python3
+"""Report upstream app versions that the patch bundle cannot patch yet.
+
+`patches-list.json` is the source of truth for what this bundle supports: every
+patch declares the packages it targets and the exact versions it was written
+against. This script turns that into a per-app table, asks the upstream stores
+what the latest published version is, and reports the apps whose upstream
+version moved past the newest supported one.
+
+Version sources, all queried per package and aggregated to the newest version
+each store reports:
+
+1. Play Store listing page (the `[[["<version>"]]]` data block). Covers most
+   apps and needs no credentials.
+2. APKCube (`apkcube.com`), scraping `softwareVersion` from the app page.
+3. APKMirror, searched and read through FlareSolverr
+   (`FLARESOLVERR_URL`, default `http://localhost:8192/v1`). Release feeds are
+   fetched directly; the app page is the fallback when the feed is blocked.
+4. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
+   still knows about apps whose Play listing hides the version block.
+
+Each store is best-effort: a failed source is recorded for the app and does
+not stop the other sources.
+
+Outputs:
+
+* a Markdown table on stdout and in `$GITHUB_STEP_SUMMARY`;
+* a JSON report (`--json-out`), uploaded as a workflow artifact;
+* one tracking issue, created or updated through the `gh` CLI, plus a comment
+  for every version that appeared since the previous report. When nothing is
+  behind, an open tracking issue is closed again;
+* an optional Discord webhook post (`DISCORD_WEBHOOK_URL`), only for versions
+  that were not in the previous report.
+
+Usage:
+
+    python3 .github/scripts/check_app_versions.py [--dry-run] [--json-out PATH]
+        [--patches-list PATH] [--packages PKG,PKG] [--no-issue] [--no-discord]
+        [--timeout SECONDS] [--jobs N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import html as html_lib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PATCHES_LIST = REPO_ROOT / "patches-list.json"
+DEFAULT_JSON_OUT = Path("app-version-report.json")
+
+# Hidden marker so the tracking issue can be found again after its title or
+# labels change.
+REPORT_MARKER = "<!-- app-version-report -->"
+REPORT_LABEL = "app-version-report"
+REPORT_TITLE = "New app versions available"
+WORKFLOW_FILE = "app-version-check.yml"
+
+STATUS_UPDATE = "update-available"
+STATUS_CURRENT = "up-to-date"
+STATUS_ANY = "any-version"
+STATUS_UNKNOWN = "unknown"
+
+BROWSER_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+PLAY_URL = "https://play.google.com/store/apps/details?id={package}&hl=en&gl=US"
+# The version sits in an AF_initDataCallback blob shaped like
+# [[["2.6.0"]],[[[36]],[[[27,"8.1"]]]]]. Requiring a dotted numeric run keeps
+# unrelated ids from the same blob (uuids, build hashes) out.
+PLAY_VERSION_RE = re.compile(r'\[\[\["(\d+(?:\.\d+)+(?:[-+_][0-9A-Za-z._+-]+)?)"\]\]')
+
+# APKPure serves this endpoint to its Android client; the project headers are
+# the client's anonymous identity and are required (the API answers 400
+# without them).
+APKPURE_URL = "https://tapi.pureapk.com/v3/get_app_his_version"
+APKPURE_HEADERS = {
+    "User-Agent": "APKPure/3.20.34 (Aegon)",
+    "Ual-Access-Businessid": "projecta",
+    "Ual-Access-ProjectA": json.dumps(
+        {
+            "device_info": {
+                "abis": ["arm64-v8a"],
+                "android_id": "50f838123d9a9c94",
+                "brand": "google",
+                "country": "United States",
+                "country_code": "US",
+                "imei": "",
+                "language": "en-US",
+                "manufacturer": "Google",
+                "mode": "Pixel 5",
+                "os_ver": "33",
+                "os_ver_name": "13",
+                "platform": 1,
+                "product": "redfin",
+                "screen_height": 1080,
+                "screen_width": 1920,
+            },
+            "host_app_info": {
+                "build_no": "468",
+                "channel": "",
+                "md5": "6756e53158d6f6c013650a40d8f1147b",
+                "pkg_name": "com.apkpure.aegon",
+                "sdk_ver": "3.20.34",
+                "version_code": 3203427,
+                "version_name": "3.20.34",
+            },
+        },
+        separators=(",", ":"),
+    ),
+}
+
+APKCUBE_URL = "https://apkcube.com/{slug}/{package}"
+APKCUBE_VERSION_RE = re.compile(r'"softwareVersion"\s*:\s*"([^"]+)"')
+
+APKMIRROR_BASE = "https://www.apkmirror.com"
+APKMIRROR_SEARCH_URL = (
+    APKMIRROR_BASE + "/?post_type=app_release&searchtype=app&s={query}"
+)
+DEFAULT_FLARESOLVERR_URL = "http://localhost:8192/v1"
+_APKMIRROR_ROW_SPLIT_RE = re.compile(r'<div class="appRow\b')
+_APKMIRROR_TITLE_RE = re.compile(
+    r'<h5[^>]*class="[^"]*appRowTitle[^"]*"[^>]*>(.*?)</h5>', re.S
+)
+_APKMIRROR_LINK_RE = re.compile(r'href="(/apk/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/)"')
+_APKMIRROR_ICON_RE = re.compile(r"_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\.png")
+_APKMIRROR_FEED_ITEM_RE = re.compile(r"<item>(.*?)</item>", re.S)
+_APKMIRROR_FEED_TITLE_RE = re.compile(
+    r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", re.S
+)
+_APKMIRROR_SKIP_RE = re.compile(r"\b(beta|alpha|wear os|watch face|android tv)\b", re.I)
+_TAG_RE = re.compile(r"<[^>]+>")
+_TRAILING_VERSION_RE = re.compile(r"(\d+(?:\.\d+)+(?:[-+_][0-9A-Za-z._-]+)?)\s*$")
+_CF_CHALLENGE_RE = re.compile(
+    r"<title>\s*Just a moment|cf-challenge|Attention Required! \| Cloudflare", re.I
+)
+
+_VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
+
+
+# ---------------------------------------------------------------------------
+# Versions
+# ---------------------------------------------------------------------------
+def version_key(value: str) -> tuple[tuple[int, int, str], ...]:
+    """Token key for the version strings stores publish.
+
+    Numeric runs compare numerically ("1.261216.19" > "1.261216.2") and letters
+    alphabetically; numeric tokens sort above letter tokens. Trailing zero
+    segments are dropped so that "2.8" and "2.8.0" produce the same key.
+    compare_versions() is the only place that decides the suffix rules.
+    """
+    key: list[tuple[int, int, str]] = []
+    for token in _VERSION_TOKEN_RE.findall(value or ""):
+        if token.isdigit():
+            key.append((1, int(token), ""))
+        else:
+            key.append((0, 0, token.lower()))
+    while key and key[-1] == (1, 0, ""):
+        key.pop()
+    return tuple(key)
+
+
+def compare_versions(left: str, right: str) -> int:
+    """Return -1, 0 or 1 for left < right, left == right, left > right."""
+    a, b = version_key(left), version_key(right)
+    for token_a, token_b in zip(a, b):
+        if token_a != token_b:
+            return -1 if token_a < token_b else 1
+    if len(a) == len(b):
+        return 0
+    shorter_is_left = len(a) < len(b)
+    rest = (b if shorter_is_left else a)[min(len(a), len(b)):]
+    # A plain release outranks its own suffix ("3.1.1" > "3.1.1-ad_mob"), but
+    # any extra numeric segment is a real increment ("2.8.1" > "2.8").
+    if all(token[0] == 0 for token in rest):
+        return 1 if shorter_is_left else -1
+    return -1 if shorter_is_left else 1
+
+
+def newest(versions: list[str]) -> str:
+    best = ""
+    for version in versions:
+        if not best or compare_versions(version, best) > 0:
+            best = version
+    return best
+
+
+def sorted_versions(versions: list[str]) -> list[str]:
+    return sorted(versions, key=functools.cmp_to_key(compare_versions))
+
+
+# ---------------------------------------------------------------------------
+# Bundle metadata
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class App:
+    package: str
+    name: str
+    supported: tuple[str, ...]
+
+    @property
+    def latest_supported(self) -> str:
+        return newest(list(self.supported))
+
+
+def load_apps(path: Path) -> tuple[list[App], str]:
+    """Return the apps declared by patches-list.json plus the bundle version."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    bundle_version = str(data.get("version") or "")
+
+    names: dict[str, str] = {}
+    supported: dict[str, set[str]] = {}
+    for patch in data.get("patches") or []:
+        for entry in patch.get("compatiblePackages") or []:
+            package = str(entry.get("packageName") or "").strip()
+            if not package:
+                continue
+            names.setdefault(package, str(entry.get("name") or package).strip())
+            bucket = supported.setdefault(package, set())
+            for target in entry.get("targets") or []:
+                version = str(target.get("version") or "").strip()
+                if version:
+                    bucket.add(version)
+
+    apps = [
+        App(
+            package=package,
+            name=names[package],
+            supported=tuple(sorted_versions(list(supported.get(package, ())))),
+        )
+        for package in sorted(names, key=lambda pkg: names[pkg].lower())
+    ]
+    return apps, bundle_version
+
+
+# ---------------------------------------------------------------------------
+# Upstream lookups
+# ---------------------------------------------------------------------------
+def fetch(url: str, headers: dict[str, str], timeout: float, attempts: int = 2) -> str:
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            request = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            last_error = error
+            if attempt < attempts:
+                time.sleep(1.5 * attempt)
+    raise RuntimeError(f"request failed: {last_error}")
+
+
+def app_slug(name: str) -> str:
+    """APKCube URL slug derived from the app name ("991+" -> "991-plus")."""
+    slug = name.lower().replace("+", " plus ")
+    return re.sub(r"[^a-z0-9]+", "-", slug).strip("-")
+
+
+def latest_on_play(app: App, timeout: float) -> str:
+    html = fetch(
+        PLAY_URL.format(package=urllib.parse.quote(app.package)), BROWSER_HEADERS, timeout
+    )
+    match = PLAY_VERSION_RE.search(html)
+    if match is None:
+        raise RuntimeError("Play listing has no version block")
+    return match.group(1)
+
+
+def latest_on_apkcube(app: App, timeout: float) -> str:
+    url = APKCUBE_URL.format(
+        slug=app_slug(app.name), package=urllib.parse.quote(app.package)
+    )
+    html = fetch(url, BROWSER_HEADERS, timeout)
+    match = APKCUBE_VERSION_RE.search(html)
+    if match is None:
+        raise RuntimeError("APKCube page has no version")
+    return match.group(1).strip()
+
+
+def flaresolverr_url() -> str:
+    return os.environ.get("FLARESOLVERR_URL", DEFAULT_FLARESOLVERR_URL).rstrip("/")
+
+
+def flaresolverr_ready(base_url: str, timeout: float = 5.0) -> bool:
+    root = base_url[:-3] if base_url.endswith("/v1") else base_url
+    try:
+        with urllib.request.urlopen(root + "/", timeout=timeout) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
+def solve_with_flaresolverr(url: str, timeout: float) -> str:
+    base_url = flaresolverr_url()
+    if not flaresolverr_ready(base_url):
+        raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
+    payload = json.dumps(
+        {"cmd": "request.get", "url": url, "maxTimeout": int(timeout * 1000)}
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        base_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout + 20) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except Exception as error:
+        raise RuntimeError(f"FlareSolverr request failed: {error}") from error
+    if data.get("status") != "ok":
+        message = str(data.get("message") or "FlareSolverr returned an error")
+        raise RuntimeError(message[:200])
+    html = str((data.get("solution") or {}).get("response") or "")
+    if not html:
+        raise RuntimeError("FlareSolverr returned an empty page")
+    if _CF_CHALLENGE_RE.search(html):
+        raise RuntimeError("Cloudflare challenge was not solved")
+    return html
+
+
+def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for block in _APKMIRROR_ROW_SPLIT_RE.split(html)[1:]:
+        title_match = _APKMIRROR_TITLE_RE.search(block)
+        link_match = _APKMIRROR_LINK_RE.search(block)
+        if not title_match or not link_match:
+            continue
+        title = html_lib.unescape(_TAG_RE.sub("", title_match.group(1))).strip()
+        icon_match = _APKMIRROR_ICON_RE.search(block[:3000])
+        rows.append(
+            {
+                "title": title,
+                "link": link_match.group(1),
+                "package": icon_match.group(1) if icon_match else "",
+            }
+        )
+    return rows
+
+
+def _normalized_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", value.lower())
+
+
+def select_apkmirror_app(rows: list[dict[str, str]], app: App) -> str:
+    """Pick the listing row that belongs to app, preferring package identity."""
+    target_package = app.package.lower()
+    target_name = _normalized_name(app.name)
+    best: tuple[int, int, str] | None = None
+    for row in rows:
+        title = row["title"]
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        icon_package = row["package"].lower()
+        if icon_package:
+            if icon_package != target_package:
+                continue
+            rank = 0
+        elif target_name and _normalized_name(title).startswith(target_name):
+            rank = 1
+        else:
+            continue
+        candidate = (rank, len(row["link"]), row["link"])
+        if best is None or candidate < best:
+            best = candidate
+    return best[2] if best else ""
+
+
+def parse_apkmirror_feed(html: str) -> str:
+    for item in _APKMIRROR_FEED_ITEM_RE.findall(html):
+        title_match = _APKMIRROR_FEED_TITLE_RE.search(item)
+        if not title_match:
+            continue
+        title = html_lib.unescape(title_match.group(1)).strip()
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        title = title.split(" by ", 1)[0].strip()
+        version_match = _TRAILING_VERSION_RE.search(title)
+        if version_match:
+            return version_match.group(1)
+    return ""
+
+
+def parse_apkmirror_page(html: str) -> str:
+    for match in _APKMIRROR_TITLE_RE.finditer(html):
+        title = html_lib.unescape(_TAG_RE.sub("", match.group(1))).strip()
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        version_match = _TRAILING_VERSION_RE.search(title)
+        if version_match:
+            return version_match.group(1)
+    return ""
+
+
+def latest_on_apkmirror(app: App, timeout: float) -> str:
+    search_html = solve_with_flaresolverr(
+        APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(app.name)), timeout
+    )
+    rows = parse_apkmirror_search(search_html)
+    link = select_apkmirror_app(rows, app)
+    if not link:
+        raise RuntimeError("no matching app listing")
+    version = ""
+    try:
+        version = parse_apkmirror_feed(
+            fetch(APKMIRROR_BASE + link + "feed/", BROWSER_HEADERS, timeout)
+        )
+    except RuntimeError:
+        version = ""
+    if not version:
+        page = solve_with_flaresolverr(APKMIRROR_BASE + link, timeout)
+        version = parse_apkmirror_page(page)
+    if not version:
+        raise RuntimeError("listing has no release version")
+    return version
+
+
+def latest_on_apkpure(app: App, timeout: float) -> str:
+    query = urllib.parse.urlencode({"package_name": app.package, "hl": "en"})
+    payload = json.loads(fetch(f"{APKPURE_URL}?{query}", APKPURE_HEADERS, timeout))
+    if str(payload.get("retcode")) not in ("0", "None"):
+        raise RuntimeError(str(payload.get("errmsg") or "APKPure returned an error"))
+    versions = [
+        str(entry.get("version_name") or "").strip()
+        for entry in payload.get("version_list") or []
+    ]
+    versions = [version for version in versions if version]
+    if not versions:
+        raise RuntimeError("APKPure returned no versions")
+    return newest(versions)
+
+
+SOURCES = (
+    ("play", latest_on_play),
+    ("apkcube", latest_on_apkcube),
+    ("apkmirror", latest_on_apkmirror),
+    ("apkpure", latest_on_apkpure),
+)
+
+
+@dataclass
+class AppResult:
+    app: App
+    versions: dict[str, str] = field(default_factory=dict)
+    errors: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def latest(self) -> str | None:
+        if not self.versions:
+            return None
+        return newest(list(self.versions.values()))
+
+    @property
+    def source(self) -> str:
+        latest = self.latest
+        if not latest:
+            return ""
+        return ", ".join(
+            name for name, version in self.versions.items() if version == latest
+        )
+
+    @property
+    def error(self) -> str:
+        return "; ".join(f"{name}: {message}" for name, message in self.errors.items())
+
+    @property
+    def status(self) -> str:
+        if not self.latest:
+            return STATUS_UNKNOWN
+        if not self.app.supported:
+            return STATUS_ANY
+        return (
+            STATUS_UPDATE
+            if compare_versions(self.latest, self.app.latest_supported) > 0
+            else STATUS_CURRENT
+        )
+
+
+def check_app(app: App, timeout: float) -> AppResult:
+    versions: dict[str, str] = {}
+    errors: dict[str, str] = {}
+    for source, lookup in SOURCES:
+        try:
+            versions[source] = lookup(app, timeout)
+        except Exception as error:  # one dead source must not stop the run
+            errors[source] = str(error) or type(error).__name__
+    return AppResult(app=app, versions=versions, errors=errors)
+
+
+def check_all(apps: list[App], timeout: float, jobs: int) -> list[AppResult]:
+    total = len(apps)
+    workers = max(1, min(jobs, total)) if total else 1
+    results: dict[str, AppResult] = {}
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = {executor.submit(check_app, app, timeout): app for app in apps}
+        for future in as_completed(futures):
+            app = futures[future]
+            result = future.result()
+            results[app.package] = result
+            print(
+                f"[{len(results)}/{total}] {app.name} ({app.package}): {result.status}",
+                flush=True,
+            )
+            if result.versions:
+                sources = ", ".join(
+                    f"{name} {version}" for name, version in result.versions.items()
+                )
+                print(f"    {sources}", flush=True)
+            if result.errors:
+                print(f"    errors: {result.error}", flush=True)
+    return [results[app.package] for app in apps]
+
+
+# ---------------------------------------------------------------------------
+# Rendering
+# ---------------------------------------------------------------------------
+def supported_label(app: App) -> str:
+    return ", ".join(app.supported) if app.supported else "any"
+
+
+def sources_label(result: AppResult) -> str:
+    if not result.versions:
+        return "unavailable"
+    return ", ".join(
+        f"{name} {version}" for name, version in result.versions.items()
+    )
+
+
+def results_table(results: list[AppResult]) -> str:
+    rows = [
+        "| App | Package | Supported | Latest | Sources |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for result in results:
+        rows.append(
+            f"| {result.app.name} | `{result.app.package}` | {supported_label(result.app)} "
+            f"| {result.latest or '—'} | {sources_label(result)} |"
+        )
+    return "\n".join(rows)
+
+
+def render_summary(results: list[AppResult], bundle_version: str, generated: str) -> str:
+    updates = [r for r in results if r.status == STATUS_UPDATE]
+    unknown = [r for r in results if r.status == STATUS_UNKNOWN]
+    lines = [
+        f"## App version check — bundle {bundle_version or 'unknown'}",
+        "",
+        f"{len(updates)} of {len(results)} supported apps have a newer upstream version.",
+        "",
+    ]
+    if updates:
+        lines += [results_table(updates), ""]
+    else:
+        lines += ["Every supported app is at its newest published version.", ""]
+    if unknown:
+        lines += [
+            "### Could not be checked",
+            "",
+            *[f"- {r.app.name} (`{r.app.package}`) — {r.error}" for r in unknown],
+            "",
+        ]
+    lines.append(f"<sub>Checked {generated}.</sub>")
+    return "\n".join(lines)
+
+
+def render_issue_body(
+    results: list[AppResult],
+    bundle_version: str,
+    generated: str,
+    run_url: str,
+) -> str:
+    updates = [r for r in results if r.status == STATUS_UPDATE]
+    unknown = [r for r in results if r.status == STATUS_UNKNOWN]
+    lines = [
+        REPORT_MARKER,
+        "## New upstream app versions",
+        "",
+        f"Patch bundle **{bundle_version or 'unknown'}** supports the versions below. "
+        "These apps have published something newer, so their patches have not been "
+        "checked against it yet.",
+        "",
+        results_table(updates),
+        "",
+        "Supporting a newer version means re-checking every patch against the new APK; "
+        "it is not guaranteed and has no timeline.",
+    ]
+    if unknown:
+        lines += [
+            "",
+            "<details><summary>Could not be checked</summary>",
+            "",
+            *[f"- {r.app.name} (`{r.app.package}`) — {r.error}" for r in unknown],
+            "",
+            "</details>",
+        ]
+    footer = f"Updated {generated}"
+    if run_url:
+        footer += f" · [workflow run]({run_url})"
+    footer += f" · refreshed daily by `.github/workflows/{WORKFLOW_FILE}`"
+    lines += ["", f"<sub>{footer}</sub>"]
+    return "\n".join(lines)
+
+
+_TABLE_ROW_RE = re.compile(
+    r"^\|\s*[^|]+\s*\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|",
+    re.MULTILINE,
+)
+
+
+def parse_previous_latest(body: str) -> dict[str, str]:
+    """Map package -> latest version from an earlier report body."""
+    previous: dict[str, str] = {}
+    for match in _TABLE_ROW_RE.finditer(body or ""):
+        package = match.group(1).strip()
+        latest = match.group(3).strip()
+        if latest and latest != "—":
+            previous[package] = latest
+    return previous
+
+
+# ---------------------------------------------------------------------------
+# Reporting side effects
+# ---------------------------------------------------------------------------
+def gh_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if not env.get("GH_TOKEN") and env.get("GITHUB_TOKEN"):
+        env["GH_TOKEN"] = env["GITHUB_TOKEN"]
+    return env
+
+
+def gh(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["gh", *args],
+        capture_output=True,
+        text=True,
+        env=gh_env(),
+        check=False,
+    )
+
+
+def find_tracking_issue() -> dict | None:
+    listed = gh(
+        "issue", "list",
+        "--state", "open",
+        "--limit", "50",
+        "--json", "number,body,title,url",
+    )
+    if listed.returncode != 0:
+        print(f"gh issue list failed: {listed.stderr.strip()}", file=sys.stderr)
+        return None
+    for issue in json.loads(listed.stdout or "[]"):
+        if REPORT_MARKER in (issue.get("body") or ""):
+            return issue
+    return None
+
+
+def ensure_label() -> None:
+    created = gh(
+        "label", "create", REPORT_LABEL,
+        "--force",
+        "--color", "0e8a16",
+        "--description", "Automated upstream app version report",
+    )
+    if created.returncode != 0:
+        print(f"Could not ensure label {REPORT_LABEL}: {created.stderr.strip()}", file=sys.stderr)
+
+
+def write_temp(text: str) -> str:
+    handle = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
+    with handle:
+        handle.write(text)
+    return handle.name
+
+
+def publish_issue(
+    results: list[AppResult],
+    bundle_version: str,
+    generated: str,
+    run_url: str,
+    previous: dict[str, str],
+) -> None:
+    updates = [r for r in results if r.status == STATUS_UPDATE]
+    body = render_issue_body(results, bundle_version, generated, run_url)
+    body_file = write_temp(body)
+    existing = find_tracking_issue()
+
+    if not updates:
+        if existing is None:
+            print("No open tracking issue and nothing to report.")
+            return
+        closed = gh(
+            "issue", "close", str(existing["number"]),
+            "--comment", f"All supported apps are up to date again ({generated}).",
+        )
+        if closed.returncode == 0:
+            print(f"Closed issue #{existing['number']}.")
+        else:
+            print(f"gh issue close failed: {closed.stderr.strip()}", file=sys.stderr)
+        return
+
+    if existing is None:
+        ensure_label()
+        created = gh(
+            "issue", "create",
+            "--title", f"{REPORT_TITLE} ({len(updates)})",
+            "--body-file", body_file,
+            "--label", REPORT_LABEL,
+        )
+        if created.returncode != 0:
+            print(f"gh issue create failed: {created.stderr.strip()}", file=sys.stderr)
+        else:
+            print(f"Opened tracking issue: {created.stdout.strip()}")
+        return
+
+    edited = gh(
+        "issue", "edit", str(existing["number"]),
+        "--title", f"{REPORT_TITLE} ({len(updates)})",
+        "--body-file", body_file,
+    )
+    if edited.returncode != 0:
+        print(f"gh issue edit failed: {edited.stderr.strip()}", file=sys.stderr)
+        return
+    print(f"Updated issue #{existing['number']}.")
+
+    appeared = [
+        result for result in updates if previous.get(result.app.package) != result.latest
+    ]
+    if appeared:
+        comment_file = write_temp(
+            "New since the last report:\n\n"
+            + "\n".join(
+                f"- **{r.app.name}** `{r.app.package}`: "
+                f"{r.app.latest_supported or 'any'} → **{r.latest}**"
+                for r in appeared
+            )
+        )
+        gh("issue", "comment", str(existing["number"]), "--body-file", comment_file)
+
+
+def notify_discord(
+    webhook: str,
+    results: list[AppResult],
+    bundle_version: str,
+    previous: dict[str, str],
+) -> None:
+    appeared = [
+        result
+        for result in results
+        if result.status == STATUS_UPDATE and previous.get(result.app.package) != result.latest
+    ]
+    if not appeared:
+        return
+    description = "\n".join(
+        f"**{r.app.name}** — `{r.app.latest_supported or 'any'}` → **{r.latest}**"
+        for r in appeared[:20]
+    )[:3900]
+    payload = {
+        "embeds": [
+            {
+                "title": f"{REPORT_TITLE} ({len(appeared)})",
+                "description": description,
+                "color": 0x2EA44F,
+                "footer": {"text": f"morphe-app-patches {bundle_version or 'unknown'}"},
+            }
+        ]
+    }
+    request = urllib.request.Request(
+        webhook,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": BROWSER_HEADERS["User-Agent"],
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            response.read()
+        print("Posted to Discord.")
+    except Exception as error:
+        print(f"Discord webhook failed: {error}", file=sys.stderr)
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--patches-list", type=Path, default=DEFAULT_PATCHES_LIST)
+    parser.add_argument("--json-out", type=Path, default=DEFAULT_JSON_OUT)
+    parser.add_argument(
+        "--packages",
+        default="",
+        help="Comma separated package names to check (default: every supported app)",
+    )
+    parser.add_argument("--timeout", type=float, default=30.0, help="Per-request timeout in seconds")
+    parser.add_argument("--jobs", type=int, default=4, help="Apps checked concurrently (default: 4)")
+    parser.add_argument("--dry-run", action="store_true", help="Do not touch issues or webhooks")
+    parser.add_argument("--no-issue", action="store_true", help="Skip the tracking issue")
+    parser.add_argument("--no-discord", action="store_true", help="Skip the Discord webhook")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    args = parse_args(argv)
+    if not args.patches_list.exists():
+        print(
+            f"Missing {args.patches_list}; run ./gradlew :patches:generatePatchesList first.",
+            file=sys.stderr,
+        )
+        return 1
+
+    apps, bundle_version = load_apps(args.patches_list)
+    wanted = {name.strip() for name in args.packages.split(",") if name.strip()}
+    if wanted:
+        apps = [app for app in apps if app.package in wanted]
+        for package in sorted(wanted - {app.package for app in apps}):
+            print(f"Not a supported package: {package}", file=sys.stderr)
+    if not apps:
+        print("No apps to check.", file=sys.stderr)
+        return 1
+
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    results = check_all(apps, args.timeout, args.jobs)
+
+    report = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "bundle_version": bundle_version,
+        "counts": {
+            status: sum(1 for result in results if result.status == status)
+            for status in (STATUS_UPDATE, STATUS_CURRENT, STATUS_ANY, STATUS_UNKNOWN)
+        },
+        "apps": [
+            {
+                "name": result.app.name,
+                "package": result.app.package,
+                "supported": list(result.app.supported),
+                "latest": result.latest,
+                "source": result.source,
+                "status": result.status,
+                "versions": result.versions,
+                "errors": result.errors,
+            }
+            for result in results
+        ],
+    }
+    args.json_out.parent.mkdir(parents=True, exist_ok=True)
+    args.json_out.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+    summary = render_summary(results, bundle_version, generated)
+    print()
+    print(summary)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as handle:
+            handle.write(summary + "\n")
+
+    run_url = ""
+    server = os.environ.get("GITHUB_SERVER_URL")
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if server and repository and run_id:
+        run_url = f"{server}/{repository}/actions/runs/{run_id}"
+
+    existing = None if args.dry_run else find_tracking_issue()
+    previous = parse_previous_latest((existing or {}).get("body") or "")
+
+    if args.dry_run:
+        print()
+        print(render_issue_body(results, bundle_version, generated, run_url))
+        return 0
+
+    if not args.no_issue:
+        publish_issue(results, bundle_version, generated, run_url, previous)
+
+    webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if webhook and not args.no_discord:
+        notify_discord(webhook, results, bundle_version, previous)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
