@@ -5,7 +5,7 @@
 - APK test: build `patches-1.15.4.mpp`, áp dụng toàn bộ patch runtime + build-time (Clone app kiểm tra riêng).
 - Trạng thái: `PENDING` chưa test, `PASS` đã xác nhận trên emulator, `PARTIAL` hook/build chạy nhưng phần server/account cần điều kiện ngoài, `FAIL` lỗi.
 
-- Kết quả kiểm tra: **73 PASS**, **39 PARTIAL**, **0 FAIL**.
+- Kết quả kiểm tra: **74 PASS**, **38 PARTIAL**, **0 FAIL**.
 
 ## Danh sách patches
 
@@ -39,7 +39,7 @@
 | 26 | **Custom home screen widget** | Widget | off | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra. | PARTIAL — Extra có đủ switch ẩn caption/avatar/badge/frame/blur + strength; chưa đặt widget lên launcher để xác nhận render. |
 | 27 | **Custom quick reactions** | Chat | off | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. | PASS — Đặt "😀 😃 😄 😁 😆", log Applied 1 override; reaction row hiện 😀, 😃, 😄. |
 | 28 | **Custom zoom tap stops** | Camera | on | Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra. | PASS — Pref zoom stops "1 2 4", volume up xác nhận cycle 1.0x → 2.0x → 4.0x → 1.0x với log LocketVolumeZoom applied=true. |
-| 29 | **Data saver** | Network | off | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. | PARTIAL — Extra switch + hook giảm thumbnail 480/0.55 và inSampleSize>=2; chưa đo upload/thumbnail thực tế khi data saver bật. |
+| 29 | **Data saver** | Network | off | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. | PASS — Bật `locket_extra_data_saver=true`, gửi cùng moment: upload log `2.1 KB ... thumbnails/...webp` (data saver bật) so với `39.7 KB ... thumbnails/...jpg` (tắt), file export `DCIM/Locket` 2,100 bytes vs 40,700 bytes. |
 | 30 | **Default quick reaction** | Chat | off | Chooses which emoji appears first in the quick-reaction row. Applies after restart. | PASS — Pref locket_extra_default_reaction=😎; reaction row hiện 😎 đầu tiên. |
 | 31 | **Default to back camera** | Camera | on | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. | PASS — Khởi động app dùng camera id 0 (dumpsys media.camera), log LocketCameraControls range back 1.0-10.0. |
 | 32 | **Disable History ads** | Privacy | on | Forces Locket's History feed ads off. A Locket Extra switch can allow them again. | PASS — Snapshot android_history_ads_enabled=false và reporting=false; Journal không có ad. |
