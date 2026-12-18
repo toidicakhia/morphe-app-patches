@@ -373,4 +373,48 @@ class LocketHookIntegrityTest {
             "Expected LocketCustomFontPatch.kt to keep default = false"
         )
     }
+
+    @Test
+    fun `native Compose pill and drawer hooks are pinned with zero polling timers`() {
+        val historyBridge = File(patchesRoot, "locket/history/LocketHistoryBridgePatch.kt").readText()
+        assertTrue(
+            historyBridge.contains("LocketCameraLayoutFingerprint") &&
+                historyBridge.contains(
+                    "invoke-static {v\$cameraComposerReg, v\$captureUiReg}, \$QUICK_ACTION_PILL->composeViewfinderPill(Ljava/lang/Object;Ljava/lang/Object;)V"
+                ),
+            "Expected LocketHistoryBridgePatch to hook LocketCameraLayoutFingerprint -> composeViewfinderPill"
+        )
+        assertTrue(
+            historyBridge.contains("LocketHistoryViewerLayoutFingerprint") &&
+                historyBridge.contains(
+                    "invoke-static {v\$historyComposerReg, v\$boxScopeReg, v\$ao7Reg}, \$QUICK_ACTION_PILL->composeHistoryPill(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+                ),
+            "Expected LocketHistoryBridgePatch to hook LocketHistoryViewerLayoutFingerprint -> composeHistoryPill"
+        )
+
+        val viewfinderDrawer = File(patchesRoot, "locket/camera/LocketViewfinderDrawerPatch.kt").readText()
+        assertTrue(
+            viewfinderDrawer.contains("LocketCameraLayoutFingerprint") &&
+                viewfinderDrawer.contains(
+                    "invoke-static {v\$composerReg, v\$captureUiReg}, \$VIEWFINDER_DRAWER->composeDrawer(Ljava/lang/Object;Ljava/lang/Object;)V"
+                ),
+            "Expected LocketViewfinderDrawerPatch to hook LocketCameraLayoutFingerprint -> composeDrawer"
+        )
+
+        val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
+        for (rel in listOf(
+            "history/LocketQuickActionPill.java",
+            "camera/LocketViewfinderDrawer.java"
+        )) {
+            val text = File(extRoot, rel).readText()
+            assertTrue(
+                !text.contains("postDelayed"),
+                "Polling timer postDelayed must not remain in $rel"
+            )
+            assertTrue(
+                !text.contains("POLL_RUNNABLE"),
+                "Polling timer POLL_RUNNABLE must not remain in $rel"
+            )
+        }
+    }
 }
