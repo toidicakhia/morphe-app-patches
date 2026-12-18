@@ -66,6 +66,18 @@ Bộ patch này hiện có **206 bản vá** cho **15 ứng dụng**. Lưu ý l�
 
 ---
 
+## Giới hạn đã biết
+
+### Claude — đăng nhập cần Play Integrity xác nhận ứng dụng
+
+Bản đã patch (ký lại) của `com.anthropic.claude` không đăng nhập được. Server của Anthropic (`/auth/verify_google_mobile`, `/auth/verify_magic_link`) yêu cầu verdict Play Integrity có `appRecognitionVerdict: PLAY_RECOGNIZED`, mà verdict này gắn với chứng chỉ ký của APK. APK ký lại luôn trả về `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, nên mọi cách đăng nhập — Google, mã 6 số qua email, magic link — đều bị từ chối với lỗi *"sign-in could not be completed because the app could not be verified with Google Play"*. Token do Google ký và quyết định nằm ở server Anthropic, nên không bản vá phía client nào tạo ra được. Không chỉ bản mod: bản tải từ Play trên máy root, máy không có Google hoặc máy ảo cũng bị chặn y như vậy khi verdict thiết bị không đạt.
+
+Cách duy nhất giữ được đăng nhập là để ứng dụng giữ nguyên chữ ký gốc của Anthropic: chế độ patch **Root mount** của Morphe, mount đè APK đã patch lên bản cài gốc nên Android vẫn thấy đúng package, chứng chỉ và thư mục dữ liệu cũ. Các bản vá vẫn hoạt động ở chế độ này; patch MicroG-RE không cần thiết và đã bị tắt cho mount install. Máy cũng phải ẩn root đủ tốt để vẫn đạt `MEETS_DEVICE_INTEGRITY`, còn **Fake clean Sift device signals** lo phần dò root của chính ứng dụng.
+
+Không có root thì bản patch không đăng nhập được — hãy dùng Claude trên trình duyệt. Cơ chế này do phía Anthropic áp đặt, bộ patch này không thể vượt qua.
+
+---
+
 ## Tự build từ mã nguồn
 
 Yêu cầu môi trường: **JDK 21**, **Android SDK 36** (cấu hình qua biến `ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`), và tài khoản GitHub có token quyền `read:packages` để tải từ Morphe GitHub Packages registry.
