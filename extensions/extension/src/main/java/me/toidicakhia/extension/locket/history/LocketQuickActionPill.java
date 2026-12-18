@@ -45,8 +45,8 @@ import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 /**
- * Native 120fps Jetpack Compose Quick-Action Pills rendered directly inside Locket's
- * Viewfinder ({@code Lhk2.a}) and History Viewer ({@code Lao7.a}) Compose trees via
+ * Native 120fps Jetpack Compose Quick-Action Pills and Filter Empty State rendered directly inside
+ * Locket's Viewfinder ({@code Lhk2.a}) and History Viewer ({@code Lao7.a}) Compose trees via
  * {@link LocketComposeBridge} — zero polling timers and zero Android View overlays.
  *
  * <ul>
@@ -57,8 +57,12 @@ import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
  *       moment card; hidden on cover screens): <b>Bookmark</b>, <b>Search</b>, <b>Add to VIP</b>
  *       (friends' moments), and <b>Ghost Mark-as-Viewed</b> eye (friends' moments when Ghost
  *       Lockets icon is enabled).</li>
- *   <li><b>Active mode chip</b> directly beneath the pill whenever Search or Bookmarks mode is
- *       active (tap to clear).</li>
+ *   <li><b>Unified active pods</b>: when Bookmarks mode or Search mode is active, the active
+ *       button renders an animated circular warm-amber pod identical across Viewfinder and History
+ *       with zero outer capsule border highlight and zero stacked sub-pill clutter.</li>
+ *   <li><b>Filter empty state</b> ({@link #composeHistoryEmptyState}): native Compose empty view
+ *       shown inside {@code Lao7.a} when an active Bookmarks or Search filter matches zero
+ *       moments.</li>
  * </ul>
  */
 @SuppressWarnings("unused")
@@ -69,6 +73,11 @@ public final class LocketQuickActionPill {
     public static final int MASK_VIP = 1 << 2;
     public static final int MASK_GHOST_VIEW = 1 << 3;
 
+    public static final int ICON_BOOKMARK = 0;
+    public static final int ICON_SEARCH = 1;
+    public static final int ICON_VIP = 2;
+    public static final int ICON_GHOST_VIEW = 3;
+
     private static final String TAG = "LocketQuickActionPill";
 
     // Unique Compose slot-table replace group keys (never collide across siblings).
@@ -76,7 +85,6 @@ public final class LocketQuickActionPill {
     private static final int GROUP_VIEWFINDER_CAPSULE = 0x51A0C110;
     private static final int GROUP_VIEWFINDER_BOOKMARK = 0x51A0C111;
     private static final int GROUP_VIEWFINDER_SEARCH = 0x51A0C112;
-    private static final int GROUP_VIEWFINDER_CHIP = 0x51A0C11F;
 
     private static final int GROUP_HISTORY_ROOT = 0x51A0C102;
     private static final int GROUP_HISTORY_CAPSULE = 0x51A0C120;
@@ -84,24 +92,43 @@ public final class LocketQuickActionPill {
     private static final int GROUP_HISTORY_SEARCH = 0x51A0C122;
     private static final int GROUP_HISTORY_VIP = 0x51A0C123;
     private static final int GROUP_HISTORY_GHOST_VIEW = 0x51A0C124;
-    private static final int GROUP_HISTORY_CHIP = 0x51A0C12F;
 
-    private static final int ICON_BOOKMARK = 0;
-    private static final int ICON_SEARCH = 1;
-    private static final int ICON_VIP = 2;
-    private static final int ICON_GHOST_VIEW = 3;
+    private static final int GROUP_HISTORY_EMPTY = 0x51A0C130;
+    private static final int GROUP_HISTORY_EMPTY_CONTENT = 0x51A0C131;
+    private static final int GROUP_HISTORY_EMPTY_PRIMARY_CTA = 0x51A0C132;
+    private static final int GROUP_HISTORY_EMPTY_SECONDARY_CTA = 0x51A0C133;
 
     // Viewfinder capsule matches stock Flash & Zoom CameraOverlayButton (0x33000000, 34dp, 24dp top).
     private static final int COLOR_VIEWFINDER_BG = 0x33000000;
-    private static final int COLOR_VIEWFINDER_IDLE = 0xE6FFFFFF;
-    // History capsule matches translucent bar below "All Friends v".
-    private static final int COLOR_HISTORY_BG = 0x14FFFFFF;
-    private static final int COLOR_HISTORY_STROKE = 0x1FFFFFFF;
-    private static final int COLOR_HISTORY_IDLE = 0xD6FFFFFF;
+    // History capsule matches soft translucent chrome below "All Friends v".
+    private static final int COLOR_HISTORY_BG = 0x18FFFFFF;
+    private static final int COLOR_HISTORY_STROKE = 0x12FFFFFF;
+    // Crisp 95% white idle ink matching stock Locket chrome on both Camera and History.
+    private static final int COLOR_IDLE_INK = 0xF2FFFFFF;
     private static final int COLOR_GHOST_VIEWED = 0x66FFFFFF;
-    private static final int COLOR_CHIP_BG = 0xCC171717;
     private static final int COLOR_GOLD = 0xFFFFB800;
-    private static final int COLOR_GOLD_STROKE = 0x80FFB800;
+    // Unified per-button warm-amber active pod tokens.
+    private static final int COLOR_POD_FILL = 0x38FFB800;
+    private static final int COLOR_POD_STROKE = 0x73FFB800;
+    private static final int COLOR_SEARCH_LENS_FILL = 0x33FFB800;
+    // Native Compose filter-empty state tokens.
+    private static final int COLOR_EMPTY_EMBLEM_FILL = 0x16FFB800;
+    private static final int COLOR_EMPTY_EMBLEM_STROKE = 0x38FFB800;
+    private static final int COLOR_EMPTY_SEARCH_LENS_FILL = 0x1EFFB800;
+    private static final int COLOR_EMPTY_HEADLINE = 0xF5FFFFFF;
+    private static final int COLOR_EMPTY_SUBTITLE = 0x99FFFFFF;
+    private static final int COLOR_EMPTY_CTA_BG = 0x22FFFFFF;
+    private static final int COLOR_EMPTY_CTA_TEXT = 0xFFFFFFFF;
+
+    private static final int POD_ANIM_DURATION_MS = 180;
+    private static final float POD_SCALE_MIN = 0.78f;
+    private static final float POD_DIAMETER_VIEWFINDER_DP = 26f;
+    private static final float POD_DIAMETER_HISTORY_DP = 28f;
+    private static final float POD_STROKE_DP = 1f;
+    private static final float ICON_STROKE_VIEWFINDER_DP = 1.65f;
+    private static final float ICON_STROKE_HISTORY_DP = 1.8f;
+    private static final float SEARCH_ACTIVE_STROKE_VIEWFINDER_DP = 1.85f;
+    private static final float SEARCH_ACTIVE_STROKE_HISTORY_DP = 2.0f;
 
     private static final float ASPECT_COMPACT_THRESHOLD = 1.8f;
     private static final float HEADER_COMPACT_DP = 45f;
@@ -120,7 +147,6 @@ public final class LocketQuickActionPill {
     private static final float VIEWFINDER_PAD_V_DP = 4f;
     private static final float VIEWFINDER_ICON_DP = 26f;
     private static final float VIEWFINDER_GAP_DP = 10f;
-    private static final float VIEWFINDER_ACTIVE_STROKE_DP = 1.15f;
 
     private static final float HISTORY_RADIUS_DP = 20f;
     private static final float HISTORY_PAD_H_DP = 18f;
@@ -133,13 +159,26 @@ public final class LocketQuickActionPill {
     private static final float HISTORY_BUTTON_TOUCH_DP =
             HISTORY_BOOKMARK_ICON_DP + 2f * HISTORY_TOUCH_SLOP_DP; // 31dp
 
-    private static final float CHIP_GAP_DP = 6f;
-    private static final float CHIP_HEIGHT_DP = 26f;
-    private static final float CHIP_RADIUS_DP = 13f;
-    private static final float CHIP_PAD_H_TOTAL_DP = 24f;
-    private static final float CHIP_TEXT_SP = 11.5f;
-    private static final float CHIP_STROKE_DP = 1f;
-    private static final float CHIP_MIN_WIDTH_DP = 80f;
+    private static final int EMPTY_QUERY_MAX_CHARS = 26;
+    private static final float EMPTY_VERTICAL_LIFT_DP = 16f;
+    private static final float EMPTY_EMBLEM_SIZE_DP = 64f;
+    private static final float EMPTY_EMBLEM_GAP_DP = 20f;
+    private static final float EMPTY_HEADLINE_HEIGHT_DP = 24f;
+    private static final float EMPTY_HEADLINE_SP = 19f;
+    private static final float EMPTY_HEADLINE_GAP_DP = 8f;
+    private static final float EMPTY_SUBTITLE_LINE_HEIGHT_DP = 19f;
+    private static final float EMPTY_SUBTITLE_SP = 13.5f;
+    private static final float EMPTY_CTA_TOP_GAP_DP = 24f;
+    private static final float EMPTY_PRIMARY_CTA_HEIGHT_DP = 40f;
+    private static final float EMPTY_PRIMARY_CTA_RADIUS_DP = 20f;
+    private static final float EMPTY_PRIMARY_CTA_SP = 14f;
+    private static final float EMPTY_PRIMARY_CTA_PAD_H_TOTAL_DP = 44f;
+    private static final float EMPTY_CTA_MIN_WIDTH_DP = 168f;
+    private static final float EMPTY_SECONDARY_CTA_GAP_DP = 10f;
+    private static final float EMPTY_SECONDARY_CTA_HEIGHT_DP = 34f;
+    private static final float EMPTY_SECONDARY_CTA_RADIUS_DP = 17f;
+    private static final float EMPTY_SECONDARY_CTA_SP = 13f;
+    private static final float EMPTY_SECONDARY_CTA_PAD_H_TOTAL_DP = 32f;
 
     private static final Runnable BRIDGE_LISTENER = LocketComposeBridge::notifyHistoryChanged;
 
@@ -149,8 +188,8 @@ public final class LocketQuickActionPill {
     private static final ConcurrentHashMap<Class<?>, Ao7Accessor> AO7_CACHE =
             new ConcurrentHashMap<>();
 
-    // Cached chip typeface and UI-thread scratch draw primitives (zero per-frame allocs at 120fps).
-    private static volatile Typeface cachedChipTypeface;
+    // Cached font bundle and UI-thread scratch draw primitives (zero per-frame allocs at 120fps).
+    private static volatile TypefaceBundle cachedTypefaces;
     private static final ThreadLocal<DrawScratch> DRAW_SCRATCH =
             ThreadLocal.withInitial(DrawScratch::new);
 
@@ -276,6 +315,259 @@ public final class LocketQuickActionPill {
     }
 
     /**
+     * In a Compose {@code Box(Alignment.Center)}, applying
+     * {@code Modifier.padding(top = T, bottom = B).size(w, h)} shifts the inner child's vertical
+     * center by {@code (T - B) / 2}. Setting {@code T = max(0, 2 * dy)} and
+     * {@code B = max(0, -2 * dy)} shifts the child's center by exactly {@code dy} dp.
+     */
+    public static float computeCenterTopPaddingDp(float dyFromCenterDp) {
+        return dyFromCenterDp > 0f ? dyFromCenterDp * 2f : 0f;
+    }
+
+    /**
+     * Companion bottom padding for {@link #computeCenterTopPaddingDp(float)}.
+     */
+    public static float computeCenterBottomPaddingDp(float dyFromCenterDp) {
+        return dyFromCenterDp < 0f ? -dyFromCenterDp * 2f : 0f;
+    }
+
+    /**
+     * Pure-JVM helper determining whether a pill button renders the animated warm-amber active pod.
+     * Pods appear strictly for active filter modes ({@link #ICON_BOOKMARK} when Bookmarks mode is
+     * active; {@link #ICON_SEARCH} when Search mode is active) and never for VIP or Ghost Eye.
+     */
+    public static boolean shouldShowActivePod(int iconKind, boolean bmMode, boolean searchActive) {
+        if (iconKind == ICON_BOOKMARK) {
+            return bmMode;
+        }
+        if (iconKind == ICON_SEARCH) {
+            return searchActive;
+        }
+        return false;
+    }
+
+    /**
+     * Pure-JVM helper determining whether the Bookmark icon draws filled gold.
+     * Filled when Bookmarks filter mode is active OR when the displayed History moment is bookmarked.
+     */
+    public static boolean shouldFillBookmarkIcon(boolean bmMode, boolean momentBookmarked) {
+        return bmMode || momentBookmarked;
+    }
+
+    /**
+     * Pure-JVM helper computing the animated pod scale factor ({@code 0.78 -> 1.0}).
+     */
+    public static float computePodScale(float progress) {
+        return POD_SCALE_MIN + (1f - POD_SCALE_MIN) * clamp01(progress);
+    }
+
+    /**
+     * Pure-JVM helper returning the active pod diameter in dp ({@code 26dp} Viewfinder / {@code 28dp} History).
+     */
+    public static float computePodDiameterDp(boolean isHistory) {
+        return isHistory ? POD_DIAMETER_HISTORY_DP : POD_DIAMETER_VIEWFINDER_DP;
+    }
+
+    /**
+     * Pure-JVM helper interpolating the Search magnifying glass stroke width from idle to active boldened weight.
+     */
+    public static float computeSearchStrokeWidthDp(boolean isHistory, float activeProgress) {
+        float idle = isHistory ? ICON_STROKE_HISTORY_DP : ICON_STROKE_VIEWFINDER_DP;
+        float active = isHistory ? SEARCH_ACTIVE_STROKE_HISTORY_DP : SEARCH_ACTIVE_STROKE_VIEWFINDER_DP;
+        return idle + (active - idle) * clamp01(activeProgress);
+    }
+
+    /**
+     * Pure-JVM helper scaling an ARGB color's alpha channel by {@code t} clamped to {@code [0, 1]}
+     * while preserving its RGB channels verbatim.
+     */
+    public static int interpolateColorAlpha(int argb, float t) {
+        float clamped = clamp01(t);
+        int baseAlpha = (argb >>> 24) & 0xFF;
+        int scaledAlpha = Math.max(0, Math.min(255, Math.round(baseAlpha * clamped)));
+        return (scaledAlpha << 24) | (argb & 0x00FFFFFF);
+    }
+
+    /**
+     * Immutable copy bundle for {@link #composeHistoryEmptyState(Object, Object)}.
+     */
+    public static final class EmptyStateCopy {
+        public final boolean showBookmarkEmblem;
+        public final String headline;
+        public final String subtitle;
+        public final String primaryCtaLabel;
+        public final String secondaryCtaLabel;
+
+        public EmptyStateCopy(
+                boolean showBookmarkEmblem,
+                String headline,
+                String subtitle,
+                String primaryCtaLabel,
+                String secondaryCtaLabel
+        ) {
+            this.showBookmarkEmblem = showBookmarkEmblem;
+            this.headline = headline;
+            this.subtitle = subtitle;
+            this.primaryCtaLabel = primaryCtaLabel;
+            this.secondaryCtaLabel = secondaryCtaLabel;
+        }
+
+        public boolean hasSecondaryCta() {
+            return secondaryCtaLabel != null && !secondaryCtaLabel.isEmpty();
+        }
+    }
+
+    /**
+     * Pure-JVM helper resolving headline, subtitle, emblem icon, and conditional Vault CTA copy
+     * for the native Compose History filter-empty state.
+     */
+    public static EmptyStateCopy resolveEmptyStateCopy(
+            boolean bmMode,
+            boolean searchActive,
+            String query,
+            int vaultCount
+    ) {
+        boolean bookmarksOnly = bmMode && !searchActive;
+        String headline = bookmarksOnly ? "No bookmarked moments" : "No matching moments";
+        String subtitle;
+        if (bookmarksOnly) {
+            subtitle = "Tap the bookmark icon on any moment to save it here.";
+        } else {
+            String trimmedQuery = query != null ? query.trim() : "";
+            if (!trimmedQuery.isEmpty()) {
+                subtitle = "No moments matched \"" + ellipsizeQuery(trimmedQuery, EMPTY_QUERY_MAX_CHARS) + "\".";
+            } else {
+                subtitle = "No moments matched your active filters.";
+            }
+        }
+        String secondaryCta = (bmMode && vaultCount > 0) ? "Open Bookmarks Vault" : null;
+        return new EmptyStateCopy(
+                bookmarksOnly,
+                headline,
+                subtitle,
+                "Show all moments",
+                secondaryCta
+        );
+    }
+
+    /**
+     * Pure-JVM helper truncating a search query to {@code maxChars} with a trailing ellipsis when
+     * longer than {@code maxChars}.
+     */
+    public static String ellipsizeQuery(String query, int maxChars) {
+        if (query == null) {
+            return "";
+        }
+        String trimmed = query.trim();
+        if (maxChars <= 0 || trimmed.length() <= maxChars) {
+            return trimmed;
+        }
+        if (maxChars == 1) {
+            return "\u2026";
+        }
+        String prefix = trimmed.substring(0, maxChars - 1).trim();
+        return prefix + "\u2026";
+    }
+
+    @FunctionalInterface
+    interface TextWidthMeasurer {
+        float measure(String text);
+    }
+
+    /**
+     * Pure-JVM word wrapper returning at most {@code maxLines} lines, ellipsizing the final line
+     * if content exceeds {@code maxWidthPx}.
+     */
+    static String[] wrapTextLines(
+            String text,
+            float maxWidthPx,
+            TextWidthMeasurer measurer,
+            int maxLines
+    ) {
+        if (text == null || text.isEmpty()) {
+            return new String[]{""};
+        }
+        if (maxLines <= 1 || maxWidthPx <= 0f || measurer == null || measurer.measure(text) <= maxWidthPx) {
+            return new String[]{text};
+        }
+
+        String[] words = text.split("\\s+");
+        String[] lines = new String[maxLines];
+        int lineIdx = 0;
+        StringBuilder current = new StringBuilder();
+
+        for (int i = 0; i < words.length; i++) {
+            String word = words[i];
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (current.length() == 0) {
+                current.append(word);
+                continue;
+            }
+            String candidate = current + " " + word;
+            if (measurer.measure(candidate) <= maxWidthPx) {
+                current.append(' ').append(word);
+            } else if (lineIdx + 1 < maxLines) {
+                lines[lineIdx++] = current.toString();
+                current.setLength(0);
+                current.append(word);
+            } else {
+                // Append remaining text to final line and ellipsize to fit.
+                current.append(' ').append(word);
+                for (int j = i + 1; j < words.length; j++) {
+                    if (!words[j].isEmpty()) {
+                        current.append(' ').append(words[j]);
+                    }
+                }
+                break;
+            }
+        }
+        String lastLine = current.toString();
+        if (measurer.measure(lastLine) > maxWidthPx) {
+            lastLine = ellipsizeToWidth(lastLine, maxWidthPx, measurer);
+        }
+        lines[lineIdx++] = lastLine;
+
+        if (lineIdx == lines.length) {
+            return lines;
+        }
+        String[] out = new String[lineIdx];
+        System.arraycopy(lines, 0, out, 0, lineIdx);
+        return out;
+    }
+
+    private static String ellipsizeToWidth(
+            String text,
+            float maxWidthPx,
+            TextWidthMeasurer measurer
+    ) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        final String ellipsis = "\u2026";
+        if (measurer.measure(ellipsis) > maxWidthPx) {
+            return ellipsis;
+        }
+        int end = text.length();
+        while (end > 1) {
+            String candidate = text.substring(0, end).trim() + ellipsis;
+            if (measurer.measure(candidate) <= maxWidthPx) {
+                return candidate;
+            }
+            end--;
+        }
+        return text.substring(0, 1) + ellipsis;
+    }
+
+    private static float clamp01(float value) {
+        if (Float.isNaN(value) || value <= 0f) {
+            return 0f;
+        }
+        return Math.min(1f, value);
+    }
+
+    /**
      * Pure-JVM layout helper computing the History (Moments) pill top margin in pixels so the
      * capsule sits cleanly below the {@code "All Friends v"} header ({@code Lza8.m}/{@code Lmg9.a})
      * and vertically centered above the square moment card ({@code Lao7.a}/{@code Lvk7.c}).
@@ -349,8 +641,8 @@ public final class LocketQuickActionPill {
 
     /**
      * Hooked inside {@code Lhk2.a}'s {@code 0xf5213d67} controls group right before the group
-     * closes. Renders the Viewfinder Quick-Action Pill ({@code [Bookmark, Search]}) and optional
-     * active mode chip directly inside the clipped rounded camera overlay Box.
+     * closes. Renders the Viewfinder Quick-Action Pill ({@code [Bookmark, Search]}) with animated
+     * per-button warm-amber active pods directly inside the clipped rounded camera overlay Box.
      */
     public static void composeViewfinderPill(Object composer, Object captureUi) {
         LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_ROOT, () -> {
@@ -380,9 +672,7 @@ public final class LocketQuickActionPill {
                     true,
                     false
             );
-
-            boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
-            if (mask == 0 && !filterActive) {
+            if (mask == 0) {
                 return;
             }
 
@@ -409,14 +699,18 @@ public final class LocketQuickActionPill {
                             VIEWFINDER_PILL_HEIGHT_DP,
                             VIEWFINDER_RADIUS_DP,
                             COLOR_VIEWFINDER_BG,
-                            (bmMode || searchActive) ? COLOR_GOLD : 0,
-                            (bmMode || searchActive) ? VIEWFINDER_ACTIVE_STROKE_DP : 0f
+                            0,
+                            0f
                     );
                 }
             });
 
             LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_BOOKMARK, () -> {
                 if (showBookmark) {
+                    boolean podActive = shouldShowActivePod(ICON_BOOKMARK, bmMode, searchActive);
+                    float podProgress = LocketComposeBridge.animateFloat(
+                            podActive ? 1f : 0f, POD_ANIM_DURATION_MS, "vf_bm_pod", composer);
+                    boolean bmFilled = shouldFillBookmarkIcon(bmMode, false);
                     emitIconButton(
                             composer,
                             null,
@@ -429,15 +723,19 @@ public final class LocketQuickActionPill {
                             () -> onBookmarkTap(false, null),
                             ICON_BOOKMARK,
                             false,
-                            bmMode,
-                            bmMode,
-                            false
+                            bmFilled,
+                            bmFilled,
+                            false,
+                            podProgress
                     );
                 }
             });
 
             LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_SEARCH, () -> {
                 if (showSearch) {
+                    boolean podActive = shouldShowActivePod(ICON_SEARCH, bmMode, searchActive);
+                    float podProgress = LocketComposeBridge.animateFloat(
+                            podActive ? 1f : 0f, POD_ANIM_DURATION_MS, "vf_search_pod", composer);
                     emitIconButton(
                             composer,
                             null,
@@ -452,20 +750,8 @@ public final class LocketQuickActionPill {
                             false,
                             searchActive,
                             false,
-                            false
-                    );
-                }
-            });
-
-            LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_CHIP, () -> {
-                if (filterActive) {
-                    String chipText = buildModeChipText();
-                    emitModeChip(
-                            composer,
-                            null,
-                            VIEWFINDER_TOP_INSET_DP + VIEWFINDER_PILL_HEIGHT_DP + CHIP_GAP_DP,
-                            chipText,
-                            0f
+                            false,
+                            podProgress
                     );
                 }
             });
@@ -474,8 +760,9 @@ public final class LocketQuickActionPill {
 
     /**
      * Hooked inside {@code Lao7.a}'s {@code BoxWithConstraints} body. Renders the History
-     * Quick-Action Pill ({@code [Bookmark, Search, VIP, Ghost Eye]}) and optional active mode chip
-     * dead-centered between the {@code "All Friends v"} header and the square moment card.
+     * Quick-Action Pill ({@code [Bookmark, Search, VIP, Ghost Eye]}) with unified animated
+     * per-button warm-amber active pods dead-centered between the {@code "All Friends v"} header
+     * and the square moment card.
      */
     public static void composeHistoryPill(Object composer, Object boxScope, Object ao7Instance) {
         LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_ROOT, () -> {
@@ -502,9 +789,7 @@ public final class LocketQuickActionPill {
                     isOwn,
                     showGhostView
             );
-
-            boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
-            if (mask == 0 && !filterActive) {
+            if (mask == 0) {
                 return;
             }
 
@@ -577,6 +862,10 @@ public final class LocketQuickActionPill {
 
             LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_BOOKMARK, () -> {
                 if (showBookmark) {
+                    boolean podActive = shouldShowActivePod(ICON_BOOKMARK, bmMode, searchActive);
+                    float podProgress = LocketComposeBridge.animateFloat(
+                            podActive ? 1f : 0f, POD_ANIM_DURATION_MS, "hist_bm_pod", composer);
+                    boolean bmFilled = shouldFillBookmarkIcon(bmMode, momentBookmarked);
                     emitIconButton(
                             composer,
                             boxScope,
@@ -589,15 +878,19 @@ public final class LocketQuickActionPill {
                             () -> onBookmarkTap(true, current),
                             ICON_BOOKMARK,
                             true,
-                            momentBookmarked || bmMode,
-                            momentBookmarked,
-                            false
+                            bmFilled,
+                            bmFilled,
+                            false,
+                            podProgress
                     );
                 }
             });
 
             LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_SEARCH, () -> {
                 if (showSearch) {
+                    boolean podActive = shouldShowActivePod(ICON_SEARCH, bmMode, searchActive);
+                    float podProgress = LocketComposeBridge.animateFloat(
+                            podActive ? 1f : 0f, POD_ANIM_DURATION_MS, "hist_search_pod", composer);
                     emitIconButton(
                             composer,
                             boxScope,
@@ -612,7 +905,8 @@ public final class LocketQuickActionPill {
                             true,
                             searchActive,
                             false,
-                            false
+                            false,
+                            podProgress
                     );
                 }
             });
@@ -633,7 +927,8 @@ public final class LocketQuickActionPill {
                             true,
                             authorVip,
                             authorVip,
-                            false
+                            false,
+                            0f
                     );
                 }
             });
@@ -654,20 +949,152 @@ public final class LocketQuickActionPill {
                             true,
                             false,
                             false,
-                            momentViewed
+                            momentViewed,
+                            0f
                     );
                 }
             });
+        });
+    }
 
-            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_CHIP, () -> {
-                if (filterActive) {
-                    String chipText = buildModeChipText();
-                    emitModeChip(
+    /**
+     * Hooked inside {@code Lao7.a}'s empty-feed branch whenever a Bookmarks or Search filter is
+     * active and matches zero moments. Renders a calm, centered native Compose empty state with
+     * warm-amber emblem, Proxima Soft typography, full-capsule {@code "Show all moments"} CTA, and
+     * conditional {@code "Open Bookmarks Vault"} shortcut when offline bookmarks exist.
+     */
+    public static void composeHistoryEmptyState(Object composer, Object boxScope) {
+        LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY, () -> {
+            LocketComposeBridge.observeHistoryTick();
+
+            boolean bmMode = LocketHistoryFilterDialog.isBookmarksModeActive();
+            boolean searchActive = LocketHistoryFilterDialog.isSearchModeActive();
+            LocketHistoryBridge.FilterState filter = LocketHistoryBridge.getFilter();
+            String query = filter != null ? filter.query : "";
+
+            Activity activity = LocketComposeBridge.getTrackedActivity();
+            int vaultCount = 0;
+            if (bmMode) {
+                try {
+                    Context ctx = activity != null ? activity : LocketSettings.getAppContext();
+                    vaultCount = LocketBookmarksStore.getCount(ctx);
+                } catch (Throwable ignored) {
+                }
+            }
+
+            final EmptyStateCopy copy = resolveEmptyStateCopy(bmMode, searchActive, query, vaultCount);
+            float d = resolveDensity(activity);
+            float rawScaledD = resolveScaledDensity(activity, d);
+            final float effectiveSpScale = rawScaledD > 0f ? Math.min(rawScaledD, d * 1.2f) : d;
+            float fontScale = Math.max(1f, effectiveSpScale / d);
+            float maxWDp = LocketComposeBridge.boxMaxWidthDp(boxScope);
+            float availableWidthDp = maxWDp > 0f ? maxWDp : 360f;
+            float contentWidthDp = Math.max(220f, Math.min(300f, availableWidthDp - 48f));
+
+            final TypefaceBundle fonts = resolveTypefaces(activity);
+            DrawScratch measureScratch = DRAW_SCRATCH.get();
+
+            measureScratch.textPaint.setTypeface(fonts.regular);
+            measureScratch.textPaint.setTextSize(EMPTY_SUBTITLE_SP * effectiveSpScale);
+            final String[] subtitleLines = wrapTextLines(
+                    copy.subtitle,
+                    contentWidthDp * d,
+                    measureScratch.textPaint::measureText,
+                    2
+            );
+
+            measureScratch.textPaint.setTypeface(fonts.semiBold);
+            measureScratch.textPaint.setTextSize(EMPTY_PRIMARY_CTA_SP * effectiveSpScale);
+            float primaryTextW = measureScratch.textPaint.measureText(copy.primaryCtaLabel) / d;
+            float primaryCtaW = Math.max(
+                    EMPTY_CTA_MIN_WIDTH_DP,
+                    Math.min(contentWidthDp, primaryTextW + EMPTY_PRIMARY_CTA_PAD_H_TOTAL_DP)
+            );
+
+            final boolean showSecondary = copy.hasSecondaryCta();
+            float secondaryCtaW = 0f;
+            if (showSecondary) {
+                measureScratch.textPaint.setTypeface(fonts.semiBold);
+                measureScratch.textPaint.setTextSize(EMPTY_SECONDARY_CTA_SP * effectiveSpScale);
+                float secondaryTextW = measureScratch.textPaint.measureText(copy.secondaryCtaLabel) / d;
+                secondaryCtaW = Math.max(
+                        EMPTY_CTA_MIN_WIDTH_DP,
+                        Math.min(contentWidthDp, secondaryTextW + EMPTY_SECONDARY_CTA_PAD_H_TOTAL_DP)
+                );
+            }
+
+            final float headlineHDp = EMPTY_HEADLINE_HEIGHT_DP * fontScale;
+            final float subtitleLineHDp = EMPTY_SUBTITLE_LINE_HEIGHT_DP * fontScale;
+            float headerBlockH = EMPTY_EMBLEM_SIZE_DP
+                    + EMPTY_EMBLEM_GAP_DP
+                    + headlineHDp
+                    + EMPTY_HEADLINE_GAP_DP
+                    + subtitleLines.length * subtitleLineHDp;
+            float primaryTop = headerBlockH + EMPTY_CTA_TOP_GAP_DP;
+            float primaryBottom = primaryTop + EMPTY_PRIMARY_CTA_HEIGHT_DP;
+            float secondaryTop = primaryBottom + EMPTY_SECONDARY_CTA_GAP_DP;
+            float totalH = showSecondary
+                    ? (secondaryTop + EMPTY_SECONDARY_CTA_HEIGHT_DP)
+                    : primaryBottom;
+
+            float stackTopDy = -EMPTY_VERTICAL_LIFT_DP - (totalH * 0.5f);
+            float headerDy = stackTopDy + (headerBlockH * 0.5f);
+            float primaryDy = stackTopDy + primaryTop + (EMPTY_PRIMARY_CTA_HEIGHT_DP * 0.5f);
+            float secondaryDy = stackTopDy + secondaryTop + (EMPTY_SECONDARY_CTA_HEIGHT_DP * 0.5f);
+
+            final float finalSecondaryW = secondaryCtaW;
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_CONTENT, () ->
+                    emitEmptyStateContent(
                             composer,
                             boxScope,
-                            pillTopDp + HISTORY_PILL_HEIGHT_DP + CHIP_GAP_DP,
-                            chipText,
-                            maxWDp
+                            headerDy,
+                            contentWidthDp,
+                            headerBlockH,
+                            headlineHDp,
+                            subtitleLineHDp,
+                            copy.showBookmarkEmblem,
+                            copy.headline,
+                            subtitleLines,
+                            fonts,
+                            effectiveSpScale
+                    )
+            );
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_PRIMARY_CTA, () ->
+                    emitEmptyStateCta(
+                            composer,
+                            boxScope,
+                            primaryDy,
+                            primaryCtaW,
+                            EMPTY_PRIMARY_CTA_HEIGHT_DP,
+                            EMPTY_PRIMARY_CTA_RADIUS_DP,
+                            COLOR_EMPTY_CTA_BG,
+                            COLOR_EMPTY_CTA_TEXT,
+                            EMPTY_PRIMARY_CTA_SP,
+                            copy.primaryCtaLabel,
+                            fonts.semiBold,
+                            effectiveSpScale,
+                            LocketQuickActionPill::onClearFiltersTap
+                    )
+            );
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_SECONDARY_CTA, () -> {
+                if (showSecondary) {
+                    emitEmptyStateCta(
+                            composer,
+                            boxScope,
+                            secondaryDy,
+                            finalSecondaryW,
+                            EMPTY_SECONDARY_CTA_HEIGHT_DP,
+                            EMPTY_SECONDARY_CTA_RADIUS_DP,
+                            0,
+                            COLOR_GOLD,
+                            EMPTY_SECONDARY_CTA_SP,
+                            copy.secondaryCtaLabel,
+                            fonts.semiBold,
+                            effectiveSpScale,
+                            LocketQuickActionPill::onOpenBookmarksVaultTap
                     );
                 }
             });
@@ -731,7 +1158,8 @@ public final class LocketQuickActionPill {
             boolean historyStyle,
             boolean gold,
             boolean filled,
-            boolean ghostViewed
+            boolean ghostViewed,
+            float podProgress
     ) {
         Object mod = LocketComposeBridge.modifierCompanion();
         Object topCenter = LocketComposeBridge.alignmentTopCenter();
@@ -753,67 +1181,175 @@ public final class LocketQuickActionPill {
             mod = LocketComposeBridge.clickable(mod, contentDescription, enabled, onClick);
         }
         mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) ->
-                drawIconGlyph(canvas, wPx, hPx, d, iconKind, historyStyle, gold, filled, ghostViewed)
+                drawIconGlyph(
+                        canvas,
+                        wPx,
+                        hPx,
+                        d,
+                        iconKind,
+                        historyStyle,
+                        gold,
+                        filled,
+                        ghostViewed,
+                        podProgress
+                )
         );
         LocketComposeBridge.emitBox(mod, composer);
     }
 
-    private static void emitModeChip(
+    private static void emitEmptyStateContent(
             Object composer,
             Object boxScope,
-            float topDp,
-            String chipText,
-            float availableWidthDp
+            float dyFromCenterDp,
+            float widthDp,
+            float heightDp,
+            float headlineHeightDp,
+            float subtitleLineHeightDp,
+            boolean showBookmarkEmblem,
+            String headline,
+            String[] subtitleLines,
+            TypefaceBundle fonts,
+            float scaledD
     ) {
         Object mod = LocketComposeBridge.modifierCompanion();
-        Object topCenter = LocketComposeBridge.alignmentTopCenter();
-        if (mod == null || topCenter == null) {
+        Object center = LocketComposeBridge.alignmentCenter();
+        if (mod == null || center == null) {
             return;
         }
-
-        Activity activity = LocketComposeBridge.getTrackedActivity();
-        float d = resolveDensity(activity);
-        float scaledD = resolveScaledDensity(activity, d);
-        Typeface tf = resolveChipTypeface(activity);
-
-        DrawScratch measureScratch = DRAW_SCRATCH.get();
-        measureScratch.textPaint.setTypeface(tf);
-        measureScratch.textPaint.setTextSize(CHIP_TEXT_SP * scaledD);
-        float textWidthDp = measureScratch.textPaint.measureText(chipText) / d;
-        float maxChipW = availableWidthDp > 0f
-                ? Math.max(CHIP_MIN_WIDTH_DP, availableWidthDp - 32f)
-                : 320f;
-        float chipWidthDp = Math.max(CHIP_MIN_WIDTH_DP, Math.min(maxChipW, textWidthDp + CHIP_PAD_H_TOTAL_DP));
-
-        mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
-        mod = LocketComposeBridge.padding(mod, 0f, topDp, 0f, 0f);
-        mod = LocketComposeBridge.size(mod, chipWidthDp, CHIP_HEIGHT_DP);
-        mod = LocketComposeBridge.clipRounded(mod, CHIP_RADIUS_DP);
-        mod = LocketComposeBridge.clickable(mod, "Clear active filter", true,
-                LocketQuickActionPill::onClearFiltersTap);
-        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, drawDensity) -> {
+        float topPad = computeCenterTopPaddingDp(dyFromCenterDp);
+        float bottomPad = computeCenterBottomPaddingDp(dyFromCenterDp);
+        mod = LocketComposeBridge.alignInBox(boxScope, mod, center);
+        mod = LocketComposeBridge.padding(mod, 0f, topPad, 0f, bottomPad);
+        mod = LocketComposeBridge.size(mod, widthDp, heightDp);
+        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) -> {
             DrawScratch scratch = DRAW_SCRATCH.get();
-            float r = CHIP_RADIUS_DP * drawDensity;
+            Paint fillPaint = scratch.fillPaint;
+            Paint strokePaint = scratch.strokePaint;
+            Paint textPaint = scratch.textPaint;
+            Path path = scratch.path;
 
-            scratch.fillPaint.setColor(COLOR_CHIP_BG);
-            scratch.rectF.set(0f, 0f, wPx, hPx);
-            canvas.drawRoundRect(scratch.rectF, r, r, scratch.fillPaint);
+            float cx = wPx * 0.5f;
+            float emblemRadius = (EMPTY_EMBLEM_SIZE_DP * 0.5f) * d;
+            float emblemCy = emblemRadius;
 
-            float sw = Math.max(1f, CHIP_STROKE_DP * drawDensity);
-            float half = sw * 0.5f;
-            scratch.rectF.set(half, half, wPx - half, hPx - half);
-            scratch.strokePaint.setStrokeWidth(sw);
-            scratch.strokePaint.setColor(COLOR_GOLD_STROKE);
-            float innerR = Math.max(0f, r - half);
-            canvas.drawRoundRect(scratch.rectF, innerR, innerR, scratch.strokePaint);
+            // 1. 64dp warm-amber emblem circle (0x16FFB800 fill + 1dp 0x38FFB800 rim)
+            fillPaint.setColor(COLOR_EMPTY_EMBLEM_FILL);
+            canvas.drawCircle(cx, emblemCy, emblemRadius, fillPaint);
 
-            float drawSpScale = scaledD > 0f ? scaledD : drawDensity;
-            scratch.textPaint.setTypeface(tf);
-            scratch.textPaint.setColor(COLOR_GOLD);
-            scratch.textPaint.setTextSize(CHIP_TEXT_SP * drawSpScale);
+            float rimSw = Math.max(1f, 1f * d);
+            strokePaint.setStrokeWidth(rimSw);
+            strokePaint.setColor(COLOR_EMPTY_EMBLEM_STROKE);
+            canvas.drawCircle(cx, emblemCy, Math.max(0f, emblemRadius - rimSw * 0.5f), strokePaint);
+
+            // 28dp warm-amber emblem glyph
+            strokePaint.setStrokeWidth(2.2f * d);
+            strokePaint.setColor(COLOR_GOLD);
+            if (showBookmarkEmblem) {
+                float hw = 7.6f * d;
+                float hh = 10.4f * d;
+                float notch = 5.4f * d;
+                path.reset();
+                path.moveTo(cx - hw, emblemCy - hh);
+                path.lineTo(cx + hw, emblemCy - hh);
+                path.lineTo(cx + hw, emblemCy + hh);
+                path.lineTo(cx, emblemCy + hh - notch);
+                path.lineTo(cx - hw, emblemCy + hh);
+                path.close();
+                canvas.drawPath(path, strokePaint);
+            } else {
+                float r = 7.8f * d;
+                float gcx = cx - 2.1f * d;
+                float gcy = emblemCy - 2.1f * d;
+                fillPaint.setColor(COLOR_EMPTY_SEARCH_LENS_FILL);
+                canvas.drawCircle(gcx, gcy, r, fillPaint);
+                canvas.drawCircle(gcx, gcy, r, strokePaint);
+                float start = r * 0.72f;
+                float handleEnd = 9.2f * d;
+                canvas.drawLine(
+                        gcx + start,
+                        gcy + start,
+                        cx + handleEnd,
+                        emblemCy + handleEnd,
+                        strokePaint
+                );
+            }
+
+            float drawSpScale = scaledD > 0f ? scaledD : d;
+
+            // 2. Headline (19sp Proxima Soft Bold, 0xF5FFFFFF)
+            float headlineCenterY = (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP
+                    + headlineHeightDp * 0.5f) * d;
+            textPaint.setTypeface(fonts.bold);
+            textPaint.setColor(COLOR_EMPTY_HEADLINE);
+            textPaint.setTextSize(EMPTY_HEADLINE_SP * drawSpScale);
+            Paint.FontMetrics headFm = textPaint.getFontMetrics();
+            float headBaseline = headlineCenterY - ((headFm.ascent + headFm.descent) * 0.5f);
+            canvas.drawText(headline, cx, headBaseline, textPaint);
+
+            // 3. Subtitle (13.5sp Proxima Soft Regular, 0x99FFFFFF, <=2 wrapped lines)
+            float subtitleTopPx = (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP
+                    + headlineHeightDp + EMPTY_HEADLINE_GAP_DP) * d;
+            float lineHeightPx = subtitleLineHeightDp * d;
+            textPaint.setTypeface(fonts.regular);
+            textPaint.setColor(COLOR_EMPTY_SUBTITLE);
+            textPaint.setTextSize(EMPTY_SUBTITLE_SP * drawSpScale);
+            Paint.FontMetrics subFm = textPaint.getFontMetrics();
+            float subBaselineOffset = (lineHeightPx * 0.5f) - ((subFm.ascent + subFm.descent) * 0.5f);
+            for (int i = 0; i < subtitleLines.length; i++) {
+                canvas.drawText(
+                        subtitleLines[i],
+                        cx,
+                        subtitleTopPx + i * lineHeightPx + subBaselineOffset,
+                        textPaint
+                );
+            }
+        });
+        LocketComposeBridge.emitBox(mod, composer);
+    }
+
+    private static void emitEmptyStateCta(
+            Object composer,
+            Object boxScope,
+            float dyFromCenterDp,
+            float widthDp,
+            float heightDp,
+            float radiusDp,
+            int bgColor,
+            int textColor,
+            float textSp,
+            String label,
+            Typeface typeface,
+            float scaledD,
+            Runnable onClick
+    ) {
+        Object mod = LocketComposeBridge.modifierCompanion();
+        Object center = LocketComposeBridge.alignmentCenter();
+        if (mod == null || center == null) {
+            return;
+        }
+        float topPad = computeCenterTopPaddingDp(dyFromCenterDp);
+        float bottomPad = computeCenterBottomPaddingDp(dyFromCenterDp);
+        mod = LocketComposeBridge.alignInBox(boxScope, mod, center);
+        mod = LocketComposeBridge.padding(mod, 0f, topPad, 0f, bottomPad);
+        mod = LocketComposeBridge.size(mod, widthDp, heightDp);
+        mod = LocketComposeBridge.clipRounded(mod, radiusDp);
+        mod = LocketComposeBridge.clickable(mod, label, true, onClick);
+        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) -> {
+            DrawScratch scratch = DRAW_SCRATCH.get();
+            if (bgColor != 0) {
+                float r = radiusDp * d;
+                scratch.fillPaint.setColor(bgColor);
+                scratch.rectF.set(0f, 0f, wPx, hPx);
+                canvas.drawRoundRect(scratch.rectF, r, r, scratch.fillPaint);
+            }
+
+            float drawSpScale = scaledD > 0f ? scaledD : d;
+            scratch.textPaint.setTypeface(typeface);
+            scratch.textPaint.setColor(textColor);
+            scratch.textPaint.setTextSize(textSp * drawSpScale);
             Paint.FontMetrics fm = scratch.textPaint.getFontMetrics();
             float baselineY = (hPx * 0.5f) - ((fm.ascent + fm.descent) * 0.5f);
-            canvas.drawText(chipText, wPx * 0.5f, baselineY, scratch.textPaint);
+            canvas.drawText(label, wPx * 0.5f, baselineY, scratch.textPaint);
         });
         LocketComposeBridge.emitBox(mod, composer);
     }
@@ -827,7 +1363,8 @@ public final class LocketQuickActionPill {
             boolean historyStyle,
             boolean gold,
             boolean filled,
-            boolean ghostViewed
+            boolean ghostViewed,
+            float podProgress
     ) {
         DrawScratch scratch = DRAW_SCRATCH.get();
         Paint strokePaint = scratch.strokePaint;
@@ -836,9 +1373,22 @@ public final class LocketQuickActionPill {
 
         float cx = widthPx * 0.5f;
         float cy = heightPx * 0.5f;
-        int idleColor = historyStyle ? COLOR_HISTORY_IDLE : COLOR_VIEWFINDER_IDLE;
-        int color = gold ? COLOR_GOLD : idleColor;
-        strokePaint.setStrokeWidth((historyStyle ? 1.8f : 1.65f) * d);
+        float t = clamp01(podProgress);
+
+        // Unified animated circular warm-amber pod (identical on Viewfinder & History).
+        if (t > 0.005f) {
+            float podRadius = (computePodDiameterDp(historyStyle) * 0.5f) * d * computePodScale(t);
+            fillPaint.setColor(interpolateColorAlpha(COLOR_POD_FILL, t));
+            canvas.drawCircle(cx, cy, podRadius, fillPaint);
+
+            float rimSw = Math.max(1f, POD_STROKE_DP * d);
+            strokePaint.setStrokeWidth(rimSw);
+            strokePaint.setColor(interpolateColorAlpha(COLOR_POD_STROKE, t));
+            canvas.drawCircle(cx, cy, Math.max(0f, podRadius - rimSw * 0.5f), strokePaint);
+        }
+
+        int color = gold ? COLOR_GOLD : COLOR_IDLE_INK;
+        strokePaint.setStrokeWidth((historyStyle ? ICON_STROKE_HISTORY_DP : ICON_STROKE_VIEWFINDER_DP) * d);
         strokePaint.setColor(color);
         fillPaint.setColor(color);
 
@@ -861,6 +1411,12 @@ public final class LocketQuickActionPill {
             float r = (historyStyle ? 5.4f : 4.5f) * d;
             float gcx = cx - (historyStyle ? 1.5f : 1.3f) * d;
             float gcy = cy - (historyStyle ? 1.5f : 1.3f) * d;
+            if (t > 0.005f) {
+                fillPaint.setColor(interpolateColorAlpha(COLOR_SEARCH_LENS_FILL, t));
+                canvas.drawCircle(gcx, gcy, r, fillPaint);
+            }
+            strokePaint.setStrokeWidth(computeSearchStrokeWidthDp(historyStyle, t) * d);
+            strokePaint.setColor(color);
             canvas.drawCircle(gcx, gcy, r, strokePaint);
             float start = r * 0.72f;
             float handleEnd = (historyStyle ? 6.5f : 5.5f) * d;
@@ -886,7 +1442,7 @@ public final class LocketQuickActionPill {
             }
             canvas.drawPath(path, strokePaint);
         } else if (kind == ICON_GHOST_VIEW) {
-            int eyeColor = ghostViewed ? COLOR_GHOST_VIEWED : COLOR_HISTORY_IDLE;
+            int eyeColor = ghostViewed ? COLOR_GHOST_VIEWED : COLOR_IDLE_INK;
             LocketGhostMode.drawEyeGlyph(
                     canvas, cx, cy, d, !ghostViewed, eyeColor, strokePaint, fillPaint, path
             );
@@ -984,9 +1540,12 @@ public final class LocketQuickActionPill {
         refresh();
     }
 
-    private static String buildModeChipText() {
-        String summary = LocketHistoryFilterDialog.getActiveFilterSummary();
-        return summary + " \u00B7 tap to clear";
+    private static void onOpenBookmarksVaultTap() {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a)) {
+            return;
+        }
+        LocketBookmarksDialog.show(a, LocketQuickActionPill::refresh);
     }
 
     // -------------------------------------------------------------------------
@@ -1135,23 +1694,55 @@ public final class LocketQuickActionPill {
     // Window insets, typography, and display metrics helpers
     // -------------------------------------------------------------------------
 
-    private static Typeface resolveChipTypeface(Activity activity) {
-        Typeface existing = cachedChipTypeface;
-        if (existing != null) {
+    private static final class TypefaceBundle {
+        final String signature;
+        final Typeface bold;
+        final Typeface semiBold;
+        final Typeface regular;
+
+        TypefaceBundle(String signature, Typeface bold, Typeface semiBold, Typeface regular) {
+            this.signature = signature;
+            this.bold = bold;
+            this.semiBold = semiBold;
+            this.regular = regular;
+        }
+    }
+
+    private static TypefaceBundle resolveTypefaces(Activity activity) {
+        String sig;
+        try {
+            sig = LocketFonts.activeFontSignature();
+        } catch (Throwable ignored) {
+            sig = "default";
+        }
+        TypefaceBundle existing = cachedTypefaces;
+        if (existing != null && sig.equals(existing.signature)) {
             return existing;
         }
         Context ctx = activity != null ? activity : LocketSettings.getAppContext();
+        Typeface bold = Typeface.DEFAULT_BOLD;
+        Typeface semiBold = Typeface.DEFAULT_BOLD;
+        Typeface regular = Typeface.DEFAULT;
         if (ctx != null) {
             try {
-                Typeface resolved = LocketFonts.resolveUiTypeface(ctx, LocketFonts.WEIGHT_SEMIBOLD);
-                if (resolved != null) {
-                    cachedChipTypeface = resolved;
-                    return resolved;
+                Typeface resolvedBold = LocketFonts.resolveUiTypeface(ctx, LocketFonts.WEIGHT_BOLD);
+                if (resolvedBold != null) {
+                    bold = resolvedBold;
+                }
+                Typeface resolvedSemi = LocketFonts.resolveUiTypeface(ctx, LocketFonts.WEIGHT_SEMIBOLD);
+                if (resolvedSemi != null) {
+                    semiBold = resolvedSemi;
+                }
+                Typeface resolvedReg = LocketFonts.resolveUiTypeface(ctx, LocketFonts.WEIGHT_REGULAR);
+                if (resolvedReg != null) {
+                    regular = resolvedReg;
                 }
             } catch (Throwable ignored) {
             }
         }
-        return Typeface.DEFAULT_BOLD;
+        TypefaceBundle bundle = new TypefaceBundle(sig, bold, semiBold, regular);
+        cachedTypefaces = bundle;
+        return bundle;
     }
 
     private static int resolveStatusBarHeight(Activity activity) {

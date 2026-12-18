@@ -21,10 +21,14 @@ package me.toidicakhia.extension.locket.history;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
@@ -360,6 +364,204 @@ class LocketQuickActionPillTest {
         FakeCaptureUi recording = new FakeCaptureUi(false, false, true, false);
         assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(recording));
         assertTrue(LocketQuickActionPill.isCaptureUiRecordingOrBusy(recording));
+    }
+
+    @Test
+    void activePodIsIsolatedToActiveFilterButtonsOnly() {
+        // Neither filter active -> no pods anywhere
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, false, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_SEARCH, false, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_VIP, false, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_GHOST_VIEW, false, false));
+
+        // Bookmarks mode active -> ONLY Bookmark gets pod; Search stays unhighlighted
+        assertTrue(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, true, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_SEARCH, true, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_VIP, true, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_GHOST_VIEW, true, false));
+
+        // Search mode active -> ONLY Search gets pod; Bookmark stays unhighlighted
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, false, true));
+        assertTrue(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_SEARCH, false, true));
+
+        // Both active -> both Bookmark and Search get independent pods; VIP & Ghost never do
+        assertTrue(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, true, true));
+        assertTrue(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_SEARCH, true, true));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_VIP, true, true));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_GHOST_VIEW, true, true));
+    }
+
+    @Test
+    void bookmarkThreeStateSemanticsAndSearchStrokeBoldeningMatchSpec() {
+        // State 1: Filter OFF + unbookmarked moment -> outline, no pod
+        assertFalse(LocketQuickActionPill.shouldFillBookmarkIcon(false, false));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, false, false));
+
+        // State 2: Filter OFF + bookmarked moment -> solid filled gold ribbon, NO pod
+        assertTrue(LocketQuickActionPill.shouldFillBookmarkIcon(false, true));
+        assertFalse(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, false, false));
+
+        // State 3: Filter ON -> solid filled gold ribbon + warm-amber pod (even if moment unbookmarked)
+        assertTrue(LocketQuickActionPill.shouldFillBookmarkIcon(true, false));
+        assertTrue(LocketQuickActionPill.shouldFillBookmarkIcon(true, true));
+        assertTrue(LocketQuickActionPill.shouldShowActivePod(
+                LocketQuickActionPill.ICON_BOOKMARK, true, false));
+
+        // Pod geometry & scale curve
+        assertEquals(26f, LocketQuickActionPill.computePodDiameterDp(false), 0.001f);
+        assertEquals(28f, LocketQuickActionPill.computePodDiameterDp(true), 0.001f);
+        assertEquals(0.78f, LocketQuickActionPill.computePodScale(0f), 0.001f);
+        assertEquals(0.89f, LocketQuickActionPill.computePodScale(0.5f), 0.001f);
+        assertEquals(1.0f, LocketQuickActionPill.computePodScale(1f), 0.001f);
+        assertEquals(0.78f, LocketQuickActionPill.computePodScale(-1f), 0.001f);
+        assertEquals(1.0f, LocketQuickActionPill.computePodScale(2f), 0.001f);
+        assertEquals(0.78f, LocketQuickActionPill.computePodScale(Float.NaN), 0.001f);
+
+        // Search stroke boldens from idle to active on both Viewfinder & History
+        assertEquals(1.65f, LocketQuickActionPill.computeSearchStrokeWidthDp(false, 0f), 0.001f);
+        assertEquals(1.85f, LocketQuickActionPill.computeSearchStrokeWidthDp(false, 1f), 0.001f);
+        assertEquals(1.80f, LocketQuickActionPill.computeSearchStrokeWidthDp(true, 0f), 0.001f);
+        assertEquals(2.00f, LocketQuickActionPill.computeSearchStrokeWidthDp(true, 1f), 0.001f);
+    }
+
+    @Test
+    void interpolateColorAlphaScalesAlphaAndPreservesRgbChannels() {
+        int podFill = 0x38FFB800; // alpha = 0x38 (56)
+        assertEquals(0x00FFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, 0f));
+        assertEquals(0x1CFFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, 0.5f));
+        assertEquals(0x38FFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, 1f));
+
+        // Clamping & NaN safety
+        assertEquals(0x00FFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, -0.5f));
+        assertEquals(0x38FFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, 3.0f));
+        assertEquals(0x00FFB800, LocketQuickActionPill.interpolateColorAlpha(podFill, Float.NaN));
+
+        // Pod stroke (0x73FFB800, alpha = 115)
+        int podStroke = 0x73FFB800;
+        assertEquals(0x73FFB800, LocketQuickActionPill.interpolateColorAlpha(podStroke, 1f));
+        int halfStroke = LocketQuickActionPill.interpolateColorAlpha(podStroke, 0.5f);
+        assertEquals(0x00FFB800, halfStroke & 0x00FFFFFF);
+        assertEquals(58, (halfStroke >>> 24) & 0xFF);
+    }
+
+    @Test
+    void emptyStateCopyHandlesBookmarksOnlySearchQueryMediaDateAndVaultCta() {
+        // 1. Bookmarks-only with empty vault -> no secondary CTA
+        LocketQuickActionPill.EmptyStateCopy bmEmptyVault =
+                LocketQuickActionPill.resolveEmptyStateCopy(true, false, "", 0);
+        assertTrue(bmEmptyVault.showBookmarkEmblem);
+        assertEquals("No bookmarked moments", bmEmptyVault.headline);
+        assertEquals("Tap the bookmark icon on any moment to save it here.", bmEmptyVault.subtitle);
+        assertEquals("Show all moments", bmEmptyVault.primaryCtaLabel);
+        assertFalse(bmEmptyVault.hasSecondaryCta());
+        assertNull(bmEmptyVault.secondaryCtaLabel);
+
+        // 2. Bookmarks-only with offline bookmarks in Vault -> shows Open Bookmarks Vault CTA
+        LocketQuickActionPill.EmptyStateCopy bmWithVault =
+                LocketQuickActionPill.resolveEmptyStateCopy(true, false, "", 5);
+        assertTrue(bmWithVault.showBookmarkEmblem);
+        assertEquals("No bookmarked moments", bmWithVault.headline);
+        assertTrue(bmWithVault.hasSecondaryCta());
+        assertEquals("Open Bookmarks Vault", bmWithVault.secondaryCtaLabel);
+
+        // 3. Search with short text query -> Search emblem, quoted query, no Vault CTA
+        LocketQuickActionPill.EmptyStateCopy searchQuery =
+                LocketQuickActionPill.resolveEmptyStateCopy(false, true, "  matcha latte  ", 12);
+        assertFalse(searchQuery.showBookmarkEmblem);
+        assertEquals("No matching moments", searchQuery.headline);
+        assertEquals("No moments matched \"matcha latte\".", searchQuery.subtitle);
+        assertEquals("Show all moments", searchQuery.primaryCtaLabel);
+        assertFalse(searchQuery.hasSecondaryCta());
+
+        // 4. Search with long query (> 26 chars) -> ellipsized cleanly to <= 26 chars
+        String longQuery = "a very long caption search query from last summer";
+        LocketQuickActionPill.EmptyStateCopy searchLong =
+                LocketQuickActionPill.resolveEmptyStateCopy(false, true, longQuery, 0);
+        assertFalse(searchLong.showBookmarkEmblem);
+        assertEquals("No matching moments", searchLong.headline);
+        String ellipsized = LocketQuickActionPill.ellipsizeQuery(longQuery, 26);
+        assertTrue(ellipsized.length() <= 26, "Expected ellipsized length <= 26, got " + ellipsized.length());
+        assertTrue(ellipsized.endsWith("\u2026"));
+        assertEquals("No moments matched \"" + ellipsized + "\".", searchLong.subtitle);
+
+        // Exactly 26 chars is NOT truncated
+        String exact26 = "12345678901234567890123456";
+        assertEquals(exact26, LocketQuickActionPill.ellipsizeQuery(exact26, 26));
+
+        // 5. Search with media/date filter only (no text query)
+        LocketQuickActionPill.EmptyStateCopy filterOnly =
+                LocketQuickActionPill.resolveEmptyStateCopy(false, true, "", 0);
+        assertFalse(filterOnly.showBookmarkEmblem);
+        assertEquals("No matching moments", filterOnly.headline);
+        assertEquals("No moments matched your active filters.", filterOnly.subtitle);
+        assertFalse(filterOnly.hasSecondaryCta());
+
+        // 6. Combined Bookmarks + Search with Vault items -> Search copy + conditional Vault CTA
+        LocketQuickActionPill.EmptyStateCopy combinedWithVault =
+                LocketQuickActionPill.resolveEmptyStateCopy(true, true, "coffee", 3);
+        assertFalse(combinedWithVault.showBookmarkEmblem);
+        assertEquals("No matching moments", combinedWithVault.headline);
+        assertEquals("No moments matched \"coffee\".", combinedWithVault.subtitle);
+        assertTrue(combinedWithVault.hasSecondaryCta());
+        assertEquals("Open Bookmarks Vault", combinedWithVault.secondaryCtaLabel);
+    }
+
+    @Test
+    void centerVerticalShiftPaddingAndSubtitleWrappingStayBounded() {
+        for (float dy : new float[]{-120f, -16f, 0f, 24.5f, 98f}) {
+            float topPad = LocketQuickActionPill.computeCenterTopPaddingDp(dy);
+            float bottomPad = LocketQuickActionPill.computeCenterBottomPaddingDp(dy);
+            assertTrue(topPad >= 0f && bottomPad >= 0f);
+            assertTrue(topPad == 0f || bottomPad == 0f);
+            assertEquals(dy, (topPad - bottomPad) * 0.5f, 0.0001f);
+        }
+
+        // Subtitle wrapping caps cleanly at 2 lines with ellipsis on overflow
+        LocketQuickActionPill.TextWidthMeasurer fixedCharWidth = s -> s.length() * 10f;
+        String[] shortLines = LocketQuickActionPill.wrapTextLines(
+                "No moments matched.", 300f, fixedCharWidth, 2);
+        assertEquals(1, shortLines.length);
+        assertEquals("No moments matched.", shortLines[0]);
+
+        String[] twoLines = LocketQuickActionPill.wrapTextLines(
+                "Tap the bookmark icon on any moment to save it here.", 280f, fixedCharWidth, 2);
+        assertEquals(2, twoLines.length);
+        assertTrue(fixedCharWidth.measure(twoLines[0]) <= 280f);
+        assertTrue(fixedCharWidth.measure(twoLines[1]) <= 280f);
+
+        String[] overflowLines = LocketQuickActionPill.wrapTextLines(
+                "wordone wordtwo wordthree wordfour wordfive wordsix wordseven", 140f, fixedCharWidth, 2);
+        assertEquals(2, overflowLines.length);
+        assertTrue(overflowLines[1].endsWith("\u2026"));
+        assertTrue(fixedCharWidth.measure(overflowLines[1]) <= 140f);
+    }
+
+    @Test
+    void composeHistoryEmptyStatePublicContractExistsAndIsNullSafe() throws NoSuchMethodException {
+        Method m = LocketQuickActionPill.class.getMethod(
+                "composeHistoryEmptyState", Object.class, Object.class);
+        assertNotNull(m);
+        assertTrue(Modifier.isPublic(m.getModifiers()));
+        assertTrue(Modifier.isStatic(m.getModifiers()));
+        assertEquals(void.class, m.getReturnType());
+
+        assertDoesNotThrow(() -> LocketQuickActionPill.composeHistoryEmptyState(null, null));
     }
 
     @SuppressWarnings("unused")
