@@ -8,11 +8,11 @@
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-206-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-15-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-206-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-15-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
-<p> <a href="#danh-sách-ứng-dụng">Ứng dụng hỗ trợ</a> • <a href="#cách-sử-dụng">Cách sử dụng</a> • <a href="#tự-build-từ-mã-nguồn">Tự build</a> • <a href="#đóng-góp">Đóng góp</a> • <a href="#ủng-hộ">Ủng hộ</a> • <a href="PATCHES.md">Chi tiết bản vá</a> • <a href="../CHANGELOG.md">Lịch sử thay đổi</a> </p>
+<p> <a href="#danh-sách-ứng-dụng">Ứng dụng hỗ trợ</a> • <a href="#cách-sử-dụng">Cách sử dụng</a> • <a href="#tự-build-từ-mã-nguồn">Tự build</a> • <a href="#đóng-góp">Đóng góp</a> • <a href="#cộng-đồng">Discord</a> • <a href="#ủng-hộ">Ủng hộ</a> • <a href="PATCHES.md">Chi tiết bản vá</a> • <a href="../CHANGELOG.md">Lịch sử thay đổi</a> </p>
 
 </div>
 
@@ -88,6 +88,14 @@ Mọi đóng góp đều rất được hoan nghênh — từ thêm bản vá m�
 
 * **Báo lỗi & đề xuất tính năng:** Mở báo cáo qua [GitHub Issues](https://github.com/toidicakhia/morphe-app-patches/issues).
 * **Gửi Pull Request:** Đọc **[CONTRIBUTING.md](CONTRIBUTING.md)** trước để nắm rõ yêu cầu, quy chuẩn code và một số mẹo khi làm việc với patch.
+
+---
+
+## Cộng đồng
+
+Tham gia Discord server để được hỗ trợ, cập nhật bản vá và thảo luận:
+
+**[Tham gia toidicakhia's patches trên Discord →](https://discord.gg/evvcz7Muyj)**
 
 ---
 
