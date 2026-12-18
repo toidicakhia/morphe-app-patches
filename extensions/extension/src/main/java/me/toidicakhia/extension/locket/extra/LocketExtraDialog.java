@@ -2654,6 +2654,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Disable store review prompts", ToggleMode.RESTART, FilterCategory.PRIVACY, "play store rating popup", null);
         addFeatureToggle(host, card, LocketSettings.HIDE_REFERRAL_POPUPS, "ic_block", false,
                 "Hide rewarded referral popups", ToggleMode.RESTART, FilterCategory.PRIVACY, "invite referral prompt", null);
+        addFeatureToggle(host, card, LocketSettings.HIDE_BIRTHDAY_PROMPT, "ic_block", false,
+                "Hide birthday prompt", ToggleMode.LIVE, FilterCategory.PRIVACY,
+                "birthday modal bottom sheet popup nag celebrate", null);
         addFeatureToggle(host, card, LocketSettings.PRIVACY_CHOICES, "ic_shield_verified", false,
                 "Privacy Choices setting", ToggleMode.RESTART, FilterCategory.PRIVACY, "gdpr consent choices", null);
         addFeatureToggle(host, card, LocketSettings.ACCOUNT_DATA_EXPORT, "ic_save", false,

@@ -162,6 +162,8 @@ public final class LocketSettings {
             .desc("Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds. Applies after restart.");
     public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails")
             .desc("Covers your email address and phone number on the settings screen. Best effort; may not apply everywhere. Applies immediately.");
+    public static final FeatureBoolSetting HIDE_BIRTHDAY_PROMPT = new FeatureBoolSetting("locket_extra_hide_birthday_prompt", true, LocketPreferences.PROVIDER, "hideBirthdayPrompt")
+            .desc("Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping Profile birthday editing. Takes effect immediately.");
     public static final FeatureBoolSetting HIDE_FROM_RECENTS = new FeatureBoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER, "hideFromRecents")
             .desc("Blanks Locket's card in the recents/overview screen. Applies immediately on Android 14+.");
     public static final FeatureBoolSetting HIDE_GOLD_BUTTON = new FeatureBoolSetting("locket_extra_hide_gold_button", true, LocketPreferences.PROVIDER, "hideGoldButton")
@@ -516,6 +518,14 @@ public final class LocketSettings {
 
     public static void markHideReferralPopupsPatchApplied() {
         markApplied("hideReferralPopups");
+    }
+
+    public static void markHideBirthdayPromptPatchApplied() {
+        markApplied("hideBirthdayPrompt");
+    }
+
+    public static boolean isHideBirthdayPromptPatchApplied() {
+        return isApplied("hideBirthdayPrompt");
     }
 
     public static void markHideGoldButtonPatchApplied() {

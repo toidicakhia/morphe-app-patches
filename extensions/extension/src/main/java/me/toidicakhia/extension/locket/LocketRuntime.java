@@ -234,6 +234,7 @@ public final class LocketRuntime {
         addCustomQuickReactionsConfigConstant(values);
         addUnlockAllOverlaysConfigConstant(values);
         addHideReferralPopupsConfigConstant(values);
+        addHideBirthdayPromptConfigConstant(values);
         addHideGoldButtonConfigConstant(values);
         addAllShareDestinationsConfigConstants(values);
         addFresherCacheConfigConstants(values);
@@ -421,6 +422,29 @@ public final class LocketRuntime {
         values.put(REFERRAL_POPUP_CONFIG_KEY, "");
     }
 
+    public static void addHideBirthdayPromptConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.HIDE_BIRTHDAY_PROMPT.isActive()) {
+            return;
+        }
+        String raw = values.get(BIRTHDAY_CONFIG_KEY);
+        if (raw == null || raw.trim().isEmpty()) {
+            return;
+        }
+        try {
+            JSONObject obj = new JSONObject(raw.trim());
+            obj.put("prompt_interval", JSONObject.NULL);
+            values.put(BIRTHDAY_CONFIG_KEY, obj.toString());
+        } catch (Throwable ignored) {
+            // Preserve malformed or non-object values untouched.
+        }
+    }
+
+    public static boolean shouldBlockBirthdayPrompt(Object source) {
+        return LocketSettings.HIDE_BIRTHDAY_PROMPT.isActive()
+                && source instanceof Enum<?>
+                && "FOREGROUND".equals(((Enum<?>) source).name());
+    }
+
     public static void addHideGoldButtonConfigConstant(Map<String, String> values) {
         if (values == null || !LocketSettings.HIDE_GOLD_BUTTON.isActive()) {
             return;
@@ -508,7 +532,7 @@ public final class LocketRuntime {
         values.put(GROUPS_MODE_KEY, enabled ? "enabled" : "disabled");
         values.put(GROUPS_LIMIT_KEY, enabled ? "50" : "0");
         values.put(BIRTHDAY_CONFIG_KEY, enabled
-                ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":365}" : "");
+                ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":null}" : "");
     }
 
     public static void addHideClutterConfigConstants(Map<String, String> values) {

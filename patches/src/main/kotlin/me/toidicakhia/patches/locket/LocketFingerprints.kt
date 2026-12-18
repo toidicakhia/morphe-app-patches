@@ -1642,3 +1642,18 @@ internal object LocketHomePageContentFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
+
+/**
+ * Birthday prompt presentation entry point in 2.5.2 (`Lqk1.f(Lml1;Ljava/time/MonthDay;)Z`).
+ * Populates `MutableStateFlow Lqk1.e` with the birthday bottom sheet and emits Amplitude event
+ * `"prompted_birthday"` with `"presentation_source"`.
+ */
+internal object LocketBirthdayPromptPresentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf("L", "Ljava/time/MonthDay;"),
+    filters = listOf(
+        string("prompted_birthday"),
+        string("presentation_source"),
+    ),
+)

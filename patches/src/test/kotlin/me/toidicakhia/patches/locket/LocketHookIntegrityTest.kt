@@ -582,4 +582,32 @@ class LocketHookIntegrityTest {
             "Expected Hook 3 replaceInstruction to run before Hook 5 addInstructions in Lgu7.T (bottom-to-top)"
         )
     }
+
+    @Test
+    fun `hide birthday prompt patch pins fingerprint anchors and hook contract`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketBirthdayPromptPresentFingerprint") &&
+                fps.contains("string(\"prompted_birthday\")") &&
+                fps.contains("string(\"presentation_source\")"),
+            "Expected LocketBirthdayPromptPresentFingerprint to anchor \"prompted_birthday\" and \"presentation_source\""
+        )
+
+        val patch = File(
+            patchesRoot,
+            "locket/privacy/LocketHideBirthdayPromptPatch.kt"
+        ).readText().replace("\r\n", "\n")
+        assertTrue(
+            patch.contains("LocketBirthdayPromptPresentFingerprint"),
+            "Expected LocketHideBirthdayPromptPatch to use LocketBirthdayPromptPresentFingerprint"
+        )
+        assertTrue(
+            patch.contains("shouldBlockBirthdayPrompt(Ljava/lang/Object;)Z"),
+            "Expected LocketHideBirthdayPromptPatch to invoke shouldBlockBirthdayPrompt(Ljava/lang/Object;)Z"
+        )
+        assertTrue(
+            patch.contains("markHideBirthdayPromptPatchApplied()V"),
+            "Expected LocketHideBirthdayPromptPatch to invoke markHideBirthdayPromptPatchApplied()V"
+        )
+    }
 }
