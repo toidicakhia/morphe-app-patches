@@ -436,6 +436,11 @@ class LocketHookIntegrityTest {
                 fps.contains("definingClass = \"Lgu7;\",\n    name = \"T\","),
             "Expected LocketHomePagerNestedScrollPreFlingFingerprint to target Lgu7;.T"
         )
+        assertTrue(
+            fps.contains("object LocketScrollableStartDragImmediatelyFingerprint") &&
+                fps.contains("definingClass = \"Lhwd;\",\n    name = \"F1\","),
+            "Expected LocketScrollableStartDragImmediatelyFingerprint to target Lhwd;.F1"
+        )
 
         val swipeStall = File(
             patchesRoot,
@@ -462,6 +467,10 @@ class LocketHookIntegrityTest {
             "Expected LocketFixHistorySwipeStallPatch to hook LocketHomePagerNestedScrollPreFlingFingerprint"
         )
         assertTrue(
+            swipeStall.contains("LocketScrollableStartDragImmediatelyFingerprint.matchSingle()"),
+            "Expected LocketFixHistorySwipeStallPatch to hook LocketScrollableStartDragImmediatelyFingerprint"
+        )
+        assertTrue(
             swipeStall.contains("instance-of v\$defaultMaskReg, v\$connReg, \$HOME_PAGER_NESTED_SCROLL_TYPE") &&
                 swipeStall.contains("const/4 v\$overscrollReg, 0x0"),
             "Expected Hook 1 to null overscroll effect only for outer home pager Lgu7"
@@ -470,6 +479,29 @@ class LocketHookIntegrityTest {
             swipeStall.contains("invoke-static {}, \$SNAPPY_SPRING_FACTORY_REF") &&
                 swipeStall.contains("PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a"),
             "Expected Hook 2A/2B snappy spring and Hook 3 raised pre-fling deadzone (0.02f)"
+        )
+        assertTrue(
+            swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$OVERSCROLL_EFFECT_FIELD_REF") &&
+                swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$ORIENTATION_FIELD_REF") &&
+                swipeStall.contains("instance-of v\$scratchReg, v\$qwdReg, \$PAGER_STATE_SUBCLASS_TYPE") &&
+                swipeStall.contains("iget-object v\$qwdReg, v\$qwdReg, \$TARGET_PAGE_FIELD_REF") &&
+                swipeStall.contains("invoke-virtual {v\$qwdReg}, \$INT_STATE_GET_REF") &&
+                swipeStall.contains(":stock_not_scrolling"),
+            "Expected Hook 4 in Lhwd.F1 to gate startDragImmediately on home-vertical-pager settling to Page 1"
+        )
+        assertTrue(
+            swipeStall.contains("iget-object v\$offsetScratchReg, v\$pagerStateReg, \$TARGET_PAGE_FIELD_REF") &&
+                swipeStall.contains("invoke-static {v\$availableLoReg, v\$availableHiReg}, \$VELOCITY_GET_Y_REF") &&
+                swipeStall.contains("cmpg-float v\$offsetScratchReg, v\$offsetScratchReg, v\$deadzoneReg") &&
+                swipeStall.contains("invoke-static {v\$thisReg, v\$availableLoReg}, \$VELOCITY_BOX_REF") &&
+                swipeStall.contains(":check_deadzone"),
+            "Expected Hook 5 in Lgu7.T to pass upward fling velocity through during Page 1 settle"
+        )
+        val hook3ReplaceIdx = swipeStall.indexOf("preFlingMethod.replaceInstruction(")
+        val hook5InsertIdx = swipeStall.indexOf("preFlingMethod.addInstructions(")
+        assertTrue(
+            hook3ReplaceIdx >= 0 && hook5InsertIdx > hook3ReplaceIdx,
+            "Expected Hook 3 replaceInstruction to run before Hook 5 addInstructions in Lgu7.T (bottom-to-top)"
         )
     }
 }

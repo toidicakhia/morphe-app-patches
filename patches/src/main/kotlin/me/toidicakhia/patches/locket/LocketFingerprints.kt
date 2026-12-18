@@ -1511,3 +1511,20 @@ internal object LocketHomePagerNestedScrollPreFlingFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Compose `ScrollableNode.startDragImmediately()` in 2.5.2 (`Lhwd.F1()Z`).
+ * Checks `scrollingLogic.scrollableState.isScrollInProgress` (`Lqwd.a.a()`) and overscroll
+ * state (`Lqwd.b.c()`) during `PointerEventPass.Initial` to decide whether to consume `DOWN`
+ * immediately. Hook 4 returns `false` when `"home-vertical-pager"` (`Lqwd.b == null`, Vertical,
+ * `Lp34`) is settling toward Page 1 (`Lz2b.r.h() == 1`) so an immediate upward History swipe
+ * reaches `"history-viewer-pager"` instead of being stolen mid-settle.
+ * Verified register layout in 2.5.2 `base.apk`: regs=2, locals=1, ins=1.
+ */
+internal object LocketScrollableStartDragImmediatelyFingerprint : Fingerprint(
+    definingClass = "Lhwd;",
+    name = "F1",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)

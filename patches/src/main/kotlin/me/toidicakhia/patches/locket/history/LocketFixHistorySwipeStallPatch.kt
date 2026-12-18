@@ -28,6 +28,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -36,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketHomePagerContainerFingerprint
 import me.toidicakhia.patches.locket.LocketHomePagerNestedScrollPreFlingFingerprint
+import me.toidicakhia.patches.locket.LocketScrollableStartDragImmediatelyFingerprint
 import me.toidicakhia.patches.locket.LocketVerticalPagerHelperFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -46,6 +48,22 @@ private const val SNAPPY_SPRING_FACTORY_REF = "Lza8;->S()Lqse;"
 private const val HOME_PAGER_NESTED_SCROLL_TYPE = "Lgu7;"
 private const val HOME_PAGER_NESTED_SCROLL_INIT_REF = "Lgu7;-><init>(Lp34;Lpff;)V"
 
+private const val SCROLLING_LOGIC_FIELD_REF = "Lhwd;->e1:Lqwd;"
+private const val SCROLLABLE_STATE_FIELD_REF = "Lqwd;->a:Liwd;"
+private const val OVERSCROLL_EFFECT_FIELD_REF = "Lqwd;->b:Ll0b;"
+private const val ORIENTATION_FIELD_REF = "Lqwd;->d:Lmxa;"
+private const val IS_SCROLL_IN_PROGRESS_REF = "Liwd;->a()Z"
+private const val PAGER_STATE_SUBCLASS_TYPE = "Lp34;"
+private const val PAGER_STATE_BASE_TYPE = "Lz2b;"
+private const val TARGET_PAGE_FIELD_REF = "Lz2b;->r:Lv3b;"
+private const val INT_STATE_GET_REF = "Lv3b;->h()I"
+private const val ENUM_ORDINAL_REF = "Ljava/lang/Enum;->ordinal()I"
+
+private const val HOME_PAGER_STATE_FIELD_REF = "Lgu7;->a:Lp34;"
+private const val PAGER_SCROLL_POSITION_FIELD_REF = "Lz2b;->e:Lqw;"
+private const val VELOCITY_GET_Y_REF = "Lpeg;->e(J)F"
+private const val VELOCITY_BOX_REF = "Lpeg;->a(J)Lpeg;"
+
 private const val DEFAULT_FLING_MASK = 0x1e
 private const val CUSTOM_SPRING_FLING_MASK = 0x16
 private const val NESTED_SCROLL_DEFAULT_BIT = 0x800
@@ -55,10 +73,10 @@ private const val PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a // 0.02f
 @Suppress("unused")
 val locketFixHistorySwipeStallPatch = bytecodePatch(
     name = "Fix history swipe stall",
-    description = "Fixes rapid upward swipes in History stalling for several seconds by disabling " +
-        "overscroll stretch on the outer Camera/History pager, tightening its settle spring, " +
-        "and raising its nested-scroll pre-fling deadzone while preserving stretch overscroll " +
-        "on the History feed itself.",
+    description = "Fixes rapid upward swipes in History stalling or stopping on the first swipe " +
+        "by disabling overscroll stretch on the outer Camera/History pager, tightening its " +
+        "settle spring, raising its nested-scroll pre-fling deadzone, and letting immediate " +
+        "upward History gestures pass through while the outer pager settles to Page 1.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -293,7 +311,13 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         )
 
         // ---------------------------------------------------------------------
-        // Hook 3: Lgu7;->T (onPreFling) — Raise residual deadzone 1e-4f -> 0.02f
+        // Hooks 3 & 5: Lgu7;->T (onPreFling)
+        //   Hook 3 (at deadzoneIdx): Raise residual deadzone 1e-4f -> 0.02f.
+        //   Hook 5 (at pagerStateLoadIdx + 1): When the outer pager is settling
+        //     toward Page 1 (Lz2b.r.h() == 1) and the user flings upward
+        //     (Lpeg.e(available) < 0f), return Velocity.Zero so the History
+        //     feed keeps 100% of Swipe #1's upward fling velocity.
+        //   Applied bottom-to-top so Hook 5's insertion does not shift Hook 3's index.
         // ---------------------------------------------------------------------
         val preFlingMethod = LocketHomePagerNestedScrollPreFlingFingerprint.matchSingle().method
         val preFlingInsns = preFlingMethod.instructions.toList()
@@ -308,11 +332,191 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         )
         val deadzoneReg = (preFlingInsns[deadzoneIdx] as OneRegisterInstruction).registerA
 
+        val pagerStateLoadIdx = (0 until deadzoneIdx).lastOrNull { idx ->
+            preFlingInsns[idx].opcode == Opcode.IGET_OBJECT &&
+                (preFlingInsns[idx] as? ReferenceInstruction)?.reference?.toString() == HOME_PAGER_STATE_FIELD_REF
+        } ?: throw PatchException("Could not locate $HOME_PAGER_STATE_FIELD_REF load in Lgu7;->T.")
+        val pagerStateLoadInsn = preFlingInsns[pagerStateLoadIdx] as TwoRegisterInstruction
+        val pagerStateReg = pagerStateLoadInsn.registerA
+        val thisReg = pagerStateLoadInsn.registerB
+
+        val scrollPosLoadInsn = preFlingInsns.getOrNull(pagerStateLoadIdx + 1)
+        if (scrollPosLoadInsn?.opcode != Opcode.IGET_OBJECT ||
+            (scrollPosLoadInsn as? ReferenceInstruction)?.reference?.toString() != PAGER_SCROLL_POSITION_FIELD_REF ||
+            (scrollPosLoadInsn as TwoRegisterInstruction).registerB != pagerStateReg
+        ) {
+            throw PatchException(
+                "Expected $PAGER_SCROLL_POSITION_FIELD_REF load right after $HOME_PAGER_STATE_FIELD_REF in Lgu7;->T."
+            )
+        }
+        val offsetScratchReg = scrollPosLoadInsn.registerA
+
+        val deadzoneReadBeforeConst = (pagerStateLoadIdx + 1 until deadzoneIdx).any { idx ->
+            referencesRegister(preFlingInsns[idx], deadzoneReg)
+        }
+        if (deadzoneReadBeforeConst) {
+            throw PatchException("Register v$deadzoneReg is unexpectedly used before deadzone const in Lgu7;->T.")
+        }
+
+        val oneConstIdx = (0 until pagerStateLoadIdx).lastOrNull { idx ->
+            val insn = preFlingInsns[idx]
+            insn.opcode == Opcode.CONST_4 &&
+                (insn as NarrowLiteralInstruction).narrowLiteral == 1
+        } ?: throw PatchException("Could not locate const/4 0x1 register before $HOME_PAGER_STATE_FIELD_REF in Lgu7;->T.")
+        val oneConstReg = (preFlingInsns[oneConstIdx] as OneRegisterInstruction).registerA
+        val oneConstOverwritten = (oneConstIdx + 1..pagerStateLoadIdx).any { idx ->
+            writesRegister(preFlingInsns[idx], oneConstReg)
+        }
+        if (oneConstOverwritten) {
+            throw PatchException("Register v$oneConstReg (const 1) is overwritten before Hook 5 site in Lgu7;->T.")
+        }
+
+        val velocityGetYIdx = (deadzoneIdx + 1..preFlingInsns.lastIndex).firstOrNull { idx ->
+            preFlingInsns[idx].opcode == Opcode.INVOKE_STATIC &&
+                (preFlingInsns[idx] as? ReferenceInstruction)?.reference?.toString() == VELOCITY_GET_Y_REF
+        } ?: throw PatchException("Could not locate $VELOCITY_GET_Y_REF call in Lgu7;->T.")
+        val velocityGetYInsn = preFlingInsns[velocityGetYIdx] as FiveRegisterInstruction
+        if (velocityGetYInsn.registerCount != 2) {
+            throw PatchException("Expected 2 argument registers for $VELOCITY_GET_Y_REF in Lgu7;->T.")
+        }
+        val availableLoReg = velocityGetYInsn.registerC
+        val availableHiReg = velocityGetYInsn.registerD
+
+        if (pagerStateReg > 15 || thisReg > 15 || offsetScratchReg > 15 || deadzoneReg > 15 ||
+            oneConstReg > 15 || availableLoReg > 15 || availableHiReg > 15 ||
+            availableHiReg != availableLoReg + 1 || thisReg + 1 != availableLoReg ||
+            offsetScratchReg == deadzoneReg || offsetScratchReg == oneConstReg ||
+            offsetScratchReg == pagerStateReg || offsetScratchReg == thisReg ||
+            offsetScratchReg == availableLoReg || offsetScratchReg == availableHiReg ||
+            deadzoneReg == oneConstReg || deadzoneReg == pagerStateReg || deadzoneReg == thisReg ||
+            deadzoneReg == availableLoReg || deadzoneReg == availableHiReg
+        ) {
+            throw PatchException(
+                "Unexpected register layout for Hook 5 in Lgu7;->T: " +
+                    "this=v$thisReg, avail=v$availableLoReg..v$availableHiReg, pager=v$pagerStateReg, " +
+                    "one=v$oneConstReg, scratch=v$offsetScratchReg, deadzone=v$deadzoneReg."
+            )
+        }
+
+        // Apply Hook 3 first (higher instruction index).
         preFlingMethod.replaceInstruction(
             deadzoneIdx,
             "const v$deadzoneReg, 0x${PATCHED_PRE_FLING_DEADZONE_BITS.toString(16)}"
         )
+
+        // Apply Hook 5 second (lower instruction index, right after `iget-object v13, v10, Lgu7;->a:Lp34;`).
+        preFlingMethod.addInstructions(
+            pagerStateLoadIdx + 1,
+            """
+                iget-object v$offsetScratchReg, v$pagerStateReg, $TARGET_PAGE_FIELD_REF
+                if-eqz v$offsetScratchReg, :check_deadzone
+                invoke-virtual {v$offsetScratchReg}, $INT_STATE_GET_REF
+                move-result v$offsetScratchReg
+                if-ne v$offsetScratchReg, v$oneConstReg, :check_deadzone
+                invoke-static {v$availableLoReg, v$availableHiReg}, $VELOCITY_GET_Y_REF
+                move-result v$offsetScratchReg
+                const/4 v$deadzoneReg, 0x0
+                cmpg-float v$offsetScratchReg, v$offsetScratchReg, v$deadzoneReg
+                if-gez v$offsetScratchReg, :check_deadzone
+                const-wide/16 v$thisReg, 0x0
+                invoke-static {v$thisReg, v$availableLoReg}, $VELOCITY_BOX_REF
+                move-result-object v$thisReg
+                return-object v$thisReg
+                :check_deadzone
+                nop
+            """.trimIndent()
+        )
+
+        // ---------------------------------------------------------------------
+        // Hook 4: Lhwd;->F1()Z (ScrollableNode.startDragImmediately)
+        //   When isScrollInProgress is true on "home-vertical-pager"
+        //   (Lqwd.b == null via Hook 1, Vertical orientation, Lp34 PagerState)
+        //   AND it is settling toward Page 1 (Lz2b.r.h() == 1), return false
+        //   so PointerEventPass.Initial does not steal DOWN from History.
+        //   Uses only the stock 2 registers (v0, v1) with zero outs increase.
+        // ---------------------------------------------------------------------
+        val startDragMethod = LocketScrollableStartDragImmediatelyFingerprint.matchSingle().method
+        val startDragInsns = startDragMethod.instructions.toList()
+
+        if (startDragInsns.size < 5) {
+            throw PatchException("Unexpectedly short instruction list (${startDragInsns.size}) in Lhwd;->F1()Z.")
+        }
+        val loadLogicInsn = startDragInsns[0]
+        val loadStateInsn = startDragInsns[1]
+        val callInProgressInsn = startDragInsns[2]
+        val moveInProgressInsn = startDragInsns[3]
+        val branchInProgressInsn = startDragInsns[4]
+
+        if (loadLogicInsn.opcode != Opcode.IGET_OBJECT ||
+            (loadLogicInsn as? ReferenceInstruction)?.reference?.toString() != SCROLLING_LOGIC_FIELD_REF
+        ) {
+            throw PatchException("Expected $SCROLLING_LOGIC_FIELD_REF at index 0 of Lhwd;->F1()Z.")
+        }
+        val qwdReg = (loadLogicInsn as OneRegisterInstruction).registerA
+
+        if (loadStateInsn.opcode != Opcode.IGET_OBJECT ||
+            (loadStateInsn as? ReferenceInstruction)?.reference?.toString() != SCROLLABLE_STATE_FIELD_REF ||
+            (loadStateInsn as TwoRegisterInstruction).registerB != qwdReg
+        ) {
+            throw PatchException("Expected $SCROLLABLE_STATE_FIELD_REF at index 1 of Lhwd;->F1()Z.")
+        }
+        if (callInProgressInsn.opcode != Opcode.INVOKE_INTERFACE ||
+            (callInProgressInsn as? ReferenceInstruction)?.reference?.toString() != IS_SCROLL_IN_PROGRESS_REF
+        ) {
+            throw PatchException("Expected $IS_SCROLL_IN_PROGRESS_REF at index 2 of Lhwd;->F1()Z.")
+        }
+        if (moveInProgressInsn.opcode != Opcode.MOVE_RESULT) {
+            throw PatchException("Expected move-result at index 3 of Lhwd;->F1()Z.")
+        }
+        val scratchReg = (moveInProgressInsn as OneRegisterInstruction).registerA
+
+        if (branchInProgressInsn.opcode != Opcode.IF_NEZ ||
+            (branchInProgressInsn as OneRegisterInstruction).registerA != scratchReg
+        ) {
+            throw PatchException("Expected if-nez v$scratchReg at index 4 of Lhwd;->F1()Z.")
+        }
+        if (qwdReg == scratchReg || qwdReg > 15 || scratchReg > 15) {
+            throw PatchException(
+                "Unexpected register layout for Hook 4 in Lhwd;->F1()Z: qwd=v$qwdReg, scratch=v$scratchReg."
+            )
+        }
+
+        startDragMethod.addInstructions(
+            4,
+            """
+                if-eqz v$scratchReg, :stock_not_scrolling
+                iget-object v$scratchReg, v$qwdReg, $OVERSCROLL_EFFECT_FIELD_REF
+                if-nez v$scratchReg, :return_true
+                iget-object v$scratchReg, v$qwdReg, $ORIENTATION_FIELD_REF
+                if-eqz v$scratchReg, :return_true
+                invoke-virtual {v$scratchReg}, $ENUM_ORDINAL_REF
+                move-result v$scratchReg
+                if-nez v$scratchReg, :return_true
+                iget-object v$qwdReg, v$qwdReg, $SCROLLABLE_STATE_FIELD_REF
+                instance-of v$scratchReg, v$qwdReg, $PAGER_STATE_SUBCLASS_TYPE
+                if-eqz v$scratchReg, :return_true
+                check-cast v$qwdReg, $PAGER_STATE_BASE_TYPE
+                iget-object v$qwdReg, v$qwdReg, $TARGET_PAGE_FIELD_REF
+                if-eqz v$qwdReg, :return_true
+                invoke-virtual {v$qwdReg}, $INT_STATE_GET_REF
+                move-result v$scratchReg
+                const/4 v$qwdReg, 0x1
+                if-ne v$scratchReg, v$qwdReg, :return_true
+                const/4 v$scratchReg, 0x0
+                return v$scratchReg
+                :return_true
+                const/4 v$scratchReg, 0x1
+                return v$scratchReg
+                :stock_not_scrolling
+                nop
+            """.trimIndent()
+        )
     }
+}
+
+private fun writesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
+    if (!insn.opcode.setsRegister() || insn !is OneRegisterInstruction) return false
+    return insn.registerA == reg || (insn.opcode.setsWideRegister() && insn.registerA + 1 == reg)
 }
 
 private fun referencesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
