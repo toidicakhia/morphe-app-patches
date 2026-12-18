@@ -18,6 +18,7 @@
  */
 package me.toidicakhia.extension.locket.history;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 class LocketQuickActionPillTest {
 
@@ -250,6 +252,82 @@ class LocketQuickActionPillTest {
             LocketCameraControls.onCameraControlVisibility(true, resetContent);
             LocketCameraControls.captureFlashToggleCallback(null);
         }
+    }
+
+    @Test
+    void capsuleWidthMatchesExpectedDpForViewfinderAndHistory() {
+        assertEquals(0f, LocketQuickActionPill.computeCapsuleWidthDp(false, 0), 0.001f);
+        assertEquals(0f, LocketQuickActionPill.computeCapsuleWidthDp(false, -1), 0.001f);
+        assertEquals(0f, LocketQuickActionPill.computeCapsuleWidthDp(true, 0), 0.001f);
+
+        // Viewfinder: 2*10 + n*26 + (n-1)*10
+        assertEquals(46f, LocketQuickActionPill.computeCapsuleWidthDp(false, 1), 0.001f);
+        assertEquals(82f, LocketQuickActionPill.computeCapsuleWidthDp(false, 2), 0.001f);
+        assertEquals(118f, LocketQuickActionPill.computeCapsuleWidthDp(false, 3), 0.001f);
+        assertEquals(154f, LocketQuickActionPill.computeCapsuleWidthDp(false, 4), 0.001f);
+
+        // History: 2*18 + n*19 + (n-1)*22
+        assertEquals(55f, LocketQuickActionPill.computeCapsuleWidthDp(true, 1), 0.001f);
+        assertEquals(96f, LocketQuickActionPill.computeCapsuleWidthDp(true, 2), 0.001f);
+        assertEquals(137f, LocketQuickActionPill.computeCapsuleWidthDp(true, 3), 0.001f);
+        assertEquals(178f, LocketQuickActionPill.computeCapsuleWidthDp(true, 4), 0.001f);
+    }
+
+    @Test
+    void buttonOffsetsAndTopCenterPaddingAreSymmetricAndNonOverlappingForOneToFourButtons() {
+        assertEquals(0, LocketQuickActionPill.computeButtonCenterOffsetsDp(false, 0).length);
+        assertEquals(0, LocketQuickActionPill.computeButtonCenterOffsetsDp(true, 0).length);
+
+        for (boolean isHistory : new boolean[]{false, true}) {
+            float touchSize = LocketQuickActionPill.computeButtonTouchSizeDp(isHistory);
+            for (int count = 1; count <= 4; count++) {
+                float capsuleW = LocketQuickActionPill.computeCapsuleWidthDp(isHistory, count);
+                float[] offsets = LocketQuickActionPill.computeButtonCenterOffsetsDp(isHistory, count);
+                assertEquals(count, offsets.length);
+
+                float sum = 0f;
+                for (int i = 0; i < count; i++) {
+                    float dx = offsets[i];
+                    sum += dx;
+
+                    // Exact horizontal symmetry around capsule center
+                    assertEquals(-offsets[count - 1 - i], dx, 0.0001f,
+                            "Offsets must be symmetric for isHistory=" + isHistory + " count=" + count);
+
+                    // Touch target fits cleanly inside capsule width
+                    float halfCap = capsuleW * 0.5f;
+                    assertTrue(Math.abs(dx) + touchSize * 0.5f <= halfCap + 0.0001f,
+                            "Button " + i + " overflows capsule for isHistory=" + isHistory
+                                    + " count=" + count);
+
+                    // Zero overlap with next button (strict positive clearance between touch targets)
+                    if (i + 1 < count) {
+                        float gap = (offsets[i + 1] - offsets[i]) - touchSize;
+                        assertTrue(gap > 0f,
+                                "Adjacent buttons overlap for isHistory=" + isHistory
+                                        + " count=" + count + " gap=" + gap);
+                    }
+
+                    // Exact Compose Box(TopCenter) shift math: (start - end) / 2 == dx
+                    float startPad = LocketQuickActionPill.computeTopCenterStartPaddingDp(dx);
+                    float endPad = LocketQuickActionPill.computeTopCenterEndPaddingDp(dx);
+                    assertTrue(startPad >= 0f && endPad >= 0f);
+                    assertTrue(startPad == 0f || endPad == 0f,
+                            "At least one horizontal padding must be zero for dx=" + dx);
+                    assertEquals(dx, (startPad - endPad) * 0.5f, 0.0001f,
+                            "Compose TopCenter shift mismatch for dx=" + dx);
+                }
+                assertEquals(0f, sum, 0.0001f);
+            }
+        }
+    }
+
+    @Test
+    void refreshIsSafeNoOpWithoutAndroidLooperAndAdvancesComposeTick() {
+        int before = LocketComposeBridge.observeStateTick();
+        assertDoesNotThrow(LocketQuickActionPill::refresh);
+        int after = LocketComposeBridge.observeStateTick();
+        assertEquals(before + 1, after);
     }
 
     @SuppressWarnings("unused")

@@ -20,49 +20,43 @@ package me.toidicakhia.extension.locket.history;
 
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Rect;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
-import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.util.concurrent.ConcurrentHashMap;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 /**
- * Floating Quick-Action Pill matching old {@code locket-patches} geometry and interactions:
+ * Native 120fps Jetpack Compose Quick-Action Pills rendered directly inside Locket's
+ * Viewfinder ({@code Lhk2.a}) and History Viewer ({@code Lao7.a}) Compose trees via
+ * {@link LocketComposeBridge} — zero polling timers and zero Android View overlays.
+ *
  * <ul>
- *   <li><b>Viewfinder mode</b> (top-center of camera preview; hidden on cover screens &amp; review):
- *       2 icons — <b>Bookmark</b> (tap toggles Bookmarks mode / long-press opens Vault) and
- *       <b>Search</b> (tap opens filter sheet / long-press clears active search).</li>
- *   <li><b>History mode</b> (top-center below History header; hidden on cover screens):
- *       3 icons — <b>Bookmark</b> ribbon (gold filled when current moment is bookmarked; tap toggles
- *       bookmark, long-press toggles Bookmarks mode), <b>Search</b> (gold when active; tap opens
- *       filter sheet, long-press clears search), and <b>Add to VIP</b> (hidden on own moments; gold
- *       when author is VIP; tap opens quick confirm with exact custom save folder).</li>
+ *   <li><b>Viewfinder mode</b> (top-center of clipped camera preview; hidden on cover screens,
+ *       review, &amp; recording): <b>Bookmark</b> (tap toggles Bookmarks mode / long-press opens
+ *       Vault) and <b>Search</b> (tap opens filter sheet / long-press clears active search).</li>
+ *   <li><b>History mode</b> (top-center dead-centered between {@code "All Friends v"} header and
+ *       moment card; hidden on cover screens): <b>Bookmark</b>, <b>Search</b>, <b>Add to VIP</b>
+ *       (friends' moments), and <b>Ghost Mark-as-Viewed</b> eye (friends' moments when Ghost
+ *       Lockets icon is enabled).</li>
  *   <li><b>Active mode chip</b> directly beneath the pill whenever Search or Bookmarks mode is
  *       active (tap to clear).</li>
  * </ul>
@@ -76,13 +70,31 @@ public final class LocketQuickActionPill {
     public static final int MASK_GHOST_VIEW = 1 << 3;
 
     private static final String TAG = "LocketQuickActionPill";
-    private static final String CONTAINER_TAG = "locket_quick_action_pill_host";
-    private static final long POLL_INTERVAL_MS = 220L;
+
+    // Unique Compose slot-table replace group keys (never collide across siblings).
+    private static final int GROUP_VIEWFINDER_ROOT = 0x51A0C101;
+    private static final int GROUP_VIEWFINDER_CAPSULE = 0x51A0C110;
+    private static final int GROUP_VIEWFINDER_BOOKMARK = 0x51A0C111;
+    private static final int GROUP_VIEWFINDER_SEARCH = 0x51A0C112;
+    private static final int GROUP_VIEWFINDER_CHIP = 0x51A0C11F;
+
+    private static final int GROUP_HISTORY_ROOT = 0x51A0C102;
+    private static final int GROUP_HISTORY_CAPSULE = 0x51A0C120;
+    private static final int GROUP_HISTORY_BOOKMARK = 0x51A0C121;
+    private static final int GROUP_HISTORY_SEARCH = 0x51A0C122;
+    private static final int GROUP_HISTORY_VIP = 0x51A0C123;
+    private static final int GROUP_HISTORY_GHOST_VIEW = 0x51A0C124;
+    private static final int GROUP_HISTORY_CHIP = 0x51A0C12F;
+
+    private static final int ICON_BOOKMARK = 0;
+    private static final int ICON_SEARCH = 1;
+    private static final int ICON_VIP = 2;
+    private static final int ICON_GHOST_VIEW = 3;
 
     // Viewfinder capsule matches stock Flash & Zoom CameraOverlayButton (0x33000000, 34dp, 24dp top).
     private static final int COLOR_VIEWFINDER_BG = 0x33000000;
     private static final int COLOR_VIEWFINDER_IDLE = 0xE6FFFFFF;
-    // History capsule matches old locket-patches translucent bar below "All Friends v".
+    // History capsule matches translucent bar below "All Friends v".
     private static final int COLOR_HISTORY_BG = 0x14FFFFFF;
     private static final int COLOR_HISTORY_STROKE = 0x1FFFFFFF;
     private static final int COLOR_HISTORY_IDLE = 0xD6FFFFFF;
@@ -115,29 +127,39 @@ public final class LocketQuickActionPill {
     private static final float HISTORY_PAD_V_DP = 8f;
     private static final float HISTORY_GAP_DP = 22f;
     private static final float HISTORY_BOOKMARK_ICON_DP = 19f;
-    private static final float HISTORY_OTHER_ICON_DP = 18f;
     private static final float HISTORY_TOUCH_SLOP_DP = 6f;
+    private static final float HISTORY_PILL_HEIGHT_DP =
+            HISTORY_BOOKMARK_ICON_DP + 2f * HISTORY_PAD_V_DP; // 35dp
+    private static final float HISTORY_BUTTON_TOUCH_DP =
+            HISTORY_BOOKMARK_ICON_DP + 2f * HISTORY_TOUCH_SLOP_DP; // 31dp
 
-    private static volatile Handler cachedMainHandler;
-    private static final Runnable POLL_RUNNABLE = LocketQuickActionPill::pollSync;
+    private static final float CHIP_GAP_DP = 6f;
+    private static final float CHIP_HEIGHT_DP = 26f;
+    private static final float CHIP_RADIUS_DP = 13f;
+    private static final float CHIP_PAD_H_TOTAL_DP = 24f;
+    private static final float CHIP_TEXT_SP = 11.5f;
+    private static final float CHIP_STROKE_DP = 1f;
+    private static final float CHIP_MIN_WIDTH_DP = 80f;
+
     private static final Runnable BRIDGE_LISTENER = LocketQuickActionPill::refresh;
 
-    private static Handler mainHandler() {
-        Handler h = cachedMainHandler;
-        if (h == null) {
-            h = new Handler(Looper.getMainLooper());
-            cachedMainHandler = h;
-        }
-        return h;
-    }
+    // Cached reflection handles for Lhm2 (CaptureUi) and Lao7 (History viewer lambda).
+    private static final ConcurrentHashMap<Class<?>, CaptureUiAccessor> CAPTURE_UI_CACHE =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Ao7Accessor> AO7_CACHE =
+            new ConcurrentHashMap<>();
 
-    private static boolean callbacksRegistered;
-    private static volatile boolean pollerPaused;
-    private static WeakReference<Activity> activityRef = new WeakReference<>(null);
-    private static WeakReference<PillViews> viewsRef = new WeakReference<>(null);
+    // Cached chip typeface and UI-thread scratch draw primitives (zero per-frame allocs at 120fps).
+    private static volatile Typeface cachedChipTypeface;
+    private static final ThreadLocal<DrawScratch> DRAW_SCRATCH =
+            ThreadLocal.withInitial(DrawScratch::new);
 
     private LocketQuickActionPill() {
     }
+
+    // -------------------------------------------------------------------------
+    // Pure-JVM deterministic visibility & geometry helpers
+    // -------------------------------------------------------------------------
 
     /**
      * Pure-JVM deterministic bitmask computing which buttons appear in the Quick-Action Pill.
@@ -194,6 +216,66 @@ public final class LocketQuickActionPill {
     }
 
     /**
+     * Pure-JVM helper computing the capsule width in dp for {@code visibleCount} buttons.
+     */
+    public static float computeCapsuleWidthDp(boolean isHistory, int visibleCount) {
+        if (visibleCount <= 0) {
+            return 0f;
+        }
+        if (isHistory) {
+            return 2f * HISTORY_PAD_H_DP
+                    + visibleCount * HISTORY_BOOKMARK_ICON_DP
+                    + (visibleCount - 1) * HISTORY_GAP_DP;
+        }
+        return 2f * VIEWFINDER_PAD_H_DP
+                + visibleCount * VIEWFINDER_ICON_DP
+                + (visibleCount - 1) * VIEWFINDER_GAP_DP;
+    }
+
+    /**
+     * Pure-JVM helper computing the interactive touch target width/height in dp per button.
+     */
+    public static float computeButtonTouchSizeDp(boolean isHistory) {
+        return isHistory ? HISTORY_BUTTON_TOUCH_DP : VIEWFINDER_ICON_DP;
+    }
+
+    /**
+     * Pure-JVM helper computing each visible button's horizontal center offset relative to the
+     * capsule's horizontal center (in dp, negative = left, positive = right).
+     */
+    public static float[] computeButtonCenterOffsetsDp(boolean isHistory, int visibleCount) {
+        if (visibleCount <= 0) {
+            return new float[0];
+        }
+        float step = isHistory
+                ? (HISTORY_BOOKMARK_ICON_DP + HISTORY_GAP_DP)
+                : (VIEWFINDER_ICON_DP + VIEWFINDER_GAP_DP);
+        float mid = (visibleCount - 1) * 0.5f;
+        float[] offsets = new float[visibleCount];
+        for (int i = 0; i < visibleCount; i++) {
+            offsets[i] = (i - mid) * step;
+        }
+        return offsets;
+    }
+
+    /**
+     * In a Compose {@code Box(Alignment.TopCenter)}, applying
+     * {@code Modifier.padding(start = S, end = E).size(w, h)} shifts the inner child's horizontal
+     * center by {@code (S - E) / 2}. Setting {@code S = max(0, 2 * dx)} and
+     * {@code E = max(0, -2 * dx)} shifts the child's center by exactly {@code dx} dp.
+     */
+    public static float computeTopCenterStartPaddingDp(float dxFromCenterDp) {
+        return dxFromCenterDp > 0f ? dxFromCenterDp * 2f : 0f;
+    }
+
+    /**
+     * Companion end padding for {@link #computeTopCenterStartPaddingDp(float)}.
+     */
+    public static float computeTopCenterEndPaddingDp(float dxFromCenterDp) {
+        return dxFromCenterDp < 0f ? -dxFromCenterDp * 2f : 0f;
+    }
+
+    /**
      * Pure-JVM layout helper computing the History (Moments) pill top margin in pixels so the
      * capsule sits cleanly below the {@code "All Friends v"} header ({@code Lza8.m}/{@code Lmg9.a})
      * and vertically centered above the square moment card ({@code Lao7.a}/{@code Lvk7.c}).
@@ -237,6 +319,10 @@ public final class LocketQuickActionPill {
         return Math.max(minSafeTop, centeredTop);
     }
 
+    // -------------------------------------------------------------------------
+    // Lifecycle & zero-polling Compose state invalidation
+    // -------------------------------------------------------------------------
+
     /** Hooked in {@code MainActivity.onCreate} via {@code invoke-static/range {p0 .. p0}}. */
     public static void install(Activity activity) {
         if (!isAlive(activity)) {
@@ -245,689 +331,814 @@ public final class LocketQuickActionPill {
         try {
             LocketBookmarksStore.init(activity);
             LocketVipStore.init(activity);
+            LocketComposeBridge.trackActivity(activity);
             LocketHistoryBridge.addChangeListener(BRIDGE_LISTENER);
-            registerLifecycleCallbacks(activity);
-
-            if (activityRef.get() != activity) {
-                mainHandler().removeCallbacks(POLL_RUNNABLE);
-                activityRef = new WeakReference<>(activity);
-                viewsRef = new WeakReference<>(null);
-                pollerPaused = false;
-            }
-            mainHandler().post(POLL_RUNNABLE);
         } catch (Throwable t) {
             LocketLogger.w(TAG, "Failed installing quick-action pill", t);
         }
     }
 
-    /** Schedules an immediate main-thread refresh of the floating pill & active mode chip. */
+    /** Triggers instant next-frame Compose recomposition via {@link LocketComposeBridge}. */
     public static void refresh() {
-        Handler h = mainHandler();
-        h.removeCallbacks(POLL_RUNNABLE);
-        h.post(POLL_RUNNABLE);
+        LocketComposeBridge.notifyStateChanged();
     }
 
-    private static void registerLifecycleCallbacks(Activity activity) {
-        Application app = activity.getApplication();
-        if (app == null) {
-            return;
-        }
-        synchronized (LocketQuickActionPill.class) {
-            if (callbacksRegistered) {
+    // -------------------------------------------------------------------------
+    // Native Jetpack Compose entry points (hooked in Lhk2.a and Lao7.a)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Hooked inside {@code Lhk2.a}'s {@code 0xf5213d67} controls group right before the group
+     * closes. Renders the Viewfinder Quick-Action Pill ({@code [Bookmark, Search]}) and optional
+     * active mode chip directly inside the clipped rounded camera overlay Box.
+     */
+    public static void composeViewfinderPill(Object composer, Object captureUi) {
+        LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_ROOT, () -> {
+            LocketComposeBridge.observeStateTick();
+
+            boolean reviewScreen = readCaptureUiReviewScreen(captureUi);
+            boolean recording = readCaptureUiRecording(captureUi);
+            if (reviewScreen) {
+                LocketHistoryBridge.clearHistoryVisible();
+            } else {
+                LocketHistoryBridge.onCameraViewfinderVisible();
+            }
+
+            if (!LocketSettings.QUICK_ACTION_PILL.isActive()
+                    || LocketCompactPreviewScale.isCoverLayout()
+                    || reviewScreen
+                    || recording) {
                 return;
             }
-            callbacksRegistered = true;
-        }
-        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override
-            public void onActivityResumed(Activity resumed) {
-                if (resumed != null && resumed == activityRef.get()) {
-                    pollerPaused = false;
-                    refresh();
-                }
-            }
 
-            @Override
-            public void onActivityPaused(Activity paused) {
-                if (paused != null && paused == activityRef.get()) {
-                    pollerPaused = true;
-                    mainHandler().removeCallbacks(POLL_RUNNABLE);
-                }
-            }
-
-            @Override
-            public void onActivityDestroyed(Activity destroyed) {
-                if (destroyed != null && destroyed == activityRef.get()) {
-                    pollerPaused = true;
-                    mainHandler().removeCallbacks(POLL_RUNNABLE);
-                    LocketHistoryBridge.removeChangeListener(BRIDGE_LISTENER);
-                    detachCurrentViews();
-                    activityRef.clear();
-                    viewsRef.clear();
-                }
-            }
-
-            @Override public void onActivityCreated(Activity a, Bundle b) {}
-            @Override public void onActivityStarted(Activity a) {}
-            @Override public void onActivityStopped(Activity a) {}
-            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
-        });
-    }
-
-    private static void detachCurrentViews() {
-        PillViews views = viewsRef.get();
-        if (views != null && views.root.getParent() instanceof ViewGroup) {
-            ((ViewGroup) views.root.getParent()).removeView(views.root);
-        }
-    }
-
-    private static void pollSync() {
-        if (pollerPaused) {
-            return;
-        }
-        Activity activity = activityRef.get();
-        if (!isAlive(activity)) {
-            mainHandler().removeCallbacks(POLL_RUNNABLE);
-            return;
-        }
-        try {
-            syncOnMain(activity);
-        } catch (Throwable t) {
-            LocketLogger.w(TAG, "Quick-action pill sync error", t);
-        }
-        if (!pollerPaused && isAlive(activity)) {
-            Handler h = mainHandler();
-            h.removeCallbacks(POLL_RUNNABLE);
-            h.postDelayed(POLL_RUNNABLE, POLL_INTERVAL_MS);
-        }
-    }
-
-    private static void syncOnMain(Activity activity) {
-        View rawContent = activity.findViewById(android.R.id.content);
-        if (!(rawContent instanceof ViewGroup)) {
-            return;
-        }
-        ViewGroup content = (ViewGroup) rawContent;
-
-        PillViews views = viewsRef.get();
-        boolean masterEnabled = LocketSettings.QUICK_ACTION_PILL.isActive()
-                && !LocketCompactPreviewScale.isCoverLayout();
-
-        if (!masterEnabled) {
-            if (views != null && views.root.getVisibility() != View.GONE) {
-                views.root.setVisibility(View.GONE);
-            }
-            return;
-        }
-
-        if (views == null || views.root.getParent() != content) {
-            View existing = content.findViewWithTag(CONTAINER_TAG);
-            if (existing != null && existing.getParent() instanceof ViewGroup) {
-                ((ViewGroup) existing.getParent()).removeView(existing);
-            }
-            views = new PillViews(activity);
-            viewsRef = new WeakReference<>(views);
-            FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL
+            boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+            int mask = computeVisibleButtons(
+                    false,
+                    searchBookmarksActive,
+                    LocketSettings.PILL_SHOW_BOOKMARK.get(),
+                    LocketSettings.PILL_SHOW_SEARCH.get(),
+                    LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
+                    LocketSettings.PILL_SHOW_VIP.get(),
+                    true,
+                    false
             );
-            content.addView(views.root, rootLp);
-        }
 
-        // Determine Viewfinder vs Camera Review vs History vs Hidden.
-        boolean reviewScreen = LocketCameraControls.isReviewScreen();
-        if (reviewScreen) {
-            LocketHistoryBridge.clearHistoryVisible();
-            if (views.root.getVisibility() != View.GONE) {
-                views.root.setVisibility(View.GONE);
-            }
-            return;
-        }
-
-        Rect previewRect = LocketCameraControls.findPreviewRect(content, views.root);
-        boolean cameraSurfaceVisible = previewRect != null
-                && previewRect.width() > 0
-                && previewRect.height() >= previewRect.width() * 0.45f;
-        if (cameraSurfaceVisible) {
-            LocketHistoryBridge.onCameraViewfinderVisible();
-        }
-        boolean viewfinderVisible = cameraSurfaceVisible
-                && LocketCameraControls.isControlsVisible()
-                && !LocketCameraControls.isReviewScreen();
-        boolean historyVisible = !cameraSurfaceVisible
-                && !reviewScreen
-                && LocketHistoryBridge.isHistoryScreenActive();
-
-        if (!viewfinderVisible && !historyVisible) {
-            if (views.root.getVisibility() != View.GONE) {
-                views.root.setVisibility(View.GONE);
-            }
-            return;
-        }
-
-        LocketHistoryMoment current = historyVisible ? LocketHistoryBridge.getCurrentMoment() : null;
-        boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
-        boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
-        boolean showGhostView = LocketSettings.GHOST_LOCKETS.isActive()
-                && LocketSettings.GHOST_SHOW_MARK_ICON.get();
-
-        int mask = computeVisibleButtons(
-                historyVisible,
-                searchBookmarksActive,
-                LocketSettings.PILL_SHOW_BOOKMARK.get(),
-                LocketSettings.PILL_SHOW_SEARCH.get(),
-                LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
-                LocketSettings.PILL_SHOW_VIP.get(),
-                isOwn,
-                showGhostView
-        );
-
-        boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
-        if (mask == 0 && !filterActive) {
-            if (views.root.getVisibility() != View.GONE) {
-                views.root.setVisibility(View.GONE);
-            }
-            return;
-        }
-
-        views.bindState(activity, historyVisible, current, mask, searchBookmarksActive);
-
-        float d = density(activity);
-        int[] loc = new int[2];
-        content.getLocationInWindow(loc);
-        int topMarginPx;
-        if (viewfinderVisible && previewRect != null) {
-            topMarginPx = Math.max(0, previewRect.top - loc[1] + dp(d, VIEWFINDER_TOP_INSET_DP));
-        } else {
-            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-            int screenW = content.getWidth() > 0 ? content.getWidth() : dm.widthPixels;
-            int screenH = content.getHeight() > 0 ? content.getHeight() : dm.heightPixels;
-            int statusBarPx = resolveStatusBarHeight(activity, content);
-            int navBarPx = resolveNavBarHeight(activity, content);
-            int defaultPillH = dp(d, HISTORY_BOOKMARK_ICON_DP + 2f * HISTORY_PAD_V_DP);
-            int pillH = views.capsule.getHeight() > 0 ? views.capsule.getHeight() : defaultPillH;
-            int absTop = computeHistoryPillTopPx(statusBarPx, navBarPx, screenW, screenH, pillH, d);
-            topMarginPx = Math.max(0, absTop - loc[1]);
-        }
-
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) views.root.getLayoutParams();
-        if (lp != null && lp.topMargin != topMarginPx) {
-            lp.topMargin = topMarginPx;
-            views.root.setLayoutParams(lp);
-        }
-
-        if (views.root.getVisibility() != View.VISIBLE) {
-            views.root.setVisibility(View.VISIBLE);
-        }
-        if (content.getChildCount() > 0 && content.getChildAt(content.getChildCount() - 1) != views.root) {
-            views.root.bringToFront();
-        }
-    }
-
-    private static final class PillViews {
-        final LinearLayout root;
-        final LinearLayout capsule;
-        final IconButtonView bookmarkBtn;
-        final IconButtonView searchBtn;
-        final IconButtonView vipBtn;
-        final IconButtonView ghostViewBtn;
-        final TextView modeChip;
-
-        private final float d;
-        private boolean currentIsHistory;
-        private LocketHistoryMoment boundMoment;
-        private int styledMode = -1; // 0 = viewfinder, 1 = history
-        private boolean styledActiveStroke;
-        private int styledMask = -1;
-
-        PillViews(Activity activity) {
-            this.d = density(activity);
-
-            root = new LinearLayout(activity);
-            root.setTag(CONTAINER_TAG);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setGravity(Gravity.CENTER_HORIZONTAL);
-            root.setElevation(dp(d, 8));
-            root.setVisibility(View.GONE);
-
-            capsule = new LinearLayout(activity);
-            capsule.setOrientation(LinearLayout.HORIZONTAL);
-            capsule.setGravity(Gravity.CENTER_VERTICAL);
-
-            bookmarkBtn = new IconButtonView(activity, IconButtonView.ICON_BOOKMARK);
-            bookmarkBtn.setContentDescription("Bookmark");
-            bookmarkBtn.setOnClickListener(v -> onBookmarkTap());
-            bookmarkBtn.setOnLongClickListener(v -> {
-                onBookmarkLongPress();
-                return true;
-            });
-            capsule.addView(bookmarkBtn, new LinearLayout.LayoutParams(
-                    dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
-
-            searchBtn = new IconButtonView(activity, IconButtonView.ICON_SEARCH);
-            searchBtn.setContentDescription("Search History");
-            searchBtn.setOnClickListener(v -> onSearchTap());
-            searchBtn.setOnLongClickListener(v -> {
-                onSearchLongPress();
-                return true;
-            });
-            capsule.addView(searchBtn, new LinearLayout.LayoutParams(
-                    dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
-
-            vipBtn = new IconButtonView(activity, IconButtonView.ICON_VIP);
-            vipBtn.setContentDescription("Add to VIP Auto-Save");
-            vipBtn.setOnClickListener(v -> onVipTap());
-            capsule.addView(vipBtn, new LinearLayout.LayoutParams(
-                    dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
-
-            ghostViewBtn = new IconButtonView(activity, IconButtonView.ICON_GHOST_VIEW);
-            ghostViewBtn.setContentDescription("Mark as viewed");
-            ghostViewBtn.setOnClickListener(v -> onGhostViewTap());
-            capsule.addView(ghostViewBtn, new LinearLayout.LayoutParams(
-                    dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
-
-            root.addView(capsule);
-
-            modeChip = new TextView(activity);
-            modeChip.setTextColor(COLOR_GOLD);
-            modeChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-            modeChip.setTypeface(LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_SEMIBOLD));
-            modeChip.setSingleLine(true);
-            modeChip.setGravity(Gravity.CENTER);
-            modeChip.setPadding(dp(d, 12), dp(d, 5), dp(d, 12), dp(d, 5));
-            GradientDrawable chipBg = new GradientDrawable();
-            chipBg.setColor(COLOR_CHIP_BG);
-            chipBg.setCornerRadius(dp(d, 999));
-            chipBg.setStroke(Math.max(1, dp(d, 1)), COLOR_GOLD_STROKE);
-            modeChip.setBackground(chipBg);
-            modeChip.setVisibility(View.GONE);
-            modeChip.setOnClickListener(v -> {
-                LocketHistoryFilterDialog.clearAllFilters();
-                Activity a = activityRef.get();
-                if (isAlive(a)) {
-                    toast(a, "Filters cleared");
-                }
-                refresh();
-            });
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.topMargin = dp(d, 6);
-            root.addView(modeChip, chipLp);
-        }
-
-        private void applyCapsuleStyle(boolean isHistory, boolean activeStroke, int mask) {
-            int mode = isHistory ? 1 : 0;
-            boolean modeChanged = styledMode != mode;
-            boolean strokeChanged = !isHistory && styledActiveStroke != activeStroke;
-            boolean maskChanged = styledMask != mask;
-            if (!modeChanged && !strokeChanged && !maskChanged) {
+            boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
+            if (mask == 0 && !filterActive) {
                 return;
-            }
-            styledMode = mode;
-            styledActiveStroke = activeStroke;
-            styledMask = mask;
-
-            if (modeChanged || strokeChanged) {
-                GradientDrawable pillBg = new GradientDrawable();
-                if (isHistory) {
-                    pillBg.setColor(COLOR_HISTORY_BG);
-                    pillBg.setCornerRadius(dp(d, HISTORY_RADIUS_DP));
-                    pillBg.setStroke(Math.max(1, dp(d, 1f)), COLOR_HISTORY_STROKE);
-                } else {
-                    pillBg.setColor(COLOR_VIEWFINDER_BG);
-                    pillBg.setCornerRadius(dp(d, VIEWFINDER_RADIUS_DP));
-                    if (activeStroke) {
-                        pillBg.setStroke(Math.max(1, dp(d, VIEWFINDER_ACTIVE_STROKE_DP)), COLOR_GOLD);
-                    } else {
-                        pillBg.setStroke(0, 0);
-                    }
-                }
-                capsule.setBackground(pillBg);
-            }
-
-            if (modeChanged) {
-                if (isHistory) {
-                    int slop = dp(d, HISTORY_TOUCH_SLOP_DP);
-                    int padH = Math.max(0, dp(d, HISTORY_PAD_H_DP) - slop);
-                    int padV = Math.max(0, dp(d, HISTORY_PAD_V_DP) - slop);
-                    capsule.setMinimumHeight(dp(d, VIEWFINDER_PILL_HEIGHT_DP));
-                    capsule.setPadding(padH, padV, padH, padV);
-                } else {
-                    capsule.setMinimumHeight(dp(d, VIEWFINDER_PILL_HEIGHT_DP));
-                    capsule.setPadding(
-                            dp(d, VIEWFINDER_PAD_H_DP),
-                            dp(d, VIEWFINDER_PAD_V_DP),
-                            dp(d, VIEWFINDER_PAD_H_DP),
-                            dp(d, VIEWFINDER_PAD_V_DP)
-                    );
-                }
-                bookmarkBtn.setHistoryStyle(isHistory);
-                searchBtn.setHistoryStyle(isHistory);
-                vipBtn.setHistoryStyle(isHistory);
-                ghostViewBtn.setHistoryStyle(isHistory);
-            }
-
-            // Recompute exact icon sizes and inter-icon gaps for visible buttons.
-            int gapPx = isHistory
-                    ? Math.max(0, dp(d, HISTORY_GAP_DP) - 2 * dp(d, HISTORY_TOUCH_SLOP_DP))
-                    : dp(d, VIEWFINDER_GAP_DP);
-            int extraSlop = isHistory ? 2 * dp(d, HISTORY_TOUCH_SLOP_DP) : 0;
-
-            boolean firstShown = false;
-            firstShown = applyButtonLayout(
-                    bookmarkBtn,
-                    (mask & MASK_BOOKMARK) != 0,
-                    isHistory ? dp(d, HISTORY_BOOKMARK_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
-                    gapPx,
-                    firstShown
-            );
-            firstShown = applyButtonLayout(
-                    searchBtn,
-                    (mask & MASK_SEARCH) != 0,
-                    isHistory ? dp(d, HISTORY_OTHER_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
-                    gapPx,
-                    firstShown
-            );
-            firstShown = applyButtonLayout(
-                    vipBtn,
-                    (mask & MASK_VIP) != 0,
-                    isHistory ? dp(d, HISTORY_OTHER_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
-                    gapPx,
-                    firstShown
-            );
-            applyButtonLayout(
-                    ghostViewBtn,
-                    (mask & MASK_GHOST_VIEW) != 0,
-                    isHistory ? dp(d, HISTORY_OTHER_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
-                    gapPx,
-                    firstShown
-            );
-        }
-
-        private static boolean applyButtonLayout(
-                View button,
-                boolean visible,
-                int sizePx,
-                int gapPx,
-                boolean hasPreviousVisible
-        ) {
-            if (!visible) {
-                return hasPreviousVisible;
-            }
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) button.getLayoutParams();
-            int leftMargin = hasPreviousVisible ? gapPx : 0;
-            if (lp == null || lp.width != sizePx || lp.height != sizePx || lp.leftMargin != leftMargin) {
-                LinearLayout.LayoutParams next = new LinearLayout.LayoutParams(sizePx, sizePx);
-                next.leftMargin = leftMargin;
-                button.setLayoutParams(next);
-            }
-            return true;
-        }
-
-        void bindState(
-                Activity activity,
-                boolean isHistory,
-                LocketHistoryMoment moment,
-                int mask,
-                boolean searchBookmarksActive
-        ) {
-            this.currentIsHistory = isHistory;
-            this.boundMoment = moment;
-
-            int capsuleVis = mask == 0 ? View.GONE : View.VISIBLE;
-            if (capsule.getVisibility() != capsuleVis) {
-                capsule.setVisibility(capsuleVis);
-            }
-
-            int bmVis = (mask & MASK_BOOKMARK) != 0 ? View.VISIBLE : View.GONE;
-            int searchVis = (mask & MASK_SEARCH) != 0 ? View.VISIBLE : View.GONE;
-            int vipVis = (mask & MASK_VIP) != 0 ? View.VISIBLE : View.GONE;
-            int ghostVis = (mask & MASK_GHOST_VIEW) != 0 ? View.VISIBLE : View.GONE;
-
-            if (bookmarkBtn.getVisibility() != bmVis) {
-                bookmarkBtn.setVisibility(bmVis);
-            }
-            if (searchBtn.getVisibility() != searchVis) {
-                searchBtn.setVisibility(searchVis);
-            }
-            if (vipBtn.getVisibility() != vipVis) {
-                vipBtn.setVisibility(vipVis);
-            }
-            if (ghostViewBtn.getVisibility() != ghostVis) {
-                ghostViewBtn.setVisibility(ghostVis);
             }
 
             boolean bmMode = searchBookmarksActive && LocketHistoryFilterDialog.isBookmarksModeActive();
-            boolean momentBookmarked = isHistory && moment != null
-                    && LocketBookmarksStore.isBookmarkedFast(moment.uid);
-            bookmarkBtn.setActiveState(momentBookmarked || bmMode, momentBookmarked || (!isHistory && bmMode));
-
             boolean searchActive = searchBookmarksActive && LocketHistoryFilterDialog.isSearchModeActive();
-            searchBtn.setActiveState(searchActive, false);
+            boolean showBookmark = (mask & MASK_BOOKMARK) != 0;
+            boolean showSearch = (mask & MASK_SEARCH) != 0;
+            int visibleCount = (showBookmark ? 1 : 0) + (showSearch ? 1 : 0);
+            float[] offsets = computeButtonCenterOffsetsDp(false, visibleCount);
+            float capsuleW = computeCapsuleWidthDp(false, visibleCount);
+            float btnTopDp = VIEWFINDER_TOP_INSET_DP + VIEWFINDER_PAD_V_DP;
 
-            boolean authorVip = isHistory && moment != null && !moment.authorUid.isEmpty()
-                    && LocketVipStore.isVipFast(moment.authorUid);
-            vipBtn.setActiveState(authorVip, authorVip);
+            int slot = 0;
+            final float bmDx = showBookmark ? offsets[slot++] : 0f;
+            final float searchDx = showSearch ? offsets[slot] : 0f;
 
-            boolean momentViewed = isHistory && moment != null
-                    && LocketGhostMode.isMomentMarkedViewed(moment.uid);
-            ghostViewBtn.setGhostViewedState(momentViewed);
-            ghostViewBtn.setEnabled(!momentViewed);
-            ghostViewBtn.setClickable(!momentViewed);
-            ghostViewBtn.setContentDescription(momentViewed ? "Marked as viewed" : "Mark as viewed");
-
-            applyCapsuleStyle(isHistory, bmMode || searchActive, mask);
-
-            if (searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive()) {
-                String summary = LocketHistoryFilterDialog.getActiveFilterSummary();
-                String chipText = summary + " \u00B7 tap to clear";
-                if (!chipText.equals(String.valueOf(modeChip.getText()))) {
-                    modeChip.setText(chipText);
+            LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_CAPSULE, () -> {
+                if (visibleCount > 0) {
+                    emitCapsule(
+                            composer,
+                            null,
+                            VIEWFINDER_TOP_INSET_DP,
+                            capsuleW,
+                            VIEWFINDER_PILL_HEIGHT_DP,
+                            VIEWFINDER_RADIUS_DP,
+                            COLOR_VIEWFINDER_BG,
+                            (bmMode || searchActive) ? COLOR_GOLD : 0,
+                            (bmMode || searchActive) ? VIEWFINDER_ACTIVE_STROKE_DP : 0f
+                    );
                 }
-                if (modeChip.getVisibility() != View.VISIBLE) {
-                    modeChip.setVisibility(View.VISIBLE);
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_BOOKMARK, () -> {
+                if (showBookmark) {
+                    emitIconButton(
+                            composer,
+                            null,
+                            bmDx,
+                            btnTopDp,
+                            VIEWFINDER_ICON_DP,
+                            "Bookmark",
+                            true,
+                            () -> onBookmarkLongPress(false),
+                            () -> onBookmarkTap(false, null),
+                            ICON_BOOKMARK,
+                            false,
+                            bmMode,
+                            bmMode,
+                            false
+                    );
                 }
-            } else if (modeChip.getVisibility() != View.GONE) {
-                modeChip.setVisibility(View.GONE);
-            }
-        }
+            });
 
-        private void onBookmarkTap() {
-            Activity a = activityRef.get();
-            if (!isAlive(a)) return;
-            if (currentIsHistory && boundMoment != null) {
-                boolean added = LocketBookmarksStore.toggleBookmark(a, boundMoment);
-                toast(a, added ? "Bookmarked" : "Removed bookmark");
-                refresh();
-            } else {
-                boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
-                toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
-                refresh();
-            }
-        }
+            LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_SEARCH, () -> {
+                if (showSearch) {
+                    emitIconButton(
+                            composer,
+                            null,
+                            searchDx,
+                            btnTopDp,
+                            VIEWFINDER_ICON_DP,
+                            "Search History",
+                            true,
+                            LocketQuickActionPill::onSearchLongPress,
+                            LocketQuickActionPill::onSearchTap,
+                            ICON_SEARCH,
+                            false,
+                            searchActive,
+                            false,
+                            false
+                    );
+                }
+            });
 
-        private void onBookmarkLongPress() {
-            Activity a = activityRef.get();
-            if (!isAlive(a)) return;
-            if (currentIsHistory) {
-                boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
-                toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
-                refresh();
-            } else {
-                LocketBookmarksDialog.show(a, LocketQuickActionPill::refresh);
-            }
-        }
+            LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_CHIP, () -> {
+                if (filterActive) {
+                    String chipText = buildModeChipText();
+                    emitModeChip(
+                            composer,
+                            null,
+                            VIEWFINDER_TOP_INSET_DP + VIEWFINDER_PILL_HEIGHT_DP + CHIP_GAP_DP,
+                            chipText,
+                            0f
+                    );
+                }
+            });
+        });
+    }
 
-        private void onSearchTap() {
-            Activity a = activityRef.get();
-            if (!isAlive(a)) return;
-            LocketHistoryFilterDialog.show(a, LocketQuickActionPill::refresh);
-        }
+    /**
+     * Hooked inside {@code Lao7.a}'s {@code BoxWithConstraints} body. Renders the History
+     * Quick-Action Pill ({@code [Bookmark, Search, VIP, Ghost Eye]}) and optional active mode chip
+     * dead-centered between the {@code "All Friends v"} header and the square moment card.
+     */
+    public static void composeHistoryPill(Object composer, Object boxScope, Object ao7Instance) {
+        LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_ROOT, () -> {
+            LocketComposeBridge.observeStateTick();
 
-        private void onSearchLongPress() {
-            Activity a = activityRef.get();
-            if (!isAlive(a)) return;
-            if (LocketHistoryFilterDialog.isSearchModeActive()) {
-                LocketHistoryFilterDialog.clearSearchMode();
-                toast(a, "Search cleared");
-                refresh();
-            } else {
-                LocketHistoryFilterDialog.show(a, LocketQuickActionPill::refresh);
-            }
-        }
-
-        private void onVipTap() {
-            Activity a = activityRef.get();
-            if (!isAlive(a) || boundMoment == null || boundMoment.isOwn || boundMoment.authorUid.isEmpty()) {
+            if (!LocketSettings.QUICK_ACTION_PILL.isActive()
+                    || LocketCompactPreviewScale.isCoverLayout()) {
                 return;
             }
-            LocketVipDialog.showQuickConfirm(
-                    a,
-                    boundMoment.authorUid,
-                    boundMoment.resolvedDisplayName(),
-                    LocketQuickActionPill::refresh
+
+            LocketHistoryMoment current = resolveCurrentHistoryMoment(ao7Instance);
+            boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
+            boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+            boolean showGhostView = LocketSettings.GHOST_LOCKETS.isActive()
+                    && LocketSettings.GHOST_SHOW_MARK_ICON.get();
+
+            int mask = computeVisibleButtons(
+                    true,
+                    searchBookmarksActive,
+                    LocketSettings.PILL_SHOW_BOOKMARK.get(),
+                    LocketSettings.PILL_SHOW_SEARCH.get(),
+                    LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
+                    LocketSettings.PILL_SHOW_VIP.get(),
+                    isOwn,
+                    showGhostView
+            );
+
+            boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
+            if (mask == 0 && !filterActive) {
+                return;
+            }
+
+            Activity activity = LocketComposeBridge.getTrackedActivity();
+            float d = resolveDensity(activity);
+            float maxWDp = LocketComposeBridge.boxMaxWidthDp(boxScope);
+            float maxHDp = LocketComposeBridge.boxMaxHeightDp(boxScope);
+            int screenW;
+            int screenH;
+            if (maxWDp > 0f && maxHDp > 0f) {
+                screenW = Math.round(maxWDp * d);
+                screenH = Math.round(maxHDp * d);
+            } else if (activity != null) {
+                DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+                screenW = dm.widthPixels;
+                screenH = dm.heightPixels;
+            } else {
+                screenW = 1080;
+                screenH = 2400;
+            }
+            int statusBarPx = resolveStatusBarHeight(activity);
+            int navBarPx = resolveNavBarHeight(activity);
+            int pillHPx = dp(d, HISTORY_PILL_HEIGHT_DP);
+            int topPx = computeHistoryPillTopPx(statusBarPx, navBarPx, screenW, screenH, pillHPx, d);
+            final float pillTopDp = topPx / d;
+            final float btnTopDp = pillTopDp + (HISTORY_PILL_HEIGHT_DP - HISTORY_BUTTON_TOUCH_DP) * 0.5f;
+
+            boolean showBookmark = (mask & MASK_BOOKMARK) != 0;
+            boolean showSearch = (mask & MASK_SEARCH) != 0;
+            boolean showVip = (mask & MASK_VIP) != 0;
+            boolean showGhost = (mask & MASK_GHOST_VIEW) != 0;
+
+            int visibleCount = (showBookmark ? 1 : 0)
+                    + (showSearch ? 1 : 0)
+                    + (showVip ? 1 : 0)
+                    + (showGhost ? 1 : 0);
+            float[] offsets = computeButtonCenterOffsetsDp(true, visibleCount);
+            float capsuleW = computeCapsuleWidthDp(true, visibleCount);
+
+            int slot = 0;
+            final float bmDx = showBookmark ? offsets[slot++] : 0f;
+            final float searchDx = showSearch ? offsets[slot++] : 0f;
+            final float vipDx = showVip ? offsets[slot++] : 0f;
+            final float ghostDx = showGhost ? offsets[slot] : 0f;
+
+            boolean bmMode = searchBookmarksActive && LocketHistoryFilterDialog.isBookmarksModeActive();
+            boolean momentBookmarked = current != null
+                    && LocketBookmarksStore.isBookmarkedFast(current.uid);
+            boolean searchActive = searchBookmarksActive && LocketHistoryFilterDialog.isSearchModeActive();
+            boolean authorVip = current != null && !current.authorUid.isEmpty()
+                    && LocketVipStore.isVipFast(current.authorUid);
+            boolean momentViewed = current != null
+                    && LocketGhostMode.isMomentMarkedViewed(current.uid);
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_CAPSULE, () -> {
+                if (visibleCount > 0) {
+                    emitCapsule(
+                            composer,
+                            boxScope,
+                            pillTopDp,
+                            capsuleW,
+                            HISTORY_PILL_HEIGHT_DP,
+                            HISTORY_RADIUS_DP,
+                            COLOR_HISTORY_BG,
+                            COLOR_HISTORY_STROKE,
+                            1f
+                    );
+                }
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_BOOKMARK, () -> {
+                if (showBookmark) {
+                    emitIconButton(
+                            composer,
+                            boxScope,
+                            bmDx,
+                            btnTopDp,
+                            HISTORY_BUTTON_TOUCH_DP,
+                            "Bookmark",
+                            true,
+                            () -> onBookmarkLongPress(true),
+                            () -> onBookmarkTap(true, current),
+                            ICON_BOOKMARK,
+                            true,
+                            momentBookmarked || bmMode,
+                            momentBookmarked,
+                            false
+                    );
+                }
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_SEARCH, () -> {
+                if (showSearch) {
+                    emitIconButton(
+                            composer,
+                            boxScope,
+                            searchDx,
+                            btnTopDp,
+                            HISTORY_BUTTON_TOUCH_DP,
+                            "Search History",
+                            true,
+                            LocketQuickActionPill::onSearchLongPress,
+                            LocketQuickActionPill::onSearchTap,
+                            ICON_SEARCH,
+                            true,
+                            searchActive,
+                            false,
+                            false
+                    );
+                }
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_VIP, () -> {
+                if (showVip) {
+                    emitIconButton(
+                            composer,
+                            boxScope,
+                            vipDx,
+                            btnTopDp,
+                            HISTORY_BUTTON_TOUCH_DP,
+                            "Add to VIP Auto-Save",
+                            true,
+                            null,
+                            () -> onVipTap(current),
+                            ICON_VIP,
+                            true,
+                            authorVip,
+                            authorVip,
+                            false
+                    );
+                }
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_GHOST_VIEW, () -> {
+                if (showGhost) {
+                    emitIconButton(
+                            composer,
+                            boxScope,
+                            ghostDx,
+                            btnTopDp,
+                            HISTORY_BUTTON_TOUCH_DP,
+                            momentViewed ? "Marked as viewed" : "Mark as viewed",
+                            !momentViewed,
+                            null,
+                            () -> onGhostViewTap(current),
+                            ICON_GHOST_VIEW,
+                            true,
+                            false,
+                            false,
+                            momentViewed
+                    );
+                }
+            });
+
+            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_CHIP, () -> {
+                if (filterActive) {
+                    String chipText = buildModeChipText();
+                    emitModeChip(
+                            composer,
+                            boxScope,
+                            pillTopDp + HISTORY_PILL_HEIGHT_DP + CHIP_GAP_DP,
+                            chipText,
+                            maxWDp
+                    );
+                }
+            });
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Native Compose element emitters (120fps RenderNode drawBehind)
+    // -------------------------------------------------------------------------
+
+    private static void emitCapsule(
+            Object composer,
+            Object boxScope,
+            float topDp,
+            float widthDp,
+            float heightDp,
+            float radiusDp,
+            int bgColor,
+            int strokeColor,
+            float strokeWidthDp
+    ) {
+        Object mod = LocketComposeBridge.modifierCompanion();
+        Object topCenter = LocketComposeBridge.alignmentTopCenter();
+        if (mod == null || topCenter == null) {
+            return;
+        }
+        mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
+        mod = LocketComposeBridge.padding(mod, 0f, topDp, 0f, 0f);
+        mod = LocketComposeBridge.size(mod, widthDp, heightDp);
+        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) -> {
+            DrawScratch scratch = DRAW_SCRATCH.get();
+            float r = radiusDp * d;
+            scratch.fillPaint.setColor(bgColor);
+            scratch.rectF.set(0f, 0f, wPx, hPx);
+            canvas.drawRoundRect(scratch.rectF, r, r, scratch.fillPaint);
+
+            if (strokeColor != 0 && strokeWidthDp > 0f) {
+                float sw = Math.max(1f, strokeWidthDp * d);
+                float half = sw * 0.5f;
+                scratch.rectF.set(half, half, wPx - half, hPx - half);
+                scratch.strokePaint.setStrokeWidth(sw);
+                scratch.strokePaint.setColor(strokeColor);
+                float innerR = Math.max(0f, r - half);
+                canvas.drawRoundRect(scratch.rectF, innerR, innerR, scratch.strokePaint);
+            }
+        });
+        LocketComposeBridge.emitBox(mod, composer);
+    }
+
+    private static void emitIconButton(
+            Object composer,
+            Object boxScope,
+            float dxFromCenterDp,
+            float topDp,
+            float sizeDp,
+            String contentDescription,
+            boolean enabled,
+            Runnable onLongClick,
+            Runnable onClick,
+            int iconKind,
+            boolean historyStyle,
+            boolean gold,
+            boolean filled,
+            boolean ghostViewed
+    ) {
+        Object mod = LocketComposeBridge.modifierCompanion();
+        Object topCenter = LocketComposeBridge.alignmentTopCenter();
+        if (mod == null || topCenter == null) {
+            return;
+        }
+        float startPad = computeTopCenterStartPaddingDp(dxFromCenterDp);
+        float endPad = computeTopCenterEndPaddingDp(dxFromCenterDp);
+
+        mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
+        mod = LocketComposeBridge.padding(mod, startPad, topDp, endPad, 0f);
+        mod = LocketComposeBridge.size(mod, sizeDp, sizeDp);
+        mod = LocketComposeBridge.clipCircle(mod);
+        if (onLongClick != null) {
+            mod = LocketComposeBridge.combinedClickable(
+                    mod, contentDescription, enabled, onLongClick, onClick
+            );
+        } else {
+            mod = LocketComposeBridge.clickable(mod, contentDescription, enabled, onClick);
+        }
+        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) ->
+                drawIconGlyph(canvas, wPx, hPx, d, iconKind, historyStyle, gold, filled, ghostViewed)
+        );
+        LocketComposeBridge.emitBox(mod, composer);
+    }
+
+    private static void emitModeChip(
+            Object composer,
+            Object boxScope,
+            float topDp,
+            String chipText,
+            float availableWidthDp
+    ) {
+        Object mod = LocketComposeBridge.modifierCompanion();
+        Object topCenter = LocketComposeBridge.alignmentTopCenter();
+        if (mod == null || topCenter == null) {
+            return;
+        }
+
+        Activity activity = LocketComposeBridge.getTrackedActivity();
+        float d = resolveDensity(activity);
+        float scaledD = resolveScaledDensity(activity, d);
+        Typeface tf = resolveChipTypeface(activity);
+
+        DrawScratch measureScratch = DRAW_SCRATCH.get();
+        measureScratch.textPaint.setTypeface(tf);
+        measureScratch.textPaint.setTextSize(CHIP_TEXT_SP * scaledD);
+        float textWidthDp = measureScratch.textPaint.measureText(chipText) / d;
+        float maxChipW = availableWidthDp > 0f
+                ? Math.max(CHIP_MIN_WIDTH_DP, availableWidthDp - 32f)
+                : 320f;
+        float chipWidthDp = Math.max(CHIP_MIN_WIDTH_DP, Math.min(maxChipW, textWidthDp + CHIP_PAD_H_TOTAL_DP));
+
+        mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
+        mod = LocketComposeBridge.padding(mod, 0f, topDp, 0f, 0f);
+        mod = LocketComposeBridge.size(mod, chipWidthDp, CHIP_HEIGHT_DP);
+        mod = LocketComposeBridge.clipRounded(mod, CHIP_RADIUS_DP);
+        mod = LocketComposeBridge.clickable(mod, "Clear active filter", true,
+                LocketQuickActionPill::onClearFiltersTap);
+        mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, drawDensity) -> {
+            DrawScratch scratch = DRAW_SCRATCH.get();
+            float r = CHIP_RADIUS_DP * drawDensity;
+
+            scratch.fillPaint.setColor(COLOR_CHIP_BG);
+            scratch.rectF.set(0f, 0f, wPx, hPx);
+            canvas.drawRoundRect(scratch.rectF, r, r, scratch.fillPaint);
+
+            float sw = Math.max(1f, CHIP_STROKE_DP * drawDensity);
+            float half = sw * 0.5f;
+            scratch.rectF.set(half, half, wPx - half, hPx - half);
+            scratch.strokePaint.setStrokeWidth(sw);
+            scratch.strokePaint.setColor(COLOR_GOLD_STROKE);
+            float innerR = Math.max(0f, r - half);
+            canvas.drawRoundRect(scratch.rectF, innerR, innerR, scratch.strokePaint);
+
+            float drawSpScale = scaledD > 0f ? scaledD : drawDensity;
+            scratch.textPaint.setTypeface(tf);
+            scratch.textPaint.setColor(COLOR_GOLD);
+            scratch.textPaint.setTextSize(CHIP_TEXT_SP * drawSpScale);
+            Paint.FontMetrics fm = scratch.textPaint.getFontMetrics();
+            float baselineY = (hPx * 0.5f) - ((fm.ascent + fm.descent) * 0.5f);
+            canvas.drawText(chipText, wPx * 0.5f, baselineY, scratch.textPaint);
+        });
+        LocketComposeBridge.emitBox(mod, composer);
+    }
+
+    private static void drawIconGlyph(
+            Canvas canvas,
+            float widthPx,
+            float heightPx,
+            float d,
+            int kind,
+            boolean historyStyle,
+            boolean gold,
+            boolean filled,
+            boolean ghostViewed
+    ) {
+        DrawScratch scratch = DRAW_SCRATCH.get();
+        Paint strokePaint = scratch.strokePaint;
+        Paint fillPaint = scratch.fillPaint;
+        Path path = scratch.path;
+
+        float cx = widthPx * 0.5f;
+        float cy = heightPx * 0.5f;
+        int idleColor = historyStyle ? COLOR_HISTORY_IDLE : COLOR_VIEWFINDER_IDLE;
+        int color = gold ? COLOR_GOLD : idleColor;
+        strokePaint.setStrokeWidth((historyStyle ? 1.8f : 1.65f) * d);
+        strokePaint.setColor(color);
+        fillPaint.setColor(color);
+
+        if (kind == ICON_BOOKMARK) {
+            float hw = (historyStyle ? 5.6f : 5.0f) * d;
+            float hh = (historyStyle ? 7.6f : 6.5f) * d;
+            float notch = (historyStyle ? 4.2f : 3.2f) * d;
+            path.reset();
+            path.moveTo(cx - hw, cy - hh);
+            path.lineTo(cx + hw, cy - hh);
+            path.lineTo(cx + hw, cy + hh);
+            path.lineTo(cx, cy + hh - notch);
+            path.lineTo(cx - hw, cy + hh);
+            path.close();
+            if (filled) {
+                canvas.drawPath(path, fillPaint);
+            }
+            canvas.drawPath(path, strokePaint);
+        } else if (kind == ICON_SEARCH) {
+            float r = (historyStyle ? 5.4f : 4.5f) * d;
+            float gcx = cx - (historyStyle ? 1.5f : 1.3f) * d;
+            float gcy = cy - (historyStyle ? 1.5f : 1.3f) * d;
+            canvas.drawCircle(gcx, gcy, r, strokePaint);
+            float start = r * 0.72f;
+            float handleEnd = (historyStyle ? 6.5f : 5.5f) * d;
+            canvas.drawLine(gcx + start, gcy + start, cx + handleEnd, cy + handleEnd, strokePaint);
+        } else if (kind == ICON_VIP) {
+            float outer = 7.6f * d;
+            float inner = 3.5f * d;
+            path.reset();
+            for (int i = 0; i < 10; i++) {
+                double angle = Math.toRadians(-90.0 + i * 36.0);
+                float rad = (i % 2 == 0) ? outer : inner;
+                float px = (float) (cx + Math.cos(angle) * rad);
+                float py = (float) (cy + Math.sin(angle) * rad);
+                if (i == 0) {
+                    path.moveTo(px, py);
+                } else {
+                    path.lineTo(px, py);
+                }
+            }
+            path.close();
+            if (filled) {
+                canvas.drawPath(path, fillPaint);
+            }
+            canvas.drawPath(path, strokePaint);
+        } else if (kind == ICON_GHOST_VIEW) {
+            int eyeColor = ghostViewed ? COLOR_GHOST_VIEWED : COLOR_HISTORY_IDLE;
+            LocketGhostMode.drawEyeGlyph(
+                    canvas, cx, cy, d, !ghostViewed, eyeColor, strokePaint, fillPaint, path
             );
         }
+    }
 
-        private void onGhostViewTap() {
-            Activity a = activityRef.get();
-            if (!isAlive(a) || boundMoment == null || boundMoment.isOwn || boundMoment.uid.isEmpty()) {
-                return;
-            }
-            if (LocketGhostMode.isMomentMarkedViewed(boundMoment.uid)) {
-                return;
-            }
-            boolean ok = LocketGhostMode.markMomentAsViewedNow(boundMoment.uid);
-            if (ok) {
-                // Flip icon synchronously (<16ms) before scheduling full pill refresh.
-                ghostViewBtn.setGhostViewedState(true);
-                ghostViewBtn.setEnabled(false);
-                ghostViewBtn.setClickable(false);
-                ghostViewBtn.setContentDescription("Marked as viewed");
-            }
-            toast(a, ok ? "Marked as viewed" : "Couldn't mark as viewed");
+    // -------------------------------------------------------------------------
+    // Tap & long-press action handlers
+    // -------------------------------------------------------------------------
+
+    private static void onBookmarkTap(boolean isHistory, LocketHistoryMoment moment) {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a)) {
+            return;
+        }
+        if (isHistory && moment != null) {
+            boolean added = LocketBookmarksStore.toggleBookmark(a, moment);
+            toast(a, added ? "Bookmarked" : "Removed bookmark");
+            refresh();
+        } else {
+            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
+            toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
             refresh();
         }
     }
 
-    /** Crisp vector icon button drawn directly on Canvas (bookmark ribbon, search glass, VIP star, Ghost eye). */
-    private static final class IconButtonView extends View {
-        static final int ICON_BOOKMARK = 0;
-        static final int ICON_SEARCH = 1;
-        static final int ICON_VIP = 2;
-        static final int ICON_GHOST_VIEW = 3;
-
-        private final int kind;
-        private final float d;
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private boolean gold;
-        private boolean filled;
-        private boolean historyStyle;
-        private boolean ghostViewed;
-
-        IconButtonView(Context context, int kind) {
-            super(context);
-            this.kind = kind;
-            this.d = density(context);
-            setClickable(true);
-            setFocusable(true);
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setStrokeWidth(1.65f * d);
-            strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            strokePaint.setStrokeJoin(Paint.Join.ROUND);
-            fillPaint.setStyle(Paint.Style.FILL);
+    private static void onBookmarkLongPress(boolean isHistory) {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a)) {
+            return;
         }
-
-        void setHistoryStyle(boolean history) {
-            if (this.historyStyle != history) {
-                this.historyStyle = history;
-                strokePaint.setStrokeWidth((history ? 1.8f : 1.65f) * d);
-                invalidate();
-            }
-        }
-
-        void setActiveState(boolean isGold, boolean isFilled) {
-            if (this.gold != isGold || this.filled != isFilled) {
-                this.gold = isGold;
-                this.filled = isFilled;
-                invalidate();
-            }
-        }
-
-        void setGhostViewedState(boolean viewed) {
-            if (this.ghostViewed != viewed) {
-                this.ghostViewed = viewed;
-                invalidate();
-            }
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f;
-            int idleColor = historyStyle ? COLOR_HISTORY_IDLE : COLOR_VIEWFINDER_IDLE;
-            int color = gold ? COLOR_GOLD : idleColor;
-            strokePaint.setColor(color);
-            fillPaint.setColor(color);
-
-            if (kind == ICON_BOOKMARK) {
-                float hw = (historyStyle ? 5.6f : 5.0f) * d;
-                float hh = (historyStyle ? 7.6f : 6.5f) * d;
-                float notch = (historyStyle ? 4.2f : 3.2f) * d;
-                path.reset();
-                path.moveTo(cx - hw, cy - hh);
-                path.lineTo(cx + hw, cy - hh);
-                path.lineTo(cx + hw, cy + hh);
-                path.lineTo(cx, cy + hh - notch);
-                path.lineTo(cx - hw, cy + hh);
-                path.close();
-                if (filled) {
-                    canvas.drawPath(path, fillPaint);
-                }
-                canvas.drawPath(path, strokePaint);
-            } else if (kind == ICON_SEARCH) {
-                float r = (historyStyle ? 5.4f : 4.5f) * d;
-                float gcx = cx - (historyStyle ? 1.5f : 1.3f) * d;
-                float gcy = cy - (historyStyle ? 1.5f : 1.3f) * d;
-                canvas.drawCircle(gcx, gcy, r, strokePaint);
-                float start = r * 0.72f;
-                float handleEnd = (historyStyle ? 6.5f : 5.5f) * d;
-                canvas.drawLine(gcx + start, gcy + start, cx + handleEnd, cy + handleEnd, strokePaint);
-            } else if (kind == ICON_VIP) {
-                float outer = 7.6f * d;
-                float inner = 3.5f * d;
-                path.reset();
-                for (int i = 0; i < 10; i++) {
-                    double angle = Math.toRadians(-90.0 + i * 36.0);
-                    float rad = (i % 2 == 0) ? outer : inner;
-                    float px = (float) (cx + Math.cos(angle) * rad);
-                    float py = (float) (cy + Math.sin(angle) * rad);
-                    if (i == 0) {
-                        path.moveTo(px, py);
-                    } else {
-                        path.lineTo(px, py);
-                    }
-                }
-                path.close();
-                if (filled) {
-                    canvas.drawPath(path, fillPaint);
-                }
-                canvas.drawPath(path, strokePaint);
-            } else if (kind == ICON_GHOST_VIEW) {
-                int eyeColor = ghostViewed ? COLOR_GHOST_VIEWED : COLOR_HISTORY_IDLE;
-                LocketGhostMode.drawEyeGlyph(
-                        canvas, cx, cy, d, !ghostViewed, eyeColor, strokePaint, fillPaint, path);
-            }
+        if (isHistory) {
+            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
+            toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
+            refresh();
+        } else {
+            LocketBookmarksDialog.show(a, LocketQuickActionPill::refresh);
         }
     }
 
-    private static int resolveStatusBarHeight(Activity activity, View content) {
+    private static void onSearchTap() {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a)) {
+            return;
+        }
+        LocketHistoryFilterDialog.show(a, LocketQuickActionPill::refresh);
+    }
+
+    private static void onSearchLongPress() {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a)) {
+            return;
+        }
+        if (LocketHistoryFilterDialog.isSearchModeActive()) {
+            LocketHistoryFilterDialog.clearSearchMode();
+            toast(a, "Search cleared");
+            refresh();
+        } else {
+            LocketHistoryFilterDialog.show(a, LocketQuickActionPill::refresh);
+        }
+    }
+
+    private static void onVipTap(LocketHistoryMoment moment) {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a) || moment == null || moment.isOwn || moment.authorUid.isEmpty()) {
+            return;
+        }
+        LocketVipDialog.showQuickConfirm(
+                a,
+                moment.authorUid,
+                moment.resolvedDisplayName(),
+                LocketQuickActionPill::refresh
+        );
+    }
+
+    private static void onGhostViewTap(LocketHistoryMoment moment) {
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (!isAlive(a) || moment == null || moment.isOwn || moment.uid.isEmpty()) {
+            return;
+        }
+        if (LocketGhostMode.isMomentMarkedViewed(moment.uid)) {
+            return;
+        }
+        boolean ok = LocketGhostMode.markMomentAsViewedNow(moment.uid);
+        toast(a, ok ? "Marked as viewed" : "Couldn't mark as viewed");
+        refresh();
+    }
+
+    private static void onClearFiltersTap() {
+        LocketHistoryFilterDialog.clearAllFilters();
+        Activity a = LocketComposeBridge.getTrackedActivity();
+        if (isAlive(a)) {
+            toast(a, "Filters cleared");
+        }
+        refresh();
+    }
+
+    private static String buildModeChipText() {
+        String summary = LocketHistoryFilterDialog.getActiveFilterSummary();
+        return summary + " \u00B7 tap to clear";
+    }
+
+    // -------------------------------------------------------------------------
+    // Cached reflection readers for Lhm2 (CaptureUi) and Lao7.B0 (Lwl7)
+    // -------------------------------------------------------------------------
+
+    private static boolean readCaptureUiReviewScreen(Object captureUi) {
+        if (captureUi == null) {
+            return false;
+        }
         try {
-            WindowInsets insets = content != null ? content.getRootWindowInsets() : null;
+            CaptureUiAccessor acc = CAPTURE_UI_CACHE.computeIfAbsent(
+                    captureUi.getClass(), CaptureUiAccessor::create);
+            return acc.reviewField != null && acc.reviewField.getBoolean(captureUi);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean readCaptureUiRecording(Object captureUi) {
+        if (captureUi == null) {
+            return false;
+        }
+        try {
+            CaptureUiAccessor acc = CAPTURE_UI_CACHE.computeIfAbsent(
+                    captureUi.getClass(), CaptureUiAccessor::create);
+            return acc.recordingField != null && acc.recordingField.getBoolean(captureUi);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static LocketHistoryMoment resolveCurrentHistoryMoment(Object ao7Instance) {
+        if (ao7Instance != null) {
+            try {
+                Ao7Accessor acc = AO7_CACHE.computeIfAbsent(
+                        ao7Instance.getClass(), Ao7Accessor::create);
+                if (acc.activeMomentField != null) {
+                    Object wl7 = acc.activeMomentField.get(ao7Instance);
+                    if (wl7 != null) {
+                        LocketHistoryMoment extracted = LocketHistoryBridge.extractMomentFromWl7(wl7);
+                        if (extracted != null) {
+                            return extracted;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return LocketHistoryBridge.getCurrentMoment();
+    }
+
+    private static Field findField(Class<?> cls, String name) {
+        try {
+            Field f = cls.getField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException | SecurityException ignored) {
+        }
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            try {
+                Field f = cur.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException | SecurityException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static final class CaptureUiAccessor {
+        final Field reviewField;
+        final Field recordingField;
+
+        private CaptureUiAccessor(Field reviewField, Field recordingField) {
+            this.reviewField = reviewField;
+            this.recordingField = recordingField;
+        }
+
+        static CaptureUiAccessor create(Class<?> cls) {
+            Field a = findField(cls, "a");
+            Field d = findField(cls, "d");
+            return new CaptureUiAccessor(
+                    a != null && a.getType() == boolean.class ? a : null,
+                    d != null && d.getType() == boolean.class ? d : null
+            );
+        }
+    }
+
+    private static final class Ao7Accessor {
+        final Field activeMomentField;
+
+        private Ao7Accessor(Field activeMomentField) {
+            this.activeMomentField = activeMomentField;
+        }
+
+        static Ao7Accessor create(Class<?> cls) {
+            Field b0 = findField(cls, "B0");
+            return new Ao7Accessor(b0 != null && !b0.getType().isPrimitive() ? b0 : null);
+        }
+    }
+
+    private static final class DrawScratch {
+        final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path path = new Path();
+        final RectF rectF = new RectF();
+
+        DrawScratch() {
+            fillPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            textPaint.setStyle(Paint.Style.FILL);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Window insets, typography, and display metrics helpers
+    // -------------------------------------------------------------------------
+
+    private static Typeface resolveChipTypeface(Activity activity) {
+        Typeface existing = cachedChipTypeface;
+        if (existing != null) {
+            return existing;
+        }
+        Context ctx = activity != null ? activity : LocketSettings.getAppContext();
+        if (ctx != null) {
+            try {
+                Typeface resolved = LocketFonts.resolveUiTypeface(ctx, LocketFonts.WEIGHT_SEMIBOLD);
+                if (resolved != null) {
+                    cachedChipTypeface = resolved;
+                    return resolved;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return Typeface.DEFAULT_BOLD;
+    }
+
+    private static int resolveStatusBarHeight(Activity activity) {
+        if (activity == null) {
+            return 0;
+        }
+        try {
+            Window window = activity.getWindow();
+            View decor = window != null ? window.getDecorView() : null;
+            WindowInsets insets = decor != null ? decor.getRootWindowInsets() : null;
             if (insets != null) {
                 int top = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                         ? ModernInsets.topBar(insets)
@@ -948,9 +1159,14 @@ public final class LocketQuickActionPill {
         return 0;
     }
 
-    private static int resolveNavBarHeight(Activity activity, View content) {
+    private static int resolveNavBarHeight(Activity activity) {
+        if (activity == null) {
+            return 0;
+        }
         try {
-            WindowInsets insets = content != null ? content.getRootWindowInsets() : null;
+            Window window = activity.getWindow();
+            View decor = window != null ? window.getDecorView() : null;
+            WindowInsets insets = decor != null ? decor.getRootWindowInsets() : null;
             if (insets != null) {
                 int bottom = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                         ? ModernInsets.bottomBar(insets)
@@ -996,16 +1212,40 @@ public final class LocketQuickActionPill {
         }
     }
 
+    private static float resolveDensity(Activity activity) {
+        Context ctx = activity != null ? activity : LocketSettings.getAppContext();
+        if (ctx != null) {
+            try {
+                float d = ctx.getResources().getDisplayMetrics().density;
+                if (d > 0f) {
+                    return d;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return 3f;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static float resolveScaledDensity(Activity activity, float fallbackDensity) {
+        Context ctx = activity != null ? activity : LocketSettings.getAppContext();
+        if (ctx != null) {
+            try {
+                float sd = ctx.getResources().getDisplayMetrics().scaledDensity;
+                if (sd > 0f) {
+                    return sd;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return fallbackDensity;
+    }
+
     private static void toast(Context ctx, String msg) {
         try {
             Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
         } catch (RuntimeException ignored) {
         }
-    }
-
-    private static float density(Context ctx) {
-        float d = ctx.getResources().getDisplayMetrics().density;
-        return d > 0f ? d : 1f;
     }
 
     private static int dp(float d, float v) {
