@@ -35,6 +35,7 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 
 @SuppressWarnings("unused")
 public final class LocketCameraControls {
@@ -61,6 +62,7 @@ public final class LocketCameraControls {
 
     private static volatile boolean standaloneUltrawide;
     private static volatile boolean ultrawideBound;
+    private static volatile boolean namedCameraViewObserved;
     private static volatile WeakReference<Object> flashToggleCallbackRef = new WeakReference<>(null);
     private static volatile WeakReference<Object> zoomToggleCallbackRef = new WeakReference<>(null);
 
@@ -484,7 +486,32 @@ public final class LocketCameraControls {
         return null;
     }
 
+    static void resetObservedCameraViewForTest() {
+        namedCameraViewObserved = false;
+    }
+
+    static boolean isNamedCameraClassName(String className) {
+        if (className == null || className.isEmpty()) {
+            return false;
+        }
+        if (className.contains("PreviewView") || className.contains("CameraView")) {
+            return true;
+        }
+        int lastSeparator = Math.max(className.lastIndexOf('.'), className.lastIndexOf('$'));
+        String simpleName = lastSeparator >= 0 ? className.substring(lastSeparator + 1) : className;
+        return PREVIEW_HOST_CLASS.equals(simpleName);
+    }
+
+    static boolean shouldAllowRawSurfaceFallback(
+            boolean namedCameraObserved,
+            boolean historyActive) {
+        return !namedCameraObserved && !historyActive;
+    }
+
     public static Rect findPreviewRect(View root, View exclude) {
+        if (root == null) {
+            return null;
+        }
         Rect out = new Rect();
         return findPreviewView(root, exclude, out) != null ? out : null;
     }
@@ -508,24 +535,42 @@ public final class LocketCameraControls {
         View bestSurfaceView = null;
         Rect bestSurfaceRect = null;
         long bestSurfaceArea = 0;
+        View bestRawSurfaceView = null;
+        Rect bestRawSurfaceRect = null;
+        long bestRawSurfaceArea = 0;
         Rect candidate = new Rect();
+        boolean historyActive = LocketHistoryBridge.isHistoryScreenActive();
 
         ArrayDeque<View> stack = new ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
             View view = stack.pop();
-            if (view == exclude) {
+            if (view == null || view == exclude) {
                 continue;
             }
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                    stack.push(group.getChildAt(i));
+                    View child = group.getChildAt(i);
+                    if (child != null) {
+                        stack.push(child);
+                    }
                 }
             }
             boolean named = isNamedCameraView(view);
-            boolean surface = !named && isSurfaceView(view) && !hasPlayerAncestor(view);
-            if (!named && !surface) {
+            if (named) {
+                namedCameraViewObserved = true;
+            }
+            boolean cameraSurface = false;
+            boolean rawSurface = false;
+            if (!named && isSurfaceView(view) && !hasPlayerAncestor(view)) {
+                if (hasNamedCameraAncestor(view)) {
+                    cameraSurface = true;
+                } else if (shouldAllowRawSurfaceFallback(namedCameraViewObserved, historyActive)) {
+                    rawSurface = true;
+                }
+            }
+            if (!named && !cameraSurface && !rawSurface) {
                 continue;
             }
             if (!view.getGlobalVisibleRect(candidate) || candidate.isEmpty()) {
@@ -536,11 +581,23 @@ public final class LocketCameraControls {
                 bestNamedArea = area;
                 bestNamedView = view;
                 bestNamedRect = new Rect(candidate);
-            } else if (surface && area > bestSurfaceArea) {
+            } else if (cameraSurface && area > bestSurfaceArea) {
                 bestSurfaceArea = area;
                 bestSurfaceView = view;
                 bestSurfaceRect = new Rect(candidate);
+            } else if (rawSurface && area > bestRawSurfaceArea) {
+                bestRawSurfaceArea = area;
+                bestRawSurfaceView = view;
+                bestRawSurfaceRect = new Rect(candidate);
             }
+        }
+
+        if (bestRawSurfaceView != null
+                && shouldAllowRawSurfaceFallback(namedCameraViewObserved, historyActive)
+                && bestRawSurfaceArea > bestSurfaceArea) {
+            bestSurfaceView = bestRawSurfaceView;
+            bestSurfaceRect = bestRawSurfaceRect;
+            bestSurfaceArea = bestRawSurfaceArea;
         }
 
         View chosen = null;
@@ -568,11 +625,27 @@ public final class LocketCameraControls {
     }
 
     private static boolean isNamedCameraView(View view) {
+        if (view == null) {
+            return false;
+        }
         for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-            String name = type.getName();
-            if (name.contains("PreviewView") || name.contains("CameraView")) {
+            if (isNamedCameraClassName(type.getName())) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    private static boolean hasNamedCameraAncestor(View view) {
+        if (view == null) {
+            return false;
+        }
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            if (isNamedCameraView((View) parent)) {
+                return true;
+            }
+            parent = ((View) parent).getParent();
         }
         return false;
     }
@@ -600,33 +673,48 @@ public final class LocketCameraControls {
         if (root == null) {
             return null;
         }
-        View host = findInTree(root, true);
+        Rect visibleRect = new Rect();
+        View host = findInTree(root, true, visibleRect);
         if (host != null) {
             return host;
         }
-        View texture = findInTree(root, false);
+        View texture = findInTree(root, false, visibleRect);
         return texture != null && texture.getParent() instanceof ViewGroup
                 ? (View) texture.getParent()
                 : null;
     }
 
-    private static View findInTree(View view, boolean hostOnly) {
+    private static View findInTree(View view, boolean hostOnly, Rect visibleRect) {
         if (view == null) {
             return null;
         }
-        boolean isHost = PREVIEW_HOST_CLASS.equals(view.getClass().getSimpleName());
-        if (hostOnly ? isHost : view instanceof TextureView) {
-            if (view.isAttachedToWindow()
-                    && view.getVisibility() == View.VISIBLE
-                    && view.getWidth() > 0
-                    && view.getHeight() > 0) {
-                return view;
-            }
+        boolean isHost = isNamedCameraView(view);
+        if (isHost) {
+            namedCameraViewObserved = true;
+        }
+        boolean matched;
+        if (hostOnly) {
+            matched = isHost;
+        } else {
+            boolean allowRawSurface = shouldAllowRawSurfaceFallback(
+                    namedCameraViewObserved, LocketHistoryBridge.isHistoryScreenActive());
+            matched = view instanceof TextureView
+                    && !hasPlayerAncestor(view)
+                    && (hasNamedCameraAncestor(view) || allowRawSurface);
+        }
+        if (matched
+                && view.isAttachedToWindow()
+                && view.getVisibility() == View.VISIBLE
+                && view.getWidth() > 0
+                && view.getHeight() > 0
+                && view.getGlobalVisibleRect(visibleRect)
+                && !visibleRect.isEmpty()) {
+            return view;
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findInTree(group.getChildAt(i), hostOnly);
+                View found = findInTree(group.getChildAt(i), hostOnly, visibleRect);
                 if (found != null) {
                     return found;
                 }
