@@ -255,7 +255,7 @@
 
 ## <img src="../.github/assets/apps/com.dubox.drive.png" alt="" width="24" height="24"> TeraBox (com.dubox.drive)
 
-**Supported versions:** `4.30.0`
+**Supported versions:** `4.31.0`
 
 | Patch | Details |
 |---|---|

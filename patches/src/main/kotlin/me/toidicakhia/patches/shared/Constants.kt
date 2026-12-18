@@ -63,20 +63,20 @@ object Constants {
         )
     )
 
-    // TeraBox 4.30.0 (version code 712), distributed as an APKCube/APKM bundle
+    // TeraBox 4.31.0 (version code 714), distributed as an XAPK bundle
     // with an arm64-v8a split (Android 6.0+).
     val TERABOX_COMPATIBILITY = Compatibility(
         name = "TeraBox",
         packageName = "com.dubox.drive",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x226DF6,
         signatures = setOf(
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993"
         ),
         targets = listOf(
             AppTarget(
-                version = "4.30.0",
-                versionCode = 712,
+                version = "4.31.0",
+                versionCode = 714,
                 minSdk = 23
             )
         )
