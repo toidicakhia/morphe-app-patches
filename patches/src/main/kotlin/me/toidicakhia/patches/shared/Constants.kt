@@ -125,8 +125,10 @@ object Constants {
         )
     )
 
-    // VTVGo 12.12.10 (version code 260946), distributed as XAPK/APKM bundles with
-    // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
+    // VTVGo 12.12.18 (version code 260950), distributed as XAPK/APKM bundles
+    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). It keeps
+    // every obfuscated class name and target method signature from 12.12.10;
+    // only BetterPlayer internals changed.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -137,8 +139,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.10",
-                versionCode = 260946,
+                version = "12.12.18",
+                versionCode = 260950,
                 minSdk = 32
             )
         )
