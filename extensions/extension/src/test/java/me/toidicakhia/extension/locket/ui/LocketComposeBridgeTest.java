@@ -1,0 +1,754 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.locket.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class LocketComposeBridgeTest {
+
+    @BeforeEach
+    void setUp() {
+        LocketComposeBridge.resetForTest();
+    }
+
+    @AfterEach
+    void tearDown() {
+        LocketComposeBridge.resetForTest();
+    }
+
+    // -------------------------------------------------------------------------
+    // Compose Size packed float decoding
+    // -------------------------------------------------------------------------
+
+    @Test
+    void unpackFloatHighAndLowDecodeComposeSizeBits() {
+        long packed = packFloatPair(1080.5f, 2400.25f);
+        assertEquals(1080.5f, LocketComposeBridge.unpackFloatHigh(packed), 0f);
+        assertEquals(2400.25f, LocketComposeBridge.unpackFloatLow(packed), 0f);
+
+        long zero = packFloatPair(0f, 0f);
+        assertEquals(0f, LocketComposeBridge.unpackFloatHigh(zero), 0f);
+        assertEquals(0f, LocketComposeBridge.unpackFloatLow(zero), 0f);
+
+        long negative = packFloatPair(-42.75f, -0.125f);
+        assertEquals(-42.75f, LocketComposeBridge.unpackFloatHigh(negative), 0f);
+        assertEquals(-0.125f, LocketComposeBridge.unpackFloatLow(negative), 0f);
+
+        long inf = packFloatPair(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY);
+        assertEquals(Float.POSITIVE_INFINITY, LocketComposeBridge.unpackFloatHigh(inf));
+        assertEquals(Float.NEGATIVE_INFINITY, LocketComposeBridge.unpackFloatLow(inf));
+
+        long nan = packFloatPair(Float.NaN, 128f);
+        assertTrue(Float.isNaN(LocketComposeBridge.unpackFloatHigh(nan)));
+        assertEquals(128f, LocketComposeBridge.unpackFloatLow(nan), 0f);
+    }
+
+    // -------------------------------------------------------------------------
+    // Zero-polling tick state (pure-JVM fallback + Lv3b-shaped stub)
+    // -------------------------------------------------------------------------
+
+    @Test
+    void fallbackTickCounterStartsAtZeroAndIncrementsMonotonically() {
+        assertEquals(0, LocketComposeBridge.observeStateTick());
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(1, LocketComposeBridge.observeStateTick());
+        LocketComposeBridge.notifyStateChanged();
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(3, LocketComposeBridge.observeStateTick());
+
+        LocketComposeBridge.resetForTest();
+        assertEquals(0, LocketComposeBridge.observeStateTick());
+    }
+
+    @Test
+    void snapshotTickStateObservesViaHAndUpdatesViaI() {
+        FakeSnapshotIntState fakeV3b = new FakeSnapshotIntState(7);
+        LocketComposeBridge.setTickStateForTest(fakeV3b);
+
+        assertEquals(7, LocketComposeBridge.observeStateTick());
+        assertEquals(1, fakeV3b.readCount);
+        assertEquals(0, fakeV3b.writeCount);
+
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(8, fakeV3b.value);
+        assertEquals(1, fakeV3b.writeCount);
+        assertEquals(8, LocketComposeBridge.observeStateTick());
+    }
+
+    @Test
+    void snapshotTickStateConcurrentNotificationsNeverLoseUpdates() throws Exception {
+        FakeSnapshotIntState fakeV3b = new FakeSnapshotIntState(0);
+        LocketComposeBridge.setTickStateForTest(fakeV3b);
+
+        int threads = 8;
+        int perThread = 50;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(threads);
+
+        for (int t = 0; t < threads; t++) {
+            pool.execute(() -> {
+                ready.countDown();
+                try {
+                    start.await();
+                    for (int i = 0; i < perThread; i++) {
+                        LocketComposeBridge.notifyStateChanged();
+                    }
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    done.countDown();
+                }
+            });
+        }
+
+        assertTrue(ready.await(5, TimeUnit.SECONDS));
+        start.countDown();
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        pool.shutdownNow();
+
+        assertEquals(threads * perThread, LocketComposeBridge.observeStateTick());
+        assertEquals(threads * perThread, fakeV3b.writeCount);
+    }
+
+    @Test
+    void invalidTestTickStateRejectedCleanly() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> LocketComposeBridge.setTickStateForTest(new Object())
+        );
+        LocketComposeBridge.setTickStateForTest(null);
+        assertEquals(0, LocketComposeBridge.observeStateTick());
+    }
+
+    // -------------------------------------------------------------------------
+    // Activity tracking & unavailability safety
+    // -------------------------------------------------------------------------
+
+    @Test
+    void activityTrackingHandlesNullSafely() {
+        assertNull(LocketComposeBridge.getTrackedActivity());
+        LocketComposeBridge.trackActivity(null);
+        assertNull(LocketComposeBridge.getTrackedActivity());
+    }
+
+    @Test
+    void unavailableBridgeFailsClosedWithoutThrowing() {
+        assertFalse(LocketComposeBridge.isAvailable());
+        assertNull(LocketComposeBridge.modifierCompanion());
+        assertNull(LocketComposeBridge.alignmentTopStart());
+        assertNull(LocketComposeBridge.alignmentTopCenter());
+        assertNull(LocketComposeBridge.alignmentTopEnd());
+        assertNull(LocketComposeBridge.alignmentCenter());
+        assertNull(LocketComposeBridge.alignmentBottomEnd());
+        assertEquals(0f, LocketComposeBridge.boxMaxWidthDp(new Object()), 0f);
+        assertEquals(0f, LocketComposeBridge.boxMaxHeightDp(new Object()), 0f);
+
+        Object mod = "mod";
+        assertSame(mod, LocketComposeBridge.alignInBox(null, mod, "align"));
+        assertSame(mod, LocketComposeBridge.matchParentSize(mod));
+        assertSame(mod, LocketComposeBridge.padding(mod, 1f, 2f, 3f, 4f));
+        assertSame(mod, LocketComposeBridge.size(mod, 24f, 24f));
+        assertSame(mod, LocketComposeBridge.clipCircle(mod));
+        assertSame(mod, LocketComposeBridge.clipRounded(mod, 12f));
+        assertSame(mod, LocketComposeBridge.backgroundCircle(mod, 0xFF171717L));
+        assertSame(mod, LocketComposeBridge.backgroundRounded(mod, 0xFF171717L, 12f));
+        assertSame(mod, LocketComposeBridge.drawBehind(mod, (c, w, h, d) -> {
+        }));
+        assertSame(mod, LocketComposeBridge.clickable(mod, "tap", true, () -> {
+        }));
+        assertSame(mod, LocketComposeBridge.clickableNoIndication(mod, () -> {
+        }));
+        assertSame(mod, LocketComposeBridge.combinedClickable(mod, "tap", true, () -> {
+        }, () -> {
+        }));
+        assertEquals(0.75f, LocketComposeBridge.animateFloat(0.75f, 200, "alpha", new Object()), 0f);
+        assertEquals(0.5f, LocketComposeBridge.animateFloat(0.5f, 0, "instant", new Object()), 0f);
+
+        AtomicBoolean ran = new AtomicBoolean(false);
+        LocketComposeBridge.composeGroup(new Object(), 12345, () -> ran.set(true));
+        assertFalse(ran.get());
+        LocketComposeBridge.emitBox(mod, new Object());
+        LocketComposeBridge.emitCanvas(mod, (c, w, h, d) -> {
+        }, new Object());
+    }
+
+    // -------------------------------------------------------------------------
+    // Slot-table safe group helpers
+    // -------------------------------------------------------------------------
+
+    @Test
+    void composeGroupBalancesStartAndEndOnSuccess() throws Exception {
+        FakeHandlesFixture fixture = new FakeHandlesFixture();
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+        assertTrue(LocketComposeBridge.isAvailable());
+
+        FakeComposer composer = new FakeComposer();
+        AtomicInteger bodyRuns = new AtomicInteger(0);
+
+        LocketComposeBridge.composeGroup(composer, 0x51A7, bodyRuns::incrementAndGet);
+
+        assertEquals(1, bodyRuns.get());
+        assertEquals(List.of("start:20903", "end:false"), composer.events);
+    }
+
+    @Test
+    void composeGroupAlwaysEndsGroupWhenBodyThrowsExceptionOrError() throws Exception {
+        FakeHandlesFixture fixture = new FakeHandlesFixture();
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+
+        FakeComposer composer = new FakeComposer();
+        LocketComposeBridge.composeGroup(composer, 99, () -> {
+            throw new IllegalStateException("boom");
+        });
+        assertEquals(List.of("start:99", "end:false"), composer.events);
+
+        composer.events.clear();
+        LocketComposeBridge.composeGroup(composer, 100, () -> {
+            throw new AssertionError("fatal");
+        });
+        assertEquals(List.of("start:100", "end:false"), composer.events);
+    }
+
+    @Test
+    void composeGroupSkipsBodyAndEndWhenStartGroupFails() throws Exception {
+        FakeHandlesFixture fixture = new FakeHandlesFixture();
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+
+        FakeComposer failingComposer = new FakeComposer();
+        failingComposer.failOnStart = true;
+        AtomicBoolean bodyRan = new AtomicBoolean(false);
+
+        LocketComposeBridge.composeGroup(failingComposer, 77, () -> bodyRan.set(true));
+
+        assertFalse(bodyRan.get());
+        assertTrue(failingComposer.events.isEmpty());
+    }
+
+    // -------------------------------------------------------------------------
+    // Cached-reflection Compose builders & animation
+    // -------------------------------------------------------------------------
+
+    @Test
+    void buildersInvokeExactVerifiedHandlesAndCacheShapesAndTweens() throws Exception {
+        FakeHandlesFixture fixture = new FakeHandlesFixture();
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+
+        assertSame(fixture.modifierCompanion, LocketComposeBridge.modifierCompanion());
+        assertSame(fixture.alignTopStart, LocketComposeBridge.alignmentTopStart());
+        assertSame(fixture.alignTopCenter, LocketComposeBridge.alignmentTopCenter());
+        assertSame(fixture.alignTopEnd, LocketComposeBridge.alignmentTopEnd());
+        assertSame(fixture.alignCenter, LocketComposeBridge.alignmentCenter());
+        assertSame(fixture.alignBottomEnd, LocketComposeBridge.alignmentBottomEnd());
+
+        // alignInBox: BoxWithConstraintsScope vs BoxScope vs null (BoxScopeInstance)
+        FakeBoxWithConstraintsScope bwc = new FakeBoxWithConstraintsScope(412f, 915f);
+        assertEquals(412f, LocketComposeBridge.boxMaxWidthDp(bwc), 0f);
+        assertEquals(915f, LocketComposeBridge.boxMaxHeightDp(bwc), 0f);
+        assertEquals("np1.align(M,TopEnd)",
+                LocketComposeBridge.alignInBox(bwc, "M", fixture.alignTopEnd));
+        assertEquals("mp1.align(M,BottomEnd)",
+                LocketComposeBridge.alignInBox(null, "M", fixture.alignBottomEnd));
+        assertEquals("mp1.matchParentSize(M)", LocketComposeBridge.matchParentSize("M"));
+
+        // padding & size (square vs non-square)
+        assertEquals("padding(M,1.0,2.0,3.0,4.0)",
+                LocketComposeBridge.padding("M", 1f, 2f, 3f, 4f));
+        assertEquals("sizeSquare(M,36.0)", LocketComposeBridge.size("M", 36f, 36f));
+        assertEquals("sizeWh(M,96.0,36.0)", LocketComposeBridge.size("M", 96f, 36f));
+
+        // clip & background + rounded shape cache
+        assertEquals("clip(M,CircleShape)", LocketComposeBridge.clipCircle("M"));
+        assertEquals("clip(M,Rounded(16.0))", LocketComposeBridge.clipRounded("M", 16f));
+        assertEquals("clip(M,Rounded(16.0))", LocketComposeBridge.clipRounded("M", 16f));
+        assertEquals(1, FakeComposeStaticOps.roundedShapeCalls.get());
+
+        long packedGold = 0xFFFFB800L << 32;
+        assertEquals("bg(M," + packedGold + ",CircleShape)",
+                LocketComposeBridge.backgroundCircle("M", 0xFFFFB800L));
+        // Signed int widened to long still masks cleanly to unsigned ARGB << 32
+        assertEquals("bg(M," + packedGold + ",Rounded(16.0))",
+                LocketComposeBridge.backgroundRounded("M", (int) 0xFFFFB800, 16f));
+        assertEquals(1, FakeComposeStaticOps.roundedShapeCalls.get());
+
+        // emitBox
+        FakeComposer composer = new FakeComposer();
+        LocketComposeBridge.emitBox("MOD_BOX", composer);
+        assertEquals(List.of("emitBox(MOD_BOX,0)"), FakeComposeStaticOps.calls);
+
+        // animateFloat: instant when durationMs <= 0, animated + cached tween when > 0
+        assertEquals(0.42f,
+                LocketComposeBridge.animateFloat(0.42f, 0, "instant", composer), 0f);
+        assertEquals(0, FakeComposeStaticOps.tweenCalls.get());
+
+        float animated = LocketComposeBridge.animateFloat(1.0f, 220, "drawer", composer);
+        assertEquals(0.5f, animated, 0.0001f);
+        assertEquals(1, FakeComposeStaticOps.tweenCalls.get());
+
+        // Second call with same duration reuses cached tween
+        LocketComposeBridge.animateFloat(0.0f, 220, "drawer", composer);
+        assertEquals(1, FakeComposeStaticOps.tweenCalls.get());
+        assertEquals("drawer", FakeComposeStaticOps.lastAnimLabel);
+        assertEquals("tween(220,0,CubicEaseOut)", FakeComposeStaticOps.lastAnimSpec);
+    }
+
+    @Test
+    void clickableNoIndicationCombinedClickableAndDrawCallbacksWireCorrectly() throws Exception {
+        FakeHandlesFixture fixture = new FakeHandlesFixture();
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+        LocketComposeBridge.setCallbackAdapterForTest(new LocketComposeBridge.CallbackAdapter() {
+            @Override
+            public Object wrapRunnable(Runnable action, Object unitResult) {
+                return (java.util.concurrent.Callable<Object>) () ->
+                        LocketComposeBridge.dispatchRunnable(action, unitResult);
+            }
+
+            @Override
+            public Object wrapDraw(
+                    LocketComposeBridge.DrawCallback callback,
+                    LocketComposeBridge.Handles handles
+            ) {
+                return (java.util.function.Function<Object, Object>) scope ->
+                        LocketComposeBridge.dispatchDrawScope(scope, callback, handles);
+            }
+        });
+
+        AtomicInteger clickCount = new AtomicInteger();
+        AtomicInteger backdropCount = new AtomicInteger();
+        AtomicInteger longClickCount = new AtomicInteger();
+        AtomicInteger combinedClickCount = new AtomicInteger();
+
+        Object clickableMod = LocketComposeBridge.clickable(
+                "M", "Toggle Ghost", true, clickCount::incrementAndGet);
+        assertEquals("clickable(M,true,Toggle Ghost,0)", clickableMod);
+        assertEquals("UNIT", FakeComposeStaticOps.lastClickFn.call());
+        assertEquals(1, clickCount.get());
+
+        // Exception inside click runnable must be swallowed safely and still return Unit
+        LocketComposeBridge.clickable("M", "Crash", true, () -> {
+            throw new IllegalStateException("click boom");
+        });
+        assertEquals("UNIT", FakeComposeStaticOps.lastClickFn.call());
+
+        Object noIndMod = LocketComposeBridge.clickableNoIndication(
+                "M", backdropCount::incrementAndGet);
+        assertEquals("clickableNoInd(M,null,null,true)", noIndMod);
+        assertEquals("UNIT", FakeComposeStaticOps.lastNoIndFn.call());
+        assertEquals(1, backdropCount.get());
+
+        Object combinedMod = LocketComposeBridge.combinedClickable(
+                "M",
+                "Zoom",
+                false,
+                longClickCount::incrementAndGet,
+                combinedClickCount::incrementAndGet
+        );
+        assertEquals("combinedClickable(M,false,Zoom,0)", combinedMod);
+        assertEquals("UNIT", FakeComposeStaticOps.lastCombinedLongFn.call());
+        assertEquals("UNIT", FakeComposeStaticOps.lastCombinedClickFn.call());
+        assertEquals(1, longClickCount.get());
+        assertEquals(1, combinedClickCount.get());
+
+        // combinedClickable with null onLongClick
+        LocketComposeBridge.combinedClickable("M", "TapOnly", true, null, () -> {
+        });
+        assertNull(FakeComposeStaticOps.lastCombinedLongFn);
+
+        // drawBehind + emitCanvas wiring
+        Object drawnMod = LocketComposeBridge.drawBehind("M", (canvas, w, h, density) -> {
+        });
+        assertEquals("drawBehind(M)", drawnMod);
+        assertNotNull(FakeComposeStaticOps.lastDrawFn);
+        assertEquals("UNIT", FakeComposeStaticOps.lastDrawFn.apply(null));
+
+        FakeComposer composer = new FakeComposer();
+        LocketComposeBridge.emitCanvas("M_CANVAS", (canvas, w, h, density) -> {
+        }, composer);
+        assertTrue(FakeComposeStaticOps.calls.contains("emitCanvas(M_CANVAS,0)"));
+        assertNotNull(FakeComposeStaticOps.lastCanvasDrawFn);
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers & test doubles
+    // -------------------------------------------------------------------------
+
+    private static long packFloatPair(float high, float low) {
+        long hiBits = ((long) Float.floatToRawIntBits(high)) << 32;
+        long loBits = Float.floatToRawIntBits(low) & 0xFFFFFFFFL;
+        return hiBits | loBits;
+    }
+
+    public static final class FakeSnapshotIntState {
+        int value;
+        int readCount;
+        int writeCount;
+
+        FakeSnapshotIntState(int initial) {
+            this.value = initial;
+        }
+
+        public int h() {
+            readCount++;
+            return value;
+        }
+
+        public void i(int newValue) {
+            writeCount++;
+            value = newValue;
+        }
+    }
+
+    public static final class FakeComposer {
+        final List<String> events = new ArrayList<>();
+        boolean failOnStart;
+
+        public void h0(int key) {
+            if (failOnStart) {
+                throw new RuntimeException("start failed");
+            }
+            events.add("start:" + key);
+        }
+
+        public void r(boolean endNode) {
+            events.add("end:" + endNode);
+        }
+    }
+
+    public interface FakeBoxScope {
+        Object a(Object mod, Object alignment);
+    }
+
+    public static final class FakeBoxScopeInstance implements FakeBoxScope {
+        @Override
+        public Object a(Object mod, Object alignment) {
+            return "mp1.align(" + mod + "," + alignment + ")";
+        }
+
+        public Object b(Object mod) {
+            return "mp1.matchParentSize(" + mod + ")";
+        }
+    }
+
+    public static final class FakeBoxWithConstraintsScope implements FakeBoxScope {
+        private final float maxWidth;
+        private final float maxHeight;
+
+        FakeBoxWithConstraintsScope(float maxWidth, float maxHeight) {
+            this.maxWidth = maxWidth;
+            this.maxHeight = maxHeight;
+        }
+
+        @Override
+        public Object a(Object mod, Object alignment) {
+            return "np1.align(" + mod + "," + alignment + ")";
+        }
+
+        public float c() {
+            return maxHeight;
+        }
+
+        public float d() {
+            return maxWidth;
+        }
+    }
+
+    public static final class FakeFloatState {
+        private final float value;
+
+        FakeFloatState(float value) {
+            this.value = value;
+        }
+
+        public Object getValue() {
+            return value;
+        }
+    }
+
+    public static final class FakeComposeStaticOps {
+        static final AtomicInteger roundedShapeCalls = new AtomicInteger();
+        static final AtomicInteger tweenCalls = new AtomicInteger();
+        static final List<String> calls = new ArrayList<>();
+        static String lastAnimLabel;
+        static Object lastAnimSpec;
+        static java.util.concurrent.Callable<Object> lastClickFn;
+        static java.util.concurrent.Callable<Object> lastNoIndFn;
+        static java.util.concurrent.Callable<Object> lastCombinedLongFn;
+        static java.util.concurrent.Callable<Object> lastCombinedClickFn;
+        static java.util.function.Function<Object, Object> lastDrawFn;
+        static java.util.function.Function<Object, Object> lastCanvasDrawFn;
+
+        static void reset() {
+            roundedShapeCalls.set(0);
+            tweenCalls.set(0);
+            calls.clear();
+            lastAnimLabel = null;
+            lastAnimSpec = null;
+            lastClickFn = null;
+            lastNoIndFn = null;
+            lastCombinedLongFn = null;
+            lastCombinedClickFn = null;
+            lastDrawFn = null;
+            lastCanvasDrawFn = null;
+        }
+
+        public static Object L(Object mod, float s, float t, float e, float b) {
+            return "padding(" + mod + "," + s + "," + t + "," + e + "," + b + ")";
+        }
+
+        public static Object n(Object mod, float w, float h) {
+            return "sizeWh(" + mod + "," + w + "," + h + ")";
+        }
+
+        public static Object m(Object mod, float s) {
+            return "sizeSquare(" + mod + "," + s + ")";
+        }
+
+        public static Object rounded(float radius) {
+            roundedShapeCalls.incrementAndGet();
+            return "Rounded(" + radius + ")";
+        }
+
+        public static Object clip(Object mod, Object shape) {
+            return "clip(" + mod + "," + shape + ")";
+        }
+
+        public static Object bg(Object mod, long color, Object shape) {
+            return "bg(" + mod + "," + color + "," + shape + ")";
+        }
+
+        public static long colorFromArgb(long argb) {
+            return argb << 32;
+        }
+
+        public static void emitBox(Object mod, Object composer, int changed) {
+            calls.add("emitBox(" + mod + "," + changed + ")");
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object drawBehind(Object mod, Object fn1) {
+            lastDrawFn = (java.util.function.Function<Object, Object>) fn1;
+            return "drawBehind(" + mod + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static void emitCanvas(Object mod, Object fn1, Object composer, int changed) {
+            lastCanvasDrawFn = (java.util.function.Function<Object, Object>) fn1;
+            calls.add("emitCanvas(" + mod + "," + changed + ")");
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object clickable(
+                Object mod, boolean enabled, String label, Object role, Object fn0, int mask
+        ) {
+            lastClickFn = (java.util.concurrent.Callable<Object>) fn0;
+            return "clickable(" + mod + "," + enabled + "," + label + "," + mask + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object clickableNoInd(
+                Object mod,
+                Object interactionSource,
+                Object indication,
+                boolean enabled,
+                String label,
+                Object role,
+                Object fn0
+        ) {
+            lastNoIndFn = (java.util.concurrent.Callable<Object>) fn0;
+            return "clickableNoInd(" + mod + "," + interactionSource + "," + indication
+                    + "," + enabled + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object combinedClickable(
+                Object mod,
+                Object interactionSource,
+                boolean enabled,
+                String label,
+                Object onLongClick,
+                Object onDoubleClick,
+                Object onClick,
+                int mask
+        ) {
+            lastCombinedLongFn = (java.util.concurrent.Callable<Object>) onLongClick;
+            lastCombinedClickFn = (java.util.concurrent.Callable<Object>) onClick;
+            return "combinedClickable(" + mod + "," + enabled + "," + label + "," + mask + ")";
+        }
+
+        public static Object tween(int durationMs, int delayMs, Object easing, int mask) {
+            tweenCalls.incrementAndGet();
+            return "tween(" + durationMs + "," + delayMs + "," + easing + ")";
+        }
+
+        public static Object animateFloatAsState(
+                float target,
+                Object spec,
+                float threshold,
+                String label,
+                Object listener,
+                Object composer,
+                int changed,
+                int mask
+        ) {
+            lastAnimLabel = label;
+            lastAnimSpec = spec;
+            return new FakeFloatState(target * 0.5f);
+        }
+    }
+
+    private static final class FakeHandlesFixture {
+        final Object modifierCompanion = "ModifierCompanion";
+        final Object alignTopStart = "TopStart";
+        final Object alignTopCenter = "TopCenter";
+        final Object alignTopEnd = "TopEnd";
+        final Object alignCenterStart = "CenterStart";
+        final Object alignCenter = "Center";
+        final Object alignCenterEnd = "CenterEnd";
+        final Object alignBottomStart = "BottomStart";
+        final Object alignBottomCenter = "BottomCenter";
+        final Object alignBottomEnd = "BottomEnd";
+        final FakeBoxScopeInstance boxScopeInstance = new FakeBoxScopeInstance();
+        final LocketComposeBridge.Handles handles;
+
+        FakeHandlesFixture() throws Exception {
+            FakeComposeStaticOps.reset();
+            Method start = FakeComposer.class.getDeclaredMethod("h0", int.class);
+            Method end = FakeComposer.class.getDeclaredMethod("r", boolean.class);
+            Method lp1Align = FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class);
+            Method mp1Align = FakeBoxScopeInstance.class.getDeclaredMethod(
+                    "a", Object.class, Object.class);
+            Method mp1MatchParent = FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class);
+            Method np1Align = FakeBoxWithConstraintsScope.class.getDeclaredMethod(
+                    "a", Object.class, Object.class);
+            Method np1MaxH = FakeBoxWithConstraintsScope.class.getDeclaredMethod("c");
+            Method np1MaxW = FakeBoxWithConstraintsScope.class.getDeclaredMethod("d");
+            Method padding = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "L", Object.class, float.class, float.class, float.class, float.class);
+            Method sizeWh = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "n", Object.class, float.class, float.class);
+            Method sizeSquare = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "m", Object.class, float.class);
+            Method rounded = FakeComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
+            Method clip = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "clip", Object.class, Object.class);
+            Method bg = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "bg", Object.class, long.class, Object.class);
+            Method colorFromArgb = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "colorFromArgb", long.class);
+            Method drawBehind = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "drawBehind", Object.class, Object.class);
+            Method clickable = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "clickable",
+                    Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
+            Method clickableNoInd = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "clickableNoInd",
+                    Object.class, Object.class, Object.class, boolean.class, String.class,
+                    Object.class, Object.class);
+            Method combinedClickable = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "combinedClickable",
+                    Object.class, Object.class, boolean.class, String.class,
+                    Object.class, Object.class, Object.class, int.class);
+            Method emitBox = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "emitBox", Object.class, Object.class, int.class);
+            Method emitCanvas = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "emitCanvas", Object.class, Object.class, Object.class, int.class);
+            Method tween = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "tween", int.class, int.class, Object.class, int.class);
+            Method animFloat = FakeComposeStaticOps.class.getDeclaredMethod(
+                    "animateFloatAsState",
+                    float.class, Object.class, float.class, String.class,
+                    Object.class, Object.class, int.class, int.class);
+            Method getValue = FakeFloatState.class.getDeclaredMethod("getValue");
+
+            this.handles = new LocketComposeBridge.Handles(
+                    "UNIT",
+                    start,
+                    end,
+                    null,
+                    null,
+                    null,
+                    modifierCompanion,
+                    boxScopeInstance,
+                    FakeBoxScope.class,
+                    FakeBoxWithConstraintsScope.class,
+                    lp1Align,
+                    mp1Align,
+                    mp1MatchParent,
+                    np1Align,
+                    np1MaxH,
+                    np1MaxW,
+                    alignTopStart,
+                    alignTopCenter,
+                    alignTopEnd,
+                    alignCenterStart,
+                    alignCenter,
+                    alignCenterEnd,
+                    alignBottomStart,
+                    alignBottomCenter,
+                    alignBottomEnd,
+                    padding,
+                    sizeWh,
+                    sizeSquare,
+                    "CircleShape",
+                    rounded,
+                    clip,
+                    bg,
+                    colorFromArgb,
+                    drawBehind,
+                    clickable,
+                    clickableNoInd,
+                    combinedClickable,
+                    emitBox,
+                    emitCanvas,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    animFloat,
+                    tween,
+                    "CubicEaseOut",
+                    getValue
+            );
+            assertNotNull(this.handles);
+        }
+    }
+}
