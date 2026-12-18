@@ -94,12 +94,12 @@ public final class LocketQuickActionPill {
     private static final float ASPECT_COMPACT_THRESHOLD = 1.8f;
     private static final float HEADER_COMPACT_DP = 45f;
     private static final float HEADER_REGULAR_DP = 72f;
+    private static final float HEADER_VISUAL_BOTTOM_COMPACT_DP = 41f;
+    private static final float HEADER_VISUAL_BOTTOM_REGULAR_DP = 58f;
     private static final float HISTORY_BOTTOM_RESERVE_DP = 158f;
     private static final float HISTORY_COMPACT_CARD_INSET_DP = 40f;
     private static final float HISTORY_BYLINE_BASE_DP = 24f;
     private static final float HISTORY_BAND_TOP_PAD_DP = 4f;
-    private static final float HISTORY_BAND_MIN_H_DP = 48f;
-    private static final float HISTORY_CARD_TOP_PAD_DP = 6f;
 
     private static final float VIEWFINDER_TOP_INSET_DP = 24f;
     private static final float VIEWFINDER_PILL_HEIGHT_DP = 34f;
@@ -214,28 +214,27 @@ public final class LocketQuickActionPill {
         int safePillH = Math.max(0, pillH);
 
         boolean compactAspect = ((float) safeH / (float) safeW) < ASPECT_COMPACT_THRESHOLD;
-        int headerHeightPx = compactAspect
+        int headerContainerH = compactAspect
                 ? dp(safeD, HEADER_COMPACT_DP)
                 : dp(safeD, HEADER_REGULAR_DP);
-        int friendsBottomPx = safeStatus + headerHeightPx;
+        int headerContainerBottom = safeStatus + headerContainerH;
 
         int bottomReservePx = safeNav + dp(safeD, HISTORY_BOTTOM_RESERVE_DP);
-        int availableH = Math.max(0, safeH - friendsBottomPx - bottomReservePx);
+        int availableH = Math.max(0, safeH - headerContainerBottom - bottomReservePx);
         int cardSide = compactAspect
                 ? Math.max(0, safeW - dp(safeD, HISTORY_COMPACT_CARD_INSET_DP))
                 : safeW;
         int bylinePx = Math.round(cardSide * 0.04f) + dp(safeD, HISTORY_BYLINE_BASE_DP);
         int contentH = cardSide + bylinePx;
-        int cardTopPx = friendsBottomPx + Math.max(0, availableH - contentH) / 2;
+        int cardTopPx = headerContainerBottom + Math.max(0, availableH - contentH) / 2;
 
-        int bandTop = friendsBottomPx + dp(safeD, HISTORY_BAND_TOP_PAD_DP);
-        int bandBottom = Math.max(
-                friendsBottomPx + dp(safeD, HISTORY_BAND_MIN_H_DP),
-                cardTopPx - dp(safeD, HISTORY_CARD_TOP_PAD_DP)
-        );
-        int bandH = Math.max(0, bandBottom - bandTop);
-        int centeredTop = bandTop + Math.max(0, bandH - safePillH) / 2;
-        return Math.max(bandTop, centeredTop);
+        int friendsVisualBottomPx = safeStatus + (compactAspect
+                ? dp(safeD, HEADER_VISUAL_BOTTOM_COMPACT_DP)
+                : dp(safeD, HEADER_VISUAL_BOTTOM_REGULAR_DP));
+        int minSafeTop = friendsVisualBottomPx + dp(safeD, HISTORY_BAND_TOP_PAD_DP);
+        int gap = Math.max(0, cardTopPx - friendsVisualBottomPx);
+        int centeredTop = friendsVisualBottomPx + Math.max(0, gap - safePillH) / 2;
+        return Math.max(minSafeTop, centeredTop);
     }
 
     /** Hooked in {@code MainActivity.onCreate} via {@code invoke-static/range {p0 .. p0}}. */

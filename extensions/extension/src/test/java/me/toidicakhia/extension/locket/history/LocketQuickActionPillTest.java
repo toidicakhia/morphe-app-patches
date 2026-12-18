@@ -103,6 +103,38 @@ class LocketQuickActionPillTest {
     }
 
     @Test
+    void historyPillTopCentersVisuallyOnCph2873PortraitScreen() {
+        int statusBar = 120;
+        int navBar = 48;
+        int screenW = 1080;
+        int screenH = 2374;
+        float density = 3.0f;
+        int pillH = 104;
+
+        int top = LocketQuickActionPill.computeHistoryPillTopPx(
+                statusBar, navBar, screenW, screenH, pillH, density);
+
+        int friendsVisualBottom = statusBar + Math.round(58f * density);
+        int minSafeTop = statusBar + Math.round(62f * density);
+        assertTrue(top >= minSafeTop,
+                "Expected history pill top (" + top + ") >= statusBar + 62dp (" + minSafeTop + ")");
+
+        int headerContainerBottom = statusBar + Math.round(72f * density);
+        int availableH = screenH - headerContainerBottom - (navBar + Math.round(158f * density));
+        int contentH = screenW + Math.round(screenW * 0.04f) + Math.round(24f * density);
+        int cardTopPx = headerContainerBottom + Math.max(0, availableH - contentH) / 2;
+        assertTrue(top + pillH < cardTopPx,
+                "Expected history pill bottom (" + (top + pillH) + ") < cardTopPx (" + cardTopPx + ")");
+
+        int topGapPx = top - friendsVisualBottom;
+        int bottomGapPx = cardTopPx - (top + pillH);
+        assertTrue(Math.abs(topGapPx - bottomGapPx) <= 6,
+                "Expected pill centered visually between All Friends (" + friendsVisualBottom
+                        + ") and cardTop (" + cardTopPx + "), got topGap=" + topGapPx
+                        + "px bottomGap=" + bottomGapPx + "px");
+    }
+
+    @Test
     void historyPillTopClearsHeaderAndStaysAboveCardOnPortraitPhone() {
         int statusBar = 108;
         int navBar = 72;
@@ -114,17 +146,23 @@ class LocketQuickActionPillTest {
         int top = LocketQuickActionPill.computeHistoryPillTopPx(
                 statusBar, navBar, screenW, screenH, pillH, density);
 
-        int headerHeight = Math.round(72f * density);
-        int minAllowedTop = statusBar + headerHeight + Math.round(4f * density);
+        int friendsVisualBottom = statusBar + Math.round(58f * density);
+        int minAllowedTop = friendsVisualBottom + Math.round(4f * density);
         assertTrue(top >= minAllowedTop,
-                "Expected history pill top (" + top + ") >= statusBar + 72dp + 4dp (" + minAllowedTop + ")");
+                "Expected history pill top (" + top + ") >= statusBar + 58dp + 4dp (" + minAllowedTop + ")");
 
-        int friendsBottom = statusBar + headerHeight;
-        int availableH = screenH - friendsBottom - (navBar + Math.round(158f * density));
+        int headerContainerBottom = statusBar + Math.round(72f * density);
+        int availableH = screenH - headerContainerBottom - (navBar + Math.round(158f * density));
         int contentH = screenW + Math.round(screenW * 0.04f) + Math.round(24f * density);
-        int cardTopPx = friendsBottom + Math.max(0, availableH - contentH) / 2;
-        assertTrue(top + pillH <= cardTopPx,
-                "Expected history pill bottom (" + (top + pillH) + ") <= cardTopPx (" + cardTopPx + ")");
+        int cardTopPx = headerContainerBottom + Math.max(0, availableH - contentH) / 2;
+        assertTrue(top + pillH < cardTopPx,
+                "Expected history pill bottom (" + (top + pillH) + ") < cardTopPx (" + cardTopPx + ")");
+
+        int topGapPx = top - friendsVisualBottom;
+        int bottomGapPx = cardTopPx - (top + pillH);
+        assertTrue(Math.abs(topGapPx - bottomGapPx) <= 6,
+                "Expected balanced visual gaps on 1080x2400, got topGap=" + topGapPx
+                        + "px bottomGap=" + bottomGapPx + "px");
     }
 
     @Test
@@ -139,13 +177,13 @@ class LocketQuickActionPillTest {
         int top = LocketQuickActionPill.computeHistoryPillTopPx(
                 statusBar, navBar, screenW, screenH, pillH, density);
 
-        int compactHeader = Math.round(45f * density);
-        int minCompactTop = statusBar + compactHeader + Math.round(4f * density);
-        int regularHeader = Math.round(72f * density);
+        int compactVisualBottom = statusBar + Math.round(41f * density);
+        int minCompactTop = compactVisualBottom + Math.round(4f * density);
+        int regularVisualBottom = statusBar + Math.round(58f * density);
         assertTrue(top >= minCompactTop,
                 "Expected compact history pill top (" + top + ") >= " + minCompactTop);
-        assertTrue(top < statusBar + regularHeader,
-                "Expected compact aspect (<1.8) to use 45dp header rather than 72dp");
+        assertTrue(top < regularVisualBottom,
+                "Expected compact aspect (<1.8) to use 41dp visual header bottom rather than 58dp");
     }
 
     @Test
@@ -153,18 +191,32 @@ class LocketQuickActionPillTest {
         float d = 3.0f;
         int pillH = Math.round(35f * d);
 
-        int tallTop = LocketQuickActionPill.computeHistoryPillTopPx(108, 72, 1080, 2640, pillH, d);
-        int tallMin = 108 + Math.round(72f * d) + Math.round(4f * d);
+        int tallStatus = 108;
+        int tallNav = 72;
+        int tallW = 1080;
+        int tallH = 2640;
+        int tallTop = LocketQuickActionPill.computeHistoryPillTopPx(tallStatus, tallNav, tallW, tallH, pillH, d);
+        int tallVisualBottom = tallStatus + Math.round(58f * d);
+        int tallMin = tallVisualBottom + Math.round(4f * d);
         assertTrue(tallTop >= tallMin);
+        int tallHeaderBottom = tallStatus + Math.round(72f * d);
+        int tallAvailH = tallH - tallHeaderBottom - (tallNav + Math.round(158f * d));
+        int tallContentH = tallW + Math.round(tallW * 0.04f) + Math.round(24f * d);
+        int tallCardTop = tallHeaderBottom + Math.max(0, tallAvailH - tallContentH) / 2;
+        int tallTopGap = tallTop - tallVisualBottom;
+        int tallBottomGap = tallCardTop - (tallTop + pillH);
+        assertTrue(Math.abs(tallTopGap - tallBottomGap) <= 6,
+                "Expected balanced visual gaps on tall portrait, got topGap=" + tallTopGap
+                        + "px bottomGap=" + tallBottomGap + "px");
 
-        // 1920 / 1080 = 1.778 < 1.8 -> compact 45dp header
+        // 1920 / 1080 = 1.778 < 1.8 -> compact 41dp visual bottom (+ 4dp safety pad)
         int shortTop = LocketQuickActionPill.computeHistoryPillTopPx(72, 144, 1080, 1920, pillH, d);
-        int shortMin = 72 + Math.round(45f * d) + Math.round(4f * d);
+        int shortMin = 72 + Math.round(41f * d) + Math.round(4f * d);
         assertTrue(shortTop >= shortMin);
 
-        // Degenerate values should not throw and stay non-negative
+        // Degenerate values should not throw and stay above compact safety floor (41 + 4 = 45)
         int safeTop = LocketQuickActionPill.computeHistoryPillTopPx(-10, -5, 0, 0, -1, 0f);
-        assertTrue(safeTop >= 49);
+        assertTrue(safeTop >= 45);
     }
 
     @Test
