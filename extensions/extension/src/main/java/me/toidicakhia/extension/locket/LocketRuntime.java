@@ -118,10 +118,6 @@ public final class LocketRuntime {
 
     private static final String UNSEND_MESSAGE_KEY = "android_unsend_message_enabled";
 
-    private static final String GHOST_CHAT_KEY = "android_ghost_chat";
-
-    private static final String GHOST_LOCKETS_KEY = "android_mark_moment_as_viewed";
-
     private static final String QR_SCANNER_KEY = "android_qr_code_config";
 
     private static final String UPLOAD_DEBUG_KEY = "android_upload_debug";
@@ -228,8 +224,6 @@ public final class LocketRuntime {
         addHistoryAdsConfigConstant(values);
         addRecordVideoConfigConstant(values);
         addUnsendMessageConfigConstant(values);
-        addGhostChatConfigConstant(values);
-        addGhostLocketsConfigConstant(values);
         addQrScannerConfigConstant(values);
         addMusicCaptionConfigConstant(values);
         addEmailLoginConfigConstant(values);
@@ -605,22 +599,20 @@ public final class LocketRuntime {
         values.put(UNSEND_MESSAGE_KEY, bool(!LocketSettings.isPaused() && LocketSettings.UNSEND_MESSAGE.get()));
     }
 
+    /**
+     * Retained as a no-op for compatibility: Ghost Chat operates live via bytecode hooks in
+     * Locket 2.5.2 (no Remote Config flag exists in 2.5.2 DEX).
+     */
     public static void addGhostChatConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused()
-                || !LocketSettings.GHOST_CHAT.isApplied()) {
-            return;
-        }
-
-        values.put(GHOST_CHAT_KEY, bool(LocketSettings.isGhostChatActive()));
+        // No-op: Ghost Chat is fully live via LocketGhostMode.
     }
 
+    /**
+     * Retained as a no-op for compatibility: Ghost Lockets operates live via bytecode hooks in
+     * Locket 2.5.2 (no Remote Config flag exists in 2.5.2 DEX).
+     */
     public static void addGhostLocketsConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused()
-                || !LocketSettings.GHOST_LOCKETS.isApplied()) {
-            return;
-        }
-
-        values.put(GHOST_LOCKETS_KEY, bool(!LocketSettings.isGhostLocketsActive()));
+        // No-op: Ghost Lockets is fully live via LocketGhostMode.
     }
 
     public static void addQrScannerConfigConstant(Map<String, String> values) {

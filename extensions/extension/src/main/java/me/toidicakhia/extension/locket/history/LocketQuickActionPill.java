@@ -50,6 +50,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 
 /**
  * Floating Quick-Action Pill matching old {@code locket-patches} geometry and interactions:
@@ -85,6 +86,7 @@ public final class LocketQuickActionPill {
     private static final int COLOR_HISTORY_BG = 0x14FFFFFF;
     private static final int COLOR_HISTORY_STROKE = 0x1FFFFFFF;
     private static final int COLOR_HISTORY_IDLE = 0xD6FFFFFF;
+    private static final int COLOR_GHOST_VIEWED = 0x66FFFFFF;
     private static final int COLOR_CHIP_BG = 0xCC171717;
     private static final int COLOR_GOLD = 0xFFFFB800;
     private static final int COLOR_GOLD_STROKE = 0x80FFB800;
@@ -408,6 +410,8 @@ public final class LocketQuickActionPill {
         LocketHistoryMoment current = historyVisible ? LocketHistoryBridge.getCurrentMoment() : null;
         boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
         boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+        boolean showGhostView = LocketSettings.GHOST_LOCKETS.isActive()
+                && LocketSettings.GHOST_SHOW_MARK_ICON.get();
 
         int mask = computeVisibleButtons(
                 historyVisible,
@@ -416,7 +420,8 @@ public final class LocketQuickActionPill {
                 LocketSettings.PILL_SHOW_SEARCH.get(),
                 LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
                 LocketSettings.PILL_SHOW_VIP.get(),
-                isOwn
+                isOwn,
+                showGhostView
         );
 
         boolean filterActive = searchBookmarksActive && LocketHistoryFilterDialog.isFilterActive();
@@ -467,6 +472,7 @@ public final class LocketQuickActionPill {
         final IconButtonView bookmarkBtn;
         final IconButtonView searchBtn;
         final IconButtonView vipBtn;
+        final IconButtonView ghostViewBtn;
         final TextView modeChip;
 
         private final float d;
@@ -514,6 +520,12 @@ public final class LocketQuickActionPill {
             vipBtn.setContentDescription("Add to VIP Auto-Save");
             vipBtn.setOnClickListener(v -> onVipTap());
             capsule.addView(vipBtn, new LinearLayout.LayoutParams(
+                    dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
+
+            ghostViewBtn = new IconButtonView(activity, IconButtonView.ICON_GHOST_VIEW);
+            ghostViewBtn.setContentDescription("Mark as viewed");
+            ghostViewBtn.setOnClickListener(v -> onGhostViewTap());
+            capsule.addView(ghostViewBtn, new LinearLayout.LayoutParams(
                     dp(d, VIEWFINDER_ICON_DP), dp(d, VIEWFINDER_ICON_DP)));
 
             root.addView(capsule);
@@ -594,6 +606,7 @@ public final class LocketQuickActionPill {
                 bookmarkBtn.setHistoryStyle(isHistory);
                 searchBtn.setHistoryStyle(isHistory);
                 vipBtn.setHistoryStyle(isHistory);
+                ghostViewBtn.setHistoryStyle(isHistory);
             }
 
             // Recompute exact icon sizes and inter-icon gaps for visible buttons.
@@ -617,9 +630,16 @@ public final class LocketQuickActionPill {
                     gapPx,
                     firstShown
             );
-            applyButtonLayout(
+            firstShown = applyButtonLayout(
                     vipBtn,
                     (mask & MASK_VIP) != 0,
+                    isHistory ? dp(d, HISTORY_OTHER_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
+                    gapPx,
+                    firstShown
+            );
+            applyButtonLayout(
+                    ghostViewBtn,
+                    (mask & MASK_GHOST_VIEW) != 0,
                     isHistory ? dp(d, HISTORY_OTHER_ICON_DP) + extraSlop : dp(d, VIEWFINDER_ICON_DP),
                     gapPx,
                     firstShown
@@ -664,6 +684,7 @@ public final class LocketQuickActionPill {
             int bmVis = (mask & MASK_BOOKMARK) != 0 ? View.VISIBLE : View.GONE;
             int searchVis = (mask & MASK_SEARCH) != 0 ? View.VISIBLE : View.GONE;
             int vipVis = (mask & MASK_VIP) != 0 ? View.VISIBLE : View.GONE;
+            int ghostVis = (mask & MASK_GHOST_VIEW) != 0 ? View.VISIBLE : View.GONE;
 
             if (bookmarkBtn.getVisibility() != bmVis) {
                 bookmarkBtn.setVisibility(bmVis);
@@ -673,6 +694,9 @@ public final class LocketQuickActionPill {
             }
             if (vipBtn.getVisibility() != vipVis) {
                 vipBtn.setVisibility(vipVis);
+            }
+            if (ghostViewBtn.getVisibility() != ghostVis) {
+                ghostViewBtn.setVisibility(ghostVis);
             }
 
             boolean bmMode = searchBookmarksActive && LocketHistoryFilterDialog.isBookmarksModeActive();
@@ -686,6 +710,13 @@ public final class LocketQuickActionPill {
             boolean authorVip = isHistory && moment != null && !moment.authorUid.isEmpty()
                     && LocketVipStore.isVipFast(moment.authorUid);
             vipBtn.setActiveState(authorVip, authorVip);
+
+            boolean momentViewed = isHistory && moment != null
+                    && LocketGhostMode.isMomentMarkedViewed(moment.uid);
+            ghostViewBtn.setGhostViewedState(momentViewed);
+            ghostViewBtn.setEnabled(!momentViewed);
+            ghostViewBtn.setClickable(!momentViewed);
+            ghostViewBtn.setContentDescription(momentViewed ? "Marked as viewed" : "Mark as viewed");
 
             applyCapsuleStyle(isHistory, bmMode || searchActive, mask);
 
@@ -759,13 +790,34 @@ public final class LocketQuickActionPill {
                     LocketQuickActionPill::refresh
             );
         }
+
+        private void onGhostViewTap() {
+            Activity a = activityRef.get();
+            if (!isAlive(a) || boundMoment == null || boundMoment.isOwn || boundMoment.uid.isEmpty()) {
+                return;
+            }
+            if (LocketGhostMode.isMomentMarkedViewed(boundMoment.uid)) {
+                return;
+            }
+            boolean ok = LocketGhostMode.markMomentAsViewedNow(boundMoment.uid);
+            if (ok) {
+                // Flip icon synchronously (<16ms) before scheduling full pill refresh.
+                ghostViewBtn.setGhostViewedState(true);
+                ghostViewBtn.setEnabled(false);
+                ghostViewBtn.setClickable(false);
+                ghostViewBtn.setContentDescription("Marked as viewed");
+            }
+            toast(a, ok ? "Marked as viewed" : "Couldn't mark as viewed");
+            refresh();
+        }
     }
 
-    /** Crisp vector icon button drawn directly on Canvas (bookmark ribbon, search glass, VIP star). */
+    /** Crisp vector icon button drawn directly on Canvas (bookmark ribbon, search glass, VIP star, Ghost eye). */
     private static final class IconButtonView extends View {
         static final int ICON_BOOKMARK = 0;
         static final int ICON_SEARCH = 1;
         static final int ICON_VIP = 2;
+        static final int ICON_GHOST_VIEW = 3;
 
         private final int kind;
         private final float d;
@@ -775,6 +827,7 @@ public final class LocketQuickActionPill {
         private boolean gold;
         private boolean filled;
         private boolean historyStyle;
+        private boolean ghostViewed;
 
         IconButtonView(Context context, int kind) {
             super(context);
@@ -801,6 +854,13 @@ public final class LocketQuickActionPill {
             if (this.gold != isGold || this.filled != isFilled) {
                 this.gold = isGold;
                 this.filled = isFilled;
+                invalidate();
+            }
+        }
+
+        void setGhostViewedState(boolean viewed) {
+            if (this.ghostViewed != viewed) {
+                this.ghostViewed = viewed;
                 invalidate();
             }
         }
@@ -858,6 +918,10 @@ public final class LocketQuickActionPill {
                     canvas.drawPath(path, fillPaint);
                 }
                 canvas.drawPath(path, strokePaint);
+            } else if (kind == ICON_GHOST_VIEW) {
+                int eyeColor = ghostViewed ? COLOR_GHOST_VIEWED : COLOR_HISTORY_IDLE;
+                LocketGhostMode.drawEyeGlyph(
+                        canvas, cx, cy, d, !ghostViewed, eyeColor, strokePaint, fillPaint, path);
             }
         }
     }

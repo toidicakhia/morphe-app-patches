@@ -1342,3 +1342,93 @@ internal object LocketHistoryGridItemsFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * History ViewModel / controller constructor in 2.5.2 (`Lje.<init>`, implements `Lmn7;`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=42, locals=29, ins=13, `p0=v29` (`this`).
+ */
+internal object LocketHistoryViewModelInitFingerprint : Fingerprint(
+    definingClass = "Lje;",
+    name = "<init>",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lgm;",
+        "Lio5;",
+        "Lwn5;",
+        "Lsr8;",
+        "Ly94;",
+        "Lwy5;",
+        "Lal;",
+        "Lz8;",
+        "Lmk1;",
+        "Ldr1;",
+        "Lji1;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * History mark-moment-as-viewed entry point in 2.5.2 (`Lje.v(String)V`).
+ * Launches `Lg9` tag 3 -> `Lie` (`HistoryMetadata` Room DB) -> `Let5.invokeSuspend`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=11, locals=9, ins=2, `p0=v9`, `p1=v10`.
+ */
+internal object LocketHistoryMarkMomentViewedEntryFingerprint : Fingerprint(
+    definingClass = "Lje;",
+    name = "v",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Chat screen auto-mark-as-read LaunchedEffect coroutine in 2.5.2 (`Ldg0.invokeSuspend`).
+ * Tag 3 reads `Lr77` (`Ldg0.b`) + latest message timestamp (`Ldg0.c:J`) and launches
+ * `Lm77(vm, ts, null, 0)` on `Lvy3.W(vm)` via `Lymd.L(..., 3)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=19, locals=17, ins=2.
+ */
+internal object LocketChatMarkAsReadAutoFingerprint : Fingerprint(
+    definingClass = "Ldg0;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Chat ViewModel constructor in 2.5.2 (`Lr77.<init>`, extends `Lwjg;` `ViewModel`).
+ * Holds `b:Ljava/lang/String;` (`conversationId`) and `c:Lzc7;` (`markAsRead` repo).
+ * Verified register layout in 2.5.2 `base.apk`: regs=13, locals=0, ins=13, `p0=v0`.
+ */
+internal object LocketChatViewModelInitFingerprint : Fingerprint(
+    definingClass = "Lr77;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lzc7;",
+        "Lxm9;",
+        "Lo27;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lptc;",
+        "Lof6;",
+        "Lfe5;",
+        "Lwfc;",
+        "Lx47;",
+        "Lg57;",
+        "Lja;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * Chat ViewModel `onCleared()` override in 2.5.2 (`Lr77.d()V`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=3, locals=2, ins=1, `p0=v2`.
+ */
+internal object LocketChatViewModelClearedFingerprint : Fingerprint(
+    definingClass = "Lr77;",
+    name = "d",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
