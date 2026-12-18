@@ -90,8 +90,9 @@ Donating is completely optional — using the patches and reporting bugs or feat
 requests is already a great way to help.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
+- **Zypage:** [zypage.com/toidicakhia](https://zypage.com/toidicakhia)
 - **MoMo / VietQR:**<br>
-  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180" height="197">
+  <img src="https://vietqr.app/img?bank=MBBank&acc=VQRQAOMYP2762&template=compact" alt="MoMo QR code" width="180" height="197">
 - **Crypto:** (make sure to use the correct network for each address)
   - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
   - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`
