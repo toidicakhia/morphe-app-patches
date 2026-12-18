@@ -1,7 +1,29 @@
+/*
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
 package me.toidicakhia.extension.locket.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import android.view.Gravity;
+import android.view.View;
 
 import org.junit.jupiter.api.Test;
 
@@ -287,5 +309,32 @@ class LocketFilmStyleTest {
         assertTrue(
                 LocketFilmStyle.hasFisheyeRenderEffectHandles(),
                 "RuntimeShader.setFloatUniform and RenderEffect.createRuntimeShaderEffect handles must resolve");
+    }
+
+    @Test
+    void filmButtonVisibilityAndLayoutGuardSkipsHiddenMutations() {
+        assertEquals(View.VISIBLE, LocketFilmStyle.desiredButtonVisibility(true, true));
+        assertEquals(View.GONE, LocketFilmStyle.desiredButtonVisibility(true, false));
+        assertEquals(View.GONE, LocketFilmStyle.desiredButtonVisibility(false, true));
+        assertEquals(View.GONE, LocketFilmStyle.desiredButtonVisibility(false, false));
+
+        int expectedGravity = Gravity.LEFT | Gravity.TOP;
+        // Hidden button must NEVER mutate LayoutParams even when preview moves.
+        assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.GONE, expectedGravity, 12, 100, 12, 240));
+        assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.INVISIBLE, Gravity.BOTTOM, 0, 0, 12, 240));
+
+        // Visible button skips update when gravity and margins already match.
+        assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 24, 600, 24, 600));
+
+        // Visible button updates when margin or gravity changes.
+        assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 24, 600, 24, 610));
+        assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 24, 600, 30, 600));
+        assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, Gravity.BOTTOM, 24, 600, 24, 600));
     }
 }

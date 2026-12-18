@@ -1,3 +1,21 @@
+/*
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
 // Camera self-timer: small button in the preview's bottom-right corner.
 // Tap starts a countdown (selected duration); long-press cycles
 // 3s -> 5s -> 10s. When the countdown finishes a tap is dispatched at
@@ -57,6 +75,9 @@ public final class LocketTimer {
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 TextView button = createTimerButton(activity);
+                if (!LocketSettings.CAMERA_TIMER_ENABLED.isActive()) {
+                    button.setVisibility(View.GONE);
+                }
                 float density = activity.getResources().getDisplayMetrics().density;
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                         (int) (44 * density), (int) (44 * density),
@@ -118,10 +139,16 @@ public final class LocketTimer {
         if (button == null) {
             return;
         }
-        Rect preview = LocketCameraControls.findPreviewRect(decor, button);
-        boolean show = LocketSettings.CAMERA_TIMER_ENABLED.isActive() && preview != null;
-        button.setVisibility(show ? View.VISIBLE : View.GONE);
-        if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+        boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
+        Rect preview = timerActive ? LocketCameraControls.findPreviewRect(decor, button) : null;
+        int want = desiredButtonVisibility(timerActive, preview != null);
+        if (button.getVisibility() != want) {
+            button.setVisibility(want);
+        }
+        if (want != View.VISIBLE || preview == null) {
+            return;
+        }
+        if (button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             float density = button.getResources().getDisplayMetrics().density;
             int margin = (int) (12 * density);
             int size = (int) (44 * density);
@@ -131,15 +158,47 @@ public final class LocketTimer {
             decor.getLocationInWindow(location);
             int right = computeRightMargin(decor.getWidth(), location[0], preview.right, margin);
             int top = preview.top - location[1] + preview.height() - margin - size;
-            if (params.rightMargin != right || params.topMargin != top) {
+            if (shouldUpdateButtonLayoutParams(
+                    want, params.gravity, params.rightMargin, params.topMargin, right, top)) {
                 params.gravity = Gravity.RIGHT | Gravity.TOP;
                 params.setMargins(0, top, right, 0);
                 button.setLayoutParams(params);
             }
         }
         if (button instanceof TextView) {
-            ((TextView) button).setText(LocketSettings.TIMER_SECONDS.get() + "s");
+            TextView tv = (TextView) button;
+            String label = LocketSettings.TIMER_SECONDS.get() + "s";
+            if (shouldUpdateLabel(want, tv.getText(), label)) {
+                tv.setText(label);
+            }
         }
+    }
+
+    static int desiredButtonVisibility(boolean timerActive, boolean hasPreview) {
+        return timerActive && hasPreview ? View.VISIBLE : View.GONE;
+    }
+
+    static boolean shouldUpdateButtonLayoutParams(
+            int desiredVisibility,
+            int currentGravity,
+            int currentRightMargin,
+            int currentTopMargin,
+            int targetRightMargin,
+            int targetTopMargin) {
+        if (desiredVisibility != View.VISIBLE) {
+            return false;
+        }
+        return currentGravity != (Gravity.RIGHT | Gravity.TOP)
+                || currentRightMargin != targetRightMargin
+                || currentTopMargin != targetTopMargin;
+    }
+
+    static boolean shouldUpdateLabel(
+            int desiredVisibility, CharSequence currentText, String targetLabel) {
+        if (desiredVisibility != View.VISIBLE || targetLabel == null) {
+            return false;
+        }
+        return currentText == null || !targetLabel.contentEquals(currentText);
     }
 
     static int computeRightMargin(int decorWidth, int decorLocX, int previewRight, int margin) {

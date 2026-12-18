@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -614,7 +614,11 @@ public final class LocketFilmStyle {
                         ViewGroup.LayoutParams.MATCH_PARENT));
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
-                decor.addView(createFilmButton(activity), filmButtonParams(activity));
+                Button button = createFilmButton(activity);
+                if (!LocketSettings.FILM_BUTTON_ENABLED.get()) {
+                    button.setVisibility(View.GONE);
+                }
+                decor.addView(button, filmButtonParams(activity));
                 if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
                     LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
                     Toast.makeText(activity, "Pick a camera style",
@@ -671,6 +675,25 @@ public final class LocketFilmStyle {
     static boolean hasFisheyeRenderEffectHandles() {
         TintView.ensureRenderEffectReflection();
         return TintView.hasRenderEffectHandles();
+    }
+
+    static int desiredButtonVisibility(boolean hasPreview, boolean buttonEnabled) {
+        return hasPreview && buttonEnabled ? View.VISIBLE : View.GONE;
+    }
+
+    static boolean shouldUpdateButtonLayoutParams(
+            int desiredVisibility,
+            int currentGravity,
+            int currentLeftMargin,
+            int currentTopMargin,
+            int targetLeftMargin,
+            int targetTopMargin) {
+        if (desiredVisibility != View.VISIBLE) {
+            return false;
+        }
+        return currentGravity != (Gravity.LEFT | Gravity.TOP)
+                || currentLeftMargin != targetLeftMargin
+                || currentTopMargin != targetTopMargin;
     }
 
     private static final class TintView extends View {
@@ -732,12 +755,10 @@ public final class LocketFilmStyle {
 
         private void syncPreviewLayout() {
             Rect preview = findPreviewRect();
-            boolean changed = (cachedPreviewRect == null) != (preview == null)
-                    || (preview != null && !preview.equals(cachedPreviewRect));
             cachedPreviewRect = preview;
             syncFilmButtonVisibility(preview);
             syncFisheyeRenderEffect();
-            if (changed || LocketSettings.isCameraFilmStyleActive() || lastDrawnActive) {
+            if (LocketSettings.isCameraFilmStyleActive() || lastDrawnActive) {
                 invalidate();
             }
         }
@@ -823,12 +844,15 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.FILM_BUTTON_ENABLED.get()
-                    ? View.VISIBLE : View.GONE;
+            int desired = desiredButtonVisibility(
+                    preview != null, LocketSettings.FILM_BUTTON_ENABLED.get());
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);
             }
-            if (preview != null && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            if (desired != View.VISIBLE || preview == null) {
+                return;
+            }
+            if (button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 float density = getResources().getDisplayMetrics().density;
                 int margin = (int) (12 * density);
                 int size = (int) (44 * density);
@@ -836,8 +860,8 @@ public final class LocketFilmStyle {
                         (FrameLayout.LayoutParams) button.getLayoutParams();
                 int left = preview.left + margin;
                 int top = preview.bottom - margin - size;
-                if (params.gravity != (Gravity.LEFT | Gravity.TOP)
-                        || params.leftMargin != left || params.topMargin != top) {
+                if (shouldUpdateButtonLayoutParams(
+                        desired, params.gravity, params.leftMargin, params.topMargin, left, top)) {
                     params.gravity = Gravity.LEFT | Gravity.TOP;
                     params.setMargins(left, top, 0, 0);
                     button.setLayoutParams(params);

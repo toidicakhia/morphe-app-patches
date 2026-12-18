@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -21,6 +21,11 @@
 package me.toidicakhia.extension.locket.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import android.view.Gravity;
+import android.view.View;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +43,36 @@ class LocketTimerTest {
     void rightMarginAccountsForNonZeroDecorOffset() {
         // Split-screen right half: decorWidth=540, decorLocX=540, previewRight=1060, margin=16 -> 36px
         assertEquals(36, LocketTimer.computeRightMargin(540, 540, 1060, 16));
+    }
+
+    @Test
+    void timerVisibilityLayoutAndLabelGuardsSkipRedundantMutations() {
+        assertEquals(View.VISIBLE, LocketTimer.desiredButtonVisibility(true, true));
+        assertEquals(View.GONE, LocketTimer.desiredButtonVisibility(false, true));
+        assertEquals(View.GONE, LocketTimer.desiredButtonVisibility(true, false));
+
+        int expectedGravity = Gravity.RIGHT | Gravity.TOP;
+        // Hidden button skips LayoutParams and setText mutations.
+        assertFalse(LocketTimer.shouldUpdateButtonLayoutParams(
+                View.GONE, expectedGravity, 12, 100, 12, 240));
+        assertFalse(LocketTimer.shouldUpdateLabel(View.GONE, "3s", "5s"));
+        assertFalse(LocketTimer.shouldUpdateLabel(View.GONE, null, "3s"));
+
+        // Visible button skips LayoutParams when coordinates and gravity already match.
+        assertFalse(LocketTimer.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 76, 520, 76, 520));
+        assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 76, 520, 76, 540));
+        assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, expectedGravity, 76, 520, 80, 520));
+        assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
+                View.VISIBLE, Gravity.LEFT | Gravity.TOP, 76, 520, 76, 520));
+
+        // Visible button skips setText when label content already matches (even across CharSequence types).
+        assertFalse(LocketTimer.shouldUpdateLabel(View.VISIBLE, "3s", "3s"));
+        assertFalse(LocketTimer.shouldUpdateLabel(View.VISIBLE, new StringBuilder("5s"), "5s"));
+        assertTrue(LocketTimer.shouldUpdateLabel(View.VISIBLE, "3s", "10s"));
+        assertTrue(LocketTimer.shouldUpdateLabel(View.VISIBLE, null, "3s"));
+        assertFalse(LocketTimer.shouldUpdateLabel(View.VISIBLE, "3s", null));
     }
 }

@@ -1,21 +1,45 @@
+/*
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
 package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Application;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,6 +47,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -34,7 +59,116 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 @SuppressWarnings("unused")
 public final class LocketFriendInfo {
     private static final String TAG = "LocketFriendInfo";
+    static final long LAYOUT_SCAN_DEBOUNCE_MS = 250L;
     private static volatile String lastBadgeSignature = "";
+    private static final Map<Activity, InstallSession> SESSIONS = new WeakHashMap<>();
+    private static volatile boolean lifecycleRegistered;
+    private static volatile Handler cachedMainHandler;
+
+    interface Scheduler {
+        void removeCallbacks(Runnable runnable);
+
+        void postDelayed(Runnable runnable, long delayMs);
+    }
+
+    static final class ScanDebouncer {
+        private final Scheduler scheduler;
+        private final long delayMs;
+        private final Runnable scanTask;
+        private boolean paused;
+        private boolean cancelled;
+        private boolean pending;
+
+        ScanDebouncer(Scheduler scheduler, long delayMs, Runnable action) {
+            this.scheduler = scheduler;
+            this.delayMs = Math.max(0L, delayMs);
+            this.scanTask = () -> {
+                if (paused || cancelled) {
+                    pending = false;
+                    return;
+                }
+                pending = false;
+                if (action != null) {
+                    action.run();
+                }
+            };
+        }
+
+        void onLayout() {
+            if (paused || cancelled || scheduler == null) {
+                return;
+            }
+            scheduler.removeCallbacks(scanTask);
+            pending = true;
+            scheduler.postDelayed(scanTask, delayMs);
+        }
+
+        void onPause() {
+            paused = true;
+            cancelPending();
+        }
+
+        void onResume() {
+            if (cancelled) {
+                return;
+            }
+            paused = false;
+        }
+
+        void cancel() {
+            cancelled = true;
+            cancelPending();
+        }
+
+        void cancelPending() {
+            pending = false;
+            if (scheduler != null) {
+                scheduler.removeCallbacks(scanTask);
+            }
+        }
+
+        boolean isPending() {
+            return pending;
+        }
+
+        boolean isPaused() {
+            return paused;
+        }
+
+        boolean isCancelled() {
+            return cancelled;
+        }
+    }
+
+    private static final class InstallSession {
+        final WeakReference<FrameLayout> decorRef;
+        final ScanDebouncer debouncer;
+        final ViewTreeObserver.OnGlobalLayoutListener layoutListener;
+        ViewTreeObserver observedTree;
+        View.OnAttachStateChangeListener attachListener;
+
+        InstallSession(FrameLayout decor, ScanDebouncer debouncer) {
+            this.decorRef = new WeakReference<>(decor);
+            this.debouncer = debouncer;
+            this.layoutListener = debouncer::onLayout;
+        }
+
+        void detach() {
+            debouncer.cancel();
+            FrameLayout decor = decorRef.get();
+            ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
+                    ? observedTree
+                    : (decor != null ? decor.getViewTreeObserver() : null);
+            if (vto != null && vto.isAlive()) {
+                vto.removeOnGlobalLayoutListener(layoutListener);
+            }
+            observedTree = null;
+            if (decor != null && attachListener != null) {
+                decor.removeOnAttachStateChangeListener(attachListener);
+            }
+            attachListener = null;
+        }
+    }
 
     public static final class UserRecord {
         public final String uid;
@@ -114,15 +248,178 @@ public final class LocketFriendInfo {
     }
 
     public static void install(Activity activity) {
-        if (activity == null) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         android.view.Window window = activity.getWindow();
         if (window == null) return;
         android.view.View decorView = window.getDecorView();
         if (!(decorView instanceof FrameLayout)) return;
+        registerLifecycleCallbacks(activity);
         FrameLayout decor = (FrameLayout) decorView;
-        decor.post(() -> {
-            decor.getViewTreeObserver().addOnGlobalLayoutListener(
-                    () -> syncFriendListBadges(activity, decor));
+        decor.post(() -> attachDebouncedListener(activity, decor));
+    }
+
+    private static Handler mainHandler() {
+        Handler h = cachedMainHandler;
+        if (h == null) {
+            try {
+                Looper looper = Looper.getMainLooper();
+                if (looper == null) {
+                    return null;
+                }
+                h = new Handler(looper);
+                cachedMainHandler = h;
+            } catch (Throwable ignored) {
+                // Pure-JVM unit tests have no Android Looper.
+                return null;
+            }
+        }
+        return h;
+    }
+
+    private static Scheduler createMainScheduler() {
+        Handler h = mainHandler();
+        if (h == null) {
+            return null;
+        }
+        return new Scheduler() {
+            @Override
+            public void removeCallbacks(Runnable runnable) {
+                h.removeCallbacks(runnable);
+            }
+
+            @Override
+            public void postDelayed(Runnable runnable, long delayMs) {
+                h.postDelayed(runnable, delayMs);
+            }
+        };
+    }
+
+    private static void attachDebouncedListener(Activity activity, FrameLayout decor) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || decor == null || !decor.isAttachedToWindow()) {
+            return;
+        }
+        InstallSession previous;
+        synchronized (SESSIONS) {
+            InstallSession existing = SESSIONS.get(activity);
+            if (existing != null
+                    && existing.decorRef.get() == decor
+                    && !existing.debouncer.isCancelled()) {
+                return;
+            }
+            previous = existing;
+            SESSIONS.remove(activity);
+        }
+        if (previous != null) {
+            previous.detach();
+        }
+        Scheduler scheduler = createMainScheduler();
+        if (scheduler == null) {
+            return;
+        }
+        ScanDebouncer debouncer = new ScanDebouncer(
+                scheduler,
+                LAYOUT_SCAN_DEBOUNCE_MS,
+                () -> {
+                    if (activity.isFinishing() || activity.isDestroyed()
+                            || !decor.isAttachedToWindow()) {
+                        return;
+                    }
+                    syncFriendListBadges(activity, decor);
+                });
+        InstallSession session = new InstallSession(decor, debouncer);
+        ViewTreeObserver vto = decor.getViewTreeObserver();
+        if (vto == null || !vto.isAlive()) {
+            debouncer.cancel();
+            return;
+        }
+        session.observedTree = vto;
+        vto.addOnGlobalLayoutListener(session.layoutListener);
+        View.OnAttachStateChangeListener attachListener = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                synchronized (SESSIONS) {
+                    if (SESSIONS.get(activity) == session) {
+                        SESSIONS.remove(activity);
+                    }
+                }
+                session.detach();
+            }
+        };
+        session.attachListener = attachListener;
+        decor.addOnAttachStateChangeListener(attachListener);
+        synchronized (SESSIONS) {
+            SESSIONS.put(activity, session);
+        }
+    }
+
+    private static void registerLifecycleCallbacks(Activity activity) {
+        Application app = activity.getApplication();
+        if (app == null) {
+            return;
+        }
+        synchronized (LocketFriendInfo.class) {
+            if (lifecycleRegistered) {
+                return;
+            }
+            lifecycleRegistered = true;
+        }
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityPaused(Activity paused) {
+                if (paused == null) return;
+                InstallSession session;
+                synchronized (SESSIONS) {
+                    session = SESSIONS.get(paused);
+                }
+                if (session != null) {
+                    session.debouncer.onPause();
+                }
+            }
+
+            @Override
+            public void onActivityResumed(Activity resumed) {
+                if (resumed == null) return;
+                InstallSession session;
+                synchronized (SESSIONS) {
+                    session = SESSIONS.get(resumed);
+                }
+                if (session != null) {
+                    session.debouncer.onResume();
+                }
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity destroyed) {
+                if (destroyed == null) return;
+                InstallSession session;
+                synchronized (SESSIONS) {
+                    session = SESSIONS.remove(destroyed);
+                }
+                if (session != null) {
+                    session.detach();
+                }
+            }
+
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {
+            }
         });
     }
 
@@ -136,20 +433,26 @@ public final class LocketFriendInfo {
             List<MatchedRow> matches = new ArrayList<>();
             boolean inFriendsSheet = scanFriendsSheet(root, matches);
             root.recycle();
-            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, decor);
             if (!inFriendsSheet || matches.isEmpty()) {
-                if (badgeLayer.getChildCount() > 0) badgeLayer.removeAllViews();
-                if (badgeLayer.getVisibility() != View.GONE) badgeLayer.setVisibility(View.GONE);
+                View existing = decor.findViewWithTag(BADGE_LAYER_TAG);
+                if (existing instanceof FrameLayout) {
+                    FrameLayout badgeLayer = (FrameLayout) existing;
+                    if (badgeLayer.getChildCount() > 0) badgeLayer.removeAllViews();
+                    if (badgeLayer.getVisibility() != View.GONE) badgeLayer.setVisibility(View.GONE);
+                }
                 lastBadgeSignature = "";
                 return;
             }
+            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, decor);
             String sig = buildLayoutSignature(matches);
             if (sig.equals(lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
                 return;
             }
             lastBadgeSignature = sig;
             badgeLayer.removeAllViews();
-            badgeLayer.setVisibility(View.VISIBLE);
+            if (badgeLayer.getVisibility() != View.VISIBLE) {
+                badgeLayer.setVisibility(View.VISIBLE);
+            }
             int[] loc = new int[2];
             decor.getLocationInWindow(loc);
             float d = activity.getResources().getDisplayMetrics().density;
