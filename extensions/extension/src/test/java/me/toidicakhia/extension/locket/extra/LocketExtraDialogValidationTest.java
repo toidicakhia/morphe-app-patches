@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+
 import org.junit.jupiter.api.Test;
 
 class LocketExtraDialogValidationTest {
@@ -117,6 +121,12 @@ class LocketExtraDialogValidationTest {
         assertNull(LocketExtraDialog.validateZoomTapStopsInput(""));
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.5 1 2 3 5"));
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.5x, 1x, 2X, 10"));
+        assertEquals(
+                Arrays.asList(0.5f, 1.0f, 2.0f, 10.0f),
+                LocketSettings.parseZoomTapStops(
+                        LocketExtraDialog.normalizeZoomTapStopsInput("0.5x, 1x, 2X, 10"))
+        );
+        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsInput(null));
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.1 0.5 1 1.5 2 3 5 20"));
 
         // Duplicates don't exceed unique count of 8

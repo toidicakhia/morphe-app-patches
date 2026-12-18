@@ -2950,7 +2950,8 @@ public final class LocketExtraDialog extends Dialog {
                 InputType.TYPE_CLASS_TEXT,
                 LocketExtraDialog::validateZoomTapStopsInput,
                 validInput -> {
-                    LocketSettings.setZoomTapStops(activity, validInput);
+                    LocketSettings.setZoomTapStops(
+                            activity, normalizeZoomTapStopsInput(validInput));
                     LocketSettings.flush(activity);
                     rows.setDescription(zoomTapStopsRow, zoomTapStopsDescription());
                     Toast.makeText(activity, "Zoom stops updated", Toast.LENGTH_SHORT).show();
@@ -3375,6 +3376,14 @@ public final class LocketExtraDialog extends Dialog {
             return "Enter zoom ratios separated by spaces (e.g. 0.5 1 2 3 5).";
         }
         return null;
+    }
+
+    /** Normalizes validated zoom stops (including uppercase 'X' suffixes) for LocketSettings. */
+    public static String normalizeZoomTapStopsInput(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input.trim().toLowerCase(Locale.ROOT);
     }
 
     /** Validates space/comma-separated custom quick reactions (empty clears reactions). */
