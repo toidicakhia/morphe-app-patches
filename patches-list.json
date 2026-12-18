@@ -3383,6 +3383,40 @@
       ]
     },
     {
+      "name": "Fix history swipe stall",
+      "description": "Fixes rapid upward swipes in History stalling for several seconds by disabling overscroll stretch on the outer Camera/History pager, tightening its settle spring, and raising its nested-scroll pre-fling deadzone while preserving stretch overscroll on the History feed itself.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix reactions in History",
       "description": "Adds the from_memory flag to reactions sent from History so they register for the recipient.",
       "default": true,
@@ -7683,7 +7717,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Exposure, Grid, Timer, Mic, Drafts) matching Locket's native overlay controls.",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

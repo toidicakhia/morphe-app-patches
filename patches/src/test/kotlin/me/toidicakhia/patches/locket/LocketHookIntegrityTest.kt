@@ -417,4 +417,59 @@ class LocketHookIntegrityTest {
             )
         }
     }
+
+    @Test
+    fun `history swipe stall fix patch and fingerprints are pinned`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketVerticalPagerHelperFingerprint") &&
+                fps.contains("definingClass = \"Lju7;\",\n    name = \"f\","),
+            "Expected LocketVerticalPagerHelperFingerprint to target Lju7;.f"
+        )
+        assertTrue(
+            fps.contains("object LocketHomePagerContainerFingerprint") &&
+                fps.contains("definingClass = \"Lhu7;\",\n    name = \"c\","),
+            "Expected LocketHomePagerContainerFingerprint to target Lhu7;.c"
+        )
+        assertTrue(
+            fps.contains("object LocketHomePagerNestedScrollPreFlingFingerprint") &&
+                fps.contains("definingClass = \"Lgu7;\",\n    name = \"T\","),
+            "Expected LocketHomePagerNestedScrollPreFlingFingerprint to target Lgu7;.T"
+        )
+
+        val swipeStall = File(
+            patchesRoot,
+            "locket/history/LocketFixHistorySwipeStallPatch.kt"
+        ).readText().replace("\r\n", "\n")
+        assertTrue(
+            swipeStall.contains("name = \"Fix history swipe stall\""),
+            "Expected LocketFixHistorySwipeStallPatch to register name 'Fix history swipe stall'"
+        )
+        assertTrue(
+            swipeStall.contains("default = true"),
+            "Expected LocketFixHistorySwipeStallPatch to be enabled by default (default = true)"
+        )
+        assertTrue(
+            swipeStall.contains("LocketVerticalPagerHelperFingerprint.matchSingle()"),
+            "Expected LocketFixHistorySwipeStallPatch to hook LocketVerticalPagerHelperFingerprint"
+        )
+        assertTrue(
+            swipeStall.contains("LocketHomePagerContainerFingerprint.matchSingle()"),
+            "Expected LocketFixHistorySwipeStallPatch to hook LocketHomePagerContainerFingerprint"
+        )
+        assertTrue(
+            swipeStall.contains("LocketHomePagerNestedScrollPreFlingFingerprint.matchSingle()"),
+            "Expected LocketFixHistorySwipeStallPatch to hook LocketHomePagerNestedScrollPreFlingFingerprint"
+        )
+        assertTrue(
+            swipeStall.contains("instance-of v\$defaultMaskReg, v\$connReg, \$HOME_PAGER_NESTED_SCROLL_TYPE") &&
+                swipeStall.contains("const/4 v\$overscrollReg, 0x0"),
+            "Expected Hook 1 to null overscroll effect only for outer home pager Lgu7"
+        )
+        assertTrue(
+            swipeStall.contains("invoke-static {}, \$SNAPPY_SPRING_FACTORY_REF") &&
+                swipeStall.contains("PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a"),
+            "Expected Hook 2A/2B snappy spring and Hook 3 raised pre-fling deadzone (0.02f)"
+        )
+    }
 }

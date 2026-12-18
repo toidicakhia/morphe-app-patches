@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.3** (`main`) · **209 patches** across **15 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.3** (`main`) · **210 patches** across **15 apps** · back to [README](../README.md)
 
 ---
 
@@ -138,6 +138,7 @@
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Faster photo fallback** | Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline. |
 | **Fit photos uncropped** | Optional toggle that keeps full portrait/landscape gallery photos inside a 1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment. |
+| **Fix history swipe stall** | Fixes rapid upward swipes in History stalling for several seconds by disabling overscroll stretch on the outer Camera/History pager, tightening its settle spring, and raising its nested-scroll pre-fling deadzone while preserving stretch overscroll on the History feed itself. |
 | **Fix reactions in History** | Adds the from_memory flag to reactions sent from History so they register for the recipient. |
 | **Flashlight toggle** | Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Force-silent shutter** | Silences the camera shutter sound, including regions where Android forces the click (for example Japan and Korea). |
@@ -206,7 +207,7 @@
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
-| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Exposure, Grid, Timer, Mic, Drafts) matching Locket's native overlay controls. |
+| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose. |
 | **VIP auto-save** | Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
