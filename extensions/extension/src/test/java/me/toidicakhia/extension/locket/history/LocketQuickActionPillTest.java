@@ -23,18 +23,48 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import android.content.SharedPreferences;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 class LocketQuickActionPillTest {
+
+    @AfterEach
+    void tearDownComposeState() throws Exception {
+        LocketQuickActionPill.setActionSpyForTest(null);
+        resetComposeBridgeForTest();
+        LocketHistoryBridge.resetForTest();
+        LocketSettings.unmarkApplied("historyBridge");
+        LocketSettings.unmarkApplied("historySearchBookmarks");
+        LocketSettings.unmarkApplied("vipAutoSave");
+        LocketSettings.unmarkApplied("ghostLockets");
+        setPrefs(null);
+    }
 
     @Test
     void viewfinderPillShowsBookmarkAndSearchOnly() {
@@ -587,6 +617,714 @@ class LocketQuickActionPillTest {
 
         assertDoesNotThrow(() -> LocketQuickActionPill.composeHistoryEmptyState(null, null));
         assertDoesNotThrow(() -> LocketHistoryEmptyState.composeHistoryEmptyState(null, null));
+    }
+
+    @Test
+    void composeHistoryPillAttachesZoomFadeWithoutReadingDuringComposition() throws Exception {
+        enableAllHistoryPillButtons();
+        PillComposeHarness harness = installComposeHarness(true);
+        List<String> actions = new ArrayList<>();
+        LocketQuickActionPill.setActionSpyForTest(actions::add);
+
+        FakeWl7 friendMoment = new FakeWl7(
+                "m1", "friend_1", "https://example.com/t.jpg", "hi", 1_700_000_000L, "Alex", false, false, null
+        );
+        CountingFloatState zoomFadeState = new CountingFloatState(0.42f);
+        FakeBooleanState isZoomingState = new FakeBooleanState(false);
+        FakeAo7 ao7 = new FakeAo7(friendMoment, zoomFadeState, isZoomingState);
+
+        assertSame(zoomFadeState, LocketQuickActionPill.resolveZoomFadeState(ao7));
+        assertFalse(LocketQuickActionPill.resolveIsZooming(ao7));
+        assertEquals(0, zoomFadeState.readCount.get(),
+                "resolveZoomFadeState must not read State.getValue() eagerly");
+
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7);
+
+        // 1 capsule + 4 buttons (Bookmark, Search, VIP, Ghost Eye)
+        assertEquals(5, harness.emittedBoxes.size());
+        assertEquals(5, harness.graphicsLayerStates.size());
+        assertEquals(5, harness.graphicsLayerLambdas.size());
+        for (Object statePassed : harness.graphicsLayerStates) {
+            assertSame(zoomFadeState, statePassed,
+                    "Every pill node must attach the exact Lao7.G0 State<Float> instance");
+        }
+
+        // Critical 120fps invariant: ZERO reads of G0.getValue() during composition!
+        assertEquals(0, zoomFadeState.readCount.get(),
+                "G0.getValue() must NOT be read during composeHistoryPill (draw-phase only)");
+
+        // Modifier order: graphicsLayerAlpha right after size(...) and before clip/drawBehind
+        for (String boxMod : harness.emittedBoxes) {
+            assertTrue(boxMod.contains("graphicsLayer(size"),
+                    "Expected graphicsLayer right after size(...) in modifier chain: " + boxMod);
+        }
+
+        // Executing draw-phase graphicsLayer lambdas reads G0 and applies alpha 0.42f
+        FakeGraphicsLayerScope glScope = new FakeGraphicsLayerScope();
+        for (Function<Object, Object> fn : harness.graphicsLayerLambdas) {
+            assertEquals("UNIT", fn.apply(glScope));
+            assertEquals(0.42f, glScope.lastAlpha, 0.0001f);
+        }
+        assertEquals(5, zoomFadeState.readCount.get());
+
+        // All 4 buttons emitted with enabled = true and working click/long-click wiring
+        assertEquals(4, harness.buttonEnabledFlags.size());
+        for (Boolean enabled : harness.buttonEnabledFlags) {
+            assertTrue(enabled, "All buttons must be enabled when isZooming == false");
+        }
+        assertEquals(4, harness.clickLambdas.size());
+        assertEquals(2, harness.longClickLambdas.size());
+        for (Callable<Object> click : harness.clickLambdas) {
+            click.call();
+        }
+        for (Callable<Object> longClick : harness.longClickLambdas) {
+            longClick.call();
+        }
+        assertEquals(6, actions.size(),
+                "Expected all 4 click + 2 long-click actions to dispatch when not zooming");
+    }
+
+    @Test
+    void composeHistoryPillDisablesClicksWhenZoomingAndHardHidesWithoutFadeState() throws Exception {
+        enableAllHistoryPillButtons();
+        List<String> actions = new ArrayList<>();
+        LocketQuickActionPill.setActionSpyForTest(actions::add);
+
+        FakeWl7 friendMoment = new FakeWl7(
+                "m2", "friend_2", "https://example.com/t2.jpg", "vid", 1_700_000_001L, "Sam", false, true,
+                "https://example.com/v2.mp4"
+        );
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+
+        // Case A: h1 = true, G0 != null, supportsGraphicsLayerAlpha() == true
+        PillComposeHarness harnessWithGl = installComposeHarness(true);
+        assertTrue(LocketComposeBridge.supportsGraphicsLayerAlpha());
+        CountingFloatState zoomFadeState = new CountingFloatState(0.25f);
+        FakeBooleanState zoomingTrue = new FakeBooleanState(true);
+        FakeAo7 ao7Zooming = new FakeAo7(friendMoment, zoomFadeState, zoomingTrue);
+
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7Zooming);
+
+        // Capsule + 4 buttons stay composed so stock 300ms fade runs smoothly
+        assertEquals(5, harnessWithGl.emittedBoxes.size());
+        assertEquals(5, harnessWithGl.graphicsLayerStates.size());
+        for (Object statePassed : harnessWithGl.graphicsLayerStates) {
+            assertSame(zoomFadeState, statePassed);
+        }
+        assertEquals(0, zoomFadeState.readCount.get(),
+                "G0.getValue() must stay draw-phase only while zooming");
+
+        // All 4 buttons MUST have enabled = false AND click/long-click lambdas MUST no-op
+        assertEquals(4, harnessWithGl.buttonEnabledFlags.size());
+        for (Boolean enabled : harnessWithGl.buttonEnabledFlags) {
+            assertFalse(enabled, "Every button must be disabled while isZooming == true");
+        }
+        for (Callable<Object> click : harnessWithGl.clickLambdas) {
+            click.call();
+        }
+        for (Callable<Object> longClick : harnessWithGl.longClickLambdas) {
+            longClick.call();
+        }
+        assertTrue(actions.isEmpty(),
+                "Zero actions may fire from captured click/long-click lambdas while isZooming == true");
+
+        // Case B1: h1 = true, G0 == null -> hard-hide fallback (0 emitBox calls)
+        harnessWithGl.resetCalls();
+        FakeAo7 ao7MissingFade = new FakeAo7(friendMoment, null, zoomingTrue);
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7MissingFade);
+        assertEquals(0, harnessWithGl.emittedBoxes.size(),
+                "Must hard-hide when isZooming == true and G0 == null");
+
+        // Case B2: h1 = true, G0 != null, supportsGraphicsLayerAlpha() == false -> hard-hide fallback
+        PillComposeHarness harnessNoGl = installComposeHarness(false);
+        assertFalse(LocketComposeBridge.supportsGraphicsLayerAlpha());
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7Zooming);
+        assertEquals(0, harnessNoGl.emittedBoxes.size(),
+                "Must hard-hide when isZooming == true and graphicsLayerAlpha is unavailable");
+    }
+
+    private static void enableAllHistoryPillButtons() throws Exception {
+        LocketSettings.markApplied("historyBridge");
+        LocketSettings.markApplied("historySearchBookmarks");
+        LocketSettings.markApplied("vipAutoSave");
+        LocketSettings.markApplied("ghostLockets");
+        InMemoryPrefs prefs = new InMemoryPrefs();
+        prefs.edit()
+                .putBoolean(LocketSettings.QUICK_ACTION_PILL.key(), true)
+                .putBoolean(LocketSettings.HISTORY_SEARCH_BOOKMARKS.key(), true)
+                .putBoolean(LocketSettings.PILL_SHOW_BOOKMARK.key(), true)
+                .putBoolean(LocketSettings.PILL_SHOW_SEARCH.key(), true)
+                .putBoolean(LocketSettings.PILL_SHOW_VIP.key(), true)
+                .putBoolean(LocketSettings.GHOST_LOCKETS.key(), true)
+                .putBoolean(LocketSettings.GHOST_SHOW_MARK_ICON.key(), true)
+                .apply();
+        setPrefs(prefs);
+    }
+
+    private static void setPrefs(SharedPreferences prefs) throws Exception {
+        Field f = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        f.setAccessible(true);
+        f.set(null, prefs);
+    }
+
+    private static void resetComposeBridgeForTest() throws Exception {
+        Method reset = LocketComposeBridge.class.getDeclaredMethod("resetForTest");
+        reset.setAccessible(true);
+        reset.invoke(null);
+    }
+
+    private static PillComposeHarness installComposeHarness(boolean includeGraphicsLayer) throws Exception {
+        resetComposeBridgeForTest();
+        PillComposeHarness harness = new PillComposeHarness();
+        PillComposeStaticOps.activeHarness = harness;
+
+        Class<?> handlesClass = Class.forName(LocketComposeBridge.class.getName() + "$Handles");
+        Class<?> callbackAdapterClass = Class.forName(LocketComposeBridge.class.getName() + "$CallbackAdapter");
+
+        Method start = FakeComposer.class.getDeclaredMethod("h0", int.class);
+        Method end = FakeComposer.class.getDeclaredMethod("r", boolean.class);
+        Method lp1Align = FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class);
+        Method mp1Align = FakeBoxScopeInstance.class.getDeclaredMethod("a", Object.class, Object.class);
+        Method mp1MatchParent = FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class);
+        Method np1Align = FakeBoxWithConstraintsScope.class.getDeclaredMethod("a", Object.class, Object.class);
+        Method np1MaxH = FakeBoxWithConstraintsScope.class.getDeclaredMethod("c");
+        Method np1MaxW = FakeBoxWithConstraintsScope.class.getDeclaredMethod("d");
+        Method padding = PillComposeStaticOps.class.getDeclaredMethod(
+                "L", Object.class, float.class, float.class, float.class, float.class);
+        Method sizeWh = PillComposeStaticOps.class.getDeclaredMethod(
+                "n", Object.class, float.class, float.class);
+        Method sizeSquare = PillComposeStaticOps.class.getDeclaredMethod(
+                "m", Object.class, float.class);
+        Method rounded = PillComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
+        Method clip = PillComposeStaticOps.class.getDeclaredMethod("clip", Object.class, Object.class);
+        Method bg = PillComposeStaticOps.class.getDeclaredMethod("bg", Object.class, long.class, Object.class);
+        Method colorFromArgb = PillComposeStaticOps.class.getDeclaredMethod("colorFromArgb", long.class);
+        Method drawBehind = PillComposeStaticOps.class.getDeclaredMethod("drawBehind", Object.class, Object.class);
+        Method clickable = PillComposeStaticOps.class.getDeclaredMethod(
+                "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
+        Method clickableNoInd = PillComposeStaticOps.class.getDeclaredMethod(
+                "clickableNoInd", Object.class, Object.class, Object.class, boolean.class,
+                String.class, Object.class, Object.class);
+        Method combinedClickable = PillComposeStaticOps.class.getDeclaredMethod(
+                "combinedClickable", Object.class, Object.class, boolean.class, String.class,
+                Object.class, Object.class, Object.class, int.class);
+        Method emitBox = PillComposeStaticOps.class.getDeclaredMethod(
+                "emitBox", Object.class, Object.class, int.class);
+        Method emitCanvas = PillComposeStaticOps.class.getDeclaredMethod(
+                "emitCanvas", Object.class, Object.class, Object.class, int.class);
+        Method tween = PillComposeStaticOps.class.getDeclaredMethod(
+                "tween", int.class, int.class, Object.class, int.class);
+        Method animFloat = PillComposeStaticOps.class.getDeclaredMethod(
+                "animateFloatAsState", float.class, Object.class, float.class, String.class,
+                Object.class, Object.class, int.class, int.class);
+        Method getValue = FakeState.class.getDeclaredMethod("getValue");
+        Method graphicsLayer = includeGraphicsLayer
+                ? PillComposeStaticOps.class.getDeclaredMethod("graphicsLayer", Object.class, Object.class)
+                : null;
+        Method graphicsLayerSetAlpha = includeGraphicsLayer
+                ? FakeGraphicsLayerScope.class.getDeclaredMethod("c", float.class)
+                : null;
+
+        Constructor<?> targetCtor = null;
+        for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {
+            if (ctor.getParameterCount() == 50) {
+                targetCtor = ctor;
+                break;
+            }
+        }
+        assertNotNull(targetCtor, "Expected 50-arg Handles constructor with graphicsLayer handles");
+        targetCtor.setAccessible(true);
+
+        Object handles = targetCtor.newInstance(
+                "UNIT",
+                start,
+                end,
+                null,
+                null,
+                null,
+                "Modifier",
+                new FakeBoxScopeInstance(),
+                FakeBoxScope.class,
+                FakeBoxWithConstraintsScope.class,
+                lp1Align,
+                mp1Align,
+                mp1MatchParent,
+                np1Align,
+                np1MaxH,
+                np1MaxW,
+                "TopStart",
+                "TopCenter",
+                "TopEnd",
+                "CenterStart",
+                "Center",
+                "CenterEnd",
+                "BottomStart",
+                "BottomCenter",
+                "BottomEnd",
+                padding,
+                sizeWh,
+                sizeSquare,
+                "CircleShape",
+                rounded,
+                clip,
+                bg,
+                colorFromArgb,
+                drawBehind,
+                clickable,
+                clickableNoInd,
+                combinedClickable,
+                emitBox,
+                emitCanvas,
+                null,
+                null,
+                null,
+                null,
+                null,
+                animFloat,
+                tween,
+                "CubicEaseOut",
+                getValue,
+                graphicsLayer,
+                graphicsLayerSetAlpha
+        );
+
+        Method setHandles = LocketComposeBridge.class.getDeclaredMethod("setHandlesForTest", handlesClass);
+        setHandles.setAccessible(true);
+        setHandles.invoke(null, handles);
+
+        Method dispatchRunnable = LocketComposeBridge.class.getDeclaredMethod(
+                "dispatchRunnable", Runnable.class, Object.class);
+        dispatchRunnable.setAccessible(true);
+        Method dispatchDrawScope = LocketComposeBridge.class.getDeclaredMethod(
+                "dispatchDrawScope", Object.class, LocketComposeBridge.DrawCallback.class, handlesClass);
+        dispatchDrawScope.setAccessible(true);
+        Method dispatchGlAlpha = LocketComposeBridge.class.getDeclaredMethod(
+                "dispatchGraphicsLayerAlpha", Object.class, Object.class, handlesClass);
+        dispatchGlAlpha.setAccessible(true);
+
+        Object adapter = Proxy.newProxyInstance(
+                LocketComposeBridge.class.getClassLoader(),
+                new Class<?>[]{callbackAdapterClass},
+                (proxy, method, args) -> {
+                    String name = method.getName();
+                    if ("wrapRunnable".equals(name)) {
+                        Runnable action = (Runnable) args[0];
+                        Object unit = args[1];
+                        return (Callable<Object>) () -> dispatchRunnable.invoke(null, action, unit);
+                    }
+                    if ("wrapDraw".equals(name)) {
+                        LocketComposeBridge.DrawCallback cb = (LocketComposeBridge.DrawCallback) args[0];
+                        Object h = args[1];
+                        return (Function<Object, Object>) scope -> {
+                            try {
+                                return dispatchDrawScope.invoke(null, scope, cb, h);
+                            } catch (Exception e) {
+                                throw new RuntimeException(e);
+                            }
+                        };
+                    }
+                    if ("wrapGraphicsLayerAlpha".equals(name)) {
+                        Object floatState = args[0];
+                        Object h = args[1];
+                        harness.graphicsLayerStates.add(floatState);
+                        return (Function<Object, Object>) scope -> {
+                            try {
+                                return dispatchGlAlpha.invoke(null, scope, floatState, h);
+                            } catch (Exception e) {
+                                throw new RuntimeException(e);
+                            }
+                        };
+                    }
+                    return null;
+                }
+        );
+        Method setAdapter = LocketComposeBridge.class.getDeclaredMethod(
+                "setCallbackAdapterForTest", callbackAdapterClass);
+        setAdapter.setAccessible(true);
+        setAdapter.invoke(null, adapter);
+
+        return harness;
+    }
+
+    private static final class PillComposeHarness {
+        final List<String> emittedBoxes = new ArrayList<>();
+        final List<Object> graphicsLayerStates = new ArrayList<>();
+        final List<Function<Object, Object>> graphicsLayerLambdas = new ArrayList<>();
+        final List<Boolean> buttonEnabledFlags = new ArrayList<>();
+        final List<Callable<Object>> clickLambdas = new ArrayList<>();
+        final List<Callable<Object>> longClickLambdas = new ArrayList<>();
+
+        void resetCalls() {
+            emittedBoxes.clear();
+            graphicsLayerStates.clear();
+            graphicsLayerLambdas.clear();
+            buttonEnabledFlags.clear();
+            clickLambdas.clear();
+            longClickLambdas.clear();
+        }
+    }
+
+    public interface FakeState {
+        Object getValue();
+    }
+
+    public static final class CountingFloatState implements FakeState {
+        final AtomicInteger readCount = new AtomicInteger();
+        final float value;
+
+        CountingFloatState(float value) {
+            this.value = value;
+        }
+
+        @Override
+        public Object getValue() {
+            readCount.incrementAndGet();
+            return value;
+        }
+    }
+
+    public static final class FakeBooleanState implements FakeState {
+        final boolean value;
+
+        FakeBooleanState(boolean value) {
+            this.value = value;
+        }
+
+        @Override
+        public Object getValue() {
+            return value;
+        }
+    }
+
+    public static final class FakeGraphicsLayerScope {
+        float lastAlpha = -1f;
+
+        public void c(float alpha) {
+            this.lastAlpha = alpha;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeWl7 {
+        public final String a;
+        public final String b;
+        public final String c;
+        public final String d;
+        public final long e;
+        public final String g;
+        public final boolean i;
+        public final boolean j;
+        public final String n;
+
+        FakeWl7(String uid, String authorUid, String thumbUrl, String caption, long dateSeconds,
+                String senderName, boolean isOwn, boolean isVideo, String videoUrl) {
+            this.a = uid;
+            this.b = authorUid;
+            this.c = thumbUrl;
+            this.d = caption;
+            this.e = dateSeconds;
+            this.g = senderName;
+            this.i = isOwn;
+            this.j = isVideo;
+            this.n = videoUrl;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeAo7 {
+        public final Object B0;
+        public final Object G0;
+        public final Object h1;
+
+        FakeAo7(Object activeMoment, Object zoomFadeState, Object isZoomingState) {
+            this.B0 = activeMoment;
+            this.G0 = zoomFadeState;
+            this.h1 = isZoomingState;
+        }
+    }
+
+    public static final class FakeComposer {
+        public void h0(int key) {
+        }
+
+        public void r(boolean endNode) {
+        }
+    }
+
+    public interface FakeBoxScope {
+        Object a(Object mod, Object alignment);
+    }
+
+    public static final class FakeBoxScopeInstance implements FakeBoxScope {
+        @Override
+        public Object a(Object mod, Object alignment) {
+            return "mp1.align(" + mod + "," + alignment + ")";
+        }
+
+        public Object b(Object mod) {
+            return "mp1.matchParentSize(" + mod + ")";
+        }
+    }
+
+    public static final class FakeBoxWithConstraintsScope implements FakeBoxScope {
+        private final float maxWidth;
+        private final float maxHeight;
+
+        FakeBoxWithConstraintsScope(float maxWidth, float maxHeight) {
+            this.maxWidth = maxWidth;
+            this.maxHeight = maxHeight;
+        }
+
+        @Override
+        public Object a(Object mod, Object alignment) {
+            return "np1.align(" + mod + "," + alignment + ")";
+        }
+
+        public float c() {
+            return maxHeight;
+        }
+
+        public float d() {
+            return maxWidth;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static final class PillComposeStaticOps {
+        static PillComposeHarness activeHarness;
+
+        public static Object L(Object mod, float s, float t, float e, float b) {
+            return "padding(" + mod + ")";
+        }
+
+        public static Object n(Object mod, float w, float h) {
+            return "sizeWh(" + mod + ")";
+        }
+
+        public static Object m(Object mod, float s) {
+            return "sizeSquare(" + mod + ")";
+        }
+
+        public static Object rounded(float radius) {
+            return "Rounded(" + radius + ")";
+        }
+
+        public static Object clip(Object mod, Object shape) {
+            return "clip(" + mod + ")";
+        }
+
+        public static Object bg(Object mod, long color, Object shape) {
+            return "bg(" + mod + ")";
+        }
+
+        public static long colorFromArgb(long argb) {
+            return argb << 32;
+        }
+
+        public static Object drawBehind(Object mod, Object fn1) {
+            return "drawBehind(" + mod + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object graphicsLayer(Object mod, Object fn1) {
+            if (activeHarness != null) {
+                activeHarness.graphicsLayerLambdas.add((Function<Object, Object>) fn1);
+            }
+            return "graphicsLayer(" + mod + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object clickable(
+                Object mod, boolean enabled, String label, Object role, Object fn0, int mask
+        ) {
+            if (activeHarness != null) {
+                activeHarness.buttonEnabledFlags.add(enabled);
+                if (fn0 != null) {
+                    activeHarness.clickLambdas.add((Callable<Object>) fn0);
+                }
+            }
+            return "clickable(" + mod + "," + enabled + ")";
+        }
+
+        public static Object clickableNoInd(
+                Object mod, Object interactionSource, Object indication, boolean enabled,
+                String label, Object role, Object fn0
+        ) {
+            return "clickableNoInd(" + mod + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object combinedClickable(
+                Object mod, Object interactionSource, boolean enabled, String label,
+                Object onLongClick, Object onDoubleClick, Object onClick, int mask
+        ) {
+            if (activeHarness != null) {
+                activeHarness.buttonEnabledFlags.add(enabled);
+                if (onClick != null) {
+                    activeHarness.clickLambdas.add((Callable<Object>) onClick);
+                }
+                if (onLongClick != null) {
+                    activeHarness.longClickLambdas.add((Callable<Object>) onLongClick);
+                }
+            }
+            return "combinedClickable(" + mod + "," + enabled + ")";
+        }
+
+        public static void emitBox(Object mod, Object composer, int changed) {
+            if (activeHarness != null) {
+                activeHarness.emittedBoxes.add(String.valueOf(mod));
+            }
+        }
+
+        public static void emitCanvas(Object mod, Object fn1, Object composer, int changed) {
+        }
+
+        public static Object tween(int durationMs, int delayMs, Object easing, int mask) {
+            return "tween";
+        }
+
+        public static Object animateFloatAsState(
+                float target, Object spec, float threshold, String label,
+                Object listener, Object composer, int changed, int mask
+        ) {
+            return new CountingFloatState(target);
+        }
+    }
+
+    private static final class InMemoryPrefs implements SharedPreferences {
+        private final Map<String, Object> values = new HashMap<>();
+
+        @Override
+        public Map<String, ?> getAll() {
+            return new HashMap<>(values);
+        }
+
+        @Override
+        public String getString(String key, String defValue) {
+            Object v = values.get(key);
+            return v instanceof String ? (String) v : defValue;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Set<String> getStringSet(String key, Set<String> defValues) {
+            Object v = values.get(key);
+            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
+        }
+
+        @Override
+        public int getInt(String key, int defValue) {
+            Object v = values.get(key);
+            return v instanceof Integer ? (Integer) v : defValue;
+        }
+
+        @Override
+        public long getLong(String key, long defValue) {
+            Object v = values.get(key);
+            return v instanceof Long ? (Long) v : defValue;
+        }
+
+        @Override
+        public float getFloat(String key, float defValue) {
+            Object v = values.get(key);
+            return v instanceof Float ? (Float) v : defValue;
+        }
+
+        @Override
+        public boolean getBoolean(String key, boolean defValue) {
+            Object v = values.get(key);
+            return v instanceof Boolean ? (Boolean) v : defValue;
+        }
+
+        @Override
+        public boolean contains(String key) {
+            return values.containsKey(key);
+        }
+
+        @Override
+        public Editor edit() {
+            return new Editor() {
+                private final Map<String, Object> staged = new HashMap<>();
+                private final Set<String> removals = new HashSet<>();
+                private boolean clearAll;
+
+                @Override
+                public Editor putString(String key, String value) {
+                    staged.put(key, value);
+                    return this;
+                }
+
+                @Override
+                public Editor putStringSet(String key, Set<String> value) {
+                    staged.put(key, value == null ? null : new HashSet<>(value));
+                    return this;
+                }
+
+                @Override
+                public Editor putInt(String key, int value) {
+                    staged.put(key, value);
+                    return this;
+                }
+
+                @Override
+                public Editor putLong(String key, long value) {
+                    staged.put(key, value);
+                    return this;
+                }
+
+                @Override
+                public Editor putFloat(String key, float value) {
+                    staged.put(key, value);
+                    return this;
+                }
+
+                @Override
+                public Editor putBoolean(String key, boolean value) {
+                    staged.put(key, value);
+                    return this;
+                }
+
+                @Override
+                public Editor remove(String key) {
+                    removals.add(key);
+                    return this;
+                }
+
+                @Override
+                public Editor clear() {
+                    clearAll = true;
+                    return this;
+                }
+
+                @Override
+                public boolean commit() {
+                    apply();
+                    return true;
+                }
+
+                @Override
+                public void apply() {
+                    if (clearAll) {
+                        values.clear();
+                    }
+                    for (String k : removals) {
+                        values.remove(k);
+                    }
+                    values.putAll(staged);
+                }
+            };
+        }
+
+        @Override
+        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+        }
+
+        @Override
+        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+        }
     }
 
     @SuppressWarnings("unused")

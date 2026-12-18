@@ -131,6 +131,10 @@ public final class LocketComposeBridge {
         final Object cubicEaseOut;              // Lpt4;->b:Lqr3; CubicBezierEasing(0, 0, 0.2, 1)
         final Method stateGetValue;             // Lyte;->getValue()Ljava/lang/Object;
 
+        // GraphicsLayer draw-phase alpha (Loe8;, Lx2d;) — optional, falls back to null
+        final Method graphicsLayer;             // Loe8;->L(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;
+        final Method graphicsLayerSetAlpha;     // Lx2d;->c(F)V
+
         Handles(
                 Object kotlinUnit,
                 Method composerStartReplaceGroup,
@@ -181,6 +185,112 @@ public final class LocketComposeBridge {
                 Object cubicEaseOut,
                 Method stateGetValue
         ) {
+            this(
+                    kotlinUnit,
+                    composerStartReplaceGroup,
+                    composerEndGroup,
+                    snapshotIntCtor,
+                    snapshotIntGet,
+                    snapshotIntSet,
+                    modifierCompanion,
+                    boxScopeInstance,
+                    lp1Class,
+                    np1Class,
+                    lp1Align,
+                    mp1Align,
+                    mp1MatchParentSize,
+                    np1Align,
+                    np1MaxHeight,
+                    np1MaxWidth,
+                    alignTopStart,
+                    alignTopCenter,
+                    alignTopEnd,
+                    alignCenterStart,
+                    alignCenter,
+                    alignCenterEnd,
+                    alignBottomStart,
+                    alignBottomCenter,
+                    alignBottomEnd,
+                    padding,
+                    sizeWh,
+                    sizeSquare,
+                    circleShape,
+                    roundedCornerShape,
+                    clip,
+                    background,
+                    colorFromArgb,
+                    drawBehind,
+                    clickable,
+                    clickableNoIndication,
+                    combinedClickable,
+                    emitBox,
+                    emitCanvas,
+                    drawScopeContext,
+                    drawContextCanvas,
+                    drawContextSize,
+                    nativeCanvas,
+                    density,
+                    animateFloatAsState,
+                    tween,
+                    cubicEaseOut,
+                    stateGetValue,
+                    null,
+                    null
+            );
+        }
+
+        Handles(
+                Object kotlinUnit,
+                Method composerStartReplaceGroup,
+                Method composerEndGroup,
+                Constructor<?> snapshotIntCtor,
+                Method snapshotIntGet,
+                Method snapshotIntSet,
+                Object modifierCompanion,
+                Object boxScopeInstance,
+                Class<?> lp1Class,
+                Class<?> np1Class,
+                Method lp1Align,
+                Method mp1Align,
+                Method mp1MatchParentSize,
+                Method np1Align,
+                Method np1MaxHeight,
+                Method np1MaxWidth,
+                Object alignTopStart,
+                Object alignTopCenter,
+                Object alignTopEnd,
+                Object alignCenterStart,
+                Object alignCenter,
+                Object alignCenterEnd,
+                Object alignBottomStart,
+                Object alignBottomCenter,
+                Object alignBottomEnd,
+                Method padding,
+                Method sizeWh,
+                Method sizeSquare,
+                Object circleShape,
+                Method roundedCornerShape,
+                Method clip,
+                Method background,
+                Method colorFromArgb,
+                Method drawBehind,
+                Method clickable,
+                Method clickableNoIndication,
+                Method combinedClickable,
+                Method emitBox,
+                Method emitCanvas,
+                Method drawScopeContext,
+                Method drawContextCanvas,
+                Method drawContextSize,
+                Method nativeCanvas,
+                Method density,
+                Method animateFloatAsState,
+                Method tween,
+                Object cubicEaseOut,
+                Method stateGetValue,
+                Method graphicsLayer,
+                Method graphicsLayerSetAlpha
+        ) {
             this.kotlinUnit = kotlinUnit;
             this.composerStartReplaceGroup = composerStartReplaceGroup;
             this.composerEndGroup = composerEndGroup;
@@ -229,6 +339,8 @@ public final class LocketComposeBridge {
             this.tween = tween;
             this.cubicEaseOut = cubicEaseOut;
             this.stateGetValue = stateGetValue;
+            this.graphicsLayer = graphicsLayer;
+            this.graphicsLayerSetAlpha = graphicsLayerSetAlpha;
         }
     }
 
@@ -242,6 +354,10 @@ public final class LocketComposeBridge {
         Object wrapRunnable(Runnable action, Object unitResult);
 
         Object wrapDraw(DrawCallback callback, Handles handles);
+
+        default Object wrapGraphicsLayerAlpha(Object floatState, Handles handles) {
+            return null;
+        }
     }
 
     /**
@@ -1157,6 +1273,68 @@ public final class LocketComposeBridge {
     }
 
     /**
+     * Returns {@code true} when draw-phase {@code Modifier.graphicsLayer { alpha = ... }}
+     * ({@code Loe8;->L} + {@code Lx2d;->c}) and {@code State.getValue()} ({@code Lyte;->getValue})
+     * are resolved and ready for zero-recomposition alpha fades.
+     */
+    public static boolean supportsGraphicsLayerAlpha() {
+        Handles h = ensureHandles();
+        return h != null
+                && h.graphicsLayer != null
+                && h.graphicsLayerSetAlpha != null
+                && h.stateGetValue != null;
+    }
+
+    /**
+     * Applies draw-phase {@code Modifier.graphicsLayer { alpha = floatState.value }}
+     * ({@code Loe8;->L} + {@code Lx2d;->c}), reading {@code floatState} only during Compose's
+     * RenderNode layer/draw pass so 120Hz animations trigger zero recompositions.
+     */
+    public static Object graphicsLayerAlpha(Object modifier, Object floatState) {
+        if (modifier == null || floatState == null) {
+            return modifier;
+        }
+        Handles h = ensureHandles();
+        if (h == null
+                || h.graphicsLayer == null
+                || h.graphicsLayerSetAlpha == null
+                || h.stateGetValue == null) {
+            return modifier;
+        }
+        try {
+            Object lambda = adaptGraphicsLayerAlpha(floatState, h);
+            if (lambda == null) {
+                return modifier;
+            }
+            return h.graphicsLayer.invoke(null, modifier, lambda);
+        } catch (Throwable error) {
+            safeLogWarning("graphicsLayerAlpha failed", error);
+            return modifier;
+        }
+    }
+
+    /**
+     * Reads a Compose {@code State<Boolean>} via {@code Lyte;->getValue()Ljava/lang/Object;},
+     * returning {@code true} strictly when the value is {@link Boolean#TRUE} and {@code false}
+     * for {@link Boolean#FALSE}, {@code null}, non-{@link Boolean}, or unavailable handles.
+     */
+    public static boolean readBooleanState(Object boolState) {
+        if (boolState == null) {
+            return false;
+        }
+        Handles h = ensureHandles();
+        if (h == null || h.stateGetValue == null) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(h.stateGetValue.invoke(boolState));
+        } catch (Throwable error) {
+            safeLogWarning("readBooleanState failed", error);
+            return false;
+        }
+    }
+
+    /**
      * Applies {@code Modifier.clickable(enabled, onClickLabel, role = null, onClick)} with
      * Compose's local indication ({@code Landroidx/compose/foundation/b;->c}).
      */
@@ -1555,6 +1733,20 @@ public final class LocketComposeBridge {
         Class<?> yteClass = Class.forName("yte");
         Method stateGetValue = yteClass.getDeclaredMethod("getValue");
 
+        // Optional GraphicsLayer draw-phase alpha (Loe8;->L, Lx2d;->c)
+        Method graphicsLayer = null;
+        Method graphicsLayerSetAlpha = null;
+        try {
+            Class<?> oe8Class = Class.forName("oe8");
+            Method gl = oe8Class.getDeclaredMethod("L", u3aClass, fn1Class);
+            Class<?> x2dClass = Class.forName("x2d");
+            Method setAlpha = x2dClass.getDeclaredMethod("c", float.class);
+            graphicsLayer = gl;
+            graphicsLayerSetAlpha = setAlpha;
+        } catch (Throwable error) {
+            safeLogWarning("Compose graphicsLayer alpha reflection unavailable", error);
+        }
+
         return new Handles(
                 kotlinUnit,
                 composerStart,
@@ -1603,7 +1795,9 @@ public final class LocketComposeBridge {
                 animateFloatAsState,
                 tween,
                 cubicEaseOut,
-                stateGetValue
+                stateGetValue,
+                graphicsLayer,
+                graphicsLayerSetAlpha
         );
     }
 
@@ -1666,6 +1860,14 @@ public final class LocketComposeBridge {
         return KotlinAdapters.wrapDraw(callback, handles);
     }
 
+    private static Object adaptGraphicsLayerAlpha(Object floatState, Handles handles) {
+        CallbackAdapter adapter = callbackAdapter;
+        if (adapter != null) {
+            return adapter.wrapGraphicsLayerAlpha(floatState, handles);
+        }
+        return KotlinAdapters.wrapGraphicsLayerAlpha(floatState, handles);
+    }
+
     static Object dispatchRunnable(Runnable action, Object unitResult) {
         try {
             action.run();
@@ -1673,6 +1875,34 @@ public final class LocketComposeBridge {
             safeLogWarning("Compose click action threw", error);
         }
         return unitResult;
+    }
+
+    static Object dispatchGraphicsLayerAlpha(
+            Object graphicsLayerScope, Object floatState, Handles handles
+    ) {
+        if (graphicsLayerScope == null || handles == null || handles.graphicsLayerSetAlpha == null) {
+            return handles != null ? handles.kotlinUnit : null;
+        }
+        float alpha = 1f;
+        if (floatState != null && handles.stateGetValue != null) {
+            try {
+                Object raw = handles.stateGetValue.invoke(floatState);
+                if (raw instanceof Number) {
+                    float parsed = ((Number) raw).floatValue();
+                    if (Float.isFinite(parsed)) {
+                        alpha = Math.max(0f, Math.min(1f, parsed));
+                    }
+                }
+            } catch (Throwable error) {
+                safeLogWarning("Compose graphicsLayerAlpha state read failed", error);
+            }
+        }
+        try {
+            handles.graphicsLayerSetAlpha.invoke(graphicsLayerScope, alpha);
+        } catch (Throwable error) {
+            safeLogWarning("Compose graphicsLayerAlpha setAlpha failed", error);
+        }
+        return handles.kotlinUnit;
     }
 
     static Object dispatchDrawScope(Object drawScope, DrawCallback callback, Handles handles) {
@@ -1720,6 +1950,10 @@ public final class LocketComposeBridge {
             return new DrawBehindFunction1(callback, handles);
         }
 
+        static Object wrapGraphicsLayerAlpha(Object floatState, Handles handles) {
+            return new GraphicsLayerAlphaFunction1(floatState, handles);
+        }
+
         private static final class RunnableFunction0
                 implements kotlin.jvm.functions.Function0<Object> {
             private final Runnable action;
@@ -1749,6 +1983,22 @@ public final class LocketComposeBridge {
             @Override
             public Object invoke(Object drawScope) {
                 return dispatchDrawScope(drawScope, callback, handles);
+            }
+        }
+
+        private static final class GraphicsLayerAlphaFunction1
+                implements kotlin.jvm.functions.Function1<Object, Object> {
+            private final Object floatState;
+            private final Handles handles;
+
+            GraphicsLayerAlphaFunction1(Object floatState, Handles handles) {
+                this.floatState = floatState;
+                this.handles = handles;
+            }
+
+            @Override
+            public Object invoke(Object graphicsLayerScope) {
+                return dispatchGraphicsLayerAlpha(graphicsLayerScope, floatState, handles);
             }
         }
     }

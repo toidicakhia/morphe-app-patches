@@ -294,6 +294,8 @@ class LocketComposeBridgeTest {
     @Test
     void unavailableBridgeFailsClosedWithoutThrowing() {
         assertFalse(LocketComposeBridge.isAvailable());
+        assertFalse(LocketComposeBridge.supportsGraphicsLayerAlpha());
+        assertFalse(LocketComposeBridge.readBooleanState(new Object()));
         assertNull(LocketComposeBridge.modifierCompanion());
         assertNull(LocketComposeBridge.alignmentTopStart());
         assertNull(LocketComposeBridge.alignmentTopCenter());
@@ -314,6 +316,7 @@ class LocketComposeBridgeTest {
         assertSame(mod, LocketComposeBridge.backgroundRounded(mod, 0xFF171717L, 12f));
         assertSame(mod, LocketComposeBridge.drawBehind(mod, (c, w, h, d) -> {
         }));
+        assertSame(mod, LocketComposeBridge.graphicsLayerAlpha(mod, new Object()));
         assertSame(mod, LocketComposeBridge.clickable(mod, "tap", true, () -> {
         }));
         assertSame(mod, LocketComposeBridge.clickableNoIndication(mod, () -> {
@@ -527,6 +530,103 @@ class LocketComposeBridgeTest {
         assertNotNull(FakeComposeStaticOps.lastCanvasDrawFn);
     }
 
+    @Test
+    void graphicsLayerAlphaReadsFloatStateClampedAndDefaultsToOne() throws Exception {
+        FakeHandlesFixture withoutGl = new FakeHandlesFixture(false);
+        LocketComposeBridge.setHandlesForTest(withoutGl.handles);
+        assertFalse(LocketComposeBridge.supportsGraphicsLayerAlpha());
+        FakeObjectState validState = new FakeObjectState(0.35f);
+        assertSame("M", LocketComposeBridge.graphicsLayerAlpha("M", validState));
+
+        FakeHandlesFixture fixture = new FakeHandlesFixture(true);
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+        assertTrue(LocketComposeBridge.supportsGraphicsLayerAlpha());
+        LocketComposeBridge.setCallbackAdapterForTest(new LocketComposeBridge.CallbackAdapter() {
+            @Override
+            public Object wrapRunnable(Runnable action, Object unitResult) {
+                return (java.util.concurrent.Callable<Object>) () ->
+                        LocketComposeBridge.dispatchRunnable(action, unitResult);
+            }
+
+            @Override
+            public Object wrapDraw(
+                    LocketComposeBridge.DrawCallback callback,
+                    LocketComposeBridge.Handles handles
+            ) {
+                return (java.util.function.Function<Object, Object>) scope ->
+                        LocketComposeBridge.dispatchDrawScope(scope, callback, handles);
+            }
+
+            @Override
+            public Object wrapGraphicsLayerAlpha(
+                    Object floatState,
+                    LocketComposeBridge.Handles handles
+            ) {
+                return (java.util.function.Function<Object, Object>) scope ->
+                        LocketComposeBridge.dispatchGraphicsLayerAlpha(scope, floatState, handles);
+            }
+        });
+
+        // Null modifier or null floatState returns modifier unchanged without invoking graphicsLayer
+        assertNull(LocketComposeBridge.graphicsLayerAlpha(null, validState));
+        assertSame("M", LocketComposeBridge.graphicsLayerAlpha("M", null));
+        assertEquals(0, FakeComposeStaticOps.graphicsLayerCalls.get());
+
+        FakeGraphicsLayerScope scope = new FakeGraphicsLayerScope();
+
+        // In-range finite value -> passed directly
+        Object mod = LocketComposeBridge.graphicsLayerAlpha("M", validState);
+        assertEquals("graphicsLayer(M)", mod);
+        assertEquals(1, FakeComposeStaticOps.graphicsLayerCalls.get());
+        assertNotNull(FakeComposeStaticOps.lastGraphicsLayerFn);
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(0.35f, scope.lastAlpha, 0.0001f);
+
+        // Negative -> clamped to 0.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState(-0.5f));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(0.0f, scope.lastAlpha, 0.0001f);
+
+        // > 1.0f -> clamped to 1.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState(1.75f));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(1.0f, scope.lastAlpha, 0.0001f);
+
+        // Null value -> defaults to 1.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState(null));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(1.0f, scope.lastAlpha, 0.0001f);
+
+        // NaN -> defaults to 1.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState(Float.NaN));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(1.0f, scope.lastAlpha, 0.0001f);
+
+        // Infinite -> defaults to 1.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState(Float.POSITIVE_INFINITY));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(1.0f, scope.lastAlpha, 0.0001f);
+
+        // Non-Number -> defaults to 1.0f
+        LocketComposeBridge.graphicsLayerAlpha("M", new FakeObjectState("opaque"));
+        assertEquals("UNIT", FakeComposeStaticOps.lastGraphicsLayerFn.apply(scope));
+        assertEquals(1.0f, scope.lastAlpha, 0.0001f);
+    }
+
+    @Test
+    void readBooleanStateHandlesTrueFalseNullAndNonBoolean() throws Exception {
+        assertFalse(LocketComposeBridge.readBooleanState(new FakeObjectState(Boolean.TRUE)));
+
+        FakeHandlesFixture fixture = new FakeHandlesFixture(true);
+        LocketComposeBridge.setHandlesForTest(fixture.handles);
+
+        assertTrue(LocketComposeBridge.readBooleanState(new FakeObjectState(Boolean.TRUE)));
+        assertFalse(LocketComposeBridge.readBooleanState(new FakeObjectState(Boolean.FALSE)));
+        assertFalse(LocketComposeBridge.readBooleanState(new FakeObjectState(null)));
+        assertFalse(LocketComposeBridge.readBooleanState(new FakeObjectState("true")));
+        assertFalse(LocketComposeBridge.readBooleanState(null));
+    }
+
     // -------------------------------------------------------------------------
     // Helpers & test doubles
     // -------------------------------------------------------------------------
@@ -611,21 +711,48 @@ class LocketComposeBridgeTest {
         }
     }
 
-    public static final class FakeFloatState {
+    public interface FakeState {
+        Object getValue();
+    }
+
+    public static final class FakeFloatState implements FakeState {
         private final float value;
 
         FakeFloatState(float value) {
             this.value = value;
         }
 
+        @Override
         public Object getValue() {
             return value;
+        }
+    }
+
+    public static final class FakeObjectState implements FakeState {
+        private final Object value;
+
+        FakeObjectState(Object value) {
+            this.value = value;
+        }
+
+        @Override
+        public Object getValue() {
+            return value;
+        }
+    }
+
+    public static final class FakeGraphicsLayerScope {
+        float lastAlpha = -1f;
+
+        public void c(float alpha) {
+            this.lastAlpha = alpha;
         }
     }
 
     public static final class FakeComposeStaticOps {
         static final AtomicInteger roundedShapeCalls = new AtomicInteger();
         static final AtomicInteger tweenCalls = new AtomicInteger();
+        static final AtomicInteger graphicsLayerCalls = new AtomicInteger();
         static final List<String> calls = new ArrayList<>();
         static String lastAnimLabel;
         static Object lastAnimSpec;
@@ -635,10 +762,12 @@ class LocketComposeBridgeTest {
         static java.util.concurrent.Callable<Object> lastCombinedClickFn;
         static java.util.function.Function<Object, Object> lastDrawFn;
         static java.util.function.Function<Object, Object> lastCanvasDrawFn;
+        static java.util.function.Function<Object, Object> lastGraphicsLayerFn;
 
         static void reset() {
             roundedShapeCalls.set(0);
             tweenCalls.set(0);
+            graphicsLayerCalls.set(0);
             calls.clear();
             lastAnimLabel = null;
             lastAnimSpec = null;
@@ -648,6 +777,7 @@ class LocketComposeBridgeTest {
             lastCombinedClickFn = null;
             lastDrawFn = null;
             lastCanvasDrawFn = null;
+            lastGraphicsLayerFn = null;
         }
 
         public static Object L(Object mod, float s, float t, float e, float b) {
@@ -687,6 +817,13 @@ class LocketComposeBridgeTest {
         public static Object drawBehind(Object mod, Object fn1) {
             lastDrawFn = (java.util.function.Function<Object, Object>) fn1;
             return "drawBehind(" + mod + ")";
+        }
+
+        @SuppressWarnings("unchecked")
+        public static Object graphicsLayer(Object mod, Object fn1) {
+            graphicsLayerCalls.incrementAndGet();
+            lastGraphicsLayerFn = (java.util.function.Function<Object, Object>) fn1;
+            return "graphicsLayer(" + mod + ")";
         }
 
         @SuppressWarnings("unchecked")
@@ -770,6 +907,10 @@ class LocketComposeBridgeTest {
         final LocketComposeBridge.Handles handles;
 
         FakeHandlesFixture() throws Exception {
+            this(true);
+        }
+
+        FakeHandlesFixture(boolean includeGraphicsLayer) throws Exception {
             FakeComposeStaticOps.reset();
             Method start = FakeComposer.class.getDeclaredMethod("h0", int.class);
             Method end = FakeComposer.class.getDeclaredMethod("r", boolean.class);
@@ -817,7 +958,13 @@ class LocketComposeBridgeTest {
                     "animateFloatAsState",
                     float.class, Object.class, float.class, String.class,
                     Object.class, Object.class, int.class, int.class);
-            Method getValue = FakeFloatState.class.getDeclaredMethod("getValue");
+            Method getValue = FakeState.class.getDeclaredMethod("getValue");
+            Method graphicsLayer = includeGraphicsLayer
+                    ? FakeComposeStaticOps.class.getDeclaredMethod("graphicsLayer", Object.class, Object.class)
+                    : null;
+            Method graphicsLayerSetAlpha = includeGraphicsLayer
+                    ? FakeGraphicsLayerScope.class.getDeclaredMethod("c", float.class)
+                    : null;
 
             this.handles = new LocketComposeBridge.Handles(
                     "UNIT",
@@ -867,7 +1014,9 @@ class LocketComposeBridgeTest {
                     animFloat,
                     tween,
                     "CubicEaseOut",
-                    getValue
+                    getValue,
+                    graphicsLayer,
+                    graphicsLayerSetAlpha
             );
             assertNotNull(this.handles);
         }

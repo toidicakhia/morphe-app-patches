@@ -282,6 +282,34 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             "invoke-static {v$historyComposerReg, v$boxScopeReg, v$ao7Reg}, $QUICK_ACTION_PILL->composeHistoryPill(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
+        // Verify draw-phase zoom-fade and touch-gating symbols used by LocketComposeBridge &
+        // LocketQuickActionPill so future Locket obfuscation renames fail loudly at patch time.
+        val ao7Class = classDefBy("Lao7;")
+        if (ao7Class.fields.none { it.name == "G0" && it.type == "Ll50;" }) {
+            throw PatchException("Missing expected zoom-fade state field Lao7;->G0:Ll50;.")
+        }
+        if (ao7Class.fields.none { it.name == "h1" && it.type == "Lmda;" }) {
+            throw PatchException("Missing expected isZooming state field Lao7;->h1:Lmda;.")
+        }
+        val oe8Class = classDefBy("Loe8;")
+        if (oe8Class.methods.none { m ->
+                m.name == "L" &&
+                        m.returnType == "Lu3a;" &&
+                        m.parameterTypes.map { it.toString() } == listOf("Lu3a;", "Lkotlin/jvm/functions/Function1;")
+            }
+        ) {
+            throw PatchException("Missing expected Modifier.graphicsLayer method Loe8;->L(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;.")
+        }
+        val x2dClass = classDefBy("Lx2d;")
+        if (x2dClass.methods.none { m ->
+                m.name == "c" &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.map { it.toString() } == listOf("F")
+            }
+        ) {
+            throw PatchException("Missing expected GraphicsLayerScope.setAlpha method Lx2d;->c(F)V.")
+        }
+
         // 6. Hook 6 — Reactive vertical History feed filtering in Lza8.k.
         //    Includes `LocketComposeBridge.observeHistoryTick()` via `Lgo6.e(I)Z` (`changed(Int)`)
         //    in `remember(eq7.a, eq7.c) { Lgy5.I(eq7) }` so toggling Bookmark/Search/Clear rebuilds

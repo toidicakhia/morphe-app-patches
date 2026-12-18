@@ -35,6 +35,7 @@ import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
@@ -156,7 +157,23 @@ public final class LocketQuickActionPill {
     private static final ThreadLocal<DrawScratch> DRAW_SCRATCH =
             ThreadLocal.withInitial(DrawScratch::new);
 
+    // Optional pure-JVM test spy to verify click/long-click action gating without an Android Activity.
+    private static volatile Consumer<String> actionSpyForTest;
+
     private LocketQuickActionPill() {
+    }
+
+    static void setActionSpyForTest(Consumer<String> spy) {
+        actionSpyForTest = spy;
+    }
+
+    private static boolean interceptActionForTest(String actionName) {
+        Consumer<String> spy = actionSpyForTest;
+        if (spy != null) {
+            spy.accept(actionName);
+            return true;
+        }
+        return false;
     }
 
     // -------------------------------------------------------------------------
@@ -475,7 +492,8 @@ public final class LocketQuickActionPill {
                             VIEWFINDER_RADIUS_DP,
                             COLOR_VIEWFINDER_BG,
                             0,
-                            0f
+                            0f,
+                            null
                     );
                 }
             });
@@ -501,7 +519,8 @@ public final class LocketQuickActionPill {
                             bmFilled,
                             bmFilled,
                             false,
-                            podProgress
+                            podProgress,
+                            null
                     );
                 }
             });
@@ -526,7 +545,8 @@ public final class LocketQuickActionPill {
                             searchActive,
                             false,
                             false,
-                            podProgress
+                            podProgress,
+                            null
                     );
                 }
             });
@@ -547,6 +567,16 @@ public final class LocketQuickActionPill {
                     || LocketCompactPreviewScale.isCoverLayout()) {
                 return;
             }
+
+            final Object zoomFadeState = resolveZoomFadeState(ao7Instance);
+            final boolean isZooming = resolveIsZooming(ao7Instance);
+            final boolean canFade = zoomFadeState != null
+                    && LocketComposeBridge.supportsGraphicsLayerAlpha();
+            if (isZooming && !canFade) {
+                return;
+            }
+            final Object activeFadeState = canFade ? zoomFadeState : null;
+            final boolean allowClicks = !isZooming;
 
             LocketHistoryMoment current = resolveCurrentHistoryMoment(ao7Instance);
             boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
@@ -631,7 +661,8 @@ public final class LocketQuickActionPill {
                             HISTORY_RADIUS_DP,
                             COLOR_HISTORY_BG,
                             COLOR_HISTORY_STROKE,
-                            1f
+                            1f,
+                            activeFadeState
                     );
                 }
             });
@@ -649,15 +680,24 @@ public final class LocketQuickActionPill {
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
                             "Bookmark",
-                            true,
-                            () -> onBookmarkLongPress(true),
-                            () -> onBookmarkTap(true, current),
+                            allowClicks,
+                            () -> {
+                                if (!isZooming) {
+                                    onBookmarkLongPress(true);
+                                }
+                            },
+                            () -> {
+                                if (!isZooming) {
+                                    onBookmarkTap(true, current);
+                                }
+                            },
                             ICON_BOOKMARK,
                             true,
                             bmFilled,
                             bmFilled,
                             false,
-                            podProgress
+                            podProgress,
+                            activeFadeState
                     );
                 }
             });
@@ -674,15 +714,24 @@ public final class LocketQuickActionPill {
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
                             "Search History",
-                            true,
-                            LocketQuickActionPill::onSearchLongPress,
-                            LocketQuickActionPill::onSearchTap,
+                            allowClicks,
+                            () -> {
+                                if (!isZooming) {
+                                    onSearchLongPress();
+                                }
+                            },
+                            () -> {
+                                if (!isZooming) {
+                                    onSearchTap();
+                                }
+                            },
                             ICON_SEARCH,
                             true,
                             searchActive,
                             false,
                             false,
-                            podProgress
+                            podProgress,
+                            activeFadeState
                     );
                 }
             });
@@ -696,15 +745,20 @@ public final class LocketQuickActionPill {
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
                             "Add to VIP Auto-Save",
-                            true,
+                            allowClicks,
                             null,
-                            () -> onVipTap(current),
+                            () -> {
+                                if (!isZooming) {
+                                    onVipTap(current);
+                                }
+                            },
                             ICON_VIP,
                             true,
                             authorVip,
                             authorVip,
                             false,
-                            0f
+                            0f,
+                            activeFadeState
                     );
                 }
             });
@@ -718,15 +772,20 @@ public final class LocketQuickActionPill {
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
                             momentViewed ? "Marked as viewed" : "Mark as viewed",
-                            !momentViewed,
+                            allowClicks && !momentViewed,
                             null,
-                            () -> onGhostViewTap(current),
+                            () -> {
+                                if (!isZooming) {
+                                    onGhostViewTap(current);
+                                }
+                            },
                             ICON_GHOST_VIEW,
                             true,
                             false,
                             false,
                             momentViewed,
-                            0f
+                            0f,
+                            activeFadeState
                     );
                 }
             });
@@ -754,7 +813,8 @@ public final class LocketQuickActionPill {
             float radiusDp,
             int bgColor,
             int strokeColor,
-            float strokeWidthDp
+            float strokeWidthDp,
+            Object zoomFadeState
     ) {
         Object mod = LocketComposeBridge.modifierCompanion();
         Object topCenter = LocketComposeBridge.alignmentTopCenter();
@@ -764,6 +824,9 @@ public final class LocketQuickActionPill {
         mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
         mod = LocketComposeBridge.padding(mod, 0f, topDp, 0f, 0f);
         mod = LocketComposeBridge.size(mod, widthDp, heightDp);
+        if (zoomFadeState != null) {
+            mod = LocketComposeBridge.graphicsLayerAlpha(mod, zoomFadeState);
+        }
         mod = LocketComposeBridge.drawBehind(mod, (canvas, wPx, hPx, d) -> {
             DrawScratch scratch = DRAW_SCRATCH.get();
             float r = radiusDp * d;
@@ -799,7 +862,8 @@ public final class LocketQuickActionPill {
             boolean gold,
             boolean filled,
             boolean ghostViewed,
-            float podProgress
+            float podProgress,
+            Object zoomFadeState
     ) {
         Object mod = LocketComposeBridge.modifierCompanion();
         Object topCenter = LocketComposeBridge.alignmentTopCenter();
@@ -812,6 +876,9 @@ public final class LocketQuickActionPill {
         mod = LocketComposeBridge.alignInBox(boxScope, mod, topCenter);
         mod = LocketComposeBridge.padding(mod, startPad, topDp, endPad, 0f);
         mod = LocketComposeBridge.size(mod, sizeDp, sizeDp);
+        if (zoomFadeState != null) {
+            mod = LocketComposeBridge.graphicsLayerAlpha(mod, zoomFadeState);
+        }
         mod = LocketComposeBridge.clipCircle(mod);
         if (onLongClick != null) {
             mod = LocketComposeBridge.combinedClickable(
@@ -937,6 +1004,9 @@ public final class LocketQuickActionPill {
     // -------------------------------------------------------------------------
 
     private static void onBookmarkTap(boolean isHistory, LocketHistoryMoment moment) {
+        if (interceptActionForTest("bookmark_tap")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a)) {
             return;
@@ -953,6 +1023,9 @@ public final class LocketQuickActionPill {
     }
 
     private static void onBookmarkLongPress(boolean isHistory) {
+        if (interceptActionForTest("bookmark_long")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a)) {
             return;
@@ -967,6 +1040,9 @@ public final class LocketQuickActionPill {
     }
 
     private static void onSearchTap() {
+        if (interceptActionForTest("search_tap")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a)) {
             return;
@@ -975,6 +1051,9 @@ public final class LocketQuickActionPill {
     }
 
     private static void onSearchLongPress() {
+        if (interceptActionForTest("search_long")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a)) {
             return;
@@ -990,6 +1069,9 @@ public final class LocketQuickActionPill {
     }
 
     private static void onVipTap(LocketHistoryMoment moment) {
+        if (interceptActionForTest("vip_tap")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a) || moment == null || moment.isOwn || moment.authorUid.isEmpty()) {
             return;
@@ -1003,6 +1085,9 @@ public final class LocketQuickActionPill {
     }
 
     private static void onGhostViewTap(LocketHistoryMoment moment) {
+        if (interceptActionForTest("ghost_view_tap")) {
+            return;
+        }
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (!isAlive(a) || moment == null || moment.isOwn || moment.uid.isEmpty()) {
             return;
@@ -1055,6 +1140,37 @@ public final class LocketQuickActionPill {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    static Object resolveZoomFadeState(Object ao7Instance) {
+        if (ao7Instance == null) {
+            return null;
+        }
+        try {
+            Ao7Accessor acc = AO7_CACHE.computeIfAbsent(
+                    ao7Instance.getClass(), Ao7Accessor::create);
+            if (acc.zoomFadeField != null) {
+                return acc.zoomFadeField.get(ao7Instance);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    static boolean resolveIsZooming(Object ao7Instance) {
+        if (ao7Instance == null) {
+            return false;
+        }
+        try {
+            Ao7Accessor acc = AO7_CACHE.computeIfAbsent(
+                    ao7Instance.getClass(), Ao7Accessor::create);
+            if (acc.isZoomingField != null) {
+                Object state = acc.isZoomingField.get(ao7Instance);
+                return LocketComposeBridge.readBooleanState(state);
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static LocketHistoryMoment resolveCurrentHistoryMoment(Object ao7Instance) {
@@ -1128,15 +1244,29 @@ public final class LocketQuickActionPill {
     }
 
     private static final class Ao7Accessor {
-        final Field activeMomentField;
+        final Field activeMomentField; // Lao7.B0 (Lwl7;)
+        final Field zoomFadeField;     // Lao7.G0 (Ll50; State<Float>)
+        final Field isZoomingField;    // Lao7.h1 (Lmda; MutableState<Boolean>)
 
-        private Ao7Accessor(Field activeMomentField) {
+        private Ao7Accessor(
+                Field activeMomentField,
+                Field zoomFadeField,
+                Field isZoomingField
+        ) {
             this.activeMomentField = activeMomentField;
+            this.zoomFadeField = zoomFadeField;
+            this.isZoomingField = isZoomingField;
         }
 
         static Ao7Accessor create(Class<?> cls) {
             Field b0 = findField(cls, "B0");
-            return new Ao7Accessor(b0 != null && !b0.getType().isPrimitive() ? b0 : null);
+            Field g0 = findField(cls, "G0");
+            Field h1 = findField(cls, "h1");
+            return new Ao7Accessor(
+                    b0 != null && !b0.getType().isPrimitive() ? b0 : null,
+                    g0 != null && !g0.getType().isPrimitive() ? g0 : null,
+                    h1 != null && !h1.getType().isPrimitive() ? h1 : null
+            );
         }
     }
 
