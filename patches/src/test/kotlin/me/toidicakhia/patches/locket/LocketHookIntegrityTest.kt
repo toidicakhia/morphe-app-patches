@@ -586,11 +586,18 @@ class LocketHookIntegrityTest {
     @Test
     fun `hide birthday prompt patch pins fingerprint anchors and hook contract`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        val bdayFpStart = fps.indexOf("object LocketBirthdayPromptPresentFingerprint")
         assertTrue(
-            fps.contains("object LocketBirthdayPromptPresentFingerprint") &&
-                fps.contains("string(\"prompted_birthday\")") &&
-                fps.contains("string(\"presentation_source\")"),
-            "Expected LocketBirthdayPromptPresentFingerprint to anchor \"prompted_birthday\" and \"presentation_source\""
+            bdayFpStart >= 0,
+            "Expected LocketBirthdayPromptPresentFingerprint in LocketFingerprints.kt"
+        )
+        val bdayFpEnd = fps.indexOf("\ninternal object ", bdayFpStart + 1).let { if (it >= 0) it else fps.length }
+        val bdayFpBody = fps.substring(bdayFpStart, bdayFpEnd)
+        val presSourceIdx = bdayFpBody.indexOf("string(\"presentation_source\")")
+        val promptedBdayIdx = bdayFpBody.indexOf("string(\"prompted_birthday\")")
+        assertTrue(
+            presSourceIdx >= 0 && promptedBdayIdx > presSourceIdx,
+            "Expected LocketBirthdayPromptPresentFingerprint to list string(\"presentation_source\") before string(\"prompted_birthday\") to match Lqk1.f bytecode order"
         )
 
         val patch = File(

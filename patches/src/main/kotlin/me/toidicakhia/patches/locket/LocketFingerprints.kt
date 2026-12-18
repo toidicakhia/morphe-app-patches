@@ -1653,7 +1653,7 @@ internal object LocketBirthdayPromptPresentFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("L", "Ljava/time/MonthDay;"),
     filters = listOf(
-        string("prompted_birthday"),
         string("presentation_source"),
+        string("prompted_birthday"),
     ),
 )
