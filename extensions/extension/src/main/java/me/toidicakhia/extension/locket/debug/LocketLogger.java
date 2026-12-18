@@ -86,6 +86,21 @@ public final class LocketLogger {
     private static final Pattern BEARER_TOKEN = Pattern.compile(
             "(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+"
     );
+    private static final Pattern AUTH_HEADER = Pattern.compile(
+            "(?i)(\\bAuthorization\\s*:\\s*(?:[A-Za-z0-9._-]+\\s+)?)[^\\s,\"'<>\\r\\n]+"
+    );
+    private static final Pattern COOKIE_HEADER = Pattern.compile(
+            "(?i)(\\b(?:Set-)?Cookie\\s*:\\s*)[^\\r\\n]+"
+    );
+    private static final Pattern SENSITIVE_HEADER = Pattern.compile(
+            "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)\\s*:\\s*)[^\\s,\"'<>\\r\\n]+"
+    );
+    private static final Pattern JSON_SECRET_FIELD = Pattern.compile(
+            "(?i)(\"(?:idToken|refreshToken|accessToken|apiKey)\"\\s*:\\s*\")[^\"]+(\")"
+    );
+    private static final Pattern GOOGLE_API_KEY = Pattern.compile(
+            "\\bAIza[0-9A-Za-z_-]{35}\\b"
+    );
     private static final Pattern JWT = Pattern.compile(
             "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"
     );
@@ -98,9 +113,12 @@ public final class LocketLogger {
     private static final Pattern FIREBASE_STORAGE_URL = Pattern.compile(
             "(?i)https?://firebasestorage\\.googleapis\\.com[^\\s\"',}\\]]*"
     );
+    private static final Pattern GCS_STORAGE_URL = Pattern.compile(
+            "(?i)https?://storage\\.googleapis\\.com[^\\s\"',}\\]]*"
+    );
     private static final Pattern TOKEN_QUERY = Pattern.compile(
             "(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
-                    + "|sig|signature)=)[^&\\s\"'<>]+"
+                    + "|sig|signature|x-goog-signature)=)[^&\\s\"'<>]+"
     );
 
     private static final Deque<String> LINES = new ArrayDeque<>();
@@ -150,7 +168,8 @@ public final class LocketLogger {
                     loadRecentLinesLocked(file);
                 }
             } catch (Throwable error) {
-                Log.w(CRASH_TAG, "Could not open the Locket Extra log file", error);
+                Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
+                        "Could not open the Locket Extra log file", error));
             }
         });
 
@@ -305,7 +324,8 @@ public final class LocketLogger {
                             }
                         }
                     } catch (Throwable error) {
-                        Log.w(CRASH_TAG, "Could not save the log report", error);
+                        Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
+                                "Could not save the log report", error));
                     }
 
                     final Uri finalUri = savedUri;
@@ -347,7 +367,8 @@ public final class LocketLogger {
             export.start();
         } catch (Throwable error) {
             EXPORT_IN_FLIGHT.set(false);
-            Log.w(CRASH_TAG, "Could not start log export thread", error);
+            Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
+                    "Could not start log export thread", error));
         }
     }
 
@@ -377,6 +398,7 @@ public final class LocketLogger {
     private static void log(char level, String tag, String message, Throwable error) {
         String safeTag = tag == null || tag.isEmpty() ? FALLBACK_TAG : tag;
         String safeMessage = message == null ? "" : message;
+        String trace = error != null ? stackTraceString(error) : "";
         StringBuilder line = new StringBuilder(128)
                 .append(now())
                 .append(' ')
@@ -385,41 +407,47 @@ public final class LocketLogger {
                 .append(safeTag)
                 .append(": ")
                 .append(safeMessage);
-        if (error != null) {
-            String trace = stackTraceString(error);
-            if (!trace.isEmpty()) {
-                line.append('\n').append(trace);
-            }
+        if (!trace.isEmpty()) {
+            line.append('\n').append(trace);
         }
         record(line.toString());
 
-        String sanitizedMessage = sanitize(safeMessage);
+        String sanitizedPayload = formatSanitizedLogcatPayload(safeMessage, trace);
         try {
             switch (level) {
                 case 'D':
-                    Log.d(safeTag, sanitizedMessage);
+                    Log.d(safeTag, sanitizedPayload);
                     break;
                 case 'W':
-                    if (error != null) {
-                        Log.w(safeTag, sanitizedMessage, error);
-                    } else {
-                        Log.w(safeTag, sanitizedMessage);
-                    }
+                    Log.w(safeTag, sanitizedPayload);
                     break;
                 case 'E':
-                    if (error != null) {
-                        Log.e(safeTag, sanitizedMessage, error);
-                    } else {
-                        Log.e(safeTag, sanitizedMessage);
-                    }
+                    Log.e(safeTag, sanitizedPayload);
                     break;
                 default:
-                    Log.i(safeTag, sanitizedMessage);
+                    Log.i(safeTag, sanitizedPayload);
                     break;
             }
         } catch (Throwable ignored) {
             // Plain JVM unit tests use unmocked android.util.Log stubs.
         }
+    }
+
+    static String formatSanitizedLogcatPayload(String message, Throwable error) {
+        String safeMessage = message == null ? "" : message;
+        String trace = error != null ? stackTraceString(error) : "";
+        return formatSanitizedLogcatPayload(safeMessage, trace);
+    }
+
+    private static String formatSanitizedLogcatPayload(String safeMessage, String trace) {
+        String sanitizedMessage = sanitize(safeMessage);
+        if (trace == null || trace.isEmpty()) {
+            return sanitizedMessage;
+        }
+        String sanitizedTrace = sanitize(trace);
+        return sanitizedMessage.isEmpty()
+                ? sanitizedTrace
+                : sanitizedMessage + "\n" + sanitizedTrace;
     }
 
     private static String stackTraceString(Throwable error) {
@@ -679,8 +707,14 @@ public final class LocketLogger {
         String output = STORAGE_URL_JSON.matcher(text).replaceAll("$1<redacted>$2");
         output = STORAGE_URL_KV.matcher(output).replaceAll("$1<redacted>");
         output = FIREBASE_STORAGE_URL.matcher(output).replaceAll("<redacted>");
+        output = GCS_STORAGE_URL.matcher(output).replaceAll("<redacted>");
+        output = COOKIE_HEADER.matcher(output).replaceAll("$1<redacted>");
+        output = AUTH_HEADER.matcher(output).replaceAll("$1<redacted>");
+        output = SENSITIVE_HEADER.matcher(output).replaceAll("$1<redacted>");
         output = BEARER_TOKEN.matcher(output).replaceAll("$1<redacted>");
+        output = JSON_SECRET_FIELD.matcher(output).replaceAll("$1<redacted>$2");
         output = TOKEN_QUERY.matcher(output).replaceAll("$1<redacted>");
+        output = GOOGLE_API_KEY.matcher(output).replaceAll("<redacted-api-key>");
         output = JWT.matcher(output).replaceAll("<redacted-jwt>");
         return output;
     }
@@ -809,7 +843,8 @@ public final class LocketLogger {
                     preferences.edit().putLong(KEY_LAST_EXIT, newest).apply();
                 }
             } catch (Throwable error) {
-                Log.w(CRASH_TAG, "Could not read previous exit info", error);
+                Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
+                        "Could not read previous exit info", error));
             }
         }
 

@@ -50,22 +50,22 @@ class LocketTimerTest {
         assertEquals(View.GONE, LocketTimer.desiredButtonVisibility(false, true));
         assertEquals(View.GONE, LocketTimer.desiredButtonVisibility(true, false));
 
-        int expectedGravity = Gravity.RIGHT | Gravity.TOP;
+        int expectedGravity = Gravity.END | Gravity.TOP;
         // Hidden button skips LayoutParams and setText mutations.
         assertFalse(LocketTimer.shouldUpdateButtonLayoutParams(
-                View.GONE, expectedGravity, 12, 100, 12, 240));
+                View.GONE, expectedGravity, expectedGravity, 12, 100, 12, 240));
         assertFalse(LocketTimer.shouldUpdateLabel(View.GONE, "3s", "5s"));
         assertFalse(LocketTimer.shouldUpdateLabel(View.GONE, null, "3s"));
 
         // Visible button skips LayoutParams when coordinates and gravity already match.
         assertFalse(LocketTimer.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 76, 520, 76, 520));
+                View.VISIBLE, expectedGravity, expectedGravity, 76, 520, 76, 520));
         assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 76, 520, 76, 540));
+                View.VISIBLE, expectedGravity, expectedGravity, 76, 520, 76, 540));
         assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 76, 520, 80, 520));
+                View.VISIBLE, expectedGravity, expectedGravity, 76, 520, 80, 520));
         assertTrue(LocketTimer.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, Gravity.LEFT | Gravity.TOP, 76, 520, 76, 520));
+                View.VISIBLE, Gravity.START | Gravity.TOP, expectedGravity, 76, 520, 76, 520));
 
         // Visible button skips setText when label content already matches (even across CharSequence types).
         assertFalse(LocketTimer.shouldUpdateLabel(View.VISIBLE, "3s", "3s"));

@@ -268,6 +268,7 @@ public final class LocketFilmStyle {
     private static final Object BUTTON_TAG = new Object();
     private static final Object CAROUSEL_TAG = new Object();
     private static final Object CAROUSEL_ROW_TAG = new Object();
+    static final int CAROUSEL_STATE_TAG_KEY = 0x5F170001;
     private static final ConcurrentHashMap<String, Integer> SWATCH_CACHE = new ConcurrentHashMap<>();
 
     private static final class TileViews {
@@ -543,7 +544,7 @@ public final class LocketFilmStyle {
         String selectedId = LocketSettings.getCameraFilmStyle();
         CarouselState state = new CarouselState();
         state.selectedId = selectedId;
-        row.setTag(CAROUSEL_ROW_TAG.hashCode(), state);
+        row.setTag(CAROUSEL_STATE_TAG_KEY, state);
 
         int tileRadius = LocketUiKit.dp(density, 12);
         int swatchPx = LocketUiKit.dp(density, 40);
@@ -617,7 +618,7 @@ public final class LocketFilmStyle {
         if (row == null) {
             return;
         }
-        Object rawState = row.getTag(CAROUSEL_ROW_TAG.hashCode());
+        Object rawState = row.getTag(CAROUSEL_STATE_TAG_KEY);
         if (!(rawState instanceof CarouselState)) {
             return;
         }
@@ -934,21 +935,13 @@ public final class LocketFilmStyle {
         return hasPreview && buttonEnabled ? View.VISIBLE : View.GONE;
     }
 
-    static boolean shouldUpdateButtonLayoutParams(
-            int desiredVisibility,
-            int currentGravity,
-            int currentLeftMargin,
-            int currentTopMargin,
-            int targetLeftMargin,
-            int targetTopMargin) {
-        return shouldUpdateButtonLayoutParams(
-                desiredVisibility,
-                currentGravity,
-                Gravity.LEFT | Gravity.TOP,
-                currentLeftMargin,
-                currentTopMargin,
-                targetLeftMargin,
-                targetTopMargin);
+    static boolean shouldInvalidateTint(
+            boolean shouldDraw,
+            boolean lastDrawnActive,
+            boolean rectChanged,
+            boolean styleChanged) {
+        return (shouldDraw || lastDrawnActive)
+                && (rectChanged || styleChanged || shouldDraw != lastDrawnActive);
     }
 
     static boolean shouldUpdateButtonLayoutParams(
@@ -978,12 +971,16 @@ public final class LocketFilmStyle {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix grainMatrix = new Matrix();
         private final Rect cachedShaderRect = new Rect();
+        private final Rect cachedPreviewRect = new Rect();
+        private final Rect scratchPreviewRect = new Rect();
+        private final int[] scratchLocation = new int[2];
         private final ViewTreeObserver.OnGlobalLayoutListener layoutListener =
                 this::syncPreviewLayout;
-        private boolean lastButtonActive;
+        private String lastButtonStyleId;
+        private String lastDrawnStyleId;
         private boolean lastDrawnActive;
+        private boolean hasCachedPreviewRect;
         private View lastPreviewView;
-        private Rect cachedPreviewRect;
         private Preset cachedShaderPreset;
         private boolean hasCachedShaderRect;
         private RadialGradient cachedVignetteShader;
@@ -1026,10 +1023,21 @@ public final class LocketFilmStyle {
 
         private void syncPreviewLayout() {
             Rect preview = findPreviewRect();
-            cachedPreviewRect = preview;
-            syncFilmButtonVisibility(preview);
+            boolean hasPreview = preview != null;
+            boolean rectChanged = hasPreview != hasCachedPreviewRect
+                    || (hasPreview && !cachedPreviewRect.equals(preview));
+            if (hasPreview) {
+                cachedPreviewRect.set(preview);
+            }
+            hasCachedPreviewRect = hasPreview;
+            Rect activePreview = hasPreview ? cachedPreviewRect : null;
+            syncFilmButtonVisibility(activePreview);
             syncFisheyeRenderEffect();
-            if (LocketSettings.isCameraFilmStyleActive() || lastDrawnActive) {
+            boolean active = LocketSettings.isCameraFilmStyleActive();
+            String currentStyleId = active ? LocketSettings.getCameraFilmStyle() : ORIGINAL_ID;
+            boolean styleChanged = !currentStyleId.equals(lastDrawnStyleId);
+            boolean shouldDraw = active && hasPreview;
+            if (shouldInvalidateTint(shouldDraw, lastDrawnActive, rectChanged, styleChanged)) {
                 invalidate();
             }
         }
@@ -1067,13 +1075,15 @@ public final class LocketFilmStyle {
         @Override
         protected void onDraw(Canvas canvas) {
             syncFisheyeRenderEffect();
-            Rect preview = cachedPreviewRect;
+            Rect preview = hasCachedPreviewRect ? cachedPreviewRect : null;
             boolean active = LocketSettings.isCameraFilmStyleActive();
+            String currentStyleId = active ? LocketSettings.getCameraFilmStyle() : ORIGINAL_ID;
             lastDrawnActive = active && preview != null;
+            lastDrawnStyleId = currentStyleId;
             if (preview == null || !active) {
                 return;
             }
-            Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
+            Preset preset = presetFor(currentStyleId);
             paint.setShader(null);
             // Faded presets lift the blacks: white wash over the preview.
             if (preset.fade > 0) {
@@ -1146,9 +1156,10 @@ public final class LocketFilmStyle {
                     button.setLayoutParams(params);
                 }
             }
-            boolean active = LocketSettings.isCameraFilmStyleActive();
-            if (button instanceof ImageView && active != lastButtonActive) {
-                lastButtonActive = active;
+            String currentStyleId = LocketSettings.getCameraFilmStyle();
+            if (button instanceof ImageView && !currentStyleId.equals(lastButtonStyleId)) {
+                lastButtonStyleId = currentStyleId;
+                boolean active = LocketSettings.isCameraFilmStyleActive();
                 float density = getResources().getDisplayMetrics().density;
                 boolean carouselOpen = ((ViewGroup) getParent()).findViewWithTag(CAROUSEL_TAG) != null;
                 updateButtonStyle(getContext(), (ImageView) button, active, carouselOpen, density);
@@ -1310,18 +1321,19 @@ public final class LocketFilmStyle {
 
         private Rect findPreviewRect() {
             if (!(getParent() instanceof ViewGroup) || getWidth() == 0) {
+                lastPreviewView = null;
                 return null;
             }
-            Rect best = new Rect();
-            View bestView = LocketCameraControls.findPreviewView((View) getParent(), this, best);
+            scratchPreviewRect.setEmpty();
+            View bestView = LocketCameraControls.findPreviewView(
+                    (View) getParent(), this, scratchPreviewRect);
             lastPreviewView = bestView;
             if (bestView == null) {
                 return null;
             }
-            int[] location = new int[2];
-            getLocationInWindow(location);
-            best.offset(-location[0], -location[1]);
-            return best;
+            getLocationInWindow(scratchLocation);
+            scratchPreviewRect.offset(-scratchLocation[0], -scratchLocation[1]);
+            return scratchPreviewRect;
         }
     }
 }

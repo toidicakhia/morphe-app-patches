@@ -103,17 +103,24 @@ public final class LocketUploadDebug {
             if ("file".equals(uri.getScheme())) {
                 String filePath = uri.getPath();
                 if (filePath != null) {
-                    return new File(filePath).length();
+                    return fileSizeOrUnknown(new File(filePath));
                 }
             }
         } catch (RuntimeException ignored) {
 
         }
         try {
-            return new File(path).length();
+            return fileSizeOrUnknown(new File(path));
         } catch (RuntimeException ignored) {
             return -1;
         }
+    }
+
+    static long fileSizeOrUnknown(File file) {
+        if (file == null || !file.isFile()) {
+            return -1L;
+        }
+        return file.length();
     }
 
     private static String formatSize(long bytes) {

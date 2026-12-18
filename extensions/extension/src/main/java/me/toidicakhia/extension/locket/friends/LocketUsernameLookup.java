@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -70,10 +71,18 @@ public final class LocketUsernameLookup {
     });
 
     private static final ExecutorService WARMUP_EXECUTOR =
-            Executors.newSingleThreadExecutor();
+            Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "LocketUsernameLookup-Warmup");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private static final ExecutorService APPCHECK_PROBE_EXECUTOR =
-            Executors.newSingleThreadExecutor();
+            Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "LocketUsernameLookup-AppCheck");
+                thread.setDaemon(true);
+                return thread;
+            });
     private static final AtomicBoolean APPCHECK_PROBE_STARTED = new AtomicBoolean(false);
 
     private static volatile int appCheckState;
@@ -87,15 +96,19 @@ public final class LocketUsernameLookup {
         }
         if (appCheckState == 0 && APPCHECK_PROBE_STARTED.compareAndSet(false, true)) {
             APPCHECK_PROBE_EXECUTOR.submit(() -> {
-                boolean usable;
                 try {
-                    usable = hasAppCheckToken(15);
-                } catch (Throwable error) {
-                    usable = false;
+                    boolean usable;
+                    try {
+                        usable = hasAppCheckToken(15);
+                    } catch (Throwable error) {
+                        usable = false;
+                    }
+                    appCheckState = usable ? 1 : 2;
+                    LocketLogger.d(TAG, "AppCheck probe usable=" + usable
+                            + ", short-circuit=" + !usable);
+                } finally {
+                    APPCHECK_PROBE_EXECUTOR.shutdown();
                 }
-                appCheckState = usable ? 1 : 2;
-                LocketLogger.d(TAG, "AppCheck probe usable=" + usable
-                        + ", short-circuit=" + !usable);
             });
         }
         return false;
@@ -191,9 +204,9 @@ public final class LocketUsernameLookup {
                 return null;
             }
             JSONObject lastResult = null;
-            long deadlineMs = System.currentTimeMillis() + 20000L;
+            long deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(20_000L);
             for (String uid : candidates) {
-                if (System.currentTimeMillis() > deadlineMs) {
+                if (System.nanoTime() - deadlineNs > 0L) {
                     LocketLogger.w(TAG, "Username fallback deadline exceeded for @" + username);
                     return null;
                 }
@@ -326,7 +339,7 @@ public final class LocketUsernameLookup {
      * Structured friend-info lookup with a bounded 20-second deadline and interruption support.
      */
     public static FriendProfile lookupUserBlocking(String input) {
-        long deadlineMs = System.currentTimeMillis() + FRIEND_INFO_DEADLINE_MS;
+        long deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(FRIEND_INFO_DEADLINE_MS);
         try {
             String query = input == null ? "" : input.trim().replaceFirst("^@", "");
             if (query.isEmpty()) {
@@ -347,7 +360,7 @@ public final class LocketUsernameLookup {
             if (candidates.isEmpty()) {
                 return FriendProfile.error("No Locket user found for @" + query + ".");
             }
-            if (System.currentTimeMillis() > deadlineMs) {
+            if (System.nanoTime() - deadlineNs > 0L) {
                 return FriendProfile.error("Lookup timed out. Check your connection and try again.");
             }
             if (TextUtils.isEmpty(authToken())) {
@@ -357,7 +370,7 @@ public final class LocketUsernameLookup {
                 if (Thread.currentThread().isInterrupted()) {
                     return FriendProfile.error("Lookup cancelled.");
                 }
-                if (System.currentTimeMillis() > deadlineMs) {
+                if (System.nanoTime() - deadlineNs > 0L) {
                     LocketLogger.w(TAG, "Friend info lookup deadline exceeded for " + query);
                     return FriendProfile.error(
                             "Lookup timed out. Check your connection and try again.");
@@ -548,19 +561,19 @@ public final class LocketUsernameLookup {
     }
 
     private static volatile AuthTokenEntry cachedAuth;
-    private static final long AUTH_TOKEN_TTL_MS = 45 * 60 * 1000L;
+    private static final long AUTH_TOKEN_TTL_NS = TimeUnit.MINUTES.toNanos(45L);
 
     private static final AtomicBoolean WARMUP_IN_FLIGHT = new AtomicBoolean(false);
 
     private static final class AuthTokenEntry {
         final String cachedAuthUid;
         final String cachedAuthToken;
-        final long cachedAtMs;
+        final long cachedAtNs;
 
-        AuthTokenEntry(String uid, String token, long cachedAtMs) {
+        AuthTokenEntry(String uid, String token, long cachedAtNs) {
             this.cachedAuthUid = uid;
             this.cachedAuthToken = token;
-            this.cachedAtMs = cachedAtMs;
+            this.cachedAtNs = cachedAtNs;
         }
     }
 
@@ -627,7 +640,7 @@ public final class LocketUsernameLookup {
             if (entry != null) {
                 if (currentUid.equals(entry.cachedAuthUid)
                         && !entry.cachedAuthToken.isEmpty()
-                        && System.currentTimeMillis() - entry.cachedAtMs < AUTH_TOKEN_TTL_MS) {
+                        && System.nanoTime() - entry.cachedAtNs < AUTH_TOKEN_TTL_NS) {
                     return entry.cachedAuthToken;
                 }
                 if (!currentUid.equals(entry.cachedAuthUid)) {
@@ -638,7 +651,7 @@ public final class LocketUsernameLookup {
         AuthTokenEntry fresh = fetchAuthTokenBlocking(forceRefresh);
         if (fresh != null && fresh.cachedAuthToken != null && !fresh.cachedAuthToken.isEmpty()) {
             String uid = fresh.cachedAuthUid != null ? fresh.cachedAuthUid : currentUid;
-            cachedAuth = new AuthTokenEntry(uid, fresh.cachedAuthToken, fresh.cachedAtMs);
+            cachedAuth = new AuthTokenEntry(uid, fresh.cachedAuthToken, fresh.cachedAtNs);
             return fresh.cachedAuthToken;
         }
         return null;
@@ -713,7 +726,7 @@ public final class LocketUsernameLookup {
                 }
             }
             return token == null || token.isEmpty()
-                    ? null : new AuthTokenEntry(uid, token, System.currentTimeMillis());
+                    ? null : new AuthTokenEntry(uid, token, System.nanoTime());
         } catch (IllegalStateException notReady) {
 
             LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());

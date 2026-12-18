@@ -42,6 +42,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -73,6 +74,9 @@ public final class LocketBiometricLock {
     private static boolean callbacksRegistered;
     private static volatile WeakReference<Activity> lockedActivity;
     private static volatile WeakReference<Dialog> activeLockDialog;
+    private static volatile WeakReference<Activity> lockDialogOwnerRef;
+    private static volatile WeakReference<Activity> secureFlagOwnerRef;
+    private static volatile boolean secureFlagAddedByLock;
     private static final List<SavedAccessibilityState> shieldedViews = new ArrayList<>();
 
     private LocketBiometricLock() {
@@ -155,6 +159,30 @@ public final class LocketBiometricLock {
         return currentImportance != View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
     }
 
+    static boolean isLockDialogShowingFor(Object dialogOwner, boolean dialogShowing, Object targetActivity) {
+        return dialogShowing && dialogOwner != null && dialogOwner == targetActivity;
+    }
+
+    static boolean shouldCleanupDialogOnDestroy(Object dialogOwner, Object destroyedActivity) {
+        return destroyedActivity != null && dialogOwner == destroyedActivity;
+    }
+
+    static boolean shouldClearLockedActivityOnDestroy(Object currentLockedActivity, Object destroyedActivity) {
+        return destroyedActivity != null && currentLockedActivity == destroyedActivity;
+    }
+
+    static boolean shouldHandleUnexpectedDismiss(Object activeDialog, Object dismissedDialog) {
+        return dismissedDialog != null && activeDialog == dismissedDialog;
+    }
+
+    static boolean shouldAddSecureFlag(int currentWindowFlags) {
+        return (currentWindowFlags & WindowManager.LayoutParams.FLAG_SECURE) == 0;
+    }
+
+    static boolean shouldClearSecureFlag(boolean addedByLock) {
+        return addedByLock;
+    }
+
     public static void apply(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < 28) {
             return;
@@ -195,10 +223,17 @@ public final class LocketBiometricLock {
 
                                 @Override
                                 public void onActivityDestroyed(Activity a) {
-                                    if (a != null && lockedActivity != null
-                                            && lockedActivity.get() == a) {
-                                        dismissLockDialogOnly();
-                                        restoreAccessibilityShield();
+                                    if (a == null) {
+                                        return;
+                                    }
+                                    Activity dialogOwner = lockDialogOwnerRef != null
+                                            ? lockDialogOwnerRef.get() : null;
+                                    if (shouldCleanupDialogOnDestroy(dialogOwner, a)) {
+                                        clearActiveLockWindow();
+                                    }
+                                    Activity currentLocked = lockedActivity != null
+                                            ? lockedActivity.get() : null;
+                                    if (shouldClearLockedActivityOnDestroy(currentLocked, a)) {
                                         lockedActivity = null;
                                     }
                                 }
@@ -219,8 +254,7 @@ public final class LocketBiometricLock {
         if (!lockState.shouldLockOnResume(now, timeoutMs)) {
             return;
         }
-        if (lockedActivity != null && lockedActivity.get() == activity
-                && isLockDialogShowing()) {
+        if (isLockDialogShowingFor(activity)) {
             return;
         }
         showLock(activity);
@@ -231,14 +265,55 @@ public final class LocketBiometricLock {
         return dlg != null && dlg.isShowing();
     }
 
+    private static boolean isLockDialogShowingFor(Activity activity) {
+        Activity owner = lockDialogOwnerRef != null ? lockDialogOwnerRef.get() : null;
+        return isLockDialogShowingFor(owner, isLockDialogShowing(), activity);
+    }
+
     private static void dismissLockDialogOnly() {
         Dialog dlg = activeLockDialog != null ? activeLockDialog.get() : null;
         activeLockDialog = null;
+        lockDialogOwnerRef = null;
         if (dlg != null) {
             try {
                 if (dlg.isShowing()) {
                     dlg.dismiss();
                 }
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static void clearActiveLockWindow() {
+        dismissLockDialogOnly();
+        restoreAccessibilityShield();
+        restoreSecureFlag();
+    }
+
+    private static void applySecureFlag(Activity activity) {
+        restoreSecureFlag();
+        if (activity == null || activity.getWindow() == null) {
+            return;
+        }
+        Window window = activity.getWindow();
+        WindowManager.LayoutParams attrs = window.getAttributes();
+        int currentFlags = attrs != null ? attrs.flags : 0;
+        boolean needAdd = shouldAddSecureFlag(currentFlags);
+        secureFlagOwnerRef = new WeakReference<>(activity);
+        secureFlagAddedByLock = needAdd;
+        if (needAdd) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
+    private static void restoreSecureFlag() {
+        Activity owner = secureFlagOwnerRef != null ? secureFlagOwnerRef.get() : null;
+        boolean added = secureFlagAddedByLock;
+        secureFlagOwnerRef = null;
+        secureFlagAddedByLock = false;
+        if (shouldClearSecureFlag(added) && owner != null && owner.getWindow() != null) {
+            try {
+                owner.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             } catch (RuntimeException ignored) {
             }
         }
@@ -291,11 +366,19 @@ public final class LocketBiometricLock {
         lockState.onLockShown();
         decor.post(() -> {
             if (!LocketUiKit.isActivityAlive(activity)
-                    || isLockDialogShowing()
+                    || !lockState.isLocked()
                     || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
                 return;
             }
-            dismissLockDialogOnly();
+            Activity currentTarget = lockedActivity != null ? lockedActivity.get() : null;
+            if (currentTarget != null && currentTarget != activity) {
+                return;
+            }
+            if (isLockDialogShowingFor(activity)) {
+                return;
+            }
+            clearActiveLockWindow();
+            applySecureFlag(activity);
             applyAccessibilityShield(activity);
 
             Dialog lockDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
@@ -303,6 +386,15 @@ public final class LocketBiometricLock {
             lockDialog.setCancelable(false);
             lockDialog.setCanceledOnTouchOutside(false);
             lockDialog.setOnKeyListener((d, keyCode, event) -> shouldConsumeLockKey(keyCode));
+            lockDialog.setOnDismissListener(dismissed -> {
+                Dialog current = activeLockDialog != null ? activeLockDialog.get() : null;
+                if (shouldHandleUnexpectedDismiss(current, dismissed)) {
+                    activeLockDialog = null;
+                    lockDialogOwnerRef = null;
+                    restoreAccessibilityShield();
+                    restoreSecureFlag();
+                }
+            });
 
             int basePadH = LocketUiKit.dp(activity, 32);
             int basePadV = LocketUiKit.dp(activity, 24);
@@ -353,6 +445,7 @@ public final class LocketBiometricLock {
 
             Window dialogWindow = lockDialog.getWindow();
             if (dialogWindow != null) {
+                dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 dialogWindow.setBackgroundDrawable(new ColorDrawable(LocketUiKit.COLOR_BG));
                 dialogWindow.setLayout(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -362,11 +455,13 @@ public final class LocketBiometricLock {
 
             if (LocketUiKit.showIfAlive(activity, lockDialog)) {
                 activeLockDialog = new WeakReference<>(lockDialog);
+                lockDialogOwnerRef = new WeakReference<>(activity);
                 column.requestFocus();
                 LocketLogger.d("LocketBiometricLock", "Lock screen shown");
                 prompt(activity);
             } else {
                 restoreAccessibilityShield();
+                restoreSecureFlag();
             }
         });
     }
@@ -442,8 +537,7 @@ public final class LocketBiometricLock {
     private static void unlock(Activity activity) {
         lockState.onUnlocked(SystemClock.elapsedRealtime());
         lockedActivity = null;
-        dismissLockDialogOnly();
-        restoreAccessibilityShield();
+        clearActiveLockWindow();
         LocketLogger.d("LocketBiometricLock", "Unlocked");
     }
 

@@ -240,12 +240,34 @@ public final class LocketBottomSheetChrome {
         return grabber;
     }
 
+    public interface SwipeDismissGuard {
+        /**
+         * Invoked after a swipe-down meets the dismiss threshold, before the exit animation runs.
+         * Return {@code true} to run the exit animation and invoke {@code onDismiss}, or
+         * {@code false} to snap the sheet back to visible/resting position and cancel dismissal.
+         */
+        boolean canDismissOnSwipe();
+    }
+
     /**
      * Builds a decorative drag grabber inside a touch-friendly container that supports
      * vertical swipe-down-to-dismiss on {@code sheetToDrag}.
      */
     public static View buildGrabber(
             Context context, float density, int color, View sheetToDrag, Runnable onDismiss) {
+        return buildGrabber(context, density, color, sheetToDrag, null, onDismiss);
+    }
+
+    /**
+     * Builds a decorative drag grabber with an optional pre-animate swipe guard.
+     */
+    public static View buildGrabber(
+            Context context,
+            float density,
+            int color,
+            View sheetToDrag,
+            SwipeDismissGuard beforeAnimateDismiss,
+            Runnable onDismiss) {
         FrameLayout handle = new FrameLayout(context);
         handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         handle.setLayoutParams(new LinearLayout.LayoutParams(
@@ -261,7 +283,7 @@ public final class LocketBottomSheetChrome {
                 dp(density, 38), dp(density, 4), Gravity.CENTER);
         handle.addView(bar, barLp);
 
-        attachSwipeToDismiss(handle, sheetToDrag, density, onDismiss);
+        attachSwipeToDismiss(handle, sheetToDrag, density, beforeAnimateDismiss, onDismiss);
         return handle;
     }
 
@@ -270,6 +292,18 @@ public final class LocketBottomSheetChrome {
      */
     public static void attachSwipeToDismiss(
             View dragHandle, View sheetToDrag, float density, Runnable onDismiss) {
+        attachSwipeToDismiss(dragHandle, sheetToDrag, density, null, onDismiss);
+    }
+
+    /**
+     * Attaches a vertical swipe-down-to-dismiss gesture with an optional pre-animate guard.
+     */
+    public static void attachSwipeToDismiss(
+            View dragHandle,
+            View sheetToDrag,
+            float density,
+            SwipeDismissGuard beforeAnimateDismiss,
+            Runnable onDismiss) {
         if (dragHandle == null || sheetToDrag == null || onDismiss == null) {
             return;
         }
@@ -322,7 +356,15 @@ public final class LocketBottomSheetChrome {
                                         currentDy, thresholdPx, yVelocity,
                                         minVelocityPx, minVelocityDragPx);
                         if (shouldDismiss) {
-                            animateDismiss(sheetToDrag, density, onDismiss);
+                            boolean allow = beforeAnimateDismiss == null
+                                    || beforeAnimateDismiss.canDismissOnSwipe();
+                            if (allow) {
+                                animateDismiss(sheetToDrag, density, onDismiss);
+                            } else {
+                                sheetToDrag.animate().cancel();
+                                sheetToDrag.setAlpha(1f);
+                                sheetToDrag.setTranslationY(0f);
+                            }
                         } else if (dragging) {
                             if (LocketUiKit.areAnimationsEnabled()) {
                                 sheetToDrag.animate()

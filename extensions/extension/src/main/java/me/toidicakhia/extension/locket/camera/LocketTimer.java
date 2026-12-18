@@ -115,9 +115,13 @@ public final class LocketTimer {
     }
 
     private static final CountdownSession SESSION = new CountdownSession();
+    private static final int[] SCRATCH_LOCATION = new int[2];
     private static boolean lifecycleRegistered;
     private static WeakReference<Activity> activeCountdownActivity = new WeakReference<>(null);
     private static WeakReference<View> activeCountdownOverlay = new WeakReference<>(null);
+    private static WeakReference<View> lastSyncedControl = new WeakReference<>(null);
+    private static int lastSyncedSeconds = -1;
+    private static Boolean lastSyncedRunning;
     private static Runnable activeTickRunnable;
 
     private LocketTimer() {
@@ -283,12 +287,11 @@ public final class LocketTimer {
             int heightPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
             FrameLayout.LayoutParams params =
                     (FrameLayout.LayoutParams) control.getLayoutParams();
-            int[] location = new int[2];
-            decor.getLocationInWindow(location);
+            decor.getLocationInWindow(SCRATCH_LOCATION);
             boolean rtl = decor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             int endMargin = computeEndMargin(
-                    decor.getWidth(), location[0], preview.left, preview.right, margin, rtl);
-            int top = preview.top - location[1] + preview.height() - margin - heightPx;
+                    decor.getWidth(), SCRATCH_LOCATION[0], preview.left, preview.right, margin, rtl);
+            int top = preview.top - SCRATCH_LOCATION[1] + preview.height() - margin - heightPx;
             int expectedGravity = Gravity.END | Gravity.TOP;
             if (shouldUpdateButtonLayoutParams(
                     want, params.gravity, expectedGravity,
@@ -306,23 +309,6 @@ public final class LocketTimer {
 
     static int desiredButtonVisibility(boolean timerActive, boolean hasPreview) {
         return timerActive && hasPreview ? View.VISIBLE : View.GONE;
-    }
-
-    static boolean shouldUpdateButtonLayoutParams(
-            int desiredVisibility,
-            int currentGravity,
-            int currentRightMargin,
-            int currentTopMargin,
-            int targetRightMargin,
-            int targetTopMargin) {
-        return shouldUpdateButtonLayoutParams(
-                desiredVisibility,
-                currentGravity,
-                Gravity.RIGHT | Gravity.TOP,
-                currentRightMargin,
-                currentTopMargin,
-                targetRightMargin,
-                targetTopMargin);
     }
 
     static boolean shouldUpdateButtonLayoutParams(
@@ -451,11 +437,20 @@ public final class LocketTimer {
     }
 
     private static void syncControlLabels(View control, int visibility) {
-        if (control == null) {
+        if (control == null || visibility != View.VISIBLE) {
             return;
         }
         int seconds = LocketSettings.TIMER_SECONDS.get();
         boolean running = SESSION.isRunning();
+        if (lastSyncedControl.get() == control
+                && lastSyncedSeconds == seconds
+                && lastSyncedRunning != null
+                && lastSyncedRunning == running) {
+            return;
+        }
+        lastSyncedControl = new WeakReference<>(control);
+        lastSyncedSeconds = seconds;
+        lastSyncedRunning = running;
         float density = control.getResources().getDisplayMetrics().density;
 
         View durView = control.findViewWithTag(DURATION_TAG);

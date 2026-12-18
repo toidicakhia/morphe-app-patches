@@ -318,24 +318,46 @@ class LocketFilmStyleTest {
         assertEquals(View.GONE, LocketFilmStyle.desiredButtonVisibility(false, true));
         assertEquals(View.GONE, LocketFilmStyle.desiredButtonVisibility(false, false));
 
-        int expectedGravity = Gravity.LEFT | Gravity.TOP;
+        int expectedGravity = Gravity.START | Gravity.TOP;
         // Hidden button must NEVER mutate LayoutParams even when preview moves.
         assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.GONE, expectedGravity, 12, 100, 12, 240));
+                View.GONE, expectedGravity, expectedGravity, 12, 100, 12, 240));
         assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.INVISIBLE, Gravity.BOTTOM, 0, 0, 12, 240));
+                View.INVISIBLE, Gravity.BOTTOM, expectedGravity, 0, 0, 12, 240));
 
         // Visible button skips update when gravity and margins already match.
         assertFalse(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 24, 600, 24, 600));
+                View.VISIBLE, expectedGravity, expectedGravity, 24, 600, 24, 600));
 
         // Visible button updates when margin or gravity changes.
         assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 24, 600, 24, 610));
+                View.VISIBLE, expectedGravity, expectedGravity, 24, 600, 24, 610));
         assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, expectedGravity, 24, 600, 30, 600));
+                View.VISIBLE, expectedGravity, expectedGravity, 24, 600, 30, 600));
         assertTrue(LocketFilmStyle.shouldUpdateButtonLayoutParams(
-                View.VISIBLE, Gravity.BOTTOM, 24, 600, 24, 600));
+                View.VISIBLE, Gravity.BOTTOM, expectedGravity, 24, 600, 24, 600));
+    }
+
+    @Test
+    void carouselStateTagKeyHasValidApplicationResourcePrefix() {
+        int topByte = LocketFilmStyle.CAROUSEL_STATE_TAG_KEY >>> 24;
+        assertTrue(topByte >= 2,
+                "View.setTag(int, Object) requires top byte >= 2; got 0x" + Integer.toHexString(topByte));
+    }
+
+    @Test
+    void tintInvalidateGuardSkipsSteadyStateAndRedrawsOnChange() {
+        // Inactive + never drawn -> skip
+        assertFalse(LocketFilmStyle.shouldInvalidateTint(false, false, false, false));
+        assertFalse(LocketFilmStyle.shouldInvalidateTint(false, false, true, false));
+        // Active steady-state (same rect and style) -> skip
+        assertFalse(LocketFilmStyle.shouldInvalidateTint(true, true, false, false));
+        // Active rect move or style switch -> invalidate
+        assertTrue(LocketFilmStyle.shouldInvalidateTint(true, true, true, false));
+        assertTrue(LocketFilmStyle.shouldInvalidateTint(true, true, false, true));
+        // Transition inactive <-> active -> invalidate
+        assertTrue(LocketFilmStyle.shouldInvalidateTint(true, false, false, false));
+        assertTrue(LocketFilmStyle.shouldInvalidateTint(false, true, false, false));
     }
 
     @Test

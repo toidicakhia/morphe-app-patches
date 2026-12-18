@@ -77,6 +77,10 @@ public final class LocketAvatarHook {
      */
     public static void onActivityResumed(Activity activity) {
         if (activity != null) {
+            Activity prev = currentActivity.get();
+            if (prev != activity) {
+                lastSeenAvatarUrl = null;
+            }
             currentActivity = new WeakReference<>(activity);
             installDecorAccessibilityAction(activity);
         }
@@ -87,57 +91,9 @@ public final class LocketAvatarHook {
         return lastSeenAvatarUrl;
     }
 
-    /** Opens the full-res avatar dialog for {@code rawUrl} when the feature is active. */
-    public static boolean openAvatar(Activity activity, String rawUrl) {
-        if (!LocketSettings.FULL_RES_AVATAR.isActive() || !LocketUiKit.isActivityAlive(activity)) {
-            return false;
-        }
-        String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(rawUrl);
-        if (sanitized == null) {
-            return false;
-        }
-        LocketAvatarDialog.showForUrl(activity, sanitized);
-        return true;
-    }
-
-    /** Opens the most recently rendered avatar for TalkBack / accessibility triggers. */
-    public static boolean openLastAvatar(Activity activity) {
-        return openAvatar(activity, lastSeenAvatarUrl);
-    }
-
-    /**
-     * Attaches an accessible TalkBack custom action onto an Android {@link View} so users with
-     * screen readers or switch access can open the full-resolution avatar viewer without relying
-     * on raw long-press touch gestures.
-     */
-    public static void attachAccessibleAvatarAction(View view, String rawUrl) {
-        if (view == null) {
-            return;
-        }
-        final String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(rawUrl);
-        if (sanitized == null) {
-            return;
-        }
-        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                if (LocketSettings.FULL_RES_AVATAR.isActive()) {
-                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
-                            ACTION_VIEW_FULL_RES_AVATAR_ID,
-                            ACTION_VIEW_FULL_RES_AVATAR_LABEL
-                    ));
-                }
-            }
-
-            @Override
-            public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                if (action == ACTION_VIEW_FULL_RES_AVATAR_ID) {
-                    return triggerLongPress(sanitized);
-                }
-                return super.performAccessibilityAction(host, action, args);
-            }
-        });
+    /** Clears the cached last-seen avatar URL (e.g. on navigation or logout). */
+    public static void clearLastSeenAvatarUrl() {
+        lastSeenAvatarUrl = null;
     }
 
     private static void installDecorAccessibilityAction(Activity activity) {
@@ -179,8 +135,12 @@ public final class LocketAvatarHook {
      * Fail-open: returns {@code modifier} unchanged on any error or when inactive.
      */
     public static Object wrapAvatarModifier(String url, Object modifier) {
-        if (modifier == null || !LocketSettings.FULL_RES_AVATAR.isActive()) {
+        if (!LocketSettings.FULL_RES_AVATAR.isActive()) {
+            lastSeenAvatarUrl = null;
             return modifier;
+        }
+        if (modifier == null) {
+            return null;
         }
         String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(url);
         if (sanitized == null) {

@@ -300,6 +300,12 @@ class LocketAvatarUrlTest {
         LocketAvatarHook.wrapAvatarModifier(valid, original);
         assertEquals(valid, LocketAvatarHook.getLastSeenAvatarUrl());
 
+        LocketAvatarHook.clearLastSeenAvatarUrl();
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+
+        LocketAvatarHook.wrapAvatarModifier(valid, original);
+        assertEquals(valid, LocketAvatarHook.getLastSeenAvatarUrl());
+
         LocketAvatarHook.resetForTest();
         assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
     }

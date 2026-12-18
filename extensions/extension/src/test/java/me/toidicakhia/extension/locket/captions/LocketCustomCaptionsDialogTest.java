@@ -61,22 +61,48 @@ class LocketCustomCaptionsDialogTest {
 
     @Test
     void hsvAnchorColorsExposeReadableNamesAndHexCodes() {
-        for (int i = 0; i < LocketCustomCaptionsDialog.HsvColorPickerView.ANCHOR_COLORS.length; i++) {
-            String desc = LocketCustomCaptionsDialog.HsvColorPickerView.describeAnchorColor(i);
+        for (int i = 0; i < LocketHsvColorPickerView.ANCHOR_COLORS.length; i++) {
+            String desc = LocketHsvColorPickerView.describeAnchorColor(i);
             assertFalse(desc.isEmpty(), "Anchor color " + i + " must have a label");
             assertTrue(desc.contains("#"), "Anchor color " + i + " must include hex code: " + desc);
+            assertEquals(i, LocketHsvColorPickerView.findMatchingAnchorIndex(
+                    LocketHsvColorPickerView.ANCHOR_COLORS[i]));
         }
+        assertEquals(-1, LocketHsvColorPickerView.findMatchingAnchorIndex(0xFF123456));
     }
 
     @Test
     void hsvSteppersWrapHueAndClampUnitValue() {
-        assertEquals(15f, LocketCustomCaptionsDialog.HsvColorPickerView.stepHue(0f, true), 0.01f);
-        assertEquals(345f, LocketCustomCaptionsDialog.HsvColorPickerView.stepHue(0f, false), 0.01f);
-        assertEquals(5f, LocketCustomCaptionsDialog.HsvColorPickerView.stepHue(350f, true), 0.01f);
+        assertEquals(15f, LocketHsvColorPickerView.stepHue(0f, true), 0.01f);
+        assertEquals(345f, LocketHsvColorPickerView.stepHue(0f, false), 0.01f);
+        assertEquals(5f, LocketHsvColorPickerView.stepHue(350f, true), 0.01f);
 
-        assertEquals(0.6f, LocketCustomCaptionsDialog.HsvColorPickerView.stepUnitValue(0.5f, true), 0.001f);
-        assertEquals(0.4f, LocketCustomCaptionsDialog.HsvColorPickerView.stepUnitValue(0.5f, false), 0.001f);
-        assertEquals(1.0f, LocketCustomCaptionsDialog.HsvColorPickerView.stepUnitValue(0.95f, true), 0.001f);
-        assertEquals(0.0f, LocketCustomCaptionsDialog.HsvColorPickerView.stepUnitValue(0.05f, false), 0.001f);
+        assertEquals(0.6f, LocketHsvColorPickerView.stepUnitValue(0.5f, true), 0.001f);
+        assertEquals(0.4f, LocketHsvColorPickerView.stepUnitValue(0.5f, false), 0.001f);
+        assertEquals(1.0f, LocketHsvColorPickerView.stepUnitValue(0.95f, true), 0.001f);
+        assertEquals(0.0f, LocketHsvColorPickerView.stepUnitValue(0.05f, false), 0.001f);
+    }
+
+    @Test
+    void swipeDismissRestoresAndPromptsOnUnsavedEditsAndDismissesDirectlyWhenClean() {
+        assertEquals(
+                LocketCustomCaptionsDialog.SWIPE_ACTION_DISMISS_DIRECT,
+                LocketCustomCaptionsDialog.resolveSwipeDismissAction(-1, ""));
+        assertEquals(
+                LocketCustomCaptionsDialog.SWIPE_ACTION_DISMISS_DIRECT,
+                LocketCustomCaptionsDialog.resolveSwipeDismissAction(-1, "   "));
+        assertEquals(
+                LocketCustomCaptionsDialog.SWIPE_ACTION_RESTORE_AND_PROMPT,
+                LocketCustomCaptionsDialog.resolveSwipeDismissAction(-1, "Unsaved caption"));
+        assertEquals(
+                LocketCustomCaptionsDialog.SWIPE_ACTION_RESTORE_AND_PROMPT,
+                LocketCustomCaptionsDialog.resolveSwipeDismissAction(2, ""));
+    }
+
+    @Test
+    void validationBorderColorResetsWhenFieldHighlightClears() {
+        int errorColor = LocketCustomCaptionsDialog.resolveInputBorderColor(true);
+        int normalColor = LocketCustomCaptionsDialog.resolveInputBorderColor(false);
+        assertTrue(errorColor != normalColor, "Error and normal input border colors must differ");
     }
 }

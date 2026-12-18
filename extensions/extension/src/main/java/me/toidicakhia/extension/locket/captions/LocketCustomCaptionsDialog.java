@@ -29,34 +29,25 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputFilter;
-import android.text.InputType;
-import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.Window;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -64,14 +55,12 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
 
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -131,6 +120,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private static final int TEXT_MODE_WHITE = 1;
     private static final int TEXT_MODE_DARK = 2;
     private static final int TEXT_MODE_CUSTOM = 3;
+
+    static final int SWIPE_ACTION_DISMISS_DIRECT = 0;
+    static final int SWIPE_ACTION_RESTORE_AND_PROMPT = 1;
 
     private static final class GradientPreset {
         final String name;
@@ -194,18 +186,24 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     // Hero live preview stage views
     private AmbientGlowView stageGlowView;
     private TextView previewPill;
+    private GradientDrawable previewPillBg;
     private View editingBannerPill;
     private TextView editingBannerLabel;
     private TextView stageStopBadge;
 
     // Input views
     private EditText emojiInput;
+    private GradientDrawable emojiInputBg;
     private LinearLayout captionBoxView;
+    private GradientDrawable captionBoxBg;
     private TextView noEmojiChip;
     private Boolean lastNoEmojiChipActive;
     private EditText textInput;
     private TextView charCountView;
     private TextView validationErrorView;
+    private boolean hasValidationError;
+    private boolean emojiErrorHighlighted;
+    private boolean textErrorHighlighted;
 
     // Segmented studio tabs
     private TextView presetsTabBtn;
@@ -219,13 +217,22 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private StopChipViews midStopChip;
     private StopChipViews bottomStopChip;
     private TextView toggleMidBtn;
-    private HsvColorPickerView colorPicker;
+    private LocketHsvColorPickerView colorPicker;
     private TextView textModeAutoBtn;
+    private GradientDrawable textModeAutoBg;
     private TextView textModeWhiteBtn;
+    private GradientDrawable textModeWhiteBg;
     private TextView textModeDarkBtn;
+    private GradientDrawable textModeDarkBg;
     private LinearLayout textModeCustomBtn;
+    private GradientDrawable textModeCustomBg;
     private View textModeCustomDot;
+    private GradientDrawable textModeCustomDotBg;
     private TextView textModeCustomLabel;
+    private boolean textModeChipsInitialized;
+    private int lastStyledTextMode = -1;
+    private boolean lastStyledEditingTextColor;
+    private int lastStyledCustomTextColor;
 
     // CTA & saved library
     private TextView cancelEditBtn;
@@ -248,13 +255,26 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private static final class StopChipViews {
         final LinearLayout root;
+        final GradientDrawable bgDrawable;
         final View colorDot;
+        final GradientDrawable dotDrawable;
         final TextView titleView;
         final TextView hexView;
+        boolean initialized;
+        boolean lastActive;
+        int lastColor;
 
-        StopChipViews(LinearLayout root, View colorDot, TextView titleView, TextView hexView) {
+        StopChipViews(
+                LinearLayout root,
+                GradientDrawable bgDrawable,
+                View colorDot,
+                GradientDrawable dotDrawable,
+                TextView titleView,
+                TextView hexView) {
             this.root = root;
+            this.bgDrawable = bgDrawable;
             this.colorDot = colorDot;
+            this.dotDrawable = dotDrawable;
             this.titleView = titleView;
             this.hexView = hexView;
         }
@@ -347,11 +367,48 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return rawText != null && !rawText.trim().isEmpty();
     }
 
+    static int resolveSwipeDismissAction(int editingIdx, String rawText) {
+        return hasUnsavedCaptionInput(editingIdx, rawText)
+                ? SWIPE_ACTION_RESTORE_AND_PROMPT
+                : SWIPE_ACTION_DISMISS_DIRECT;
+    }
+
     private boolean hasUnsavedEdits() {
         String rawText = textInput != null && textInput.getText() != null
                 ? textInput.getText().toString()
                 : "";
         return hasUnsavedCaptionInput(editingIndex, rawText);
+    }
+
+    private void restoreSheetAfterCancelledSwipe() {
+        if (sheetContainer != null) {
+            sheetContainer.animate().cancel();
+            sheetContainer.setAlpha(1f);
+            sheetContainer.setTranslationY(0f);
+        }
+    }
+
+    private boolean canDismissOnGrabberSwipe() {
+        if (dismissingAnimated || !isShowing()) {
+            return false;
+        }
+        String rawText = textInput != null && textInput.getText() != null
+                ? textInput.getText().toString()
+                : "";
+        if (resolveSwipeDismissAction(editingIndex, rawText) == SWIPE_ACTION_RESTORE_AND_PROMPT) {
+            restoreSheetAfterCancelledSwipe();
+            requestDismiss();
+            return false;
+        }
+        return true;
+    }
+
+    private void dismissDirectlyAfterSwipe() {
+        if (dismissingAnimated || !isShowing()) {
+            return;
+        }
+        dismissingAnimated = true;
+        dismiss();
     }
 
     private void requestDismiss() {
@@ -577,7 +634,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private View buildGrabber() {
         return LocketBottomSheetChrome.buildGrabber(
-                getContext(), density, COLOR_WHITE_20, sheetContainer, this::requestDismiss);
+                getContext(),
+                density,
+                COLOR_WHITE_20,
+                sheetContainer,
+                this::canDismissOnGrabberSwipe,
+                this::dismissDirectlyAfterSwipe);
     }
 
     private View buildHeader() {
@@ -876,6 +938,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         previewPill.setMaxWidth(dp(290));
         previewPill.setPaddingRelative(dp(20), dp(10), dp(20), dp(10));
         previewPill.setElevation(dp(8));
+        previewPillBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                resolveActiveGradientColors());
+        previewPillBg.setCornerRadius(dp(24));
+        previewPill.setBackground(previewPillBg);
         FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillLp.gravity = Gravity.CENTER;
@@ -925,6 +992,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         emojiInput = buildInput("\u2014", LocketCaptionPresets.MAX_EMOJI_LENGTH);
+        emojiInputBg = buildSubCardBackground();
+        emojiInput.setBackground(emojiInputBg);
         emojiInput.setContentDescription("Caption emoji (optional, leave blank for none)");
         emojiInput.setText("\u2728");
         emojiInput.setGravity(Gravity.CENTER);
@@ -941,7 +1010,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         captionBoxView.setOrientation(LinearLayout.HORIZONTAL);
         captionBoxView.setGravity(Gravity.CENTER_VERTICAL);
         captionBoxView.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-        captionBoxView.setBackground(buildSubCardBackground());
+        captionBoxBg = buildSubCardBackground();
+        captionBoxView.setBackground(captionBoxBg);
         captionBoxView.setPaddingRelative(dp(12), 0, dp(10), 0);
         captionBoxView.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1294,7 +1364,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         panel.addView(toolbar);
 
         // 3. Embedded Accessible 2D HSV Color Picker + Hue bar + Hex input + 10 anchor dots
-        colorPicker = new HsvColorPickerView(getContext(), density, fontBold);
+        colorPicker = new LocketHsvColorPickerView(getContext(), density, fontBold);
         LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cpLp.topMargin = dp(10);
@@ -1324,21 +1394,25 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         textModeRow.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        textModeAutoBtn = buildTextModeChip("Auto", () -> selectTextMode(TEXT_MODE_AUTO));
+        int modeChipRadius = dp(10);
+        textModeAutoBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
+        textModeAutoBtn = buildTextModeChip("Auto", textModeAutoBg, () -> selectTextMode(TEXT_MODE_AUTO));
         LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         autoLp.setMarginEnd(dp(6));
         textModeAutoBtn.setLayoutParams(autoLp);
         textModeRow.addView(textModeAutoBtn);
 
-        textModeWhiteBtn = buildTextModeChip("White", () -> selectTextMode(TEXT_MODE_WHITE));
+        textModeWhiteBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
+        textModeWhiteBtn = buildTextModeChip("White", textModeWhiteBg, () -> selectTextMode(TEXT_MODE_WHITE));
         LinearLayout.LayoutParams whiteLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         whiteLp.setMarginEnd(dp(6));
         textModeWhiteBtn.setLayoutParams(whiteLp);
         textModeRow.addView(textModeWhiteBtn);
 
-        textModeDarkBtn = buildTextModeChip("Dark", () -> selectTextMode(TEXT_MODE_DARK));
+        textModeDarkBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
+        textModeDarkBtn = buildTextModeChip("Dark", textModeDarkBg, () -> selectTextMode(TEXT_MODE_DARK));
         LinearLayout.LayoutParams darkLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         darkLp.setMarginEnd(dp(6));
@@ -1350,6 +1424,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         textModeCustomBtn.setGravity(Gravity.CENTER);
         textModeCustomBtn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         textModeCustomBtn.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
+        textModeCustomBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
+        textModeCustomBtn.setBackground(
+                LocketUiKit.rippleBackground(textModeCustomBg, modeChipRadius, LocketUiKit.COLOR_RIPPLE));
         textModeCustomBtn.setClickable(true);
         textModeCustomBtn.setFocusable(true);
         textModeCustomBtn.setContentDescription("Custom text color");
@@ -1359,6 +1436,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
         textModeCustomDot = new View(getContext());
         textModeCustomDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        textModeCustomDotBg = new GradientDrawable();
+        textModeCustomDotBg.setShape(GradientDrawable.OVAL);
+        textModeCustomDotBg.setColor(customTextColor);
+        textModeCustomDotBg.setStroke(dp(1), COLOR_WHITE_20);
+        textModeCustomDot.setBackground(textModeCustomDotBg);
         LinearLayout.LayoutParams cDotLp = new LinearLayout.LayoutParams(dp(10), dp(10));
         cDotLp.setMarginEnd(dp(5));
         textModeCustomDot.setLayoutParams(cDotLp);
@@ -1377,18 +1459,26 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private StopChipViews buildStopChip(String label, Runnable onClick) {
+        int radius = dp(12);
         LinearLayout chip = new LinearLayout(getContext());
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
         chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         chip.setContentDescription(label + " gradient color stop");
         chip.setPaddingRelative(dp(9), dp(8), dp(9), dp(8));
+        GradientDrawable bgDrawable = LocketUiKit.roundedRect(
+                COLOR_SUBCARD_BG, radius, dp(1), COLOR_WHITE_08);
+        chip.setBackground(LocketUiKit.rippleBackground(bgDrawable, radius, LocketUiKit.COLOR_RIPPLE));
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setOnClickListener(v -> onClick.run());
 
         View dot = new View(getContext());
         dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        GradientDrawable dotDrawable = new GradientDrawable();
+        dotDrawable.setShape(GradientDrawable.OVAL);
+        dotDrawable.setStroke(dp(1), COLOR_WHITE_20);
+        dot.setBackground(dotDrawable);
         LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(16), dp(16));
         dotLp.setMarginEnd(dp(7));
         dot.setLayoutParams(dotLp);
@@ -1418,7 +1508,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         textCol.addView(hexView);
 
         chip.addView(textCol);
-        return new StopChipViews(chip, dot, titleView, hexView);
+        return new StopChipViews(chip, bgDrawable, dot, dotDrawable, titleView, hexView);
     }
 
     private TextView buildToolbarButton(String label, Runnable action) {
@@ -1439,7 +1529,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return btn;
     }
 
-    private TextView buildTextModeChip(String label, Runnable action) {
+    private TextView buildTextModeChip(String label, GradientDrawable persistentBg, Runnable action) {
         TextView chip = new TextView(getContext());
         chip.setText(label);
         chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
@@ -1448,6 +1538,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
         chip.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
+        chip.setBackground(LocketUiKit.rippleBackground(persistentBg, dp(10), LocketUiKit.COLOR_RIPPLE));
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setOnClickListener(v -> action.run());
@@ -1733,62 +1824,60 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void styleStopChip(StopChipViews chip, int color, boolean active) {
-        int radius = dp(12);
-        GradientDrawable bg = LocketUiKit.roundedRect(
-                active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG,
-                radius,
-                dp(active ? 2 : 1),
-                active ? COLOR_GOLD : COLOR_WHITE_08);
-        chip.root.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
-
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(color);
-        dotBg.setStroke(dp(1), COLOR_WHITE_20);
-        chip.colorDot.setBackground(dotBg);
-
-        chip.titleView.setTextColor(active ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
-        String hex = HsvColorPickerView.formatHexRgb(color);
-        chip.hexView.setText(hex);
-        chip.root.setContentDescription(chip.titleView.getText() + " stop, " + hex);
-        LocketUiKit.setSelectedState(chip.root, active);
+        if (!chip.initialized || chip.lastActive != active) {
+            chip.bgDrawable.setColor(active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
+            chip.bgDrawable.setStroke(dp(active ? 2 : 1), active ? COLOR_GOLD : COLOR_WHITE_08);
+            chip.root.invalidate();
+            chip.titleView.setTextColor(active ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
+            LocketUiKit.setSelectedState(chip.root, active);
+            chip.lastActive = active;
+        }
+        if (!chip.initialized || chip.lastColor != color) {
+            chip.dotDrawable.setColor(color);
+            chip.colorDot.invalidate();
+            String hex = LocketHsvColorPickerView.formatHexRgb(color);
+            chip.hexView.setText(hex);
+            chip.root.setContentDescription(chip.titleView.getText() + " stop, " + hex);
+            chip.lastColor = color;
+        }
+        chip.initialized = true;
     }
 
     private void refreshTextModeChips() {
-        styleTextModeChip(textModeAutoBtn, textMode == TEXT_MODE_AUTO);
-        styleTextModeChip(textModeWhiteBtn, textMode == TEXT_MODE_WHITE);
-        styleTextModeChip(textModeDarkBtn, textMode == TEXT_MODE_DARK);
-
-        boolean customSelected = (textMode == TEXT_MODE_CUSTOM);
         boolean editingTextColor = (activeTarget == TARGET_TEXT);
-        int radius = dp(10);
-        GradientDrawable cBg = LocketUiKit.roundedRect(
-                customSelected ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG,
-                radius,
-                dp(editingTextColor ? 2 : 1),
-                customSelected ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
-        textModeCustomBtn.setBackground(
-                LocketUiKit.rippleBackground(cBg, radius, LocketUiKit.COLOR_RIPPLE));
-        textModeCustomLabel.setTextColor(customSelected ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
-        textModeCustomBtn.setContentDescription(
-                "Custom text color, " + HsvColorPickerView.formatHexRgb(customTextColor));
-        LocketUiKit.setSelectedState(textModeCustomBtn, customSelected);
+        if (!textModeChipsInitialized
+                || lastStyledTextMode != textMode
+                || lastStyledEditingTextColor != editingTextColor) {
+            styleTextModeChip(textModeAutoBtn, textModeAutoBg, textMode == TEXT_MODE_AUTO);
+            styleTextModeChip(textModeWhiteBtn, textModeWhiteBg, textMode == TEXT_MODE_WHITE);
+            styleTextModeChip(textModeDarkBtn, textModeDarkBg, textMode == TEXT_MODE_DARK);
 
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(customTextColor);
-        dotBg.setStroke(dp(1), COLOR_WHITE_20);
-        textModeCustomDot.setBackground(dotBg);
+            boolean customSelected = (textMode == TEXT_MODE_CUSTOM);
+            textModeCustomBg.setColor(customSelected ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
+            textModeCustomBg.setStroke(
+                    dp(editingTextColor ? 2 : 1),
+                    customSelected ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
+            textModeCustomBtn.invalidate();
+            textModeCustomLabel.setTextColor(customSelected ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
+            LocketUiKit.setSelectedState(textModeCustomBtn, customSelected);
+
+            lastStyledTextMode = textMode;
+            lastStyledEditingTextColor = editingTextColor;
+        }
+        if (!textModeChipsInitialized || lastStyledCustomTextColor != customTextColor) {
+            textModeCustomDotBg.setColor(customTextColor);
+            textModeCustomDot.invalidate();
+            textModeCustomBtn.setContentDescription(
+                    "Custom text color, " + LocketHsvColorPickerView.formatHexRgb(customTextColor));
+            lastStyledCustomTextColor = customTextColor;
+        }
+        textModeChipsInitialized = true;
     }
 
-    private void styleTextModeChip(TextView chip, boolean active) {
-        int radius = dp(10);
-        GradientDrawable bg = LocketUiKit.roundedRect(
-                active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG,
-                radius,
-                dp(1),
-                active ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
-        chip.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
+    private void styleTextModeChip(TextView chip, GradientDrawable bg, boolean active) {
+        bg.setColor(active ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
+        bg.setStroke(dp(1), active ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
+        chip.invalidate();
         chip.setTextColor(active ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
         LocketUiKit.setSelectedState(chip, active);
     }
@@ -1855,9 +1944,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private String resolveActiveTextColorHex() {
-        String fromHex = HsvColorPickerView.formatHexRgb(topColor);
-        String midHex = hasMidStop ? HsvColorPickerView.formatHexRgb(midColor) : "";
-        String toHex = HsvColorPickerView.formatHexRgb(bottomColor);
+        String fromHex = LocketHsvColorPickerView.formatHexRgb(topColor);
+        String midHex = hasMidStop ? LocketHsvColorPickerView.formatHexRgb(midColor) : "";
+        String toHex = LocketHsvColorPickerView.formatHexRgb(bottomColor);
         if (textMode == TEXT_MODE_WHITE) {
             return LocketCaptionPresets.DEFAULT_TEXT_COLOR;
         }
@@ -1865,7 +1954,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             return LocketCaptionPresets.AUTO_DARK_TEXT_COLOR;
         }
         if (textMode == TEXT_MODE_CUSTOM) {
-            return HsvColorPickerView.formatHexRgb(customTextColor) + "E6";
+            return LocketHsvColorPickerView.formatHexRgb(customTextColor) + "E6";
         }
         return LocketCaptionPresets.pickAutoTextColor(fromHex, midHex, toHex);
     }
@@ -1914,31 +2003,54 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return null;
     }
 
+    static int resolveInputBorderColor(boolean highlighted) {
+        return highlighted ? COLOR_DANGER : COLOR_WHITE_08;
+    }
+
     private void showValidationError(String error, boolean highlightEmoji, boolean highlightText) {
+        hasValidationError = true;
         if (validationErrorView != null) {
             validationErrorView.setText(error);
             validationErrorView.setVisibility(View.VISIBLE);
         }
-        if (emojiInput != null && highlightEmoji) {
-            emojiInput.setBackground(LocketUiKit.roundedRect(
-                    COLOR_SUBCARD_BG, dp(12), dp(1), COLOR_DANGER));
+        if (emojiInputBg != null && emojiErrorHighlighted != highlightEmoji) {
+            emojiInputBg.setStroke(dp(1), resolveInputBorderColor(highlightEmoji));
+            if (emojiInput != null) {
+                emojiInput.invalidate();
+            }
+            emojiErrorHighlighted = highlightEmoji;
         }
-        if (captionBoxView != null && highlightText) {
-            captionBoxView.setBackground(LocketUiKit.roundedRect(
-                    COLOR_SUBCARD_BG, dp(12), dp(1), COLOR_DANGER));
+        if (captionBoxBg != null && textErrorHighlighted != highlightText) {
+            captionBoxBg.setStroke(dp(1), resolveInputBorderColor(highlightText));
+            if (captionBoxView != null) {
+                captionBoxView.invalidate();
+            }
+            textErrorHighlighted = highlightText;
         }
     }
 
     private void clearValidationError() {
+        if (!hasValidationError) {
+            return;
+        }
+        hasValidationError = false;
         if (validationErrorView != null) {
             validationErrorView.setText("");
             validationErrorView.setVisibility(View.GONE);
         }
-        if (emojiInput != null) {
-            emojiInput.setBackground(buildSubCardBackground());
+        if (emojiInputBg != null && emojiErrorHighlighted) {
+            emojiInputBg.setStroke(dp(1), COLOR_WHITE_08);
+            if (emojiInput != null) {
+                emojiInput.invalidate();
+            }
+            emojiErrorHighlighted = false;
         }
-        if (captionBoxView != null) {
-            captionBoxView.setBackground(buildSubCardBackground());
+        if (captionBoxBg != null && textErrorHighlighted) {
+            captionBoxBg.setStroke(dp(1), COLOR_WHITE_08);
+            if (captionBoxView != null) {
+                captionBoxView.invalidate();
+            }
+            textErrorHighlighted = false;
         }
     }
 
@@ -1980,12 +2092,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
         previewPill.setText(formatCardPillText(emoji, text));
         previewPill.setTextColor(textColorInt);
-        GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                gradientColors
-        );
-        bg.setCornerRadius(dp(24));
-        previewPill.setBackground(bg);
+        if (previewPillBg != null) {
+            previewPillBg.setColors(gradientColors);
+            previewPill.invalidate();
+        }
 
         if (stageGlowView != null) {
             stageGlowView.setGlowColors(topColor, bottomColor);
@@ -2017,9 +2127,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         clearValidationError();
         String emoji = rawEmoji.trim();
         String text = rawText.trim();
-        String fromHex = HsvColorPickerView.formatHexRgb(topColor);
-        String midHex = hasMidStop ? HsvColorPickerView.formatHexRgb(midColor) : "";
-        String toHex = HsvColorPickerView.formatHexRgb(bottomColor);
+        String fromHex = LocketHsvColorPickerView.formatHexRgb(topColor);
+        String midHex = hasMidStop ? LocketHsvColorPickerView.formatHexRgb(midColor) : "";
+        String toHex = LocketHsvColorPickerView.formatHexRgb(bottomColor);
         String textColorHex = resolveActiveTextColorHex();
 
         LocketCaptionPresets.CustomCard built = new LocketCaptionPresets.CustomCard(
@@ -2434,734 +2544,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             ensureShaders(w, h);
             canvas.drawRect(0f, 0f, w, h, topGlowPaint);
             canvas.drawRect(0f, 0f, w, h, bottomGlowPaint);
-        }
-    }
-
-    /** Self-contained Accessible 2D HSV Color Pad, 360-degree Hue Slider, Hex Input & Quick Anchor Palette. */
-    static final class HsvColorPickerView extends LinearLayout {
-
-        interface OnColorChangedListener {
-            void onColorChanged(int color);
-        }
-
-        static final int[] ANCHOR_COLORS = {
-                0xFFFF453A,
-                0xFFFF7A00,
-                0xFFFFB800,
-                0xFFA8FF78,
-                0xFF00D2FF,
-                0xFF2575FC,
-                0xFF7B2FF7,
-                0xFFFF2D87,
-                0xFFFFFFFF,
-                0xFF14161F,
-        };
-
-        private static final String[] ANCHOR_COLOR_NAMES = {
-                "Coral Red",
-                "Tangerine Orange",
-                "Amber Gold",
-                "Mint Lime",
-                "Cyan Sky",
-                "Royal Blue",
-                "Electric Violet",
-                "Hot Pink",
-                "Pure White",
-                "Midnight Ink",
-        };
-
-        private static final int[] HUE_SPECTRUM_COLORS = {
-                0xFFFF0000,
-                0xFFFFFF00,
-                0xFF00FF00,
-                0xFF00FFFF,
-                0xFF0000FF,
-                0xFFFF00FF,
-                0xFFFF0000,
-        };
-
-        private final float density;
-        private final float[] hsv = new float[]{14f, 0.82f, 1.0f};
-        private final SvPadView svPadView;
-        private final HueSliderView hueSliderView;
-        private final View previewDot;
-        private final EditText hexInput;
-        private final View[] anchorDotViews = new View[ANCHOR_COLORS.length];
-        private final View[] anchorCells = new View[ANCHOR_COLORS.length];
-
-        private int currentColor = 0xFFFF512F;
-        private boolean suppressHexWatcher;
-        private OnColorChangedListener listener;
-
-        static String describeAnchorColor(int index) {
-            if (index < 0 || index >= ANCHOR_COLORS.length) {
-                return "";
-            }
-            return ANCHOR_COLOR_NAMES[index] + ", " + formatHexRgb(ANCHOR_COLORS[index]);
-        }
-
-        static float stepHue(float currentHue, boolean forward) {
-            float stepped = currentHue + (forward ? 15f : -15f);
-            float wrapped = stepped % 360f;
-            if (wrapped < 0f) {
-                wrapped += 360f;
-            }
-            return wrapped >= 360f ? 359.5f : wrapped;
-        }
-
-        static float stepUnitValue(float current, boolean forward) {
-            float stepped = current + (forward ? 0.1f : -0.1f);
-            return Math.max(0f, Math.min(1f, Math.round(stepped * 100f) / 100f));
-        }
-
-        HsvColorPickerView(Context context, float density, Typeface fontBold) {
-            super(context);
-            this.density = density;
-            setOrientation(VERTICAL);
-
-            svPadView = new SvPadView(context);
-            svPadView.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(122)));
-            addView(svPadView);
-
-            hueSliderView = new HueSliderView(context);
-            LinearLayout.LayoutParams hueLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(LocketUiKit.TOUCH_TARGET_DP));
-            hueLp.topMargin = dp(4);
-            hueSliderView.setLayoutParams(hueLp);
-            addView(hueSliderView);
-
-            LinearLayout hexRow = new LinearLayout(context);
-            hexRow.setOrientation(HORIZONTAL);
-            hexRow.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams hexRowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hexRowLp.topMargin = dp(4);
-            hexRow.setLayoutParams(hexRowLp);
-
-            previewDot = new View(context);
-            previewDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(28), dp(28));
-            dotLp.setMarginEnd(dp(10));
-            previewDot.setLayoutParams(dotLp);
-            hexRow.addView(previewDot);
-
-            TextView hexLabel = new TextView(context);
-            hexLabel.setText("HEX");
-            hexLabel.setTextColor(COLOR_WHITE_50);
-            hexLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            hexLabel.setTypeface(fontBold);
-            hexLabel.setLetterSpacing(0.08f);
-            hexLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams hexLabelLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hexLabelLp.setMarginEnd(dp(8));
-            hexLabel.setLayoutParams(hexLabelLp);
-            hexRow.addView(hexLabel);
-
-            hexInput = new EditText(context);
-            hexInput.setHint("#FF512F");
-            hexInput.setContentDescription("Hex color code");
-            hexInput.setHintTextColor(COLOR_WHITE_50);
-            hexInput.setTextColor(COLOR_WHITE);
-            hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            hexInput.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            hexInput.setSingleLine(true);
-            hexInput.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-            hexInput.setInputType(InputType.TYPE_CLASS_TEXT
-                    | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            hexInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
-            hexInput.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            hexInput.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
-            GradientDrawable hexBg = new GradientDrawable();
-            hexBg.setColor(COLOR_SUBCARD_BG);
-            hexBg.setCornerRadius(dp(12));
-            hexBg.setStroke(dp(1), COLOR_WHITE_08);
-            hexInput.setBackground(hexBg);
-            hexInput.setFilters(new InputFilter[]{
-                    new UppercaseHexFilter(),
-                    new InputFilter.LengthFilter(7),
-            });
-            hexInput.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            hexInput.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    if (suppressHexWatcher || s == null) {
-                        return;
-                    }
-                    String raw = s.toString().trim();
-                    String normalized = raw.startsWith("#") ? raw : ("#" + raw);
-                    if (normalized.length() == 7) {
-                        int parsed = parseRgbHexOrZero(normalized);
-                        if (parsed != 0) {
-                            applyColorInternal(parsed, false, true);
-                        }
-                    }
-                }
-            });
-            hexRow.addView(hexInput);
-            addView(hexRow);
-
-            // 2 rows of 5 swatches so every anchor dot cell meets >=48x48dp touch targets.
-            int dotSize = dp(28);
-            int touchPx = dp(LocketUiKit.TOUCH_TARGET_DP);
-            int perRow = 5;
-            for (int r = 0; r < 2; r++) {
-                LinearLayout anchorRow = new LinearLayout(context);
-                anchorRow.setOrientation(HORIZONTAL);
-                anchorRow.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams anchorRowLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                anchorRowLp.topMargin = r == 0 ? dp(8) : dp(2);
-                anchorRow.setLayoutParams(anchorRowLp);
-
-                for (int c = 0; c < perRow; c++) {
-                    int idx = r * perRow + c;
-                    if (idx >= ANCHOR_COLORS.length) {
-                        continue;
-                    }
-                    final int anchorColor = ANCHOR_COLORS[idx];
-                    FrameLayout cell = new FrameLayout(context);
-                    cell.setMinimumHeight(touchPx);
-                    cell.setMinimumWidth(touchPx);
-                    cell.setLayoutParams(new LinearLayout.LayoutParams(0, touchPx, 1f));
-                    cell.setBackground(LocketUiKit.rippleBackground(
-                            null, dp(12), LocketUiKit.COLOR_RIPPLE));
-                    cell.setClickable(true);
-                    cell.setFocusable(true);
-                    cell.setContentDescription("Color swatch " + describeAnchorColor(idx));
-
-                    View dot = new View(context);
-                    dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    FrameLayout.LayoutParams dLp = new FrameLayout.LayoutParams(dotSize, dotSize);
-                    dLp.gravity = Gravity.CENTER;
-                    dot.setLayoutParams(dLp);
-                    cell.setOnClickListener(v -> applyColorInternal(anchorColor, true, true));
-                    cell.addView(dot);
-
-                    anchorDotViews[idx] = dot;
-                    anchorCells[idx] = cell;
-                    anchorRow.addView(cell);
-                }
-                addView(anchorRow);
-            }
-
-            setColor(currentColor);
-        }
-
-        private int dp(float value) {
-            return Math.round(value * density);
-        }
-
-        void setColor(int color) {
-            applyColorInternal(0xFF000000 | (color & 0x00FFFFFF), true, false);
-        }
-
-        void setOnColorChangedListener(OnColorChangedListener listener) {
-            this.listener = listener;
-        }
-
-        static String formatHexRgb(int color) {
-            return String.format(Locale.US, "#%06X", color & 0x00FFFFFF);
-        }
-
-        private void applyColorInternal(
-                int opaqueColor, boolean updateHexText, boolean notifyListener) {
-            currentColor = 0xFF000000 | (opaqueColor & 0x00FFFFFF);
-            float prevHue = hsv[0];
-            Color.colorToHSV(currentColor, hsv);
-            if (hsv[1] < 0.001f || hsv[2] < 0.001f) {
-                hsv[0] = prevHue;
-            }
-            svPadView.onHueOrSvChanged();
-            hueSliderView.invalidate();
-            svPadView.updateAccessibilityState();
-            hueSliderView.updateAccessibilityState();
-            refreshPreviewDot();
-            refreshAnchorDots();
-            if (updateHexText) {
-                syncHexInputText(formatHexRgb(currentColor));
-            }
-            if (notifyListener && listener != null) {
-                listener.onColorChanged(currentColor);
-            }
-        }
-
-        private void updateFromHsv(boolean hueChanged) {
-            currentColor = Color.HSVToColor(0xFF, hsv);
-            if (hueChanged) {
-                svPadView.invalidateHueShader();
-            }
-            svPadView.invalidate();
-            hueSliderView.invalidate();
-            svPadView.updateAccessibilityState();
-            hueSliderView.updateAccessibilityState();
-            refreshPreviewDot();
-            refreshAnchorDots();
-            syncHexInputText(formatHexRgb(currentColor));
-            if (listener != null) {
-                listener.onColorChanged(currentColor);
-            }
-        }
-
-        private void syncHexInputText(String hex) {
-            if (hexInput == null) {
-                return;
-            }
-            CharSequence existing = hexInput.getText();
-            if (existing != null && hex.equals(existing.toString())) {
-                return;
-            }
-            suppressHexWatcher = true;
-            try {
-                hexInput.setText(hex);
-                hexInput.setSelection(hex.length());
-            } finally {
-                suppressHexWatcher = false;
-            }
-        }
-
-        private void refreshPreviewDot() {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(currentColor);
-            bg.setStroke(dp(1), COLOR_WHITE_20);
-            previewDot.setBackground(bg);
-        }
-
-        private void refreshAnchorDots() {
-            int activeRgb = currentColor & 0x00FFFFFF;
-            for (int i = 0; i < ANCHOR_COLORS.length; i++) {
-                int col = ANCHOR_COLORS[i];
-                boolean selected = (col & 0x00FFFFFF) == activeRgb;
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.OVAL);
-                bg.setColor(col);
-                if (selected) {
-                    bg.setStroke(dp(2), COLOR_GOLD);
-                } else {
-                    int strokeColor = col == 0xFF14161F ? 0x4DFFFFFF : 0x26FFFFFF;
-                    bg.setStroke(dp(1), strokeColor);
-                }
-                anchorDotViews[i].setBackground(bg);
-                LocketUiKit.setSelectedState(anchorCells[i], selected);
-            }
-        }
-
-        private static int parseRgbHexOrZero(String hex) {
-            if (hex == null || hex.length() != 7 || hex.charAt(0) != '#') {
-                return 0;
-            }
-            try {
-                return 0xFF000000 | Integer.parseInt(hex.substring(1), 16);
-            } catch (NumberFormatException ignored) {
-                return 0;
-            }
-        }
-
-        private static void setParentTouchLock(View view, boolean disallow) {
-            ViewParent parent = view.getParent();
-            if (parent != null) {
-                parent.requestDisallowInterceptTouchEvent(disallow);
-            }
-        }
-
-        private static final class UppercaseHexFilter implements InputFilter {
-            @Override
-            public CharSequence filter(
-                    CharSequence source,
-                    int start,
-                    int end,
-                    Spanned dest,
-                    int dstart,
-                    int dend
-            ) {
-                boolean destAlreadyHasHash = false;
-                if (dest != null) {
-                    for (int i = 0; i < dstart; i++) {
-                        if (dest.charAt(i) == '#') {
-                            destAlreadyHasHash = true;
-                            break;
-                        }
-                    }
-                    if (!destAlreadyHasHash) {
-                        for (int i = dend; i < dest.length(); i++) {
-                            if (dest.charAt(i) == '#') {
-                                destAlreadyHasHash = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                StringBuilder out = new StringBuilder(end - start);
-                for (int i = start; i < end; i++) {
-                    char c = source.charAt(i);
-                    if (c == '#' && dstart == 0 && !destAlreadyHasHash && out.length() == 0) {
-                        out.append('#');
-                    } else if ((c >= '0' && c <= '9')
-                            || (c >= 'A' && c <= 'F')
-                            || (c >= 'a' && c <= 'f')) {
-                        out.append(Character.toUpperCase(c));
-                    }
-                }
-                return out.toString();
-            }
-        }
-
-        private final class SvPadView extends View {
-            private final Paint satPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint valPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint reticleShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint reticleFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint reticleRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final RectF padRect = new RectF();
-            private final float cornerRadius;
-            private final float insetPx;
-            private final float reticleRadius;
-
-            private float lastShaderHue = -1f;
-            private int lastW = -1;
-            private int lastH = -1;
-
-            SvPadView(Context context) {
-                super(context);
-                this.cornerRadius = dp(14);
-                this.insetPx = dp(2);
-                this.reticleRadius = dp(9);
-
-                borderPaint.setStyle(Paint.Style.STROKE);
-                borderPaint.setStrokeWidth(dp(1));
-                borderPaint.setColor(0x28FFFFFF);
-
-                reticleShadowPaint.setStyle(Paint.Style.STROKE);
-                reticleShadowPaint.setStrokeWidth(dp(4));
-                reticleShadowPaint.setColor(0x80000000);
-
-                reticleFillPaint.setStyle(Paint.Style.FILL);
-
-                reticleRingPaint.setStyle(Paint.Style.STROKE);
-                reticleRingPaint.setStrokeWidth(dp(2));
-                reticleRingPaint.setColor(Color.WHITE);
-
-                setFocusable(true);
-                setClickable(true);
-                setAccessibilityDelegate(new AccessibilityDelegate() {
-                    @Override
-                    public void onInitializeAccessibilityNodeInfo(
-                            View host, AccessibilityNodeInfo info) {
-                        super.onInitializeAccessibilityNodeInfo(host, info);
-                        info.setClassName(SeekBar.class.getName());
-                        info.setScrollable(true);
-                        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
-                        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            info.setStateDescription(buildStateText());
-                        }
-                    }
-
-                    @Override
-                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
-                            hsv[2] = stepUnitValue(hsv[2], true);
-                            updateFromHsv(false);
-                            return true;
-                        }
-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-                            hsv[2] = stepUnitValue(hsv[2], false);
-                            updateFromHsv(false);
-                            return true;
-                        }
-                        return super.performAccessibilityAction(host, action, args);
-                    }
-                });
-                updateAccessibilityState();
-            }
-
-            private String buildStateText() {
-                int satPct = Math.round(hsv[1] * 100f);
-                int valPct = Math.round(hsv[2] * 100f);
-                return "Saturation " + satPct + "%, brightness " + valPct + "%, "
-                        + formatHexRgb(currentColor);
-            }
-
-            void updateAccessibilityState() {
-                String state = buildStateText();
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    setContentDescription("Color saturation and brightness");
-                    setStateDescription(state);
-                } else {
-                    setContentDescription("Color saturation and brightness, " + state);
-                }
-            }
-
-            void invalidateHueShader() {
-                lastShaderHue = -1f;
-            }
-
-            void onHueOrSvChanged() {
-                lastShaderHue = -1f;
-                invalidate();
-            }
-
-            @Override
-            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-                super.onSizeChanged(w, h, oldw, oldh);
-                padRect.set(
-                        insetPx,
-                        insetPx,
-                        Math.max(insetPx, w - insetPx),
-                        Math.max(insetPx, h - insetPx)
-                );
-                lastW = -1;
-                lastH = -1;
-                lastShaderHue = -1f;
-            }
-
-            private void ensureShaders() {
-                int w = getWidth();
-                int h = getHeight();
-                if (w <= 0 || h <= 0) {
-                    return;
-                }
-                if (w != lastW || h != lastH || Math.abs(hsv[0] - lastShaderHue) > 0.01f) {
-                    int hueColor = Color.HSVToColor(0xFF, new float[]{hsv[0], 1f, 1f});
-                    satPaint.setShader(new LinearGradient(
-                            padRect.left, padRect.top,
-                            padRect.right, padRect.top,
-                            Color.WHITE, hueColor,
-                            Shader.TileMode.CLAMP
-                    ));
-                    lastShaderHue = hsv[0];
-                }
-                if (w != lastW || h != lastH) {
-                    valPaint.setShader(new LinearGradient(
-                            padRect.left, padRect.top,
-                            padRect.left, padRect.bottom,
-                            Color.TRANSPARENT, Color.BLACK,
-                            Shader.TileMode.CLAMP
-                    ));
-                    lastW = w;
-                    lastH = h;
-                }
-            }
-
-            @Override
-            protected void onDraw(Canvas canvas) {
-                super.onDraw(canvas);
-                if (padRect.width() <= 0f || padRect.height() <= 0f) {
-                    return;
-                }
-                ensureShaders();
-
-                canvas.drawRoundRect(padRect, cornerRadius, cornerRadius, satPaint);
-                canvas.drawRoundRect(padRect, cornerRadius, cornerRadius, valPaint);
-                canvas.drawRoundRect(padRect, cornerRadius, cornerRadius, borderPaint);
-
-                float cx = padRect.left + hsv[1] * padRect.width();
-                float cy = padRect.top + (1f - hsv[2]) * padRect.height();
-                float minX = padRect.left + reticleRadius * 0.65f;
-                float maxX = padRect.right - reticleRadius * 0.65f;
-                float minY = padRect.top + reticleRadius * 0.65f;
-                float maxY = padRect.bottom - reticleRadius * 0.65f;
-                float drawX = Math.max(minX, Math.min(maxX, cx));
-                float drawY = Math.max(minY, Math.min(maxY, cy));
-
-                reticleFillPaint.setColor(currentColor);
-                canvas.drawCircle(drawX, drawY, reticleRadius, reticleShadowPaint);
-                canvas.drawCircle(drawX, drawY, reticleRadius - dp(1), reticleFillPaint);
-                canvas.drawCircle(drawX, drawY, reticleRadius - dp(1), reticleRingPaint);
-            }
-
-            @Override
-            public boolean onTouchEvent(MotionEvent event) {
-                if (event == null || padRect.width() <= 0f || padRect.height() <= 0f) {
-                    return false;
-                }
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-                    setParentTouchLock(this, true);
-                    float sat = (event.getX() - padRect.left) / padRect.width();
-                    float val = 1f - ((event.getY() - padRect.top) / padRect.height());
-                    hsv[1] = Math.max(0f, Math.min(1f, sat));
-                    hsv[2] = Math.max(0f, Math.min(1f, val));
-                    updateFromHsv(false);
-                    return true;
-                }
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    setParentTouchLock(this, false);
-                    if (action == MotionEvent.ACTION_UP) {
-                        performClick();
-                    }
-                    return true;
-                }
-                return super.onTouchEvent(event);
-            }
-
-            @Override
-            public boolean performClick() {
-                super.performClick();
-                return true;
-            }
-        }
-
-        private final class HueSliderView extends View {
-            private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint thumbShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint thumbFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint thumbRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final RectF trackRect = new RectF();
-            private final float thumbRadius;
-            private final float trackHeight;
-
-            HueSliderView(Context context) {
-                super(context);
-                this.thumbRadius = dp(10);
-                this.trackHeight = dp(14);
-
-                borderPaint.setStyle(Paint.Style.STROKE);
-                borderPaint.setStrokeWidth(dp(1));
-                borderPaint.setColor(0x24FFFFFF);
-
-                thumbShadowPaint.setStyle(Paint.Style.STROKE);
-                thumbShadowPaint.setStrokeWidth(dp(3));
-                thumbShadowPaint.setColor(0x70000000);
-
-                thumbFillPaint.setStyle(Paint.Style.FILL);
-
-                thumbRingPaint.setStyle(Paint.Style.STROKE);
-                thumbRingPaint.setStrokeWidth(dp(2));
-                thumbRingPaint.setColor(Color.WHITE);
-
-                setFocusable(true);
-                setClickable(true);
-                setAccessibilityDelegate(new AccessibilityDelegate() {
-                    @Override
-                    public void onInitializeAccessibilityNodeInfo(
-                            View host, AccessibilityNodeInfo info) {
-                        super.onInitializeAccessibilityNodeInfo(host, info);
-                        info.setClassName(SeekBar.class.getName());
-                        info.setScrollable(true);
-                        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
-                        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            info.setStateDescription(buildStateText());
-                        }
-                    }
-
-                    @Override
-                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
-                            hsv[0] = stepHue(hsv[0], true);
-                            updateFromHsv(true);
-                            return true;
-                        }
-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-                            hsv[0] = stepHue(hsv[0], false);
-                            updateFromHsv(true);
-                            return true;
-                        }
-                        return super.performAccessibilityAction(host, action, args);
-                    }
-                });
-                updateAccessibilityState();
-            }
-
-            private String buildStateText() {
-                return Math.round(hsv[0]) + " degrees, " + formatHexRgb(currentColor);
-            }
-
-            void updateAccessibilityState() {
-                String state = buildStateText();
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    setContentDescription("Hue slider");
-                    setStateDescription(state);
-                } else {
-                    setContentDescription("Hue slider, " + state);
-                }
-            }
-
-            @Override
-            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-                super.onSizeChanged(w, h, oldw, oldh);
-                float left = thumbRadius;
-                float right = Math.max(left + 1f, w - thumbRadius);
-                float top = (h - trackHeight) * 0.5f;
-                float bottom = top + trackHeight;
-                trackRect.set(left, top, right, bottom);
-                trackPaint.setShader(new LinearGradient(
-                        left, top,
-                        right, top,
-                        HUE_SPECTRUM_COLORS,
-                        null,
-                        Shader.TileMode.CLAMP
-                ));
-            }
-
-            @Override
-            protected void onDraw(Canvas canvas) {
-                super.onDraw(canvas);
-                if (trackRect.width() <= 0f) {
-                    return;
-                }
-                float radius = trackHeight * 0.5f;
-                canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
-                canvas.drawRoundRect(trackRect, radius, radius, borderPaint);
-
-                float frac = Math.max(0f, Math.min(1f, hsv[0] / 360f));
-                float cx = trackRect.left + frac * trackRect.width();
-                float cy = trackRect.centerY();
-                int pureHue = Color.HSVToColor(0xFF, new float[]{hsv[0], 1f, 1f});
-
-                thumbFillPaint.setColor(pureHue);
-                canvas.drawCircle(cx, cy, thumbRadius, thumbShadowPaint);
-                canvas.drawCircle(cx, cy, thumbRadius - dp(1), thumbFillPaint);
-                canvas.drawCircle(cx, cy, thumbRadius - dp(1), thumbRingPaint);
-            }
-
-            @Override
-            public boolean onTouchEvent(MotionEvent event) {
-                if (event == null || trackRect.width() <= 0f) {
-                    return false;
-                }
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-                    setParentTouchLock(this, true);
-                    float frac = (event.getX() - trackRect.left) / trackRect.width();
-                    float clamped = Math.max(0f, Math.min(1f, frac));
-                    hsv[0] = clamped * 360f;
-                    if (hsv[0] >= 360f) {
-                        hsv[0] = 359.5f;
-                    }
-                    updateFromHsv(true);
-                    return true;
-                }
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    setParentTouchLock(this, false);
-                    if (action == MotionEvent.ACTION_UP) {
-                        performClick();
-                    }
-                    return true;
-                }
-                return super.onTouchEvent(event);
-            }
-
-            @Override
-            public boolean performClick() {
-                super.performClick();
-                return true;
-            }
         }
     }
 }
