@@ -36,6 +36,14 @@ jobs:
     name: Check upstream versions
     runs-on: ubuntu-latest
 
+    services:
+      flaresolverr:
+        image: ghcr.io/flaresolverr/flaresolverr:latest
+        ports:
+          - 8192:8191
+        env:
+          LOG_LEVEL: info
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -45,10 +53,22 @@ jobs:
         with:
           python-version: '3.x'
 
+      - name: Wait for FlareSolverr
+        run: |
+          for attempt in $(seq 1 45); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8192/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "FlareSolverr did not become ready" >&2
+          exit 1
+
       - name: Run version check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          FLARESOLVERR_URL: http://127.0.0.1:8192/v1
           DRY_RUN: ${{ inputs.dry_run }}
           PACKAGES: ${{ inputs.packages }}
         run: |

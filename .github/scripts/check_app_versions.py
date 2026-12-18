@@ -7,12 +7,20 @@ against. This script turns that into a per-app table, asks the upstream stores
 what the latest published version is, and reports the apps whose upstream
 version moved past the newest supported one.
 
-Version sources, tried in order per package:
+Version sources, all queried per package and aggregated to the newest version
+each store reports:
 
 1. Play Store listing page (the `[[["<version>"]]]` data block). Covers most
    apps and needs no credentials.
-2. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
+2. APKCube (`apkcube.com`), scraping `softwareVersion` from the app page.
+3. APKMirror, searched and read through FlareSolverr
+   (`FLARESOLVERR_URL`, default `http://localhost:8192/v1`). Release feeds are
+   fetched directly; the app page is the fallback when the feed is blocked.
+4. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
    still knows about apps whose Play listing hides the version block.
+
+Each store is best-effort: a failed source is recorded for the app and does
+not stop the other sources.
 
 Outputs:
 
@@ -28,13 +36,14 @@ Usage:
 
     python3 .github/scripts/check_app_versions.py [--dry-run] [--json-out PATH]
         [--patches-list PATH] [--packages PKG,PKG] [--no-issue] [--no-discord]
-        [--timeout SECONDS] [--delay SECONDS]
+        [--timeout SECONDS] [--jobs N]
 """
 
 from __future__ import annotations
 
 import argparse
 import functools
+import html as html_lib
 import json
 import os
 import re
@@ -45,7 +54,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -118,6 +128,31 @@ APKPURE_HEADERS = {
         separators=(",", ":"),
     ),
 }
+
+APKCUBE_URL = "https://apkcube.com/{slug}/{package}"
+APKCUBE_VERSION_RE = re.compile(r'"softwareVersion"\s*:\s*"([^"]+)"')
+
+APKMIRROR_BASE = "https://www.apkmirror.com"
+APKMIRROR_SEARCH_URL = (
+    APKMIRROR_BASE + "/?post_type=app_release&searchtype=app&s={query}"
+)
+DEFAULT_FLARESOLVERR_URL = "http://localhost:8192/v1"
+_APKMIRROR_ROW_SPLIT_RE = re.compile(r'<div class="appRow\b')
+_APKMIRROR_TITLE_RE = re.compile(
+    r'<h5[^>]*class="[^"]*appRowTitle[^"]*"[^>]*>(.*?)</h5>', re.S
+)
+_APKMIRROR_LINK_RE = re.compile(r'href="(/apk/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/)"')
+_APKMIRROR_ICON_RE = re.compile(r"_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\.png")
+_APKMIRROR_FEED_ITEM_RE = re.compile(r"<item>(.*?)</item>", re.S)
+_APKMIRROR_FEED_TITLE_RE = re.compile(
+    r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", re.S
+)
+_APKMIRROR_SKIP_RE = re.compile(r"\b(beta|alpha|wear os|watch face|android tv)\b", re.I)
+_TAG_RE = re.compile(r"<[^>]+>")
+_TRAILING_VERSION_RE = re.compile(r"(\d+(?:\.\d+)+(?:[-+_][0-9A-Za-z._-]+)?)\s*$")
+_CF_CHALLENGE_RE = re.compile(
+    r"<title>\s*Just a moment|cf-challenge|Attention Required! \| Cloudflare", re.I
+)
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
 
@@ -234,16 +269,173 @@ def fetch(url: str, headers: dict[str, str], timeout: float, attempts: int = 2) 
     raise RuntimeError(f"request failed: {last_error}")
 
 
-def latest_on_play(package: str, timeout: float) -> str:
-    html = fetch(PLAY_URL.format(package=urllib.parse.quote(package)), BROWSER_HEADERS, timeout)
+def app_slug(name: str) -> str:
+    """APKCube URL slug derived from the app name ("991+" -> "991-plus")."""
+    slug = name.lower().replace("+", " plus ")
+    return re.sub(r"[^a-z0-9]+", "-", slug).strip("-")
+
+
+def latest_on_play(app: App, timeout: float) -> str:
+    html = fetch(
+        PLAY_URL.format(package=urllib.parse.quote(app.package)), BROWSER_HEADERS, timeout
+    )
     match = PLAY_VERSION_RE.search(html)
     if match is None:
         raise RuntimeError("Play listing has no version block")
     return match.group(1)
 
 
-def latest_on_apkpure(package: str, timeout: float) -> str:
-    query = urllib.parse.urlencode({"package_name": package, "hl": "en"})
+def latest_on_apkcube(app: App, timeout: float) -> str:
+    url = APKCUBE_URL.format(
+        slug=app_slug(app.name), package=urllib.parse.quote(app.package)
+    )
+    html = fetch(url, BROWSER_HEADERS, timeout)
+    match = APKCUBE_VERSION_RE.search(html)
+    if match is None:
+        raise RuntimeError("APKCube page has no version")
+    return match.group(1).strip()
+
+
+def flaresolverr_url() -> str:
+    return os.environ.get("FLARESOLVERR_URL", DEFAULT_FLARESOLVERR_URL).rstrip("/")
+
+
+def flaresolverr_ready(base_url: str, timeout: float = 5.0) -> bool:
+    root = base_url[:-3] if base_url.endswith("/v1") else base_url
+    try:
+        with urllib.request.urlopen(root + "/", timeout=timeout) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
+def solve_with_flaresolverr(url: str, timeout: float) -> str:
+    base_url = flaresolverr_url()
+    if not flaresolverr_ready(base_url):
+        raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
+    payload = json.dumps(
+        {"cmd": "request.get", "url": url, "maxTimeout": int(timeout * 1000)}
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        base_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout + 20) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except Exception as error:
+        raise RuntimeError(f"FlareSolverr request failed: {error}") from error
+    if data.get("status") != "ok":
+        message = str(data.get("message") or "FlareSolverr returned an error")
+        raise RuntimeError(message[:200])
+    html = str((data.get("solution") or {}).get("response") or "")
+    if not html:
+        raise RuntimeError("FlareSolverr returned an empty page")
+    if _CF_CHALLENGE_RE.search(html):
+        raise RuntimeError("Cloudflare challenge was not solved")
+    return html
+
+
+def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for block in _APKMIRROR_ROW_SPLIT_RE.split(html)[1:]:
+        title_match = _APKMIRROR_TITLE_RE.search(block)
+        link_match = _APKMIRROR_LINK_RE.search(block)
+        if not title_match or not link_match:
+            continue
+        title = html_lib.unescape(_TAG_RE.sub("", title_match.group(1))).strip()
+        icon_match = _APKMIRROR_ICON_RE.search(block[:3000])
+        rows.append(
+            {
+                "title": title,
+                "link": link_match.group(1),
+                "package": icon_match.group(1) if icon_match else "",
+            }
+        )
+    return rows
+
+
+def _normalized_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", value.lower())
+
+
+def select_apkmirror_app(rows: list[dict[str, str]], app: App) -> str:
+    """Pick the listing row that belongs to app, preferring package identity."""
+    target_package = app.package.lower()
+    target_name = _normalized_name(app.name)
+    best: tuple[int, int, str] | None = None
+    for row in rows:
+        title = row["title"]
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        icon_package = row["package"].lower()
+        if icon_package:
+            if icon_package != target_package:
+                continue
+            rank = 0
+        elif target_name and _normalized_name(title).startswith(target_name):
+            rank = 1
+        else:
+            continue
+        candidate = (rank, len(row["link"]), row["link"])
+        if best is None or candidate < best:
+            best = candidate
+    return best[2] if best else ""
+
+
+def parse_apkmirror_feed(html: str) -> str:
+    for item in _APKMIRROR_FEED_ITEM_RE.findall(html):
+        title_match = _APKMIRROR_FEED_TITLE_RE.search(item)
+        if not title_match:
+            continue
+        title = html_lib.unescape(title_match.group(1)).strip()
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        title = title.split(" by ", 1)[0].strip()
+        version_match = _TRAILING_VERSION_RE.search(title)
+        if version_match:
+            return version_match.group(1)
+    return ""
+
+
+def parse_apkmirror_page(html: str) -> str:
+    for match in _APKMIRROR_TITLE_RE.finditer(html):
+        title = html_lib.unescape(_TAG_RE.sub("", match.group(1))).strip()
+        if _APKMIRROR_SKIP_RE.search(title):
+            continue
+        version_match = _TRAILING_VERSION_RE.search(title)
+        if version_match:
+            return version_match.group(1)
+    return ""
+
+
+def latest_on_apkmirror(app: App, timeout: float) -> str:
+    search_html = solve_with_flaresolverr(
+        APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(app.name)), timeout
+    )
+    rows = parse_apkmirror_search(search_html)
+    link = select_apkmirror_app(rows, app)
+    if not link:
+        raise RuntimeError("no matching app listing")
+    version = ""
+    try:
+        version = parse_apkmirror_feed(
+            fetch(APKMIRROR_BASE + link + "feed/", BROWSER_HEADERS, timeout)
+        )
+    except RuntimeError:
+        version = ""
+    if not version:
+        page = solve_with_flaresolverr(APKMIRROR_BASE + link, timeout)
+        version = parse_apkmirror_page(page)
+    if not version:
+        raise RuntimeError("listing has no release version")
+    return version
+
+
+def latest_on_apkpure(app: App, timeout: float) -> str:
+    query = urllib.parse.urlencode({"package_name": app.package, "hl": "en"})
     payload = json.loads(fetch(f"{APKPURE_URL}?{query}", APKPURE_HEADERS, timeout))
     if str(payload.get("retcode")) not in ("0", "None"):
         raise RuntimeError(str(payload.get("errmsg") or "APKPure returned an error"))
@@ -257,15 +449,38 @@ def latest_on_apkpure(package: str, timeout: float) -> str:
     return newest(versions)
 
 
-SOURCES = (("play", latest_on_play), ("apkpure", latest_on_apkpure))
+SOURCES = (
+    ("play", latest_on_play),
+    ("apkcube", latest_on_apkcube),
+    ("apkmirror", latest_on_apkmirror),
+    ("apkpure", latest_on_apkpure),
+)
 
 
 @dataclass
 class AppResult:
     app: App
-    latest: str | None
-    source: str
-    error: str
+    versions: dict[str, str] = field(default_factory=dict)
+    errors: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def latest(self) -> str | None:
+        if not self.versions:
+            return None
+        return newest(list(self.versions.values()))
+
+    @property
+    def source(self) -> str:
+        latest = self.latest
+        if not latest:
+            return ""
+        return ", ".join(
+            name for name, version in self.versions.items() if version == latest
+        )
+
+    @property
+    def error(self) -> str:
+        return "; ".join(f"{name}: {message}" for name, message in self.errors.items())
 
     @property
     def status(self) -> str:
@@ -281,26 +496,38 @@ class AppResult:
 
 
 def check_app(app: App, timeout: float) -> AppResult:
-    errors: list[str] = []
+    versions: dict[str, str] = {}
+    errors: dict[str, str] = {}
     for source, lookup in SOURCES:
         try:
-            return AppResult(app=app, latest=lookup(app.package, timeout), source=source, error="")
+            versions[source] = lookup(app, timeout)
         except Exception as error:  # one dead source must not stop the run
-            errors.append(f"{source}: {error}")
-    return AppResult(app=app, latest=None, source="", error="; ".join(errors))
+            errors[source] = str(error) or type(error).__name__
+    return AppResult(app=app, versions=versions, errors=errors)
 
 
-def check_all(apps: list[App], timeout: float, delay: float) -> list[AppResult]:
-    results: list[AppResult] = []
-    for index, app in enumerate(apps, start=1):
-        result = check_app(app, timeout)
-        print(f"[{index}/{len(apps)}] {app.name} ({app.package}): {result.status}", flush=True)
-        if result.error:
-            print(f"    {result.error}", flush=True)
-        results.append(result)
-        if delay and index < len(apps):
-            time.sleep(delay)
-    return results
+def check_all(apps: list[App], timeout: float, jobs: int) -> list[AppResult]:
+    total = len(apps)
+    workers = max(1, min(jobs, total)) if total else 1
+    results: dict[str, AppResult] = {}
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = {executor.submit(check_app, app, timeout): app for app in apps}
+        for future in as_completed(futures):
+            app = futures[future]
+            result = future.result()
+            results[app.package] = result
+            print(
+                f"[{len(results)}/{total}] {app.name} ({app.package}): {result.status}",
+                flush=True,
+            )
+            if result.versions:
+                sources = ", ".join(
+                    f"{name} {version}" for name, version in result.versions.items()
+                )
+                print(f"    {sources}", flush=True)
+            if result.errors:
+                print(f"    errors: {result.error}", flush=True)
+    return [results[app.package] for app in apps]
 
 
 # ---------------------------------------------------------------------------
@@ -310,15 +537,23 @@ def supported_label(app: App) -> str:
     return ", ".join(app.supported) if app.supported else "any"
 
 
+def sources_label(result: AppResult) -> str:
+    if not result.versions:
+        return "unavailable"
+    return ", ".join(
+        f"{name} {version}" for name, version in result.versions.items()
+    )
+
+
 def results_table(results: list[AppResult]) -> str:
     rows = [
-        "| App | Package | Supported | Latest | Source |",
+        "| App | Package | Supported | Latest | Sources |",
         "| --- | --- | --- | --- | --- |",
     ]
     for result in results:
         rows.append(
             f"| {result.app.name} | `{result.app.package}` | {supported_label(result.app)} "
-            f"| {result.latest or '—'} | {result.source or 'unavailable'} |"
+            f"| {result.latest or '—'} | {sources_label(result)} |"
         )
     return "\n".join(rows)
 
@@ -386,7 +621,8 @@ def render_issue_body(
 
 
 _TABLE_ROW_RE = re.compile(
-    r"^\|\s*[^|]+\s*\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|", re.MULTILINE
+    r"^\|\s*[^|]+\s*\|\s*`([^`]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|",
+    re.MULTILINE,
 )
 
 
@@ -577,7 +813,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Comma separated package names to check (default: every supported app)",
     )
     parser.add_argument("--timeout", type=float, default=30.0, help="Per-request timeout in seconds")
-    parser.add_argument("--delay", type=float, default=0.4, help="Pause between apps in seconds")
+    parser.add_argument("--jobs", type=int, default=4, help="Apps checked concurrently (default: 4)")
     parser.add_argument("--dry-run", action="store_true", help="Do not touch issues or webhooks")
     parser.add_argument("--no-issue", action="store_true", help="Skip the tracking issue")
     parser.add_argument("--no-discord", action="store_true", help="Skip the Discord webhook")
@@ -604,7 +840,7 @@ def main(argv: list[str]) -> int:
         return 1
 
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    results = check_all(apps, args.timeout, args.delay)
+    results = check_all(apps, args.timeout, args.jobs)
 
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -621,7 +857,8 @@ def main(argv: list[str]) -> int:
                 "latest": result.latest,
                 "source": result.source,
                 "status": result.status,
-                "error": result.error,
+                "versions": result.versions,
+                "errors": result.errors,
             }
             for result in results
         ],

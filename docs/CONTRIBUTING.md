@@ -64,19 +64,27 @@ rewriting the old one.
 
 The [app version check workflow](../.github/workflows/app-version-check.yml) runs daily. It
 compares the versions declared in `patches-list.json` with the latest published app versions
-(Play Store, falling back to APKPure) and collects apps that published something newer in the
-tracking issue labelled `app-version-report`. The issue is updated on every run, and closed
-once every supported app is current again. Optionally set a `DISCORD_WEBHOOK_URL` secret to
-also post versions that were not in the previous report.
+from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
+collects apps that published something newer in the tracking issue labelled
+`app-version-report`. The issue is updated on every run, and closed once every supported app
+is current again. Optionally set a `DISCORD_WEBHOOK_URL` secret to also post versions that
+were not in the previous report.
 
-Run the check locally without touching issues or webhooks:
+APKMirror is behind Cloudflare, so the workflow runs a FlareSolverr service container and the
+script talks to it at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). A source that
+cannot be reached is recorded in the report for that app and does not stop the other sources.
+
+Run the check locally without touching issues or webhooks (start FlareSolverr first if you
+want APKMirror results):
 
 ```bash
+docker run -d --name flaresolverr -p 8192:8191 ghcr.io/flaresolverr/flaresolverr:latest
 python3 .github/scripts/check_app_versions.py --dry-run --json-out /tmp/app-version-report.json
 ```
 
-Add `--packages com.locket.Locket` to check a single package. The check only reports;
-supporting a newer version still needs the usual fingerprint work described under Tips.
+Add `--packages com.locket.Locket` to check a single package, or `--jobs 4` to change how
+many apps are checked concurrently. The check only reports; supporting a newer version still
+needs the usual fingerprint work described under Tips.
 
 ## Project layout
 
