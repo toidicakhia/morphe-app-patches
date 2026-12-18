@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Collapsible bottom-right viewfinder tool drawer matching old locket-patches geometry and visuals.
+// Native 120fps Jetpack Compose collapsible bottom-right viewfinder tool drawer.
 
 package me.toidicakhia.extension.locket.camera;
 
@@ -31,50 +31,59 @@ import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
-import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 /**
- * Collapsible bottom-right viewfinder tool drawer ({@code ^} / {@code v} capsule) mounted inside
- * the camera preview host.
+ * Collapsible bottom-right viewfinder tool drawer ({@code ^} / {@code v} capsule) rendered
+ * natively in Jetpack Compose inside Locket's clipped camera viewfinder overlay box ({@code Lhk2.a})
+ * via {@link LocketComposeBridge}.
  *
  * <p>Collapsed, renders a {@code 34dp} circular {@code ^} anchor ({@code 48dp} touch hit target)
  * at {@code right: 24dp, bottom: 17dp} ({@code 14dp/12dp} on {@code <=260dp}, {@code 8dp/12dp/28dp}
  * on {@code <=225dp}), with a {@code 0x33000000} fill matching Locket's native Flash/Zoom overlay
  * buttons and a gold rim + top-left dot whenever any tool inside is active.
  *
- * <p>Expanded ({@code 200ms} cubic ease-out, respecting {@link ValueAnimator#areAnimatorsEnabled()}),
- * grows upward into a {@code 40dp} frosted capsule listing up to 4 ordered tools bottom-to-top
- * above the morphing {@code v} handle: Grid, Timer, Mic, and Drafts.
+ * <p>Expanded ({@code 200ms} cubic ease-out via Compose {@code animateFloatAsState}, respecting
+ * {@link ValueAnimator#areAnimatorsEnabled()}), grows upward into a {@code 40dp} frosted capsule
+ * listing up to 4 ordered tools bottom-to-top above the morphing {@code v} handle: Grid, Timer,
+ * Mic, and Drafts. Zero polling timers and zero legacy Android overlay views are used.
  */
 @SuppressWarnings("unused")
 public final class LocketViewfinderDrawer {
 
     private static final String TAG = "LocketViewfinderDrawer";
-    private static final String OVERLAY_TAG = "locket_viewfinder_drawer_overlay";
     private static final String PREF_GRID_STYLE = "locket_extra_grid_style";
+
+    // Unique Compose slot-table replace-group keys (balanced via LocketComposeBridge.composeGroup)
+    private static final int GROUP_ROOT = 0x51A0C103;
+    private static final int GROUP_VISIBLE = 0x51A0C104;
+    private static final int GROUP_ANIM = 0x51A0C105;
+    private static final int GROUP_GRID_GUIDES = 0x51A0C110;
+    private static final int GROUP_BACKDROP = 0x51A0C111;
+    private static final int GROUP_CAPSULE_DRAW = 0x51A0C112;
+    private static final int GROUP_HIT_TARGETS = 0x51A0C113;
+    private static final int GROUP_HIT_COLLAPSED = 0x51A0C114;
+    private static final int GROUP_HIT_EXPANDED = 0x51A0C115;
+    private static final int GROUP_HIT_HANDLE = 0x51A0C116;
+    private static final int GROUP_HIT_SLOT_BASE = 0x51A0C120;
 
     public static final int BTN_NONE = 0;
     public static final int BTN_GRID = 2;
@@ -118,13 +127,11 @@ public final class LocketViewfinderDrawer {
     static final float DRAWER_ICON_GAP_DP = 6f;
     static final float DRAWER_PAD_V_DP = 4f;
     static final float DRAWER_DIVIDER_H_DP = 9f;
-    static final float BTN_HIT_HALF_DP = 24f; // 48dp x 48dp touch target for collapsed anchor
-    static final float CAPSULE_HIT_PAD_DP = 6f;
-    static final long LONG_PRESS_MS = 450L;
+    static final float COLLAPSED_HIT_SIZE_DP = 48f; // 48dp x 48dp touch target for collapsed anchor
+    static final float DRAWER_SLOT_HIT_H_DP = 36f;  // 40dp x 36dp touch target per expanded tool slot
+    static final float DRAWER_HANDLE_HIT_OFFSET_DP = 3f;
+    static final float DEFAULT_VIEWPORT_HEIGHT_DP = 390f;
     static final long DRAWER_ANIM_MS = 200L;
-    static final long HUD_PILL_DURATION_MS = 1600L;
-    private static final long HUD_FADE_MS = 280L;
-    private static final long POLL_INTERVAL_MS = 180L;
 
     // Color palette verbatim from old LocketGridDrawable.java
     static final int COLOR_DRAWER_BG_COLLAPSED = 0x33000000;
@@ -140,51 +147,37 @@ public final class LocketViewfinderDrawer {
     static final int COLOR_CHEVRON = 0xFFFFFFFF;
     static final int COLOR_DOT_OUTLINE = 0xD9000000;
     static final int COLOR_BADGE_TEXT = 0xFF171717;
-    static final int COLOR_HUD_BG = 0xB8000000;
 
-    private static volatile Handler cachedMainHandler;
-    private static final Runnable POLL_RUNNABLE = LocketViewfinderDrawer::pollSync;
     private static final Runnable EXTERNAL_CHANGE_LISTENER = LocketViewfinderDrawer::refresh;
+    private static volatile DrawerRenderer cachedRenderer;
 
     private static boolean callbacksRegistered;
-    private static volatile boolean pollerPaused;
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
-    private static WeakReference<ViewGroup> decorRef = new WeakReference<>(null);
-    private static WeakReference<DrawerOverlayView> overlayRef = new WeakReference<>(null);
 
-    // Drawer expansion & animation state
+    // Drawer expansion state & last measured viewfinder viewport height in dp
     private static volatile boolean drawerExpanded;
-    private static volatile float drawerProgress;
-    private static volatile float drawerAnimFrom;
-    private static volatile float drawerAnimTo;
-    private static volatile long drawerAnimStartMs;
+    private static volatile float lastViewportHeightDp;
 
     // Live tool states
     private static volatile String currentGridStyle = STYLE_THIRDS;
     private static volatile boolean gridStyleLoaded;
 
-    // Floating HUD pill state (1600ms grid style feedback)
-    private static volatile String hudPillText;
-    private static volatile long hudPillUntilMs;
+    // Cached reflection handles for Lhm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
+    private static volatile Class<?> cachedCaptureUiClass;
+    private static volatile Field captureUiReviewField;
+    private static volatile Field captureUiBusyField;
+    private static volatile Field captureUiRecordingField;
+    private static volatile Field captureUiVideoReviewField;
 
     private LocketViewfinderDrawer() {
     }
 
-    private static Handler mainHandler() {
-        Handler h = cachedMainHandler;
-        if (h == null) {
-            h = new Handler(Looper.getMainLooper());
-            cachedMainHandler = h;
-        }
-        return h;
-    }
-
     /**
-     * Installs the collapsible viewfinder tool drawer on {@code MainActivity}.
-     * Hooked from {@code MainActivity.onCreate} via {@code invoke-static/range {p0 .. p0}}.
+     * Initializes preferences, draft store, grid style, activity tracking, and history change
+     * listener on {@code MainActivity}. Hooked from {@code MainActivity.onCreate}.
      */
     public static void install(Activity activity) {
-        if (!isAlive(activity) || activity.getWindow() == null) {
+        if (!isAlive(activity)) {
             return;
         }
         try {
@@ -192,26 +185,16 @@ public final class LocketViewfinderDrawer {
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
             syncDraftOverlaySuppression();
+            LocketComposeBridge.trackActivity(activity);
             LocketHistoryBridge.addChangeListener(EXTERNAL_CHANGE_LISTENER);
             registerLifecycleCallbacks(activity);
 
-            View decorView = activity.getWindow().getDecorView();
-            if (!(decorView instanceof ViewGroup)) {
-                return;
-            }
-            ViewGroup decor = (ViewGroup) decorView;
-
             if (activityRef.get() != activity) {
-                Handler h = mainHandler();
-                h.removeCallbacks(POLL_RUNNABLE);
-                detachCurrentOverlay();
                 resetDrawerImmediate();
+                lastViewportHeightDp = 0f;
                 activityRef = new WeakReference<>(activity);
-                decorRef = new WeakReference<>(decor);
-                overlayRef = new WeakReference<>(null);
-                pollerPaused = false;
             }
-            mainHandler().post(POLL_RUNNABLE);
+            LocketComposeBridge.notifyStateChanged();
         } catch (Throwable t) {
             LocketLogger.w(TAG, "Failed installing viewfinder drawer", t);
         }
@@ -242,19 +225,202 @@ public final class LocketViewfinderDrawer {
         return drawerApplied && !paused && iconsVisible && draftsActive && showDrafts;
     }
 
-    /** Schedules an immediate main-thread refresh of drawer visibility, layout, and suppression. */
+    /**
+     * Synchronizes draft badge suppression, collapses the drawer when paused or hidden, and
+     * triggers an instant next-frame Jetpack Compose recomposition via {@link LocketComposeBridge}.
+     */
     public static void refresh() {
         syncDraftOverlaySuppression();
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
         }
-        try {
-            Handler h = mainHandler();
-            h.removeCallbacks(POLL_RUNNABLE);
-            h.post(POLL_RUNNABLE);
-        } catch (RuntimeException ignored) {
-            // Pure-JVM unit tests without Android Looper.
+        LocketComposeBridge.notifyStateChanged();
+    }
+
+    /**
+     * Native Jetpack Compose entry point invoked inside Locket's clipped camera viewfinder overlay
+     * box ({@code Lhk2.a}) immediately before the {@code 0xf5213d67} controls group closes.
+     */
+    public static void composeDrawer(Object composer, Object captureUi) {
+        if (composer == null) {
+            return;
         }
+        LocketComposeBridge.composeGroup(
+                composer,
+                GROUP_ROOT,
+                () -> composeDrawerContent(composer, captureUi)
+        );
+    }
+
+    private static void composeDrawerContent(Object composer, Object captureUi) {
+        // Subscribe this Compose RecomposeScope to instant zero-polling state updates.
+        LocketComposeBridge.observeStateTick();
+        loadGridStyleIfNeeded();
+        syncDraftOverlaySuppression();
+
+        Activity activity = resolveActiveActivity();
+        syncLegacyGridViewVisibility(activity);
+
+        boolean reviewOrRecording = isReviewOrRecording(captureUi);
+        int[] visibleIcons = resolveVisibleIcons();
+        boolean showDrawer = shouldShowDrawer(
+                LocketSettings.isViewfinderDrawerPatchApplied(),
+                LocketSettings.isPaused(),
+                LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
+                reviewOrRecording,
+                false,
+                true,
+                visibleIcons.length
+        );
+        if (!showDrawer) {
+            resetDrawerImmediate();
+            return;
+        }
+
+        final Object companion = LocketComposeBridge.modifierCompanion();
+        if (companion == null) {
+            return;
+        }
+
+        final boolean expanded = drawerExpanded;
+        final boolean gridEnabled = LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
+                && LocketSettings.CAMERA_GRID_OVERLAY.get();
+        final String style = normalizeGridStyle(currentGridStyle);
+
+        LocketComposeBridge.composeGroup(composer, GROUP_VISIBLE, () -> {
+            // Unconditional animation slot inside its own balanced group.
+            final float[] progressHolder = new float[]{expanded ? 1f : 0f};
+            LocketComposeBridge.composeGroup(composer, GROUP_ANIM, () -> {
+                int animMs = resolveAnimationDurationMs(areAnimatorsEnabledSafe());
+                progressHolder[0] = LocketComposeBridge.animateFloat(
+                        expanded ? 1f : 0f,
+                        animMs,
+                        "locket_drawer_progress",
+                        composer
+                );
+            });
+            final float progress = progressHolder[0];
+
+            // Layer 1: Non-thirds custom composition grid guides (100% touch pass-through).
+            if (gridEnabled && !STYLE_THIRDS.equals(style)) {
+                LocketComposeBridge.composeGroup(composer, GROUP_GRID_GUIDES, () -> {
+                    Object mod = LocketComposeBridge.matchParentSize(companion);
+                    mod = LocketComposeBridge.drawBehind(
+                            mod,
+                            (canvas, w, h, d) -> renderer().drawCustomGridGuides(canvas, w, h, d, style)
+                    );
+                    LocketComposeBridge.emitBox(mod, composer);
+                });
+            }
+
+            // Layer 2: Expanded outside-tap collapse backdrop.
+            // Emits NOTHING while collapsed so VerticalPager swipes are never intercepted!
+            if (expanded) {
+                LocketComposeBridge.composeGroup(composer, GROUP_BACKDROP, () -> {
+                    Object mod = LocketComposeBridge.matchParentSize(companion);
+                    mod = LocketComposeBridge.clickableNoIndication(mod, () -> toggleExpanded(false));
+                    LocketComposeBridge.emitBox(mod, composer);
+                });
+            }
+
+            // Layer 3: Hardware-accelerated visual capsule, tool icons, chevron, and active dot.
+            // No clickable modifier on this full-size drawing layer.
+            LocketComposeBridge.composeGroup(composer, GROUP_CAPSULE_DRAW, () -> {
+                Object mod = LocketComposeBridge.matchParentSize(companion);
+                mod = LocketComposeBridge.drawBehind(
+                        mod,
+                        (canvas, w, h, d) -> {
+                            recordViewportHeightDp(h, d);
+                            renderer().drawCollapsibleDrawer(
+                                    canvas, w, h, d, activity, visibleIcons, gridEnabled, style, progress
+                            );
+                        }
+                );
+                LocketComposeBridge.emitBox(mod, composer);
+            });
+
+            // Layer 4: Tightly-sized BottomEnd interactive Compose hit targets.
+            LocketComposeBridge.composeGroup(composer, GROUP_HIT_TARGETS, () -> {
+                float viewportHeightDp = resolveViewportHeightDp(activity);
+                Object bottomEnd = LocketComposeBridge.alignmentBottomEnd();
+                if (!expanded) {
+                    LocketComposeBridge.composeGroup(composer, GROUP_HIT_COLLAPSED, () -> {
+                        float endMarginDp = computeCollapsedHitRightMarginDp(viewportHeightDp);
+                        float bottomMarginDp = computeCollapsedHitBottomMarginDp(viewportHeightDp);
+                        Object mod = LocketComposeBridge.alignInBox(null, companion, bottomEnd);
+                        mod = LocketComposeBridge.padding(mod, 0f, 0f, endMarginDp, bottomMarginDp);
+                        mod = LocketComposeBridge.size(mod, COLLAPSED_HIT_SIZE_DP, COLLAPSED_HIT_SIZE_DP);
+                        mod = LocketComposeBridge.clipCircle(mod);
+                        mod = LocketComposeBridge.clickable(
+                                mod, "Expand viewfinder tools", true, () -> toggleExpanded(true)
+                        );
+                        LocketComposeBridge.emitBox(mod, composer);
+                    });
+                } else {
+                    LocketComposeBridge.composeGroup(composer, GROUP_HIT_EXPANDED, () -> {
+                        int iconCount = visibleIcons.length;
+                        float capsuleWDp = computeExpandedCapsuleWidthDp(viewportHeightDp, iconCount);
+                        float capsuleEndDp = computeExpandedCapsuleRightMarginDp(viewportHeightDp, iconCount);
+                        float handleHDp = computeExpandedHandleHeightDp(viewportHeightDp, iconCount);
+                        float handleBottomDp = computeExpandedHandleBottomMarginDp(viewportHeightDp, iconCount);
+                        float slotHDp = computeExpandedSlotHeightDp(viewportHeightDp, iconCount);
+
+                        // Handle 'v' collapse target
+                        LocketComposeBridge.composeGroup(composer, GROUP_HIT_HANDLE, () -> {
+                            Object mod = LocketComposeBridge.alignInBox(null, companion, bottomEnd);
+                            mod = LocketComposeBridge.padding(mod, 0f, 0f, capsuleEndDp, handleBottomDp);
+                            mod = LocketComposeBridge.size(mod, capsuleWDp, handleHDp);
+                            mod = LocketComposeBridge.clipCircle(mod);
+                            mod = LocketComposeBridge.clickable(
+                                    mod, "Collapse viewfinder tools", true, () -> toggleExpanded(false)
+                            );
+                            LocketComposeBridge.emitBox(mod, composer);
+                        });
+
+                        // Per-tool interactive targets stacked bottom-to-top above the handle
+                        for (int i = 0; i < iconCount; i++) {
+                            final int slotIndex = i;
+                            final int iconId = visibleIcons[i];
+                            final float slotBottomDp = computeExpandedSlotBottomMarginDp(
+                                    viewportHeightDp, slotIndex, iconCount
+                            );
+                            LocketComposeBridge.composeGroup(composer, GROUP_HIT_SLOT_BASE + iconId, () -> {
+                                Object mod = LocketComposeBridge.alignInBox(null, companion, bottomEnd);
+                                mod = LocketComposeBridge.padding(mod, 0f, 0f, capsuleEndDp, slotBottomDp);
+                                mod = LocketComposeBridge.size(mod, capsuleWDp, slotHDp);
+                                mod = LocketComposeBridge.clipCircle(mod);
+                                if (iconId == BTN_GRID) {
+                                    mod = LocketComposeBridge.combinedClickable(
+                                            mod,
+                                            "Grid overlay",
+                                            true,
+                                            () -> handleLongPress(BTN_GRID),
+                                            () -> handleTap(BTN_GRID)
+                                    );
+                                } else if (iconId == BTN_TIMER) {
+                                    mod = LocketComposeBridge.combinedClickable(
+                                            mod,
+                                            "Camera timer",
+                                            true,
+                                            () -> handleLongPress(BTN_TIMER),
+                                            () -> handleTap(BTN_TIMER)
+                                    );
+                                } else if (iconId == BTN_MIC) {
+                                    mod = LocketComposeBridge.clickable(
+                                            mod, "Microphone", true, () -> handleTap(BTN_MIC)
+                                    );
+                                } else if (iconId == BTN_DRAFTS) {
+                                    mod = LocketComposeBridge.clickable(
+                                            mod, "Drafts", true, () -> handleTap(BTN_DRAFTS)
+                                    );
+                                }
+                                LocketComposeBridge.emitBox(mod, composer);
+                            });
+                        }
+                    });
+                }
+            });
+        });
     }
 
     private static void syncDraftOverlaySuppression() {
@@ -279,7 +445,7 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityResumed(Activity resumed) {
                 if (resumed != null && resumed == activityRef.get()) {
-                    pollerPaused = false;
+                    LocketComposeBridge.trackActivity(resumed);
                     refresh();
                 }
             }
@@ -287,13 +453,9 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityPaused(Activity paused) {
                 if (paused != null && paused == activityRef.get()) {
-                    pollerPaused = true;
-                    mainHandler().removeCallbacks(POLL_RUNNABLE);
-                    resetDrawerImmediate();
-                    DrawerOverlayView overlay = overlayRef.get();
-                    if (overlay != null) {
-                        overlay.cancelTracking();
-                        overlay.invalidate();
+                    if (drawerExpanded) {
+                        resetDrawerImmediate();
+                        LocketComposeBridge.notifyStateChanged();
                     }
                 }
             }
@@ -301,14 +463,10 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityDestroyed(Activity destroyed) {
                 if (destroyed != null && destroyed == activityRef.get()) {
-                    pollerPaused = true;
-                    mainHandler().removeCallbacks(POLL_RUNNABLE);
                     LocketHistoryBridge.removeChangeListener(EXTERNAL_CHANGE_LISTENER);
-                    detachCurrentOverlay();
                     resetDrawerImmediate();
+                    lastViewportHeightDp = 0f;
                     activityRef.clear();
-                    decorRef.clear();
-                    overlayRef.clear();
                 }
             }
 
@@ -319,156 +477,28 @@ public final class LocketViewfinderDrawer {
         });
     }
 
-    private static void detachCurrentOverlay() {
-        DrawerOverlayView overlay = overlayRef.get();
-        if (overlay != null) {
-            overlay.cancelTracking();
-            overlay.clearScheduledTicks();
-            if (overlay.getParent() instanceof ViewGroup) {
-                ((ViewGroup) overlay.getParent()).removeView(overlay);
-            }
+    private static Activity resolveActiveActivity() {
+        Activity tracked = LocketComposeBridge.getTrackedActivity();
+        if (isAlive(tracked)) {
+            return tracked;
         }
-    }
-
-    private static void pollSync() {
-        if (pollerPaused) {
-            return;
-        }
-        Activity activity = activityRef.get();
-        if (!isAlive(activity)) {
-            mainHandler().removeCallbacks(POLL_RUNNABLE);
-            return;
-        }
-        try {
-            syncOnMain(activity);
-        } catch (Throwable t) {
-            LocketLogger.w(TAG, "Viewfinder drawer sync error", t);
-        }
-        if (!pollerPaused && isAlive(activity)) {
-            Handler h = mainHandler();
-            h.removeCallbacks(POLL_RUNNABLE);
-            h.postDelayed(POLL_RUNNABLE, POLL_INTERVAL_MS);
-        }
-    }
-
-    private static void syncOnMain(Activity activity) {
-        syncDraftOverlaySuppression();
-        ViewGroup decor = decorRef.get();
-        if (decor == null && activity.getWindow() != null) {
-            View dv = activity.getWindow().getDecorView();
-            if (dv instanceof ViewGroup) {
-                decor = (ViewGroup) dv;
-                decorRef = new WeakReference<>(decor);
-            }
-        }
-        if (decor == null) {
-            return;
-        }
-
-        int[] visibleIcons = resolveVisibleIcons();
-        boolean shouldShow = shouldShowDrawer(
-                LocketSettings.isViewfinderDrawerPatchApplied(),
-                LocketSettings.isPaused(),
-                LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
-                LocketCameraControls.isReviewScreen(),
-                LocketHistoryBridge.isHistoryScreenActive(),
-                LocketCameraControls.isControlsVisible(),
-                visibleIcons.length
-        );
-
-        DrawerOverlayView overlay = overlayRef.get();
-        if (!shouldShow) {
-            resetDrawerImmediate();
-            if (overlay != null) {
-                overlay.cancelTracking();
-                if (overlay.getVisibility() != View.GONE) {
-                    overlay.setVisibility(View.GONE);
-                }
-            }
-            syncLegacyGridViewVisibility(decor);
-            return;
-        }
-
-        View host = findLivePreviewHost(decor, overlay);
-        if (!(host instanceof FrameLayout)) {
-            resetDrawerImmediate();
-            if (overlay != null) {
-                overlay.cancelTracking();
-                if (overlay.getParent() instanceof ViewGroup) {
-                    ((ViewGroup) overlay.getParent()).removeView(overlay);
-                }
-            }
-            return;
-        }
-
-        if (overlay == null) {
-            View existing = host.findViewWithTag(OVERLAY_TAG);
-            if (existing instanceof DrawerOverlayView) {
-                overlay = (DrawerOverlayView) existing;
-            } else {
-                overlay = new DrawerOverlayView(activity);
-                overlay.setTag(OVERLAY_TAG);
-            }
-            overlayRef = new WeakReference<>(overlay);
-        }
-
-        if (overlay.getParent() != host) {
-            if (overlay.getParent() instanceof ViewGroup) {
-                ((ViewGroup) overlay.getParent()).removeView(overlay);
-            }
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-            );
-            ((ViewGroup) host).addView(overlay, lp);
-        }
-
-        if (overlay.getVisibility() != View.VISIBLE) {
-            overlay.setVisibility(View.VISIBLE);
-        }
-        ViewGroup hostGroup = (ViewGroup) host;
-        if (hostGroup.getChildCount() > 0 && hostGroup.getChildAt(hostGroup.getChildCount() - 1) != overlay) {
-            overlay.bringToFront();
-        }
-
-        syncLegacyGridViewVisibility(decor);
-        overlay.invalidate();
-    }
-
-    private static View findLivePreviewHost(ViewGroup decor, DrawerOverlayView currentOverlay) {
-        if (currentOverlay != null && currentOverlay.getParent() instanceof View) {
-            View parent = (View) currentOverlay.getParent();
-            if (isPreviewHostLive(parent)) {
-                return parent;
-            }
-        }
-        View host = LocketCameraControls.findPreviewHost(decor);
-        return isPreviewHostLive(host) ? host : null;
-    }
-
-    private static boolean isPreviewHostLive(View view) {
-        if (view == null
-                || !view.isAttachedToWindow()
-                || view.getVisibility() != View.VISIBLE
-                || view.getWidth() <= 0
-                || view.getHeight() <= 0) {
-            return false;
-        }
-        Rect visible = new Rect();
-        return view.getGlobalVisibleRect(visible)
-                && !visible.isEmpty()
-                && visible.width() > 0
-                && visible.height() >= Math.max(1, visible.width() / 4);
+        Activity local = activityRef.get();
+        return isAlive(local) ? local : null;
     }
 
     /**
      * Suppresses LocketGridOverlay's hardcoded 3x3 view while a non-thirds grid style is drawn by
      * this drawer overlay so two grids never stack on top of each other.
      */
-    private static void syncLegacyGridViewVisibility(ViewGroup decor) {
-        if (decor == null) {
+    private static void syncLegacyGridViewVisibility(Activity activity) {
+        if (!isAlive(activity) || activity.getWindow() == null) {
             return;
         }
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) decorView;
         boolean gridOn = !LocketSettings.isPaused()
                 && LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
                 && LocketSettings.CAMERA_GRID_OVERLAY.get();
@@ -484,9 +514,107 @@ public final class LocketViewfinderDrawer {
         }
     }
 
+    /**
+     * Reads {@code CaptureUi} ({@code Lhm2;}) review/busy/recording flags via cached reflection
+     * ({@code a}=review, {@code d}=busy, {@code m}=recording, {@code n}=videoReview), falling back
+     * safely to {@code false} if unavailable.
+     */
+    static boolean isReviewOrRecording(Object captureUi) {
+        if (captureUi == null) {
+            return false;
+        }
+        try {
+            Class<?> cls = captureUi.getClass();
+            if (cls != cachedCaptureUiClass) {
+                captureUiReviewField = findBooleanField(cls, "a");
+                captureUiBusyField = findBooleanField(cls, "d");
+                captureUiRecordingField = findBooleanField(cls, "m");
+                captureUiVideoReviewField = findBooleanField(cls, "n");
+                cachedCaptureUiClass = cls;
+            }
+            return readBooleanField(captureUiReviewField, captureUi)
+                    || readBooleanField(captureUiBusyField, captureUi)
+                    || readBooleanField(captureUiRecordingField, captureUi)
+                    || readBooleanField(captureUiVideoReviewField, captureUi);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Field findBooleanField(Class<?> cls, String name) {
+        try {
+            Field f = cls.getDeclaredField(name);
+            if (f.getType() == boolean.class) {
+                f.setAccessible(true);
+                return f;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean readBooleanField(Field f, Object target) {
+        if (f == null || target == null) {
+            return false;
+        }
+        try {
+            return f.getBoolean(target);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void recordViewportHeightDp(float heightPx, float density) {
+        if (heightPx <= 0f || density <= 0f) {
+            return;
+        }
+        float measuredDp = heightPx / density;
+        float prev = lastViewportHeightDp;
+        if (Math.abs(measuredDp - prev) > 1.0f) {
+            lastViewportHeightDp = measuredDp;
+            // Recompose once when a cover-screen or resize changes drawer margins/scale.
+            boolean breakpointChanged = prev > 0f
+                    || measuredDp <= COMPACT_VIEWFINDER_MAX_DP
+                    || computeDrawerLayoutScale(measuredDp, 1f, 4) < 0.999f;
+            if (breakpointChanged) {
+                LocketComposeBridge.notifyStateChanged();
+            }
+        }
+    }
+
+    private static float resolveViewportHeightDp(Activity activity) {
+        float measured = lastViewportHeightDp;
+        if (measured > 0f) {
+            return measured;
+        }
+        if (activity != null) {
+            try {
+                if (activity.getResources() != null) {
+                    DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+                    if (dm != null && dm.density > 0f) {
+                        float minSideDp = Math.min(dm.widthPixels, dm.heightPixels) / dm.density;
+                        if (minSideDp > 0f) {
+                            return minSideDp;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return DEFAULT_VIEWPORT_HEIGHT_DP;
+    }
+
     // =========================================================================
     // Pure Visibility, Tool Order, Active Detection, Geometry & Cycling Logic
     // =========================================================================
+
+    /**
+     * Resolves the Compose animation duration in ms: {@code 200} when system animators are enabled,
+     * {@code 0} when Reduce Motion / Animator Duration Scale is off.
+     */
+    public static int resolveAnimationDurationMs(boolean animatorsEnabled) {
+        return animatorsEnabled ? (int) DRAWER_ANIM_MS : 0;
+    }
 
     /**
      * Pure auto-hide gate deciding whether the viewfinder drawer should be visible right now.
@@ -609,7 +737,7 @@ public final class LocketViewfinderDrawer {
         return false;
     }
 
-    private static boolean hasAnyActiveToolLive(int[] visibleIcons, Context context) {
+    private static boolean hasAnyActiveToolLive(int[] visibleIcons) {
         boolean gridEnabled = LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
                 && LocketSettings.CAMERA_GRID_OVERLAY.get();
         int timerSec = currentTimerSecondsLive();
@@ -641,6 +769,100 @@ public final class LocketViewfinderDrawer {
 
     static float resolveDrawerCollapsedSizeDp(float height, float density) {
         return isTightViewfinder(height, density) ? TIGHT_BTN_SIZE_DP : BTN_SIZE_DP;
+    }
+
+    /**
+     * Computes the {@code BottomEnd} right margin (dp) for the collapsed {@code 48dp x 48dp}
+     * anchor hit box so it stays centered on the {@code ^} circle.
+     */
+    public static float computeCollapsedHitRightMarginDp(float heightDp) {
+        float rightDp = resolveDrawerRightDp(heightDp, 1f);
+        float btnDp = resolveDrawerCollapsedSizeDp(heightDp, 1f);
+        return Math.max(0f, rightDp - (COLLAPSED_HIT_SIZE_DP - btnDp) * 0.5f);
+    }
+
+    /**
+     * Computes the {@code BottomEnd} bottom margin (dp) for the collapsed {@code 48dp x 48dp}
+     * anchor hit box so it stays centered on the {@code ^} circle.
+     */
+    public static float computeCollapsedHitBottomMarginDp(float heightDp) {
+        float bottomDp = resolveDrawerBottomDp(heightDp, 1f);
+        float btnDp = resolveDrawerCollapsedSizeDp(heightDp, 1f);
+        return Math.max(0f, bottomDp - (COLLAPSED_HIT_SIZE_DP - btnDp) * 0.5f);
+    }
+
+    /**
+     * Computes the expanded capsule width in dp, matching {@link #computeDrawerCapsuleRect}.
+     */
+    public static float computeExpandedCapsuleWidthDp(float heightDp, int iconCount) {
+        float s = computeDrawerLayoutScale(heightDp, 1f, iconCount);
+        return s < 0.999f
+                ? Math.max(DRAWER_COMPACT_MIN_W_DP, DRAWER_CAPSULE_W_DP * s)
+                : DRAWER_CAPSULE_W_DP;
+    }
+
+    /**
+     * Computes the {@code BottomEnd} right margin (dp) for the expanded capsule hit targets so
+     * they align horizontally with {@link #computeDrawerCapsuleRect} ({@code rightDp - 3dp} at
+     * full scale, clamped to {@code >= 6dp}).
+     */
+    public static float computeExpandedCapsuleRightMarginDp(float heightDp, int iconCount) {
+        float rightDp = resolveDrawerRightDp(heightDp, 1f);
+        float collapsedSizeDp = resolveDrawerCollapsedSizeDp(heightDp, 1f);
+        float fullWDp = computeExpandedCapsuleWidthDp(heightDp, iconCount);
+        return Math.max(
+                DRAWER_EDGE_MIN_MARGIN_DP,
+                rightDp + (collapsedSizeDp - fullWDp) * 0.5f
+        );
+    }
+
+    /**
+     * Computes the expanded {@code v} handle hit-box height in dp ({@code 40dp} at full scale).
+     */
+    public static float computeExpandedHandleHeightDp(float heightDp, int iconCount) {
+        float s = computeDrawerLayoutScale(heightDp, 1f, iconCount);
+        return (DRAWER_ICON_SIZE_DP + DRAWER_PAD_V_DP * 2f) * s;
+    }
+
+    /**
+     * Computes the {@code BottomEnd} bottom margin (dp) for the expanded {@code v} handle hit
+     * target ({@code bottomDp - 3dp} at full scale).
+     */
+    public static float computeExpandedHandleBottomMarginDp(float heightDp, int iconCount) {
+        float bottomDp = resolveDrawerBottomDp(heightDp, 1f);
+        float s = computeDrawerLayoutScale(heightDp, 1f, iconCount);
+        return Math.max(0f, bottomDp - DRAWER_HANDLE_HIT_OFFSET_DP * s);
+    }
+
+    /**
+     * Computes the expanded tool slot hit-box height in dp ({@code 36dp} at full scale).
+     */
+    public static float computeExpandedSlotHeightDp(float heightDp, int iconCount) {
+        float s = computeDrawerLayoutScale(heightDp, 1f, iconCount);
+        return DRAWER_SLOT_HIT_H_DP * s;
+    }
+
+    /**
+     * Computes the exact {@code BottomEnd} bottom margin (dp) for the {@code iconIndex}-th
+     * expanded tool hit box so its vertical center matches {@link #computeDrawerIconRect} verbatim.
+     */
+    public static float computeExpandedSlotBottomMarginDp(
+            float heightDp,
+            int iconIndex,
+            int iconCount
+    ) {
+        if (iconIndex < 0 || iconIndex >= iconCount) {
+            return 0f;
+        }
+        float bottomDp = resolveDrawerBottomDp(heightDp, 1f);
+        float s = computeDrawerLayoutScale(heightDp, 1f, iconCount);
+        float slotVisualBottomDp = bottomDp
+                + (DRAWER_PAD_V_DP
+                + DRAWER_ICON_SIZE_DP
+                + DRAWER_DIVIDER_H_DP
+                + iconIndex * (DRAWER_ICON_SIZE_DP + DRAWER_ICON_GAP_DP)) * s;
+        float extraHalfDp = (DRAWER_SLOT_HIT_H_DP - DRAWER_ICON_SIZE_DP) * 0.5f * s;
+        return Math.max(0f, slotVisualBottomDp - extraHalfDp);
     }
 
     /**
@@ -920,8 +1142,112 @@ public final class LocketViewfinderDrawer {
     }
 
     // =========================================================================
-    // Animation, Settings Persistence & Action Helpers
+    // Settings Persistence & Interactive Action Handlers
     // =========================================================================
+
+    private static void toggleExpanded(boolean expanded) {
+        if (drawerExpanded == expanded) {
+            return;
+        }
+        drawerExpanded = expanded;
+        performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+        LocketComposeBridge.notifyStateChanged();
+    }
+
+    private static void handleTap(int btn) {
+        Activity activity = resolveActiveActivity();
+        Context ctx = activity;
+        if (btn == BTN_GRID) {
+            boolean next = !LocketSettings.CAMERA_GRID_OVERLAY.get();
+            LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
+            if (isAlive(activity)) {
+                LocketGridOverlay.apply(activity);
+            }
+            syncLegacyGridViewVisibility(activity);
+            performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            LocketComposeBridge.notifyStateChanged();
+        } else if (btn == BTN_TIMER) {
+            int current = currentTimerSecondsLive();
+            int next = cycleNextTimerSec(current);
+            if (next <= 0) {
+                LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, false);
+            } else {
+                LocketSettings.TIMER_SECONDS.set(ctx, next);
+                LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, true);
+            }
+            if (isAlive(activity)) {
+                LocketTimer.apply(activity);
+                LocketTimer.refresh(activity);
+            }
+            performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            LocketComposeBridge.notifyStateChanged();
+        } else if (btn == BTN_MIC) {
+            boolean currentlyEnabled = LocketSettings.MICROPHONE.get();
+            boolean hasPerm = hasMicPermission(ctx);
+            if (!currentlyEnabled) {
+                LocketSettings.MICROPHONE.set(ctx, true);
+                if (isAlive(activity)) {
+                    LocketMicrophone.requestIfNeeded(activity, true);
+                }
+                showSafeToast(ctx, hasPerm
+                        ? "Mic ON \u2014 next video records audio"
+                        : "Grant Microphone permission to record audio");
+            } else if (!hasPerm) {
+                if (isAlive(activity)) {
+                    LocketMicrophone.requestIfNeeded(activity, true);
+                }
+                showSafeToast(ctx, "Grant Microphone permission to record audio");
+            } else {
+                LocketSettings.MICROPHONE.set(ctx, false);
+                showSafeToast(ctx, "Mic OFF \u2014 next video is silent");
+            }
+            performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            LocketComposeBridge.notifyStateChanged();
+        } else if (btn == BTN_DRAFTS) {
+            toggleExpanded(false);
+            if (isAlive(activity)) {
+                LocketDraftDialog.show(activity, () -> {
+                    LocketDraftOverlay.refresh(activity);
+                    refresh();
+                });
+            }
+        }
+    }
+
+    private static void handleLongPress(int btn) {
+        Activity activity = resolveActiveActivity();
+        Context ctx = activity;
+        if (btn == BTN_GRID) {
+            String next = cycleNextGridStyle(currentGridStyle);
+            saveGridStyle(ctx, next);
+            if (!LocketSettings.CAMERA_GRID_OVERLAY.get()) {
+                LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, true);
+            }
+            if (isAlive(activity)) {
+                LocketGridOverlay.apply(activity);
+            }
+            syncLegacyGridViewVisibility(activity);
+            performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
+            showSafeToast(ctx, "Grid: " + formatGridStyleLabel(next));
+            LocketComposeBridge.notifyStateChanged();
+        } else if (btn == BTN_TIMER) {
+            int current = currentTimerSecondsLive();
+            int last = LocketSettings.TIMER_SECONDS.get();
+            int next = toggleTimerHoldSec(current, last);
+            if (next <= 0) {
+                LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, false);
+            } else {
+                LocketSettings.TIMER_SECONDS.set(ctx, next);
+                LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, true);
+            }
+            if (isAlive(activity)) {
+                LocketTimer.apply(activity);
+                LocketTimer.refresh(activity);
+            }
+            performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
+            LocketComposeBridge.notifyStateChanged();
+        }
+    }
 
     private static void loadGridStyleIfNeeded() {
         if (gridStyleLoaded) {
@@ -942,7 +1268,9 @@ public final class LocketViewfinderDrawer {
         currentGridStyle = normalized;
         gridStyleLoaded = true;
         try {
-            LocketPreferences.init(context);
+            if (context != null) {
+                LocketPreferences.init(context);
+            }
             SharedPreferences prefs = LocketPreferences.get();
             if (prefs != null) {
                 prefs.edit().putString(PREF_GRID_STYLE, normalized).apply();
@@ -978,10 +1306,6 @@ public final class LocketViewfinderDrawer {
 
     private static void resetDrawerImmediate() {
         drawerExpanded = false;
-        drawerProgress = 0f;
-        drawerAnimFrom = 0f;
-        drawerAnimTo = 0f;
-        drawerAnimStartMs = 0L;
     }
 
     private static boolean areAnimatorsEnabledSafe() {
@@ -992,70 +1316,19 @@ public final class LocketViewfinderDrawer {
         }
     }
 
-    private static long safeUptimeMillis() {
-        try {
-            return SystemClock.uptimeMillis();
-        } catch (Throwable ignored) {
-            return System.currentTimeMillis();
-        }
-    }
-
-    private static float computeCurrentDrawerProgress() {
-        long start = drawerAnimStartMs;
-        if (start <= 0L) {
-            return drawerExpanded ? 1f : 0f;
-        }
-        long now = safeUptimeMillis();
-        float p = computeAnimatedProgress(drawerAnimFrom, drawerAnimTo, start, now, true);
-        if (now - start >= DRAWER_ANIM_MS) {
-            drawerAnimStartMs = 0L;
-        }
-        drawerProgress = p;
-        return p;
-    }
-
-    private static void setDrawerExpanded(DrawerOverlayView view, boolean expanded) {
-        if (drawerExpanded == expanded && drawerAnimStartMs == 0L) {
+    private static void performSafeHaptic(int feedbackConstant) {
+        if (LocketSettings.DISABLE_HAPTICS.isActive()) {
             return;
         }
-        if (!areAnimatorsEnabledSafe()) {
-            drawerExpanded = expanded;
-            drawerAnimFrom = expanded ? 1f : 0f;
-            drawerAnimTo = expanded ? 1f : 0f;
-            drawerProgress = drawerAnimTo;
-            drawerAnimStartMs = 0L;
-            if (view != null) {
-                view.invalidate();
+        Activity activity = resolveActiveActivity();
+        if (!isAlive(activity) || activity.getWindow() == null) {
+            return;
+        }
+        try {
+            View decor = activity.getWindow().getDecorView();
+            if (decor != null) {
+                decor.performHapticFeedback(feedbackConstant);
             }
-            return;
-        }
-        float cur = computeCurrentDrawerProgress();
-        drawerExpanded = expanded;
-        drawerAnimFrom = cur;
-        drawerAnimTo = expanded ? 1f : 0f;
-        drawerAnimStartMs = safeUptimeMillis();
-        if (view != null) {
-            view.scheduleDrawerAnimTick();
-        }
-    }
-
-    private static void showHudPill(DrawerOverlayView view, String label) {
-        hudPillText = label;
-        hudPillUntilMs = safeUptimeMillis() + HUD_PILL_DURATION_MS;
-        if (view != null) {
-            view.invalidate();
-            long fadeStartDelayMs = Math.max(0L, HUD_PILL_DURATION_MS - HUD_FADE_MS);
-            view.postDelayed(view::invalidate, fadeStartDelayMs);
-            view.postDelayed(view::invalidate, HUD_PILL_DURATION_MS + 40L);
-        }
-    }
-
-    private static void performSafeHaptic(View view, int feedbackConstant) {
-        if (view == null || LocketSettings.DISABLE_HAPTICS.isActive()) {
-            return;
-        }
-        try {
-            view.performHapticFeedback(feedbackConstant);
         } catch (RuntimeException ignored) {
         }
     }
@@ -1080,11 +1353,20 @@ public final class LocketViewfinderDrawer {
         return (scaled << 24) | (argb & 0x00FFFFFF);
     }
 
+    private static DrawerRenderer renderer() {
+        DrawerRenderer r = cachedRenderer;
+        if (r == null) {
+            r = new DrawerRenderer();
+            cachedRenderer = r;
+        }
+        return r;
+    }
+
     // =========================================================================
-    // Drawer Overlay View (Canvas Rendering + Touch Dispatch)
+    // Zero-Allocation Hardware Canvas Renderer (invoked inside Compose drawBehind)
     // =========================================================================
 
-    private static final class DrawerOverlayView extends View {
+    private static final class DrawerRenderer {
 
         private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1099,495 +1381,72 @@ public final class LocketViewfinderDrawer {
         private final Paint dotRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path clipPath = new Path();
         private final RectF scratchRectF = new RectF();
+        private volatile boolean paintsInitialized;
+        private volatile boolean typefaceLoaded;
 
-        private float density;
-        private int trackingButton = BTN_NONE;
-        private int pressedButton = BTN_NONE;
-        private float downX;
-        private float downY;
-        private boolean longPressTriggered;
-        private Runnable pendingLongPress;
+        private void ensurePaints(Context context) {
+            if (!paintsInitialized) {
+                paintsInitialized = true;
+                linePaint.setStyle(Paint.Style.STROKE);
+                linePaint.setStrokeCap(Paint.Cap.SQUARE);
 
-        private boolean hudTickScheduled;
-        private final Runnable drawerAnimTick = new Runnable() {
-            @Override
-            public void run() {
-                computeCurrentDrawerProgress();
-                invalidate();
-                if (drawerAnimStartMs > 0L && isAttachedToWindow()) {
-                    postOnAnimation(this);
-                }
+                shadowPaint.setStyle(Paint.Style.STROKE);
+                shadowPaint.setStrokeCap(Paint.Cap.SQUARE);
+
+                capsuleFillPaint.setStyle(Paint.Style.FILL);
+                capsuleStrokePaint.setStyle(Paint.Style.STROKE);
+
+                dividerPaint.setStyle(Paint.Style.STROKE);
+                dividerPaint.setStrokeCap(Paint.Cap.ROUND);
+                dividerPaint.setColor(COLOR_DRAWER_DIVIDER);
+
+                btnFillPaint.setStyle(Paint.Style.FILL);
+                btnStrokePaint.setStyle(Paint.Style.STROKE);
+
+                btnIconPaint.setStyle(Paint.Style.STROKE);
+                btnIconPaint.setStrokeCap(Paint.Cap.ROUND);
+                btnIconPaint.setStrokeJoin(Paint.Join.ROUND);
+
+                btnTextPaint.setTextAlign(Paint.Align.CENTER);
+
+                dotFillPaint.setStyle(Paint.Style.FILL);
+                dotFillPaint.setColor(COLOR_BTN_ICON_ON);
+
+                dotRingPaint.setStyle(Paint.Style.STROKE);
+                dotRingPaint.setColor(COLOR_DOT_OUTLINE);
             }
-        };
-        private final Runnable hudAnimTick = new Runnable() {
-            @Override
-            public void run() {
-                hudTickScheduled = false;
-                invalidate();
-            }
-        };
-
-        private boolean lastObservedReview;
-        private boolean lastObservedHistory;
-        private boolean lastObservedControls = true;
-        private final ViewTreeObserver.OnGlobalLayoutListener visibilityObserver = () -> {
-            boolean rev = LocketCameraControls.isReviewScreen();
-            boolean hist = LocketHistoryBridge.isHistoryScreenActive();
-            boolean ctrl = LocketCameraControls.isControlsVisible();
-            if (rev != lastObservedReview || hist != lastObservedHistory || ctrl != lastObservedControls) {
-                lastObservedReview = rev;
-                lastObservedHistory = hist;
-                lastObservedControls = ctrl;
-                refresh();
-            }
-        };
-
-        DrawerOverlayView(Context context) {
-            super(context);
-            this.density = resolveLiveDensity();
-            setWillNotDraw(false);
-            setClickable(false);
-            setFocusable(false);
-
-            linePaint.setStyle(Paint.Style.STROKE);
-            linePaint.setStrokeCap(Paint.Cap.SQUARE);
-
-            shadowPaint.setStyle(Paint.Style.STROKE);
-            shadowPaint.setStrokeCap(Paint.Cap.SQUARE);
-
-            capsuleFillPaint.setStyle(Paint.Style.FILL);
-            capsuleStrokePaint.setStyle(Paint.Style.STROKE);
-
-            dividerPaint.setStyle(Paint.Style.STROKE);
-            dividerPaint.setStrokeCap(Paint.Cap.ROUND);
-            dividerPaint.setColor(COLOR_DRAWER_DIVIDER);
-
-            btnFillPaint.setStyle(Paint.Style.FILL);
-            btnStrokePaint.setStyle(Paint.Style.STROKE);
-
-            btnIconPaint.setStyle(Paint.Style.STROKE);
-            btnIconPaint.setStrokeCap(Paint.Cap.ROUND);
-            btnIconPaint.setStrokeJoin(Paint.Join.ROUND);
-
-            btnTextPaint.setTextAlign(Paint.Align.CENTER);
-            refreshTextTypeface(context);
-
-            dotFillPaint.setStyle(Paint.Style.FILL);
-            dotFillPaint.setColor(COLOR_BTN_ICON_ON);
-
-            dotRingPaint.setStyle(Paint.Style.STROKE);
-            dotRingPaint.setColor(COLOR_DOT_OUTLINE);
-        }
-
-        private void refreshTextTypeface(Context context) {
-            Typeface tf = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
-            btnTextPaint.setTypeface(tf != null ? tf : Typeface.DEFAULT_BOLD);
-        }
-
-        private float resolveLiveDensity() {
-            if (getResources() != null) {
-                float d = getResources().getDisplayMetrics().density;
-                if (d > 0f) {
-                    this.density = d;
-                    return d;
-                }
-            }
-            return this.density > 0f ? this.density : 1f;
-        }
-
-        private float spToPx(float sp, float maxFontScale) {
-            if (getResources() != null) {
+            if (!typefaceLoaded && context != null) {
+                typefaceLoaded = true;
                 try {
-                    DisplayMetrics dm = getResources().getDisplayMetrics();
-                    float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm);
-                    float cap = sp * density * maxFontScale;
-                    return Math.min(px, cap);
+                    Typeface tf = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
+                    btnTextPaint.setTypeface(tf != null ? tf : Typeface.DEFAULT_BOLD);
+                } catch (Throwable ignored) {
+                    btnTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                }
+            }
+        }
+
+        private float spToPx(Context context, float sp, float density, float maxFontScale) {
+            if (context != null) {
+                try {
+                    if (context.getResources() != null) {
+                        DisplayMetrics dm = context.getResources().getDisplayMetrics();
+                        float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm);
+                        float cap = sp * density * maxFontScale;
+                        return Math.min(px, cap);
+                    }
                 } catch (RuntimeException ignored) {
                 }
             }
             return sp * density;
         }
 
-        void scheduleDrawerAnimTick() {
-            removeCallbacks(drawerAnimTick);
-            postOnAnimation(drawerAnimTick);
-        }
-
-        private void scheduleHudTick() {
-            if (hudTickScheduled) {
-                return;
-            }
-            hudTickScheduled = true;
-            removeCallbacks(hudAnimTick);
-            postOnAnimation(hudAnimTick);
-        }
-
-        void clearScheduledTicks() {
-            removeCallbacks(drawerAnimTick);
-            removeCallbacks(hudAnimTick);
-            hudTickScheduled = false;
-        }
-
-        void cancelTracking() {
-            if (pendingLongPress != null) {
-                removeCallbacks(pendingLongPress);
-                pendingLongPress = null;
-            }
-            if (pressedButton != BTN_NONE) {
-                pressedButton = BTN_NONE;
-                invalidate();
-            }
-            trackingButton = BTN_NONE;
-            longPressTriggered = false;
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            refreshTextTypeface(getContext());
-            ViewTreeObserver vto = getViewTreeObserver();
-            if (vto != null && vto.isAlive()) {
-                vto.addOnGlobalLayoutListener(visibilityObserver);
-            }
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            ViewTreeObserver vto = getViewTreeObserver();
-            if (vto != null && vto.isAlive()) {
-                vto.removeOnGlobalLayoutListener(visibilityObserver);
-            }
-            cancelTracking();
-            clearScheduledTicks();
-            super.onDetachedFromWindow();
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            if (event == null) {
-                return false;
-            }
-            resolveLiveDensity();
-            int[] visibleIcons = resolveVisibleIcons();
-            boolean active = shouldShowDrawer(
-                    LocketSettings.isViewfinderDrawerPatchApplied(),
-                    LocketSettings.isPaused(),
-                    LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
-                    LocketCameraControls.isReviewScreen(),
-                    LocketHistoryBridge.isHistoryScreenActive(),
-                    LocketCameraControls.isControlsVisible(),
-                    visibleIcons.length
-            );
-            if (!active) {
-                resetDrawerImmediate();
-                cancelTracking();
-                return false;
-            }
-
-            int action = event.getActionMasked();
-            float x = event.getX();
-            float y = event.getY();
-            float w = getWidth();
-            float h = getHeight();
+        void drawCustomGridGuides(Canvas canvas, float w, float h, float density, String style) {
             if (w <= 0f || h <= 0f) {
-                return false;
-            }
-
-            if (action == MotionEvent.ACTION_DOWN) {
-                cancelTracking();
-                int hitButton = BTN_NONE;
-                if (!drawerExpanded) {
-                    float[] anchor = computeDrawerAnchorRect(w, h, density);
-                    if (anchor.length == 4) {
-                        float cx = (anchor[0] + anchor[2]) * 0.5f;
-                        float cy = (anchor[1] + anchor[3]) * 0.5f;
-                        float half = BTN_HIT_HALF_DP * density;
-                        if (Math.abs(x - cx) <= half && Math.abs(y - cy) <= half) {
-                            hitButton = BTN_DRAWER;
-                        }
-                    }
-                } else {
-                    float[] capsule = computeDrawerCapsuleRect(w, h, density, visibleIcons.length, 1f);
-                    float pad = CAPSULE_HIT_PAD_DP * density;
-                    if (capsule.length == 4
-                            && x >= capsule[0] - pad && x <= capsule[2] + pad
-                            && y >= capsule[1] - pad && y <= capsule[3] + pad) {
-                        hitButton = resolveExpandedHitButton(w, h, density, visibleIcons, y);
-                    } else {
-                        // Tapped outside expanded capsule: collapse smoothly without consuming touch!
-                        setDrawerExpanded(this, false);
-                        return false;
-                    }
-                }
-
-                if (hitButton == BTN_NONE) {
-                    return false;
-                }
-
-                trackingButton = hitButton;
-                pressedButton = hitButton;
-                downX = x;
-                downY = y;
-                longPressTriggered = false;
-                invalidate();
-
-                if (hitButton == BTN_GRID || hitButton == BTN_TIMER) {
-                    final int targetBtn = hitButton;
-                    Runnable lp = () -> {
-                        if (trackingButton != targetBtn || pressedButton != targetBtn) {
-                            return;
-                        }
-                        longPressTriggered = true;
-                        handleLongPress(targetBtn);
-                        performSafeHaptic(this, HapticFeedbackConstants.LONG_PRESS);
-                        pressedButton = BTN_NONE;
-                        invalidate();
-                    };
-                    pendingLongPress = lp;
-                    postDelayed(lp, LONG_PRESS_MS);
-                }
-                return true;
-            }
-
-            if (trackingButton == BTN_NONE) {
-                return false;
-            }
-
-            if (action == MotionEvent.ACTION_POINTER_DOWN) {
-                cancelTracking();
-                return false;
-            }
-
-            if (action == MotionEvent.ACTION_MOVE) {
-                float slop = 12f * density;
-                float dx = x - downX;
-                float dy = y - downY;
-                if ((dx * dx + dy * dy) > (slop * slop)
-                        || !isPointInsideTrackedTarget(w, h, visibleIcons, x, y)) {
-                    if (pendingLongPress != null) {
-                        removeCallbacks(pendingLongPress);
-                        pendingLongPress = null;
-                    }
-                    if (pressedButton != BTN_NONE) {
-                        pressedButton = BTN_NONE;
-                        invalidate();
-                    }
-                }
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_UP) {
-                int btn = trackingButton;
-                boolean shouldTap = !longPressTriggered
-                        && pressedButton == btn
-                        && isPointInsideTrackedTarget(w, h, visibleIcons, x, y);
-                cancelTracking();
-                if (shouldTap) {
-                    handleTap(btn);
-                }
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_CANCEL) {
-                cancelTracking();
-                return true;
-            }
-
-            return true;
-        }
-
-        private int resolveExpandedHitButton(
-                float w,
-                float h,
-                float d,
-                int[] visibleIcons,
-                float localY
-        ) {
-            float s = computeDrawerLayoutScale(h, d, visibleIcons.length);
-            float[] handleRect = computeDrawerHandleRect(w, h, d, visibleIcons.length, 1f);
-            if (handleRect.length == 4
-                    && localY >= handleRect[1] - DRAWER_DIVIDER_H_DP * 0.5f * d * s) {
-                return BTN_DRAWER;
-            }
-            int bestBtn = BTN_DRAWER;
-            float bestDist = Float.MAX_VALUE;
-            for (int i = 0; i < visibleIcons.length; i++) {
-                float[] r = computeDrawerIconRect(w, h, d, i, visibleIcons.length, 1f);
-                if (r.length == 4) {
-                    float cy = (r[1] + r[3]) * 0.5f;
-                    float dist = Math.abs(localY - cy);
-                    if (dist < bestDist) {
-                        bestDist = dist;
-                        bestBtn = visibleIcons[i];
-                    }
-                }
-            }
-            return bestBtn;
-        }
-
-        private boolean isPointInsideTrackedTarget(
-                float w,
-                float h,
-                int[] visibleIcons,
-                float x,
-                float y
-        ) {
-            if (!drawerExpanded) {
-                float[] anchor = computeDrawerAnchorRect(w, h, density);
-                if (anchor.length < 4) {
-                    return false;
-                }
-                float cx = (anchor[0] + anchor[2]) * 0.5f;
-                float cy = (anchor[1] + anchor[3]) * 0.5f;
-                float half = BTN_HIT_HALF_DP * density;
-                return Math.abs(x - cx) <= half && Math.abs(y - cy) <= half;
-            }
-            float[] capsule = computeDrawerCapsuleRect(w, h, density, visibleIcons.length, 1f);
-            if (capsule.length < 4) {
-                return false;
-            }
-            float pad = CAPSULE_HIT_PAD_DP * density;
-            return x >= capsule[0] - pad && x <= capsule[2] + pad
-                    && y >= capsule[1] - pad && y <= capsule[3] + pad;
-        }
-
-        private void handleTap(int btn) {
-            Context ctx = getContext();
-            Activity activity = activityRef.get();
-            if (btn == BTN_DRAWER) {
-                setDrawerExpanded(this, !drawerExpanded);
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-            } else if (btn == BTN_GRID) {
-                boolean next = !LocketSettings.CAMERA_GRID_OVERLAY.get();
-                LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
-                if (isAlive(activity)) {
-                    LocketGridOverlay.apply(activity);
-                }
-                syncLegacyGridViewVisibility(decorRef.get());
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-                invalidate();
-            } else if (btn == BTN_TIMER) {
-                int current = currentTimerSecondsLive();
-                int next = cycleNextTimerSec(current);
-                if (next <= 0) {
-                    LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, false);
-                } else {
-                    LocketSettings.TIMER_SECONDS.set(ctx, next);
-                    LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, true);
-                }
-                if (isAlive(activity)) {
-                    LocketTimer.apply(activity);
-                    LocketTimer.refresh(activity);
-                }
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-                invalidate();
-            } else if (btn == BTN_MIC) {
-                Context permCtx = isAlive(activity) ? activity : ctx;
-                boolean currentlyEnabled = LocketSettings.MICROPHONE.get();
-                boolean hasPerm = hasMicPermission(permCtx);
-                if (!currentlyEnabled) {
-                    LocketSettings.MICROPHONE.set(ctx, true);
-                    if (isAlive(activity)) {
-                        LocketMicrophone.requestIfNeeded(activity, true);
-                    }
-                    showSafeToast(ctx, hasPerm
-                            ? "Mic ON \u2014 next video records audio"
-                            : "Grant Microphone permission to record audio");
-                } else if (!hasPerm) {
-                    if (isAlive(activity)) {
-                        LocketMicrophone.requestIfNeeded(activity, true);
-                    }
-                    showSafeToast(ctx, "Grant Microphone permission to record audio");
-                } else {
-                    LocketSettings.MICROPHONE.set(ctx, false);
-                    showSafeToast(ctx, "Mic OFF \u2014 next video is silent");
-                }
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-                invalidate();
-            } else if (btn == BTN_DRAFTS) {
-                setDrawerExpanded(this, false);
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-                if (isAlive(activity)) {
-                    LocketDraftDialog.show(activity, () -> {
-                        LocketDraftOverlay.refresh(activity);
-                        refresh();
-                    });
-                }
-            }
-        }
-
-        private void handleLongPress(int btn) {
-            Context ctx = getContext();
-            Activity activity = activityRef.get();
-            if (btn == BTN_GRID) {
-                String next = cycleNextGridStyle(currentGridStyle);
-                saveGridStyle(ctx, next);
-                if (!LocketSettings.CAMERA_GRID_OVERLAY.get()) {
-                    LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, true);
-                }
-                if (isAlive(activity)) {
-                    LocketGridOverlay.apply(activity);
-                }
-                syncLegacyGridViewVisibility(decorRef.get());
-                showHudPill(this, formatGridStyleLabel(next));
-            } else if (btn == BTN_TIMER) {
-                int current = currentTimerSecondsLive();
-                int last = LocketSettings.TIMER_SECONDS.get();
-                int next = toggleTimerHoldSec(current, last);
-                if (next <= 0) {
-                    LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, false);
-                } else {
-                    LocketSettings.TIMER_SECONDS.set(ctx, next);
-                    LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, true);
-                }
-                if (isAlive(activity)) {
-                    LocketTimer.apply(activity);
-                    LocketTimer.refresh(activity);
-                }
-            }
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            resolveLiveDensity();
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || h <= 0) {
                 return;
             }
-            int[] visibleIcons = resolveVisibleIcons();
-            boolean showDrawer = shouldShowDrawer(
-                    LocketSettings.isViewfinderDrawerPatchApplied(),
-                    LocketSettings.isPaused(),
-                    LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
-                    LocketCameraControls.isReviewScreen(),
-                    LocketHistoryBridge.isHistoryScreenActive(),
-                    LocketCameraControls.isControlsVisible(),
-                    visibleIcons.length
-            );
-            if (!showDrawer) {
-                return;
-            }
-
-            boolean gridEnabled = LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
-                    && LocketSettings.CAMERA_GRID_OVERLAY.get();
-            String style = normalizeGridStyle(currentGridStyle);
-            if (gridEnabled && !STYLE_THIRDS.equals(style)) {
-                drawCustomGridGuides(canvas, (float) w, (float) h, style);
-            }
-
-            refreshTextTypeface(getContext());
-            drawCollapsibleDrawer(canvas, (float) w, (float) h, visibleIcons, gridEnabled, style);
-
-            long nowMs = safeUptimeMillis();
-            if (hudPillText != null && nowMs < hudPillUntilMs) {
-                boolean topPillLikelyVisible = LocketSettings.QUICK_ACTION_PILL.isActive();
-                drawHudPill(canvas, (float) w, hudPillText, hudPillUntilMs - nowMs, topPillLikelyVisible);
-            }
-        }
-
-        private void drawCustomGridGuides(Canvas canvas, float w, float h, String style) {
+            float d = density > 0f ? density : 1f;
+            ensurePaints(null);
             float[] lines = computeGuideSegments(style, w, h);
             if (lines.length < 4) {
                 return;
@@ -1595,36 +1454,45 @@ public final class LocketViewfinderDrawer {
             int whiteAlpha = 0x66;
             int shadowAlpha = Math.max(12, Math.round(whiteAlpha * 0.45f));
             shadowPaint.setColor(shadowAlpha << 24);
-            shadowPaint.setStrokeWidth(Math.max(2f, 2.0f * density));
+            shadowPaint.setStrokeWidth(Math.max(2f, 2.0f * d));
             linePaint.setColor((whiteAlpha << 24) | 0x00FFFFFF);
-            linePaint.setStrokeWidth(Math.max(1f, 1.0f * density));
+            linePaint.setStrokeWidth(Math.max(1f, 1.0f * d));
             canvas.drawLines(lines, shadowPaint);
             canvas.drawLines(lines, linePaint);
         }
 
-        private void drawCollapsibleDrawer(
+        void drawCollapsibleDrawer(
                 Canvas canvas,
                 float width,
                 float height,
+                float density,
+                Context context,
                 int[] visibleIcons,
                 boolean gridEnabled,
-                String style
+                String style,
+                float rawProgress
         ) {
-            float progress = computeCurrentDrawerProgress();
-            float[] capsule = computeDrawerCapsuleRect(width, height, density, visibleIcons.length, progress);
+            if (width <= 0f || height <= 0f || visibleIcons == null || visibleIcons.length == 0) {
+                return;
+            }
+            float d = density > 0f ? density : 1f;
+            float progress = Math.max(0f, Math.min(1f, rawProgress));
+            ensurePaints(context);
+
+            float[] capsule = computeDrawerCapsuleRect(width, height, d, visibleIcons.length, progress);
             if (capsule.length < 4) {
                 return;
             }
             float radius = (capsule[2] - capsule[0]) * 0.5f;
-            float[] handleRect = computeDrawerHandleRect(width, height, density, visibleIcons.length, progress);
+            float[] handleRect = computeDrawerHandleRect(width, height, d, visibleIcons.length, progress);
+            if (handleRect.length < 4) {
+                return;
+            }
             float handleCx = (handleRect[0] + handleRect[2]) * 0.5f;
             float handleCy = (handleRect[1] + handleRect[3]) * 0.5f;
-            boolean anyActive = hasAnyActiveToolLive(visibleIcons, getContext());
+            boolean anyActive = hasAnyActiveToolLive(visibleIcons);
 
             canvas.save();
-            if (pressedButton == BTN_DRAWER && progress < 0.05f) {
-                canvas.scale(0.90f, 0.90f, handleCx, handleCy);
-            }
 
             // Capsule fill: collapsed 0x33000000 -> expanded 0xB3000000
             scratchRectF.set(capsule[0], capsule[1], capsule[2], capsule[3]);
@@ -1637,7 +1505,7 @@ public final class LocketViewfinderDrawer {
             // Capsule border: no stroke idle collapsed; 1.15dp gold rim if active collapsed; 1dp 0x3DFFFFFF expanded
             boolean goldRimCollapsed = anyActive && progress < 0.5f;
             if (goldRimCollapsed || progress > 0.01f) {
-                float strokeW = (goldRimCollapsed ? 1.15f : 1.0f) * density;
+                float strokeW = (goldRimCollapsed ? 1.15f : 1.0f) * d;
                 capsuleStrokePaint.setStrokeWidth(strokeW);
                 capsuleStrokePaint.setColor(goldRimCollapsed
                         ? COLOR_BTN_STROKE_ON
@@ -1662,30 +1530,30 @@ public final class LocketViewfinderDrawer {
                 canvas.clipPath(clipPath);
 
                 int timerSec = currentTimerSecondsLive();
-                boolean micEffectiveOn = isMicEffectivelyOn(getContext());
+                boolean micEffectiveOn = isMicEffectivelyOn(context);
                 int draftCount = LocketDraftStore.getDraftCountFast();
 
                 for (int i = 0; i < visibleIcons.length; i++) {
-                    float[] slot = computeDrawerIconRect(width, height, density, i, visibleIcons.length, progress);
+                    float[] slot = computeDrawerIconRect(width, height, d, i, visibleIcons.length, progress);
                     if (slot.length == 4) {
                         int iconId = visibleIcons[i];
                         if (iconId == BTN_GRID) {
-                            drawDrawerGridItem(canvas, slot, gridEnabled, style, iconAlpha);
+                            drawDrawerGridItem(canvas, slot, d, gridEnabled, style, iconAlpha);
                         } else if (iconId == BTN_TIMER) {
-                            drawDrawerTimerItem(canvas, slot, timerSec, iconAlpha);
+                            drawDrawerTimerItem(canvas, slot, d, context, timerSec, iconAlpha);
                         } else if (iconId == BTN_MIC) {
-                            drawDrawerMicItem(canvas, slot, micEffectiveOn, iconAlpha);
+                            drawDrawerMicItem(canvas, slot, d, micEffectiveOn, iconAlpha);
                         } else if (iconId == BTN_DRAFTS) {
-                            drawDrawerDraftsItem(canvas, slot, draftCount, iconAlpha);
+                            drawDrawerDraftsItem(canvas, slot, d, context, draftCount, iconAlpha);
                         }
                     }
                 }
 
-                float s = computeDrawerLayoutScale(height, density, visibleIcons.length);
+                float s = computeDrawerLayoutScale(height, d, visibleIcons.length);
                 float divY = capsule[3]
-                        - (DRAWER_PAD_V_DP + DRAWER_ICON_SIZE_DP + DRAWER_DIVIDER_H_DP * 0.5f) * density * s;
-                float divHalfW = 8.5f * density * s;
-                dividerPaint.setStrokeWidth(1.0f * density);
+                        - (DRAWER_PAD_V_DP + DRAWER_ICON_SIZE_DP + DRAWER_DIVIDER_H_DP * 0.5f) * d * s;
+                float divHalfW = 8.5f * d * s;
+                dividerPaint.setStrokeWidth(1.0f * d);
                 dividerPaint.setAlpha(Math.round(0x2E * iconAlpha));
                 canvas.drawLine(handleCx - divHalfW, divY, handleCx + divHalfW, divY, dividerPaint);
 
@@ -1694,19 +1562,17 @@ public final class LocketViewfinderDrawer {
 
             // Morphing '^' -> 'v' chevron (rotates 180 deg smoothly with progress)
             canvas.save();
-            float collapsedScale = resolveDrawerCollapsedSizeDp(height, density) / BTN_SIZE_DP;
-            float expandedScale = computeDrawerLayoutScale(height, density, visibleIcons.length);
+            float collapsedScale = resolveDrawerCollapsedSizeDp(height, d) / BTN_SIZE_DP;
+            float expandedScale = computeDrawerLayoutScale(height, d, visibleIcons.length);
             float chevLayoutScale = collapsedScale + (expandedScale - collapsedScale) * progress;
-            if (pressedButton == BTN_DRAWER && progress >= 0.05f) {
-                canvas.scale(0.86f * chevLayoutScale, 0.86f * chevLayoutScale, handleCx, handleCy);
-            } else if (chevLayoutScale < 0.999f) {
+            if (chevLayoutScale < 0.999f) {
                 canvas.scale(chevLayoutScale, chevLayoutScale, handleCx, handleCy);
             }
             canvas.rotate(180f * progress, handleCx, handleCy);
             btnIconPaint.setColor(COLOR_CHEVRON);
-            btnIconPaint.setStrokeWidth(1.85f * density);
-            float chevW = 5.2f * density;
-            float chevH = 3.2f * density;
+            btnIconPaint.setStrokeWidth(1.85f * d);
+            float chevW = 5.2f * d;
+            float chevH = 3.2f * d;
             canvas.drawLine(handleCx - chevW, handleCy + chevH * 0.5f, handleCx, handleCy - chevH * 0.7f, btnIconPaint);
             canvas.drawLine(handleCx, handleCy - chevH * 0.7f, handleCx + chevW, handleCy + chevH * 0.5f, btnIconPaint);
             canvas.restore();
@@ -1714,23 +1580,23 @@ public final class LocketViewfinderDrawer {
             // Active top-left gold indicator dot on collapsed '^' circle
             if (anyActive && progress < 0.35f) {
                 float dotAlpha = 1f - (progress / 0.35f);
-                float dotR = 3.0f * density * collapsedScale;
-                float dotOffset = 5.5f * density * collapsedScale;
+                float dotR = 3.0f * d * collapsedScale;
+                float dotOffset = 5.5f * d * collapsedScale;
                 float dotCx = capsule[0] + dotOffset;
                 float dotCy = capsule[1] + dotOffset;
-                dotRingPaint.setStrokeWidth(1.4f * density);
+                dotRingPaint.setStrokeWidth(1.4f * d);
                 dotRingPaint.setAlpha(Math.round(0xD9 * dotAlpha));
                 dotFillPaint.setColor(COLOR_BTN_ICON_ON);
                 dotFillPaint.setAlpha(Math.round(0xFF * dotAlpha));
-                canvas.drawCircle(dotCx, dotCy, dotR + 0.7f * density, dotRingPaint);
+                canvas.drawCircle(dotCx, dotCy, dotR + 0.7f * d, dotRingPaint);
                 canvas.drawCircle(dotCx, dotCy, dotR, dotFillPaint);
             }
 
             canvas.restore();
         }
 
-        private void scaleDrawerGlyphToSlot(Canvas canvas, float[] rect, float cx, float cy) {
-            float glyphScale = (rect[2] - rect[0]) / (DRAWER_ICON_SIZE_DP * density);
+        private void scaleDrawerGlyphToSlot(Canvas canvas, float[] rect, float d, float cx, float cy) {
+            float glyphScale = (rect[2] - rect[0]) / (DRAWER_ICON_SIZE_DP * d);
             if (glyphScale > 0f && glyphScale < 0.999f) {
                 canvas.scale(glyphScale, glyphScale, cx, cy);
             }
@@ -1739,6 +1605,7 @@ public final class LocketViewfinderDrawer {
         private void drawDrawerGridItem(
                 Canvas canvas,
                 float[] rect,
+                float d,
                 boolean gridEnabled,
                 String style,
                 float alphaFactor
@@ -1748,35 +1615,35 @@ public final class LocketViewfinderDrawer {
             float radius = (rect[2] - rect[0]) * 0.5f;
 
             canvas.save();
-            float scale = (0.86f + 0.14f * alphaFactor) * (pressedButton == BTN_GRID ? 0.90f : 1.0f);
+            float scale = 0.86f + 0.14f * alphaFactor;
             canvas.scale(scale, scale, cx, cy);
 
             btnFillPaint.setColor(withAlpha(gridEnabled ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
             canvas.drawCircle(cx, cy, radius, btnFillPaint);
 
             btnStrokePaint.setColor(withAlpha(gridEnabled ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((gridEnabled ? 1.15f : 0.9f) * density);
+            btnStrokePaint.setStrokeWidth((gridEnabled ? 1.15f : 0.9f) * d);
             canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, cx, cy);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
 
-            float halfIcon = 6.6f * density;
+            float halfIcon = 6.6f * d;
             float left = cx - halfIcon;
             float top = cy - halfIcon;
             float right = cx + halfIcon;
             float bottom = cy + halfIcon;
 
             btnIconPaint.setColor(withAlpha(gridEnabled ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor));
-            btnIconPaint.setStrokeWidth(1.3f * density);
+            btnIconPaint.setStrokeWidth(1.3f * d);
 
             String resolved = normalizeGridStyle(style);
             if (STYLE_CROSSHAIR.equals(resolved)) {
-                float gap = 2.0f * density;
+                float gap = 2.0f * d;
                 canvas.drawLine(left, cy, cx - gap, cy, btnIconPaint);
                 canvas.drawLine(cx + gap, cy, right, cy, btnIconPaint);
                 canvas.drawLine(cx, top, cx, cy - gap, btnIconPaint);
                 canvas.drawLine(cx, cy + gap, cx, bottom, btnIconPaint);
             } else {
-                float r = 2.0f * density;
+                float r = 2.0f * d;
                 scratchRectF.set(left, top, right, bottom);
                 canvas.drawRoundRect(scratchRectF, r, r, btnIconPaint);
                 float span = right - left;
@@ -1804,135 +1671,155 @@ public final class LocketViewfinderDrawer {
             canvas.restore();
         }
 
-        private void drawDrawerTimerItem(Canvas canvas, float[] rect, int timerSec, float alphaFactor) {
+        private void drawDrawerTimerItem(
+                Canvas canvas,
+                float[] rect,
+                float d,
+                Context context,
+                int timerSec,
+                float alphaFactor
+        ) {
             float cx = (rect[0] + rect[2]) * 0.5f;
             float cy = (rect[1] + rect[3]) * 0.5f;
             float radius = (rect[2] - rect[0]) * 0.5f;
             boolean active = timerSec > 0;
 
             canvas.save();
-            float scale = (0.86f + 0.14f * alphaFactor) * (pressedButton == BTN_TIMER ? 0.90f : 1.0f);
+            float scale = 0.86f + 0.14f * alphaFactor;
             canvas.scale(scale, scale, cx, cy);
 
             btnFillPaint.setColor(withAlpha(active ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
             canvas.drawCircle(cx, cy, radius, btnFillPaint);
 
             btnStrokePaint.setColor(withAlpha(active ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((active ? 1.15f : 0.9f) * density);
+            btnStrokePaint.setStrokeWidth((active ? 1.15f : 0.9f) * d);
             canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, cx, cy);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
 
             if (active) {
                 String label = timerSec + "s";
                 btnTextPaint.setColor(withAlpha(COLOR_BTN_ICON_ON, alphaFactor));
-                btnTextPaint.setTextSize(spToPx(label.length() >= 3 ? 10.0f : 11.0f, 1.15f));
+                btnTextPaint.setTextSize(spToPx(context, label.length() >= 3 ? 10.0f : 11.0f, d, 1.15f));
                 Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
                 float baseline = cy - (fm.ascent + fm.descent) * 0.5f;
                 canvas.drawText(label, cx, baseline, btnTextPaint);
             } else {
                 btnIconPaint.setColor(withAlpha(COLOR_BTN_ICON_OFF, alphaFactor));
-                btnIconPaint.setStrokeWidth(1.4f * density);
-                float faceR = 5.7f * density;
-                float faceCy = cy + 1.0f * density;
+                btnIconPaint.setStrokeWidth(1.4f * d);
+                float faceR = 5.7f * d;
+                float faceCy = cy + 1.0f * d;
                 canvas.drawCircle(cx, faceCy, faceR, btnIconPaint);
-                float crownY = faceCy - faceR - 2.2f * density;
-                canvas.drawLine(cx - 2.1f * density, crownY, cx + 2.1f * density, crownY, btnIconPaint);
+                float crownY = faceCy - faceR - 2.2f * d;
+                canvas.drawLine(cx - 2.1f * d, crownY, cx + 2.1f * d, crownY, btnIconPaint);
                 canvas.drawLine(cx, crownY, cx, faceCy - faceR, btnIconPaint);
-                canvas.drawLine(cx, faceCy, cx + 2.8f * density, faceCy - 2.4f * density, btnIconPaint);
+                canvas.drawLine(cx, faceCy, cx + 2.8f * d, faceCy - 2.4f * d, btnIconPaint);
             }
 
             canvas.restore();
         }
 
-        private void drawDrawerMicItem(Canvas canvas, float[] rect, boolean micEnabled, float alphaFactor) {
+        private void drawDrawerMicItem(
+                Canvas canvas,
+                float[] rect,
+                float d,
+                boolean micEnabled,
+                float alphaFactor
+        ) {
             float cx = (rect[0] + rect[2]) * 0.5f;
             float cy = (rect[1] + rect[3]) * 0.5f;
             float radius = (rect[2] - rect[0]) * 0.5f;
 
             canvas.save();
-            float scale = (0.86f + 0.14f * alphaFactor) * (pressedButton == BTN_MIC ? 0.90f : 1.0f);
+            float scale = 0.86f + 0.14f * alphaFactor;
             canvas.scale(scale, scale, cx, cy);
 
             btnFillPaint.setColor(withAlpha(micEnabled ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
             canvas.drawCircle(cx, cy, radius, btnFillPaint);
 
             btnStrokePaint.setColor(withAlpha(micEnabled ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((micEnabled ? 1.15f : 0.9f) * density);
+            btnStrokePaint.setStrokeWidth((micEnabled ? 1.15f : 0.9f) * d);
             canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, cx, cy);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
 
             btnIconPaint.setColor(withAlpha(micEnabled ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor));
-            btnIconPaint.setStrokeWidth(1.35f * density);
+            btnIconPaint.setStrokeWidth(1.35f * d);
 
             // Microphone capsule
-            float capHalfW = 2.3f * density;
-            float capTop = cy - 6.2f * density;
-            float capBottom = cy + 0.8f * density;
+            float capHalfW = 2.3f * d;
+            float capTop = cy - 6.2f * d;
+            float capBottom = cy + 0.8f * d;
             scratchRectF.set(cx - capHalfW, capTop, cx + capHalfW, capBottom);
             canvas.drawRoundRect(scratchRectF, capHalfW, capHalfW, btnIconPaint);
 
             // U-shaped cradle arc
-            float arcHalfW = 4.4f * density;
-            float arcTop = cy - 3.6f * density;
-            float arcBottom = cy + 3.2f * density;
+            float arcHalfW = 4.4f * d;
+            float arcTop = cy - 3.6f * d;
+            float arcBottom = cy + 3.2f * d;
             scratchRectF.set(cx - arcHalfW, arcTop, cx + arcHalfW, arcBottom);
             canvas.drawArc(scratchRectF, 0f, 180f, false, btnIconPaint);
 
             // Stand stem and base foot
-            float footY = cy + 6.0f * density;
+            float footY = cy + 6.0f * d;
             canvas.drawLine(cx, arcBottom, cx, footY, btnIconPaint);
-            canvas.drawLine(cx - 2.5f * density, footY, cx + 2.5f * density, footY, btnIconPaint);
+            canvas.drawLine(cx - 2.5f * d, footY, cx + 2.5f * d, footY, btnIconPaint);
 
             // Diagonal slash when muted or missing RECORD_AUDIO permission
             if (!micEnabled) {
-                btnIconPaint.setStrokeWidth(1.45f * density);
-                float slash = 5.6f * density;
+                btnIconPaint.setStrokeWidth(1.45f * d);
+                float slash = 5.6f * d;
                 canvas.drawLine(cx - slash, cy - slash, cx + slash, cy + slash, btnIconPaint);
             }
 
             canvas.restore();
         }
 
-        private void drawDrawerDraftsItem(Canvas canvas, float[] rect, int draftCount, float alphaFactor) {
+        private void drawDrawerDraftsItem(
+                Canvas canvas,
+                float[] rect,
+                float d,
+                Context context,
+                int draftCount,
+                float alphaFactor
+        ) {
             float cx = (rect[0] + rect[2]) * 0.5f;
             float cy = (rect[1] + rect[3]) * 0.5f;
             float radius = (rect[2] - rect[0]) * 0.5f;
             boolean active = draftCount > 0;
 
             canvas.save();
-            float scale = (0.86f + 0.14f * alphaFactor) * (pressedButton == BTN_DRAFTS ? 0.90f : 1.0f);
+            float scale = 0.86f + 0.14f * alphaFactor;
             canvas.scale(scale, scale, cx, cy);
 
             btnFillPaint.setColor(withAlpha(active ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
             canvas.drawCircle(cx, cy, radius, btnFillPaint);
 
             btnStrokePaint.setColor(withAlpha(active ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((active ? 1.15f : 0.9f) * density);
+            btnStrokePaint.setStrokeWidth((active ? 1.15f : 0.9f) * d);
             canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, cx, cy);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
 
             // Crisp document/draft tray glyph
             btnIconPaint.setColor(withAlpha(active ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor));
-            btnIconPaint.setStrokeWidth(1.35f * density);
-            float docHalfW = 4.9f * density;
-            float docHalfH = 5.8f * density;
+            btnIconPaint.setStrokeWidth(1.35f * d);
+            float docHalfW = 4.9f * d;
+            float docHalfH = 5.8f * d;
             scratchRectF.set(cx - docHalfW, cy - docHalfH, cx + docHalfW, cy + docHalfH);
-            canvas.drawRoundRect(scratchRectF, 1.8f * density, 1.8f * density, btnIconPaint);
-            float lineL = cx - 2.6f * density;
-            float lineR = cx + 2.6f * density;
-            canvas.drawLine(lineL, cy - 1.9f * density, lineR, cy - 1.9f * density, btnIconPaint);
-            canvas.drawLine(lineL, cy + 0.6f * density, lineR, cy + 0.6f * density, btnIconPaint);
-            canvas.drawLine(lineL, cy + 3.1f * density, cx + 0.8f * density, cy + 3.1f * density, btnIconPaint);
+            canvas.drawRoundRect(scratchRectF, 1.8f * d, 1.8f * d, btnIconPaint);
+            float lineL = cx - 2.6f * d;
+            float lineR = cx + 2.6f * d;
+            canvas.drawLine(lineL, cy - 1.9f * d, lineR, cy - 1.9f * d, btnIconPaint);
+            canvas.drawLine(lineL, cy + 0.6f * d, lineR, cy + 0.6f * d, btnIconPaint);
+            canvas.drawLine(lineL, cy + 3.1f * d, cx + 0.8f * d, cy + 3.1f * d, btnIconPaint);
 
             // Gold count pill badge when drafts are saved
             if (active) {
                 String badgeLabel = draftCount > 99 ? "99+" : Integer.toString(draftCount);
-                btnTextPaint.setTextSize(spToPx(7.6f, 1.15f));
+                btnTextPaint.setTextSize(spToPx(context, 7.6f, d, 1.15f));
                 float textW = btnTextPaint.measureText(badgeLabel);
-                float badgeH = 10.8f * density;
-                float badgeW = Math.max(badgeH, textW + 4.8f * density);
-                float badgeCx = cx + 9.4f * density;
-                float badgeCy = cy - 9.2f * density;
+                float badgeH = 10.8f * d;
+                float badgeW = Math.max(badgeH, textW + 4.8f * d);
+                float badgeCx = cx + 9.4f * d;
+                float badgeCy = cy - 9.2f * d;
                 float badgeR = badgeH * 0.5f;
 
                 scratchRectF.set(
@@ -1944,7 +1831,7 @@ public final class LocketViewfinderDrawer {
                 dotFillPaint.setColor(withAlpha(COLOR_BTN_ICON_ON, alphaFactor));
                 canvas.drawRoundRect(scratchRectF, badgeR, badgeR, dotFillPaint);
 
-                dotRingPaint.setStrokeWidth(1.0f * density);
+                dotRingPaint.setStrokeWidth(1.0f * d);
                 dotRingPaint.setAlpha(Math.round(0xD9 * alphaFactor));
                 canvas.drawRoundRect(scratchRectF, badgeR, badgeR, dotRingPaint);
 
@@ -1955,45 +1842,6 @@ public final class LocketViewfinderDrawer {
             }
 
             canvas.restore();
-        }
-
-        private void drawHudPill(
-                Canvas canvas,
-                float width,
-                String label,
-                long remainingMs,
-                boolean topPillVisible
-        ) {
-            if (label == null || label.isEmpty()) {
-                return;
-            }
-            float alpha = remainingMs < HUD_FADE_MS ? Math.max(0f, remainingMs / (float) HUD_FADE_MS) : 1f;
-            btnTextPaint.setTextSize(spToPx(12.5f, 1.35f));
-            float textW = btnTextPaint.measureText(label);
-            float padH = 14f * density;
-            float pillW = textW + padH * 2f;
-            float pillH = 28f * density;
-            float cx = width * 0.5f;
-            float top = (topPillVisible ? 66f : 16f) * density;
-            float left = cx - pillW * 0.5f;
-            float r = pillH * 0.5f;
-
-            scratchRectF.set(left, top, left + pillW, top + pillH);
-            capsuleFillPaint.setColor(withAlpha(COLOR_HUD_BG, alpha));
-            canvas.drawRoundRect(scratchRectF, r, r, capsuleFillPaint);
-
-            capsuleStrokePaint.setStrokeWidth(1.0f * density);
-            capsuleStrokePaint.setColor(withAlpha(COLOR_BTN_STROKE_ON, alpha * 0.85f));
-            canvas.drawRoundRect(scratchRectF, r, r, capsuleStrokePaint);
-
-            btnTextPaint.setColor(withAlpha(COLOR_CHEVRON, alpha));
-            Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
-            float baseline = (top + pillH * 0.5f) - (fm.ascent + fm.descent) * 0.5f;
-            canvas.drawText(label, cx, baseline, btnTextPaint);
-
-            if (remainingMs > 0L && remainingMs < HUD_FADE_MS && isAttachedToWindow()) {
-                scheduleHudTick();
-            }
         }
     }
 }

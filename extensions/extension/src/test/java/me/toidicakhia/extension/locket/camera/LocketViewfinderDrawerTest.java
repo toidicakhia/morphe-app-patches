@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import org.junit.jupiter.api.Test;
 
 class LocketViewfinderDrawerTest {
@@ -266,5 +267,116 @@ class LocketViewfinderDrawerTest {
         // Reduce Motion: animators disabled snaps immediately to target
         assertEquals(1.0f,
                 LocketViewfinderDrawer.computeAnimatedProgress(0f, 1f, 1000L, 1010L, false), 0.001f);
+    }
+
+    // ------------------------------------------------------------------
+    // 5. Native Compose animation duration, hit-box alignment & zero-polling refresh
+    // ------------------------------------------------------------------
+
+    @Test
+    void resolveAnimationDurationRespectsSystemAnimators() {
+        assertEquals(200, LocketViewfinderDrawer.resolveAnimationDurationMs(true));
+        assertEquals(0, LocketViewfinderDrawer.resolveAnimationDurationMs(false));
+    }
+
+    @Test
+    void collapsedHitBoxMarginsCenterOnAnchorAcrossBreakpoints() {
+        // Normal (390dp): right=24, bottom=17, btn=34 -> 48dp target offset by -7dp -> (17dp, 10dp)
+        assertEquals(17f, LocketViewfinderDrawer.computeCollapsedHitRightMarginDp(390f), 0.001f);
+        assertEquals(10f, LocketViewfinderDrawer.computeCollapsedHitBottomMarginDp(390f), 0.001f);
+
+        // Compact (250dp): right=14, bottom=12, btn=34 -> offset by -7dp -> (7dp, 5dp)
+        assertEquals(7f, LocketViewfinderDrawer.computeCollapsedHitRightMarginDp(250f), 0.001f);
+        assertEquals(5f, LocketViewfinderDrawer.computeCollapsedHitBottomMarginDp(250f), 0.001f);
+
+        // Tight (210dp): right=8, bottom=12, btn=28 -> offset by -10dp -> clamped (0dp, 2dp)
+        assertEquals(0f, LocketViewfinderDrawer.computeCollapsedHitRightMarginDp(210f), 0.001f);
+        assertEquals(2f, LocketViewfinderDrawer.computeCollapsedHitBottomMarginDp(210f), 0.001f);
+
+        // Verify center of 48dp collapsed hit box matches computeDrawerAnchorRect center on normal & compact screens
+        for (float hDp : new float[]{390f, 250f}) {
+            float[] anchor = LocketViewfinderDrawer.computeDrawerAnchorRect(hDp, hDp, 1f);
+            float anchorCenterFromRight = hDp - (anchor[0] + anchor[2]) * 0.5f;
+            float anchorCenterFromBottom = hDp - (anchor[1] + anchor[3]) * 0.5f;
+            float hitCenterFromRight = LocketViewfinderDrawer.computeCollapsedHitRightMarginDp(hDp) + 24f;
+            float hitCenterFromBottom = LocketViewfinderDrawer.computeCollapsedHitBottomMarginDp(hDp) + 24f;
+            assertEquals(anchorCenterFromRight, hitCenterFromRight, 0.01f);
+            assertEquals(anchorCenterFromBottom, hitCenterFromBottom, 0.01f);
+        }
+    }
+
+    @Test
+    void expandedHitBoxesAlignExactlyWithDrawnCapsuleAndToolSlots() {
+        // Normal 390dp viewfinder, 4 tools: scale=1.0, capsuleW=40, right=21 (24-3), handle=40x40 at bottom=14 (17-3)
+        assertEquals(40f, LocketViewfinderDrawer.computeExpandedCapsuleWidthDp(390f, 4), 0.001f);
+        assertEquals(21f, LocketViewfinderDrawer.computeExpandedCapsuleRightMarginDp(390f, 4), 0.001f);
+        assertEquals(40f, LocketViewfinderDrawer.computeExpandedHandleHeightDp(390f, 4), 0.001f);
+        assertEquals(14f, LocketViewfinderDrawer.computeExpandedHandleBottomMarginDp(390f, 4), 0.001f);
+        assertEquals(36f, LocketViewfinderDrawer.computeExpandedSlotHeightDp(390f, 4), 0.001f);
+
+        // Verify slot hit boxes match computeDrawerIconRect centers and never overlap across normal, compact, tight
+        for (float hDp : new float[]{390f, 265f, 250f, 210f}) {
+            float d = 3f;
+            float wPx = hDp * d;
+            float hPx = hDp * d;
+            int iconCount = 4;
+
+            float[] capsule = LocketViewfinderDrawer.computeDrawerCapsuleRect(wPx, hPx, d, iconCount, 1f);
+            float drawnRightMarginDp = (wPx - capsule[2]) / d;
+            float drawnWidthDp = (capsule[2] - capsule[0]) / d;
+            assertEquals(drawnRightMarginDp,
+                    LocketViewfinderDrawer.computeExpandedCapsuleRightMarginDp(hDp, iconCount), 0.02f);
+            assertEquals(drawnWidthDp,
+                    LocketViewfinderDrawer.computeExpandedCapsuleWidthDp(hDp, iconCount), 0.02f);
+
+            float handleTopFromBottom = LocketViewfinderDrawer.computeExpandedHandleBottomMarginDp(hDp, iconCount)
+                    + LocketViewfinderDrawer.computeExpandedHandleHeightDp(hDp, iconCount);
+            float slotH = LocketViewfinderDrawer.computeExpandedSlotHeightDp(hDp, iconCount);
+            float prevTop = handleTopFromBottom;
+            for (int i = 0; i < iconCount; i++) {
+                float[] drawnSlot = LocketViewfinderDrawer.computeDrawerIconRect(wPx, hPx, d, i, iconCount, 1f);
+                float drawnCenterFromBottomDp = (hPx - (drawnSlot[1] + drawnSlot[3]) * 0.5f) / d;
+                float hitBottomDp = LocketViewfinderDrawer.computeExpandedSlotBottomMarginDp(hDp, i, iconCount);
+                float hitCenterFromBottomDp = hitBottomDp + slotH * 0.5f;
+                assertEquals(drawnCenterFromBottomDp, hitCenterFromBottomDp, 0.02f,
+                        "Slot " + i + " hit center must match drawn icon center at hDp=" + hDp);
+                assertTrue(hitBottomDp > prevTop,
+                        "Slot " + i + " hit box must sit strictly above previous target without overlap");
+                prevTop = hitBottomDp + slotH;
+            }
+        }
+    }
+
+    @Test
+    void captureUiReviewAndRecordingFlagsAreReadSafely() {
+        assertFalse(LocketViewfinderDrawer.isReviewOrRecording(null));
+        assertFalse(LocketViewfinderDrawer.isReviewOrRecording(new FakeCaptureUi(false, false, false, false)));
+        assertTrue(LocketViewfinderDrawer.isReviewOrRecording(new FakeCaptureUi(true, false, false, false)));
+        assertTrue(LocketViewfinderDrawer.isReviewOrRecording(new FakeCaptureUi(false, true, false, false)));
+        assertTrue(LocketViewfinderDrawer.isReviewOrRecording(new FakeCaptureUi(false, false, true, false)));
+        assertTrue(LocketViewfinderDrawer.isReviewOrRecording(new FakeCaptureUi(false, false, false, true)));
+    }
+
+    @Test
+    void refreshTriggersZeroPollingComposeStateTickWithoutLooper() {
+        int before = LocketComposeBridge.observeStateTick();
+        LocketViewfinderDrawer.refresh();
+        int after = LocketComposeBridge.observeStateTick();
+        assertEquals(before + 1, after,
+                "refresh() must increment LocketComposeBridge state tick immediately without Handler/Looper");
+    }
+
+    private static final class FakeCaptureUi {
+        @SuppressWarnings("unused") final boolean a;
+        @SuppressWarnings("unused") final boolean d;
+        @SuppressWarnings("unused") final boolean m;
+        @SuppressWarnings("unused") final boolean n;
+
+        FakeCaptureUi(boolean a, boolean d, boolean m, boolean n) {
+            this.a = a;
+            this.d = d;
+            this.m = m;
+            this.n = n;
+        }
     }
 }
