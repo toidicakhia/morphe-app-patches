@@ -71,6 +71,7 @@ import java.util.concurrent.Executors;
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.camera.LocketAlwaysOnFlash;
 import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
 import me.toidicakhia.extension.locket.camera.LocketDisableHaptics;
 import me.toidicakhia.extension.locket.camera.LocketDraftDialog;
@@ -82,6 +83,7 @@ import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
 import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
 import me.toidicakhia.extension.locket.camera.LocketTimer;
+import me.toidicakhia.extension.locket.camera.LocketViewfinderDrawer;
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.captions.LocketCustomCaptionsDialog;
 import me.toidicakhia.extension.locket.debug.LocketCacheCleaner;
@@ -95,6 +97,7 @@ import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.history.LocketVipDialog;
 import me.toidicakhia.extension.locket.history.LocketVipStore;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
+import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
@@ -102,6 +105,7 @@ import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketBaseSheetDialog;
+import me.toidicakhia.extension.locket.ui.LocketIcons;
 import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketOptionPickerDialog;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
@@ -261,7 +265,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private LocketToggleView timeSpoofSwitch;
     private TextView rcExplorerSubtitle;
     private TextView configOverridesSubtitle;
+    private OptionGroupViews viewfinderIconsGroup;
     private OptionGroupViews quickActionPillGroup;
+    private OptionGroupViews alwaysOnFlashGroup;
 
     private boolean initialFocusSeen;
 
@@ -526,7 +532,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         header.setPadding(theme.dp(20), theme.dp(6), theme.dp(8), theme.dp(10));
 
         View logoBadge = ui.buildIconBadge(
-                "ic_locket_logomark", LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT, theme.dp(34), theme.dp(19));
+                "ic_stat_locket", LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT, theme.dp(34), theme.dp(19));
         logoBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(theme.dp(34), theme.dp(34));
         logoLp.rightMargin = theme.dp(12);
@@ -884,7 +890,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         View pauseRow = ui.addToggleRow(
                 card,
-                "ic_eye_slash",
+                "ic_pause",
                 LocketTheme.COLOR_GOLD,
                 LocketTheme.COLOR_GOLD_TINT,
                 "Pause Locket Extra",
@@ -895,6 +901,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.PAUSED.set(host, checked);
                     applyPausedVisualState(checked);
                     LocketQuickActionPill.refresh();
+                    LocketViewfinderDrawer.refresh();
+                    LocketAlwaysOnFlash.refresh();
+                    LocketGhostMode.install(host);
+                    LocketCaptionPresets.pushLiveCustomCaptions();
                 },
                 this::showRestartBanner
         );
@@ -906,6 +916,106 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 FilterCategory.SYSTEM,
                 () -> isBoolModified(LocketSettings.PAUSED)
         );
+
+        if (LocketSettings.isViewfinderDrawerPatchApplied()) {
+            View vfRow = ui.addToggleRow(
+                    card,
+                    "ic_photo_camera",
+                    LocketTheme.COLOR_WHITE_88,
+                    LocketTheme.COLOR_WHITE_08,
+                    "Viewfinder icons",
+                    LocketSettings.VIEWFINDER_ICONS_VISIBLE.description(),
+                    ToggleMode.LIVE,
+                    LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
+                    checked -> {
+                        LocketSettings.VIEWFINDER_ICONS_VISIBLE.set(host, checked);
+                        updateViewfinderIconsGroupState();
+                        LocketViewfinderDrawer.refresh();
+                    },
+                    null
+            );
+            pauseAffectedRows.add(vfRow);
+
+            final OptionGroupViews vfGroup = ui.addCollapsibleOptionGroup(card, buildViewfinderIconsSummary());
+            this.viewfinderIconsGroup = vfGroup;
+            vfGroup.setLazyContentBuilder(() -> {
+                ui.addOptionToggleRow(
+                        vfGroup.trayContainer,
+                        "Exposure (EV)",
+                        LocketSettings.DRAWER_SHOW_EXPOSURE.description(),
+                        LocketSettings.DRAWER_SHOW_EXPOSURE.get(),
+                        checked -> {
+                            LocketSettings.DRAWER_SHOW_EXPOSURE.set(host, checked);
+                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
+                            LocketViewfinderDrawer.refresh();
+                        },
+                        null
+                );
+                ui.addOptionToggleRow(
+                        vfGroup.trayContainer,
+                        "Grid",
+                        LocketSettings.DRAWER_SHOW_GRID.description(),
+                        LocketSettings.DRAWER_SHOW_GRID.get(),
+                        checked -> {
+                            LocketSettings.DRAWER_SHOW_GRID.set(host, checked);
+                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
+                            LocketViewfinderDrawer.refresh();
+                        },
+                        null
+                );
+                ui.addOptionToggleRow(
+                        vfGroup.trayContainer,
+                        "Timer",
+                        LocketSettings.DRAWER_SHOW_TIMER.description(),
+                        LocketSettings.DRAWER_SHOW_TIMER.get(),
+                        checked -> {
+                            LocketSettings.DRAWER_SHOW_TIMER.set(host, checked);
+                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
+                            LocketViewfinderDrawer.refresh();
+                        },
+                        null
+                );
+                ui.addOptionToggleRow(
+                        vfGroup.trayContainer,
+                        "Mic",
+                        LocketSettings.DRAWER_SHOW_MIC.description(),
+                        LocketSettings.DRAWER_SHOW_MIC.get(),
+                        checked -> {
+                            LocketSettings.DRAWER_SHOW_MIC.set(host, checked);
+                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
+                            LocketViewfinderDrawer.refresh();
+                        },
+                        null
+                );
+                ui.addOptionToggleRow(
+                        vfGroup.trayContainer,
+                        "Drafts",
+                        LocketSettings.DRAWER_SHOW_DRAFTS.description(),
+                        LocketSettings.DRAWER_SHOW_DRAFTS.get(),
+                        checked -> {
+                            LocketSettings.DRAWER_SHOW_DRAFTS.set(host, checked);
+                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
+                            LocketViewfinderDrawer.refresh();
+                        },
+                        null
+                );
+            });
+            updateViewfinderIconsGroupState();
+
+            registerSearchEntry(
+                    vfRow,
+                    vfGroup,
+                    "master viewfinder icons drawer overlay buttons camera tools live",
+                    "exposure ev grid timer mic microphone drafts",
+                    FilterCategory.CAMERA,
+                    () -> isBoolModified(LocketSettings.VIEWFINDER_ICONS_VISIBLE)
+                            || isBoolModified(LocketSettings.DRAWER_SHOW_EXPOSURE)
+                            || isBoolModified(LocketSettings.DRAWER_SHOW_GRID)
+                            || isBoolModified(LocketSettings.DRAWER_SHOW_TIMER)
+                            || isBoolModified(LocketSettings.DRAWER_SHOW_MIC)
+                            || isBoolModified(LocketSettings.DRAWER_SHOW_DRAFTS)
+            );
+        }
 
         if (LocketSettings.QUICK_ACTION_PILL.isApplied()
                 || LocketSettings.HISTORY_SEARCH_BOOKMARKS.isApplied()
@@ -989,7 +1099,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
         }
 
-        registerSection(content, "CONTROLS", card);
+        registerSection(content, "MASTER", card);
     }
 
     // ------------------------------------------------------------------
@@ -1034,7 +1144,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasLocationSpoof) {
                 locationSpoofToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_search",
+                        "ic_location",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Location Spoofer",
@@ -1060,7 +1170,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasStreakSpoof) {
                 streakSpoofToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_sparkle",
+                        "ic_flame",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Streak Spoofer",
@@ -1083,7 +1193,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasTimeSpoof) {
                 timeSpoofToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_moon_stars",
+                        "ic_clock",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Time Spoofer",
@@ -1109,7 +1219,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasCustomFont) {
                 customFontToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_text",
+                        "ic_font",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Import custom font (.ttf / .otf)",
@@ -1146,7 +1256,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasHistorySearch) {
                 bookmarksToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_heart",
+                        "ic_bookmark",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Bookmarks Vault",
@@ -1197,7 +1307,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasVip) {
                 vipToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_sparkle",
+                        "ic_star",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "VIP Auto-Save Manager",
@@ -1224,7 +1334,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (hasDrafts) {
                 savedDraftsToolSubtitle = ui.addActionRow(
                         toolsCard,
-                        "ic_save",
+                        "ic_draft",
                         LocketTheme.COLOR_GOLD,
                         LocketTheme.COLOR_GOLD_TINT,
                         "Saved drafts",
@@ -1256,7 +1366,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         TextView celebSub = ui.addActionRow(
                 toolsCard,
-                "ic_search",
+                "ic_people",
                 LocketTheme.COLOR_GOLD,
                 LocketTheme.COLOR_GOLD_TINT,
                 "Celeb finder",
@@ -1270,7 +1380,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         TextView friendInfoSub = ui.addActionRow(
                 toolsCard,
-                "ic_sparkle",
+                "ic_person",
                 LocketTheme.COLOR_GOLD,
                 LocketTheme.COLOR_GOLD_TINT,
                 "Friend info",
@@ -1285,7 +1395,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.REMOTE_CONFIG_EXPLORER.isApplied()) {
             rcExplorerSubtitle = ui.addActionRow(
                     toolsCard,
-                    "ic_search",
+                    "ic_settings",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Remote Config Explorer",
@@ -1301,7 +1411,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.CONFIG_OVERRIDES_ENABLED.isApplied()) {
             configOverridesSubtitle = ui.addActionRow(
                     toolsCard,
-                    "ic_text",
+                    "ic_settings",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Edit hidden config",
@@ -1364,7 +1474,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         TextView viewLogsSub = ui.addActionRow(
                 toolsCard,
-                "ic_text",
+                "ic_bug",
                 LocketTheme.COLOR_WHITE_88,
                 LocketTheme.COLOR_WHITE_08,
                 "View logs",
@@ -1403,7 +1513,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_GATED, "ic_sparkle", true,
                 "Unlock all gated features", ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold flags gates", null);
-        addFeatureToggle(host, card, LocketSettings.UNLOCK_GOLD, "ic_gold_heart", true,
+        addFeatureToggle(host, card, LocketSettings.UNLOCK_GOLD, "ic_crown", true,
                 "Unlock Locket Gold", ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold premium subscription", null);
         addFeatureToggle(host, card, LocketSettings.FEATURE_GATES, "ic_sparkle", true,
                 "Force feature gates", ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold remote config flags", null);
@@ -1412,7 +1522,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             final TextView[] chipRef = new TextView[1];
             TextView chip = ui.addModeChoiceRow(
                     card,
-                    "ic_gold_heart",
+                    "ic_palette",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Gold colour",
@@ -1433,7 +1543,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         addFeatureToggle(host, card, LocketSettings.HIDE_GOLD_BUTTON, "ic_gold_heart", false,
                 "Hide Gold subscribe button", ToggleMode.RESTART, FilterCategory.APPEARANCE, "upsell menu clutter", null);
-        addFeatureToggle(host, card, LocketSettings.YEAR_OF_HORSE_ICON, "ic_sparkle", true,
+        addFeatureToggle(host, card, LocketSettings.YEAR_OF_HORSE_ICON, "ic_year_of_the_horse_monochrome", true,
                 "Year of the Horse icon", ToggleMode.RESTART, FilterCategory.APPEARANCE, "app icon seasonal", null);
 
         addFeatureToggle(host, card, LocketSettings.OLED_BLACK, "ic_moon_stars", true,
@@ -1449,7 +1559,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.CUSTOM_FONT.isApplied()) {
             customFontValueChip = ui.addModeChoiceRow(
                     card,
-                    "ic_text",
+                    "ic_font",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Font",
@@ -1496,11 +1606,110 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         addFeatureToggle(host, card, LocketSettings.WATERMARK_FREE_DOWNLOAD, "ic_save", true,
                 "Watermark-free download", ToggleMode.LIVE, FilterCategory.CAMERA, "save clean photo video dcim movies", null);
 
+        if (LocketSettings.isAlwaysOnFlashPatchApplied()) {
+            View torchRow = ui.addToggleRow(
+                    card,
+                    "ic_flash_small",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    "Always-on flash (hold icon)",
+                    LocketSettings.ALWAYS_ON_FLASH.description(),
+                    ToggleMode.LIVE,
+                    LocketSettings.ALWAYS_ON_FLASH.get(),
+                    checked -> {
+                        LocketSettings.ALWAYS_ON_FLASH.set(host, checked);
+                        updateAlwaysOnFlashGroupState();
+                        LocketAlwaysOnFlash.refresh();
+                    },
+                    null
+            );
+            pauseAffectedRows.add(torchRow);
+
+            final OptionGroupViews torchGroup = ui.addCollapsibleOptionGroup(card, buildAlwaysOnFlashSummary());
+            this.alwaysOnFlashGroup = torchGroup;
+            torchGroup.setLazyContentBuilder(() -> {
+                final TextView[] delayChip = new TextView[1];
+                delayChip[0] = ui.addOptionValueRow(
+                        torchGroup.trayContainer,
+                        "Hold delay",
+                        LocketSettings.TORCH_HOLD_DELAY_MS.get() + " ms",
+                        false,
+                        () -> showTorchHoldDelayPicker(host, () -> {
+                            if (delayChip[0] != null) {
+                                delayChip[0].setText(LocketSettings.TORCH_HOLD_DELAY_MS.get() + " ms");
+                            }
+                            torchGroup.refreshSummary(buildAlwaysOnFlashSummary());
+                            LocketAlwaysOnFlash.refresh();
+                        })
+                );
+                ui.addOptionToggleRow(
+                        torchGroup.trayContainer,
+                        "Auto-off after capture",
+                        LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.description(),
+                        LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.get(),
+                        checked -> {
+                            LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.set(host, checked);
+                            torchGroup.refreshSummary(buildAlwaysOnFlashSummary());
+                            LocketAlwaysOnFlash.refresh();
+                        },
+                        null
+                );
+                ui.addOptionToggleRow(
+                        torchGroup.trayContainer,
+                        "Front camera brightness boost",
+                        LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.description(),
+                        LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get(),
+                        checked -> {
+                            LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.set(host, checked);
+                            torchGroup.refreshSummary(buildAlwaysOnFlashSummary());
+                            LocketAlwaysOnFlash.refresh();
+                        },
+                        null
+                );
+            });
+            updateAlwaysOnFlashGroupState();
+
+            registerSearchEntry(
+                    torchRow,
+                    torchGroup,
+                    "camera always on flash hold icon torch led continuous flashlight live",
+                    "hold delay 250ms 350ms 500ms 750ms auto-off after capture front camera brightness boost",
+                    FilterCategory.CAMERA,
+                    () -> isBoolModified(LocketSettings.ALWAYS_ON_FLASH)
+                            || LocketSettings.TORCH_HOLD_DELAY_MS.get() != LocketSettings.TORCH_HOLD_DELAY_MS.defaultValue()
+                            || isBoolModified(LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE)
+                            || isBoolModified(LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST)
+            );
+        }
+
+        if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
+            final TextView[] zoomChipRef = new TextView[1];
+            TextView zoomChip = ui.addModeChoiceRow(
+                    card,
+                    "ic_expand_content",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    "Extended zoom tap stops",
+                    "Custom zoom cycle when tapping the viewfinder zoom pill (0.5\u00D7\u201310\u00D7)",
+                    ToggleMode.LIVE,
+                    formatZoomStopsChip(),
+                    () -> showZoomTapStopsPicker(host, zoomChipRef[0])
+            );
+            zoomChipRef[0] = zoomChip;
+            View row = rowFromChip(zoomChip);
+            pauseAffectedRows.add(row);
+            registerSearchEntry(
+                    row, null, "camera extended zoom tap stops 0.5x 1x 2x 3x 5x ultrawide ratio cycle live", "",
+                    FilterCategory.CAMERA,
+                    () -> !Arrays.asList(0.5f, 1.0f, 2.0f, 3.0f).equals(LocketSettings.getZoomTapStopsList())
+            );
+        }
+
         if (LocketSettings.CAMERA_FILM_STYLE.isApplied()) {
             final TextView[] filmChipRef = new TextView[1];
             TextView filmChip = ui.addModeChoiceRow(
                     card,
-                    "ic_photo_camera",
+                    "ic_palette",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Camera film style",
@@ -1538,30 +1747,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
         }
 
-        if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
-            final TextView[] zoomChipRef = new TextView[1];
-            TextView zoomChip = ui.addModeChoiceRow(
-                    card,
-                    "ic_expand_content",
-                    LocketTheme.COLOR_GOLD,
-                    LocketTheme.COLOR_GOLD_TINT,
-                    "Zoom tap stops",
-                    "Custom zoom cycle when tapping the viewfinder zoom pill (0.5\u00D7\u201310\u00D7)",
-                    ToggleMode.LIVE,
-                    formatZoomStopsChip(),
-                    () -> showZoomTapStopsPicker(host, zoomChipRef[0])
-            );
-            zoomChipRef[0] = zoomChip;
-            View row = rowFromChip(zoomChip);
-            pauseAffectedRows.add(row);
-            registerSearchEntry(
-                    row, null, "camera zoom tap stops 0.5x 1x 2x 3x 5x ultrawide ratio cycle", "",
-                    FilterCategory.CAMERA,
-                    () -> !LocketSettings.getZoomTapStopsList().isEmpty()
-            );
-        }
-
-        addFeatureToggle(host, card, LocketSettings.VOLUME_ZOOM, "ic_photo_camera", false,
+        addFeatureToggle(host, card, LocketSettings.VOLUME_ZOOM, "ic_expand_content", false,
                 "Volume key zoom", ToggleMode.LIVE, FilterCategory.CAMERA, "volume rocker buttons zoom", null);
         addFeatureToggle(host, card, LocketSettings.ULTRAWIDE_CAMERA, "ic_photo_camera", true,
                 "Ultrawide camera", ToggleMode.RESTART, FilterCategory.CAMERA, "0.5x wide lens standalone", null);
@@ -1698,16 +1884,16 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Fit photos uncropped", ToggleMode.LIVE, FilterCategory.CAMERA, "no crop gallery portrait landscape blur", null);
         addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
                 "Upload motion photos as videos", ToggleMode.LIVE, FilterCategory.CAMERA, "live photo embedded video", null);
-        addFeatureToggle(host, card, LocketSettings.CAMERA_TIMER_ENABLED, "ic_photo_camera", false,
+        addFeatureToggle(host, card, LocketSettings.CAMERA_TIMER_ENABLED, "ic_timer", false,
                 "Camera timer", ToggleMode.LIVE, FilterCategory.CAMERA, "self timer countdown shutter 3s 5s 10s",
                 enabled -> LocketTimer.refresh(host));
-        addFeatureToggle(host, card, LocketSettings.KEEP_SCREEN_AWAKE, "ic_flash_small", false,
+        addFeatureToggle(host, card, LocketSettings.KEEP_SCREEN_AWAKE, "ic_brightness", false,
                 "Keep screen awake", ToggleMode.LIVE, FilterCategory.CAMERA, "screen on sleep timeout",
                 enabled -> LocketKeepAwake.apply(host));
-        addFeatureToggle(host, card, LocketSettings.CAMERA_BRIGHTNESS_BOOST, "ic_flash_small", true,
+        addFeatureToggle(host, card, LocketSettings.CAMERA_BRIGHTNESS_BOOST, "ic_brightness", true,
                 "Camera brightness boost", ToggleMode.LIVE, FilterCategory.CAMERA, "full brightness viewfinder",
                 enabled -> LocketBrightnessBoost.apply(host));
-        addFeatureToggle(host, card, LocketSettings.CAMERA_GRID_OVERLAY, "ic_add_box", false,
+        addFeatureToggle(host, card, LocketSettings.CAMERA_GRID_OVERLAY, "ic_grid", false,
                 "Camera grid overlay", ToggleMode.LIVE, FilterCategory.CAMERA, "rule of thirds composition grid",
                 enabled -> LocketGridOverlay.apply(host));
         addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true,
@@ -1721,7 +1907,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.MOMENT_DRAFTS.isApplied()) {
             View draftsRow = ui.addToggleRow(
                     card,
-                    "ic_save",
+                    "ic_draft",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Moment drafts",
@@ -1794,10 +1980,14 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketTheme.COLOR_GOLD_TINT,
                     "Custom captions studio",
                     LocketSettings.CUSTOM_CAPTIONS_STUDIO.description(),
-                    ToggleMode.RESTART,
+                    ToggleMode.LIVE,
                     LocketSettings.CUSTOM_CAPTIONS_STUDIO.get(),
-                    checked -> LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(host, checked),
-                    this::showRestartBanner
+                    checked -> {
+                        LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(host, checked);
+                        LocketPreferences.flush(host);
+                        LocketCaptionPresets.pushLiveCustomCaptions();
+                    },
+                    null
             );
             customCaptionsSwitch = LocketSheetComponents.findToggleView(capRow);
             pauseAffectedRows.add(capRow);
@@ -1899,7 +2089,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.HISTORY_SEARCH_BOOKMARKS.isApplied()) {
             View hsbRow = ui.addToggleRow(
                     card,
-                    "ic_search",
+                    "ic_bookmark",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "History search & Bookmarks Vault",
@@ -1949,7 +2139,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.VIP_AUTO_SAVE.isApplied()) {
             View vipRow = ui.addToggleRow(
                     card,
-                    "ic_sparkle",
+                    "ic_star",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "VIP Auto-Save",
@@ -2014,7 +2204,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
         }
 
-        addFeatureToggle(host, card, LocketSettings.MONTHLY_REWIND, "ic_sparkle", true,
+        addFeatureToggle(host, card, LocketSettings.MONTHLY_REWIND, "ic_videocam", true,
                 "Monthly Rewind 24/7", ToggleMode.RESTART, FilterCategory.PRIVACY, "history recap monthly", null);
         addFeatureToggle(host, card, LocketSettings.CATCH_UP_DECK, "ic_sparkle", false,
                 "Unlock Catch Up deck", ToggleMode.RESTART, FilterCategory.PRIVACY, "history missed swipe deck", null);
@@ -2033,17 +2223,17 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void buildFriendsAndNetworkSection(Activity host, LinearLayout content) {
         LinearLayout card = ui.buildCard();
 
-        addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_sparkle", true,
+        addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
                 "Unlock Groups, Rollcall & Birthday", ToggleMode.RESTART, FilterCategory.PRIVACY, "friends groups rollcall birthday frame", null);
         addFeatureToggle(host, card, LocketSettings.QR_SCANNER, "ic_qr_code", true,
                 "QR code scanner", ToggleMode.RESTART, FilterCategory.CAMERA, "friends profile qr scan", null);
-        addFeatureToggle(host, card, LocketSettings.RAISE_FRIEND_LIMIT, "ic_sparkle", false,
+        addFeatureToggle(host, card, LocketSettings.RAISE_FRIEND_LIMIT, "ic_people", false,
                 "Raise friend limit", ToggleMode.RESTART, FilterCategory.PRIVACY, "friends cap 20 1000", null);
-        addFeatureToggle(host, card, LocketSettings.USERNAME_SUGGESTIONS, "ic_text", false,
+        addFeatureToggle(host, card, LocketSettings.USERNAME_SUGGESTIONS, "ic_person", false,
                 "Username suggestions", ToggleMode.RESTART, FilterCategory.PRIVACY, "friends handle claim", null);
-        addFeatureToggle(host, card, LocketSettings.FOF_SUGGESTIONS, "ic_sparkle", false,
+        addFeatureToggle(host, card, LocketSettings.FOF_SUGGESTIONS, "ic_people", false,
                 "Friends-of-friends suggestions", ToggleMode.RESTART, FilterCategory.PRIVACY, "mutual friends add", null);
-        addFeatureToggle(host, card, LocketSettings.FRESHER_CACHE, "ic_flash_small", false,
+        addFeatureToggle(host, card, LocketSettings.FRESHER_CACHE, "ic_refresh", false,
                 "Fresher friend & profile cache", ToggleMode.RESTART, FilterCategory.SYSTEM, "network cache refresh 1 hour", null);
         addFeatureToggle(host, card, LocketSettings.GROUPS_HEARTBEAT, "ic_flash_small", false,
                 "Groups heartbeat (data saver)", ToggleMode.RESTART, FilterCategory.SYSTEM, "network websocket 5 minutes battery", null);
@@ -2084,7 +2274,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.FRIEND_LAST_SEND_ENABLED.isApplied()) {
             View lastSendRow = ui.addToggleRow(
                     card,
-                    "ic_moon_stars",
+                    "ic_clock",
                     LocketTheme.COLOR_WHITE_88,
                     LocketTheme.COLOR_WHITE_08,
                     "Friend last locket timestamp",
@@ -2121,17 +2311,55 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void buildPrivacyAndSpoofersSection(Activity host, LinearLayout content) {
         LinearLayout card = ui.buildCard();
 
-        addFeatureToggle(host, card, LocketSettings.GHOST_CHAT, "ic_eye_slash", true,
-                "Ghost mode for chat", ToggleMode.RESTART, FilterCategory.PRIVACY, "read receipts dm unseen", null);
         addFeatureToggle(host, card, LocketSettings.GHOST_LOCKETS, "ic_eye_slash", true,
-                "Ghost mode for Lockets", ToggleMode.RESTART, FilterCategory.PRIVACY, "viewed receipts silent view", null);
+                "Ghost mode for Lockets", ToggleMode.LIVE, FilterCategory.PRIVACY, "viewed receipts silent view ghost lockets",
+                enabled -> {
+                    LocketPreferences.flush(host);
+                    LocketQuickActionPill.refresh();
+                    LocketGhostMode.install(host);
+                });
+        addFeatureToggle(host, card, LocketSettings.GHOST_CHAT, "ic_eye_slash", true,
+                "Ghost mode for chat", ToggleMode.LIVE, FilterCategory.PRIVACY, "read receipts dm unseen ghost chat",
+                enabled -> {
+                    LocketPreferences.flush(host);
+                    LocketQuickActionPill.refresh();
+                    LocketGhostMode.install(host);
+                });
+        if (LocketSettings.GHOST_LOCKETS.isApplied() || LocketSettings.GHOST_CHAT.isApplied()) {
+            View ghostIconRow = ui.addToggleRow(
+                    card,
+                    "ic_eye",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    "Show Mark as Viewed / Read icon",
+                    LocketSettings.GHOST_SHOW_MARK_ICON.description(),
+                    ToggleMode.LIVE,
+                    LocketSettings.GHOST_SHOW_MARK_ICON.get(),
+                    checked -> {
+                        LocketSettings.GHOST_SHOW_MARK_ICON.set(host, checked);
+                        LocketPreferences.flush(host);
+                        LocketQuickActionPill.refresh();
+                        LocketGhostMode.install(host);
+                    },
+                    null
+            );
+            pauseAffectedRows.add(ghostIconRow);
+            registerSearchEntry(
+                    ghostIconRow,
+                    null,
+                    "privacy ghost mode show mark as viewed read eye icon button live",
+                    "",
+                    FilterCategory.PRIVACY,
+                    () -> isBoolModified(LocketSettings.GHOST_SHOW_MARK_ICON)
+            );
+        }
         addFeatureToggle(host, card, LocketSettings.EXIF_SCRUBBER, "ic_shield_verified", true,
                 "Strip upload metadata", ToggleMode.LIVE, FilterCategory.PRIVACY, "exif gps scrubber jpeg mp4", null);
 
         if (LocketSettings.LOCATION_SPOOF_ENABLED.isApplied()) {
             View locRow = ui.addToggleRow(
                     card,
-                    "ic_search",
+                    "ic_location",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Spoof location",
@@ -2169,7 +2397,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
             View strRow = ui.addToggleRow(
                     card,
-                    "ic_sparkle",
+                    "ic_flame",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Spoof streak",
@@ -2204,7 +2432,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (LocketSettings.TIME_SPOOF_ENABLED.isApplied()) {
             View timeRow = ui.addToggleRow(
                     card,
-                    "ic_moon_stars",
+                    "ic_clock",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Spoof time",
@@ -2311,7 +2539,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Account data export", ToggleMode.RESTART, FilterCategory.PRIVACY, "download data gdpr export", null);
         addFeatureToggle(host, card, LocketSettings.BYPASS_RECAPTCHA, "ic_shield_verified", false,
                 "Bypass reCAPTCHA gates", ToggleMode.RESTART, FilterCategory.PRIVACY, "captcha verification skip", null);
-        addFeatureToggle(host, card, LocketSettings.UPLOAD_FAILURE_NOTIFICATIONS, "ic_sparkle", false,
+        addFeatureToggle(host, card, LocketSettings.UPLOAD_FAILURE_NOTIFICATIONS, "ic_info", false,
                 "Upload failure notifications", ToggleMode.RESTART, FilterCategory.PRIVACY, "moment upload failed alert", null);
 
         registerSection(content, "PRIVACY & SPOOFERS", card);
@@ -2328,7 +2556,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             final TextView[] refreshChipRef = new TextView[1];
             TextView refreshChip = ui.addModeChoiceRow(
                     card,
-                    "ic_moon_stars",
+                    "ic_clock",
                     LocketTheme.COLOR_GOLD,
                     LocketTheme.COLOR_GOLD_TINT,
                     "Widget refresh interval",
@@ -2387,7 +2615,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
             View battRow = ui.addToggleRow(
                     card,
-                    "ic_flash_small",
+                    "ic_battery",
                     LocketTheme.COLOR_WHITE_88,
                     LocketTheme.COLOR_WHITE_08,
                     "Pause widget on low battery",
@@ -2435,7 +2663,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_BADGES, "ic_sparkle", false,
                     "Widget: Hide badges & streak", ToggleMode.LIVE, FilterCategory.SYSTEM, "home screen widget badge",
                     enabled -> notifyWidgetChanged(host));
-            addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_FRAME, "ic_add_box", false,
+            addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_FRAME, "ic_widget", false,
                     "Widget: Hide widget frame", ToggleMode.LIVE, FilterCategory.SYSTEM, "home screen widget decorative border",
                     enabled -> notifyWidgetChanged(host));
 
@@ -2505,11 +2733,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
         }
 
-        addFeatureToggle(host, card, LocketSettings.CONFIG_OVERRIDES_ENABLED, "ic_text", false,
+        addFeatureToggle(host, card, LocketSettings.CONFIG_OVERRIDES_ENABLED, "ic_settings", false,
                 "Config overrides", ToggleMode.RESTART, FilterCategory.SYSTEM, "debug hidden feature config", null);
 
         if (LocketSettings.UPLOAD_DEBUG.isApplied()) {
-            addFeatureToggle(host, card, LocketSettings.UPLOAD_DEBUG, "ic_flash_small", false,
+            addFeatureToggle(host, card, LocketSettings.UPLOAD_DEBUG, "ic_bug", false,
                     "Upload size debug", ToggleMode.LIVE, FilterCategory.SYSTEM, "debug toast file size logcat", null);
             TextView lastUpSub = ui.addActionRow(
                     card,
@@ -2528,7 +2756,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (lastExit != null) {
             TextView exitSub = ui.addActionRow(
                     card,
-                    "ic_block",
+                    "ic_info",
                     LocketTheme.COLOR_DANGER,
                     LocketTheme.COLOR_DANGER_TINT,
                     "Last exit",
@@ -2541,7 +2769,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         TextView restartSub = ui.addActionRow(
                 card,
-                "ic_flash_small",
+                "ic_refresh",
                 LocketTheme.COLOR_GOLD,
                 LocketTheme.COLOR_GOLD_TINT,
                 "Restart Locket",
@@ -2553,7 +2781,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         TextView resetSub = ui.addActionRow(
                 card,
-                "ic_delete",
+                "ic_reset",
                 LocketTheme.COLOR_DANGER,
                 LocketTheme.COLOR_DANGER_TINT,
                 "Reset settings",
@@ -2572,6 +2800,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private void buildAboutSection(Activity host, LinearLayout content) {
         LinearLayout card = ui.buildCard();
+        float d = theme.density();
 
         View hero = ui.addAuthorSpotlightCard(
                 card,
@@ -2580,11 +2809,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "OWNER",
                 "morphe-app-patches \u00B7 " + bundleVersion(),
                 OWNER_REPO_LABEL + " \u00B7 App v" + appVersion(host),
-                null,
+                LocketIcons.buildGitHubDrawable(d, LocketTheme.COLOR_GOLD),
                 "GitHub",
                 () -> openExternalUrl(host, OWNER_REPO_URL, "GitHub URL"),
                 () -> copyTextWithToast(host, "GitHub URL", OWNER_REPO_URL, "Copied repository URL"),
-                null,
+                LocketIcons.buildKofiDrawable(d, LocketTheme.COLOR_WHITE),
                 "Donate (Ko-fi)",
                 () -> openExternalUrl(host, DONATION_URL, "Ko-fi URL"),
                 () -> copyTextWithToast(host, "Ko-fi URL", DONATION_URL, "Copied Ko-fi URL")
@@ -2597,7 +2826,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         View dinoRow = ui.addCompactCreditRow(
                 card,
-                null,
+                LocketIcons.buildGitHubDrawable(d, LocketTheme.COLOR_WHITE_60),
                 "dinokhoa",
                 "Collaborator / Maintainer \u00B7 github.com/n0td1n0kh0a",
                 "ic_chevron_right",
@@ -2608,7 +2837,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         View akiraRow = ui.addCompactCreditRow(
                 card,
-                null,
+                LocketIcons.buildGitHubDrawable(d, LocketTheme.COLOR_WHITE_60),
                 "RyuuseiAkira",
                 "Settings UI & restored features adapted from RyuuseiAkira/locket-patches (GPL-3.0)",
                 "ic_chevron_right",
@@ -2619,7 +2848,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         View kazeRow = ui.addCompactCreditRow(
                 card,
-                null,
+                LocketIcons.buildGitHubDrawable(d, LocketTheme.COLOR_WHITE_60),
                 "k4z3x0r",
                 "Upstream credits \u00B7 k4z3x0r/kazexor-patches (GPL-3.0)",
                 "ic_chevron_right",
@@ -2730,28 +2959,54 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         new LocketOptionPickerDialog(host, theme, b.build(), null).show();
     }
 
+    private void showTorchHoldDelayPicker(Activity host, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Hold delay")
+                .subtitle("How long to hold the viewfinder flash icon to toggle always-on torch (200\u20131000 ms)")
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(LocketSettings.TORCH_HOLD_DELAY_MS.min(), LocketSettings.TORCH_HOLD_DELAY_MS.max())
+                .unit("ms")
+                .currentValue(Integer.toString(LocketSettings.TORCH_HOLD_DELAY_MS.get()))
+                .defaultValue(Integer.toString(LocketSettings.TORCH_HOLD_DELAY_MS.defaultValue()))
+                .addPreset("250 ms", "250")
+                .addPreset("350 ms (Default)", "350")
+                .addPreset("500 ms", "500")
+                .addPreset("750 ms", "750")
+                .onSave(val -> {
+                    LocketSettings.TORCH_HOLD_DELAY_MS.set(host, Integer.parseInt(val));
+                    LocketPreferences.flush(host);
+                    LocketAlwaysOnFlash.refresh();
+                })
+                .onReset(() -> {
+                    LocketSettings.TORCH_HOLD_DELAY_MS.set(host, LocketSettings.TORCH_HOLD_DELAY_MS.defaultValue());
+                    LocketPreferences.flush(host);
+                    LocketAlwaysOnFlash.refresh();
+                })
+                .build();
+        new LocketOptionPickerDialog(host, theme, spec, onSaved).show();
+    }
+
     private void showZoomTapStopsPicker(Activity host, TextView chip) {
         String currentEditable = formatZoomStopsEditableCurrent();
-        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Zoom tap stops")
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Extended zoom tap stops")
                 .subtitle("Custom stop cycle when tapping the viewfinder zoom pill (2\u20138 stops, 0.5\u00D7\u201310\u00D7)")
                 .kind(LocketOptionPickerDialog.InputKind.ZOOM_STOPS)
                 .currentValue(currentEditable)
-                .defaultValue("0.5, 1, 2, 3, 5")
+                .defaultValue("0.5, 1, 2, 3")
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7", "0.5, 1, 2")
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 3\u00D7", "0.5, 1, 3")
-                .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7", "0.5, 1, 2, 3")
-                .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7 (Default)", "0.5, 1, 2, 3, 5")
+                .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (Default)", "0.5, 1, 2, 3")
+                .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7", "0.5, 1, 2, 3, 5")
                 .addPreset("1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (No ultrawide)", "1, 2, 3")
                 .onSave(val -> {
-                    LocketSettings.setZoomTapStops(host, normalizeZoomTapStopsForStorage(val));
+                    LocketSettings.setZoomTapStops(host, val);
                     LocketPreferences.flush(host);
                     if (chip != null) {
                         chip.setText(formatZoomStopsChip());
                     }
-                    Toast.makeText(host, "Zoom stops updated", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(host, "Zoom stops updated live", Toast.LENGTH_SHORT).show();
                 })
                 .onReset(() -> {
-                    LocketSettings.ZOOM_TAP_STOPS.set(host, "");
+                    LocketSettings.setZoomTapStops(host, LocketSettings.ZOOM_TAP_STOPS.defaultValue());
                     LocketPreferences.flush(host);
                     if (chip != null) {
                         chip.setText(formatZoomStopsChip());
@@ -3560,7 +3815,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (customCaptionsOptionGroup != null) {
             customCaptionsOptionGroup.refreshSummary(chipLabel);
         }
-        showRestartBanner();
+        if (!LocketCaptionPresets.isLiveSyncAvailable()) {
+            showRestartBanner();
+        }
     }
 
     private void showRestartBanner() {
@@ -3589,13 +3846,29 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         for (OptionGroupViews group : pauseAffectedOptionGroups) {
             group.setActive(!paused);
         }
+        updateViewfinderIconsGroupState();
         updateQuickActionPillGroupState();
+        updateAlwaysOnFlashGroupState();
+    }
+
+    private void updateViewfinderIconsGroupState() {
+        if (viewfinderIconsGroup != null) {
+            boolean active = !LocketSettings.PAUSED.get() && LocketSettings.VIEWFINDER_ICONS_VISIBLE.get();
+            viewfinderIconsGroup.setActive(active);
+        }
     }
 
     private void updateQuickActionPillGroupState() {
         if (quickActionPillGroup != null) {
             boolean active = !LocketSettings.PAUSED.get() && LocketSettings.QUICK_ACTION_PILL.get();
             quickActionPillGroup.setActive(active);
+        }
+    }
+
+    private void updateAlwaysOnFlashGroupState() {
+        if (alwaysOnFlashGroup != null) {
+            boolean active = !LocketSettings.PAUSED.get() && LocketSettings.ALWAYS_ON_FLASH.get();
+            alwaysOnFlashGroup.setActive(active);
         }
     }
 
@@ -3613,6 +3886,38 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private static View rowFromChip(TextView chip) {
         return (View) chip.getParent();
+    }
+
+    private String buildViewfinderIconsSummary() {
+        StringBuilder sb = new StringBuilder(48);
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_EXPOSURE.get(), "Exposure");
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_GRID.get(), "Grid");
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_TIMER.get(), "Timer");
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_MIC.get(), "Mic");
+        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_DRAFTS.get(), "Drafts");
+        return sb.length() > 0 ? sb.toString() : "All tools hidden";
+    }
+
+    private String buildAlwaysOnFlashSummary() {
+        StringBuilder sb = new StringBuilder(48);
+        sb.append("Hold ").append(LocketSettings.TORCH_HOLD_DELAY_MS.get()).append(" ms");
+        if (LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.get()) {
+            sb.append(" \u00B7 Auto-off");
+        }
+        sb.append(LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get()
+                ? " \u00B7 Front boost ON"
+                : " \u00B7 Front boost OFF");
+        return sb.toString();
+    }
+
+    private static void appendSummaryItem(StringBuilder sb, boolean include, String label) {
+        if (!include) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append(" \u00B7 ");
+        }
+        sb.append(label);
     }
 
     private String buildQuickActionPillSummary() {
@@ -3730,7 +4035,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private String formatZoomStopsChip() {
         String raw = LocketSettings.getZoomTapStopsText();
         if (raw.isEmpty()) {
-            return "0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7";
+            return "0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7";
         }
         try {
             return LocketOptionPickerDialog.formatZoomStopsDisplay(raw);
@@ -3742,7 +4047,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private String formatZoomStopsEditableCurrent() {
         String raw = LocketSettings.getZoomTapStopsText();
         if (raw.isEmpty()) {
-            return "0.5, 1, 2, 3, 5";
+            return "0.5, 1, 2, 3";
         }
         try {
             return LocketOptionPickerDialog.formatZoomStopsEditable(raw);

@@ -26,12 +26,19 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import android.graphics.drawable.Drawable;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -183,9 +190,11 @@ class LocketThemeTest {
     void uiComponentsUseDynamicPackageNameWeakRefsAndDisableHapticsSetting() throws Exception {
         String themeSrc = readSource("LocketTheme.java");
         assertTrue(themeSrc.contains("context.getPackageName()"),
-                "LocketTheme must resolve resources via context.getPackageName()");
-        assertFalse(themeSrc.contains("\"com.locket.Locket\""),
-                "LocketTheme must never hardcode com.locket.Locket");
+                "LocketTheme must resolve resources via context.getPackageName() first");
+        assertTrue(themeSrc.contains("\"com.locket.Locket\""),
+                "LocketTheme must fall back to com.locket.Locket for cloned APKs when host id == 0");
+        assertTrue(themeSrc.contains("LocketIcons.create("),
+                "LocketTheme must fall back to LocketIcons.create when native drawable id == 0");
 
         String baseSrc = readSource("LocketBaseSheetDialog.java");
         assertTrue(baseSrc.contains("WeakReference<Activity>"),
@@ -207,11 +216,210 @@ class LocketThemeTest {
                 "Dead showChoiceSheet should be removed from LocketSheetComponents");
         assertFalse(componentsSrc.contains("return 48f;"),
                 "LocketModalSheetDialog must use theme.dp(48) rather than raw pixels");
+        assertFalse(componentsSrc.contains("theme.dp(8), theme.dp(8)"),
+                "LocketSheetComponents must never fall back to an 8dp dot");
+        assertFalse(componentsSrc.contains("Typeface.DEFAULT"),
+                "LocketSheetComponents must use LocketFonts/theme typefaces, never Roboto Typeface.DEFAULT");
+    }
+
+    @Test
+    void everyIconReferencedInExtraDialogAndSheetUiIsCoveredByNative252OrLocketIcons() throws Exception {
+        String extraDialogSrc = readRelSource(
+                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+        String sheetComponentsSrc = readSource("LocketSheetComponents.java");
+        String optionPickerSrc = readSource("LocketOptionPickerDialog.java");
+
+        Pattern iconPattern = Pattern.compile("\"(ic_[a-zA-Z0-9_]+|media3_icon_[a-zA-Z0-9_]+)\"");
+        Set<String> referencedIcons = new LinkedHashSet<>();
+        for (String src : Arrays.asList(extraDialogSrc, sheetComponentsSrc, optionPickerSrc)) {
+            Matcher matcher = iconPattern.matcher(src);
+            while (matcher.find()) {
+                referencedIcons.add(matcher.group(1));
+            }
+        }
+        assertFalse(referencedIcons.isEmpty(), "Expected icon references in UI sources");
+
+        List<String> unmapped = new ArrayList<>();
+        for (String iconName : referencedIcons) {
+            if (!LocketIcons.isCovered(iconName)) {
+                unmapped.add(iconName);
+            }
+        }
+        assertTrue(unmapped.isEmpty(),
+                "Every icon referenced in LocketExtraDialog/UI must be a verified 2.5.2 drawable or registered in LocketIcons; unmapped: " + unmapped);
+
+        // Guard against null or empty icon names passed into row/badge factories in LocketExtraDialog.
+        assertFalse(
+                Pattern.compile("(?:addToggleRow|addActionRow|addModeChoiceRow)\\s*\\(\\s*\\w+\\s*,\\s*(?:null|\"\")")
+                        .matcher(extraDialogSrc).find(),
+                "LocketExtraDialog must never pass null or empty icon names to addToggleRow/addActionRow/addModeChoiceRow");
+        assertFalse(
+                Pattern.compile("addFeatureToggle\\s*\\([^;]*?,\\s*(?:null|\"\")\\s*,\\s*(?:true|false)")
+                        .matcher(extraDialogSrc).find(),
+                "LocketExtraDialog must never pass null or empty icon names to addFeatureToggle");
+        assertFalse(
+                Pattern.compile("(?:buildIconBadge|buildTintedIcon|buildIconTouchButton)\\s*\\(\\s*(?:null|\"\")")
+                        .matcher(extraDialogSrc).find(),
+                "LocketExtraDialog must never pass null or empty icon names to buildIconBadge/buildTintedIcon/buildIconTouchButton");
+    }
+
+    @Test
+    void locketIconsCreatesValidNonNullDrawablesWithPositiveBoundsForEveryRegisteredIcon() {
+        List<String> requiredIcons = Arrays.asList(
+                "ic_locket_logomark", "ic_stat_locket", "ic_eye_slash", "ic_eye",
+                "ic_search", "ic_save", "ic_delete", "ic_settings", "ic_checkmark",
+                "ic_dialog_check", "ic_shield_locked", "ic_shield_verified", "ic_photo_library",
+                "ic_activity_sparkles", "ic_sparkle", "media3_icon_bookmark_unfilled",
+                "media3_icon_bookmark_filled", "ic_bookmark", "ic_bookmark_filled",
+                "ic_star", "ic_grid", "ic_timer", "ic_mic", "ic_draft", "ic_font",
+                "ic_clock", "ic_location", "ic_crown", "ic_pause", "ic_refresh",
+                "ic_reset", "ic_bug", "ic_info", "ic_chevron_down", "ic_chevron_right",
+                "ic_close_v2", "ic_github", "ic_discord", "ic_kofi"
+        );
+        for (String name : requiredIcons) {
+            assertTrue(LocketIcons.hasIcon(name), "Missing required vector icon: " + name);
+        }
+
+        Set<String> allRegistered = LocketIcons.registeredNames();
+        assertTrue(allRegistered.size() >= requiredIcons.size());
+        for (String name : allRegistered) {
+            assertTrue(LocketIcons.hasIcon(name));
+            Drawable drawable = LocketIcons.create(name, 3.0f);
+            assertNotNull(drawable, "LocketIcons.create returned null for " + name);
+            assertTrue(drawable.getIntrinsicWidth() > 0, "Non-positive width for " + name);
+            assertTrue(drawable.getIntrinsicHeight() > 0, "Non-positive height for " + name);
+            assertEquals(72, drawable.getIntrinsicWidth(), "Expected 24dp * 3.0f = 72px width for " + name);
+            assertEquals(72, drawable.getIntrinsicHeight(), "Expected 24dp * 3.0f = 72px height for " + name);
+
+            Drawable mutated = drawable.mutate();
+            assertNotNull(mutated, "mutate() returned null for " + name);
+            mutated.setTint(LocketTheme.COLOR_GOLD);
+            mutated.setAlpha(210);
+            assertEquals(210, mutated.getAlpha(), "Alpha round-trip failed for " + name);
+
+            LocketIcons.IconSpec spec = LocketIcons.specFor(name);
+            assertNotNull(spec, "IconSpec missing for " + name);
+            boolean hasGeometry = false;
+            if (spec.fillData != null) {
+                List<LocketIcons.PathOp> ops = LocketIcons.parseCommands(spec.fillData);
+                assertFalse(ops.isEmpty(), "Empty fill path for " + name);
+                assertFiniteOps(name, ops);
+                hasGeometry = true;
+            }
+            if (spec.strokeData != null) {
+                List<LocketIcons.PathOp> ops = LocketIcons.parseCommands(spec.strokeData);
+                assertFalse(ops.isEmpty(), "Empty stroke path for " + name);
+                assertFiniteOps(name, ops);
+                assertTrue(spec.strokeWidth > 0f, "Stroke width must be positive for " + name);
+                hasGeometry = true;
+            }
+            assertTrue(hasGeometry, "IconSpec has neither fill nor stroke geometry for " + name);
+        }
+
+        assertFalse(LocketIcons.hasIcon(null));
+        assertFalse(LocketIcons.hasIcon(""));
+        assertFalse(LocketIcons.hasIcon("ic_nonexistent_icon_xyz"));
+        assertNull(LocketIcons.create("ic_nonexistent_icon_xyz", 3.0f));
+
+        assertNotNull(LocketIcons.buildGitHubDrawable(3.0f, LocketTheme.COLOR_GOLD));
+        assertNotNull(LocketIcons.buildDiscordDrawable(3.0f, LocketTheme.COLOR_WHITE));
+        assertNotNull(LocketIcons.buildKofiDrawable(3.0f, LocketTheme.COLOR_WHITE));
+    }
+
+    @Test
+    void locketThemeResolvesHostPackageThenStockFallbackThenVectorRegistry() {
+        List<String> queriedPackages = new ArrayList<>();
+        int hostHit = LocketTheme.resolveDrawableResId((name, type, pkg) -> {
+            queriedPackages.add(pkg);
+            return "com.locket.Locket.morphe".equals(pkg) ? 0x7f070123 : 0;
+        }, "ic_flash_small", "com.locket.Locket.morphe");
+        assertEquals(0x7f070123, hostHit);
+        assertEquals(Arrays.asList("com.locket.Locket.morphe"), queriedPackages);
+
+        queriedPackages.clear();
+        int stockFallbackHit = LocketTheme.resolveDrawableResId((name, type, pkg) -> {
+            queriedPackages.add(pkg);
+            return "com.locket.Locket".equals(pkg) ? 0x7f070456 : 0;
+        }, "ic_flash_small", "com.locket.Locket.morphe");
+        assertEquals(0x7f070456, stockFallbackHit);
+        assertEquals(Arrays.asList("com.locket.Locket.morphe", "com.locket.Locket"), queriedPackages);
+
+        queriedPackages.clear();
+        int bothMiss = LocketTheme.resolveDrawableResId((name, type, pkg) -> {
+            queriedPackages.add(pkg);
+            return 0;
+        }, "ic_eye_slash", "com.locket.Locket");
+        assertEquals(0, bothMiss);
+        assertEquals(Arrays.asList("com.locket.Locket"), queriedPackages);
+
+        // When context is unavailable or resource id is 0, loadLocketDrawable falls back to LocketIcons.
+        Drawable fallback = LocketTheme.loadLocketDrawable(null, "ic_eye_slash");
+        assertNotNull(fallback);
+        assertTrue(fallback.getIntrinsicWidth() > 0);
+        assertTrue(fallback.getIntrinsicHeight() > 0);
+    }
+
+    @Test
+    void locketExtraDialogHasParityControlsAndZeroProModeOrRobotoFallbacks() throws Exception {
+        String extraSrc = readRelSource(
+                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+
+        assertFalse(extraSrc.contains("PRO_MODE"), "PRO_MODE must be completely absent");
+        assertFalse(extraSrc.contains("LocketProMode"), "LocketProMode must be completely absent");
+        assertFalse(extraSrc.contains("Typeface.DEFAULT"),
+                "LocketExtraDialog must use LocketFonts.resolveUiTypeface/theme fonts, never Roboto");
+
+        // MASTER -> Viewfinder icons + 5 drawer toggles
+        assertTrue(extraSrc.contains("isViewfinderDrawerPatchApplied()"));
+        assertTrue(extraSrc.contains("VIEWFINDER_ICONS_VISIBLE"));
+        assertTrue(extraSrc.contains("DRAWER_SHOW_EXPOSURE"));
+        assertTrue(extraSrc.contains("DRAWER_SHOW_GRID"));
+        assertTrue(extraSrc.contains("DRAWER_SHOW_TIMER"));
+        assertTrue(extraSrc.contains("DRAWER_SHOW_MIC"));
+        assertTrue(extraSrc.contains("DRAWER_SHOW_DRAFTS"));
+        assertTrue(extraSrc.contains("LocketViewfinderDrawer.refresh()"));
+
+        // CAMERA -> Always-on flash + sub-tray
+        assertTrue(extraSrc.contains("isAlwaysOnFlashPatchApplied()"));
+        assertTrue(extraSrc.contains("ALWAYS_ON_FLASH"));
+        assertTrue(extraSrc.contains("TORCH_HOLD_DELAY_MS"));
+        assertTrue(extraSrc.contains("TORCH_AUTO_OFF_AFTER_CAPTURE"));
+        assertTrue(extraSrc.contains("TORCH_FRONT_BRIGHTNESS_BOOST"));
+        assertTrue(extraSrc.contains("LocketAlwaysOnFlash.refresh()"));
+
+        // CAMERA -> Extended zoom tap stops LIVE with 0.5, 1, 2, 3 default
+        assertTrue(extraSrc.contains("\"Extended zoom tap stops\""));
+        assertTrue(extraSrc.contains(".defaultValue(\"0.5, 1, 2, 3\")"));
+
+        // CAPTIONS -> Custom captions studio LIVE
+        assertTrue(extraSrc.contains("LocketCaptionPresets.pushLiveCustomCaptions()"));
+
+        // PRIVACY -> Ghost Lockets & Ghost Chat LIVE + Show Mark as Viewed / Read icon (ic_eye)
+        assertTrue(extraSrc.contains("GHOST_SHOW_MARK_ICON"));
+        assertTrue(extraSrc.contains("\"Show Mark as Viewed / Read icon\""));
+        assertTrue(extraSrc.contains("\"ic_eye\""));
+        assertTrue(extraSrc.contains("LocketGhostMode.install(host)"));
+
+        // Credits render crisp GitHub & Ko-fi icons from LocketIcons
+        assertTrue(extraSrc.contains("LocketIcons.buildGitHubDrawable("));
+        assertTrue(extraSrc.contains("LocketIcons.buildKofiDrawable("));
+    }
+
+    private static void assertFiniteOps(String iconName, List<LocketIcons.PathOp> ops) {
+        for (LocketIcons.PathOp op : ops) {
+            assertTrue(Float.isFinite(op.x1) && Float.isFinite(op.y1)
+                            && Float.isFinite(op.x2) && Float.isFinite(op.y2)
+                            && Float.isFinite(op.x3) && Float.isFinite(op.y3),
+                    "Non-finite coordinate in path for " + iconName);
+        }
     }
 
     private static String readSource(String fileName) throws Exception {
-        Path path = Paths.get(
-                "src/main/java/me/toidicakhia/extension/locket/ui/" + fileName);
+        return readRelSource("src/main/java/me/toidicakhia/extension/locket/ui/" + fileName);
+    }
+
+    private static String readRelSource(String relPath) throws Exception {
+        Path path = Paths.get(relPath);
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8)
                 .replace("\r\n", "\n");
     }

@@ -67,6 +67,12 @@ public final class LocketTheme {
     public static final String FONT_RES_SEMIBOLD = "proxima_soft_semibold";
     public static final String FONT_RES_MEDIUM = "proxima_soft_medium";
 
+    static final String STOCK_LOCKET_PACKAGE = "com.locket.Locket";
+
+    interface IdentifierLookup {
+        int getIdentifier(String name, String defType, String defPackage);
+    }
+
     private static final ConcurrentHashMap<String, Integer> DRAWABLE_ID_CACHE = new ConcurrentHashMap<>();
 
     public final Context context;
@@ -87,6 +93,10 @@ public final class LocketTheme {
                 value,
                 context.getResources().getDisplayMetrics()
         ));
+    }
+
+    public float density() {
+        return resolveDensity(context);
     }
 
     public GradientDrawable buildSheetBackground() {
@@ -178,26 +188,75 @@ public final class LocketTheme {
     }
 
     public Drawable loadLocketDrawable(String name) {
-        if (name == null || name.isEmpty() || context == null) {
+        return loadLocketDrawable(context, name);
+    }
+
+    /**
+     * Resolves a Locket icon drawable in order:
+     * <ol>
+     *   <li>Host APK package ({@code context.getPackageName()})</li>
+     *   <li>Stock Locket package fallback ({@code "com.locket.Locket"}) for cloned APKs</li>
+     *   <li>Crisp vector fallback from {@link LocketIcons#create(String, float)}</li>
+     * </ol>
+     */
+    public static Drawable loadLocketDrawable(Context context, String name) {
+        if (name == null || name.isEmpty()) {
             return null;
+        }
+        float density = resolveDensity(context);
+        if (context != null) {
+            try {
+                String pkg = context.getPackageName();
+                String cacheKey = (pkg != null ? pkg : "") + ":" + name;
+                Integer cachedId = DRAWABLE_ID_CACHE.get(cacheKey);
+                int resId;
+                if (cachedId != null) {
+                    resId = cachedId;
+                } else {
+                    android.content.res.Resources res = context.getResources();
+                    resId = res != null ? resolveDrawableResId(res::getIdentifier, name, pkg) : 0;
+                    DRAWABLE_ID_CACHE.put(cacheKey, resId);
+                }
+                if (resId != 0) {
+                    Drawable nativeDrawable = context.getDrawable(resId);
+                    if (nativeDrawable != null) {
+                        return nativeDrawable;
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // Fall through to vector registry below.
+            }
+        }
+        return LocketIcons.create(name, density);
+    }
+
+    static int resolveDrawableResId(IdentifierLookup lookup, String name, String packageName) {
+        if (lookup == null || name == null || name.isEmpty()) {
+            return 0;
+        }
+        if (packageName != null && !packageName.isEmpty()) {
+            int hostId = lookup.getIdentifier(name, "drawable", packageName);
+            if (hostId != 0) {
+                return hostId;
+            }
+        }
+        if (!STOCK_LOCKET_PACKAGE.equals(packageName)) {
+            return lookup.getIdentifier(name, "drawable", STOCK_LOCKET_PACKAGE);
+        }
+        return 0;
+    }
+
+    private static float resolveDensity(Context context) {
+        if (context == null) {
+            return 1f;
         }
         try {
-            String pkg = context.getPackageName();
-            String cacheKey = (pkg != null ? pkg : "") + ":" + name;
-            Integer cachedId = DRAWABLE_ID_CACHE.get(cacheKey);
-            int resId;
-            if (cachedId != null) {
-                resId = cachedId;
-            } else {
-                resId = context.getResources().getIdentifier(name, "drawable", pkg);
-                DRAWABLE_ID_CACHE.put(cacheKey, resId);
+            android.content.res.Resources res = context.getResources();
+            if (res != null && res.getDisplayMetrics() != null && res.getDisplayMetrics().density > 0f) {
+                return res.getDisplayMetrics().density;
             }
-            if (resId == 0) {
-                return null;
-            }
-            return context.getDrawable(resId);
         } catch (RuntimeException ignored) {
-            return null;
         }
+        return 1f;
     }
 }

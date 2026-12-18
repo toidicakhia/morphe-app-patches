@@ -23,12 +23,7 @@ package me.toidicakhia.extension.locket.ui;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
-import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -1020,6 +1015,9 @@ public final class LocketSheetComponents {
         badge.setLayoutParams(new LinearLayout.LayoutParams(containerSize, containerSize));
 
         Drawable drawable = resolveIconDrawable(drawableName, tintColor);
+        if (drawable == null) {
+            drawable = LocketIcons.create("ic_sparkle", theme.density(), tintColor);
+        }
         if (drawable != null) {
             ImageView iv = new ImageView(theme.context);
             iv.setImageDrawable(drawable);
@@ -1028,16 +1026,6 @@ public final class LocketSheetComponents {
             ivLp.gravity = Gravity.CENTER;
             iv.setLayoutParams(ivLp);
             badge.addView(iv);
-        } else {
-            View dot = new View(theme.context);
-            GradientDrawable dotBg = new GradientDrawable();
-            dotBg.setShape(GradientDrawable.OVAL);
-            dotBg.setColor(tintColor);
-            dot.setBackground(dotBg);
-            FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(theme.dp(8), theme.dp(8));
-            dotLp.gravity = Gravity.CENTER;
-            dot.setLayoutParams(dotLp);
-            badge.addView(dot);
         }
         return badge;
     }
@@ -1370,8 +1358,11 @@ public final class LocketSheetComponents {
         actionsLp.topMargin = theme.dp(12);
         actionsRow.setLayoutParams(actionsLp);
 
+        Drawable resolvedPrimaryIcon = primaryIcon != null
+                ? primaryIcon
+                : LocketIcons.buildGitHubDrawable(theme.density(), LocketTheme.COLOR_GOLD);
         View primaryBtn = buildAuthorActionPill(
-                primaryIcon,
+                resolvedPrimaryIcon,
                 primaryLabel,
                 true,
                 primaryClick,
@@ -1383,8 +1374,11 @@ public final class LocketSheetComponents {
         primaryBtn.setLayoutParams(pLp);
         actionsRow.addView(primaryBtn);
 
+        Drawable resolvedSecondaryIcon = secondaryIcon != null
+                ? secondaryIcon
+                : LocketIcons.buildDiscordDrawable(theme.density(), LocketTheme.COLOR_WHITE);
         View secondaryBtn = buildAuthorActionPill(
-                secondaryIcon,
+                resolvedSecondaryIcon,
                 secondaryLabel,
                 false,
                 secondaryClick,
@@ -1482,7 +1476,10 @@ public final class LocketSheetComponents {
             });
         }
 
-        View badge = buildCustomIconBadge(badgeDrawable, LocketTheme.COLOR_WHITE_06, theme.dp(32), theme.dp(15));
+        Drawable resolvedBadge = badgeDrawable != null
+                ? badgeDrawable
+                : LocketIcons.buildGitHubDrawable(theme.density(), LocketTheme.COLOR_WHITE_60);
+        View badge = buildCustomIconBadge(resolvedBadge, LocketTheme.COLOR_WHITE_06, theme.dp(32), theme.dp(15));
         badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(theme.dp(32), theme.dp(32));
         badgeLp.rightMargin = theme.dp(12);
@@ -1660,7 +1657,7 @@ public final class LocketSheetComponents {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         trigger.addView(summaryLabel);
 
-        ImageView chevron = buildTintedIcon("ic_expand_more_22px", LocketTheme.COLOR_WHITE_50, theme.dp(16));
+        ImageView chevron = buildTintedIcon("ic_chevron_down", LocketTheme.COLOR_WHITE_50, theme.dp(16));
         if (chevron != null) {
             LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(theme.dp(16), theme.dp(16));
             chevLp.leftMargin = theme.dp(6);
@@ -1744,6 +1741,7 @@ public final class LocketSheetComponents {
             preview.setText(initialValueText);
             preview.setTextColor(LocketTheme.COLOR_WHITE);
             preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            preview.setTypeface(theme.fontMedium);
             preview.setSingleLine(true);
             preview.setEllipsize(TextUtils.TruncateAt.END);
             preview.setPadding(theme.dp(10), theme.dp(6), theme.dp(10), theme.dp(6));
@@ -1875,117 +1873,19 @@ public final class LocketSheetComponents {
     }
 
     private Drawable resolveIconDrawable(String drawableName, int tintColor) {
+        if (drawableName == null || drawableName.isEmpty()) {
+            return null;
+        }
         Drawable loaded = theme.loadLocketDrawable(drawableName);
+        if (loaded == null && "ic_checkmark".equals(drawableName)) {
+            loaded = theme.loadLocketDrawable("ic_dialog_check");
+        }
         if (loaded != null) {
             Drawable mutated = loaded.mutate();
             mutated.setColorFilter(tintColor, PorterDuff.Mode.SRC_IN);
             return mutated;
         }
-        return buildFallbackGlyphDrawable(drawableName, tintColor);
-    }
-
-    private static Drawable buildFallbackGlyphDrawable(String drawableName, int tintColor) {
-        if (drawableName == null) {
-            return null;
-        }
-        switch (drawableName) {
-            case "ic_close_v2":
-            case "ic_close":
-                return new FallbackGlyphDrawable(FallbackGlyphDrawable.KIND_CLOSE, tintColor);
-            case "ic_checkmark":
-                return new FallbackGlyphDrawable(FallbackGlyphDrawable.KIND_CHECK, tintColor);
-            case "ic_chevron_right":
-                return new FallbackGlyphDrawable(FallbackGlyphDrawable.KIND_CHEVRON_RIGHT, tintColor);
-            case "ic_expand_more_22px":
-                return new FallbackGlyphDrawable(FallbackGlyphDrawable.KIND_CHEVRON_DOWN, tintColor);
-            case "ic_search":
-                return new FallbackGlyphDrawable(FallbackGlyphDrawable.KIND_SEARCH, tintColor);
-            default:
-                return null;
-        }
-    }
-
-    /** Crisp vector fallback drawable for core chrome icons when host APK uses different resource names. */
-    private static final class FallbackGlyphDrawable extends Drawable {
-        static final int KIND_CLOSE = 1;
-        static final int KIND_CHECK = 2;
-        static final int KIND_CHEVRON_RIGHT = 3;
-        static final int KIND_CHEVRON_DOWN = 4;
-        static final int KIND_SEARCH = 5;
-
-        private final int kind;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        FallbackGlyphDrawable(int kind, int color) {
-            this.kind = kind;
-            paint.setColor(color);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            float w = b.width();
-            float h = b.height();
-            if (w <= 0f || h <= 0f) {
-                return;
-            }
-            float s = Math.min(w, h);
-            paint.setStrokeWidth(Math.max(2f, s * 0.13f));
-            float l = b.left;
-            float t = b.top;
-            switch (kind) {
-                case KIND_CLOSE: {
-                    float pad = s * 0.24f;
-                    canvas.drawLine(l + pad, t + pad, l + w - pad, t + h - pad, paint);
-                    canvas.drawLine(l + w - pad, t + pad, l + pad, t + h - pad, paint);
-                    break;
-                }
-                case KIND_CHECK: {
-                    canvas.drawLine(l + w * 0.20f, t + h * 0.52f, l + w * 0.42f, t + h * 0.74f, paint);
-                    canvas.drawLine(l + w * 0.42f, t + h * 0.74f, l + w * 0.80f, t + h * 0.28f, paint);
-                    break;
-                }
-                case KIND_CHEVRON_RIGHT: {
-                    canvas.drawLine(l + w * 0.36f, t + h * 0.22f, l + w * 0.66f, t + h * 0.50f, paint);
-                    canvas.drawLine(l + w * 0.66f, t + h * 0.50f, l + w * 0.36f, t + h * 0.78f, paint);
-                    break;
-                }
-                case KIND_CHEVRON_DOWN: {
-                    canvas.drawLine(l + w * 0.22f, t + h * 0.36f, l + w * 0.50f, t + h * 0.66f, paint);
-                    canvas.drawLine(l + w * 0.50f, t + h * 0.66f, l + w * 0.78f, t + h * 0.36f, paint);
-                    break;
-                }
-                case KIND_SEARCH: {
-                    float cx = l + w * 0.44f;
-                    float cy = t + h * 0.44f;
-                    float r = s * 0.26f;
-                    canvas.drawCircle(cx, cy, r, paint);
-                    canvas.drawLine(cx + r * 0.72f, cy + r * 0.72f, l + w * 0.82f, t + h * 0.82f, paint);
-                    break;
-                }
-                default:
-                    break;
-            }
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+        return null;
     }
 
     private void addSubDivider(LinearLayout tray) {
