@@ -245,24 +245,26 @@ val locketVideoCropPatch = bytecodePatch(
             )
         )
         val stock = implementation.newLabelForIndex(insertIndex)
+        // Use v10 for the copy result: v9 holds the live coroutine label/flag
+        // (const/4 v9, 1) that stock code reuses after this block.
         implementation.addInstruction(
             insertIndex,
-            BuilderInstruction11x(Opcode.RETURN_OBJECT, 9)
+            BuilderInstruction11x(Opcode.RETURN_OBJECT, 10)
         )
         implementation.addInstruction(
             insertIndex,
             BuilderInstruction21c(
-                Opcode.SGET_OBJECT, 9,
+                Opcode.SGET_OBJECT, 10,
                 ImmutableFieldReference("Lkotlin/Unit;", "a", "Lkotlin/Unit;")
             )
         )
         implementation.addInstruction(
             insertIndex,
-            BuilderInstruction21t(Opcode.IF_EQZ, 9, stock)
+            BuilderInstruction21t(Opcode.IF_EQZ, 10, stock)
         )
         implementation.addInstruction(
             insertIndex,
-            BuilderInstruction11x(Opcode.MOVE_RESULT, 9)
+            BuilderInstruction11x(Opcode.MOVE_RESULT, 10)
         )
         implementation.addInstruction(
             insertIndex,
