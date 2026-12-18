@@ -356,8 +356,8 @@ public final class LocketQuickActionPill {
         LocketComposeBridge.composeGroup(composer, GROUP_VIEWFINDER_ROOT, () -> {
             LocketComposeBridge.observeStateTick();
 
-            boolean reviewScreen = readCaptureUiReviewScreen(captureUi);
-            boolean recording = readCaptureUiRecording(captureUi);
+            boolean reviewScreen = isCaptureUiReviewScreen(captureUi);
+            boolean recordingOrBusy = isCaptureUiRecordingOrBusy(captureUi);
             if (reviewScreen) {
                 LocketHistoryBridge.clearHistoryVisible();
             } else {
@@ -367,7 +367,7 @@ public final class LocketQuickActionPill {
             if (!LocketSettings.QUICK_ACTION_PILL.isActive()
                     || LocketCompactPreviewScale.isCoverLayout()
                     || reviewScreen
-                    || recording) {
+                    || recordingOrBusy) {
                 return;
             }
 
@@ -995,27 +995,39 @@ public final class LocketQuickActionPill {
     // Cached reflection readers for Lhm2 (CaptureUi) and Lao7.B0 (Lwl7)
     // -------------------------------------------------------------------------
 
-    private static boolean readCaptureUiReviewScreen(Object captureUi) {
+    /**
+     * Reads photo/video review state from Locket 2.5.2 {@code Lhm2} ({@code a} = review,
+     * {@code n} = videoReview).
+     */
+    static boolean isCaptureUiReviewScreen(Object captureUi) {
         if (captureUi == null) {
             return false;
         }
         try {
             CaptureUiAccessor acc = CAPTURE_UI_CACHE.computeIfAbsent(
                     captureUi.getClass(), CaptureUiAccessor::create);
-            return acc.reviewField != null && acc.reviewField.getBoolean(captureUi);
+            boolean review = acc.reviewField != null && acc.reviewField.getBoolean(captureUi);
+            boolean videoReview = acc.videoReviewField != null && acc.videoReviewField.getBoolean(captureUi);
+            return review || videoReview;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
-    private static boolean readCaptureUiRecording(Object captureUi) {
+    /**
+     * Reads busy/recording state from Locket 2.5.2 {@code Lhm2} ({@code d} = busy,
+     * {@code m} = recording).
+     */
+    static boolean isCaptureUiRecordingOrBusy(Object captureUi) {
         if (captureUi == null) {
             return false;
         }
         try {
             CaptureUiAccessor acc = CAPTURE_UI_CACHE.computeIfAbsent(
                     captureUi.getClass(), CaptureUiAccessor::create);
-            return acc.recordingField != null && acc.recordingField.getBoolean(captureUi);
+            boolean busy = acc.busyField != null && acc.busyField.getBoolean(captureUi);
+            boolean recording = acc.recordingField != null && acc.recordingField.getBoolean(captureUi);
+            return busy || recording;
         } catch (Throwable ignored) {
             return false;
         }
@@ -1060,20 +1072,33 @@ public final class LocketQuickActionPill {
     }
 
     private static final class CaptureUiAccessor {
-        final Field reviewField;
-        final Field recordingField;
+        final Field reviewField;      // Lhm2.a (review)
+        final Field busyField;        // Lhm2.d (busy)
+        final Field recordingField;   // Lhm2.m (recording)
+        final Field videoReviewField; // Lhm2.n (videoReview)
 
-        private CaptureUiAccessor(Field reviewField, Field recordingField) {
+        private CaptureUiAccessor(
+                Field reviewField,
+                Field busyField,
+                Field recordingField,
+                Field videoReviewField
+        ) {
             this.reviewField = reviewField;
+            this.busyField = busyField;
             this.recordingField = recordingField;
+            this.videoReviewField = videoReviewField;
         }
 
         static CaptureUiAccessor create(Class<?> cls) {
             Field a = findField(cls, "a");
             Field d = findField(cls, "d");
+            Field m = findField(cls, "m");
+            Field n = findField(cls, "n");
             return new CaptureUiAccessor(
                     a != null && a.getType() == boolean.class ? a : null,
-                    d != null && d.getType() == boolean.class ? d : null
+                    d != null && d.getType() == boolean.class ? d : null,
+                    m != null && m.getType() == boolean.class ? m : null,
+                    n != null && n.getType() == boolean.class ? n : null
             );
         }
     }

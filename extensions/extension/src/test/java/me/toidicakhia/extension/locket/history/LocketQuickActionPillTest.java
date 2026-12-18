@@ -330,6 +330,53 @@ class LocketQuickActionPillTest {
         assertEquals(before + 1, after);
     }
 
+    @Test
+    void captureUiDetectsReviewVideoReviewBusyAndRecordingFields() {
+        assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(null));
+        assertFalse(LocketQuickActionPill.isCaptureUiRecordingOrBusy(null));
+        assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(new Object()));
+        assertFalse(LocketQuickActionPill.isCaptureUiRecordingOrBusy(new Object()));
+
+        FakeCaptureUi idle = new FakeCaptureUi(false, false, false, false);
+        assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(idle));
+        assertFalse(LocketQuickActionPill.isCaptureUiRecordingOrBusy(idle));
+
+        // a = review
+        FakeCaptureUi photoReview = new FakeCaptureUi(true, false, false, false);
+        assertTrue(LocketQuickActionPill.isCaptureUiReviewScreen(photoReview));
+        assertFalse(LocketQuickActionPill.isCaptureUiRecordingOrBusy(photoReview));
+
+        // n = videoReview
+        FakeCaptureUi videoReview = new FakeCaptureUi(false, false, false, true);
+        assertTrue(LocketQuickActionPill.isCaptureUiReviewScreen(videoReview));
+        assertFalse(LocketQuickActionPill.isCaptureUiRecordingOrBusy(videoReview));
+
+        // d = busy
+        FakeCaptureUi busy = new FakeCaptureUi(false, true, false, false);
+        assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(busy));
+        assertTrue(LocketQuickActionPill.isCaptureUiRecordingOrBusy(busy));
+
+        // m = recording
+        FakeCaptureUi recording = new FakeCaptureUi(false, false, true, false);
+        assertFalse(LocketQuickActionPill.isCaptureUiReviewScreen(recording));
+        assertTrue(LocketQuickActionPill.isCaptureUiRecordingOrBusy(recording));
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeCaptureUi {
+        public final boolean a; // review
+        public final boolean d; // busy
+        public final boolean m; // recording
+        public final boolean n; // videoReview
+
+        FakeCaptureUi(boolean review, boolean busy, boolean recording, boolean videoReview) {
+            this.a = review;
+            this.d = busy;
+            this.m = recording;
+            this.n = videoReview;
+        }
+    }
+
     @SuppressWarnings("unused")
     private interface FakeFn0 {
         void invoke();
