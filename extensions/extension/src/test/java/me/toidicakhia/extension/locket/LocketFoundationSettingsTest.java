@@ -1,0 +1,262 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.locket;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import android.content.SharedPreferences;
+
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class LocketFoundationSettingsTest {
+
+    private MapSharedPreferences prefs;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        prefs = new MapSharedPreferences();
+        setStaticField("appContext", null);
+        setStaticField("cachedPreferences", prefs);
+        setStaticField("exifScrubberPatchApplied", false);
+        LocketFonts.clearCacheForTest();
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        setStaticField("appContext", null);
+        setStaticField("cachedPreferences", null);
+        setStaticField("exifScrubberPatchApplied", false);
+        LocketFonts.clearCacheForTest();
+    }
+
+    @Test
+    void exifScrubberUsesCanonicalKeyAndMigratesLegacyKey() {
+        assertEquals("locket_extra_exif_scrubber", LocketSettings.KEY_EXIF_SCRUBBER);
+        assertFalse(LocketSettings.isExifScrubberEnabled());
+        assertFalse(LocketSettings.isExifScrubberActive());
+
+        // Legacy key still respected for existing users before they re-toggle
+        prefs.edit().putBoolean("exif_scrubber", true).apply();
+        LocketSettings.markExifScrubberPatchApplied();
+        assertTrue(LocketSettings.isExifScrubberEnabled());
+        assertTrue(LocketSettings.isExifScrubberActive());
+
+        // Writing via setter writes canonical key and clears legacy key
+        LocketSettings.setExifScrubberEnabled(null, true);
+        assertTrue(prefs.contains(LocketSettings.KEY_EXIF_SCRUBBER));
+        assertFalse(prefs.contains("exif_scrubber"));
+        assertTrue(LocketSettings.isExifScrubberEnabled());
+
+        LocketSettings.setExifScrubberEnabled(null, false);
+        assertFalse(LocketSettings.isExifScrubberEnabled());
+        assertFalse(LocketSettings.isExifScrubberActive());
+    }
+
+    @Test
+    void fontWeightExtractionAndClampingPreserveExactWeights() {
+        assertEquals(400, LocketFonts.clampWeight(0));
+        assertEquals(100, LocketFonts.clampWeight(50));
+        assertEquals(500, LocketFonts.clampWeight(500));
+        assertEquals(600, LocketFonts.clampWeight(600));
+        assertEquals(700, LocketFonts.clampWeight(700));
+        assertEquals(1000, LocketFonts.clampWeight(1500));
+
+        FakeResourceFont mediumFont = new FakeResourceFont(new FakeWeight(500));
+        FakeResourceFont semiBoldFont = new FakeResourceFont(new FakeWeight(600));
+        FakeResourceFont boldFont = new FakeResourceFont(new FakeWeight(700));
+        assertEquals(500, LocketFonts.extractResourceWeight(mediumFont));
+        assertEquals(600, LocketFonts.extractResourceWeight(semiBoldFont));
+        assertEquals(700, LocketFonts.extractResourceWeight(boldFont));
+        assertEquals(400, LocketFonts.extractResourceWeight(null));
+    }
+
+    private static final class FakeWeight {
+        @SuppressWarnings("unused")
+        final int a;
+
+        FakeWeight(int a) {
+            this.a = a;
+        }
+    }
+
+    private static final class FakeResourceFont {
+        @SuppressWarnings("unused")
+        final FakeWeight b;
+
+        FakeResourceFont(FakeWeight b) {
+            this.b = b;
+        }
+    }
+
+    private static void setStaticField(String name, Object value) throws Exception {
+        Field field = LocketSettings.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(null, value);
+    }
+
+    private static final class MapSharedPreferences implements SharedPreferences {
+        private final Map<String, Object> values = new HashMap<>();
+
+        @Override
+        public Map<String, ?> getAll() {
+            return new HashMap<>(values);
+        }
+
+        @Override
+        public String getString(String key, String defValue) {
+            Object v = values.get(key);
+            return v instanceof String ? (String) v : defValue;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Set<String> getStringSet(String key, Set<String> defValues) {
+            Object v = values.get(key);
+            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
+        }
+
+        @Override
+        public int getInt(String key, int defValue) {
+            Object v = values.get(key);
+            return v instanceof Integer ? (Integer) v : defValue;
+        }
+
+        @Override
+        public long getLong(String key, long defValue) {
+            Object v = values.get(key);
+            return v instanceof Long ? (Long) v : defValue;
+        }
+
+        @Override
+        public float getFloat(String key, float defValue) {
+            Object v = values.get(key);
+            return v instanceof Float ? (Float) v : defValue;
+        }
+
+        @Override
+        public boolean getBoolean(String key, boolean defValue) {
+            Object v = values.get(key);
+            return v instanceof Boolean ? (Boolean) v : defValue;
+        }
+
+        @Override
+        public boolean contains(String key) {
+            return values.containsKey(key);
+        }
+
+        @Override
+        public Editor edit() {
+            return new Editor() {
+                private final Map<String, Object> staged = new HashMap<>();
+                private final Set<String> removals = new HashSet<>();
+                private boolean clear;
+
+                @Override
+                public Editor putString(String key, String value) {
+                    staged.put(key, value);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor putStringSet(String key, Set<String> val) {
+                    staged.put(key, val);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor putInt(String key, int value) {
+                    staged.put(key, value);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor putLong(String key, long value) {
+                    staged.put(key, value);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor putFloat(String key, float value) {
+                    staged.put(key, value);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor putBoolean(String key, boolean value) {
+                    staged.put(key, value);
+                    removals.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor remove(String key) {
+                    removals.add(key);
+                    staged.remove(key);
+                    return this;
+                }
+
+                @Override
+                public Editor clear() {
+                    clear = true;
+                    return this;
+                }
+
+                @Override
+                public boolean commit() {
+                    apply();
+                    return true;
+                }
+
+                @Override
+                public void apply() {
+                    if (clear) {
+                        values.clear();
+                    }
+                    for (String k : removals) {
+                        values.remove(k);
+                    }
+                    values.putAll(staged);
+                }
+            };
+        }
+
+        @Override
+        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+        }
+
+        @Override
+        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
+        }
+    }
+}

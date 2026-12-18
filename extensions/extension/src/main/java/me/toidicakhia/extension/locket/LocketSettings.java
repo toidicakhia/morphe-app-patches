@@ -64,6 +64,8 @@ public final class LocketSettings {
     public static final String KEY_UNSEND_MESSAGE = "locket_extra_unsend_message";
     public static final String KEY_GHOST_CHAT = "locket_extra_ghost_chat";
     public static final String KEY_GHOST_LOCKETS = "locket_extra_ghost_lockets";
+    public static final String KEY_EXIF_SCRUBBER = "locket_extra_exif_scrubber";
+    private static final String LEGACY_KEY_EXIF_SCRUBBER = "exif_scrubber";
     public static final String KEY_SCREENSHOT_PRIVACY = "locket_extra_screenshot_privacy";
     public static final String KEY_QR_SCANNER = "locket_extra_qr_scanner";
     public static final String KEY_UPLOAD_DEBUG = "locket_extra_upload_debug";
@@ -832,9 +834,31 @@ public final class LocketSettings {
     public static void setGhostLocketsEnabled(Context context, boolean enabled) { setBool(context, KEY_GHOST_LOCKETS, enabled); }
     public static boolean isGhostLocketsActive() { return isActive(ghostLocketsPatchApplied, KEY_GHOST_LOCKETS, false); }
 
-    public static boolean isExifScrubberEnabled() { return getBool("exif_scrubber", false); }
-    public static void setExifScrubberEnabled(Context context, boolean enabled) { setBool(context, "exif_scrubber", enabled); }
-    public static boolean isExifScrubberActive() { return isActive(exifScrubberPatchApplied, "exif_scrubber", false); }
+    public static boolean isExifScrubberEnabled() {
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return false;
+        }
+        if (preferences.contains(KEY_EXIF_SCRUBBER)) {
+            return preferences.getBoolean(KEY_EXIF_SCRUBBER, false);
+        }
+        return preferences.getBoolean(LEGACY_KEY_EXIF_SCRUBBER, false);
+    }
+
+    public static void setExifScrubberEnabled(Context context, boolean enabled) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putBoolean(KEY_EXIF_SCRUBBER, enabled)
+                    .remove(LEGACY_KEY_EXIF_SCRUBBER)
+                    .apply();
+        }
+    }
+
+    public static boolean isExifScrubberActive() {
+        return exifScrubberPatchApplied && !isPaused() && isExifScrubberEnabled();
+    }
 
     public static boolean isScreenshotPrivacyEnabled() { return getBool(KEY_SCREENSHOT_PRIVACY, true); }
     public static void setScreenshotPrivacyEnabled(Context context, boolean enabled) { setBool(context, KEY_SCREENSHOT_PRIVACY, enabled); }
