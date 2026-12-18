@@ -267,7 +267,7 @@
 
 ## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" width="24" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
-**Supported versions:** `7.2.3`
+**Supported versions:** `8.0.1`
 
 | Patch | Details |
 |---|---|
