@@ -82,7 +82,10 @@ object Constants {
         )
     )
 
-    // Universal Copy 7.2.3 (version code 111), distributed as an XAPK.
+    // Universal Copy 8.0.1 (version code 115), distributed as an XAPK.
+    // The signing certificate is unchanged and every fingerprint was verified
+    // against its base APK (SHA-256
+    // f3729b91b08ce7fef03248349d3fc10eb39b3edcf311789c9e0eb9594c6de50c).
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -93,19 +96,18 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.2.3",
-                versionCode = 111,
+                version = "8.0.1",
+                versionCode = 115,
                 minSdk = 32
             )
         )
     )
 
-    // Universal Copy 7.2.3 distributed as an APKM bundle (APKMirror,
-    // Android 12L+) with a base APK plus
-    // arch/density/locale splits. This build carries version code 110 instead
-    // of the XAPK's 111, but the signing certificate is unchanged and every
-    // fingerprint was verified against its base APK (SHA-256
-    // 6f715dfe5119a3a9f24c1fb0813dc5078360e8b61c83ee439945eef1dabc3dcc).
+    // Universal Copy 8.0.1 (version code 115) distributed as an APKM bundle
+    // (APKMirror) with a base APK plus arch/density/locale splits. The signing
+    // certificate and version code are unchanged from the XAPK build, and the
+    // fingerprints were verified against the 8.0.1 base APK (SHA-256
+    // f3729b91b08ce7fef03248349d3fc10eb39b3edcf311789c9e0eb9594c6de50c).
     val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -116,8 +118,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.2.3",
-                versionCode = 110,
+                version = "8.0.1",
+                versionCode = 115,
                 minSdk = 32
             )
         )
