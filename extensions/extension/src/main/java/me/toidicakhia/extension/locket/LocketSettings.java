@@ -131,9 +131,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting FULL_RES_AVATAR = new FeatureBoolSetting("locket_extra_full_res_avatar", true, LocketPreferences.PROVIDER, "fullResAvatar")
             .desc("Long-press profile avatars to preview full resolution and save");
     public static final FeatureBoolSetting GHOST_CHAT = new FeatureBoolSetting("locket_extra_ghost_chat", false, LocketPreferences.PROVIDER, "ghostChat")
-            .desc("Stops the other person from seeing when you read their messages. Applies after restart.");
+            .desc("Stops the other person from seeing when you read their messages. Takes effect immediately.");
     public static final FeatureBoolSetting GHOST_LOCKETS = new FeatureBoolSetting("locket_extra_ghost_lockets", false, LocketPreferences.PROVIDER, "ghostLockets")
-            .desc("Stops the sender from seeing that you viewed their Locket. Applies after restart.");
+            .desc("Stops the sender from seeing that you viewed their Locket. Takes effect immediately.");
     public static final BoolSetting GHOST_SHOW_MARK_ICON = new BoolSetting("locket_extra_ghost_show_mark_icon", true, LocketPreferences.PROVIDER)
             .desc("Shows manual Mark-as-Viewed and Mark-as-Read eye icons while Ghost Mode is active. Takes effect immediately.");
     public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat")
@@ -318,8 +318,6 @@ public final class LocketSettings {
             .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.");
     public static final FeatureBoolSetting VIEWFINDER_ICONS_VISIBLE = new FeatureBoolSetting("locket_extra_viewfinder_icons_visible", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the collapsible viewfinder tools drawer on the camera screen. Takes effect immediately.");
-    public static final FeatureBoolSetting DRAWER_SHOW_EXPOSURE = new FeatureBoolSetting("locket_extra_drawer_show_exposure", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
-            .desc("Shows the exposure (EV) tool inside the viewfinder drawer. Takes effect immediately.");
     public static final FeatureBoolSetting DRAWER_SHOW_GRID = new FeatureBoolSetting("locket_extra_drawer_show_grid", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the composition grid toggle inside the viewfinder drawer. Takes effect immediately.");
     public static final FeatureBoolSetting DRAWER_SHOW_TIMER = new FeatureBoolSetting("locket_extra_drawer_show_timer", true, LocketPreferences.PROVIDER, "viewfinderDrawer")

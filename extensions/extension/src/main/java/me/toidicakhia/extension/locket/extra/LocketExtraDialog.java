@@ -941,18 +941,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             vfGroup.setLazyContentBuilder(() -> {
                 ui.addOptionToggleRow(
                         vfGroup.trayContainer,
-                        "Exposure (EV)",
-                        LocketSettings.DRAWER_SHOW_EXPOSURE.description(),
-                        LocketSettings.DRAWER_SHOW_EXPOSURE.get(),
-                        checked -> {
-                            LocketSettings.DRAWER_SHOW_EXPOSURE.set(host, checked);
-                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
-                            LocketViewfinderDrawer.refresh();
-                        },
-                        null
-                );
-                ui.addOptionToggleRow(
-                        vfGroup.trayContainer,
                         "Grid",
                         LocketSettings.DRAWER_SHOW_GRID.description(),
                         LocketSettings.DRAWER_SHOW_GRID.get(),
@@ -1006,10 +994,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     vfRow,
                     vfGroup,
                     "master viewfinder icons drawer overlay buttons camera tools live",
-                    "exposure ev grid timer mic microphone drafts",
+                    "grid timer mic microphone drafts",
                     FilterCategory.CAMERA,
                     () -> isBoolModified(LocketSettings.VIEWFINDER_ICONS_VISIBLE)
-                            || isBoolModified(LocketSettings.DRAWER_SHOW_EXPOSURE)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_GRID)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_TIMER)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_MIC)
@@ -3890,7 +3877,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private String buildViewfinderIconsSummary() {
         StringBuilder sb = new StringBuilder(48);
-        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_EXPOSURE.get(), "Exposure");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_GRID.get(), "Grid");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_TIMER.get(), "Timer");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_MIC.get(), "Mic");

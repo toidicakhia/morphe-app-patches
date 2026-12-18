@@ -34,14 +34,11 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.hardware.camera2.CameraCharacteristics;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
-import android.util.Range;
-import android.util.Rational;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -52,11 +49,6 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -74,8 +66,8 @@ import me.toidicakhia.extension.locket.settings.LocketPreferences;
  * buttons and a gold rim + top-left dot whenever any tool inside is active.
  *
  * <p>Expanded ({@code 200ms} cubic ease-out, respecting {@link ValueAnimator#areAnimatorsEnabled()}),
- * grows upward into a {@code 40dp} frosted capsule listing up to 5 ordered tools bottom-to-top
- * above the morphing {@code v} handle: Exposure (EV), Grid, Timer, Mic, and Drafts.
+ * grows upward into a {@code 40dp} frosted capsule listing up to 4 ordered tools bottom-to-top
+ * above the morphing {@code v} handle: Grid, Timer, Mic, and Drafts.
  */
 @SuppressWarnings("unused")
 public final class LocketViewfinderDrawer {
@@ -85,7 +77,6 @@ public final class LocketViewfinderDrawer {
     private static final String PREF_GRID_STYLE = "locket_extra_grid_style";
 
     public static final int BTN_NONE = 0;
-    public static final int BTN_EXPOSURE = 1;
     public static final int BTN_GRID = 2;
     public static final int BTN_TIMER = 3;
     public static final int BTN_MIC = 4;
@@ -105,8 +96,6 @@ public final class LocketViewfinderDrawer {
     static final float GOLDEN_LOWER = 0.38196601f;
     static final float GOLDEN_UPPER = 1.0f - GOLDEN_LOWER;
 
-    /** EV cycling order in tenths of a stop: 0.0 -> +0.5 -> +1.0 -> +1.5 -> +2.0 -> -2.0 -> -1.5 -> -1.0 -> -0.5 -> 0.0. */
-    static final int[] EV_CYCLE_TENTHS = {0, 5, 10, 15, 20, -20, -15, -10, -5};
     private static final int[] TIMER_STOPS = {0, 3, 5, 10};
 
     // Geometry constants verbatim from old LocketGridDrawable.java
@@ -153,12 +142,6 @@ public final class LocketViewfinderDrawer {
     static final int COLOR_BADGE_TEXT = 0xFF171717;
     static final int COLOR_HUD_BG = 0xB8000000;
 
-    private static final int DEFAULT_EXPOSURE_MIN_INDEX = -12;
-    private static final int DEFAULT_EXPOSURE_MAX_INDEX = 12;
-    private static final double DEFAULT_EXPOSURE_STEP = 1.0d / 3.0d;
-
-    private static final Map<Class<?>, Method> EXPOSURE_SETTERS = new ConcurrentHashMap<>();
-
     private static volatile Handler cachedMainHandler;
     private static final Runnable POLL_RUNNABLE = LocketViewfinderDrawer::pollSync;
     private static final Runnable EXTERNAL_CHANGE_LISTENER = LocketViewfinderDrawer::refresh;
@@ -168,7 +151,6 @@ public final class LocketViewfinderDrawer {
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> decorRef = new WeakReference<>(null);
     private static WeakReference<DrawerOverlayView> overlayRef = new WeakReference<>(null);
-    private static WeakReference<Object> lastExposureControllerRef = new WeakReference<>(null);
 
     // Drawer expansion & animation state
     private static volatile boolean drawerExpanded;
@@ -178,11 +160,10 @@ public final class LocketViewfinderDrawer {
     private static volatile long drawerAnimStartMs;
 
     // Live tool states
-    private static volatile int currentEvTenths;
     private static volatile String currentGridStyle = STYLE_THIRDS;
     private static volatile boolean gridStyleLoaded;
 
-    // Floating HUD pill state (1600ms EV / style feedback)
+    // Floating HUD pill state (1600ms grid style feedback)
     private static volatile String hudPillText;
     private static volatile long hudPillUntilMs;
 
@@ -328,7 +309,6 @@ public final class LocketViewfinderDrawer {
                     activityRef.clear();
                     decorRef.clear();
                     overlayRef.clear();
-                    lastExposureControllerRef.clear();
                 }
             }
 
@@ -451,7 +431,6 @@ public final class LocketViewfinderDrawer {
             overlay.bringToFront();
         }
 
-        reapplyExposureIfControllerChanged();
         syncLegacyGridViewVisibility(decor);
         overlay.invalidate();
     }
@@ -532,14 +511,13 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Returns the ordered bottom-to-top list of visible tool IDs enabled right now:
-     * {@code [Exposure, Grid, Timer, Mic, Drafts]}.
+     * {@code [Grid, Timer, Mic, Drafts]}.
      */
     public static int[] resolveVisibleIcons() {
         return resolveVisibleIcons(
                 LocketSettings.isViewfinderDrawerPatchApplied(),
                 LocketSettings.isPaused(),
                 LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(),
-                LocketSettings.DRAWER_SHOW_EXPOSURE.get(),
                 LocketSettings.CAMERA_GRID_OVERLAY.isApplied(),
                 LocketSettings.DRAWER_SHOW_GRID.get(),
                 LocketSettings.CAMERA_TIMER_ENABLED.isApplied(),
@@ -553,13 +531,12 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Pure deterministic visible tool resolver for unit testing and live evaluation.
-     * Order (bottom-to-top above {@code v}): Exposure, Grid, Timer, Mic, Drafts.
+     * Order (bottom-to-top above {@code v}): Grid, Timer, Mic, Drafts.
      */
     public static int[] resolveVisibleIcons(
             boolean drawerApplied,
             boolean paused,
             boolean iconsVisible,
-            boolean showExposure,
             boolean gridApplied,
             boolean showGrid,
             boolean timerApplied,
@@ -572,14 +549,12 @@ public final class LocketViewfinderDrawer {
         if (!drawerApplied || paused || !iconsVisible) {
             return new int[0];
         }
-        boolean exposureOn = showExposure;
         boolean gridOn = gridApplied && showGrid;
         boolean timerOn = timerApplied && showTimer;
         boolean micOn = micApplied && showMic;
         boolean draftsOn = draftsActive && showDrafts;
 
-        int count = (exposureOn ? 1 : 0)
-                + (gridOn ? 1 : 0)
+        int count = (gridOn ? 1 : 0)
                 + (timerOn ? 1 : 0)
                 + (micOn ? 1 : 0)
                 + (draftsOn ? 1 : 0);
@@ -588,9 +563,6 @@ public final class LocketViewfinderDrawer {
         }
         int[] icons = new int[count];
         int idx = 0;
-        if (exposureOn) {
-            icons[idx++] = BTN_EXPOSURE;
-        }
         if (gridOn) {
             icons[idx++] = BTN_GRID;
         }
@@ -612,7 +584,6 @@ public final class LocketViewfinderDrawer {
      */
     public static boolean hasAnyActiveTool(
             int[] visibleIcons,
-            int evTenths,
             boolean gridEnabled,
             int timerSec,
             boolean micMuted,
@@ -622,9 +593,6 @@ public final class LocketViewfinderDrawer {
             return false;
         }
         for (int icon : visibleIcons) {
-            if (icon == BTN_EXPOSURE && evTenths != 0) {
-                return true;
-            }
             if (icon == BTN_GRID && gridEnabled) {
                 return true;
             }
@@ -647,7 +615,7 @@ public final class LocketViewfinderDrawer {
         int timerSec = currentTimerSecondsLive();
         boolean micMuted = !LocketSettings.MICROPHONE.get();
         int draftCount = LocketDraftStore.getDraftCountFast();
-        return hasAnyActiveTool(visibleIcons, currentEvTenths, gridEnabled, timerSec, micMuted, draftCount);
+        return hasAnyActiveTool(visibleIcons, gridEnabled, timerSec, micMuted, draftCount);
     }
 
     private static boolean isCompactViewfinder(float height, float density) {
@@ -849,58 +817,6 @@ public final class LocketViewfinderDrawer {
         return from + (to - from) * eased;
     }
 
-    /**
-     * Cycles EV exposure bias in tenths of a stop:
-     * {@code 0 -> +5 -> +10 -> +15 -> +20 -> -20 -> -15 -> -10 -> -5 -> 0}.
-     */
-    public static int cycleNextExposureTenths(int currentTenths) {
-        for (int i = 0; i < EV_CYCLE_TENTHS.length; i++) {
-            if (EV_CYCLE_TENTHS[i] == currentTenths) {
-                return EV_CYCLE_TENTHS[(i + 1) % EV_CYCLE_TENTHS.length];
-            }
-        }
-        return 5;
-    }
-
-    /** Formats compact button EV label ({@code "EV"}, {@code "+0.5"}, {@code "-2.0"}). */
-    public static String formatEvCompact(int evTenths) {
-        if (evTenths == 0) {
-            return "EV";
-        }
-        return String.format(Locale.US, "%+.1f", evTenths / 10.0d);
-    }
-
-    /** Formats HUD pill EV label ({@code "0.0 EV"}, {@code "+0.5 EV"}, {@code "-2.0 EV"}). */
-    public static String formatEvLabel(int evTenths) {
-        if (evTenths == 0) {
-            return "0.0 EV";
-        }
-        return String.format(Locale.US, "%+.1f EV", evTenths / 10.0d);
-    }
-
-    /**
-     * Converts desired EV stops into a CameraX integer compensation index clamped within
-     * {@code [minIndex, maxIndex]}.
-     */
-    public static int evStopsToCompensationIndex(
-            double desiredEv,
-            double evStep,
-            int minIndex,
-            int maxIndex
-    ) {
-        int lo = Math.min(minIndex, maxIndex);
-        int hi = Math.max(minIndex, maxIndex);
-        if (lo == 0 && hi == 0) {
-            return 0;
-        }
-        double safeStep = (evStep > 0.01d && !Double.isNaN(evStep) && !Double.isInfinite(evStep))
-                ? evStep
-                : DEFAULT_EXPOSURE_STEP;
-        double scaled = desiredEv / safeStep;
-        int rounded = (int) (scaled >= 0.0d ? Math.floor(scaled + 0.5d) : Math.ceil(scaled - 0.5d));
-        return Math.max(lo, Math.min(hi, rounded));
-    }
-
     /** Cycles composition grid styles: {@code thirds -> grid4 -> golden -> crosshair -> thirds}. */
     public static String cycleNextGridStyle(String current) {
         String normalized = normalizeGridStyle(current);
@@ -1001,225 +917,6 @@ public final class LocketViewfinderDrawer {
             return 0;
         }
         return (lastNonZero == 3 || lastNonZero == 5 || lastNonZero == 10) ? lastNonZero : 3;
-    }
-
-    // =========================================================================
-    // CameraX Ls02 Exposure Compensation Reflection Bridge
-    // =========================================================================
-
-    private static final class ExposureCaps {
-        final boolean supported;
-        final int minIndex;
-        final int maxIndex;
-        final double step;
-
-        ExposureCaps(boolean supported, int minIndex, int maxIndex, double step) {
-            this.supported = supported;
-            this.minIndex = minIndex;
-            this.maxIndex = maxIndex;
-            this.step = step;
-        }
-    }
-
-    private static boolean applyCurrentExposureLive() {
-        Object controller = LocketCameraZoom.currentControllerInstance(
-                LocketCameraControls.isFrontFacing());
-        if (controller == null) {
-            controller = LocketCameraZoom.currentControllerInstance(false);
-        }
-        if (controller == null) {
-            return false;
-        }
-        lastExposureControllerRef = new WeakReference<>(controller);
-        return applyExposureToController(controller, currentEvTenths);
-    }
-
-    private static void reapplyExposureIfControllerChanged() {
-        if (currentEvTenths == 0) {
-            return;
-        }
-        Object controller = LocketCameraZoom.currentControllerInstance(
-                LocketCameraControls.isFrontFacing());
-        if (controller == null) {
-            controller = LocketCameraZoom.currentControllerInstance(false);
-        }
-        if (controller != null && controller != lastExposureControllerRef.get()) {
-            lastExposureControllerRef = new WeakReference<>(controller);
-            applyExposureToController(controller, currentEvTenths);
-        }
-    }
-
-    /**
-     * Reflectively sets exposure compensation index on CameraX {@code Ls02} ({@code k(I)Lk89;} in
-     * Locket 2.5.2, or standard {@code setExposureCompensationIndex(int)}), probing range and EV
-     * step from {@code Ls02.c} ({@code Lp15} -> {@code Ls15}/{@code Lr15}) or
-     * {@link CameraCharacteristics}.
-     */
-    static boolean applyExposureToController(Object controller, int evTenths) {
-        if (controller == null) {
-            return false;
-        }
-        Method setter = resolveExposureSetter(controller.getClass());
-        if (setter == null) {
-            LocketLogger.d(TAG, "No exposure setter found on " + controller.getClass().getName());
-            return false;
-        }
-        ExposureCaps caps = inspectExposureCaps(controller);
-        if (!caps.supported) {
-            LocketLogger.d(TAG, "Exposure compensation unsupported by active lens");
-            return false;
-        }
-        int index = evStopsToCompensationIndex(
-                evTenths / 10.0d, caps.step, caps.minIndex, caps.maxIndex);
-        try {
-            setter.invoke(controller, Integer.valueOf(index));
-            LocketLogger.d(TAG, String.format(
-                    Locale.US,
-                    "Applied EV %+.1f (index=%d, range=[%d..%d], step=%.4f)",
-                    evTenths / 10.0d, index, caps.minIndex, caps.maxIndex, caps.step));
-            return true;
-        } catch (Throwable t) {
-            LocketLogger.d(TAG, "Exposure compensation invoke failed: " + t.getMessage());
-            return false;
-        }
-    }
-
-    private static Method resolveExposureSetter(Class<?> cls) {
-        Method cached = EXPOSURE_SETTERS.get(cls);
-        if (cached != null) {
-            return cached;
-        }
-        Method found = null;
-        try {
-            found = cls.getMethod("setExposureCompensationIndex", int.class);
-        } catch (NoSuchMethodException ignored) {
-        }
-        if (found == null) {
-            // Verified in Locket 2.5.2 DEX: Ls02.k(I)Lk89; delegates to Ls02.c (Lp15) EvCompControl.
-            try {
-                found = cls.getMethod("k", int.class);
-            } catch (NoSuchMethodException ignored) {
-            }
-        }
-        if (found != null) {
-            found.setAccessible(true);
-            EXPOSURE_SETTERS.put(cls, found);
-        }
-        return found;
-    }
-
-    private static ExposureCaps inspectExposureCaps(Object controller) {
-        // 1. Primary path (Locket 2.5.2 Ls02.c -> Lp15 -> c:Ls15 or a:Lr15)
-        try {
-            Object evControl = readField(controller, "c");
-            if (evControl != null) {
-                ExposureCaps fromState = readCapsFromHolder(readField(evControl, "c"));
-                if (fromState != null) {
-                    return fromState;
-                }
-                ExposureCaps fromRepo = readCapsFromHolder(readField(evControl, "a"));
-                if (fromRepo != null) {
-                    return fromRepo;
-                }
-                ExposureCaps direct = readCapsFromHolder(evControl);
-                if (direct != null) {
-                    return direct;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        // 2. Fallback: CameraCharacteristics via Ls02.b (Lj42) -> b (Lk32) -> h(CameraCharacteristics.class)
-        try {
-            Object cameraInfo = readField(controller, "b");
-            Object internal = cameraInfo != null ? readField(cameraInfo, "b") : null;
-            if (internal != null) {
-                Method h = internal.getClass().getMethod("h", Class.class);
-                Object charsObj = h.invoke(internal, CameraCharacteristics.class);
-                if (charsObj instanceof CameraCharacteristics) {
-                    CameraCharacteristics chars = (CameraCharacteristics) charsObj;
-                    Range<Integer> range = chars.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);
-                    Rational step = chars.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);
-                    if (range != null && step != null) {
-                        int lo = range.getLower();
-                        int hi = range.getUpper();
-                        boolean supported = lo != 0 || hi != 0;
-                        double stepVal = step.doubleValue();
-                        if (stepVal <= 0.01d || Double.isNaN(stepVal) || Double.isInfinite(stepVal)) {
-                            stepVal = DEFAULT_EXPOSURE_STEP;
-                        }
-                        return new ExposureCaps(supported, lo, hi, stepVal);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return new ExposureCaps(
-                true,
-                DEFAULT_EXPOSURE_MIN_INDEX,
-                DEFAULT_EXPOSURE_MAX_INDEX,
-                DEFAULT_EXPOSURE_STEP
-        );
-    }
-
-    @SuppressWarnings("unchecked")
-    private static ExposureCaps readCapsFromHolder(Object holder) {
-        if (holder == null) {
-            return null;
-        }
-        Range<Integer> range = null;
-        Rational step = null;
-        Boolean supported = null;
-        for (Class<?> cur = holder.getClass(); cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            for (Field f : cur.getDeclaredFields()) {
-                try {
-                    f.setAccessible(true);
-                    Class<?> type = f.getType();
-                    if (type == Range.class && range == null) {
-                        Object val = f.get(holder);
-                        if (val instanceof Range<?>) {
-                            Range<?> r = (Range<?>) val;
-                            if (r.getLower() instanceof Integer && r.getUpper() instanceof Integer) {
-                                range = (Range<Integer>) r;
-                            }
-                        }
-                    } else if (type == Rational.class && step == null) {
-                        Object val = f.get(holder);
-                        if (val instanceof Rational) {
-                            step = (Rational) val;
-                        }
-                    } else if (type == boolean.class && supported == null) {
-                        supported = Boolean.valueOf(f.getBoolean(holder));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        if (range == null) {
-            return null;
-        }
-        int lo = range.getLower();
-        int hi = range.getUpper();
-        boolean isSupported = supported != null ? supported.booleanValue() : (lo != 0 || hi != 0);
-        double stepVal = step != null ? step.doubleValue() : DEFAULT_EXPOSURE_STEP;
-        if (stepVal <= 0.01d || Double.isNaN(stepVal) || Double.isInfinite(stepVal)) {
-            stepVal = DEFAULT_EXPOSURE_STEP;
-        }
-        return new ExposureCaps(isSupported, lo, hi, stepVal);
-    }
-
-    private static Object readField(Object instance, String name) {
-        if (instance == null) {
-            return null;
-        }
-        for (Class<?> cur = instance.getClass(); cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f.get(instance);
-            } catch (NoSuchFieldException | SecurityException | IllegalAccessException ignored) {
-            }
-        }
-        return null;
     }
 
     // =========================================================================
@@ -1634,7 +1331,7 @@ public final class LocketViewfinderDrawer {
                 longPressTriggered = false;
                 invalidate();
 
-                if (hitButton == BTN_EXPOSURE || hitButton == BTN_GRID || hitButton == BTN_TIMER) {
+                if (hitButton == BTN_GRID || hitButton == BTN_TIMER) {
                     final int targetBtn = hitButton;
                     Runnable lp = () -> {
                         if (trackingButton != targetBtn || pressedButton != targetBtn) {
@@ -1760,12 +1457,6 @@ public final class LocketViewfinderDrawer {
             if (btn == BTN_DRAWER) {
                 setDrawerExpanded(this, !drawerExpanded);
                 performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-            } else if (btn == BTN_EXPOSURE) {
-                currentEvTenths = cycleNextExposureTenths(currentEvTenths);
-                applyCurrentExposureLive();
-                showHudPill(this, formatEvLabel(currentEvTenths));
-                performSafeHaptic(this, HapticFeedbackConstants.KEYBOARD_TAP);
-                invalidate();
             } else if (btn == BTN_GRID) {
                 boolean next = !LocketSettings.CAMERA_GRID_OVERLAY.get();
                 LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
@@ -1828,11 +1519,7 @@ public final class LocketViewfinderDrawer {
         private void handleLongPress(int btn) {
             Context ctx = getContext();
             Activity activity = activityRef.get();
-            if (btn == BTN_EXPOSURE) {
-                currentEvTenths = 0;
-                applyCurrentExposureLive();
-                showHudPill(this, formatEvLabel(0));
-            } else if (btn == BTN_GRID) {
+            if (btn == BTN_GRID) {
                 String next = cycleNextGridStyle(currentGridStyle);
                 saveGridStyle(ctx, next);
                 if (!LocketSettings.CAMERA_GRID_OVERLAY.get()) {
@@ -1982,9 +1669,7 @@ public final class LocketViewfinderDrawer {
                     float[] slot = computeDrawerIconRect(width, height, density, i, visibleIcons.length, progress);
                     if (slot.length == 4) {
                         int iconId = visibleIcons[i];
-                        if (iconId == BTN_EXPOSURE) {
-                            drawDrawerExposureItem(canvas, slot, currentEvTenths, iconAlpha);
-                        } else if (iconId == BTN_GRID) {
+                        if (iconId == BTN_GRID) {
                             drawDrawerGridItem(canvas, slot, gridEnabled, style, iconAlpha);
                         } else if (iconId == BTN_TIMER) {
                             drawDrawerTimerItem(canvas, slot, timerSec, iconAlpha);
@@ -2049,34 +1734,6 @@ public final class LocketViewfinderDrawer {
             if (glyphScale > 0f && glyphScale < 0.999f) {
                 canvas.scale(glyphScale, glyphScale, cx, cy);
             }
-        }
-
-        private void drawDrawerExposureItem(Canvas canvas, float[] rect, int evTenths, float alphaFactor) {
-            float cx = (rect[0] + rect[2]) * 0.5f;
-            float cy = (rect[1] + rect[3]) * 0.5f;
-            float radius = (rect[2] - rect[0]) * 0.5f;
-            boolean active = evTenths != 0;
-
-            canvas.save();
-            float scale = (0.86f + 0.14f * alphaFactor) * (pressedButton == BTN_EXPOSURE ? 0.90f : 1.0f);
-            canvas.scale(scale, scale, cx, cy);
-
-            btnFillPaint.setColor(withAlpha(active ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
-            canvas.drawCircle(cx, cy, radius, btnFillPaint);
-
-            btnStrokePaint.setColor(withAlpha(active ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
-            btnStrokePaint.setStrokeWidth((active ? 1.15f : 0.9f) * density);
-            canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
-            scaleDrawerGlyphToSlot(canvas, rect, cx, cy);
-
-            String label = formatEvCompact(evTenths);
-            btnTextPaint.setColor(withAlpha(active ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor));
-            btnTextPaint.setTextSize(spToPx(label.length() >= 4 ? 9.2f : 10.5f, 1.15f));
-            Paint.FontMetrics fm = btnTextPaint.getFontMetrics();
-            float baseline = cy - (fm.ascent + fm.descent) * 0.5f;
-            canvas.drawText(label, cx, baseline, btnTextPaint);
-
-            canvas.restore();
         }
 
         private void drawDrawerGridItem(

@@ -369,10 +369,10 @@ class LocketThemeTest {
         assertFalse(extraSrc.contains("Typeface.DEFAULT"),
                 "LocketExtraDialog must use LocketFonts.resolveUiTypeface/theme fonts, never Roboto");
 
-        // MASTER -> Viewfinder icons + 5 drawer toggles
+        // MASTER -> Viewfinder icons + 4 drawer toggles
         assertTrue(extraSrc.contains("isViewfinderDrawerPatchApplied()"));
         assertTrue(extraSrc.contains("VIEWFINDER_ICONS_VISIBLE"));
-        assertTrue(extraSrc.contains("DRAWER_SHOW_EXPOSURE"));
+        assertFalse(extraSrc.contains("DRAWER_SHOW_EXPOSURE"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_GRID"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_TIMER"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_MIC"));
