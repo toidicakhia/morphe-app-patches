@@ -63,6 +63,7 @@ public final class LocketFonts {
 
     public static final int FONT_PICKER_REQUEST_CODE = 0x4C46;
 
+    static final String STOCK_LOCKET_PACKAGE = "com.locket.Locket";
     static final String CUSTOM_FONT_FILENAME = "akira_custom_font.ttf";
     static final long MAX_FONT_BYTES = 16L * 1024L * 1024L;
     private static final long MIN_FONT_BYTES = 12L;
@@ -135,6 +136,11 @@ public final class LocketFonts {
         boolean isValid(File candidate);
     }
 
+    @FunctionalInterface
+    interface FontIdentifierLookup {
+        int getIdentifier(String name, String defType, String defPackage);
+    }
+
     private static final AtomicReference<PendingPick> PENDING_PICK = new AtomicReference<>();
     private static final AtomicLong CUSTOM_FONT_VERSION = new AtomicLong(0L);
 
@@ -150,8 +156,9 @@ public final class LocketFonts {
      *
      * <p>When a custom font family or imported {@code .ttf}/{@code .otf} file is active, returns
      * that typeface styled for {@code weight}. Otherwise loads Locket's bundled Proxima Soft font
-     * resource via {@link Resources#getIdentifier(String, String, String)} using
-     * {@code context.getPackageName()} so cloned APKs resolve cleanly.
+     * resource via {@link Resources#getIdentifier(String, String, String)} trying
+     * {@code context.getPackageName()} first and falling back to {@code "com.locket.Locket"} so
+     * both stock and cloned APKs resolve cleanly.
      */
     public static Typeface resolveUiTypeface(Context context, int weight) {
         int style = weight >= WEIGHT_SEMIBOLD ? Typeface.BOLD : Typeface.NORMAL;
@@ -606,16 +613,29 @@ public final class LocketFonts {
         }
     }
 
+    static int resolveFontResId(FontIdentifierLookup lookup, String resName, String packageName) {
+        if (lookup == null || resName == null || resName.isEmpty()) {
+            return 0;
+        }
+        if (packageName != null && !packageName.isEmpty()) {
+            int resId = lookup.getIdentifier(resName, "font", packageName);
+            if (resId != 0) {
+                return resId;
+            }
+        }
+        if (!STOCK_LOCKET_PACKAGE.equals(packageName)) {
+            return lookup.getIdentifier(resName, "font", STOCK_LOCKET_PACKAGE);
+        }
+        return 0;
+    }
+
     private static Typeface loadProximaSoft(Context context, int weight) {
         if (context == null) {
             return null;
         }
         String pkg = context.getPackageName();
-        if (pkg == null || pkg.isEmpty()) {
-            return null;
-        }
         String resName = proximaSoftResourceName(weight);
-        String cacheKey = pkg + ":" + resName;
+        String cacheKey = (pkg != null && !pkg.isEmpty() ? pkg : STOCK_LOCKET_PACKAGE) + ":" + resName;
         Typeface cached = PROXIMA_CACHE.get(cacheKey);
         if (cached != null) {
             return cached;
@@ -625,7 +645,7 @@ public final class LocketFonts {
             if (resources == null) {
                 return null;
             }
-            int resId = resources.getIdentifier(resName, "font", pkg);
+            int resId = resolveFontResId(resources::getIdentifier, resName, pkg);
             if (resId == 0) {
                 return null;
             }

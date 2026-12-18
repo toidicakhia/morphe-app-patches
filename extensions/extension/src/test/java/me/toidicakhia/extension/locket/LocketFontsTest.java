@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -31,6 +32,9 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -226,8 +230,57 @@ class LocketFontsTest {
     @Test
     void defaultFontSettingPreservesStockProximaSoftAndActivityResultIgnoresOtherCodes() {
         assertEquals(0x4C46, LocketFonts.FONT_PICKER_REQUEST_CODE);
+        assertEquals("", LocketSettings.CUSTOM_FONT.defaultValue());
+        assertEquals(LocketFonts.FAMILY_DEFAULT, LocketFonts.normalizeFontFamily(LocketSettings.CUSTOM_FONT.defaultValue()));
         assertNull(LocketFonts.overrideForResource(null));
+        assertNull(LocketFonts.overrideForResource(new Object()));
+        assertNull(LocketFonts.override(0));
+        assertNull(LocketFonts.override(1));
         assertFalse(LocketFonts.handleActivityResult(0x1234, 0, null));
         assertTrue(LocketFonts.handleActivityResult(LocketFonts.FONT_PICKER_REQUEST_CODE, 0, null));
+    }
+
+    @Test
+    void resolveFontResIdTriesContextPackageFirstThenFallsBackToStockLocketPackage() {
+        assertEquals("com.locket.Locket", LocketFonts.STOCK_LOCKET_PACKAGE);
+
+        // 1. Cloned package resolves directly without querying fallback package.
+        List<String> queriedDirect = new ArrayList<>();
+        int directId = LocketFonts.resolveFontResId((name, type, pkg) -> {
+            assertEquals("proxima_soft_bold", name);
+            assertEquals("font", type);
+            queriedDirect.add(pkg);
+            return "com.locket.Locket.morphe".equals(pkg) ? 0x7f080001 : 0;
+        }, "proxima_soft_bold", "com.locket.Locket.morphe");
+        assertEquals(0x7f080001, directId);
+        assertEquals(Arrays.asList("com.locket.Locket.morphe"), queriedDirect);
+
+        // 2. Cloned package returning 0 falls back to com.locket.Locket.
+        List<String> queriedFallback = new ArrayList<>();
+        int fallbackId = LocketFonts.resolveFontResId((name, type, pkg) -> {
+            queriedFallback.add(pkg);
+            return "com.locket.Locket".equals(pkg) ? 0x7f080001 : 0;
+        }, "proxima_soft_bold", "com.locket.Locket.morphe");
+        assertEquals(0x7f080001, fallbackId);
+        assertEquals(Arrays.asList("com.locket.Locket.morphe", "com.locket.Locket"), queriedFallback);
+
+        // 3. Stock package returning 0 does not query com.locket.Locket twice.
+        List<String> queriedStockMiss = new ArrayList<>();
+        int missId = LocketFonts.resolveFontResId((name, type, pkg) -> {
+            queriedStockMiss.add(pkg);
+            return 0;
+        }, "proxima_soft_bold", "com.locket.Locket");
+        assertEquals(0, missId);
+        assertEquals(Arrays.asList("com.locket.Locket"), queriedStockMiss);
+
+        // 4. Null/empty package falls back to com.locket.Locket; null lookup returns 0.
+        List<String> queriedEmptyPkg = new ArrayList<>();
+        int emptyPkgId = LocketFonts.resolveFontResId((name, type, pkg) -> {
+            queriedEmptyPkg.add(pkg);
+            return 0x7f080002;
+        }, "proxima_soft_medium", "");
+        assertEquals(0x7f080002, emptyPkgId);
+        assertEquals(Arrays.asList("com.locket.Locket"), queriedEmptyPkg);
+        assertEquals(0, LocketFonts.resolveFontResId(null, "proxima_soft_bold", "com.locket.Locket"));
     }
 }

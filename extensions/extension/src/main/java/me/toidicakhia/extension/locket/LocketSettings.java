@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -133,6 +134,8 @@ public final class LocketSettings {
             .desc("Stops the other person from seeing when you read their messages. Applies after restart.");
     public static final FeatureBoolSetting GHOST_LOCKETS = new FeatureBoolSetting("locket_extra_ghost_lockets", false, LocketPreferences.PROVIDER, "ghostLockets")
             .desc("Stops the sender from seeing that you viewed their Locket. Applies after restart.");
+    public static final BoolSetting GHOST_SHOW_MARK_ICON = new BoolSetting("locket_extra_ghost_show_mark_icon", true, LocketPreferences.PROVIDER)
+            .desc("Shows manual Mark-as-Viewed and Mark-as-Read eye icons while Ghost Mode is active. Takes effect immediately.");
     public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat")
             .desc("Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds. Applies after restart.");
     public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails")
@@ -267,7 +270,7 @@ public final class LocketSettings {
     public static final FeatureStringSetting CUSTOM_FONT = new FeatureStringSetting("locket_extra_custom_font", "", LocketPreferences.PROVIDER, "customFont")
             .describe(family -> family == null || family.isEmpty() ? "System" : family);
     public static final FeatureStringSetting CUSTOM_QUICK_REACTIONS = new FeatureStringSetting("locket_extra_custom_quick_reactions", "", LocketPreferences.PROVIDER, "customQuickReactions");
-    public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "", LocketPreferences.PROVIDER, "zoomTapStops");
+    public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "0.5,1,2,3", LocketPreferences.PROVIDER, "zoomTapStops");
     public static final FeatureStringSetting CONFIG_OVERRIDES = new FeatureStringSetting("locket_extra_config_overrides", null, LocketPreferences.PROVIDER, "configEditor");
     public static final FeatureStringSetting SPOOF_LATITUDE = new FeatureStringSetting("locket_extra_spoof_latitude", "", LocketPreferences.PROVIDER, "locationSpoof");
     public static final FeatureStringSetting SPOOF_LONGITUDE = new FeatureStringSetting("locket_extra_spoof_longitude", "", LocketPreferences.PROVIDER, "locationSpoof");
@@ -280,8 +283,6 @@ public final class LocketSettings {
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.");
     public static final FeatureBoolSetting FRIEND_LAST_SEND_ENABLED = new FeatureBoolSetting("locket_extra_friend_last_send_enabled", true, LocketPreferences.PROVIDER, "friendLastSend")
             .desc("Tracks and displays the date and relative time ago of each friend's latest Locket. Takes effect immediately.");
-    public static final FeatureBoolSetting PRO_MODE = new FeatureBoolSetting("locket_extra_pro_mode", true, LocketPreferences.PROVIDER, "proMode")
-            .desc("Shows a PRO button on the preview to adjust exposure, focus, ISO, shutter & WB. Takes effect immediately.");
     public static final FeatureBoolSetting DATA_SAVER = new FeatureBoolSetting("locket_extra_data_saver", false, LocketPreferences.PROVIDER, "dataSaver")
             .desc("Lowers outgoing upload thumbnail size and quality to save mobile data. Overrides HQ Thumbnails while on. Applies after restart.");
     public static final FeatureBoolSetting WATERMARK_FREE_DOWNLOAD = new FeatureBoolSetting("locket_extra_watermark_free_download", true, LocketPreferences.PROVIDER, "watermarkFreeDownload")
@@ -315,6 +316,26 @@ public final class LocketSettings {
             .desc("Shows the Search icon in the floating quick-action pill. Takes effect immediately.");
     public static final FeatureBoolSetting PILL_SHOW_VIP = new FeatureBoolSetting("locket_extra_pill_show_vip", true, LocketPreferences.PROVIDER, "vipAutoSave")
             .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting VIEWFINDER_ICONS_VISIBLE = new FeatureBoolSetting("locket_extra_viewfinder_icons_visible", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the collapsible viewfinder tools drawer on the camera screen. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_EXPOSURE = new FeatureBoolSetting("locket_extra_drawer_show_exposure", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the exposure (EV) tool inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_GRID = new FeatureBoolSetting("locket_extra_drawer_show_grid", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the composition grid toggle inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_TIMER = new FeatureBoolSetting("locket_extra_drawer_show_timer", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the countdown timer tool inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_MIC = new FeatureBoolSetting("locket_extra_drawer_show_mic", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the microphone mute toggle inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting("locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting ALWAYS_ON_FLASH = new FeatureBoolSetting("locket_extra_always_on_flash", true, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Hold the viewfinder flash icon to latch continuous LED torch (rear) or screen brightness boost (front). Takes effect immediately.");
+    public static final FeatureIntSetting TORCH_HOLD_DELAY_MS = new FeatureIntSetting("locket_extra_torch_hold_delay_ms", 350, 200, 1000, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .describe(ms -> ms + " ms. Hold duration on the flash icon to toggle always-on torch.");
+    public static final FeatureBoolSetting TORCH_AUTO_OFF_AFTER_CAPTURE = new FeatureBoolSetting("locket_extra_torch_auto_off_after_capture", false, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Turns off always-on torch automatically after taking a photo. Takes effect immediately.");
+    public static final FeatureBoolSetting TORCH_FRONT_BRIGHTNESS_BOOST = new FeatureBoolSetting("locket_extra_torch_front_brightness_boost", true, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Raises screen brightness to 100% when holding flash on the front camera. Takes effect immediately.");
 
     private static volatile Map<String, String> lastSnapshot;
     static volatile Boolean pausedOverrideForTest;
@@ -721,10 +742,6 @@ public final class LocketSettings {
         markApplied("friendLastSend");
     }
 
-    public static void markProModePatchApplied() {
-        markApplied("proMode");
-    }
-
     public static void markDataSaverPatchApplied() {
         markApplied("dataSaver");
     }
@@ -851,6 +868,22 @@ public final class LocketSettings {
 
     public static void markHistorySearchBookmarksPatchApplied() {
         markApplied("historySearchBookmarks");
+    }
+
+    public static void markViewfinderDrawerPatchApplied() {
+        markApplied("viewfinderDrawer");
+    }
+
+    public static boolean isViewfinderDrawerPatchApplied() {
+        return VIEWFINDER_ICONS_VISIBLE.isApplied();
+    }
+
+    public static void markAlwaysOnFlashPatchApplied() {
+        markApplied("alwaysOnFlash");
+    }
+
+    public static boolean isAlwaysOnFlashPatchApplied() {
+        return ALWAYS_ON_FLASH.isApplied();
     }
 
     // ------------------------------------------------------------------
@@ -1255,22 +1288,6 @@ public final class LocketSettings {
 
     public static void setFriendLastSendJson(Context context, String json) {
         FRIEND_LAST_SEND.set(context, json == null ? "{}" : json);
-    }
-
-    public static boolean isProModePatchApplied() {
-        return PRO_MODE.isApplied();
-    }
-
-    public static boolean isProModeEnabled() {
-        return PRO_MODE.get();
-    }
-
-    public static void setProModeEnabled(Context context, boolean enabled) {
-        PRO_MODE.set(context, enabled);
-    }
-
-    public static boolean isProModeActive() {
-        return PRO_MODE.isActive();
     }
 
     public static boolean isDataSaverPatchApplied() {

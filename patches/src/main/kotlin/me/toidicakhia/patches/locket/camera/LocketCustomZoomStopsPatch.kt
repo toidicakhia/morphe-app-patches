@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -16,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Custom zoom tap stops.
+// Extended zoom tap stops.
 
 package me.toidicakhia.patches.locket.camera
 
@@ -33,9 +34,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketCustomZoomStopsPatch = bytecodePatch(
-    name = "Custom zoom tap stops",
-    description = "Lets the zoom button cycle through your own zoom ratios, " +
-            "chosen in Locket Extra.",
+    name = "Extended zoom tap stops",
+    description = "Cycles the viewfinder zoom button live through extended zoom tap stops " +
+            "(default 0.5, 1, 2, 3), configurable in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

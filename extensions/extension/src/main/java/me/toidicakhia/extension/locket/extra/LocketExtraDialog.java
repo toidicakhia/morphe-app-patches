@@ -1493,8 +1493,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         addFeatureToggle(host, card, LocketSettings.QUICK_SNAP, "ic_photo_camera", true,
                 "Quick snap (Instant send)", ToggleMode.LIVE, FilterCategory.CAMERA, "shutter immediate send", null);
-        addFeatureToggle(host, card, LocketSettings.PRO_MODE, "ic_photo_camera", true,
-                "Camera Pro Mode", ToggleMode.LIVE, FilterCategory.CAMERA, "exposure iso shutter focus wb manual", null);
         addFeatureToggle(host, card, LocketSettings.WATERMARK_FREE_DOWNLOAD, "ic_save", true,
                 "Watermark-free download", ToggleMode.LIVE, FilterCategory.CAMERA, "save clean photo video dcim movies", null);
 

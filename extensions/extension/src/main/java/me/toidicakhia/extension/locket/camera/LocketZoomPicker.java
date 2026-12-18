@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -25,6 +26,7 @@ import android.app.Application;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -35,6 +37,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -64,7 +67,10 @@ public final class LocketZoomPicker {
     private static final String TAG = "LocketZoomPicker";
     private static final String CONTAINER_TAG = "locket_zoom_picker";
     private static final int PICKER_VIEWS_TAG_KEY = 0x5A017E01;
-    private static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f, 5.0f};
+    static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f};
+    static final float LABEL_TEXT_SIZE_SP = 13f;
+    static final float LABEL_LETTER_SPACING = 0f;
+    static final float LABEL_X_SPACER_DP = 1f;
 
     public static float[] tapStops() {
         if (me.toidicakhia.extension.locket.LocketSettings.ZOOM_TAP_STOPS.isApplied()
@@ -265,7 +271,9 @@ public final class LocketZoomPicker {
 
     private static final class PickerViews {
         final FrameLayout container;
-        final TextView trigger;
+        final LinearLayout trigger;
+        final TextView numberView;
+        final TextView suffixView;
 
         float lastAppliedRatio = Float.NaN;
         Boolean pendingUltrawideBound;
@@ -285,7 +293,12 @@ public final class LocketZoomPicker {
             container.setVisibility(View.GONE);
 
             appliedFontSignature = LocketFonts.activeFontSignature();
-            trigger = pill(context, density);
+            Typeface labelTypeface = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
+            numberView = labelTextView(context, labelTypeface);
+            suffixView = labelTextView(context, labelTypeface);
+            suffixView.setText("x");
+
+            trigger = pill(context, density, numberView, suffixView);
             trigger.setContentDescription("Zoom");
             trigger.setOnClickListener(ignored -> cycleToNext());
             FrameLayout.LayoutParams triggerParams = new FrameLayout.LayoutParams(
@@ -293,6 +306,11 @@ public final class LocketZoomPicker {
                     Math.round(TOUCH_TARGET_DP * density));
             triggerParams.gravity = Gravity.TOP | Gravity.END;
             container.addView(trigger, triggerParams);
+        }
+
+        void setTriggerRatio(float ratio) {
+            numberView.setText(formatRatioNumber(ratio));
+            shownRatio = ratio;
         }
 
         void cancelPendingPostExitZoom() {
@@ -342,8 +360,7 @@ public final class LocketZoomPicker {
                     lastAppliedRatio = step.displayRatio;
                     pendingUltrawideBound = Boolean.TRUE;
                     lastTapUptimeMs = SystemClock.uptimeMillis();
-                    trigger.setText(formatRatio(step.displayRatio));
-                    shownRatio = step.displayRatio;
+                    setTriggerRatio(step.displayRatio);
                 } else {
                     LocketLogger.d(TAG, "Zoom button could not toggle standalone ultrawide lens");
                 }
@@ -354,8 +371,7 @@ public final class LocketZoomPicker {
                     lastAppliedRatio = step.targetRatio;
                     pendingUltrawideBound = Boolean.FALSE;
                     lastTapUptimeMs = SystemClock.uptimeMillis();
-                    trigger.setText(formatRatio(step.displayRatio));
-                    shownRatio = step.displayRatio;
+                    setTriggerRatio(step.displayRatio);
                     if (step.targetRatio > 1.0f + EPSILON) {
                         final float targetAfterExit = step.targetRatio;
                         final Runnable runnable = new Runnable() {
@@ -382,8 +398,7 @@ public final class LocketZoomPicker {
                 lastAppliedRatio = step.displayRatio;
                 pendingUltrawideBound = null;
                 lastTapUptimeMs = SystemClock.uptimeMillis();
-                trigger.setText(formatRatio(step.displayRatio));
-                shownRatio = step.displayRatio;
+                setTriggerRatio(step.displayRatio);
             } else {
                 LocketLogger.d(TAG, "Zoom button has no usable controller (front="
                         + frontFacing + ")");
@@ -415,8 +430,10 @@ public final class LocketZoomPicker {
             String fontSignature = LocketFonts.activeFontSignature();
             if (!fontSignature.equals(appliedFontSignature)) {
                 appliedFontSignature = fontSignature;
-                trigger.setTypeface(LocketFonts.resolveUiTypeface(
-                        trigger.getContext(), LocketFonts.WEIGHT_BOLD));
+                Typeface tf = LocketFonts.resolveUiTypeface(
+                        trigger.getContext(), LocketFonts.WEIGHT_BOLD);
+                numberView.setTypeface(tf);
+                suffixView.setTypeface(tf);
             }
             boolean standaloneUwBound = !frontFacing
                     && LocketCameraControls.isStandaloneUltrawide()
@@ -442,9 +459,8 @@ public final class LocketZoomPicker {
                 display = current;
             }
             if (Float.isNaN(display)) {
-                if (trigger.getText().length() == 0) {
-                    trigger.setText(formatRatio(1.0f));
-                    shownRatio = 1.0f;
+                if (numberView.getText().length() == 0) {
+                    setTriggerRatio(1.0f);
                 }
                 return;
             }
@@ -461,15 +477,28 @@ public final class LocketZoomPicker {
 
                 lastAppliedRatio = Float.NaN;
             }
-            String text = formatRatio(display);
-            if (!text.contentEquals(trigger.getText())) {
-                trigger.setText(text);
-                shownRatio = display;
+            String numberText = formatRatioNumber(display);
+            if (!numberText.contentEquals(numberView.getText())) {
+                setTriggerRatio(display);
             }
         }
 
-        TextView pill(Context context, float density) {
+        private static TextView labelTextView(Context context, Typeface typeface) {
             TextView view = new TextView(context);
+            view.setTextColor(Color.WHITE);
+            view.setTypeface(typeface);
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP);
+            view.setIncludeFontPadding(false);
+            view.setSingleLine(true);
+            view.setLetterSpacing(LABEL_LETTER_SPACING);
+            view.setPadding(0, 0, 0, 0);
+            return view;
+        }
+
+        LinearLayout pill(Context context, float density, TextView number, TextView suffix) {
+            LinearLayout view = new LinearLayout(context);
+            view.setOrientation(LinearLayout.HORIZONTAL);
+            view.setGravity(Gravity.CENTER);
             int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
@@ -481,15 +510,18 @@ public final class LocketZoomPicker {
                     ColorStateList.valueOf(0x1FFFFFFF),
                     new InsetDrawable(circle, inset, inset, inset, inset),
                     new InsetDrawable(mask, inset, inset, inset, inset)));
-            view.setTextColor(Color.WHITE);
-            view.setTypeface(LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD));
-            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            view.setIncludeFontPadding(false);
-            view.setSingleLine(true);
-            view.setLetterSpacing(-0.02f);
-            view.setGravity(Gravity.CENTER);
             view.setClickable(true);
             view.setFocusable(true);
+            LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            view.addView(number, wrap);
+            View spacer = new View(context);
+            int spacerPx = Math.max(1, Math.round(LABEL_X_SPACER_DP * density));
+            view.addView(spacer, new LinearLayout.LayoutParams(spacerPx, 1));
+            view.addView(suffix, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
             return view;
         }
     }
@@ -598,12 +630,16 @@ public final class LocketZoomPicker {
         return nextRatio(current, minZoom, maxZoom, tapStops());
     }
 
-    static String formatRatio(float ratio) {
+    static String formatRatioNumber(float ratio) {
         String formatted = String.format(Locale.US, "%.1f", ratio);
         if (formatted.endsWith(".0")) {
             formatted = formatted.substring(0, formatted.length() - 2);
         }
-        return formatted + "x";
+        return formatted;
+    }
+
+    static String formatRatio(float ratio) {
+        return formatRatioNumber(ratio) + "x";
     }
 
     private static void embedInPreview(Activity activity, ViewGroup decor, PickerViews views) {

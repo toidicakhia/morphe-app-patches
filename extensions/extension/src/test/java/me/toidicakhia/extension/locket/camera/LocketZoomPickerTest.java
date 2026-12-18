@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -27,7 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import me.toidicakhia.extension.locket.LocketSettings;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -215,5 +219,26 @@ class LocketZoomPickerTest {
         assertEquals("1x", LocketZoomPicker.formatRatio(1.0f));
         assertEquals("2x", LocketZoomPicker.formatRatio(2.0f));
         assertEquals("3x", LocketZoomPicker.formatRatio(3.0f));
+
+        assertEquals("0.5", LocketZoomPicker.formatRatioNumber(0.5f));
+        assertEquals("1", LocketZoomPicker.formatRatioNumber(1.0f));
+        assertEquals("2", LocketZoomPicker.formatRatioNumber(2.0f));
+        assertEquals("3", LocketZoomPicker.formatRatioNumber(3.0f));
+    }
+
+    @Test
+    void defaultTapStopsAndSettingsDefaultMatchExtendedCycle() {
+        float[] expected = {0.5f, 1.0f, 2.0f, 3.0f};
+        assertArrayEquals(expected, LocketZoomPicker.OPTIONS, 0.0001f);
+        assertArrayEquals(expected, LocketZoomPicker.tapStops(), 0.0001f);
+        assertEquals("0.5,1,2,3", LocketSettings.ZOOM_TAP_STOPS.defaultValue());
+        assertEquals(Arrays.asList(0.5f, 1.0f, 2.0f, 3.0f), LocketSettings.getZoomTapStopsList());
+    }
+
+    @Test
+    void zoomPillTypographyConstantsMatchStock252Spec() {
+        assertEquals(13f, LocketZoomPicker.LABEL_TEXT_SIZE_SP, 0.0001f);
+        assertEquals(0f, LocketZoomPicker.LABEL_LETTER_SPACING, 0.0001f);
+        assertEquals(1f, LocketZoomPicker.LABEL_X_SPACER_DP, 0.0001f);
     }
 }

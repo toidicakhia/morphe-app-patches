@@ -564,6 +564,7 @@ public final class LocketVipDialog {
             hint.setText("Rooted under Pictures/, DCIM/, or Movies/ (e.g. Pictures/image, DCIM/Locket, or image)");
             hint.setTextColor(COLOR_WHITE_60);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            hint.setTypeface(resolveTypeface(activity, false));
             hint.setPadding(0, dp(d, 4), 0, dp(d, 10));
             body.addView(hint);
 
@@ -576,6 +577,7 @@ public final class LocketVipDialog {
             input.setHintTextColor(COLOR_WHITE_60);
             input.setTextColor(COLOR_WHITE);
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            input.setTypeface(resolveTypeface(activity, false));
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             input.setBackground(null);
@@ -756,24 +758,10 @@ public final class LocketVipDialog {
     }
 
     static Typeface resolveTypeface(Context context, boolean bold) {
-        Typeface override = LocketFonts.override(bold ? Typeface.BOLD : Typeface.NORMAL);
-        if (override != null) {
-            return override;
-        }
-        if (context != null) {
-            try {
-                String resName = bold ? "proxima_soft_bold" : "proxima_soft_medium";
-                int resId = context.getResources().getIdentifier(resName, "font", context.getPackageName());
-                if (resId != 0) {
-                    Typeface tf = context.getResources().getFont(resId);
-                    if (tf != null) {
-                        return tf;
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        return LocketFonts.resolveUiTypeface(
+                context,
+                bold ? LocketFonts.WEIGHT_BOLD : LocketFonts.WEIGHT_MEDIUM
+        );
     }
 
     private static void toast(Context ctx, String msg) {

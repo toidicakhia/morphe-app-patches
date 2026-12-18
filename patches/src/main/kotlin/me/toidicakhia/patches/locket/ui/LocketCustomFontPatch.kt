@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -39,7 +40,7 @@ val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",
     description = "Replaces Locket's text with a system font or imported .ttf/.otf font file " +
             "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
-    default = true
+    default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)

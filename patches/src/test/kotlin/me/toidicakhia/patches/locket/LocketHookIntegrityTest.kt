@@ -71,7 +71,6 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V",
-            "locket/camera/LocketProModePatch.kt" to "invoke-static/range {p0 .. p0}, \$PRO_MODE->install(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
@@ -240,14 +239,13 @@ class LocketHookIntegrityTest {
         assertTrue(zoomPicker.contains("invoke-static/range {p9 .. p9}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
 
         val customFont = File(patchesRoot, "locket/ui/LocketCustomFontPatch.kt").readText()
-        assertTrue(customFont.contains("default = true"))
+        assertTrue(customFont.contains("default = false"))
         assertTrue(customFont.contains("LocketActivityResultFingerprint"))
         assertTrue(customFont.contains("const v0, 0x4c46"))
         assertTrue(customFont.contains(":custom_font_picker_stock"))
 
         val extRoot = File("../extensions/extension/src/main/java/me/toidicakhia/extension/locket")
         for (rel in listOf(
-            "LocketFonts.java",
             "ui/LocketTheme.java",
             "history/LocketBookmarksDialog.java",
             "history/LocketVipDialog.java",
@@ -260,5 +258,10 @@ class LocketHookIntegrityTest {
                 "Hardcoded com.locket.Locket package literal found in $rel"
             )
         }
+        val fontsText = File(extRoot, "LocketFonts.java").readText()
+        assertTrue(
+            fontsText.contains("context.getPackageName()") && fontsText.contains("\"com.locket.Locket\""),
+            "LocketFonts.java should resolve via context.getPackageName() first and fall back to com.locket.Locket"
+        )
     }
 }
