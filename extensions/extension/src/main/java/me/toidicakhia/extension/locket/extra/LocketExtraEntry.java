@@ -16,22 +16,26 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Handles extra entry for Locket.
+// Handles extra entry and activity-lifecycle dialog cleanup for Locket.
 
 package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutManager;
 import android.net.Uri;
+import android.os.Bundle;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
@@ -40,20 +44,27 @@ public final class LocketExtraEntry {
 
     private static final Function1<Object, Object> MENU_ACTION = new MenuAction();
 
+    private static final WeakReference<Activity> NO_ACTIVITY =
+            new WeakReference<>(null);
     private static final WeakReference<LocketExtraDialog> NO_DIALOG =
             new WeakReference<>(null);
 
-    private static WeakReference<Activity> activityRef = new WeakReference<>(null);
+    private static final AtomicBoolean lifecycleRegistered = new AtomicBoolean(false);
+    private static volatile boolean legacyShortcutRemovalAttempted;
+
+    private static WeakReference<Activity> activityRef = NO_ACTIVITY;
     private static WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
+    private static WeakReference<Activity> dialogOwnerRef = NO_ACTIVITY;
 
     private LocketExtraEntry() {
     }
 
     public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing()) {
+        if (!LocketUiKit.isActivityAlive(activity)) {
             return;
         }
         activityRef = new WeakReference<>(activity);
+        registerLifecycleCleanup(activity);
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
 
@@ -71,13 +82,13 @@ public final class LocketExtraEntry {
 
     private static void showCurrentActivity() {
         Activity activity = activityRef.get();
-        if (activity != null) {
+        if (LocketUiKit.isActivityAlive(activity)) {
             show(activity);
         }
     }
 
     public static void handleIntent(Activity activity, Intent intent) {
-        if (activity == null || intent == null) {
+        if (!LocketUiKit.isActivityAlive(activity) || intent == null) {
             return;
         }
 
@@ -97,15 +108,22 @@ public final class LocketExtraEntry {
     }
 
     public static void show(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (!LocketUiKit.isActivityAlive(activity)) {
             return;
         }
         activityRef = new WeakReference<>(activity);
+        registerLifecycleCleanup(activity);
         LocketSettings.init(activity);
 
         LocketExtraDialog current = dialogRef.get();
+        Activity currentOwner = dialogOwnerRef.get();
         if (current != null && current.isShowing()) {
-            return;
+            if (currentOwner == activity || current.isForActivity(activity)) {
+                return;
+            }
+            dismissSafely(current);
+            dialogRef = NO_DIALOG;
+            dialogOwnerRef = NO_ACTIVITY;
         }
         LocketLogger.d("LocketExtra", "Opened the Extra menu");
 
@@ -113,17 +131,85 @@ public final class LocketExtraEntry {
         dialog.setOnDismissListener(ignored -> {
             if (dialogRef.get() == dialog) {
                 dialogRef = NO_DIALOG;
+                dialogOwnerRef = NO_ACTIVITY;
             }
         });
         dialogRef = new WeakReference<>(dialog);
+        dialogOwnerRef = new WeakReference<>(activity);
         try {
-            dialog.show();
-        } catch (RuntimeException ignored) {
+            if (!LocketUiKit.showIfAlive(activity, dialog)) {
+                dialogRef = NO_DIALOG;
+                dialogOwnerRef = NO_ACTIVITY;
+            }
+        } catch (RuntimeException error) {
+            LocketLogger.w("LocketExtra", "Failed to show Extra menu", error);
             dialogRef = NO_DIALOG;
+            dialogOwnerRef = NO_ACTIVITY;
         }
     }
 
-    private static volatile boolean legacyShortcutRemovalAttempted;
+    private static void registerLifecycleCleanup(Activity activity) {
+        if (activity == null || !lifecycleRegistered.compareAndSet(false, true)) {
+            return;
+        }
+        Application application = activity.getApplication();
+        if (application == null) {
+            lifecycleRegistered.set(false);
+            return;
+        }
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity a, Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity a) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity destroyed) {
+                if (activityRef.get() == destroyed) {
+                    activityRef = NO_ACTIVITY;
+                }
+                LocketExtraDialog current = dialogRef.get();
+                Activity owner = dialogOwnerRef.get();
+                if (current != null && (owner == destroyed || current.isForActivity(destroyed))) {
+                    dismissSafely(current);
+                    dialogRef = NO_DIALOG;
+                    dialogOwnerRef = NO_ACTIVITY;
+                }
+            }
+        });
+    }
+
+    private static void dismissSafely(LocketExtraDialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        try {
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        } catch (RuntimeException error) {
+            LocketLogger.w("LocketExtra", "Error dismissing Extra menu on lifecycle change", error);
+        }
+    }
 
     private static void removeLegacyShortcut(Context context) {
 

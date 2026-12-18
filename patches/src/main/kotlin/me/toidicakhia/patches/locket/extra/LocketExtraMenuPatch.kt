@@ -37,11 +37,16 @@ private const val SETTINGS_ROW_METHOD =
     "Le7g;->c(La6g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
         "Ljava/lang/String;JZZLyn6;II)V"
 
+/**
+ * Injects the Locket Extra settings entrypoints into Locket:
+ * - Hooks `MainActivity.onResume` -> `LocketExtraEntry.install(Activity)`
+ * - Hooks `MainActivity.onNewIntent` -> `LocketExtraEntry.handleIntent(Activity, Intent)`
+ * - Appends a "Locket Extra" row to the Profile -> Support section composable (`zg6.invoke`)
+ */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
-    description = "Adds a Locket Extra row to the Support section of the profile menu with " +
-        "the Gold runtime switches, camera capture mode, JPEG quality, a pause control and " +
-        "a restart action."
+    description = "Adds the Locket Extra settings screen to the Support section of the profile " +
+        "menu with live search, category filters, runtime controls, sub-settings, and tools."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
