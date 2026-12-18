@@ -70,17 +70,64 @@ class LocketExtraDialogSearchTest {
     }
 
     @Test
-    void filterCategoriesCoverAllEightOldPatchesTabs() {
+    void filterCategoriesIncludeMasterBeforeTools() {
         LocketExtraDialog.FilterCategory[] categories = LocketExtraDialog.FilterCategory.values();
-        assertEquals(8, categories.length);
+        assertEquals(9, categories.length);
+        assertEquals("ALL", categories[0].name());
         assertEquals("All", categories[0].label);
-        assertEquals("Tools", categories[1].label);
-        assertEquals("Appearance", categories[2].label);
-        assertEquals("Captions", categories[3].label);
-        assertEquals("Camera", categories[4].label);
-        assertEquals("Privacy", categories[5].label);
-        assertEquals("System", categories[6].label);
-        assertEquals("Modified", categories[7].label);
+        assertEquals("MASTER", categories[1].name());
+        assertEquals("Master", categories[1].label);
+        assertEquals("TOOLS", categories[2].name());
+        assertEquals("Tools", categories[2].label);
+        assertEquals("APPEARANCE", categories[3].name());
+        assertEquals("Appearance", categories[3].label);
+        assertEquals("CAPTIONS", categories[4].name());
+        assertEquals("Captions", categories[4].label);
+        assertEquals("CAMERA", categories[5].name());
+        assertEquals("Camera", categories[5].label);
+        assertEquals("PRIVACY", categories[6].name());
+        assertEquals("Privacy", categories[6].label);
+        assertEquals("SYSTEM", categories[7].name());
+        assertEquals("System", categories[7].label);
+        assertEquals("MODIFIED", categories[8].name());
+        assertEquals("Modified", categories[8].label);
+    }
+
+    @Test
+    void masterSectionEntriesRegisterUnderMasterCategory() throws Exception {
+        String dialogSrc = readSource(
+                "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
+        int start = dialogSrc.indexOf("private void buildMasterAndPillSection(");
+        int end = dialogSrc.indexOf("private void buildToolsSection(", start);
+        assertTrue(start >= 0 && end > start,
+                "Expected buildMasterAndPillSection before buildToolsSection");
+        String masterSection = dialogSrc.substring(start, end);
+
+        assertTrue(masterSection.contains("\"Pause Locket Extra\""),
+                "buildMasterAndPillSection must contain Pause Locket Extra");
+        assertTrue(masterSection.contains("\"Viewfinder icons\""),
+                "buildMasterAndPillSection must contain Viewfinder icons");
+        assertTrue(masterSection.contains("\"Quick-action pill\""),
+                "buildMasterAndPillSection must contain Quick-action pill");
+
+        String[] expectedRowVars = {"pauseRow", "vfRow", "pillRow"};
+        int entryCount = 0;
+        int idx = 0;
+        while ((idx = masterSection.indexOf("registerSearchEntry(", idx)) >= 0) {
+            int callEnd = masterSection.indexOf(");", idx);
+            assertTrue(callEnd > idx, "Unclosed registerSearchEntry call in buildMasterAndPillSection");
+            String call = masterSection.substring(idx, callEnd);
+            assertTrue(entryCount < expectedRowVars.length,
+                    "Unexpected extra registerSearchEntry in buildMasterAndPillSection");
+            assertTrue(call.contains(expectedRowVars[entryCount]),
+                    "Expected " + expectedRowVars[entryCount] + " in registerSearchEntry #" + entryCount);
+            assertTrue(call.contains("FilterCategory.MASTER"),
+                    expectedRowVars[entryCount] + " must register under FilterCategory.MASTER");
+            entryCount++;
+            idx = callEnd + 2;
+        }
+        assertEquals(3, entryCount,
+                "buildMasterAndPillSection must register all 3 entries (Pause, Viewfinder icons, Quick-action pill)");
     }
 
     @Test

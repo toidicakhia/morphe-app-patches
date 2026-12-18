@@ -168,6 +168,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     public enum FilterCategory {
         ALL("All"),
+        MASTER("Master"),
         TOOLS("Tools"),
         APPEARANCE("Appearance"),
         CAPTIONS("Captions"),
@@ -1050,7 +1051,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 null,
                 "master pause locket extra skip runtime hooks disable all",
                 "",
-                FilterCategory.SYSTEM,
+                FilterCategory.MASTER,
                 () -> isBoolModified(LocketSettings.PAUSED)
         );
 
@@ -1132,7 +1133,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     vfGroup,
                     "master viewfinder icons drawer overlay buttons camera tools live",
                     "grid timer mic microphone drafts",
-                    FilterCategory.CAMERA,
+                    FilterCategory.MASTER,
                     () -> isBoolModified(LocketSettings.VIEWFINDER_ICONS_VISIBLE)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_GRID)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_TIMER)
@@ -1215,7 +1216,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     pillGroup,
                     "quick action pill floating viewfinder history bar buttons",
                     "bookmark button search button add to vip button ribbon star",
-                    FilterCategory.TOOLS,
+                    FilterCategory.MASTER,
                     () -> isBoolModified(LocketSettings.QUICK_ACTION_PILL)
                             || isBoolModified(LocketSettings.PILL_SHOW_BOOKMARK)
                             || isBoolModified(LocketSettings.PILL_SHOW_SEARCH)
