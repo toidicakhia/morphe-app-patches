@@ -1432,3 +1432,82 @@ internal object LocketChatViewModelClearedFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Compose `VerticalPager` wrapper in 2.5.2 (`Lju7.f`). Called by only two sites in the APK:
+ * `"home-vertical-pager"` (`Lqt7.f`, passing `Lgu7` in `p8` with `(p15 & 0x800) == 0`) and
+ * `"history-viewer-pager"` (`Lao7.a`, passing `null` with `(p15 & 0x800) != 0`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=38, locals=22, ins=16.
+ */
+internal object LocketVerticalPagerHelperFingerprint : Fingerprint(
+    definingClass = "Lju7;",
+    name = "f",
+    parameters = listOf(
+        "Lp34;",
+        "Lu3a;",
+        "Ly1b;",
+        "Lc2b;",
+        "Lwh1;",
+        "Lpff;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lwga;",
+        "Lmme;",
+        "Ll0b;",
+        "Ln34;",
+        "Lnb3;",
+        "Lgo6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Home pager host composable in 2.5.2 (`Lhu7.c`). Constructs the outer `"home-vertical-pager"`
+ * `flingBehavior` (`Lmt7.x` with default mask `0x1e`) and passes it into `Lgu7(vPager, vFling)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=86, locals=66, ins=20.
+ */
+internal object LocketHomePagerContainerFingerprint : Fingerprint(
+    definingClass = "Lhu7;",
+    name = "c",
+    parameters = listOf(
+        "Ld7;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Ljava/lang/Object;",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ljava/lang/Boolean;",
+        "Lnb3;",
+        "Lnb3;",
+        "Lal;",
+        "Lfm3;",
+        "Lu3a;",
+        "Ljava/lang/Float;",
+        "Ld7;",
+        "Lnb3;",
+        "Lgo6;",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Outer `"home-vertical-pager"` `NestedScrollConnection.onPreFling` in 2.5.2 (`Lgu7.T`).
+ * Compares `abs(vPager.currentPageOffsetFraction)` against `1e-4f` (`0x38d1b717`) before
+ * delegating the fling to `vPager.scroll { performFling }` and consuming `Velocity(0, available.y)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=14, locals=10, ins=4.
+ */
+internal object LocketHomePagerNestedScrollPreFlingFingerprint : Fingerprint(
+    definingClass = "Lgu7;",
+    name = "T",
+    parameters = listOf("J", "Lpl3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
