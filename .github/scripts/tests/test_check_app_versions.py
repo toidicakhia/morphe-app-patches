@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -283,6 +284,169 @@ class RenderingTests(unittest.TestCase):
 
         self.assertIn("1 of 3 supported apps", summary)
         self.assertIn("Could not be checked", summary)
+
+
+class ApkmirrorCookieCacheTests(unittest.TestCase):
+    def setUp(self) -> None:
+        cav.reset_apkmirror_session()
+
+    def tearDown(self) -> None:
+        cav.reset_apkmirror_session()
+
+    def test_cookie_header_filters_domain_and_expiry(self) -> None:
+        session = cav.ApkmirrorSession()
+        now = int(time.time())
+        session.update(
+            {
+                "userAgent": "Browser/1.0",
+                "cookies": [
+                    {
+                        "name": "cf_clearance",
+                        "value": "abc",
+                        "domain": ".apkmirror.com",
+                        "expiry": now + 3600,
+                        "httpOnly": True,
+                        "secure": True,
+                    },
+                    {
+                        "name": "stale",
+                        "value": "old",
+                        "domain": ".apkmirror.com",
+                        "expiry": now - 10,
+                    },
+                    {"name": "other", "value": "no", "domain": ".example.com"},
+                ],
+            }
+        )
+        header = session.cookie_header("https://www.apkmirror.com/apk/x/")
+        self.assertIn("cf_clearance=abc", header)
+        self.assertNotIn("stale", header)
+        self.assertNotIn("other", header)
+        self.assertEqual(session.cookie_header("https://example.com/"), "")
+        self.assertEqual(session.request_headers()["User-Agent"], "Browser/1.0")
+
+    def test_cookie_cache_file_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "apkmirror-cookies.json"
+            session = cav.ApkmirrorSession(path)
+            session.update(
+                {
+                    "userAgent": "Browser/1.0",
+                    "cookies": [
+                        {
+                            "name": "session",
+                            "value": "s1",
+                            "domain": "www.apkmirror.com",
+                        },
+                    ],
+                }
+            )
+            self.assertTrue(path.exists())
+            restored = cav.ApkmirrorSession(path)
+            self.assertEqual(restored.user_agent, "Browser/1.0")
+            self.assertEqual(
+                [cookie["name"] for cookie in restored.seed_cookies()], ["session"]
+            )
+
+    def test_solve_uses_one_session_and_seeds_cookies_once(self) -> None:
+        payloads: list[dict] = []
+
+        def fake_post(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            return {
+                "status": "ok",
+                "solution": {
+                    "response": "<html>ok</html>",
+                    "userAgent": "Browser/1.0",
+                    "cookies": [
+                        {
+                            "name": "cf_clearance",
+                            "value": "fresh",
+                            "domain": ".apkmirror.com",
+                            "path": "/",
+                        },
+                    ],
+                },
+            }
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
+        ):
+            session = cav.apkmirror_session()
+            session.update(
+                {
+                    "userAgent": "",
+                    "cookies": [
+                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
+                    ],
+                }
+            )
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
+                "<html>ok</html>",
+            )
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/b", 10),
+                "<html>ok</html>",
+            )
+
+        self.assertEqual(payloads[0]["cmd"], "request.get")
+        self.assertEqual(payloads[0]["session"], cav.FLARESOLVERR_SESSION)
+        self.assertIn("cookies", payloads[0])
+        self.assertNotIn("cookies", payloads[1])
+        self.assertEqual(cav.apkmirror_session().user_agent, "Browser/1.0")
+        self.assertIn(
+            "cf_clearance=fresh",
+            cav.apkmirror_session().cookie_header("https://www.apkmirror.com/"),
+        )
+
+    def test_apkmirror_get_uses_direct_fetch_then_falls_back(self) -> None:
+        session = cav.apkmirror_session()
+        session.update(
+            {
+                "userAgent": "Browser/1.0",
+                "cookies": [
+                    {
+                        "name": "cf_clearance",
+                        "value": "fresh",
+                        "domain": ".apkmirror.com",
+                    },
+                ],
+            }
+        )
+        direct = mock.Mock(return_value="<html>direct</html>")
+        with mock.patch.object(cav, "fetch", direct):
+            self.assertEqual(
+                cav.apkmirror_get("https://www.apkmirror.com/x", 5),
+                "<html>direct</html>",
+            )
+        headers = direct.call_args[0][1]
+        self.assertEqual(headers["Cookie"], "cf_clearance=fresh")
+        self.assertEqual(headers["User-Agent"], "Browser/1.0")
+
+        with (
+            mock.patch.object(cav, "fetch", side_effect=RuntimeError("HTTP 403")),
+            mock.patch.object(
+                cav, "solve_with_flaresolverr", return_value="<html>solved</html>"
+            ) as solve,
+        ):
+            self.assertEqual(
+                cav.apkmirror_get("https://www.apkmirror.com/x", 5),
+                "<html>solved</html>",
+            )
+        solve.assert_called_once()
+
+    def test_close_destroys_used_session_only(self) -> None:
+        with mock.patch.object(cav, "flaresolverr_post") as post:
+            cav.close_flaresolverr_session()
+            post.assert_not_called()
+
+        cav.apkmirror_session().mark_used()
+        with mock.patch.object(cav, "flaresolverr_post") as post:
+            cav.close_flaresolverr_session()
+            post.assert_called_once()
+            self.assertEqual(post.call_args[0][0]["cmd"], "sessions.destroy")
 
 
 class PublishIssuesTests(unittest.TestCase):

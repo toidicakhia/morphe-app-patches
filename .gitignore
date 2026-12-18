@@ -136,3 +136,6 @@ local.properties
 __pycache__/
 *.pyc
 app-version-report.json
+
+# APKMirror cookie jar persisted by the app version check workflow
+.cache/

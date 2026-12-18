@@ -16,6 +16,8 @@ each store reports:
 3. APKMirror, searched and read through FlareSolverr
    (`FLARESOLVERR_URL`, default `http://localhost:8192/v1`). Release feeds are
    fetched directly; the app page is the fallback when the feed is blocked.
+   One FlareSolverr browser session keeps the Cloudflare cookies across every
+   app lookup, and `APKMIRROR_COOKIE_CACHE` seeds a later run from a saved jar.
 4. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
    still knows about apps whose Play listing hides the version block.
 
@@ -50,6 +52,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -156,6 +159,10 @@ _TRAILING_VERSION_RE = re.compile(r"(\d+(?:\.\d+)+(?:[-+_][0-9A-Za-z._-]+)?)\s*$
 _CF_CHALLENGE_RE = re.compile(
     r"<title>\s*Just a moment|cf-challenge|Attention Required! \| Cloudflare", re.I
 )
+
+APKMIRROR_COOKIE_CACHE_ENV = "APKMIRROR_COOKIE_CACHE"
+FLARESOLVERR_SESSION = "app-version-check"
+_COOKIE_CACHE_TTL = 24 * 60 * 60
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
 
@@ -312,33 +319,271 @@ def flaresolverr_ready(base_url: str, timeout: float = 5.0) -> bool:
         return False
 
 
-def solve_with_flaresolverr(url: str, timeout: float) -> str:
-    base_url = flaresolverr_url()
-    if not flaresolverr_ready(base_url):
-        raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
-    payload = json.dumps(
-        {"cmd": "request.get", "url": url, "maxTimeout": int(timeout * 1000)}
-    ).encode("utf-8")
+def _normalize_cookie(cookie: object) -> dict | None:
+    """Keep only the cookie fields Selenium accepts when replaying a jar."""
+    if not isinstance(cookie, dict):
+        return None
+    name = str(cookie.get("name") or "").strip()
+    if not name or cookie.get("value") is None:
+        return None
+    normalized: dict = {"name": name, "value": str(cookie["value"])}
+    for key in ("domain", "path", "sameSite"):
+        value = cookie.get(key)
+        if isinstance(value, str) and value:
+            normalized[key] = value
+    for key in ("httpOnly", "secure"):
+        value = cookie.get(key)
+        if isinstance(value, bool):
+            normalized[key] = value
+    expiry = cookie.get("expiry", cookie.get("expires"))
+    if expiry not in (None, "", -1, 0, -1.0):
+        try:
+            normalized["expiry"] = int(float(expiry))
+        except (TypeError, ValueError):
+            pass
+    return normalized
+
+
+def _cookie_key(cookie: dict) -> tuple[str, str]:
+    return (cookie["name"], str(cookie.get("domain") or "").lower())
+
+
+def _cookie_expired(cookie: dict, now: float) -> bool:
+    expiry = cookie.get("expiry")
+    return isinstance(expiry, (int, float)) and expiry > 0 and expiry <= now
+
+
+class ApkmirrorSession:
+    """Cookie and User-Agent cache shared by every APKMirror lookup.
+
+    A single FlareSolverr browser session keeps the Cloudflare clearance cookie
+    between requests, so the challenge is solved once per run instead of per
+    app and page. Cookies and User-Agent from `solution` are mirrored for
+    direct HTTP fetches, and the jar can be saved to a file to seed the first
+    request of a later run (the clearance cookie is tied to the runner IP, so a
+    new IP still solves a fresh challenge).
+    """
+
+    def __init__(self, cache_path: str | Path | None = None) -> None:
+        self.cache_path = Path(cache_path) if cache_path else None
+        self._lock = threading.Lock()
+        self._cookies: dict[tuple[str, str], dict] = {}
+        self.user_agent = ""
+        self._used = False
+        self._seeded = False
+        self._load_cache()
+
+    @property
+    def used(self) -> bool:
+        return self._used
+
+    def mark_used(self) -> None:
+        self._used = True
+
+    def _load_cache(self) -> None:
+        if self.cache_path is None or not self.cache_path.exists():
+            return
+        try:
+            payload = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(payload, dict):
+            return
+        self.user_agent = str(payload.get("user_agent") or "")
+        try:
+            saved_at = float(payload.get("saved_at") or 0)
+        except (TypeError, ValueError):
+            saved_at = 0.0
+        stale = saved_at > 0 and time.time() - saved_at > _COOKIE_CACHE_TTL
+        cookies = payload.get("cookies")
+        if not isinstance(cookies, list):
+            return
+        now = time.time()
+        for raw in cookies:
+            cookie = _normalize_cookie(raw)
+            if cookie is None or _cookie_expired(cookie, now):
+                continue
+            if stale and "expiry" not in cookie:
+                continue
+            self._cookies[_cookie_key(cookie)] = cookie
+
+    def _save_cache(self) -> None:
+        if self.cache_path is None:
+            return
+        payload = {
+            "saved_at": int(time.time()),
+            "user_agent": self.user_agent,
+            "cookies": list(self._cookies.values()),
+        }
+        try:
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            temp = self.cache_path.with_name(self.cache_path.name + ".tmp")
+            temp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            os.chmod(temp, 0o600)
+            os.replace(temp, self.cache_path)
+        except OSError:
+            pass
+
+    def update(self, solution: dict) -> None:
+        user_agent = str(solution.get("userAgent") or "").strip()
+        cookies = solution.get("cookies")
+        changed = False
+        with self._lock:
+            if user_agent and user_agent != self.user_agent:
+                self.user_agent = user_agent
+                changed = True
+            for raw in cookies if isinstance(cookies, list) else []:
+                cookie = _normalize_cookie(raw)
+                if cookie is None:
+                    continue
+                key = _cookie_key(cookie)
+                if self._cookies.get(key) != cookie:
+                    self._cookies[key] = cookie
+                    changed = True
+            if changed:
+                self._save_cache()
+
+    def seed_cookies(self) -> list[dict]:
+        """Cookies handed to FlareSolverr on the first request of the run."""
+        if self._seeded:
+            return []
+        now = time.time()
+        with self._lock:
+            return [
+                dict(cookie)
+                for cookie in self._cookies.values()
+                if not _cookie_expired(cookie, now)
+            ]
+
+    def mark_seeded(self) -> None:
+        self._seeded = True
+
+    def cookie_header(self, url: str) -> str:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        if not host.endswith("apkmirror.com"):
+            return ""
+        now = time.time()
+        pairs: list[str] = []
+        with self._lock:
+            for cookie in self._cookies.values():
+                domain = str(cookie.get("domain") or "").lstrip(".").lower()
+                if domain and not host.endswith(domain):
+                    continue
+                if _cookie_expired(cookie, now):
+                    continue
+                pairs.append(f"{cookie['name']}={cookie['value']}")
+        return "; ".join(pairs)
+
+    def request_headers(self) -> dict[str, str]:
+        headers = dict(BROWSER_HEADERS)
+        user_agent = self.user_agent
+        if user_agent:
+            headers["User-Agent"] = user_agent
+        return headers
+
+
+_APKMIRROR_SESSION: ApkmirrorSession | None = None
+_APKMIRROR_SESSION_LOCK = threading.Lock()
+_FLARESOLVERR_LOCK = threading.Lock()
+
+
+def apkmirror_session() -> ApkmirrorSession:
+    global _APKMIRROR_SESSION
+    if _APKMIRROR_SESSION is None:
+        with _APKMIRROR_SESSION_LOCK:
+            if _APKMIRROR_SESSION is None:
+                _APKMIRROR_SESSION = ApkmirrorSession(
+                    cache_path=os.environ.get(APKMIRROR_COOKIE_CACHE_ENV) or None
+                )
+    return _APKMIRROR_SESSION
+
+
+def reset_apkmirror_session() -> None:
+    """Drop the per-process cookie cache (used by tests)."""
+    global _APKMIRROR_SESSION
+    with _APKMIRROR_SESSION_LOCK:
+        _APKMIRROR_SESSION = None
+
+
+def flaresolverr_post(payload: dict, timeout: float) -> dict:
     request = urllib.request.Request(
-        base_url,
-        data=payload,
+        flaresolverr_url(),
+        data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout + 20) as response:
-            data = json.loads(response.read().decode("utf-8", "replace"))
+            return json.loads(response.read().decode("utf-8", "replace"))
     except Exception as error:
         raise RuntimeError(f"FlareSolverr request failed: {error}") from error
+
+
+def solve_with_flaresolverr(url: str, timeout: float) -> str:
+    base_url = flaresolverr_url()
+    if not flaresolverr_ready(base_url):
+        raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
+    session = apkmirror_session()
+    payload = {
+        "cmd": "request.get",
+        "url": url,
+        "maxTimeout": int(timeout * 1000),
+        "session": FLARESOLVERR_SESSION,
+    }
+    # One FlareSolverr browser session cannot serve two requests at once.
+    with _FLARESOLVERR_LOCK:
+        seed = session.seed_cookies()
+        if seed:
+            payload["cookies"] = seed
+        session.mark_used()
+        data = flaresolverr_post(payload, timeout)
     if data.get("status") != "ok":
         message = str(data.get("message") or "FlareSolverr returned an error")
         raise RuntimeError(message[:200])
-    html = str((data.get("solution") or {}).get("response") or "")
+    solution = data.get("solution") or {}
+    session.mark_seeded()
+    session.update(solution)
+    html = str(solution.get("response") or "")
     if not html:
         raise RuntimeError("FlareSolverr returned an empty page")
     if _CF_CHALLENGE_RE.search(html):
         raise RuntimeError("Cloudflare challenge was not solved")
     return html
+
+
+def close_flaresolverr_session() -> None:
+    session = _APKMIRROR_SESSION
+    if session is None or not session.used:
+        return
+    try:
+        flaresolverr_post(
+            {"cmd": "sessions.destroy", "session": FLARESOLVERR_SESSION}, 5.0
+        )
+    except RuntimeError:
+        pass
+
+
+def apkmirror_fetch(url: str, timeout: float) -> str:
+    """Direct request using the cookies and User-Agent FlareSolverr solved with."""
+    session = apkmirror_session()
+    headers = session.request_headers()
+    cookie = session.cookie_header(url)
+    if cookie:
+        headers["Cookie"] = cookie
+    html = fetch(url, headers, timeout, attempts=1)
+    if _CF_CHALLENGE_RE.search(html):
+        raise RuntimeError("Cloudflare challenge")
+    return html
+
+
+def apkmirror_get(url: str, timeout: float) -> str:
+    """Read an APKMirror page directly when cached cookies cover it, else solve."""
+    if apkmirror_session().cookie_header(url):
+        try:
+            return apkmirror_fetch(url, timeout)
+        except RuntimeError:
+            pass
+    return solve_with_flaresolverr(url, timeout)
 
 
 def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
@@ -415,7 +660,7 @@ def parse_apkmirror_page(html: str) -> str:
 
 
 def latest_on_apkmirror(app: App, timeout: float) -> str:
-    search_html = solve_with_flaresolverr(
+    search_html = apkmirror_get(
         APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(app.name)), timeout
     )
     rows = parse_apkmirror_search(search_html)
@@ -425,12 +670,12 @@ def latest_on_apkmirror(app: App, timeout: float) -> str:
     version = ""
     try:
         version = parse_apkmirror_feed(
-            fetch(APKMIRROR_BASE + link + "feed/", BROWSER_HEADERS, timeout)
+            apkmirror_fetch(APKMIRROR_BASE + link + "feed/", timeout)
         )
     except RuntimeError:
         version = ""
     if not version:
-        page = solve_with_flaresolverr(APKMIRROR_BASE + link, timeout)
+        page = apkmirror_get(APKMIRROR_BASE + link, timeout)
         version = parse_apkmirror_page(page)
     if not version:
         raise RuntimeError("listing has no release version")
@@ -946,6 +1191,7 @@ def main(argv: list[str]) -> int:
         for result in updates:
             print(render_app_issue_body(result, bundle_version, generated, run_url))
             print()
+        close_flaresolverr_session()
         return 0
 
     if not args.no_issue:
@@ -955,6 +1201,7 @@ def main(argv: list[str]) -> int:
     if webhook and not args.no_discord:
         notify_discord(webhook, results, bundle_version, previous)
 
+    close_flaresolverr_session()
     return 0
 
 
