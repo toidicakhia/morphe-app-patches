@@ -57,11 +57,8 @@ import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.text.Normalizer;
-import java.text.ParsePosition;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -69,7 +66,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -119,7 +115,6 @@ import me.toidicakhia.extension.locket.ui.LocketTheme;
 import me.toidicakhia.extension.locket.ui.LocketToggleView;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import me.toidicakhia.extension.locket.widget.LocketCustomWidget;
-import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
 
 /**
@@ -139,17 +134,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private static final List<Double> DEFAULT_ZOOM_TAP_STOPS =
             Arrays.asList(0.5d, 1.0d, 2.0d, 3.0d, 5.0d);
 
-    private static final Pattern STRICT_DATE_TIME_PATTERN =
-            Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$");
-    private static final Pattern DIGITS_ONLY_PATTERN = Pattern.compile("^\\d+$");
-
-    private static final int MAX_STREAK_DAYS = 36500;
-    private static final int MAX_ZOOM_STOPS = 8;
     private static final int MAX_QUICK_REACTIONS = 20;
     private static final int MAX_REACTION_TOKEN_LENGTH = 64;
 
     private static final String[] FONT_LABELS = {
-            "System",
+            "Proxima Soft (Default)",
             "Sans serif",
             "Serif",
             "Monospace",
@@ -159,7 +148,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             "Cursive"
     };
     private static final String[] FONT_FAMILIES = {
-            "",
+            LocketFonts.FAMILY_DEFAULT,
             "sans-serif",
             "serif",
             "monospace",
@@ -248,7 +237,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     private final WeakReference<Activity> ownerActivityRef;
-    private final SettingsStyle legacyStyle;
     private final List<WeakReference<Dialog>> activeChildDialogs = new ArrayList<>();
     private final List<View> pauseAffectedRows = new ArrayList<>();
     private final List<OptionGroupViews> pauseAffectedOptionGroups = new ArrayList<>();
@@ -311,7 +299,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     public LocketExtraDialog(Activity activity) {
         super(activity, null);
         this.ownerActivityRef = new WeakReference<>(activity);
-        this.legacyStyle = createStyle(activity);
         buildUi(activity);
     }
 
@@ -472,193 +459,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     // ------------------------------------------------------------------
-    // Pure Validation & Formatting Helpers (JVM-Testable)
+    // Live Validation & Formatting Helpers (JVM-Testable)
     // ------------------------------------------------------------------
 
-    /**
-     * Validates strict {@code yyyy-MM-dd HH:mm} spoofed time input.
-     * Empty input is valid (clears spoofed time).
-     */
-    public static String validateTimeSpoofInput(String input) {
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (!STRICT_DATE_TIME_PATTERN.matcher(trimmed).matches()) {
-            return "Use format yyyy-MM-dd HH:mm (for example: 2026-12-25 09:30).";
-        }
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-        sdf.setLenient(false);
-        ParsePosition pos = new ParsePosition(0);
-        Date parsed = sdf.parse(trimmed, pos);
-        if (parsed == null || pos.getIndex() != trimmed.length()) {
-            return "Invalid calendar date or time. Check month, day, and 24-hour clock.";
-        }
-        if (parsed.getTime() <= 0L) {
-            return "Date must be after 1970-01-01 00:00.";
-        }
-        return null;
-    }
-
-    /**
-     * Parses a validated spoofed time input into epoch milliseconds ({@code 0L} when empty).
-     * Throws {@link IllegalArgumentException} if non-empty input is invalid.
-     */
-    public static long parseTimeSpoofMillis(String input) {
-        String error = validateTimeSpoofInput(input);
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return 0L;
-        }
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-        sdf.setLenient(false);
-        Date parsed = sdf.parse(trimmed, new ParsePosition(0));
-        if (parsed == null) {
-            throw new IllegalArgumentException("Invalid date/time");
-        }
-        return parsed.getTime();
-    }
-
-    public static String formatTimeSpoofInput(long millis) {
-        if (millis <= 0L) {
-            return "";
-        }
-        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(millis));
-    }
-
-    public static String spoofTimeDisplayDescription(long millis) {
-        if (millis <= 0L) {
-            return "Not set";
-        }
-        return java.text.DateFormat.getDateTimeInstance(
-                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, Locale.getDefault())
-                .format(new Date(millis));
-    }
-
-    /** Validates spoofed streak days (empty or integer in 0..36500). */
-    public static String validateStreakDaysInput(String input) {
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (!DIGITS_ONLY_PATTERN.matcher(trimmed).matches()) {
-            return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
-        }
-        try {
-            long value = Long.parseLong(trimmed);
-            if (value < 0 || value > MAX_STREAK_DAYS) {
-                return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
-            }
-            return null;
-        } catch (NumberFormatException ignored) {
-            return "Enter a whole number between 0 and " + MAX_STREAK_DAYS + ".";
-        }
-    }
-
-    /** Parses a validated streak days input ({@code 0} when empty). */
-    public static int parseStreakDays(String input) {
-        String error = validateStreakDaysInput(input);
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-        String trimmed = input == null ? "" : input.trim();
-        return trimmed.isEmpty() ? 0 : Integer.parseInt(trimmed);
-    }
-
-    /** Validates latitude, longitude coordinates (empty clears to real location). */
-    public static String validateSpoofCoordinatesInput(String input) {
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        if (trimmed.startsWith(",") || trimmed.endsWith(",")) {
-            return "Enter latitude and longitude separated by a comma (e.g. 35.6762, 139.6503).";
-        }
-        String[] parts = trimmed.split("[,\\s]+");
-        if (parts.length != 2) {
-            return "Enter exactly two numbers: latitude, longitude (e.g. 35.6762, 139.6503).";
-        }
-        double lat;
-        double lon;
-        try {
-            lat = Double.parseDouble(parts[0]);
-            lon = Double.parseDouble(parts[1]);
-        } catch (NumberFormatException ignored) {
-            return "Coordinates must be valid numbers (e.g. 35.6762, 139.6503).";
-        }
-        if (Double.isNaN(lat) || Double.isInfinite(lat)
-                || Double.isNaN(lon) || Double.isInfinite(lon)) {
-            return "Coordinates must be finite numbers.";
-        }
-        if (lat < -90.0 || lat > 90.0) {
-            return "Latitude must be between -90 and 90.";
-        }
-        if (lon < -180.0 || lon > 180.0) {
-            return "Longitude must be between -180 and 180.";
-        }
-        return null;
-    }
-
-    /** Parses validated coordinates ({@code null} when empty, else {@code [lat, lon]}). */
-    public static double[] parseSpoofCoordinates(String input) {
-        String error = validateSpoofCoordinatesInput(input);
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        String[] parts = trimmed.split("[,\\s]+");
-        return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
-    }
-
-    public static String formatCoordinates(double latitude, double longitude) {
-        return String.format(Locale.US, "%.4f, %.4f", latitude, longitude);
-    }
-
-    /** Validates space/comma-separated zoom tap stops (empty resets to defaults). */
+    /** Validates zoom tap stops using the canonical picker bounds (2-8 stops, 0.5x-10x). */
     public static String validateZoomTapStopsInput(String input) {
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        String[] tokens = trimmed.split("[\\s,]+");
-        List<Float> stops = new ArrayList<>();
-        for (String token : tokens) {
-            if (token.isEmpty()) {
-                continue;
-            }
-            String cleaned = (token.endsWith("x") || token.endsWith("X"))
-                    ? token.substring(0, token.length() - 1)
-                    : token;
-            if (cleaned.isEmpty()) {
-                return "Each zoom stop must be a number between 0.1 and 20 (e.g. 0.5 1 2 3 5).";
-            }
-            float value;
-            try {
-                value = Float.parseFloat(cleaned);
-            } catch (NumberFormatException ignored) {
-                return "Invalid zoom stop \"" + token
-                        + "\". Use numbers between 0.1 and 20 (e.g. 0.5 1 2 3 5).";
-            }
-            if (Float.isNaN(value) || Float.isInfinite(value) || value < 0.1f || value > 20f) {
-                return "Each zoom stop must be between 0.1 and 20.";
-            }
-            if (!stops.contains(value)) {
-                stops.add(value);
-                if (stops.size() > MAX_ZOOM_STOPS) {
-                    return "Enter at most " + MAX_ZOOM_STOPS + " unique zoom stops.";
-                }
-            }
-        }
-        if (stops.isEmpty()) {
-            return "Enter zoom ratios separated by spaces (e.g. 0.5 1 2 3 5).";
-        }
-        return null;
+        return LocketOptionPickerDialog.validateZoomStops(input);
     }
 
     /** Normalizes validated zoom stops (including uppercase 'X' suffixes) for LocketSettings. */
@@ -669,46 +475,20 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         return input.trim().toLowerCase(Locale.ROOT);
     }
 
-    /** Validates space/comma-separated custom quick reactions (empty clears reactions). */
+    /** Validates custom quick reactions (1-20 emojis, each token <= 64 chars). */
     public static String validateCustomQuickReactionsInput(String input) {
-        String trimmed = input == null ? "" : input.trim();
-        if (trimmed.isEmpty()) {
-            return null;
+        String emojiError = LocketOptionPickerDialog.validateEmojis(input, 1, MAX_QUICK_REACTIONS);
+        if (emojiError != null) {
+            return emojiError;
         }
-        String[] tokens = trimmed.split("[\\s,]+");
-        List<String> reactions = new ArrayList<>();
-        for (String token : tokens) {
-            if (token.isEmpty()) {
-                continue;
-            }
-            if (token.length() > MAX_REACTION_TOKEN_LENGTH) {
+        String trimmed = input == null ? "" : input.trim();
+        for (String token : trimmed.split("[\\s,|]+")) {
+            if (!token.isEmpty() && token.length() > MAX_REACTION_TOKEN_LENGTH) {
                 return "Each reaction must be " + MAX_REACTION_TOKEN_LENGTH
                         + " characters or fewer.";
             }
-            if (!reactions.contains(token)) {
-                reactions.add(token);
-                if (reactions.size() > MAX_QUICK_REACTIONS) {
-                    return "Enter at most " + MAX_QUICK_REACTIONS
-                            + " unique reactions separated by spaces.";
-                }
-            }
-        }
-        if (reactions.isEmpty()) {
-            return "Enter emojis separated by spaces, or leave empty to clear.";
         }
         return null;
-    }
-
-    public static String formatSeconds(int seconds) {
-        return seconds == 1 ? "1 second" : seconds + " seconds";
-    }
-
-    public static String formatMinutes(int minutes) {
-        return minutes == 1 ? "1 minute" : minutes + " minutes";
-    }
-
-    public static String formatDays(int days) {
-        return days == 1 ? "1 day" : days + " days";
     }
 
     public static String formatOverridesDescription(int count) {
@@ -726,25 +506,19 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     public static String fontDisplayName(String family) {
-        if (family == null || family.isEmpty()) {
+        String normalized = LocketFonts.normalizeFontFamily(family);
+        if (LocketFonts.FAMILY_DEFAULT.equals(normalized)) {
             return FONT_LABELS[0];
         }
+        if (LocketFonts.FAMILY_CUSTOM_FILE.equals(normalized)) {
+            return "Imported custom font";
+        }
         for (int i = 0; i < FONT_FAMILIES.length; i++) {
-            if (FONT_FAMILIES[i].equals(family)) {
+            if (FONT_FAMILIES[i].equals(normalized)) {
                 return FONT_LABELS[i];
             }
         }
         return family;
-    }
-
-    public static String biometricTimeoutDescription(int seconds) {
-        if (seconds <= 0) {
-            return "Immediately";
-        }
-        if (seconds < 60) {
-            return formatSeconds(seconds);
-        }
-        return formatMinutes(seconds / 60);
     }
 
     // ------------------------------------------------------------------
@@ -1500,10 +1274,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Location Spoofer",
                         buildLocationSpoofSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketSpoofDialogs.showLocationSpoofer(host, () -> {
+                        () -> trackChildDialog(LocketSpoofDialogs.showLocationSpoofer(host, () -> {
                             syncSpoofSubtitles();
                             showRestartBanner();
-                        })
+                        }))
                 );
                 View row = rowFromSubtitle(locationSpoofToolSubtitle);
                 groupRows.add(row);
@@ -1526,7 +1300,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Streak Spoofer",
                         buildStreakSpoofSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketSpoofDialogs.showStreakSpoofer(host, this::syncSpoofSubtitles)
+                        () -> trackChildDialog(LocketSpoofDialogs.showStreakSpoofer(host, this::syncSpoofSubtitles))
                 );
                 View row = rowFromSubtitle(streakSpoofToolSubtitle);
                 groupRows.add(row);
@@ -1549,10 +1323,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Time Spoofer",
                         buildTimeSpoofSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketSpoofDialogs.showTimeSpoofer(host, () -> {
+                        () -> trackChildDialog(LocketSpoofDialogs.showTimeSpoofer(host, () -> {
                             syncSpoofSubtitles();
                             showRestartBanner();
-                        })
+                        }))
                 );
                 View row = rowFromSubtitle(timeSpoofToolSubtitle);
                 groupRows.add(row);
@@ -1575,10 +1349,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Import custom font (.ttf / .otf)",
                         buildCustomFontImportSubtitle(host),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketFonts.launchFontFilePicker(host, () -> {
-                            syncFontUi(host);
-                            showRestartBanner();
-                        })
+                        () -> launchFontFilePickerGuarded(host)
                 );
                 View row = rowFromSubtitle(customFontToolSubtitle);
                 groupRows.add(row);
@@ -1612,10 +1383,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Bookmarks Vault",
                         "Browse offline cached bookmarked moments",
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketBookmarksDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketBookmarksDialog.show(host, () -> {
                             refreshDynamicSubtitlesAsync();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
                 View bmRow = rowFromSubtitle(bookmarksToolSubtitle);
                 groupRows.add(bmRow);
@@ -1637,10 +1408,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "History Search & Filters",
                         LocketHistoryFilterDialog.getActiveFilterSummary(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketHistoryFilterDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketHistoryFilterDialog.show(host, () -> {
                             syncHistoryFilterUi();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
                 View hfRow = rowFromSubtitle(historyFilterToolSubtitle);
                 groupRows.add(hfRow);
@@ -1663,10 +1434,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "VIP Auto-Save Manager",
                         buildVipPreviewSummary(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketVipDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketVipDialog.show(host, () -> {
                             syncVipFolderUi();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
                 View vipRow = rowFromSubtitle(vipToolSubtitle);
                 groupRows.add(vipRow);
@@ -1722,7 +1493,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Celeb finder",
                 "Find a public celebrity by @username and open their invite",
                 LocketTheme.COLOR_WHITE,
-                () -> LocketToolsDialogs.showCelebFinder(host, legacyStyle)
+                () -> trackChildDialog(LocketToolsDialogs.showCelebFinder(host))
         );
         View celebRow = rowFromSubtitle(celebSub);
         diagRows.add(celebRow);
@@ -1736,7 +1507,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Friend info",
                 "Look up a user by @username or uid: name, Gold status and more",
                 LocketTheme.COLOR_WHITE,
-                () -> LocketToolsDialogs.showFriendInfo(host)
+                () -> trackChildDialog(LocketToolsDialogs.showFriendInfo(host))
         );
         View friendInfoRow = rowFromSubtitle(friendInfoSub);
         diagRows.add(friendInfoRow);
@@ -1751,7 +1522,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Remote Config Explorer",
                     buildRcExplorerSubtitle(),
                     LocketTheme.COLOR_WHITE,
-                    () -> LocketConfigEditorDialog.showRemoteConfig(host, legacyStyle)
+                    () -> trackChildDialog(LocketConfigEditorDialog.showRemoteConfig(host))
             );
             View rcRow = rowFromSubtitle(rcExplorerSubtitle);
             diagRows.add(rcRow);
@@ -1767,12 +1538,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Edit hidden config",
                     buildConfigOverridesSubtitle(),
                     LocketTheme.COLOR_WHITE,
-                    () -> LocketConfigEditorDialog.showEditor(host, legacyStyle, () -> {
+                    () -> trackChildDialog(LocketConfigEditorDialog.showEditor(host, () -> {
                         if (configOverridesSubtitle != null) {
                             configOverridesSubtitle.setText(buildConfigOverridesSubtitle());
                         }
                         showRestartBanner();
-                    })
+                    }))
             );
             View cfgRow = rowFromSubtitle(configOverridesSubtitle);
             diagRows.add(cfgRow);
@@ -1830,7 +1601,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "View logs",
                 "Saved extension messages plus recent native logcat",
                 LocketTheme.COLOR_WHITE,
-                () -> LocketToolsDialogs.showLogs(host, legacyStyle)
+                () -> trackChildDialog(LocketToolsDialogs.showLogs(host))
         );
         View viewLogsRow = rowFromSubtitle(viewLogsSub);
         diagRows.add(viewLogsRow);
@@ -2461,20 +2232,20 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Search & Filter History",
                         LocketHistoryFilterDialog.getActiveFilterSummary(),
                         false,
-                        () -> LocketHistoryFilterDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketHistoryFilterDialog.show(host, () -> {
                             syncHistoryFilterUi();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
                 bookmarksOptionChip = ui.addOptionValueRow(
                         hsbGroup.trayContainer,
                         "Bookmarks Vault",
                         "Open",
                         false,
-                        () -> LocketBookmarksDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketBookmarksDialog.show(host, () -> {
                             refreshDynamicSubtitlesAsync();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
                 refreshDynamicSubtitlesAsync();
             });
@@ -2538,10 +2309,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Manage VIP friends",
                         "Manage",
                         false,
-                        () -> LocketVipDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketVipDialog.show(host, () -> {
                             syncVipFolderUi();
                             LocketQuickActionPill.refresh();
-                        })
+                        }))
                 );
             });
             registerSearchEntry(
@@ -2731,10 +2502,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Spoof coordinates",
                     buildLocationSpoofChip(),
                     false,
-                    () -> LocketSpoofDialogs.showLocationSpoofer(host, () -> {
+                    () -> trackChildDialog(LocketSpoofDialogs.showLocationSpoofer(host, () -> {
                         syncSpoofSubtitles();
                         showRestartBanner();
-                    })
+                    }))
             ));
             liveRefreshCallbacks.add(() -> locGroup.refreshSummary(buildLocationSpoofChip()));
             registerSearchEntry(
@@ -2769,7 +2540,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Streak days",
                     LocketSettings.STREAK_SPOOF_DAYS.description(),
                     false,
-                    () -> LocketSpoofDialogs.showStreakSpoofer(host, this::syncSpoofSubtitles)
+                    () -> trackChildDialog(LocketSpoofDialogs.showStreakSpoofer(host, this::syncSpoofSubtitles))
             ));
             liveRefreshCallbacks.add(() -> strGroup.refreshSummary(LocketSettings.STREAK_SPOOF_DAYS.description()));
             registerSearchEntry(
@@ -2804,10 +2575,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Spoofed time",
                     LocketSettings.TIME_SPOOF_MILLIS.description(),
                     false,
-                    () -> LocketSpoofDialogs.showTimeSpoofer(host, () -> {
+                    () -> trackChildDialog(LocketSpoofDialogs.showTimeSpoofer(host, () -> {
                         syncSpoofSubtitles();
                         showRestartBanner();
-                    })
+                    }))
             ));
             liveRefreshCallbacks.add(() -> timeGroup.refreshSummary(LocketSettings.TIME_SPOOF_MILLIS.description()));
             registerSearchEntry(
@@ -3268,10 +3039,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("Cursive", "cursive")
                 .onSave(val -> {
                     if ("__import__".equals(val)) {
-                        LocketFonts.launchFontFilePicker(host, () -> {
-                            syncFontUi(host);
-                            showRestartBanner();
-                        });
+                        launchFontFilePickerGuarded(host);
                         return;
                     }
                     LocketSettings.CUSTOM_FONT.set(host, LocketFonts.FAMILY_DEFAULT.equals(val) ? "" : val);
@@ -3347,12 +3115,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (Default)", "0.5, 1, 2, 3")
                 .addPreset("0.5\u00D7 \u00B7 1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 \u00B7 5\u00D7", "0.5, 1, 2, 3, 5")
                 .addPreset("1\u00D7 \u00B7 2\u00D7 \u00B7 3\u00D7 (No ultrawide)", "1, 2, 3")
+                .validator(LocketExtraDialog::validateZoomTapStopsInput)
                 .onSave(val -> {
-                    String error = validateZoomTapStopsInput(val);
-                    if (error != null) {
-                        Toast.makeText(host, error, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
                     LocketSettings.setZoomTapStops(host, normalizeZoomTapStopsInput(val));
                     LocketPreferences.flush(host);
                     if (chip != null) {
@@ -3493,12 +3257,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 .addPreset("Classic (\u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80)", "\u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80")
                 .addPreset("Warm (\uD83D\uDC9B \uD83E\uDD70 \u2728 \uD83D\uDD25 \uD83D\uDE02)", "\uD83D\uDC9B \uD83E\uDD70 \u2728 \uD83D\uDD25 \uD83D\uDE02")
                 .addPreset("Hype (\uD83D\uDD25 \uD83D\uDC80 \uD83D\uDE2D \uD83D\uDCAF \uD83E\uDEF6)", "\uD83D\uDD25 \uD83D\uDC80 \uD83D\uDE2D \uD83D\uDCAF \uD83E\uDEF6")
+                .validator(LocketExtraDialog::validateCustomQuickReactionsInput)
                 .onSave(val -> {
-                    String error = validateCustomQuickReactionsInput(val);
-                    if (error != null) {
-                        Toast.makeText(host, error, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
                     LocketSettings.setCustomQuickReactions(host, val);
                     LocketSettings.CUSTOM_QUICK_REACTIONS_ENABLED.set(host, true);
                     LocketPreferences.flush(host);
@@ -4049,10 +3809,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             + " \u00B7 " + vipSaved + " archived \u00B7 " + buildVipFolderPreviewNow());
                 }
                 if (needDrafts) {
-                    String draftSub = draftCount <= 0
-                            ? "No saved drafts yet"
-                            : draftCount + (draftCount == 1 ? " saved draft" : " saved drafts")
-                                    + " (" + draftCount + " / " + LocketDraftStore.MAX_DRAFTS + ")";
+                    String draftSub = formatSavedDraftsDescription(draftCount, LocketDraftStore.MAX_DRAFTS);
                     if (savedDraftsToolSubtitle != null) {
                         savedDraftsToolSubtitle.setText(draftSub);
                     }
@@ -4165,6 +3922,22 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         for (Runnable r : liveRefreshCallbacks) {
             r.run();
         }
+    }
+
+    private void launchFontFilePickerGuarded(Activity host) {
+        final WeakReference<LocketExtraDialog> dialogRef = new WeakReference<>(this);
+        LocketFonts.launchFontFilePicker(host, () -> {
+            LocketExtraDialog dialog = dialogRef.get();
+            if (dialog == null || !dialog.isShowing() || !dialog.isHostAlive()) {
+                return;
+            }
+            Activity live = dialog.getHostActivity();
+            if (live == null) {
+                return;
+            }
+            dialog.syncFontUi(live);
+            dialog.showRestartBanner();
+        });
     }
 
     private void syncFontUi(Context ctx) {
@@ -4375,13 +4148,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private String currentFontLabel(Context ctx) {
         String family = LocketFonts.normalizeFontFamily(LocketSettings.CUSTOM_FONT.get());
-        if (LocketFonts.FAMILY_DEFAULT.equals(family)) {
-            return "Proxima Soft";
-        }
         if (LocketFonts.FAMILY_CUSTOM_FILE.equals(family)) {
-            return LocketFonts.hasCustomImportedFont(ctx) ? "Custom file" : "Proxima Soft";
+            return LocketFonts.hasCustomImportedFont(ctx)
+                    ? fontDisplayName(LocketFonts.FAMILY_CUSTOM_FILE)
+                    : fontDisplayName(LocketFonts.FAMILY_DEFAULT);
         }
-        return family;
+        return fontDisplayName(family);
     }
 
     private String buildRcExplorerSubtitle() {
@@ -4392,8 +4164,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     private String buildConfigOverridesSubtitle() {
-        int count = LocketSettings.getConfigOverrides().size();
-        return count == 0 ? "No overrides \u2014 stock values" : count + " override(s) active";
+        return formatOverridesDescription(LocketSettings.getConfigOverrides().size());
     }
 
     private String buildRecordVideoSummary() {
@@ -4534,23 +4305,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     static void styleDialog(Activity activity, Dialog dialog) {
         LocketUiKit.styleDarkDialogWindow(activity, dialog);
-    }
-
-    private static SettingsStyle createStyle(Activity activity) {
-        Typeface regular = LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_REGULAR);
-        Typeface medium = LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_MEDIUM);
-        return new SettingsStyle(
-                activity,
-                true,
-                LocketTheme.COLOR_SHEET_BG,
-                LocketTheme.COLOR_CARD_BG,
-                LocketTheme.COLOR_WHITE_20,
-                LocketTheme.COLOR_WHITE,
-                LocketTheme.COLOR_WHITE_60,
-                LocketTheme.COLOR_GOLD,
-                regular,
-                medium
-        );
     }
 
     // ------------------------------------------------------------------

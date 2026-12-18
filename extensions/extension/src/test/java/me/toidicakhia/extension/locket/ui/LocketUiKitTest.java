@@ -28,6 +28,7 @@ class LocketUiKitTest {
 
     @Test
     void darkPaletteMeetsWcagAaContrastRatios() {
+        assertEquals(LocketTheme.COLOR_GOLD, LocketUiKit.COLOR_ACCENT);
         assertTrue(LocketUiKit.contrastRatio(LocketUiKit.COLOR_TEXT_PRIMARY, LocketUiKit.COLOR_CARD) >= 15.0);
         assertTrue(LocketUiKit.contrastRatio(LocketUiKit.COLOR_TEXT_PRIMARY, LocketUiKit.COLOR_CARD_ELEVATED) >= 12.0);
         assertTrue(LocketUiKit.contrastRatio(LocketUiKit.COLOR_TEXT_SECONDARY, LocketUiKit.COLOR_CARD) >= 4.5);
@@ -70,6 +71,21 @@ class LocketUiKitTest {
         assertTrue(LocketUiKit.shouldShowClipboardToast(32));
         assertFalse(LocketUiKit.shouldShowClipboardToast(33));
         assertFalse(LocketUiKit.shouldShowClipboardToast(35));
+    }
+
+    @Test
+    void truncateForClipboardCapsOversizedPayloadsAt64KiB() {
+        assertEquals("", LocketUiKit.truncateForClipboard(null));
+        assertEquals("short text", LocketUiKit.truncateForClipboard("short text"));
+        StringBuilder oversized = new StringBuilder();
+        for (int i = 0; i < 4000; i++) {
+            oversized.append("log-line-").append(i).append(": sample payload text\n");
+        }
+        String truncated = LocketUiKit.truncateForClipboard(oversized.toString());
+        assertTrue(truncated.length() <= LocketUiKit.MAX_CLIPBOARD_CHARS,
+                "Truncated clipboard payload must fit within 64 KiB cap");
+        assertTrue(truncated.contains("truncated"));
+        assertTrue(truncated.endsWith("log-line-3999: sample payload text\n"));
     }
 
     @Test

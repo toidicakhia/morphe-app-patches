@@ -52,9 +52,9 @@ public final class LocketExtraEntry {
     private static final AtomicBoolean lifecycleRegistered = new AtomicBoolean(false);
     private static volatile boolean legacyShortcutRemovalAttempted;
 
-    private static WeakReference<Activity> activityRef = NO_ACTIVITY;
-    private static WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
-    private static WeakReference<Activity> dialogOwnerRef = NO_ACTIVITY;
+    private static volatile WeakReference<Activity> activityRef = NO_ACTIVITY;
+    private static volatile WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
+    private static volatile WeakReference<Activity> dialogOwnerRef = NO_ACTIVITY;
 
     private LocketExtraEntry() {
     }
@@ -145,7 +145,7 @@ public final class LocketExtraEntry {
         dialogRef = new WeakReference<>(dialog);
         dialogOwnerRef = new WeakReference<>(activity);
         try {
-            if (!LocketUiKit.showIfAlive(activity, dialog)) {
+            if (!LocketUiKit.showIfAlive(activity, dialog) || !dialog.isShowing()) {
                 dialogRef = NO_DIALOG;
                 dialogOwnerRef = NO_ACTIVITY;
             }

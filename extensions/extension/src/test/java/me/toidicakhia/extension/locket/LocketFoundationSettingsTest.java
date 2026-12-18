@@ -83,6 +83,45 @@ class LocketFoundationSettingsTest {
     }
 
     @Test
+    void exifScrubberMigratesLegacyKeyViaDirectSharedPreferencesAndCleansUpOnNullRemove() {
+        MapSharedPreferences directPrefs = new MapSharedPreferences();
+        directPrefs.edit().putBoolean("exif_scrubber", true).apply();
+
+        // Direct SharedPreferences read falls back to legacy key
+        assertTrue(LocketSettings.EXIF_SCRUBBER.get(directPrefs));
+
+        // Direct SharedPreferences write persists canonical key and deletes legacy key
+        LocketSettings.EXIF_SCRUBBER.set(directPrefs, true);
+        assertTrue(directPrefs.contains(LocketSettings.KEY_EXIF_SCRUBBER));
+        assertFalse(directPrefs.contains("exif_scrubber"));
+        assertTrue(LocketSettings.EXIF_SCRUBBER.get(directPrefs));
+
+        // Direct SharedPreferences null/remove clears both canonical and legacy keys
+        directPrefs.edit().putBoolean("exif_scrubber", true).apply();
+        LocketSettings.EXIF_SCRUBBER.set(directPrefs, null);
+        assertFalse(directPrefs.contains(LocketSettings.KEY_EXIF_SCRUBBER));
+        assertFalse(directPrefs.contains("exif_scrubber"));
+        assertFalse(LocketSettings.EXIF_SCRUBBER.get(directPrefs));
+    }
+
+    @Test
+    void setConfigOverrideValidatesKeysAndStripsCarriageReturnsAndNewlines() {
+        LocketSettings.setConfigOverride(null, "bad key=injected\nfoo", "true");
+        LocketSettings.setConfigOverride(null, "", "true");
+        LocketSettings.setConfigOverride(null, "bad;key", "true");
+        assertTrue(LocketSettings.getConfigOverrides().isEmpty());
+
+        LocketSettings.setConfigOverride(null, "valid.flag-1_test", "line1\r\nline2\rline3\nline4");
+        Map<String, String> overrides = LocketSettings.getConfigOverrides();
+        assertEquals(1, overrides.size());
+        assertEquals("line1  line2 line3 line4", overrides.get("valid.flag-1_test"));
+
+        // Removing valid key succeeds
+        LocketSettings.setConfigOverride(null, "valid.flag-1_test", null);
+        assertTrue(LocketSettings.getConfigOverrides().isEmpty());
+    }
+
+    @Test
     void fontWeightExtractionAndClampingPreserveExactWeights() {
         assertEquals(400, LocketFonts.clampWeight(0));
         assertEquals(100, LocketFonts.clampWeight(50));

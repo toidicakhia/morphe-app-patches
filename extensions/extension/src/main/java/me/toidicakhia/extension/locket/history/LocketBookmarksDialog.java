@@ -110,16 +110,23 @@ public final class LocketBookmarksDialog extends Dialog {
     private String currentQuery = "";
     private volatile int renderGeneration = 0;
     private volatile boolean dismissed = false;
+    private DetailSheet activeDetailSheet;
 
-    public static void show(Activity hostActivity) {
-        show(hostActivity, null);
+    public static Dialog show(Activity hostActivity) {
+        return show(hostActivity, null);
     }
 
-    public static void show(Activity hostActivity, Runnable onChanged) {
+    public static Dialog show(Activity hostActivity, Runnable onChanged) {
         if (!isAlive(hostActivity)) {
-            return;
+            return null;
         }
-        new LocketBookmarksDialog(hostActivity, onChanged).show();
+        LocketBookmarksDialog dialog = new LocketBookmarksDialog(hostActivity, onChanged);
+        try {
+            dialog.show();
+            return dialog.isShowing() ? dialog : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     private LocketBookmarksDialog(Activity hostActivity, Runnable onChanged) {
@@ -272,6 +279,16 @@ public final class LocketBookmarksDialog extends Dialog {
         dismissed = true;
         renderGeneration++;
         mainHandler.removeCallbacks(searchDebounceRunnable);
+        if (activeDetailSheet != null) {
+            DetailSheet child = activeDetailSheet;
+            activeDetailSheet = null;
+            try {
+                if (child.isShowing()) {
+                    child.dismiss();
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
         clearActiveThumbnails();
     }
 
@@ -498,10 +515,20 @@ public final class LocketBookmarksDialog extends Dialog {
         if (!isAlive(activity)) {
             return;
         }
-        new DetailSheet(activity, entry, () -> {
+        if (activeDetailSheet != null) {
+            try {
+                if (activeDetailSheet.isShowing()) {
+                    activeDetailSheet.dismiss();
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        DetailSheet sheet = new DetailSheet(activity, entry, () -> {
             reloadBookmarksAsync();
             notifyChanged();
-        }).show();
+        });
+        activeDetailSheet = sheet;
+        sheet.show();
     }
 
     private String resolveSenderLabel(LocketBookmarksStore.BookmarkEntry entry) {

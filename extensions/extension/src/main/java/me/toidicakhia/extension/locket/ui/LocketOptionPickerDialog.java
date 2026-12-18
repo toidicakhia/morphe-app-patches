@@ -72,6 +72,11 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         void onSave(String rawValue);
     }
 
+    public interface InputValidator {
+        /** Return {@code null} when valid, or an inline error message to keep the dialog open. */
+        String validate(String rawValue);
+    }
+
     public static final class Preset {
         public final String label;
         public final String value;
@@ -99,6 +104,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         public final String unit;
         public final String hint;
         public final List<Preset> presets;
+        public final InputValidator validator;
         public final ValueConsumer onSave;
         public final Runnable onReset;
 
@@ -113,6 +119,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             this.unit = b.unit != null ? b.unit : "";
             this.hint = b.hint;
             this.presets = Collections.unmodifiableList(new ArrayList<>(b.presets));
+            this.validator = b.validator;
             this.onSave = b.onSave;
             this.onReset = b.onReset;
         }
@@ -132,6 +139,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             private String unit = "";
             private String hint;
             private final List<Preset> presets = new ArrayList<>();
+            private InputValidator validator;
             private ValueConsumer onSave;
             private Runnable onReset;
 
@@ -190,6 +198,11 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 if (list != null) {
                     this.presets.addAll(list);
                 }
+                return this;
+            }
+
+            public Builder validator(InputValidator validator) {
+                this.validator = validator;
                 return this;
             }
 
@@ -845,6 +858,37 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         String normalize(String raw);
     }
 
+    /** Runs built-in kind validation followed by any custom {@link Spec#validator} before saving/dismissing. */
+    public static String validateForSpec(Spec spec, String raw) {
+        if (spec == null) {
+            return null;
+        }
+        String err = null;
+        switch (spec.kind) {
+            case NUMERIC:
+                err = validateNumeric(raw, spec.minValue, spec.maxValue);
+                break;
+            case EMOJI_TEXT:
+                int minC = Math.max(MIN_EMOJIS, spec.minValue);
+                int maxC = spec.maxValue > 0 ? Math.min(MAX_EMOJIS, spec.maxValue) : MAX_EMOJIS;
+                err = validateEmojis(raw, minC, maxC);
+                break;
+            case ZOOM_STOPS:
+                err = validateZoomStops(raw);
+                break;
+            case FOLDER_PATH:
+                err = validateFolderPath(raw);
+                break;
+            case PRESET_ONLY:
+            default:
+                break;
+        }
+        if (err != null) {
+            return err;
+        }
+        return spec.validator != null ? spec.validator.validate(raw) : null;
+    }
+
     private void buildValidatedInputSection(
             Activity host,
             LinearLayout container,
@@ -872,8 +916,16 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         TextView errorView = buildValidationLabel(host);
         container.addView(errorView);
 
+        Validator combinedValidator = raw -> {
+            String err = validator.validate(raw);
+            if (err != null) {
+                return err;
+            }
+            return spec.validator != null ? spec.validator.validate(raw) : null;
+        };
+
         Runnable validate = () -> {
-            String err = validator.validate(input.getText().toString());
+            String err = combinedValidator.validate(input.getText().toString());
             if (err != null) {
                 setError(errorView, saveBtn, err);
             } else {
@@ -884,7 +936,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         input.addTextChangedListener(new SimpleTextWatcher(validate));
         saveBtn.setOnClickListener(v -> {
             String raw = input.getText().toString();
-            String err = validator.validate(raw);
+            String err = combinedValidator.validate(raw);
             if (err != null) {
                 setError(errorView, saveBtn, err);
                 return;

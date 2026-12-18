@@ -54,11 +54,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -82,14 +79,14 @@ public final class LocketUiKit {
     public static final int COLOR_TEXT_SECONDARY = 0xFFA1A1A6;
     public static final int COLOR_TEXT_TERTIARY = 0xFF8E8E93;
 
-    public static final int COLOR_ACCENT = 0xFFE8B84B;
-    public static final int COLOR_ACCENT_TINT = 0x26E8B84B;
-    public static final int COLOR_ACCENT_STROKE = 0x66E8B84B;
+    public static final int COLOR_ACCENT = LocketTheme.COLOR_GOLD;
+    public static final int COLOR_ACCENT_TINT = 0x26FFB800;
+    public static final int COLOR_ACCENT_STROKE = 0x66FFB800;
     public static final int COLOR_ACCENT_TEXT = 0xFF1A1405;
 
     public static final int COLOR_DANGER = 0xFFFF6961;
     public static final int COLOR_DANGER_TINT = 0x29FF453A;
-    public static final int COLOR_DANGER_STROKE = 0x66FF6961;
+    public static final int COLOR_DANGER_STROKE = 0x66FF453A;
 
     public static final int COLOR_SUCCESS = 0xFF32D74B;
     public static final int COLOR_SUCCESS_TINT = 0x2632D74B;
@@ -113,11 +110,12 @@ public final class LocketUiKit {
     public static final int BUTTON_DANGER = 2;
     public static final int BUTTON_OUTLINED = 3;
 
-    private static final int ICON_BACK_ARROW = 1;
+    public static final int MAX_CLIPBOARD_CHARS = 64 * 1024;
+    private static final String CLIPBOARD_TRUNCATION_MARKER = "\n...[earlier text truncated]...\n";
+
     private static final int ICON_CHEVRON_END = 2;
     private static final int ICON_CLOSE = 3;
     private static final int ICON_CHECKMARK = 4;
-    private static final int ICON_SEARCH = 5;
     private static final int ICON_CHEVRON_UP = 6;
     private static final int ICON_CHEVRON_DOWN = 7;
 
@@ -178,6 +176,32 @@ public final class LocketUiKit {
 
     public static boolean shouldShowClipboardToast(int sdkInt) {
         return sdkInt < 33;
+    }
+
+    /** Caps clipboard payloads at 64 KiB to avoid Android's Binder {@code TransactionTooLargeException}. */
+    public static String truncateForClipboard(String text) {
+        return truncateForClipboard(text, MAX_CLIPBOARD_CHARS);
+    }
+
+    public static String truncateForClipboard(String text, int maxChars) {
+        if (text == null) {
+            return "";
+        }
+        int limit = Math.max(1, maxChars);
+        if (text.length() <= limit) {
+            return text;
+        }
+        if (limit <= CLIPBOARD_TRUNCATION_MARKER.length()) {
+            return text.substring(text.length() - limit);
+        }
+        int tailBudget = limit - CLIPBOARD_TRUNCATION_MARKER.length();
+        int tailStart = Math.max(0, text.length() - tailBudget);
+        int nextNewline = text.indexOf('\n', tailStart);
+        if (nextNewline >= tailStart && nextNewline + 1 < text.length()
+                && (nextNewline - tailStart) <= Math.min(256, tailBudget / 2)) {
+            tailStart = nextNewline + 1;
+        }
+        return CLIPBOARD_TRUNCATION_MARKER + text.substring(tailStart);
     }
 
     public static boolean areAnimationsEnabled() {
@@ -256,22 +280,6 @@ public final class LocketUiKit {
         }
     }
 
-    public static void setSwitchRole(View view, boolean checked) {
-        if (view == null) {
-            return;
-        }
-        view.setFocusable(true);
-        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Switch.class.getName());
-                info.setCheckable(true);
-                info.setChecked(checked);
-            }
-        });
-    }
-
     public static void setSelectedState(View view, boolean selected) {
         if (view == null) {
             return;
@@ -288,22 +296,9 @@ public final class LocketUiKit {
         });
     }
 
-    public static void setSeekBarStateDescription(SeekBar seekBar, CharSequence stateText) {
-        if (seekBar == null) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            seekBar.setStateDescription(stateText);
-        }
-    }
-
     // ------------------------------------------------------------------
     // Auto-Mirrored Vector/Canvas Icon Drawables & Touch-Target Wrapper
     // ------------------------------------------------------------------
-
-    public static Drawable backArrowDrawable(Context context, int color) {
-        return new VectorIconDrawable(ICON_BACK_ARROW, color, dp(context, 24), true);
-    }
 
     public static Drawable chevronEndDrawable(Context context, int color) {
         return new VectorIconDrawable(ICON_CHEVRON_END, color, dp(context, 20), true);
@@ -319,10 +314,6 @@ public final class LocketUiKit {
 
     public static Drawable checkmarkDrawable(Context context, int color) {
         return new VectorIconDrawable(ICON_CHECKMARK, color, dp(context, 20), false);
-    }
-
-    public static Drawable searchDrawable(Context context, int color) {
-        return new VectorIconDrawable(ICON_SEARCH, color, dp(context, 20), false);
     }
 
     public static Drawable upDownChevronDrawable(Context context, int color, boolean up) {
@@ -452,28 +443,7 @@ public final class LocketUiKit {
         btn.setMinimumWidth(dp(context, 64));
         btn.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
 
-        int radius = dp(context, BUTTON_CORNER_RADIUS_DP);
-        Drawable bgContent;
-        switch (variant) {
-            case BUTTON_PRIMARY:
-                btn.setTextColor(COLOR_ACCENT_TEXT);
-                bgContent = roundedRect(COLOR_ACCENT, radius);
-                break;
-            case BUTTON_DANGER:
-                btn.setTextColor(COLOR_DANGER);
-                bgContent = roundedRect(COLOR_DANGER_TINT, radius, dp(context, 1), COLOR_DANGER_STROKE);
-                break;
-            case BUTTON_OUTLINED:
-                btn.setTextColor(COLOR_TEXT_PRIMARY);
-                bgContent = roundedRect(COLOR_CARD_ELEVATED, radius, dp(context, 1), COLOR_STROKE);
-                break;
-            case BUTTON_TEXT_SECONDARY:
-            default:
-                btn.setTextColor(COLOR_TEXT_SECONDARY);
-                bgContent = null;
-                break;
-        }
-        btn.setBackground(rippleBackground(bgContent, radius, COLOR_RIPPLE));
+        applyButtonVariant(context, btn, variant);
         btn.setClickable(true);
         setButtonRole(btn);
         if (onClick != null) {
@@ -482,14 +452,39 @@ public final class LocketUiKit {
         return btn;
     }
 
-    private static LinearLayout createModalBody(Context context) {
+    public static void applyButtonVariant(Context context, TextView button, int variant) {
+        int radius = dp(context, BUTTON_CORNER_RADIUS_DP);
+        Drawable bgContent;
+        switch (variant) {
+            case BUTTON_PRIMARY:
+                button.setTextColor(COLOR_ACCENT_TEXT);
+                bgContent = roundedRect(COLOR_ACCENT, radius);
+                break;
+            case BUTTON_DANGER:
+                button.setTextColor(COLOR_DANGER);
+                bgContent = roundedRect(COLOR_DANGER_TINT, radius, dp(context, 1), COLOR_DANGER_STROKE);
+                break;
+            case BUTTON_OUTLINED:
+                button.setTextColor(COLOR_TEXT_PRIMARY);
+                bgContent = roundedRect(COLOR_CARD_ELEVATED, radius, dp(context, 1), COLOR_STROKE);
+                break;
+            case BUTTON_TEXT_SECONDARY:
+            default:
+                button.setTextColor(COLOR_TEXT_SECONDARY);
+                bgContent = null;
+                break;
+        }
+        button.setBackground(rippleBackground(bgContent, radius, COLOR_RIPPLE));
+    }
+
+    public static LinearLayout createModalBody(Context context) {
         LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPaddingRelative(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 16));
         return body;
     }
 
-    private static TextView createModalTitle(Context context, String titleText) {
+    public static TextView createModalTitle(Context context, String titleText) {
         TextView title = new TextView(context);
         title.setText(titleText);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
@@ -500,7 +495,7 @@ public final class LocketUiKit {
         return title;
     }
 
-    private static TextView createModalSubtitle(Context context, String text) {
+    public static TextView createModalSubtitle(Context context, String text) {
         TextView sub = new TextView(context);
         sub.setText(text);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -511,7 +506,7 @@ public final class LocketUiKit {
         return sub;
     }
 
-    private static LinearLayout createActionBar(Context context, View... buttons) {
+    public static LinearLayout createActionBar(Context context, View... buttons) {
         LinearLayout bar = new LinearLayout(context);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -535,138 +530,7 @@ public final class LocketUiKit {
     }
 
     // ------------------------------------------------------------------
-    // 1. Single-Choice Picker Dialog
-    // ------------------------------------------------------------------
-
-    public interface ChoiceRowDecorator {
-        void decorate(int index, LinearLayout row, TextView labelView);
-    }
-
-    public interface OnChoiceSelected {
-        void onSelected(int index);
-    }
-
-    public static Dialog showSingleChoiceDialog(
-            Activity activity,
-            String title,
-            String[] items,
-            int selectedIndex,
-            OnChoiceSelected onSelect
-    ) {
-        return showSingleChoiceDialog(activity, title, null, items, selectedIndex, null, onSelect);
-    }
-
-    public static Dialog showSingleChoiceDialog(
-            Activity activity,
-            String title,
-            String subtitle,
-            String[] items,
-            int selectedIndex,
-            ChoiceRowDecorator decorator,
-            OnChoiceSelected onSelect
-    ) {
-        if (!isActivityAlive(activity) || items == null) {
-            return null;
-        }
-        LinearLayout body = createModalBody(activity);
-        body.addView(createModalTitle(activity, title));
-
-        if (subtitle != null && !subtitle.isEmpty()) {
-            TextView sub = createModalSubtitle(activity, subtitle);
-            sub.setPaddingRelative(0, dp(activity, 6), 0, 0);
-            body.addView(sub);
-        }
-
-        LinearLayout list = new LinearLayout(activity);
-        list.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        listLp.topMargin = dp(activity, 14);
-        listLp.bottomMargin = dp(activity, 12);
-        body.addView(list, listLp);
-
-        final Dialog[] dialogRef = new Dialog[1];
-        int rowRadius = dp(activity, 12);
-        int checkSize = dp(activity, 20);
-        Typeface regular = LocketFonts.brandRegular(activity);
-        Typeface medium = LocketFonts.brandSemiBold(activity);
-
-        for (int i = 0; i < items.length; i++) {
-            final int index = i;
-            final boolean isSelected = i == selectedIndex;
-            final String labelText = items[i] != null ? items[i] : "";
-
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(dp(activity, TOUCH_TARGET_DP));
-            row.setPaddingRelative(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
-            Drawable rowFill = isSelected ? roundedRect(COLOR_ACCENT_TINT, rowRadius) : null;
-            row.setBackground(rippleBackground(rowFill, rowRadius, COLOR_RIPPLE));
-            row.setClickable(true);
-            row.setFocusable(true);
-
-            TextView label = new TextView(activity);
-            label.setText(labelText);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            label.setTextColor(isSelected ? COLOR_ACCENT : COLOR_TEXT_PRIMARY);
-            label.setTypeface(isSelected ? medium : regular);
-            label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            row.addView(label, labelLp);
-
-            if (decorator != null) {
-                decorator.decorate(index, row, label);
-            }
-
-            ImageView check = new ImageView(activity);
-            check.setImageDrawable(checkmarkDrawable(activity, COLOR_ACCENT));
-            check.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            check.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
-            check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(checkSize, checkSize);
-            checkLp.setMarginStart(dp(activity, 10));
-            row.addView(check, checkLp);
-
-            row.setContentDescription(labelText);
-            setSelectedState(row, isSelected);
-            row.setOnClickListener(v -> {
-                if (dialogRef[0] != null) {
-                    dialogRef[0].dismiss();
-                }
-                if (onSelect != null) {
-                    onSelect.onSelected(index);
-                }
-            });
-
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            if (i > 0) {
-                rowLp.topMargin = dp(activity, 2);
-            }
-            list.addView(row, rowLp);
-        }
-
-        TextView cancelBtn = buildModalButton(activity, "Cancel", BUTTON_TEXT_SECONDARY, () -> {
-            if (dialogRef[0] != null) {
-                dialogRef[0].dismiss();
-            }
-        });
-        body.addView(createActionBar(activity, cancelBtn));
-
-        Dialog dialog = createDarkDialog(activity, body, true);
-        dialogRef[0] = dialog;
-        return showIfAlive(activity, dialog) ? dialog : null;
-    }
-
-    // ------------------------------------------------------------------
-    // 2. Validated Text Input Dialog
+    // 1. Validated Text Input Dialog
     // ------------------------------------------------------------------
 
     public interface InputValidator {
@@ -898,119 +762,6 @@ public final class LocketUiKit {
     }
 
     // ------------------------------------------------------------------
-    // 4. Accessible Slider Dialog
-    // ------------------------------------------------------------------
-
-    public interface ValueFormatter {
-        String format(int value);
-    }
-
-    public interface OnSliderSaved {
-        void onSaved(int value);
-    }
-
-    public static Dialog showSliderDialog(
-            Activity activity,
-            String title,
-            int min,
-            int max,
-            int step,
-            int current,
-            String hint,
-            ValueFormatter formatter,
-            OnSliderSaved onSave
-    ) {
-        if (!isActivityAlive(activity)) {
-            return null;
-        }
-        final int safeStep = Math.max(1, step);
-        final int safeMax = Math.max(min, max);
-        final int clampedCurrent = Math.max(min, Math.min(safeMax, current));
-        final ValueFormatter safeFormatter = formatter != null ? formatter : String::valueOf;
-
-        LinearLayout body = createModalBody(activity);
-        body.addView(createModalTitle(activity, title));
-
-        String initialFormatted = safeFormatter.format(clampedCurrent);
-        TextView valueLabel = new TextView(activity);
-        valueLabel.setText(initialFormatted);
-        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
-        valueLabel.setTextColor(COLOR_ACCENT);
-        valueLabel.setTypeface(LocketFonts.brandBold(activity));
-        valueLabel.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        valueLabel.setPaddingRelative(0, dp(activity, 14), 0, dp(activity, 6));
-        valueLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        body.addView(valueLabel);
-
-        SeekBar seekBar = new SeekBar(activity);
-        seekBar.setProgressTintList(ColorStateList.valueOf(COLOR_ACCENT));
-        seekBar.setThumbTintList(ColorStateList.valueOf(COLOR_ACCENT));
-        seekBar.setMinimumHeight(dp(activity, TOUCH_TARGET_DP));
-        int maxSteps = Math.max(1, (safeMax - min) / safeStep);
-        seekBar.setMax(maxSteps);
-        seekBar.setProgress(Math.max(0, Math.min(maxSteps, (clampedCurrent - min) / safeStep)));
-        updateSeekBarA11y(seekBar, title, initialFormatted);
-
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                int val = Math.min(safeMax, min + progress * safeStep);
-                String formatted = safeFormatter.format(val);
-                valueLabel.setText(formatted);
-                updateSeekBarA11y(bar, title, formatted);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-            }
-        });
-        body.addView(seekBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-
-        if (hint != null && !hint.isEmpty()) {
-            TextView hintView = createModalSubtitle(activity, hint);
-            hintView.setPaddingRelative(0, dp(activity, 6), 0, dp(activity, 18));
-            body.addView(hintView);
-        }
-
-        final Dialog[] dialogRef = new Dialog[1];
-        TextView cancelBtn = buildModalButton(activity, "Cancel", BUTTON_TEXT_SECONDARY, () -> {
-            if (dialogRef[0] != null) {
-                dialogRef[0].dismiss();
-            }
-        });
-        TextView saveBtn = buildModalButton(activity, "Save", BUTTON_PRIMARY, () -> {
-            int val = Math.min(safeMax, min + seekBar.getProgress() * safeStep);
-            if (dialogRef[0] != null) {
-                dialogRef[0].dismiss();
-            }
-            if (onSave != null) {
-                onSave.onSaved(val);
-            }
-        });
-
-        body.addView(createActionBar(activity, cancelBtn, saveBtn));
-        Dialog dialog = createDarkDialog(activity, body, true);
-        dialogRef[0] = dialog;
-        return showIfAlive(activity, dialog) ? dialog : null;
-    }
-
-    private static void updateSeekBarA11y(SeekBar seekBar, String title, String formattedValue) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            seekBar.setContentDescription(title);
-            seekBar.setStateDescription(formattedValue);
-        } else {
-            seekBar.setContentDescription(title + ", " + formattedValue);
-        }
-    }
-
-    // ------------------------------------------------------------------
     // Pure Canvas Vector Icon Drawable (Auto-Mirrored in RTL)
     // ------------------------------------------------------------------
 
@@ -1088,14 +839,6 @@ public final class LocketUiKit {
 
             path.reset();
             switch (iconType) {
-                case ICON_BACK_ARROW:
-                    path.moveTo(19f * scale, 12f * scale);
-                    path.lineTo(5.5f * scale, 12f * scale);
-                    path.moveTo(11.5f * scale, 6f * scale);
-                    path.lineTo(5.5f * scale, 12f * scale);
-                    path.lineTo(11.5f * scale, 18f * scale);
-                    canvas.drawPath(path, paint);
-                    break;
                 case ICON_CHEVRON_END:
                     path.moveTo(9.5f * scale, 6f * scale);
                     path.lineTo(15.5f * scale, 12f * scale);
@@ -1113,12 +856,6 @@ public final class LocketUiKit {
                     path.moveTo(5.5f * scale, 12.5f * scale);
                     path.lineTo(10f * scale, 17f * scale);
                     path.lineTo(18.5f * scale, 7.5f * scale);
-                    canvas.drawPath(path, paint);
-                    break;
-                case ICON_SEARCH:
-                    canvas.drawCircle(10.5f * scale, 10.5f * scale, 5.75f * scale, paint);
-                    path.moveTo(14.8f * scale, 14.8f * scale);
-                    path.lineTo(19.5f * scale, 19.5f * scale);
                     canvas.drawPath(path, paint);
                     break;
                 case ICON_CHEVRON_UP:

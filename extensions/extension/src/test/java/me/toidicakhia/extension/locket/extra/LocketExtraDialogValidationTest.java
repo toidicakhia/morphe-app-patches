@@ -18,107 +18,22 @@
  */
 package me.toidicakhia.extension.locket.extra;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 
+import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.ui.LocketOptionPickerDialog;
 
 import org.junit.jupiter.api.Test;
 
 class LocketExtraDialogValidationTest {
 
     @Test
-    void timeSpoofValidationEnforcesStrictCalendarAndFormat() {
-        assertNull(LocketExtraDialog.validateTimeSpoofInput(""));
-        assertNull(LocketExtraDialog.validateTimeSpoofInput("   "));
-        assertNull(LocketExtraDialog.validateTimeSpoofInput(null));
-        assertEquals(0L, LocketExtraDialog.parseTimeSpoofMillis(""));
-
-        assertNull(LocketExtraDialog.validateTimeSpoofInput("2026-12-25 09:30"));
-        long parsed = LocketExtraDialog.parseTimeSpoofMillis("2026-12-25 09:30");
-        assertTrue(parsed > 0L);
-        assertEquals("2026-12-25 09:30", LocketExtraDialog.formatTimeSpoofInput(parsed));
-
-        // Leap year valid vs non-leap year rejected by lenient=false
-        assertNull(LocketExtraDialog.validateTimeSpoofInput("2024-02-29 23:59"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2025-02-29 12:00"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-13-01 10:00"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-04-31 10:00"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-12-25 25:00"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-12-25 09:60"));
-
-        // Malformed strings and trailing garbage must be rejected without silent 0 reset
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-12-25"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("2026-12-25 09:30abc"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("not a date"));
-        assertNotNull(LocketExtraDialog.validateTimeSpoofInput("1969-12-31 00:00"));
-
-        assertThrows(IllegalArgumentException.class,
-                () -> LocketExtraDialog.parseTimeSpoofMillis("2026-02-30 12:00"));
-    }
-
-    @Test
-    void streakDaysValidationRejectsInvalidAndOutOfRangeValues() {
-        assertNull(LocketExtraDialog.validateStreakDaysInput(""));
-        assertNull(LocketExtraDialog.validateStreakDaysInput("   "));
-        assertEquals(0, LocketExtraDialog.parseStreakDays(""));
-
-        assertNull(LocketExtraDialog.validateStreakDaysInput("0"));
-        assertEquals(0, LocketExtraDialog.parseStreakDays("0"));
-        assertNull(LocketExtraDialog.validateStreakDaysInput("365"));
-        assertEquals(365, LocketExtraDialog.parseStreakDays("365"));
-        assertNull(LocketExtraDialog.validateStreakDaysInput("36500"));
-        assertEquals(36500, LocketExtraDialog.parseStreakDays("36500"));
-
-        assertNotNull(LocketExtraDialog.validateStreakDaysInput("-1"));
-        assertNotNull(LocketExtraDialog.validateStreakDaysInput("36501"));
-        assertNotNull(LocketExtraDialog.validateStreakDaysInput("9999999999999"));
-        assertNotNull(LocketExtraDialog.validateStreakDaysInput("12.5"));
-        assertNotNull(LocketExtraDialog.validateStreakDaysInput("abc"));
-
-        assertThrows(IllegalArgumentException.class,
-                () -> LocketExtraDialog.parseStreakDays("abc"));
-    }
-
-    @Test
-    void spoofCoordinatesValidationEnforcesBoundsAndSyntax() {
-        assertNull(LocketExtraDialog.validateSpoofCoordinatesInput(""));
-        assertNull(LocketExtraDialog.validateSpoofCoordinatesInput("  "));
-        assertNull(LocketExtraDialog.parseSpoofCoordinates(""));
-
-        assertNull(LocketExtraDialog.validateSpoofCoordinatesInput("35.6762, 139.6503"));
-        assertArrayEquals(
-                new double[]{35.6762, 139.6503},
-                LocketExtraDialog.parseSpoofCoordinates("35.6762, 139.6503"),
-                1e-6
-        );
-        assertNull(LocketExtraDialog.validateSpoofCoordinatesInput("-90 180"));
-        assertNull(LocketExtraDialog.validateSpoofCoordinatesInput("90, -180"));
-
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("35.6762"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("35.6762, 139.6503, 10"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput(", 35.6762, 139.6503"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("90.1, 0"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("-90.1, 0"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("0, 180.1"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("0, -180.1"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("NaN, 0"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("Infinity, 0"));
-        assertNotNull(LocketExtraDialog.validateSpoofCoordinatesInput("tokyo, japan"));
-
-        assertThrows(IllegalArgumentException.class,
-                () -> LocketExtraDialog.parseSpoofCoordinates("91, 0"));
-    }
-
-    @Test
-    void zoomTapStopsValidationEnforcesRangeCountAndTokens() {
-        assertNull(LocketExtraDialog.validateZoomTapStopsInput(""));
+    void zoomTapStopsValidationAlignsWithOptionPickerBoundsAndSpecHook() {
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.5 1 2 3 5"));
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.5x, 1x, 2X, 10"));
         assertEquals(
@@ -127,69 +42,64 @@ class LocketExtraDialogValidationTest {
                         LocketExtraDialog.normalizeZoomTapStopsInput("0.5x, 1x, 2X, 10"))
         );
         assertEquals("", LocketExtraDialog.normalizeZoomTapStopsInput(null));
-        assertNull(LocketExtraDialog.validateZoomTapStopsInput("0.1 0.5 1 1.5 2 3 5 20"));
 
         // Duplicates don't exceed unique count of 8
         assertNull(LocketExtraDialog.validateZoomTapStopsInput("1 1 2 2 3"));
 
-        // 9 unique stops exceeds max 8
+        // Fewer than 2 distinct stops, > 8 stops, out of 0.5..10.0 bounds, or malformed rejected
+        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput(""));
+        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("1"));
         assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("0.5 1 1.5 2 2.5 3 4 5 6"));
-        // Out of range / malformed tokens
         assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("0 1 2"));
-        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("0.05 1"));
-        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("1 25"));
+        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("0.4 1"));
+        assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("1 10.5"));
         assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("1 abc 2"));
         assertNotNull(LocketExtraDialog.validateZoomTapStopsInput("x"));
         assertNotNull(LocketExtraDialog.validateZoomTapStopsInput(",,,"));
+
+        // Pre-dismiss Spec validator hook runs before save/dismiss
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Zoom")
+                .kind(LocketOptionPickerDialog.InputKind.ZOOM_STOPS)
+                .validator(LocketExtraDialog::validateZoomTapStopsInput)
+                .build();
+        assertNull(LocketOptionPickerDialog.validateForSpec(spec, "0.5, 1, 2, 3"));
+        assertNotNull(LocketOptionPickerDialog.validateForSpec(spec, "0.4, 1"));
+        assertNotNull(LocketOptionPickerDialog.validateForSpec(spec, "1"));
     }
 
     @Test
-    void customQuickReactionsValidationEnforcesCountAndTokenLength() {
-        assertNull(LocketExtraDialog.validateCustomQuickReactionsInput(""));
-        assertNull(LocketExtraDialog.validateCustomQuickReactionsInput("   "));
+    void customQuickReactionsValidationEnforcesCountAndTokenLengthPreDismiss() {
         assertNull(LocketExtraDialog.validateCustomQuickReactionsInput(
                 "\uD83D\uDC9B \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDC4D"));
 
-        // 20 unique tokens allowed
-        StringBuilder twenty = new StringBuilder();
-        for (int i = 1; i <= 20; i++) {
-            if (i > 1) twenty.append(' ');
-            twenty.append("e").append(i);
-        }
-        assertNull(LocketExtraDialog.validateCustomQuickReactionsInput(twenty.toString()));
+        // 20 emoji tokens allowed
+        String twentyEmojis =
+                "\uD83D\uDE00 \uD83D\uDE01 \uD83D\uDE02 \uD83E\uDD23 \uD83D\uDE03 "
+                        + "\uD83D\uDE04 \uD83D\uDE05 \uD83D\uDE06 \uD83D\uDE09 \uD83D\uDE0A "
+                        + "\uD83D\uDE0B \uD83D\uDE0E \uD83D\uDE0D \uD83D\uDE18 \uD83E\uDD70 "
+                        + "\uD83D\uDE17 \uD83D\uDE19 \uD83D\uDE1A \uD83D\uDE42 \uD83E\uDD17";
+        assertNull(LocketExtraDialog.validateCustomQuickReactionsInput(twentyEmojis));
 
-        // 21 unique tokens rejected
-        twenty.append(" e21");
-        assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput(twenty.toString()));
+        // 21 tokens rejected
+        assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput(twentyEmojis + " \uD83D\uDD25"));
 
-        // Token > 64 chars rejected
-        StringBuilder longToken = new StringBuilder();
-        for (int i = 0; i < 65; i++) {
-            longToken.append('a');
-        }
-        assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput(longToken.toString()));
-
-        // Punctuation-only separator input rejected
+        // Empty or punctuation-only rejected by live picker
+        assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput(""));
+        assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput("   "));
         assertNotNull(LocketExtraDialog.validateCustomQuickReactionsInput(",,,"));
+
+        // Custom Spec validator catches extra constraint before dismiss
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Reactions")
+                .kind(LocketOptionPickerDialog.InputKind.EMOJI_TEXT)
+                .range(1, 20)
+                .validator(raw -> raw.contains("bad") ? "Custom rejected" : LocketExtraDialog.validateCustomQuickReactionsInput(raw))
+                .build();
+        assertNull(LocketOptionPickerDialog.validateForSpec(spec, "\u2764\uFE0F \uD83D\uDD25"));
+        assertEquals("Custom rejected", LocketOptionPickerDialog.validateForSpec(spec, "bad"));
     }
 
     @Test
-    void pluralFormattingAndFriendlyDisplayNamesAreAccurate() {
-        assertEquals("1 second", LocketExtraDialog.formatSeconds(1));
-        assertEquals("2 seconds", LocketExtraDialog.formatSeconds(2));
-        assertEquals("60 seconds", LocketExtraDialog.formatSeconds(60));
-
-        assertEquals("1 minute", LocketExtraDialog.formatMinutes(1));
-        assertEquals("8 minutes", LocketExtraDialog.formatMinutes(8));
-
-        assertEquals("1 day", LocketExtraDialog.formatDays(1));
-        assertEquals("100 days", LocketExtraDialog.formatDays(100));
-
-        assertEquals("Immediately", LocketExtraDialog.biometricTimeoutDescription(0));
-        assertEquals("30 seconds", LocketExtraDialog.biometricTimeoutDescription(30));
-        assertEquals("1 minute", LocketExtraDialog.biometricTimeoutDescription(60));
-        assertEquals("5 minutes", LocketExtraDialog.biometricTimeoutDescription(300));
-
+    void liveUiFormattersAndFontDisplayNamesMatchLiveRows() {
         assertEquals("No overrides \u2014 stock values",
                 LocketExtraDialog.formatOverridesDescription(0));
         assertEquals("1 override active", LocketExtraDialog.formatOverridesDescription(1));
@@ -202,8 +112,10 @@ class LocketExtraDialogValidationTest {
         assertEquals("2 of 20 drafts saved.",
                 LocketExtraDialog.formatSavedDraftsDescription(2, 20));
 
-        assertEquals("System", LocketExtraDialog.fontDisplayName(""));
-        assertEquals("System", LocketExtraDialog.fontDisplayName(null));
+        assertEquals("Proxima Soft (Default)", LocketExtraDialog.fontDisplayName(""));
+        assertEquals("Proxima Soft (Default)", LocketExtraDialog.fontDisplayName(null));
+        assertEquals("Proxima Soft (Default)", LocketExtraDialog.fontDisplayName(LocketFonts.FAMILY_DEFAULT));
+        assertEquals("Imported custom font", LocketExtraDialog.fontDisplayName(LocketFonts.FAMILY_CUSTOM_FILE));
         assertEquals("Sans serif", LocketExtraDialog.fontDisplayName("sans-serif"));
         assertEquals("Condensed", LocketExtraDialog.fontDisplayName("sans-serif-condensed"));
         assertEquals("Light", LocketExtraDialog.fontDisplayName("sans-serif-light"));
@@ -211,6 +123,6 @@ class LocketExtraDialogValidationTest {
         assertEquals("Monospace", LocketExtraDialog.fontDisplayName("monospace"));
         assertEquals("Serif", LocketExtraDialog.fontDisplayName("serif"));
         assertEquals("Cursive", LocketExtraDialog.fontDisplayName("cursive"));
-        assertEquals("custom-font", LocketExtraDialog.fontDisplayName("custom-font"));
+        assertEquals("Proxima Soft (Default)", LocketExtraDialog.fontDisplayName("unknown-family"));
     }
 }

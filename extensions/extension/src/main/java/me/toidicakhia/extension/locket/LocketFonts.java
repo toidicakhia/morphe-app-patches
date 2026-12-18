@@ -169,9 +169,9 @@ public final class LocketFonts {
         if (LocketSettings.CUSTOM_FONT.isApplied() && !LocketSettings.isPaused()) {
             String family = normalizeFontFamily(LocketSettings.CUSTOM_FONT.get());
             if (FAMILY_CUSTOM_FILE.equals(family)) {
-                Typeface base = loadCustomImportedTypeface(resolvedContext);
-                if (base != null) {
-                    return applyWeight(base, clampWeight(weight));
+                Typeface custom = getOrCreateCustomWeighted(resolvedContext, weight);
+                if (custom != null) {
+                    return custom;
                 }
             } else if (!FAMILY_DEFAULT.equals(family)) {
                 Typeface override = overrideForWeight(weight);
@@ -242,11 +242,7 @@ public final class LocketFonts {
         }
         int clamped = clampWeight(weight);
         if (FAMILY_CUSTOM_FILE.equals(family)) {
-            Typeface base = loadCustomImportedTypeface(LocketSettings.getAppContext());
-            if (base == null) {
-                return null;
-            }
-            return applyWeight(base, clamped);
+            return getOrCreateCustomWeighted(LocketSettings.getAppContext(), clamped);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             return getOrCreateWeighted(family, clamped);
@@ -638,6 +634,7 @@ public final class LocketFonts {
             }
         }
         long nextVersion = CUSTOM_FONT_VERSION.incrementAndGet();
+        evictCustomFontCacheEntries();
         customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion);
         return true;
     }
@@ -655,8 +652,7 @@ public final class LocketFonts {
 
     private static Typeface resolveOverrideTypeface(String family, int style, Context context) {
         if (FAMILY_CUSTOM_FILE.equals(family)) {
-            Typeface base = loadCustomImportedTypeface(context);
-            return base != null ? applyStyle(base, style) : null;
+            return getOrCreateCustomStyled(context, style);
         }
         String key = "s:" + family + ":" + style;
         Typeface cached = TYPEFACE_CACHE.get(key);
@@ -785,7 +781,63 @@ public final class LocketFonts {
         }
     }
 
-    private static Typeface loadCustomImportedTypeface(Context context) {
+    static String customFontWeightCacheKey(long version, int weight) {
+        return "cf:" + version + ":" + weight;
+    }
+
+    static void evictCustomFontCacheEntries() {
+        for (String key : TYPEFACE_CACHE.keySet()) {
+            if (key.startsWith("cf:")) {
+                TYPEFACE_CACHE.remove(key);
+            }
+        }
+    }
+
+    private static Typeface getOrCreateCustomWeighted(Context context, int weight) {
+        CustomFontCache snapshot = loadCustomImportedCache(context);
+        if (snapshot == null || snapshot.typeface == null) {
+            return null;
+        }
+        int clamped = clampWeight(weight);
+        String key = customFontWeightCacheKey(snapshot.version, clamped);
+        Typeface cached = TYPEFACE_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Typeface created = applyWeight(snapshot.typeface, clamped);
+        if (created != null) {
+            Typeface existing = TYPEFACE_CACHE.putIfAbsent(key, created);
+            return existing != null ? existing : created;
+        }
+        return snapshot.typeface;
+    }
+
+    private static Typeface getOrCreateCustomStyled(Context context, int style) {
+        CustomFontCache snapshot = loadCustomImportedCache(context);
+        if (snapshot == null || snapshot.typeface == null) {
+            return null;
+        }
+        if (style == Typeface.NORMAL) {
+            return snapshot.typeface;
+        }
+        String key = "cf:" + snapshot.version + ":s:" + style;
+        Typeface cached = TYPEFACE_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Typeface created = applyStyle(snapshot.typeface, style);
+        if (created != null) {
+            Typeface existing = TYPEFACE_CACHE.putIfAbsent(key, created);
+            return existing != null ? existing : created;
+        }
+        return snapshot.typeface;
+    }
+
+    private static CustomFontCache loadCustomImportedCache(Context context) {
+        CustomFontCache snapshot = customFontCache;
+        if (snapshot.typeface != null) {
+            return snapshot;
+        }
         Context ctx = context != null ? context : LocketSettings.getAppContext();
         if (ctx == null) {
             return null;
@@ -799,10 +851,6 @@ public final class LocketFonts {
             return null;
         }
         long mtime = dest.lastModified();
-        CustomFontCache snapshot = customFontCache;
-        if (snapshot.typeface != null && snapshot.mtime == mtime) {
-            return snapshot.typeface;
-        }
         try {
             Typeface loaded = Typeface.createFromFile(dest);
             if (loaded == null || loaded == Typeface.DEFAULT) {
@@ -811,12 +859,21 @@ public final class LocketFonts {
             long version = snapshot.mtime == mtime
                     ? snapshot.version
                     : CUSTOM_FONT_VERSION.incrementAndGet();
-            customFontCache = new CustomFontCache(loaded, mtime, version);
-            return loaded;
+            CustomFontCache next = new CustomFontCache(loaded, mtime, version);
+            customFontCache = next;
+            return next;
         } catch (Throwable t) {
             LocketLogger.d(TAG, "Custom font load failed: " + t.getMessage());
             return null;
         }
+    }
+
+    static int typefaceCacheSizeForTest() {
+        return TYPEFACE_CACHE.size();
+    }
+
+    static boolean hasTypefaceCacheKeyForTest(String key) {
+        return TYPEFACE_CACHE.containsKey(key);
     }
 
     private static Handler resolveMainHandler() {

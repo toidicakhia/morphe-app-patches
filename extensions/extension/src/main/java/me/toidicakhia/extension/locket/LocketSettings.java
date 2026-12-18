@@ -49,7 +49,6 @@ import me.toidicakhia.extension.shared.settings.BoolSetting;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
-import me.toidicakhia.extension.shared.settings.PrefsProvider;
 import me.toidicakhia.extension.shared.settings.StringSetting;
 
 /**
@@ -60,27 +59,6 @@ public final class LocketSettings {
     public static final String KEY_EXIF_SCRUBBER = "locket_extra_exif_scrubber";
     private static final String LEGACY_KEY_EXIF_SCRUBBER = "exif_scrubber";
 
-    private static final PrefsProvider EXIF_SCRUBBER_PROVIDER = new PrefsProvider() {
-        @Override
-        public SharedPreferences read() {
-            SharedPreferences prefs = LocketPreferences.PROVIDER.read();
-            if (prefs != null && !prefs.contains(KEY_EXIF_SCRUBBER)
-                    && prefs.contains(LEGACY_KEY_EXIF_SCRUBBER)) {
-                return new LegacyBoolKeyPreferences(
-                        prefs, KEY_EXIF_SCRUBBER, LEGACY_KEY_EXIF_SCRUBBER);
-            }
-            return prefs;
-        }
-
-        @Override
-        public SharedPreferences write(Context context) {
-            SharedPreferences prefs = LocketPreferences.PROVIDER.write(context);
-            return prefs != null
-                    ? new LegacyBoolKeyPreferences(
-                            prefs, KEY_EXIF_SCRUBBER, LEGACY_KEY_EXIF_SCRUBBER)
-                    : null;
-        }
-    };
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
 
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
@@ -102,8 +80,27 @@ public final class LocketSettings {
     // Settings registry: key + default (+ range/choices) defined once per value.
     // ------------------------------------------------------------------
 
-    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting(KEY_EXIF_SCRUBBER, false, EXIF_SCRUBBER_PROVIDER, "exifScrubber")
-            .desc("Removes JPEG metadata and MP4/MOV GPS tags from local upload files. Preserves photo orientation. Applies to subsequent uploads.");
+    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting(
+            KEY_EXIF_SCRUBBER, false, LocketPreferences.PROVIDER, "exifScrubber") {
+        @Override
+        protected Boolean read(SharedPreferences preferences) {
+            if (!preferences.contains(key()) && preferences.contains(LEGACY_KEY_EXIF_SCRUBBER)) {
+                return preferences.getBoolean(LEGACY_KEY_EXIF_SCRUBBER, defaultValue());
+            }
+            return super.read(preferences);
+        }
+
+        @Override
+        protected void write(SharedPreferences preferences, Boolean value) {
+            SharedPreferences.Editor editor = preferences.edit();
+            if (value == null) {
+                editor.remove(key());
+            } else {
+                editor.putBoolean(key(), value);
+            }
+            editor.remove(LEGACY_KEY_EXIF_SCRUBBER).apply();
+        }
+    }.desc("Removes JPEG metadata and MP4/MOV GPS tags from local upload files. Preserves photo orientation. Applies to subsequent uploads.");
     public static final FeatureBoolSetting ACCOUNT_DATA_EXPORT = new FeatureBoolSetting("locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc("Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.");
     public static final FeatureBoolSetting ALL_SHARE_DESTINATIONS = new FeatureBoolSetting("locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER, "allShareDestinations")
@@ -1109,12 +1106,16 @@ public final class LocketSettings {
         if (preferences == null || key == null) {
             return;
         }
+        String trimmedKey = key.trim();
+        if (!trimmedKey.matches("[A-Za-z0-9_.\\-]{1,128}")) {
+            return;
+        }
         Map<String, String> overrides = getConfigOverrides();
         if (value == null) {
-            overrides.remove(key);
+            overrides.remove(trimmedKey);
         } else {
             String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
-            overrides.put(key, trimmed.replace("\n", " "));
+            overrides.put(trimmedKey, trimmed.replace("\r", " ").replace("\n", " "));
         }
         preferences.edit().putString(CONFIG_OVERRIDES.key(),
                 serializeConfigOverrides(overrides)).apply();
@@ -1402,158 +1403,6 @@ public final class LocketSettings {
 
     public static void setWidgetLowBatteryPct(Context context, int pct) {
         WIDGET_LOW_BATTERY_PCT.set(context, pct);
-    }
-
-    // ------------------------------------------------------------------
-    // Preference helpers
-    // ------------------------------------------------------------------
-
-    /**
-     * Wraps a {@link SharedPreferences} instance so a boolean setting transparently falls back
-     * to a legacy key when reading and deletes that legacy key atomically when writing.
-     */
-    private static final class LegacyBoolKeyPreferences implements SharedPreferences {
-        private final SharedPreferences delegate;
-        private final String canonicalKey;
-        private final String legacyKey;
-
-        LegacyBoolKeyPreferences(SharedPreferences delegate, String canonicalKey, String legacyKey) {
-            this.delegate = delegate;
-            this.canonicalKey = canonicalKey;
-            this.legacyKey = legacyKey;
-        }
-
-        @Override
-        public Map<String, ?> getAll() {
-            return delegate.getAll();
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            return delegate.getString(key, defValue);
-        }
-
-        @Override
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            return delegate.getStringSet(key, defValues);
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            return delegate.getInt(key, defValue);
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            return delegate.getLong(key, defValue);
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            return delegate.getFloat(key, defValue);
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            if (canonicalKey.equals(key) && !delegate.contains(canonicalKey)) {
-                return delegate.getBoolean(legacyKey, defValue);
-            }
-            return delegate.getBoolean(key, defValue);
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return delegate.contains(key)
-                    || (canonicalKey.equals(key) && delegate.contains(legacyKey));
-        }
-
-        @Override
-        public Editor edit() {
-            return new LegacyCleanupEditor(delegate.edit(), canonicalKey, legacyKey);
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-            delegate.registerOnSharedPreferenceChangeListener(l);
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-            delegate.unregisterOnSharedPreferenceChangeListener(l);
-        }
-
-        private static final class LegacyCleanupEditor implements Editor {
-            private final Editor delegate;
-            private final String canonicalKey;
-            private final String legacyKey;
-
-            LegacyCleanupEditor(Editor delegate, String canonicalKey, String legacyKey) {
-                this.delegate = delegate;
-                this.canonicalKey = canonicalKey;
-                this.legacyKey = legacyKey;
-            }
-
-            @Override
-            public Editor putString(String key, String value) {
-                delegate.putString(key, value);
-                return this;
-            }
-
-            @Override
-            public Editor putStringSet(String key, Set<String> values) {
-                delegate.putStringSet(key, values);
-                return this;
-            }
-
-            @Override
-            public Editor putInt(String key, int value) {
-                delegate.putInt(key, value);
-                return this;
-            }
-
-            @Override
-            public Editor putLong(String key, long value) {
-                delegate.putLong(key, value);
-                return this;
-            }
-
-            @Override
-            public Editor putFloat(String key, float value) {
-                delegate.putFloat(key, value);
-                return this;
-            }
-
-            @Override
-            public Editor putBoolean(String key, boolean value) {
-                delegate.putBoolean(key, value);
-                if (canonicalKey.equals(key)) {
-                    delegate.remove(legacyKey);
-                }
-                return this;
-            }
-
-            @Override
-            public Editor remove(String key) {
-                delegate.remove(key);
-                return this;
-            }
-
-            @Override
-            public Editor clear() {
-                delegate.clear();
-                return this;
-            }
-
-            @Override
-            public boolean commit() {
-                return delegate.commit();
-            }
-
-            @Override
-            public void apply() {
-                delegate.apply();
-            }
-        }
     }
 
 }

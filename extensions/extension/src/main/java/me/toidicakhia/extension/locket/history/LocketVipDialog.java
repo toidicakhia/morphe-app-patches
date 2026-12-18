@@ -81,16 +81,22 @@ public final class LocketVipDialog {
     private LocketVipDialog() {
     }
 
-    public static void show(Activity activity) {
-        show(activity, null);
+    public static Dialog show(Activity activity) {
+        return show(activity, null);
     }
 
-    public static void show(Activity activity, Runnable onChanged) {
+    public static Dialog show(Activity activity, Runnable onChanged) {
         if (!isAlive(activity)) {
-            return;
+            return null;
         }
         LocketVipStore.init(activity);
-        new ManagerSheet(activity, onChanged).show();
+        ManagerSheet dialog = new ManagerSheet(activity, onChanged);
+        try {
+            dialog.show();
+            return dialog.isShowing() ? dialog : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     /**
@@ -252,6 +258,7 @@ public final class LocketVipDialog {
         private TextView summaryView;
         private TextView folderPreviewView;
         private LinearLayout friendsListContainer;
+        private Dialog activeFolderPrompt;
         private volatile boolean dismissed;
 
         ManagerSheet(Activity activity, Runnable onChanged) {
@@ -504,7 +511,19 @@ public final class LocketVipDialog {
             setContentView(backdrop);
 
             setOnShowListener(ignored -> LocketBottomSheetChrome.animateEntrance(sheet, d));
-            setOnDismissListener(ignored -> dismissed = true);
+            setOnDismissListener(ignored -> {
+                dismissed = true;
+                Dialog prompt = activeFolderPrompt;
+                activeFolderPrompt = null;
+                if (prompt != null) {
+                    try {
+                        if (prompt.isShowing()) {
+                            prompt.dismiss();
+                        }
+                    } catch (RuntimeException ignoredEx) {
+                    }
+                }
+            });
         }
 
         private void populateFriendsAsync() {
@@ -609,6 +628,20 @@ public final class LocketVipDialog {
 
             backdrop.addView(sheet);
             prompt.setContentView(backdrop);
+            if (activeFolderPrompt != null) {
+                try {
+                    if (activeFolderPrompt.isShowing()) {
+                        activeFolderPrompt.dismiss();
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
+            activeFolderPrompt = prompt;
+            prompt.setOnDismissListener(ignored -> {
+                if (activeFolderPrompt == prompt) {
+                    activeFolderPrompt = null;
+                }
+            });
             prompt.show();
             LocketBottomSheetChrome.configureWindow(prompt.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), true);
             LocketBottomSheetChrome.animateEntrance(sheet, d);

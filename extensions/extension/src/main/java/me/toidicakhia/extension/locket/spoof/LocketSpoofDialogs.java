@@ -133,24 +133,24 @@ public final class LocketSpoofDialogs {
      * Opens the Location Spoofer dark bottom sheet with live toggle, world city presets,
      * and custom latitude/longitude inputs.
      */
-    public static void showLocationSpoofer(Activity activity, Runnable onChanged) {
-        runOnMainIfAlive(activity, host -> openSheet(host, new LocationSheet(host, onChanged)));
+    public static Dialog showLocationSpoofer(Activity activity, Runnable onChanged) {
+        return openSheetOnMain(activity, host -> openSheet(host, new LocationSheet(host, onChanged)));
     }
 
     /**
      * Opens the Streak Spoofer dark bottom sheet with live toggle, quick presets,
      * and custom day-count input.
      */
-    public static void showStreakSpoofer(Activity activity, Runnable onChanged) {
-        runOnMainIfAlive(activity, host -> openSheet(host, new StreakSheet(host, onChanged)));
+    public static Dialog showStreakSpoofer(Activity activity, Runnable onChanged) {
+        return openSheetOnMain(activity, host -> openSheet(host, new StreakSheet(host, onChanged)));
     }
 
     /**
      * Opens the Time Spoofer dark bottom sheet with live toggle, native date/time pickers,
      * quick shifts, and reset to real time.
      */
-    public static void showTimeSpoofer(Activity activity, Runnable onChanged) {
-        runOnMainIfAlive(activity, host -> openSheet(host, new TimeSheet(host, onChanged)));
+    public static Dialog showTimeSpoofer(Activity activity, Runnable onChanged) {
+        return openSheetOnMain(activity, host -> openSheet(host, new TimeSheet(host, onChanged)));
     }
 
     // ------------------------------------------------------------------
@@ -241,17 +241,16 @@ public final class LocketSpoofDialogs {
     // Activity / Dialog lifecycle helpers
     // ------------------------------------------------------------------
 
-    private interface ActivityAction {
-        void run(Activity host);
+    private interface ActivityDialogAction {
+        Dialog run(Activity host);
     }
 
-    private static void runOnMainIfAlive(Activity activity, ActivityAction action) {
+    private static Dialog openSheetOnMain(Activity activity, ActivityDialogAction action) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
+            return null;
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            action.run(activity);
-            return;
+            return action.run(activity);
         }
         final WeakReference<Activity> ref = new WeakReference<>(activity);
         new Handler(Looper.getMainLooper()).post(() -> {
@@ -260,9 +259,10 @@ public final class LocketSpoofDialogs {
                 action.run(host);
             }
         });
+        return null;
     }
 
-    private static void openSheet(Activity activity, BaseSpoofSheet dialog) {
+    private static Dialog openSheet(Activity activity, BaseSpoofSheet dialog) {
         Dialog existing = activeDialogRef.get();
         if (existing != null) {
             try {
@@ -284,12 +284,15 @@ public final class LocketSpoofDialogs {
             dialog.show();
             if (!dialog.isShowing() && activeDialogRef.get() == dialog) {
                 activeDialogRef = new WeakReference<>(null);
+                return null;
             }
+            return dialog.isShowing() ? dialog : null;
         } catch (RuntimeException ex) {
             if (activeDialogRef.get() == dialog) {
                 activeDialogRef = new WeakReference<>(null);
             }
             LocketLogger.w(LOG_TAG, "Failed to open spoof dialog: " + ex.getMessage());
+            return null;
         }
     }
 
@@ -1052,9 +1055,29 @@ public final class LocketSpoofDialogs {
         private Switch enabledSwitch;
         private TextView previewValue;
         private EditText manualInput;
+        private Dialog activePickerDialog;
 
         TimeSheet(Activity activity, Runnable onChanged) {
             super(activity, onChanged);
+        }
+
+        @Override
+        public void dismiss() {
+            dismissActivePicker();
+            super.dismiss();
+        }
+
+        private void dismissActivePicker() {
+            Dialog picker = activePickerDialog;
+            activePickerDialog = null;
+            if (picker != null) {
+                try {
+                    if (picker.isShowing()) {
+                        picker.dismiss();
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
         }
 
         @Override
@@ -1179,7 +1202,8 @@ public final class LocketSpoofDialogs {
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(selectedMillis.get());
             try {
-                new DatePickerDialog(
+                dismissActivePicker();
+                DatePickerDialog picker = new DatePickerDialog(
                         hostActivity,
                         android.R.style.Theme_Material_Dialog_Alert,
                         (view, year, month, dayOfMonth) -> {
@@ -1195,7 +1219,14 @@ public final class LocketSpoofDialogs {
                         cal.get(Calendar.YEAR),
                         cal.get(Calendar.MONTH),
                         cal.get(Calendar.DAY_OF_MONTH)
-                ).show();
+                );
+                activePickerDialog = picker;
+                picker.setOnDismissListener(ignored -> {
+                    if (activePickerDialog == picker) {
+                        activePickerDialog = null;
+                    }
+                });
+                picker.show();
             } catch (RuntimeException ex) {
                 LocketLogger.w(LOG_TAG, "Failed to open DatePickerDialog: " + ex.getMessage());
             }
@@ -1208,7 +1239,8 @@ public final class LocketSpoofDialogs {
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(selectedMillis.get());
             try {
-                new TimePickerDialog(
+                dismissActivePicker();
+                TimePickerDialog picker = new TimePickerDialog(
                         hostActivity,
                         android.R.style.Theme_Material_Dialog_Alert,
                         (view, hourOfDay, minute) -> {
@@ -1224,7 +1256,14 @@ public final class LocketSpoofDialogs {
                         cal.get(Calendar.HOUR_OF_DAY),
                         cal.get(Calendar.MINUTE),
                         true
-                ).show();
+                );
+                activePickerDialog = picker;
+                picker.setOnDismissListener(ignored -> {
+                    if (activePickerDialog == picker) {
+                        activePickerDialog = null;
+                    }
+                });
+                picker.show();
             } catch (RuntimeException ex) {
                 LocketLogger.w(LOG_TAG, "Failed to open TimePickerDialog: " + ex.getMessage());
             }

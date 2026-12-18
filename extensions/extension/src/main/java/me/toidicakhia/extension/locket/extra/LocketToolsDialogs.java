@@ -29,7 +29,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -58,7 +57,6 @@ import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.ui.LocketAvatarDialog;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
-import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
 final class LocketToolsDialogs {
 
@@ -67,16 +65,16 @@ final class LocketToolsDialogs {
     private LocketToolsDialogs() {
     }
 
-    static void showLogs(Activity activity, SettingsStyle style) {
+    static Dialog showLogs(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) {
-            return;
+            return null;
         }
-        LinearLayout content = createBody(activity);
+        LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = createTitle(activity, "Debug logs");
+        TextView title = LocketUiKit.createModalTitle(activity, "Debug logs");
         content.addView(title);
 
-        TextView hint = createSubtitle(
+        TextView hint = LocketUiKit.createModalSubtitle(
                 activity,
                 "Extension messages are saved locally. Recent process logcat, including native "
                         + "libraries, is added below when you open this screen."
@@ -133,29 +131,33 @@ final class LocketToolsDialogs {
         ));
 
         final Dialog[] logsDialogRef = new Dialog[1];
+        final Dialog[] confirmDialogRef = new Dialog[1];
         final boolean[] cleared = {false};
 
         TextView clearBtn = LocketUiKit.buildModalButton(
                 activity,
                 "Clear",
                 LocketUiKit.BUTTON_TEXT_SECONDARY,
-                () -> LocketUiKit.showConfirmDialog(
-                        activity,
-                        "Clear debug logs?",
-                        "This permanently removes saved extension logs from this device.",
-                        "Clear",
-                        true,
-                        () -> {
-                            cleared[0] = true;
-                            LocketLogger.clear();
-                            if (logsDialogRef[0] != null && logsDialogRef[0].isShowing()) {
-                                logText.setText(LocketLogger.getLogText());
+                () -> {
+                    dismissQuietly(confirmDialogRef[0]);
+                    confirmDialogRef[0] = LocketUiKit.showConfirmDialog(
+                            activity,
+                            "Clear debug logs?",
+                            "This permanently removes saved extension logs from this device.",
+                            "Clear",
+                            true,
+                            () -> {
+                                cleared[0] = true;
+                                LocketLogger.clear();
+                                if (logsDialogRef[0] != null && logsDialogRef[0].isShowing()) {
+                                    logText.setText(LocketLogger.getLogText());
+                                }
+                                if (LocketUiKit.isActivityAlive(activity)) {
+                                    Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT).show();
+                                }
                             }
-                            if (LocketUiKit.isActivityAlive(activity)) {
-                                Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT).show();
-                            }
-                        }
-                )
+                    );
+                }
         );
 
         TextView copyBtn = LocketUiKit.buildModalButton(
@@ -165,8 +167,8 @@ final class LocketToolsDialogs {
                 () -> copyTextToClipboard(
                         activity,
                         "Locket Extra logs",
-                        LocketLogger.sanitize(logText.getText() != null
-                                ? logText.getText().toString() : ""),
+                        LocketUiKit.truncateForClipboard(LocketLogger.sanitize(
+                                logText.getText() != null ? logText.getText().toString() : "")),
                         "Logs copied"
                 )
         );
@@ -182,7 +184,7 @@ final class LocketToolsDialogs {
                 }
         );
 
-        LinearLayout actions = createActionBar(activity, clearBtn, copyBtn, closeBtn);
+        LinearLayout actions = LocketUiKit.createActionBar(activity, clearBtn, copyBtn, closeBtn);
         LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -192,8 +194,12 @@ final class LocketToolsDialogs {
 
         Dialog logsDialog = LocketUiKit.createDarkDialog(activity, content, true);
         logsDialogRef[0] = logsDialog;
+        logsDialog.setOnDismissListener(ignored -> {
+            dismissQuietly(confirmDialogRef[0]);
+            confirmDialogRef[0] = null;
+        });
         if (!LocketUiKit.showIfAlive(activity, logsDialog)) {
-            return;
+            return null;
         }
         logScroll.post(() -> {
             if (followTail[0]) {
@@ -221,18 +227,19 @@ final class LocketToolsDialogs {
         }, "LocketLogcat");
         logcatThread.setDaemon(true);
         logcatThread.start();
+        return logsDialog;
     }
 
-    static void showCelebFinder(Activity activity, SettingsStyle style) {
+    static Dialog showCelebFinder(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) {
-            return;
+            return null;
         }
-        LinearLayout content = createBody(activity);
+        LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = createTitle(activity, "Celeb finder");
+        TextView title = LocketUiKit.createModalTitle(activity, "Celeb finder");
         content.addView(title);
 
-        TextView hint = createSubtitle(
+        TextView hint = LocketUiKit.createModalSubtitle(
                 activity,
                 "Enter a celebrity's Locket @username to look up and open their public invite."
         );
@@ -329,7 +336,7 @@ final class LocketToolsDialogs {
             loading[0] = true;
             inviteUrl[0] = null;
             openBtn.setVisibility(View.GONE);
-            applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
+            LocketUiKit.applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             searchBtnRef[0].setEnabled(false);
             searchBtnRef[0].setAlpha(0.55f);
             searchBtnRef[0].setText("Searching\u2026");
@@ -366,7 +373,7 @@ final class LocketToolsDialogs {
                 status.setText(result.name + " \u00B7 @" + result.username);
                 inviteUrl[0] = result.inviteUrl;
                 openBtn.setVisibility(View.VISIBLE);
-                applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_OUTLINED);
+                LocketUiKit.applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_OUTLINED);
             });
         };
 
@@ -415,7 +422,7 @@ final class LocketToolsDialogs {
                 if (openBtn.getVisibility() == View.VISIBLE) {
                     inviteUrl[0] = null;
                     openBtn.setVisibility(View.GONE);
-                    applyButtonVariant(activity, searchBtn, LocketUiKit.BUTTON_PRIMARY);
+                    LocketUiKit.applyButtonVariant(activity, searchBtn, LocketUiKit.BUTTON_PRIMARY);
                 }
             }
 
@@ -424,7 +431,7 @@ final class LocketToolsDialogs {
             }
         });
 
-        LinearLayout actionBar = createActionBar(activity, closeOrCancelBtn, searchBtn);
+        LinearLayout actionBar = LocketUiKit.createActionBar(activity, closeOrCancelBtn, searchBtn);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -435,19 +442,19 @@ final class LocketToolsDialogs {
         Dialog dialog = LocketUiKit.createDarkDialog(activity, content, true);
         dialogRef[0] = dialog;
         dialog.setOnDismissListener(ignored -> cancelInFlight.run());
-        LocketUiKit.showIfAlive(activity, dialog);
+        return LocketUiKit.showIfAlive(activity, dialog) ? dialog : null;
     }
 
-    static void showFriendInfo(Activity activity) {
+    static Dialog showFriendInfo(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) {
-            return;
+            return null;
         }
-        LinearLayout content = createBody(activity);
+        LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = createTitle(activity, "Friend info");
+        TextView title = LocketUiKit.createModalTitle(activity, "Friend info");
         content.addView(title);
 
-        TextView subtitle = createSubtitle(
+        TextView subtitle = LocketUiKit.createModalSubtitle(
                 activity,
                 "Enter a Locket @username or user ID to look up profile details."
         );
@@ -645,7 +652,7 @@ final class LocketToolsDialogs {
             currentAvatarUrl[0] = null;
             resultCard.setVisibility(View.GONE);
             viewAvatarBtn.setVisibility(View.GONE);
-            applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
+            LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             lookupBtnRef[0].setEnabled(false);
             lookupBtnRef[0].setAlpha(0.55f);
             lookupBtnRef[0].setText("Looking up\u2026");
@@ -723,10 +730,10 @@ final class LocketToolsDialogs {
                     currentAvatarUrl[0] = safeAvatar;
                     if (safeAvatar != null) {
                         viewAvatarBtn.setVisibility(View.VISIBLE);
-                        applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_OUTLINED);
+                        LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_OUTLINED);
                     } else {
                         viewAvatarBtn.setVisibility(View.GONE);
-                        applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
+                        LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
                     }
                     resultCard.setVisibility(View.VISIBLE);
                 });
@@ -771,7 +778,7 @@ final class LocketToolsDialogs {
             return false;
         });
 
-        LinearLayout actionBar = createActionBar(activity, closeOrCancelBtn, lookupBtn);
+        LinearLayout actionBar = LocketUiKit.createActionBar(activity, closeOrCancelBtn, lookupBtn);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -782,41 +789,7 @@ final class LocketToolsDialogs {
         Dialog dialog = LocketUiKit.createDarkDialog(activity, content, true);
         dialogRef[0] = dialog;
         dialog.setOnDismissListener(ignored -> cancelInFlight.run());
-        LocketUiKit.showIfAlive(activity, dialog);
-    }
-
-    private static LinearLayout createBody(Context context) {
-        LinearLayout body = new LinearLayout(context);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPaddingRelative(
-                LocketUiKit.dp(context, 20),
-                LocketUiKit.dp(context, 22),
-                LocketUiKit.dp(context, 20),
-                LocketUiKit.dp(context, 16)
-        );
-        return body;
-    }
-
-    private static TextView createTitle(Context context, String text) {
-        TextView title = new TextView(context);
-        title.setText(text);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-        title.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
-        title.setTypeface(LocketFonts.brandBold(context));
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LocketUiKit.setHeadingRole(title);
-        return title;
-    }
-
-    private static TextView createSubtitle(Context context, String text) {
-        TextView sub = new TextView(context);
-        sub.setText(text);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        sub.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-        sub.setTypeface(LocketFonts.brandRegular(context));
-        sub.setLineSpacing(0f, 1.25f);
-        sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        return sub;
+        return LocketUiKit.showIfAlive(activity, dialog) ? dialog : null;
     }
 
     private static EditText createSearchInput(Context context, String hint) {
@@ -871,69 +844,23 @@ final class LocketToolsDialogs {
         return status;
     }
 
-    private static LinearLayout createActionBar(Context context, View... buttons) {
-        LinearLayout bar = new LinearLayout(context);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        int gap = LocketUiKit.dp(context, LocketUiKit.BUTTON_GAP_DP);
-        boolean first = true;
-        for (View button : buttons) {
-            if (button == null) {
-                continue;
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            if (!first) {
-                lp.setMarginStart(gap);
-            }
-            bar.addView(button, lp);
-            first = false;
-        }
-        return bar;
-    }
-
-    private static void applyButtonVariant(Context context, TextView button, int variant) {
-        int radius = LocketUiKit.dp(context, LocketUiKit.BUTTON_CORNER_RADIUS_DP);
-        Drawable bgContent;
-        switch (variant) {
-            case LocketUiKit.BUTTON_PRIMARY:
-                button.setTextColor(LocketUiKit.COLOR_ACCENT_TEXT);
-                bgContent = LocketUiKit.roundedRect(LocketUiKit.COLOR_ACCENT, radius);
-                break;
-            case LocketUiKit.BUTTON_DANGER:
-                button.setTextColor(LocketUiKit.COLOR_DANGER);
-                bgContent = LocketUiKit.roundedRect(
-                        LocketUiKit.COLOR_DANGER_TINT,
-                        radius,
-                        LocketUiKit.dp(context, 1),
-                        LocketUiKit.COLOR_DANGER_STROKE
-                );
-                break;
-            case LocketUiKit.BUTTON_OUTLINED:
-                button.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
-                bgContent = LocketUiKit.roundedRect(
-                        LocketUiKit.COLOR_CARD_ELEVATED,
-                        radius,
-                        LocketUiKit.dp(context, 1),
-                        LocketUiKit.COLOR_STROKE
-                );
-                break;
-            case LocketUiKit.BUTTON_TEXT_SECONDARY:
-            default:
-                button.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                bgContent = null;
-                break;
-        }
-        button.setBackground(LocketUiKit.rippleBackground(bgContent, radius, LocketUiKit.COLOR_RIPPLE));
-    }
-
     private static boolean isSearchAction(int actionId, KeyEvent event) {
         return actionId == EditorInfo.IME_ACTION_SEARCH
                 || actionId == EditorInfo.IME_ACTION_DONE
                 || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                 && event.getAction() == KeyEvent.ACTION_UP);
+    }
+
+    private static void dismissQuietly(Dialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        try {
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static void copyTextToClipboard(
@@ -943,9 +870,17 @@ final class LocketToolsDialogs {
             Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT).show();
             return;
         }
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
-        if (LocketUiKit.shouldShowClipboardToast()) {
-            Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+        try {
+            clipboard.setPrimaryClip(ClipData.newPlainText(
+                    label, LocketUiKit.truncateForClipboard(text)));
+            if (LocketUiKit.shouldShowClipboardToast()) {
+                Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+            }
+        } catch (RuntimeException error) {
+            LocketLogger.w("LocketTools", "Failed to copy to clipboard", error);
+            if (LocketUiKit.isActivityAlive(activity)) {
+                Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT).show();
+            }
         }
     }
 }

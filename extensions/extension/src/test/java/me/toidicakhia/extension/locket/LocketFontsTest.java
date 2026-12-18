@@ -283,4 +283,32 @@ class LocketFontsTest {
         assertEquals(Arrays.asList("com.locket.Locket"), queriedEmptyPkg);
         assertEquals(0, LocketFonts.resolveFontResId(null, "proxima_soft_bold", "com.locket.Locket"));
     }
+
+    @Test
+    void customFontCacheKeysEvictOnlyCustomEntriesOnImportAndClear(@TempDir File tempDir) throws Exception {
+        LocketFonts.clearCacheForTest();
+        assertEquals("cf:7:600", LocketFonts.customFontWeightCacheKey(7L, 600));
+
+        // Seed TYPEFACE_CACHE via reflection (Android Typeface is stubbed on JVM; use Unsafe/mock or null-safe check)
+        java.lang.reflect.Field field = LocketFonts.class.getDeclaredField("TYPEFACE_CACHE");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        java.util.concurrent.ConcurrentHashMap<String, Object> rawCache =
+                (java.util.concurrent.ConcurrentHashMap<String, Object>) field.get(null);
+        Object sentinel = new Object();
+        rawCache.put("cf:1:400", sentinel);
+        rawCache.put("cf:1:700", sentinel);
+        rawCache.put("w:serif:700", sentinel);
+
+        File dest = new File(tempDir, LocketFonts.CUSTOM_FONT_FILENAME);
+        byte[] goodFont = {0x00, 0x01, 0x00, 0x00, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(goodFont), dest, f -> true));
+
+        assertFalse(LocketFonts.hasTypefaceCacheKeyForTest("cf:1:400"));
+        assertFalse(LocketFonts.hasTypefaceCacheKeyForTest("cf:1:700"));
+        assertTrue(LocketFonts.hasTypefaceCacheKeyForTest("w:serif:700"));
+
+        LocketFonts.clearCacheForTest();
+        assertEquals(0, LocketFonts.typefaceCacheSizeForTest());
+    }
 }

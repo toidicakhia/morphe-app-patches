@@ -87,15 +87,21 @@ public final class LocketHistoryFilterDialog extends Dialog {
     private TextView[] mediaChips;
     private TextView[] rangeChips;
 
-    public static void show(Activity hostActivity) {
-        show(hostActivity, null);
+    public static Dialog show(Activity hostActivity) {
+        return show(hostActivity, null);
     }
 
-    public static void show(Activity hostActivity, Runnable onChanged) {
+    public static Dialog show(Activity hostActivity, Runnable onChanged) {
         if (!isAlive(hostActivity)) {
-            return;
+            return null;
         }
-        new LocketHistoryFilterDialog(hostActivity, onChanged).show();
+        LocketHistoryFilterDialog dialog = new LocketHistoryFilterDialog(hostActivity, onChanged);
+        try {
+            dialog.show();
+            return dialog.isShowing() ? dialog : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     public static boolean isFilterActive() {
