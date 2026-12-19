@@ -592,9 +592,22 @@ class LocketBytecodeHelpersTest {
         assertEquals(stateZeroIdx + 6, copyIdx, "copyIfIdentity must follow Lwyb.e + move-result-object + 4 param moves")
         assertTrue(stageIdx > copyIdx, "stagePlanFile must follow copyIfIdentity fast-return block")
 
+        val moveResult = insns[copyIdx + 1] as OneRegisterInstruction
+        assertEquals(Opcode.MOVE_RESULT, moveResult.opcode)
+        assertEquals(10, moveResult.registerA, "copyIfIdentity result must use v10 to preserve live stock v9")
+
         val ifEqz = insns[copyIdx + 2] as BuilderInstruction21t
         assertEquals(Opcode.IF_EQZ, ifEqz.opcode)
+        assertEquals(10, ifEqz.registerA, "if-eqz must test v10 to preserve live stock v9")
         assertEquals(stageIdx, ifEqz.target.location.index, "if-eqz false branch must land on stagePlanFile")
+
+        val sgetUnit = insns[copyIdx + 3] as OneRegisterInstruction
+        assertEquals(Opcode.SGET_OBJECT, sgetUnit.opcode)
+        assertEquals(10, sgetUnit.registerA, "sget-object Unit must use v10 to preserve live stock v9")
+
+        val returnUnit = insns[copyIdx + 4] as OneRegisterInstruction
+        assertEquals(Opcode.RETURN_OBJECT, returnUnit.opcode)
+        assertEquals(10, returnUnit.registerA, "return-object must use v10 to preserve live stock v9")
 
         // noCropLayout inserted immediately before Lftb;->f(III)Lftb;
         val presIdx = insns.indexOfFirst {
