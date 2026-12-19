@@ -391,4 +391,25 @@ object Constants {
             )
         )
     )
+
+    // NCT 8.5.04 (version code 297), distributed as an XAPK bundle with a base
+    // APK plus split APKs (Android 10+). All fingerprints were verified
+    // against this exact build (base APK SHA-256
+    // 2e1d1c0f0303c1357ac19a76cb7e39f026fce9f0f73d4163c142c4739e2082ad).
+    val HTNCT_COMPATIBILITY = Compatibility(
+        name = "NCT",
+        packageName = "ht.nct",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x00D3E5,
+        signatures = setOf(
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "8.5.04",
+                versionCode = 297,
+                minSdk = 29
+            )
+        )
+    )
 }
