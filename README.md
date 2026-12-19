@@ -139,6 +139,7 @@ These patches are maintained for free during spare time. Supporting the project 
 * **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit, and Locket patch research (GPL-3.0).
 * **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — For some very cool fixes!
 * **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — W3Schools patches.
+* **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Claude GmsCore/MicroG support reference: Play Integrity gate stub, structural hook discovery and signature-spoofing manifest edits.
 
 ---
 
