@@ -23,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import me.toidicakhia.extension.locket.ui.LocketUiKit;
-
 class LocketDraftAndZoomUiTest {
 
     @Test
@@ -40,12 +38,11 @@ class LocketDraftAndZoomUiTest {
     }
 
     @Test
-    void zoomPillBackgroundMeetsWcagAaOverBrightWhiteScene() {
-        double contrastOverWhite = LocketUiKit.contrastRatio(
-                0xFFFFFFFF,
-                LocketUiKit.compositeOver(LocketZoomPicker.PILL_BG_COLOR, 0xFFFFFFFF));
-        assertTrue(contrastOverWhite >= 4.5d,
-                "Zoom pill white text over 0x99000000 on white must meet 4.5:1 AA, was " + contrastOverWhite);
+    void zoomPillMatchesNativeViewfinderChrome() {
+        assertEquals(LocketViewfinderDrawer.COLOR_DRAWER_BG_COLLAPSED, LocketZoomPicker.PILL_BG_COLOR,
+                "Zoom pill fill must match Locket's native 0x33000000 viewfinder scrim");
+        assertEquals(0, LocketZoomPicker.PILL_STROKE_COLOR,
+                "Zoom pill must not draw an idle border ring");
     }
 
     @Test

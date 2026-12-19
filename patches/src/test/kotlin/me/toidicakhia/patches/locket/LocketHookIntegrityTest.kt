@@ -666,4 +666,21 @@ class LocketHookIntegrityTest {
             "Expected LocketHideAccountDetailsPatch not to use locketActivityHookPatch"
         )
     }
+
+    @Test
+    fun `zoom picker pill uses stack padding, zero view padding, LTR, and no stroke`() {
+        val zoomPickerExt = File(
+            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/camera/LocketZoomPicker.java"
+        ).readText()
+        assertTrue(
+            !zoomPickerExt.contains("circle.setStroke("),
+            "Expected LocketZoomPicker.java not to call circle.setStroke("
+        )
+        assertTrue(
+            zoomPickerExt.contains("RippleDrawable.PADDING_MODE_STACK") &&
+                zoomPickerExt.contains("view.setPadding(0, 0, 0, 0)") &&
+                zoomPickerExt.contains("View.LAYOUT_DIRECTION_LTR"),
+            "Expected LocketZoomPicker.java to configure RippleDrawable.PADDING_MODE_STACK, view.setPadding(0, 0, 0, 0), and View.LAYOUT_DIRECTION_LTR"
+        )
+    }
 }

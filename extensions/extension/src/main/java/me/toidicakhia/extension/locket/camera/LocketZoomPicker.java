@@ -96,8 +96,8 @@ public final class LocketZoomPicker {
     private static final float TOUCH_TARGET_DP = 48f;
     private static final float BUTTON_DIAMETER_DP = 34f;
     private static final long POSITION_POLL_MS = 200L;
-    static final int PILL_BG_COLOR = 0x99000000;
-    static final int PILL_STROKE_COLOR = 0x44FFFFFF;
+    static final int PILL_BG_COLOR = 0x33000000;
+    static final int PILL_STROKE_COLOR = 0;
 
     private static final float EPSILON = 0.01f;
 
@@ -347,6 +347,7 @@ public final class LocketZoomPicker {
             Typeface labelTypeface = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
             numberView = labelTextView(context, labelTypeface);
             suffixView = labelTextView(context, labelTypeface);
+            suffixView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, resolveSuffixTextSizeDp("1"));
             suffixView.setText("x");
 
             trigger = pill(context, density, numberView, suffixView);
@@ -361,7 +362,10 @@ public final class LocketZoomPicker {
         }
 
         void setTriggerRatio(float ratio) {
-            numberView.setText(formatRatioNumber(ratio));
+            String numberText = formatRatioNumber(ratio);
+            numberView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, resolveLabelTextSizeDp(numberText));
+            suffixView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, resolveSuffixTextSizeDp(numberText));
+            numberView.setText(numberText);
             trigger.setContentDescription(formatContentDescription(formatRatio(ratio)));
             shownRatio = ratio;
         }
@@ -541,7 +545,7 @@ public final class LocketZoomPicker {
             TextView view = new TextView(context);
             view.setTextColor(Color.WHITE);
             view.setTypeface(typeface);
-            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP);
+            view.setTextSize(TypedValue.COMPLEX_UNIT_DIP, resolveLabelTextSizeDp("1"));
             view.setIncludeFontPadding(false);
             view.setSingleLine(true);
             view.setLetterSpacing(LABEL_LETTER_SPACING);
@@ -557,14 +561,18 @@ public final class LocketZoomPicker {
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
             circle.setColor(PILL_BG_COLOR);
-            circle.setStroke(Math.max(1, Math.round(density)), PILL_STROKE_COLOR);
             GradientDrawable mask = new GradientDrawable();
             mask.setShape(GradientDrawable.OVAL);
             mask.setColor(Color.WHITE);
-            view.setBackground(new RippleDrawable(
+            RippleDrawable ripple = new RippleDrawable(
                     ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE),
                     new InsetDrawable(circle, inset, inset, inset, inset),
-                    new InsetDrawable(mask, inset, inset, inset, inset)));
+                    new InsetDrawable(mask, inset, inset, inset, inset));
+            ripple.setPaddingMode(RippleDrawable.PADDING_MODE_STACK);
+            view.setBackground(ripple);
+            view.setPadding(0, 0, 0, 0);
+            view.setClipToPadding(false);
+            view.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             view.setClickable(true);
             view.setFocusable(true);
             LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(
@@ -579,6 +587,25 @@ public final class LocketZoomPicker {
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             return view;
         }
+    }
+
+    static float resolveLabelTextSizeDp(String numberText) {
+        int length = numberText != null ? numberText.length() : 0;
+        if (length <= 1) {
+            return 13f;
+        }
+        if (length == 2) {
+            return 11.5f;
+        }
+        return 9.5f;
+    }
+
+    static float resolveSuffixTextSizeDp(String numberText) {
+        int length = numberText != null ? numberText.length() : 0;
+        if (length <= 2) {
+            return 9.5f;
+        }
+        return 8.5f;
     }
 
     static String formatContentDescription(String ratioText) {

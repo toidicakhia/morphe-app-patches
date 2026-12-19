@@ -241,4 +241,13 @@ class LocketZoomPickerTest {
         assertEquals(0f, LocketZoomPicker.LABEL_LETTER_SPACING, 0.0001f);
         assertEquals(1f, LocketZoomPicker.LABEL_X_SPACER_DP, 0.0001f);
     }
+
+    @Test
+    void resolveLabelAndSuffixTextSizeDpAdaptsForDecimalStops() {
+        assertEquals(13f, LocketZoomPicker.resolveLabelTextSizeDp("1"), 0.001f);
+        assertEquals(11.5f, LocketZoomPicker.resolveLabelTextSizeDp("10"), 0.001f);
+        assertEquals(9.5f, LocketZoomPicker.resolveLabelTextSizeDp("0.5"), 0.001f);
+        assertEquals(9.5f, LocketZoomPicker.resolveSuffixTextSizeDp("1"), 0.001f);
+        assertEquals(8.5f, LocketZoomPicker.resolveSuffixTextSizeDp("0.5"), 0.001f);
+    }
 }
