@@ -260,12 +260,12 @@
 
 ## 📦 QuickEdit Text Editor (com.rhmsoft.edit)
 
-**Supported versions:** `1.11.7`
+**Supported versions:** `1.12.13`
 
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Facebook event collection. |
-| **Remove ads** | Removes the banner, native and app-open ads along with the Google consent prompt. |
+| **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt. |
 
 ---
 
