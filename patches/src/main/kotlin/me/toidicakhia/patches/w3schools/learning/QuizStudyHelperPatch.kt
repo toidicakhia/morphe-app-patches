@@ -28,6 +28,74 @@ internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
     defaultEnabled = true,
 )
 
+internal fun quizStudyHelperBootstrapSnippet(): String {
+    val duelKey = AkiraRuntime.jsEscape(AkiraRuntime.DUEL_CACHE_STORAGE_KEY)
+    return "(()=>{" +
+        "let R=globalThis.${AkiraRuntime.HELPER_GLOBAL};if(!R)return;" +
+        "let dk=\"$duelKey\",dc=null," +
+        "H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)," +
+        "B=k=>\"__proto__\"===k||\"constructor\"===k||\"prototype\"===k," +
+        "D=o=>{let r=Object.create(null);if(o&&\"object\"==typeof o&&!Array.isArray(o)){let ks=Object.keys(o),s=ks.length>2000?ks.length-2000:0;for(let i=s;i<ks.length;i++){let p=ks[i],v=o[p];!B(p)&&Number.isInteger(v)&&v>=0&&(r[p]=v)}}return r}," +
+        "L=()=>{if(dc)return dc;try{return dc=D(JSON.parse(localStorage.getItem(dk)||\"{}\"))}catch{return dc=Object.create(null)}}," +
+        "W=m=>{let ks=Object.keys(m);if(ks.length>2000)for(let i=0;i<ks.length-2000;i++)delete m[ks[i]];try{localStorage.setItem(dk,JSON.stringify(m))}catch{}}," +
+        "N=s=>\"string\"==typeof s?s.replace(/\\r\\n/g,\"\\n\").trim():\"\"," +
+        "F=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(16)}," +
+        "M=q=>\"locate-error-line\"===q.type?(\"string\"==typeof q.code&&q.code.length>0?q.code.split(\"\\n\").length:0):(Array.isArray(q.options)?q.options.length:0)," +
+        "K=q=>{let id=\"string\"==typeof q.qId?q.qId.trim():\"\",pk=id&&!B(id)?\"q:\"+id:\"\",pr=N(q.prompt),cd=N(q.code),op=Array.isArray(q.options)?q.options.map(o=>\"string\"==typeof o?N(o):(o&&\"object\"==typeof o&&\"string\"==typeof o.text?N(o.text):\"\")).join(\"\\0\"):\"\",hk=pr||cd?\"h:\"+F(N(q.type)+\"\\0\"+pr+\"\\0\"+cd+\"\\0\"+op):\"\";return[pk,hk]};" +
+        "try{globalThis.addEventListener?.(\"storage\",e=>{(!e||null===e.key||e.key===dk)&&(dc=null)})}catch{}" +
+        "R.actAns=t=>{" +
+        "if(!t||\"object\"!=typeof t)return null;" +
+        "let ty=t.taskType;" +
+        "if(\"multiple_choice\"===ty||\"guess_the_output\"===ty||\"spot_the_error\"===ty){" +
+        "let ci=t.correctOptionIndexes;if(!Array.isArray(ci)||0===ci.length)return null;" +
+        "let len=Array.isArray(t.options)?t.options.length:1/0;if(0===len)return null;" +
+        "if(\"multiple_choice\"===ty&&t.allowMultiple)return ci.every(i=>Number.isInteger(i)&&i>=0&&i<len)?[...ci]:null;" +
+        "let i=ci[0];return Number.isInteger(i)&&i>=0&&i<len?i:null}" +
+        "if(\"locate_error_line\"===ty){" +
+        "let ln=t.lineNumberWithError;if(!Number.isInteger(ln)||ln<1)return null;" +
+        "let cd=t.codeWithError??t.codeSnippet;" +
+        "if(\"string\"==typeof cd&&cd.length>0&&ln>cd.split(\"\\n\").length)return null;" +
+        "return{lineNumber:ln}}" +
+        "if(\"fill_in_the_blank\"===ty){" +
+        "let bs=t.blanks;if(!Array.isArray(bs)||0===bs.length)return null;" +
+        "let os=t.options,out=[];" +
+        "for(let idx=0;idx<bs.length;idx++){" +
+        "let bl=bs[idx];if(!bl||\"object\"!=typeof bl)return null;" +
+        "let v=(Array.isArray(bl.acceptedAnswers)?bl.acceptedAnswers.find(x=>\"string\"==typeof x&&x.trim()):void 0)" +
+        "??(\"string\"==typeof bl.correctAnswer&&bl.correctAnswer.trim()?bl.correctAnswer:void 0)" +
+        "??(Number.isInteger(bl.correctOptionIndex)&&bl.correctOptionIndex>=0?os?.[bl.correctOptionIndex]:void 0)" +
+        "??(Array.isArray(os)&&os.length===bs.length?os[idx]:void 0);" +
+        "if(\"string\"!=typeof v||!v.trim())return null;out.push(v)}" +
+        "return out}" +
+        "if(\"refactor_code\"===ty){" +
+        "let i=t.correctRefactoredCodeOptionIndex;if(!Number.isInteger(i)||i<0)return null;" +
+        "if(Array.isArray(t.suggestedRefactoredCodeOptions)&&i>=t.suggestedRefactoredCodeOptions.length)return null;" +
+        "return{optionIndex:i}}" +
+        "if(\"coding_challenge\"===ty||\"free_text\"===ty){" +
+        "let s=t.suggestedSolution;return\"string\"==typeof s&&s.trim()?s:null}" +
+        "return null};" +
+        "R.duel={" +
+        "get:q=>{" +
+        "if(!q||\"object\"!=typeof q)return null;" +
+        "let mx=M(q);if(mx<=0)return null;" +
+        "let[pk,hk]=K(q);if(!pk&&!hk)return null;" +
+        "let m=L();" +
+        "if(pk&&H(m,pk)){let v=m[pk];if(Number.isInteger(v)&&v>=0&&v<mx)return v}" +
+        "if(hk&&H(m,hk)){let v=m[hk];if(Number.isInteger(v)&&v>=0&&v<mx)return v}" +
+        "return null}," +
+        "set:(q,idx)=>{" +
+        "if(!q||\"object\"!=typeof q||!Number.isInteger(idx)||idx<0)return!1;" +
+        "let mx=M(q);if(mx<=0||idx>=mx)return!1;" +
+        "let[pk,hk]=K(q);if(!pk&&!hk)return!1;" +
+        "let m=L();" +
+        "if(pk){delete m[pk];m[pk]=idx}" +
+        "if(hk){delete m[hk];m[hk]=idx}" +
+        "W(m);return!0}," +
+        "clear:()=>{dc=Object.create(null);try{localStorage.removeItem?localStorage.removeItem(dk):localStorage.setItem(dk,\"{}\")}catch{}}" +
+        "}" +
+        "})()"
+}
+
 internal fun quizStudyHelperRules(): List<ChunkRule> {
     val enabledCheck = AkiraRuntime.enabledExpr(
         QUIZ_STUDY_HELPER_TOGGLE.key,
@@ -123,6 +191,8 @@ val quizStudyHelperPatch = rawResourcePatch(
 
     execute {
         CssWorkspace.ensureAkiraUiStyles(this)
+        JsChunkWorkspace.registerPreservedStorageKey(AkiraRuntime.DUEL_CACHE_STORAGE_KEY)
+        JsChunkWorkspace.registerBootstrapSnippet("quiz-study-helper", quizStudyHelperBootstrapSnippet())
         JsChunkWorkspace.registerToggle(QUIZ_STUDY_HELPER_TOGGLE)
         JsChunkWorkspace.registerRules("Quiz study helper", quizStudyHelperRules())
     }

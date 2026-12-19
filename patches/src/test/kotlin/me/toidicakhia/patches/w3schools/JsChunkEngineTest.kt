@@ -128,7 +128,11 @@ class JsChunkEngineTest {
                     cleanTopBarRules() +
                     reduceMotionRules() +
                     JsChunkEngine.preservedStorageKeyRules(
-                        setOf(AkiraRuntime.STORAGE_KEY, DUEL_MUSIC_STORAGE_KEY),
+                        setOf(
+                            AkiraRuntime.STORAGE_KEY,
+                            DUEL_MUSIC_STORAGE_KEY,
+                            AkiraRuntime.DUEL_CACHE_STORAGE_KEY,
+                        ),
                     )
 
         internal fun allProductionToggles(): List<AkiraToggleSpec> = listOf(
@@ -167,6 +171,7 @@ class JsChunkEngineTest {
                     REDUCE_MOTION_BOOTSTRAP_SNIPPET,
                     CUSTOM_FONT_BOOTSTRAP_SNIPPET,
                     CODE_THEME_BOOTSTRAP_SNIPPET,
+                    quizStudyHelperBootstrapSnippet(),
                 ),
             )
 
@@ -307,6 +312,7 @@ class JsChunkEngineTest {
 
         val updateOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}update.js")
         assertTrue(updateOut.contains(""""w3s-akira-patches","w3s-duel-music-muted""""))
+        assertTrue(updateOut.contains(""""w3s-akira-duel-cache""""))
         assertTrue(updateOut.contains("disablePushPrompts"))
 
         val codeblockOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}codeblock.js")
@@ -331,6 +337,7 @@ class JsChunkEngineTest {
         val signinOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}signin.js")
         assertTrue(signinOut.contains("""==="w3s-akira-patches""""))
         assertTrue(signinOut.contains("""==="w3s-duel-music-muted""""))
+        assertTrue(signinOut.contains("""==="w3s-akira-duel-cache""""))
 
         verifySyntaxWithNodeIfAvailable(report.modifiedChunks)
     }

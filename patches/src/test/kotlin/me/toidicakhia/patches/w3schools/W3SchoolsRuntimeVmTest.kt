@@ -1,6 +1,7 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsRuntimeVmTest.kt
 package me.toidicakhia.patches.w3schools
 
+import me.toidicakhia.patches.w3schools.learning.quizStudyHelperBootstrapSnippet
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
 import java.nio.file.Files
@@ -34,6 +35,7 @@ class W3SchoolsRuntimeVmTest {
 
             let reads = 0, store = {};
             const mkBox = () => {
+              const listenerLists = {};
               const listeners = {};
               const classes = new Set(['dark']);
               const meta = { nodeName: 'META', name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' };
@@ -45,7 +47,13 @@ class W3SchoolsRuntimeVmTest {
                   getItem: k => { reads++; return k in store ? store[k] : null; },
                   setItem: (k, v) => { store[k] = String(v); },
                 },
-                addEventListener: (ev, fn) => { listeners[ev] = fn; },
+                addEventListener: (ev, fn) => {
+                  if (!listenerLists[ev]) {
+                    listenerLists[ev] = [];
+                    listeners[ev] = e => { for (const f of [...listenerLists[ev]]) f(e); };
+                  }
+                  listenerLists[ev].push(fn);
+                },
                 matchMedia: q => {
                   const addEvListeners = [];
                   const legacyListeners = [];
@@ -969,6 +977,235 @@ class W3SchoolsRuntimeVmTest {
             assert.deepStrictEqual(Array.from(Object.keys(savedImport)), ['unlimitedEnergy']);
             assert.strictEqual(savedImport.unlimitedEnergy, false);
             assert.strictEqual(({}).polluted, undefined);
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `QuizStudyHelper runtime resolves activity answers and manages bounded duel cache safely`() {
+        val fullBoot = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
+        val helperBoot = AkiraRuntime.bootstrapScript(
+            snippets = listOf(quizStudyHelperBootstrapSnippet()),
+        )
+
+        runNodeVmTest(
+            """
+            // 1. Lazy duel cache init: fullBootstrapScript() must not eagerly read duel cache key
+            reads = 0; store = {};
+            const { box: bFull } = mkBox();
+            vm.runInNewContext(${quoteJs(fullBoot)}, bFull);
+            assert.strictEqual(reads, 1, 'Expected reads === 1 immediately after fullBootstrapScript()');
+            assert.strictEqual(typeof bFull.__w3sAkira.actAns, 'function');
+            assert.strictEqual(typeof bFull.__w3sAkira.duel?.get, 'function');
+
+            // 2. Isolated bootstrap with quizStudyHelperBootstrapSnippet() does zero localStorage reads eagerly
+            reads = 0; store = {};
+            const { box, listeners } = mkBox();
+            vm.runInNewContext(${quoteJs(helperBoot)}, box);
+            assert.strictEqual(reads, 0, 'Expected zero eager localStorage reads from quizStudyHelperBootstrapSnippet');
+
+            const rt = box.__w3sAkira;
+
+            // --- actAns: multiple_choice ---
+            assert.strictEqual(
+              rt.actAns({ taskType: 'multiple_choice', allowMultiple: false, correctOptionIndexes: [2], options: ['a', 'b', 'c'] }),
+              2,
+            );
+            const mcMulti = rt.actAns({ taskType: 'multiple_choice', allowMultiple: true, correctOptionIndexes: [0, 2], options: ['a', 'b', 'c'] });
+            assert.strictEqual(Array.isArray(mcMulti), true);
+            assert.deepStrictEqual(Array.from(mcMulti), [0, 2]);
+            assert.strictEqual(
+              rt.actAns({ taskType: 'multiple_choice', allowMultiple: false, correctOptionIndexes: [9], options: ['a', 'b', 'c'] }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'multiple_choice', allowMultiple: false, options: ['a', 'b', 'c'] }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'multiple_choice', allowMultiple: true, correctOptionIndexes: [0, 9], options: ['a', 'b', 'c'] }),
+              null,
+            );
+
+            // --- actAns: guess_the_output & spot_the_error ---
+            assert.strictEqual(
+              rt.actAns({ taskType: 'guess_the_output', correctOptionIndexes: [1], options: ['x', 'y'] }),
+              1,
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'spot_the_error', correctOptionIndexes: [1], options: ['x', 'y'] }),
+              1,
+            );
+
+            // --- actAns: locate_error_line ---
+            assert.deepStrictEqual(
+              { ...rt.actAns({ taskType: 'locate_error_line', lineNumberWithError: 3, codeWithError: 'a\nb\nc' }) },
+              { lineNumber: 3 },
+            );
+            assert.deepStrictEqual(
+              { ...rt.actAns({ taskType: 'locate_error_line', lineNumberWithError: 2 }) },
+              { lineNumber: 2 },
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'locate_error_line', lineNumberWithError: 0, codeWithError: 'a\nb\nc' }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'locate_error_line', lineNumberWithError: 9, codeWithError: 'a\nb\nc' }),
+              null,
+            );
+
+            // --- actAns: fill_in_the_blank ---
+            const fitbExplicit = rt.actAns({
+              taskType: 'fill_in_the_blank',
+              blanks: [{ correctOptionIndex: 1 }, { acceptedAnswers: ['let'] }],
+              options: ['var', 'const'],
+            });
+            assert.strictEqual(Array.isArray(fitbExplicit), true);
+            assert.deepStrictEqual(Array.from(fitbExplicit), ['const', 'let']);
+            const fitbImplicit = rt.actAns({
+              taskType: 'fill_in_the_blank',
+              blanks: [{}, {}],
+              options: ['a', 'b'],
+            });
+            assert.strictEqual(Array.isArray(fitbImplicit), true);
+            assert.deepStrictEqual(Array.from(fitbImplicit), ['a', 'b']);
+            assert.strictEqual(
+              rt.actAns({
+                taskType: 'fill_in_the_blank',
+                blanks: [{}],
+                options: ['a', 'b'],
+              }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({
+                taskType: 'fill_in_the_blank',
+                blanks: [{ acceptedAnswers: ['   '] }],
+                options: ['a', 'b'],
+              }),
+              null,
+            );
+
+            // --- actAns: refactor_code ---
+            assert.deepStrictEqual(
+              {
+                ...rt.actAns({
+                  taskType: 'refactor_code',
+                  correctRefactoredCodeOptionIndex: 1,
+                  suggestedRefactoredCodeOptions: ['a', 'b'],
+                }),
+              },
+              { optionIndex: 1 },
+            );
+            assert.strictEqual(
+              rt.actAns({
+                taskType: 'refactor_code',
+                suggestedRefactoredCodeOptions: ['a', 'b'],
+              }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({
+                taskType: 'refactor_code',
+                correctRefactoredCodeOptionIndex: -1,
+                suggestedRefactoredCodeOptions: ['a', 'b'],
+              }),
+              null,
+            );
+
+            // --- actAns: coding_challenge & free_text ---
+            assert.strictEqual(
+              rt.actAns({ taskType: 'coding_challenge', suggestedSolution: 'return 1;' }),
+              'return 1;',
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'free_text', suggestedSolution: 'return 1;' }),
+              'return 1;',
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'coding_challenge', suggestedSolution: '   ' }),
+              null,
+            );
+            assert.strictEqual(
+              rt.actAns({ taskType: 'free_text', suggestedSolution: '   ' }),
+              null,
+            );
+
+            // --- actAns: unknown / null ---
+            assert.strictEqual(rt.actAns({ taskType: 'unknown_type' }), null);
+            assert.strictEqual(rt.actAns(null), null);
+            assert.strictEqual(rt.actAns(undefined), null);
+
+            // --- duel: set / get by qId and secondary normalized content hash ---
+            const q1 = { qId: 'd1', type: 'mcq', prompt: 'P', code: 'C', options: ['a', 'b'] };
+            assert.strictEqual(rt.duel.set(q1, 1), true);
+            assert.strictEqual(rt.duel.get(q1), 1);
+            assert.strictEqual(
+              rt.duel.get({ qId: 'd2', type: 'mcq', prompt: 'P', code: 'C', options: ['a', 'b'] }),
+              1,
+            );
+
+            // --- duel: bounds check ---
+            assert.strictEqual(
+              rt.duel.get({ qId: 'd1', type: 'mcq', options: ['only-one'] }),
+              null,
+            );
+            const loc2 = { qId: 'loc1', type: 'locate-error-line', prompt: 'Find err', code: 'a\nb' };
+            assert.strictEqual(rt.duel.set(loc2, 1), true);
+            assert.strictEqual(rt.duel.get(loc2), 1);
+            assert.strictEqual(rt.duel.set(loc2, 2), false);
+            const loc3 = { qId: 'loc2', type: 'locate-error-line', prompt: 'Find err 3', code: 'a\nb\nc' };
+            assert.strictEqual(rt.duel.set(loc3, 2), true);
+            assert.strictEqual(rt.duel.get({ qId: 'loc2', type: 'locate-error-line', prompt: 'Find err 3', code: 'a\nb' }), null);
+
+            // --- duel: corrupt JSON + storage event recovery + prototype safety ---
+            store['w3s-akira-duel-cache'] = '{corrupt-json';
+            listeners.storage({ key: 'w3s-akira-duel-cache' });
+            assert.strictEqual(rt.duel.get(q1), null);
+            assert.strictEqual(rt.duel.set(q1, 0), true);
+            assert.strictEqual(rt.duel.get(q1), 0);
+
+            store['w3s-akira-duel-cache'] = '{"__proto__":{"polluted":true},"constructor":0,"prototype":0,"q:safe":1}';
+            listeners.storage({ key: 'w3s-akira-duel-cache' });
+            assert.strictEqual(rt.duel.get({ qId: 'safe', type: 'mcq', options: ['a', 'b'] }), 1);
+            assert.strictEqual(({}).polluted, undefined);
+            assert.strictEqual(rt.duel.get({ qId: '__proto__', type: 'mcq', options: ['a', 'b'] }), null);
+            assert.strictEqual(rt.duel.get({ qId: 'constructor', type: 'mcq', options: ['a', 'b'] }), null);
+
+            // --- duel: QuotaExceededError does not throw ---
+            const origSetItem = box.localStorage.setItem;
+            box.localStorage.setItem = () => {
+              const err = new Error('QuotaExceededError');
+              err.name = 'QuotaExceededError';
+              throw err;
+            };
+            assert.doesNotThrow(() => {
+              rt.duel.set({ qId: 'quota-q', type: 'mcq', prompt: 'Q', options: ['a', 'b'] }, 1);
+            });
+            box.localStorage.setItem = origSetItem;
+
+            // --- duel: clear() + 2000-entry bounded FIFO eviction ---
+            rt.duel.clear();
+            assert.strictEqual(rt.duel.get(q1), null);
+            for (let i = 0; i < 2005; i++) {
+              rt.duel.set(
+                { qId: 'id-' + i, type: 'mcq', prompt: 'Prompt ' + i, code: 'Code ' + i, options: ['a', 'b'] },
+                i % 2,
+              );
+            }
+            const persisted = JSON.parse(store['w3s-akira-duel-cache']);
+            assert.ok(Object.keys(persisted).length <= 2000, 'Expected duel cache persisted keys <= 2000, got ' + Object.keys(persisted).length);
+            assert.strictEqual(
+              rt.duel.get({ qId: 'id-0', type: 'mcq', prompt: 'Prompt 0', code: 'Code 0', options: ['a', 'b'] }),
+              null,
+              'Oldest entry must be evicted',
+            );
+            assert.strictEqual(
+              rt.duel.get({ qId: 'id-2004', type: 'mcq', prompt: 'Prompt 2004', code: 'Code 2004', options: ['a', 'b'] }),
+              0,
+              'Newest entry must be retained',
+            );
             """.trimIndent(),
         )
     }

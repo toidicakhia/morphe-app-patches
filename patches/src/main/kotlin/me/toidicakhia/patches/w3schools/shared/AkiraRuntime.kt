@@ -26,6 +26,7 @@ internal data class AkiraToggleSpec(
 
 internal object AkiraRuntime {
     const val STORAGE_KEY = "w3s-akira-patches"
+    const val DUEL_CACHE_STORAGE_KEY = "w3s-akira-duel-cache"
     const val HELPER_GLOBAL = "__w3sAkira"
     const val BOOTSTRAP_MARKER = "globalThis.$HELPER_GLOBAL??="
 
