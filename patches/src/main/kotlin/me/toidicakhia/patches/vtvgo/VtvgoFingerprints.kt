@@ -253,3 +253,36 @@ internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
         } == true
     },
 )
+
+/**
+ * Flutter MethodChannel reply guard (obfuscated to Lzz0; in 12.12.18).
+ * A second reply to the same engine message hits the AtomicBoolean guard and
+ * calls v10.s("Reply already submitted"), which throws IllegalStateException
+ * on the engine's task runner. MicroG sign-in completion can deliver the
+ * callback twice (for example after a blocked assisted-sign-in activity
+ * returns FAILURE_RESPONSE); the patch turns that duplicate branch into a
+ * no-op while leaving the first reply intact. Pinned by the error literal
+ * plus the AtomicBoolean and FlutterJNI references.
+ */
+internal object VtvgoDuplicateFlutterReplyFingerprint : Fingerprint(
+    parameters = listOf("Ljava/nio/ByteBuffer;"),
+    returnType = "V",
+    strings = listOf("Reply already submitted"),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        instructions != null &&
+            instructions.any { instruction ->
+                (instruction as? ReferenceInstruction)?.reference.let { reference ->
+                    reference is MethodReference &&
+                        reference.definingClass == "Ljava/util/concurrent/atomic/AtomicBoolean;" &&
+                        reference.name == "getAndSet"
+                }
+            } &&
+            instructions.any { instruction ->
+                (instruction as? ReferenceInstruction)?.reference.let { reference ->
+                    reference is MethodReference &&
+                        reference.definingClass == "Lio/flutter/embedding/engine/FlutterJNI;"
+                }
+            }
+    },
+)

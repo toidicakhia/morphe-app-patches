@@ -1,7 +1,19 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.shared.gms.*
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -157,6 +169,113 @@ class VtvgoMicroGPatchTest {
         assertNull(MicroGResourceSession.pending)
         assertEquals("", MicroGResourceSession.spoofedPackageName)
         assertEquals("", MicroGResourceSession.spoofedSignatureSha1)
+    }
+
+    private fun duplicateReplyMethod(withFlutterJni: Boolean = true): MutableMethod {
+        val method = ImmutableMethod(
+            "Lzz0;",
+            "a",
+            listOf(ImmutableMethodParameter("Ljava/nio/ByteBuffer;", null, "reply")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            MutableMethodImplementation(4),
+        ).toMutable()
+        val flutterJniCall = if (withFlutterJni) {
+            "invoke-virtual {v0, p1, v1}, Lio/flutter/embedding/engine/FlutterJNI;->invokePlatformMessageResponseCallback(ILjava/nio/ByteBuffer;I)V"
+        } else {
+            "return-void"
+        }
+        method.addInstructions(
+            0,
+            """
+                invoke-virtual {v0, v1}, Ljava/util/concurrent/atomic/AtomicBoolean;->getAndSet(Z)Z
+                move-result v0
+                $flutterJniCall
+                const-string p0, "Reply already submitted"
+                invoke-static {p0}, Lv10;->s(Ljava/lang/String;)V
+                return-void
+            """.trimIndent(),
+        )
+        return method
+    }
+
+    private fun dummyClassDef(type: String): ImmutableClassDef = ImmutableClassDef(
+        type,
+        AccessFlags.PUBLIC.value,
+        "Ljava/lang/Object;",
+        emptyList(),
+        null,
+        emptySet(),
+        emptyList(),
+        emptyList(),
+    )
+
+    @Test
+    fun `duplicate reply fingerprint requires reply literal, AtomicBoolean guard and FlutterJNI call`() {
+        assertTrue(VtvgoDuplicateFlutterReplyFingerprint.strings?.contains("Reply already submitted") == true)
+        assertTrue(
+            VtvgoDuplicateFlutterReplyFingerprint.custom?.invoke(
+                duplicateReplyMethod(),
+                dummyClassDef("Lzz0;"),
+            ) == true,
+        )
+        assertFalse(
+            VtvgoDuplicateFlutterReplyFingerprint.custom?.invoke(
+                duplicateReplyMethod(withFlutterJni = false),
+                dummyClassDef("Lzz0;"),
+            ) == true,
+        )
+    }
+
+    @Test
+    fun `patchDuplicateFlutterReply replaces reporter call with return-void`() {
+        val method = duplicateReplyMethod()
+        val reporterIndex = method.implementation!!.instructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                    reference.definingClass == "Lv10;" && reference.name == "s"
+                } == true
+        }
+        assertTrue(reporterIndex >= 0)
+
+        patchDuplicateFlutterReply(method)
+
+        val instructions = method.implementation!!.instructions.toList()
+        assertEquals(Opcode.RETURN_VOID, instructions[reporterIndex].opcode)
+        assertTrue(
+            instructions.none { instruction ->
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Lv10;" && reference.name == "s"
+                    } == true
+            },
+        )
+        assertTrue(
+            instructions.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass ==
+                    "Lio/flutter/embedding/engine/FlutterJNI;"
+            },
+        )
+    }
+
+    @Test
+    fun `patchDuplicateFlutterReply throws when reply literal is missing`() {
+        val method = ImmutableMethod(
+            "Lzz0;",
+            "a",
+            listOf(ImmutableMethodParameter("Ljava/nio/ByteBuffer;", null, "reply")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable().apply { addInstructions(0, "return-void") }
+
+        assertFailsWith<PatchException> {
+            patchDuplicateFlutterReply(method)
+        }
     }
 
     @Test
