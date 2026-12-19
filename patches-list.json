@@ -7299,12 +7299,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.33.0",
+              "version": "1.34.0",
               "versionCodes": {
-                "ARM64_V8A": 70,
-                "ARMEABI_V7A": 70,
-                "X86_64": 70,
-                "X86": 70
+                "ARM64_V8A": 75,
+                "ARMEABI_V7A": 75,
+                "X86_64": 75,
+                "X86": 75
               },
               "isExperimental": false,
               "minSdk": 32,
