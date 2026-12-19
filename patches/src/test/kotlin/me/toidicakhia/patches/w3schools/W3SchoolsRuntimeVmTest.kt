@@ -1337,4 +1337,119 @@ class W3SchoolsRuntimeVmTest {
             """.trimIndent(),
         )
     }
+
+    @Test
+    fun `QuizStudyHelper Activity Player fills all task types, resets FAILED state, guards missing keys, and fixes showLearnWhy`() {
+        val report = JsChunkEngineTest.applyAllProductionRules()
+        val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
+        val quizChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}quiz.js")
+
+        runNodeVmTest(
+            """
+            reads = 0; store = {};
+            const { box } = mkBox();
+            vm.runInNewContext(${quoteJs(bootOn)}, box);
+            const rt = box.__w3sAkira;
+
+            box.f = { jsx: (t, p) => ({ t, p }), jsxs: (t, p) => ({ t, p }), Fragment: 'Fragment' };
+            box.Qe = 'Qe';
+            box.eY = { FixedFooter: 'FixedFooter' };
+            box.e_ = { ExplanationDrawer: 'ExplanationDrawer' };
+            vm.runInNewContext(${quoteJs(quizChunk)}, box);
+
+            const normalizeVal = v => {
+              if (Array.isArray(v)) return Array.from(v);
+              if (v && typeof v === 'object') return { ...v };
+              return v;
+            };
+
+            const calls = [];
+            const renderQi = overrides => {
+              calls.length = 0;
+              const props = {
+                h: { taskType: 'multiple_choice', allowMultiple: false, correctOptionIndexes: [1], options: ['a', 'b'] },
+                r: { selector: 'sel' },
+                d: null,
+                b: v => calls.push(['b', normalizeVal(v)]),
+                u: undefined,
+                p: false,
+                s: false,
+                g: false,
+                A: v => calls.push(['A', v]),
+                X: () => calls.push(['X']),
+                J: false,
+                q: false,
+                U: () => {},
+                I: 'disabled',
+                L: () => calls.push(['L']),
+                k: () => calls.push(['k']),
+                Z: () => calls.push(['Z']),
+                ${'$'}: false,
+                G: false,
+                N: undefined,
+                H: 'js',
+                D: 10,
+                e: { mode: 'quest' },
+                ...overrides,
+              };
+              const tree = box.Qi(props);
+              const footerCall = findNodes(tree, n => n.t === box.eT)[0];
+              assert.ok(footerCall, 'Qi must render eT footer');
+              const footerTree = box.eT(footerCall.p);
+              return { footerProps: footerCall.p, footerTree };
+            };
+
+            // 1. Pre-submit multiple_choice renders Fill answer and calls b(1) (not X())
+            let r = renderQi({});
+            assert.strictEqual(typeof r.footerProps.onShowAnswer, 'function');
+            const fillBtn1 = findNodes(r.footerTree, n => n.t === 'button' && findNodes(n, c => c.t === 'span' && c.p?.children === 'Fill answer').length === 1);
+            assert.strictEqual(fillBtn1.length, 1);
+            fillBtn1[0].p.onClick();
+            assert.deepStrictEqual(calls, [['b', 1]]);
+
+            // 2. locate_error_line
+            r = renderQi({ h: { taskType: 'locate_error_line', lineNumberWithError: 2, codeWithError: 'x\ny' } });
+            r.footerProps.onShowAnswer();
+            assert.deepStrictEqual(calls, [['b', { lineNumber: 2 }]]);
+
+            // 3. fill_in_the_blank
+            r = renderQi({ h: { taskType: 'fill_in_the_blank', blanks: [{ correctOptionIndex: 0 }], options: ['def'] } });
+            r.footerProps.onShowAnswer();
+            assert.deepStrictEqual(calls, [['b', ['def']]]);
+
+            // 4. refactor_code
+            r = renderQi({ h: { taskType: 'refactor_code', correctRefactoredCodeOptionIndex: 0, suggestedRefactoredCodeOptions: ['ok'] } });
+            r.footerProps.onShowAnswer();
+            assert.deepStrictEqual(calls, [['b', { optionIndex: 0 }]]);
+
+            // 5. Post-submit FAILED: eT renders Show answer; clicking calls A(false), X(), b(ans) in exact order
+            r = renderQi({ u: 'FAILED', I: 'wrong' });
+            const showBtn = findNodes(r.footerTree, n => n.t === 'button' && n.p?.children === 'Show answer');
+            assert.strictEqual(showBtn.length, 1);
+            showBtn[0].p.onClick();
+            assert.deepStrictEqual(calls, [['A', false], ['X'], ['b', 1]]);
+
+            // 6. Missing answer keys: onShowAnswer is undefined and Fill answer is NOT rendered
+            r = renderQi({ h: { taskType: 'multiple_choice', allowMultiple: false, correctOptionIndexes: undefined, options: ['a', 'b'] } });
+            assert.strictEqual(r.footerProps.onShowAnswer, undefined);
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 0);
+
+            // 7. Review / succeeded / skipped / submitting states: onShowAnswer is undefined
+            assert.strictEqual(renderQi({ s: true }).footerProps.onShowAnswer, undefined);
+            assert.strictEqual(renderQi({ u: 'SUCCEEDED', I: 'correct' }).footerProps.onShowAnswer, undefined);
+            assert.strictEqual(renderQi({ u: 'SKIPPED', I: 'correct' }).footerProps.onShowAnswer, undefined);
+            assert.strictEqual(renderQi({ g: true }).footerProps.onShowAnswer, undefined);
+
+            // 8. showLearnWhy: false when N is undefined, true when non-empty; reverts to true + no onShowAnswer when toggled OFF
+            assert.strictEqual(renderQi({ N: undefined }).footerProps.showLearnWhy, false);
+            assert.strictEqual(renderQi({ N: 'Explanation text' }).footerProps.showLearnWhy, true);
+
+            rt.s({ quizStudyHelper: false });
+            r = renderQi({ N: undefined });
+            assert.strictEqual(r.footerProps.showLearnWhy, true);
+            assert.strictEqual(r.footerProps.onShowAnswer, undefined);
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 0);
+            """.trimIndent(),
+        )
+    }
 }

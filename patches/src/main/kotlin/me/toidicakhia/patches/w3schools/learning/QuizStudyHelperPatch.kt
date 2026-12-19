@@ -20,6 +20,10 @@ private val QUIZ_ON_SHOW_ANSWER_REGEX = Regex(
     """(onClick:\(\)=>\{(?:"next"===$IDENT\?$IDENT\?\.label\?$IDENT\.next\(\):$IDENT\(\):)($IDENT)\?$IDENT\?$IDENT\(\):($IDENT)\(\):[\s\S]{0,140}?\},onLearnWhy:\(\)=>$IDENT\(!0\),showLearnWhy:!!$IDENT,onShowAnswer:)("fill-in-blank"===($IDENT)\.type&&0===\5\.options\.length\?\(\)=>\{if\("fill-in-blank"!==\5\.type\)return;if\(($IDENT)\)\{($IDENT)\(($IDENT)\.current\),($IDENT)\(!1\);return\}let $IDENT=($IDENT)\(\5\);\8\.current=($IDENT),\7\($IDENT\),\9\(!0\)\}:void 0)""",
 )
 
+private val ACTIVITY_PLAYER_FOOTER_REGEX = Regex(
+    """(\(0,$IDENT\.jsx\)\($IDENT,\{task:($IDENT),activitySelector:$IDENT\.selector,answer:$IDENT,onAnswerChange:($IDENT),status:($IDENT),hasSubmitted:$IDENT\|\|($IDENT),disabled:($IDENT)\|\|\5,onRetryBeforeChange:\(\)=>\{($IDENT)\(!1\),($IDENT)\(\)\}[\s\S]{0,420}?\(0,$IDENT\.jsx\)\($IDENT,\{state:$IDENT,onClick:\(\)=>\{if\(!\6\)\{if\("SUCCEEDED"===\4\|\|"SKIPPED"===\4\|\|\5\)return void $IDENT\(\);if\("FAILED"===\4\)\{\7\(!1\),\8\(\);return\}$IDENT\(\)\}\},onLearnWhy:\(\)=>\7\(!0\),)(onSkipTask:\(\)=>void $IDENT\(\),canSkipTask:$IDENT,isSubmitting:\6)(\}\)\}\)\}\),\(0,$IDENT\.jsx\)\($IDENT\.ExplanationDrawer,\{isOpen:$IDENT,onClose:\(\)=>\7\(!1\),type:"SUCCEEDED"===\4\|\|\5\?"correct":"wrong",explanation:($IDENT),)""",
+)
+
 internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
     key = AkiraRuntime.KEY_QUIZ_STUDY_HELPER,
     title = "Quiz study helper",
@@ -169,6 +173,34 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                             "__akiraResetCheck(),$setRevealedFn(!1),__akiraFill($qVar,$fillBlanksFn)" +
                             "}:void 0"
                 "$prefix($enabledCheck?$helperHandler:($stockExpr))"
+            },
+        ),
+        ChunkRule(
+            id = "QuizStudyHelper.activityPlayerAutofill",
+            prefilter = {
+                it.contains("onRetryBeforeChange:") &&
+                    it.contains("activitySelector:") &&
+                    it.contains("canSkipTask:")
+            },
+            regex = ACTIVITY_PLAYER_FOOTER_REGEX,
+            transform = { match ->
+                val prefix = match.groupValues[1]
+                val taskVar = match.groupValues[2]
+                val onAnswerChangeVar = match.groupValues[3]
+                val statusVar = match.groupValues[4]
+                val isReviewVar = match.groupValues[5]
+                val isSubmittingVar = match.groupValues[6]
+                val setExplOpenVar = match.groupValues[7]
+                val handleTryAgainVar = match.groupValues[8]
+                val footerTail = match.groupValues[9]
+                val suffix = match.groupValues[10]
+                val explVar = match.groupValues[11]
+
+                val injected =
+                    "showLearnWhy:$enabledCheck?!!$explVar:!0," +
+                        "onShowAnswer:$enabledCheck&&!$isReviewVar&&!$isSubmittingVar&&\"SUCCEEDED\"!==$statusVar&&\"SKIPPED\"!==$statusVar&&null!==(globalThis.${AkiraRuntime.HELPER_GLOBAL}?.actAns?.($taskVar)??null)?" +
+                        "()=>{let __a=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.actAns?.($taskVar);if(null==__a)return;\"FAILED\"===$statusVar&&($setExplOpenVar(!1),$handleTryAgainVar()),$onAnswerChangeVar(__a)}:void 0,"
+                "$prefix$injected$footerTail$suffix"
             },
         ),
     )
