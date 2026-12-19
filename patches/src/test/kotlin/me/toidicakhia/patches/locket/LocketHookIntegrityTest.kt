@@ -670,17 +670,28 @@ class LocketHookIntegrityTest {
 
     @Test
     fun `zoom picker drives native Compose Lhb2 without DecorView overlay or polling`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketZoomLabelRowFingerprint") &&
+                fps.contains("definingClass = \"Leb2;\",\n    name = \"a\","),
+            "Expected LocketZoomLabelRowFingerprint to target Leb2;.a in 2.6.2"
+        )
+
         val zoomPatch = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
         assertTrue(
             zoomPatch.contains("LocketCameraLayoutFingerprint") &&
                 zoomPatch.contains("shouldShowNativeZoomButton(ZLjava/lang/Object;)Z") &&
+                zoomPatch.contains("Ldu;->d:Lpi1;") &&
+                zoomPatch.contains("LocketZoomLabelRowFingerprint") &&
+                zoomPatch.contains("Ldu;->Y:Loi1;") &&
+                zoomPatch.contains("Ldu;->Z:Loi1;") &&
                 zoomPatch.contains("LocketZoomButtonFingerprint") &&
                 zoomPatch.contains("resolveNativeZoomState(Ljava/lang/Object;)Ljava/lang/Object;") &&
                 zoomPatch.contains("check-cast v2, Lcb2;") &&
                 zoomPatch.contains("resolveNativeIconMode(Z)Z") &&
                 zoomPatch.contains("wrapNativeZoomClick(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
                 zoomPatch.contains("check-cast v1, Lkotlin/jvm/functions/Function0;"),
-            "Expected LocketZoomPickerPatch to drive stock Lxk2;.a and Lhb2;.a natively with 16-bit moves and check-casts"
+            "Expected LocketZoomPickerPatch to drive stock Lxk2;.a, Leb2;.a, and Lhb2;.a natively with RTL alignment and check-casts"
         )
         assertTrue(
             !zoomPatch.contains("return-void"),

@@ -22,6 +22,7 @@ package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
@@ -33,6 +34,7 @@ import me.toidicakhia.patches.locket.LocketCameraLayoutFingerprint
 import me.toidicakhia.patches.locket.LocketCameraStateInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketZoomButtonFingerprint
+import me.toidicakhia.patches.locket.LocketZoomLabelRowFingerprint
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -84,6 +86,7 @@ val locketZoomPickerPatch = bytecodePatch(
             insn.opcode == Opcode.SGET_OBJECT &&
                 (insn as? ReferenceInstruction)?.reference?.toString() == "Llz3;->b:Lmi1;"
         } ?: throw PatchException("Could not locate TopEnd merge Llz3;->b:Lmi1; after Lwm2;->B in Lxk2;.a.")
+        val alignReg = (layoutInsns[topEndMergeIdx] as OneRegisterInstruction).registerA
         val bl2NewIdx = (topEndMergeIdx + 1..minOf(layoutInsns.lastIndex, topEndMergeIdx + 30)).firstOrNull { idx ->
             val insn = layoutInsns[idx]
             insn.opcode == Opcode.NEW_INSTANCE &&
@@ -100,12 +103,44 @@ val locketZoomPickerPatch = bytecodePatch(
                 "Zoom visibility register v$zoomShowReg or captureUi v$captureUiReg was clobbered before Lbl2; in Lxk2;.a.",
             )
         }
+        // Mirror stock Zoom alignment in RTL: replace AbsoluteAlignment.TopRight (Llz3;.b) with
+        // Alignment.TopEnd (Ldu;.d) so LTR stays top-right while RTL mirrors Zoom to top-left
+        // instead of colliding with Flash (Ldu;.b Alignment.TopStart -> top-right in RTL).
+        layoutMethod.replaceInstruction(
+            topEndMergeIdx,
+            "sget-object v$alignReg, Ldu;->d:Lpi1;",
+        )
         layoutMethod.addInstructions(
             bl2NewIdx,
             """
                 invoke-static {v$zoomShowReg, v$captureUiReg}, $ZOOM_PICKER->shouldShowNativeZoomButton(ZLjava/lang/Object;)Z
                 move-result v$zoomShowReg
             """.trimIndent(),
+        )
+
+        // 1b. Center-align the stock zoom label Row ([number, "×"]) in Leb2;.a (case 0):
+        //     replace Alignment.Top (Ldu;.Y) with Alignment.CenterVertically (Ldu;.Z) so "×" does
+        //     not float above Arabic-Indic digits ("×١") in RTL locales.
+        val labelMethod = LocketZoomLabelRowFingerprint.matchSingle().method
+        val labelInsns = labelMethod.instructions.toList()
+        val rowAlignMatches = labelInsns.indices.filter { idx ->
+            val insn = labelInsns[idx]
+            idx > 0 &&
+                insn.opcode == Opcode.SGET_OBJECT &&
+                (insn as? ReferenceInstruction)?.reference?.toString() == "Ldu;->Y:Loi1;" &&
+                labelInsns[idx - 1].opcode == Opcode.INVOKE_DIRECT &&
+                (labelInsns[idx - 1] as? ReferenceInstruction)?.reference?.toString() == "Lds0;-><init>(FZLes0;)V"
+        }
+        if (rowAlignMatches.size != 1) {
+            throw PatchException(
+                "Expected one Ldu;->Y:Loi1; Row alignment after Lds0.<init> in Leb2;.a, found ${rowAlignMatches.size}.",
+            )
+        }
+        val rowAlignIdx = rowAlignMatches.single()
+        val rowAlignReg = (labelInsns[rowAlignIdx] as OneRegisterInstruction).registerA
+        labelMethod.replaceInstruction(
+            rowAlignIdx,
+            "sget-object v$rowAlignReg, Ldu;->Z:Loi1;",
         )
 
         // 2. Drive Locket's stock Compose zoom button (Lhb2;.a, regs=25, p0..p5 = v17..v22,

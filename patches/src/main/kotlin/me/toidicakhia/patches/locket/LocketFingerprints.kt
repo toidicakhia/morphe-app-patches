@@ -1663,3 +1663,16 @@ internal object LocketSettingsProfileHeaderFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;"
 )
+
+/**
+ * Stock Compose zoom button content lambda in 2.6.2 (`Leb2;.a`).
+ * Case 0 renders `[number, "×"]` inside a `Row` (`Lxpd;.a`) using `Ldu;->Y:Loi1;`
+ * (`Alignment.Top`), causing `×` to float high next to Arabic-Indic digits (`×١`) in RTL.
+ */
+internal object LocketZoomLabelRowFingerprint : Fingerprint(
+    definingClass = "Leb2;",
+    name = "a",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
