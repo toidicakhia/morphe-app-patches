@@ -35,7 +35,7 @@ private val DUEL_HIGHLIGHT_KNOWN_REGEX = Regex(
 )
 
 private val DUEL_FILL_KNOWN_BAR_REGEX = Regex(
-    """(children:\[($IDENT)\?\(0,($IDENT)\.jsx\)\($IDENT,\{question:\2,picked:$IDENT,answered:($IDENT),busy:($IDENT),onPick:($IDENT)\}\):\(0,\3\.jsx\)\("p",\{className:"font-mono text-sm text-\[color:var\(--clash-label\)\]",children:"Loading question[^"]*"\}\),[\s\S]{0,260}?\]\}\),)(${IDENT}&&\4&&\(0,\3\.jsxs\)\("footer",\{className:"clash-fade-in)""",
+    """(children:\[($IDENT)\?(?:\(0,$IDENT\.jsx\)\($IDENT\.Fragment,\{children:)?\(0,($IDENT)\.jsx\)\($IDENT,\{question:\2,picked:$IDENT,answered:($IDENT),busy:($IDENT),onPick:($IDENT)\}\)(?:\}\))?:\(0,\3\.jsx\)\("p",\{className:"font-mono text-sm text-\[color:var\(--clash-label\)\]",children:"Loading question[^"]*"\}\),[\s\S]{0,260}?\]\}\),)(${IDENT}&&\4&&\(0,\3\.jsxs\)\("footer",\{className:"clash-fade-in)""",
 )
 
 internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(

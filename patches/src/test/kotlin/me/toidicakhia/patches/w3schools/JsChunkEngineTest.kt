@@ -418,6 +418,20 @@ class JsChunkEngineTest {
         for (rule in duelHelperRules + otherDuelRules) {
             assertTrue(orderA.hitsByRule.getValue(rule.id).isNotEmpty(), "Expected hit for ${rule.id}")
         }
+
+        // Verify 1.0.12 Fragment-wrapped eD shape inside e$ also matches and produces valid JS
+        val duel1012 = syntheticChunks().getValue("${CHUNKS_PREFIX}duel.js").replace(
+            "t?(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p}):",
+            "t?(0,a.jsx)(a.Fragment,{children:(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p})}):",
+        )
+        assertTrue(duel1012.contains("a.Fragment,{children:(0,a.jsx)(eD,"))
+        val report1012 = JsChunkEngine.apply(
+            chunks = mapOf("${CHUNKS_PREFIX}duel_1012.js" to duel1012),
+            rules = duelHelperRules,
+        )
+        assertTrue(report1012.hitsByRule.getValue("QuizStudyHelper.duelFillKnownBar").contains("duel_1012.js"))
+        assertTrue(report1012.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_1012.js").contains("Fill known answer"))
+        verifySyntaxWithNodeIfAvailable(report1012.modifiedChunks)
     }
 
     @Test
