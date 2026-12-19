@@ -41,7 +41,7 @@ Bộ patch này hiện có **206 bản vá** cho **15 ứng dụng**. Lưu ý l�
 | 5 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `2` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 6 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `112` | `2.5.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 7 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
-| 8 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
+| 8 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 9 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `3` | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 10 | **[TeraBox](PATCHES.md#terabox-comduboxdrive)** | `1` | `4.31.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 11 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.1` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |

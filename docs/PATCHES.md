@@ -229,7 +229,7 @@
 
 ## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" width="24" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
-**Supported versions:** `1.33.0`
+**Supported versions:** `1.34.0`
 
 | Patch | Details |
 |---|---|
