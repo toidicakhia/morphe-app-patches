@@ -108,7 +108,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
             index,
             """
                 move-object/from16 v$scratch, p0
-                iget-object v$scratch, v$scratch, Let5;->e:Ljava/lang/String;
+                iget-object v$scratch, v$scratch, Lrt5;->e:Ljava/lang/String;
                 invoke-static/range {v$scratch .. v$scratch}, $GHOST_MODE->shouldBlockMarkMomentViewed(Ljava/lang/String;)Z
                 move-result v$scratch
                 if-eqz v$scratch, :send

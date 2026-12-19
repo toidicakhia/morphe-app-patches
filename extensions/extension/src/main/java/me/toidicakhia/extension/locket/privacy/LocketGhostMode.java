@@ -61,7 +61,7 @@ import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
  * <ul>
  *   <li>Atomic one-shot bypass tokens with TTL expiry for manual Mark-as-Viewed
  *       ({@code Let5.invokeSuspend} / {@code Lje.v}) and manual Mark-as-Read
- *       ({@code Lwc.d} / {@code Lr77} + {@code Lm77}).</li>
+ *       ({@code Lgd.d} / {@code Ld87} + {@code Ly77}).</li>
  *   <li>Bounded local caches of viewed moment UIDs and marked-read chat timestamps for
  *       synchronous ({@code <16ms}) UI icon flips.</li>
  *   <li>Floating Chat header Mark-as-Read eye button visible strictly while inside an active
@@ -108,7 +108,7 @@ public final class LocketGhostMode {
     private static final MomentViewInvoker DEFAULT_MOMENT_INVOKER = (historyVm, momentId) -> {
         Method m = resolveHistoryMarkViewedMethod(historyVm.getClass());
         if (m == null) {
-            throw new NoSuchMethodException("Lje.v(String) not found on " + historyVm.getClass().getName());
+            throw new NoSuchMethodException("Lxe.w(String) not found on " + historyVm.getClass().getName());
         }
         m.invoke(historyVm, momentId);
     };
@@ -117,22 +117,22 @@ public final class LocketGhostMode {
         ClassLoader cl = chatVm.getClass().getClassLoader();
         Class<?> vmClass = chatVm.getClass();
         Class<?> vmSuper = vmClass.getSuperclass();
-        Class<?> wjgClass = loadClass(cl, "wjg", vmSuper);
-        Class<?> vy3Class = Class.forName("vy3", false, cl);
+        Class<?> wjgClass = loadClass(cl, "jmg", vmSuper);
+        Class<?> vy3Class = Class.forName("lz3", false, cl);
         Method scopeMethod = vy3Class.getMethod("W", wjgClass);
         Object scope = scopeMethod.invoke(null, chatVm);
 
-        Class<?> m77Class = Class.forName("m77", false, cl);
-        Class<?> pl3Class = Class.forName("pl3", false, cl);
+        Class<?> m77Class = Class.forName("y77", false, cl);
+        Class<?> pl3Class = Class.forName("em3", false, cl);
         Constructor<?> taskCtor = m77Class.getConstructor(vmClass, long.class, pl3Class, byte.class);
         Object task = taskCtor.newInstance(chatVm, timestamp, null, (byte) 0);
 
-        Class<?> ymdClass = Class.forName("ymd", false, cl);
-        Class<?> po3Class = Class.forName("po3", false, cl);
+        Class<?> kodClass = Class.forName("kod", false, cl);
+        Class<?> po3Class = Class.forName("ep3", false, cl);
         Class<?> ctxClass = Class.forName("kotlin.coroutines.CoroutineContext", false, cl);
-        Class<?> so3Class = Class.forName("so3", false, cl);
+        Class<?> so3Class = Class.forName("hp3", false, cl);
         Class<?> fn2Class = Class.forName("kotlin.jvm.functions.Function2", false, cl);
-        Method launchMethod = ymdClass.getMethod("L", po3Class, ctxClass, so3Class, fn2Class, int.class);
+        Method launchMethod = kodClass.getMethod("L", po3Class, ctxClass, so3Class, fn2Class, int.class);
         launchMethod.invoke(null, scope, null, null, task, 3);
     };
 
@@ -228,7 +228,7 @@ public final class LocketGhostMode {
     // ------------------------------------------------------------------
 
     /**
-     * Hooked at entry of {@code Lje.v(String)}. Peeks (without consuming) whether an auto-view
+     * Hooked at entry of {@code Lxe.w(String)}. Peeks (without consuming) whether an auto-view
      * call should be skipped so Locket does not write {@code "view:" + momentId} into its local
      * {@code HistoryMetadata} Room DB while Ghost Lockets is active.
      */
@@ -240,7 +240,7 @@ public final class LocketGhostMode {
     }
 
     /**
-     * Hooked inside {@code Let5.invokeSuspend} before {@code "markMomentAsViewed"}.
+     * Hooked inside {@code Lrt5.invokeSuspend} before {@code "markMomentAsViewed"}.
      * Returns {@code false} if Ghost Lockets is inactive, or exactly ONCE when a non-expired
      * manual bypass token is armed for {@code momentId}; returns {@code true} otherwise.
      */
@@ -252,7 +252,7 @@ public final class LocketGhostMode {
     }
 
     /**
-     * Hooked inside {@code Lwc.d(String, long, Lpl3;)} before {@code new-instance Lpa;}.
+     * Hooked inside {@code Lgd.d(String, long, Lem3;)} before {@code new-instance Lza;}.
      * Returns {@code false} if Ghost Chat is inactive, or exactly ONCE when a non-expired
      * manual bypass token is armed for {@code conversationId}; returns {@code true} otherwise.
      */
@@ -317,19 +317,19 @@ public final class LocketGhostMode {
     // Live ViewModel capture & manual mark-as-viewed / mark-as-read APIs
     // ------------------------------------------------------------------
 
-    /** Hooked at end of {@code Lje.<init>}. */
+    /** Hooked at end of {@code Lxe.<init>}. */
     public static void captureHistoryViewModel(Object historyVm) {
         if (historyVm != null) {
             HISTORY_VM_REF.set(new WeakReference<>(historyVm));
         }
     }
 
-    /** Hooked at end of {@code Lr77.<init>}. */
+    /** Hooked at end of {@code Ld87.<init>}. */
     public static void captureActiveChat(Object chatVm) {
         captureActiveChat(chatVm, 0L);
     }
 
-    /** Hooked inside {@code Ldg0.invokeSuspend} (tag 3) right before {@code Lvy3.W(Lr77)}. */
+    /** Hooked inside {@code Lug0.invokeSuspend} (tag 3) right before {@code Llz3.W(Ld87)}. */
     public static void captureActiveChat(Object chatVm, long latestTimestamp) {
         if (chatVm == null) {
             return;
@@ -348,7 +348,7 @@ public final class LocketGhostMode {
         scheduleChatOverlayRefresh();
     }
 
-    /** Hooked at entry of {@code Lr77.d()} ({@code ViewModel.onCleared}). */
+    /** Hooked at entry of {@code Ld87.d()} ({@code ViewModel.onCleared}). */
     public static void clearActiveChat(Object chatVm) {
         if (chatVm == null) {
             ACTIVE_CHAT.set(null);
@@ -367,7 +367,7 @@ public final class LocketGhostMode {
 
     /**
      * Marks a friend's moment as viewed right now: flips local viewed state synchronously
-     * ({@code <16ms}), arms a one-shot bypass token, and invokes {@code Lje.v(momentId)}.
+     * ({@code <16ms}), arms a one-shot bypass token, and invokes {@code Lxe.w(momentId)}.
      * Rolls back local state and token if the captured ViewModel is missing or throws.
      */
     public static boolean markMomentAsViewedNow(String momentId) {
@@ -376,7 +376,7 @@ public final class LocketGhostMode {
         }
         Object historyVm = HISTORY_VM_REF.get().get();
         if (historyVm == null) {
-            LocketLogger.w(TAG, "Cannot mark moment viewed: HistoryViewModel (Lje) not captured");
+            LocketLogger.w(TAG, "Cannot mark moment viewed: HistoryViewModel (Lxe) not captured");
             return false;
         }
 
@@ -404,8 +404,8 @@ public final class LocketGhostMode {
 
     /**
      * Marks the currently active chat as read right now: records the read timestamp synchronously
-     * ({@code <16ms}), arms a one-shot bypass token, and launches {@code Lm77} (tag 0) on
-     * {@code Lvy3.W(Lr77)} via {@code Lymd.L(..., 3)}.
+     * ({@code <16ms}), arms a one-shot bypass token, and launches {@code Ly77} (tag 0) on
+     * {@code Llz3.W(Ld87)} via {@code Lkod.L(..., 3)}.
      */
     public static boolean markActiveChatAsReadNow() {
         ActiveChatState state = ACTIVE_CHAT.get();
@@ -415,7 +415,7 @@ public final class LocketGhostMode {
         Object chatVm = state.vmRef.get();
         if (chatVm == null) {
             ACTIVE_CHAT.compareAndSet(state, null);
-            LocketLogger.w(TAG, "Cannot mark chat read: ChatViewModel (Lr77) was cleared");
+            LocketLogger.w(TAG, "Cannot mark chat read: ChatViewModel (Ld87) was cleared");
             return false;
         }
 
@@ -848,7 +848,7 @@ public final class LocketGhostMode {
             return cached;
         }
         try {
-            Method m = cls.getMethod("v", String.class);
+            Method m = cls.getMethod("w", String.class);
             m.setAccessible(true);
             HISTORY_MARK_VIEWED_CACHE.put(cls, m);
             return m;
@@ -856,7 +856,7 @@ public final class LocketGhostMode {
         }
         for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
             try {
-                Method m = cur.getDeclaredMethod("v", String.class);
+                Method m = cur.getDeclaredMethod("w", String.class);
                 m.setAccessible(true);
                 HISTORY_MARK_VIEWED_CACHE.put(cls, m);
                 return m;

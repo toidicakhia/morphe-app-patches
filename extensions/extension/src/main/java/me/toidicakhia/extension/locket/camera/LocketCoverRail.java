@@ -184,7 +184,7 @@ public final class LocketCoverRail {
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
                                   Object arg4, byte kind) {
         if (kind == 22 && thiz != null && arg1 != null
-                && "d1e".equals(arg1.getClass().getSimpleName())) {
+                && "fh6".equals(arg1.getClass().getSimpleName())) {
             sendSy6 = thiz;
         }
     }
@@ -237,7 +237,7 @@ public final class LocketCoverRail {
         Object holder = yh2Field("w");
         if (holder != null) {
             try {
-                Class<?> modeClass = Class.forName("l32");
+                Class<?> modeClass = Class.forName("c42");
                 Object mode = modeClass.getField(video ? "b" : "a").get(null);
                 holder.getClass().getMethod("setValue", Object.class)
                         .invoke(holder, mode);
@@ -273,7 +273,6 @@ public final class LocketCoverRail {
         }
         setVideoModeHolder(video);
         setCaptureModeViaD1(video);
-        Log.i(TAG, "Cover rail mode selected: " + (video ? "VIDEO" : "PHOTO"));
         View decor = liveDecorView();
         if (decor != null) {
             decor.postDelayed(() -> {
@@ -351,7 +350,7 @@ public final class LocketCoverRail {
         }
         try {
             Object value = holder.getClass().getMethod("getValue").invoke(holder);
-            if (value != null && "wa9".equals(value.getClass().getSimpleName())) {
+            if (value != null && "sb9".equals(value.getClass().getSimpleName())) {
                 return value;
             }
         } catch (Throwable ignored) {
@@ -1020,7 +1019,6 @@ public final class LocketCoverRail {
         Activity activity = (Activity) context;
         try {
             activity.getClass().getMethod("onBackPressed").invoke(activity);
-            Log.i(TAG, "Cover rail close via onBackPressed");
             return;
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Cover rail close via onBackPressed failed", e);
@@ -1045,7 +1043,6 @@ public final class LocketCoverRail {
         // composition, which does not fire on cover screens.
         RailViews.SendButtonView button = sendButtonViewRef.get();
         if (button != null && button.isSending()) {
-            Log.i(TAG, "Cover rail send ignored while sending");
             return;
         }
         Object reactor = sendReactor;
@@ -1071,7 +1068,7 @@ public final class LocketCoverRail {
         }
         // Last resort: the send holder reached via slot.c.d.
         Log.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
-        Object holder = findByClassName(sendSlot, "d3e", 0,
+        Object holder = findByClassName(sendSlot, "q4e", 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
         if (holder == null) {
             Log.w(TAG, "Cover rail send: send holder not reachable from slot");
@@ -1083,7 +1080,6 @@ public final class LocketCoverRail {
             Method e = holder.getClass().getMethod("e", boolean.class, boolean.class);
             e.setAccessible(true);
             e.invoke(holder, n, false);
-            Log.i(TAG, "Cover rail send invoked via holder.e(n=" + n + ", false)");
         } catch (Throwable e) {
             Log.w(TAG, "Cover rail send holder invoke failed", e);
         }
@@ -1385,7 +1381,7 @@ public final class LocketCoverRail {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
-                trigger = Class.forName("gm2").getField("b").get(null);
+                trigger = Class.forName("vm2").getField("b").get(null);
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
                 Log.w(TAG, "Cover rail shutter trigger unavailable", e);
@@ -1396,7 +1392,7 @@ public final class LocketCoverRail {
 
     private static Object longPressTrigger() {
         try {
-            return Class.forName("gm2").getField("d").get(null);
+            return Class.forName("vm2").getField("d").get(null);
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;
@@ -1557,7 +1553,7 @@ public final class LocketCoverRail {
         }
         try {
             Object mode = state.getClass().getField("b").get(state);
-            Object video = Class.forName("l32").getField("b").get(null);
+            Object video = Class.forName("c42").getField("b").get(null);
             return mode == video;
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "capture mode read failed", e);
@@ -1571,7 +1567,7 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
         } catch (ReflectiveOperationException e) {
@@ -1588,7 +1584,7 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             java.lang.reflect.Field modeField = state.getClass().getField("b");
             modeField.setAccessible(true);
@@ -1626,8 +1622,7 @@ public final class LocketCoverRail {
             for (Method method : function.getClass().getMethods()) {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
                     method.setAccessible(true);
-                    Object result = method.invoke(function, arg1, arg2);
-                    Log.i(TAG, "Cover rail " + label + " invoked -> " + result);
+                    method.invoke(function, arg1, arg2);
                     return true;
                 }
             }
@@ -1653,7 +1648,6 @@ public final class LocketCoverRail {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 2) {
                     method.setAccessible(true);
                     method.invoke(function, pressed, trigger);
-                    Log.i(TAG, "Cover rail " + label + " invoked");
                     return true;
                 }
             }
@@ -1676,7 +1670,6 @@ public final class LocketCoverRail {
                         MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
                 intent.setType("image/*");
                 activity.startActivityForResult(intent, PICKER_REQUEST_CODE);
-                Log.i(TAG, "Cover rail gallery picker launched");
                 return;
             } catch (RuntimeException e) {
                 Log.w(TAG, "Cover rail gallery picker launch failed", e);
@@ -1713,7 +1706,6 @@ public final class LocketCoverRail {
                 Method dispatch = dispatcher.getClass().getMethod("i", Object.class);
                 dispatch.setAccessible(true);
                 dispatch.invoke(dispatcher, uri);
-                Log.i(TAG, "Cover rail pick dispatched to stock handler");
                 return;
             } catch (Throwable e) {
                 Log.w(TAG, "Cover rail pick dispatch failed", e);
@@ -1735,7 +1727,6 @@ public final class LocketCoverRail {
                 if ("invoke".equals(method.getName()) && method.getParameterCount() == 1) {
                     method.setAccessible(true);
                     method.invoke(function, arg);
-                    Log.i(TAG, "Cover rail " + label + " invoked");
                     return true;
                 }
             }
@@ -1756,7 +1747,6 @@ public final class LocketCoverRail {
         }
         try {
             function.getClass().getMethod("invoke").invoke(function);
-            Log.i(TAG, "Cover rail " + label + " invoked");
             return true;
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Cover rail " + label + " invoke failed", e);

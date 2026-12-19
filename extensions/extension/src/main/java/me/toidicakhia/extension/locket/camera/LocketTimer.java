@@ -32,6 +32,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.view.InputDevice;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -661,9 +662,11 @@ public final class LocketTimer {
                 // Fallback: centre of the shutter row below the preview.
                 Rect preview = LocketCameraControls.findPreviewRect(decor, null);
                 x = decor.getWidth() / 2f;
-                y = preview != null
-                        ? preview.bottom + (decor.getHeight() - preview.bottom) / 2f
-                        : decor.getHeight() * 0.72f;
+                if (preview != null && preview.bottom < decor.getHeight() * 0.9f) {
+                    y = preview.bottom + (decor.getHeight() - preview.bottom) * 0.30f;
+                } else {
+                    y = decor.getHeight() * 0.722f;
+                }
             }
             long now = SystemClock.uptimeMillis();
             MotionEvent down = null;
@@ -671,6 +674,8 @@ public final class LocketTimer {
             try {
                 down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
                 up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
+                down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
                 decor.dispatchTouchEvent(down);
                 decor.dispatchTouchEvent(up);
             } finally {

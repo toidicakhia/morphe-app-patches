@@ -285,7 +285,7 @@ public final class LocketCaptionSheetBridge {
                 return;
             }
             try {
-                Class<?> factoryClass = Class.forName("mn9");
+                Class<?> factoryClass = Class.forName("jo9");
                 Method factoryMethod = factoryClass.getDeclaredMethod(
                         "Z",
                         String.class,
@@ -295,7 +295,7 @@ public final class LocketCaptionSheetBridge {
                         String.class
                 );
                 factoryMethod.setAccessible(true);
-                Class<?> sectionClass = Class.forName("ze2");
+                Class<?> sectionClass = Class.forName("qf2");
                 Constructor<?> ctor = sectionClass.getDeclaredConstructor(String.class, List.class);
                 ctor.setAccessible(true);
                 cachedCaptionFactoryMethod = factoryMethod;

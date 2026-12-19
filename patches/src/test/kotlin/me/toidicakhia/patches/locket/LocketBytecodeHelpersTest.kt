@@ -426,12 +426,12 @@ class LocketBytecodeHelpersTest {
     fun `patchHistoryViewerLayout handles both replyOffsetIndex greater than and less than nl7InitIndex`() {
         // Case A: replyOffsetIndex > nl7InitIndex
         val methodA = buildMutableMethod(
-            definingClass = "Lao7;",
+            definingClass = "Lno7;",
             name = "a",
             registerCount = 32,
             smaliBody = """
                 nop
-                invoke-direct/range {v0 .. v2}, Leo7;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-direct/range {v0 .. v2}, Lro7;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
                 nop
                 const/high16 v18, 0x42cc0000
                 return-void
@@ -445,7 +445,7 @@ class LocketBytecodeHelpersTest {
             (it as? ReferenceInstruction)?.reference?.toString()?.contains("clampHistoryCardSize") == true
         }
         val eo7IdxA = insnsA.indexOfFirst {
-            (it as? ReferenceInstruction)?.reference?.toString()?.contains("Leo7;-><init>(") == true
+            (it as? ReferenceInstruction)?.reference?.toString()?.contains("Lro7;-><init>(") == true
         }
         val replyConstIdxA = insnsA.indexOfFirst { it.opcode == Opcode.CONST_HIGH16 }
         val replyHookIdxA = insnsA.indexOfFirst {
@@ -459,14 +459,14 @@ class LocketBytecodeHelpersTest {
 
         // Case B: replyOffsetIndex < nl7InitIndex
         val methodB = buildMutableMethod(
-            definingClass = "Lao7;",
+            definingClass = "Lno7;",
             name = "a",
             registerCount = 32,
             smaliBody = """
                 nop
                 const/high16 v19, 0x42cc0000
                 nop
-                invoke-direct/range {v0 .. v2}, Leo7;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-direct/range {v0 .. v2}, Lro7;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
                 return-void
             """.trimIndent(),
         )
@@ -482,7 +482,7 @@ class LocketBytecodeHelpersTest {
             (it as? ReferenceInstruction)?.reference?.toString()?.contains("clampHistoryCardSize") == true
         }
         val eo7IdxB = insnsB.indexOfFirst {
-            (it as? ReferenceInstruction)?.reference?.toString()?.contains("Leo7;-><init>(") == true
+            (it as? ReferenceInstruction)?.reference?.toString()?.contains("Lro7;-><init>(") == true
         }
         assertEquals(replyConstIdxB + 1, replyHookIdxB, "Case B: historyReplyBottomOffset must follow 102dp const")
         assertEquals(19, (insnsB[replyHookIdxB] as RegisterRangeInstruction).startRegister)
@@ -493,7 +493,7 @@ class LocketBytecodeHelpersTest {
     @Test
     fun `patchHistoryCardBottom uses invoke-static range cleanly for high register v20`() {
         val method = buildMutableMethod(
-            definingClass = "Lvk7;",
+            definingClass = "Lgl7;",
             name = "c",
             registerCount = 24,
             smaliBody = """
@@ -527,7 +527,7 @@ class LocketBytecodeHelpersTest {
     fun `patchVideoTransformBody re-snapshots cleanly when encoderInitIndex precedes stateZeroSite`() {
         // Instance method with 4 explicit params -> paramRegs = [31, 32, 33, 34, 35] for registerCount = 36.
         val method = buildMutableMethod(
-            definingClass = "Lnfd;",
+            definingClass = "Lt9d;",
             name = "g",
             parameters = listOf(
                 ImmutableMethodParameter("Ljava/io/File;", null, "src"),
@@ -538,14 +538,14 @@ class LocketBytecodeHelpersTest {
             returnType = "Ljava/lang/Object;",
             registerCount = 36,
             smaliBody = """
-                new-instance v20, Lugg;
-                invoke-direct/range {v20 .. v20}, Lugg;-><init>()V
-                invoke-static {v1, v2}, Lwyb;->e(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                new-instance v20, Lhjg;
+                invoke-direct/range {v20 .. v31}, Lhjg;-><init>(IIIIFIIJIII)V
+                invoke-static {v1, v2}, Lb1c;->d(Ljava/lang/Object;)Lomc;
                 move-result-object v3
                 const/4 v4, 0x1
                 const/4 v5, 0x1
                 const/4 v6, 0x1
-                invoke-static {v4, v5, v6}, Lftb;->f(III)Lftb;
+                invoke-static {v4, v5, v6}, Lnub;->f(III)Lnub;
                 move-result-object v7
                 return-object v7
             """.trimIndent(),
@@ -562,9 +562,9 @@ class LocketBytecodeHelpersTest {
         assertEquals(Opcode.MOVE_RESULT, insns[1].opcode)
         assertEquals(35, (insns[1] as OneRegisterInstruction).registerA)
 
-        // applyPendingBitrate immediately follows Lugg;-><init>
+        // applyPendingBitrate immediately follows Lhjg;-><init>
         val encoderInitIdx = insns.indexOfFirst {
-            (it as? ReferenceInstruction)?.reference?.toString() == "Lugg;-><init>()V"
+            (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lhjg;-><init>(") == true
         }
         assertTrue(encoderInitIdx > 0)
         assertTrue(
@@ -576,11 +576,11 @@ class LocketBytecodeHelpersTest {
         assertEquals(Opcode.MOVE_RESULT_OBJECT, insns[encoderInitIdx + 2].opcode)
         assertEquals(Opcode.CHECK_CAST, insns[encoderInitIdx + 3].opcode)
 
-        // Lwyb;->e + move-result-object must precede copyIfIdentity block (proving re-snapshot shifted index!)
+        // Lb1c;->d + move-result-object must precede copyIfIdentity block (proving re-snapshot shifted index!)
         val stateZeroIdx = insns.indexOfFirst {
-            (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lwyb;->e(") == true
+            (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lb1c;->d(") == true
         }
-        assertTrue(stateZeroIdx > encoderInitIdx + 3, "Lwyb.e must sit after encoderInit + injected bitrate block")
+        assertTrue(stateZeroIdx > encoderInitIdx + 3, "Lb1c.d must sit after encoderInit + injected bitrate block")
         assertEquals(Opcode.MOVE_RESULT_OBJECT, insns[stateZeroIdx + 1].opcode)
 
         val copyIdx = insns.indexOfFirst {
@@ -609,15 +609,15 @@ class LocketBytecodeHelpersTest {
         assertEquals(Opcode.RETURN_OBJECT, returnUnit.opcode)
         assertEquals(10, returnUnit.registerA, "return-object must use v10 to preserve live stock v9")
 
-        // noCropLayout inserted immediately before Lftb;->f(III)Lftb;
+        // noCropLayout inserted immediately before Lnub;->f(III)Lnub;
         val presIdx = insns.indexOfFirst {
-            (it as? ReferenceInstruction)?.reference?.toString() == "Lftb;->f(III)Lftb;"
+            (it as? ReferenceInstruction)?.reference?.toString() == "Lnub;->f(III)Lnub;"
         }
         assertTrue(presIdx > stageIdx)
         assertTrue(
             (insns[presIdx - 2] as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("noCropLayout(I)I") == true,
-            "noCropLayout must precede Lftb;->f(III)Lftb;",
+            "noCropLayout must precede Lnub;->f(III)Lnub;",
         )
         assertEquals(6, (insns[presIdx - 2] as FiveRegisterInstruction).registerC)
         assertEquals(6, (insns[presIdx - 1] as OneRegisterInstruction).registerA)
@@ -630,7 +630,7 @@ class LocketBytecodeHelpersTest {
     @Test
     fun `findObjectSuperInit locates Object init and throws PatchException for non-Object superclass`() {
         val objectSubclassInit = buildMutableMethod(
-            definingClass = "Lqf;",
+            definingClass = "Lig;",
             name = "<init>",
             registerCount = 4,
             smaliBody = """
@@ -639,7 +639,7 @@ class LocketBytecodeHelpersTest {
                 return-void
             """.trimIndent(),
         )
-        assertEquals(1, findObjectSuperInit(objectSubclassInit, "Lqf;-><init>"))
+        assertEquals(1, findObjectSuperInit(objectSubclassInit, "Lig;-><init>"))
 
         val lambdaSubclassInit = buildMutableMethod(
             definingClass = "LCustomLambda;",
@@ -666,12 +666,12 @@ class LocketBytecodeHelpersTest {
         // Instance method with 3 explicit params (4 param regs total) + 16 locals = 20 regs:
         // p0 = v16 (this: Lurg), p1 = v17, p2 = v18 (Lzqg), p3 = v19 (Lnqg).
         val method = buildMutableMethod(
-            definingClass = "Lurg;",
+            definingClass = "Lkug;",
             name = "j",
             parameters = listOf(
                 ImmutableMethodParameter("I", null, "widgetId"),
-                ImmutableMethodParameter("Lzqg;", null, "presentation"),
-                ImmutableMethodParameter("Lnqg;", null, "images"),
+                ImmutableMethodParameter("Lptg;", null, "presentation"),
+                ImmutableMethodParameter("Lctg;", null, "images"),
             ),
             returnType = "V",
             registerCount = 20,
@@ -687,9 +687,9 @@ class LocketBytecodeHelpersTest {
         assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[0].opcode)
         assertEquals(0 to 16, (insns[0] as TwoRegisterInstruction).let { it.registerA to it.registerB })
 
-        // 1: iget-object v0, v0, Lurg;->a:Landroid/content/Context;
+        // 1: iget-object v0, v0, Lkug;->a:Landroid/content/Context;
         assertEquals(Opcode.IGET_OBJECT, insns[1].opcode)
-        assertEquals("Lurg;->a:Landroid/content/Context;", (insns[1] as ReferenceInstruction).reference.toString())
+        assertEquals("Lkug;->a:Landroid/content/Context;", (insns[1] as ReferenceInstruction).reference.toString())
 
         // 2: move-object/from16 v1, v18 (p2)
         assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[2].opcode)
@@ -723,12 +723,12 @@ class LocketBytecodeHelpersTest {
     fun `patchWidgetRenderMethod rejects methods with fewer than 2 local registers`() {
         // 4 param registers + 1 local = 5 total registers -> must throw PatchException.
         val method = buildMutableMethod(
-            definingClass = "Lurg;",
+            definingClass = "Lkug;",
             name = "j",
             parameters = listOf(
                 ImmutableMethodParameter("I", null, "widgetId"),
-                ImmutableMethodParameter("Lzqg;", null, "presentation"),
-                ImmutableMethodParameter("Lnqg;", null, "images"),
+                ImmutableMethodParameter("Lptg;", null, "presentation"),
+                ImmutableMethodParameter("Lctg;", null, "images"),
             ),
             returnType = "V",
             registerCount = 5,

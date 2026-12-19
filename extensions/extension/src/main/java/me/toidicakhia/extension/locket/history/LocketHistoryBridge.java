@@ -242,7 +242,7 @@ public final class LocketHistoryBridge {
         return filtering ? out : rawPhotos;
     }
 
-    /** Hooked from {@code Lao7.a} when reading {@code Lao7.B0:Lwl7;}. */
+    /** Hooked from {@code Lao7.a} when reading {@code Lao7.B0:Lhm7;}. */
     public static void onActiveMomentComposed(Object wl7Moment) {
         onActiveMomentComposed(wl7Moment, true);
     }

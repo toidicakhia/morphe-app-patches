@@ -78,11 +78,11 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             )
         }
 
-        // Capture active Lr77 ChatViewModel on construction and clear it on ViewModel.onCleared (Lr77.d).
+        // Capture active Ld87 ChatViewModel on construction and clear it on ViewModel.onCleared (Ld87.d).
         val chatInit = LocketChatViewModelInitFingerprint.matchSingle().method
         val chatInitRet = chatInit.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         if (chatInitRet < 0) {
-            throw PatchException("Could not locate return-void in Lr77.<init>.")
+            throw PatchException("Could not locate return-void in Ld87.<init>.")
         }
         chatInit.addInstruction(
             chatInitRet,
@@ -95,16 +95,16 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             "invoke-static/range {p0 .. p0}, $GHOST_MODE->clearActiveChat(Ljava/lang/Object;)V"
         )
 
-        // Capture active Lr77 + latest message timestamp inside Ldg0.invokeSuspend (tag 3)
-        // right before Lvy3.W(Lr77) -> Lm77.<init>(Lr77;JLpl3;B)V.
+        // Capture active Ld87 + latest message timestamp inside Lug0.invokeSuspend (tag 3)
+        // right before Llz3.W(Ljmg;) -> Ly77.<init>(Ld87;JLem3;B)V.
         val autoReadMethod = LocketChatMarkAsReadAutoFingerprint.matchSingle().method
         val autoBody = autoReadMethod.instructions.toList()
         val lm77InitIdx = autoBody.indexOfFirst { insn ->
             insn.opcode == Opcode.INVOKE_DIRECT_RANGE &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lm77;-><init>(Lr77;JLpl3;B)V"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Ly77;-><init>(Ld87;JLem3;B)V"
         }
         if (lm77InitIdx < 0) {
-            throw PatchException("Could not locate Lm77.<init> in Ldg0.invokeSuspend.")
+            throw PatchException("Could not locate Ly77.<init> in Lug0.invokeSuspend.")
         }
         val lm77Range = autoBody[lm77InitIdx] as RegisterRangeInstruction
         val vmReg = lm77Range.startRegister + 1
@@ -112,12 +112,12 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
 
         val scopeIdx = (lm77InitIdx - 1 downTo 0).firstOrNull { idx ->
             autoBody[idx].opcode == Opcode.INVOKE_STATIC &&
-                    (autoBody[idx] as? ReferenceInstruction)?.reference?.toString() == "Lvy3;->W(Lwjg;)Ll13;"
-        } ?: throw PatchException("Could not locate Lvy3.W(Lwjg) before Lm77.<init> in Ldg0.invokeSuspend.")
+                    (autoBody[idx] as? ReferenceInstruction)?.reference?.toString() == "Llz3;->W(Ljmg;)La23;"
+        } ?: throw PatchException("Could not locate Llz3.W(Ljmg;) before Ly77.<init> in Lug0.invokeSuspend.")
         val scopeVmReg = (autoBody[scopeIdx] as FiveRegisterInstruction).registerC
         if (scopeVmReg != vmReg) {
             throw PatchException(
-                "Register mismatch in Ldg0.invokeSuspend: Lvy3.W uses v$scopeVmReg, Lm77.<init> uses v$vmReg."
+                "Register mismatch in Lug0.invokeSuspend: Llz3.W uses v$scopeVmReg, Ly77.<init> uses v$vmReg."
             )
         }
         autoReadMethod.addInstruction(
@@ -125,13 +125,13 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             "invoke-static/range {v$vmReg .. v$tsHiReg}, $GHOST_MODE->captureActiveChat(Ljava/lang/Object;J)V"
         )
 
-        // Guard Lwc.d(String, long, Lpl3;) using conversationId (registerD of Lpa.<init>)
+        // Guard Lgd.d(String, long, Lem3;) using conversationId (registerD of Lza.<init>)
         // and atomic one-shot token consumption.
         val method = LocketGroupMarkAsReadFingerprint.matchSingle().method
         val body = method.instructions.toList()
         val insertions = body.indices.filter { index ->
             body[index].opcode == Opcode.NEW_INSTANCE &&
-                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lpa;"
+                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lza;"
         }
         if (insertions.isEmpty()) {
             throw PatchException("Could not locate the markAsRead command sites.")
@@ -140,8 +140,8 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             val scratch = (body[index] as OneRegisterInstruction).registerA
             val initInsn = body.getOrNull(index + 1) as? FiveRegisterInstruction
             val initRef = (initInsn as? ReferenceInstruction)?.reference?.toString()
-            if (initInsn == null || initRef != "Lpa;-><init>(Ljava/lang/String;J)V") {
-                throw PatchException("Could not locate Lpa.<init>(String, J)V after new-instance Lpa; at index $index.")
+            if (initInsn == null || initRef != "Lza;-><init>(Ljava/lang/String;J)V") {
+                throw PatchException("Could not locate Lza.<init>(String, J)V after new-instance Lza; at index $index.")
             }
             val convIdReg = initInsn.registerD
             method.addInstructions(
@@ -150,7 +150,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
                     invoke-static/range {v$convIdReg .. v$convIdReg}, $GHOST_MODE->shouldBlockMarkChatRead(Ljava/lang/String;)Z
                     move-result v$scratch
                     if-eqz v$scratch, :send
-                    sget-object v$scratch, Lfz6;->a:Lfz6;
+                    sget-object v$scratch, Lqz6;->a:Lqz6;
                     return-object v$scratch
                     :send
                     nop

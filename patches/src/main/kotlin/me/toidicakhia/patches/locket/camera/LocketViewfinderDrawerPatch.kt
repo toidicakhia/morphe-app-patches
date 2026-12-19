@@ -46,9 +46,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val VIEWFINDER_DRAWER =
     "Lme/toidicakhia/extension/locket/camera/LocketViewfinderDrawer;"
 private const val CONTROLS_GROUP_KEY = 0xf5213d67.toInt()
-private const val COMPOSER_START_GROUP = "Lgo6;->h0(I)V"
-private const val COMPOSER_END_GROUP = "Lgo6;->r(Z)V"
-private const val MODE_SELECTOR_CALL = "Ldh8;->b("
+private const val COMPOSER_START_GROUP = "Lso6;->h0(I)V"
+private const val COMPOSER_END_GROUP = "Lso6;->r(Z)V"
+private const val MODE_SELECTOR_CALL = "Lsfa;->c("
 
 @Suppress("unused")
 val locketViewfinderDrawerPatch = bytecodePatch(
@@ -78,7 +78,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         )
 
         // Hook Lhk2.a structurally inside the clipped viewfinder controls group (0xf5213d67):
-        //   0xf5213d67 Lgo6;->h0(I)V -> Ldh8;->b(...) -> matching closing Lgo6;->r(Z)V.
+        //   0xf5213d67 Lso6;->h0(I)V -> Lsfa;->b(...) -> matching closing Lso6;->r(Z)V.
         // Patch-order independent with LocketCompactCameraPreviewPatch and sibling hooks in Lhk2.a.
         val layoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
         val insns = layoutMethod.instructions.toList()
@@ -113,7 +113,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         }
         if (dh8Matches.size != 1) {
             throw PatchException(
-                "Expected one Ldh8;->b call after 0xf5213d67 in Lhk2.a, found ${dh8Matches.size}."
+                "Expected one Lsfa;->b call after 0xf5213d67 in Lhk2.a, found ${dh8Matches.size}."
             )
         }
         val dh8Index = dh8Matches.single()
@@ -126,19 +126,19 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         }
         if (closeMatches.size != 1) {
             throw PatchException(
-                "Expected one controls-group closing Lgo6;->r(Z)V after Ldh8;->b in Lhk2.a, found ${closeMatches.size}."
+                "Expected one controls-group closing Lso6;->r(Z)V after Lsfa;->c in Lxk2.a, found ${closeMatches.size}."
             )
         }
         val closeControlsIndex = closeMatches.single()
         val closeInvoke = insns[closeControlsIndex] as? FiveRegisterInstruction
-            ?: throw PatchException("Unexpected Lgo6;->r(Z)V instruction format in Lhk2.a.")
+            ?: throw PatchException("Unexpected Lso6;->r(Z)V instruction format in Lhk2.a.")
         val composerReg = closeInvoke.registerC
         val endFlagReg = closeInvoke.registerD
 
         val lastCaptureUiReadIndex = (controlsGroupStart + 1 until closeControlsIndex).lastOrNull { idx ->
             val insn = insns[idx]
             (insn.opcode == Opcode.IGET_BOOLEAN || insn.opcode == Opcode.IGET_OBJECT) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lhm2;->") == true
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lwm2;->") == true
         } ?: throw PatchException("Could not locate live Lhm2 register inside 0xf5213d67 controls group in Lhk2.a.")
 
         val captureUiReg = (insns[lastCaptureUiReadIndex] as TwoRegisterInstruction).registerB
@@ -148,7 +148,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         }
         if (captureUiClobbered) {
             throw PatchException(
-                "Lhm2 register v$captureUiReg was overwritten before controls-group closing Lgo6;->r(Z)V in Lhk2.a."
+                "Lhm2 register v$captureUiReg was overwritten before controls-group closing Lso6;->r(Z)V in Lhk2.a."
             )
         }
         if (composerReg !in 0..15 || captureUiReg !in 0..15 || endFlagReg !in 0..15) {
@@ -157,9 +157,9 @@ val locketViewfinderDrawerPatch = bytecodePatch(
             )
         }
 
-        // Preserve incoming branch labels targeting closeControlsIndex (e.g. goto from Lce7;->n
-        // branch closing Lgo6;->r(Z)V) by replacing closeControlsIndex with our zero-scratch
-        // composeDrawer(composer, captureUi) call and re-emitting the original Lgo6;->r(Z)V right after.
+        // Preserve incoming branch labels targeting closeControlsIndex (e.g. goto from Lne7;->n
+        // branch closing Lso6;->r(Z)V) by replacing closeControlsIndex with our zero-scratch
+        // composeDrawer(composer, captureUi) call and re-emitting the original Lso6;->r(Z)V right after.
         layoutMethod.replaceInstruction(
             closeControlsIndex,
             "invoke-static {v$composerReg, v$captureUiReg}, $VIEWFINDER_DRAWER->composeDrawer(Ljava/lang/Object;Ljava/lang/Object;)V"

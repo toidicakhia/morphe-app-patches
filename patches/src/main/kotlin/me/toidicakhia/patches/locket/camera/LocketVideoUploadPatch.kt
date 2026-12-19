@@ -57,7 +57,7 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ldo9;->b()") == true
+                ?.contains("Lar9;->e()") == true
         }
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
@@ -75,8 +75,8 @@ val locketVideoUploadPatch = bytecodePatch(
         launchMethod.addInstructions(
             callIndex + 2,
             """
-                sget-object v2, Lkp;->a:Lkp;
-                iput-object v2, v$requestRegister, Lhib;->a:Lmp;
+                sget-object v2, Lzp;->a:Lzp;
+                iput-object v2, v$requestRegister, Lnjb;->a:Lbq;
             """.trimIndent()
         )
 

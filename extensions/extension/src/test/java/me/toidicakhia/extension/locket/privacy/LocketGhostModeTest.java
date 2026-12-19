@@ -86,7 +86,7 @@ class LocketGhostModeTest {
         // Arm one-shot token for moment_1.
         LocketGhostMode.armMomentBypassToken("moment_1");
 
-        // Peek inside Lje.v does not skip AND does not consume the token.
+        // Peek inside Lxe.w does not skip AND does not consume the token.
         assertFalse(LocketGhostMode.shouldSkipAutoMarkMomentViewed("moment_1"));
         assertFalse(LocketGhostMode.shouldSkipAutoMarkMomentViewed("moment_1"));
         // Unrelated moment still blocked.
@@ -180,7 +180,7 @@ class LocketGhostModeTest {
     }
 
     @Test
-    void markMomentAsViewedNowFlipsViewedStateSynchronouslyUnder16msAndInvokesLjeV() {
+    void markMomentAsViewedNowFlipsViewedStateSynchronouslyUnder16msAndInvokesXeW() {
         FakeHistoryVm fakeLje = new FakeHistoryVm();
         LocketGhostMode.captureHistoryViewModel(fakeLje);
 
@@ -193,8 +193,8 @@ class LocketGhostModeTest {
         assertTrue(LocketGhostMode.isMomentMarkedViewed("m_sync_1"));
         assertTrue(elapsedMs < 16L, "Expected synchronous flip <16ms, took " + elapsedMs + "ms");
         assertEquals("m_sync_1", fakeLje.lastMarkedMomentId);
-        // Inside fakeLje.v("m_sync_1"), the token was NOT skipped at entry,
-        // and consuming inside Let5 succeeds once then blocks.
+        // Inside fakeLje.w("m_sync_1"), the token was NOT skipped at entry,
+        // and consuming inside Lrt5 succeeds once then blocks.
         assertFalse(fakeLje.skippedAtEntry);
         assertFalse(LocketGhostMode.shouldBlockMarkMomentViewed("m_sync_1"));
         assertTrue(LocketGhostMode.shouldBlockMarkMomentViewed("m_sync_1"));
@@ -234,7 +234,7 @@ class LocketGhostModeTest {
                 (vm, ts) -> {
                     launchedVm.set(vm);
                     launchedTs.set(ts);
-                    // Simulate Lwc.d running with the armed one-shot bypass token.
+                    // Simulate Lgd.d running with the armed one-shot bypass token.
                     allowedDuringLaunch.set(!LocketGhostMode.shouldBlockMarkChatRead(((FakeChatVm) vm).b));
                 }
         );
@@ -262,7 +262,7 @@ class LocketGhostModeTest {
         LocketGhostMode.captureActiveChat(chatVm, 1_700_000_050_000L);
         assertFalse(LocketGhostMode.isActiveChatMarkedRead());
 
-        // Leaving chat (Lr77.d onCleared) clears active chat state cleanly.
+        // Leaving chat (Ld87.d onCleared) clears active chat state cleanly.
         LocketGhostMode.clearActiveChat(chatVm);
         assertFalse(LocketGhostMode.hasActiveChat());
         assertEquals("", LocketGhostMode.getActiveConversationId());
@@ -366,7 +366,7 @@ class LocketGhostModeTest {
         String lastMarkedMomentId;
         boolean skippedAtEntry;
 
-        public void v(String momentId) {
+        public void w(String momentId) {
             skippedAtEntry = LocketGhostMode.shouldSkipAutoMarkMomentViewed(momentId);
             lastMarkedMomentId = momentId;
         }

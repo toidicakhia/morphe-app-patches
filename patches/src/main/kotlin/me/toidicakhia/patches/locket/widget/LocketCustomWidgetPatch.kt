@@ -77,16 +77,16 @@ internal fun patchWidgetRenderMethod(renderMethod: MutableMethod) {
         0,
         """
             move-object/from16 v0, p0
-            iget-object v0, v0, Lurg;->a:Landroid/content/Context;
+            iget-object v0, v0, Lkug;->a:Landroid/content/Context;
             move-object/from16 v1, p2
             invoke-static {v0, v1}, $CUSTOM_WIDGET->transformPresentation(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v1
-            check-cast v1, Lzqg;
+            check-cast v1, Lptg;
             move-object/16 p2, v1
             move-object/from16 v1, p3
             invoke-static {v0, v1}, $CUSTOM_WIDGET->transformImages(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v1
-            check-cast v1, Lnqg;
+            check-cast v1, Lctg;
             move-object/16 p3, v1
         """.trimIndent()
     )

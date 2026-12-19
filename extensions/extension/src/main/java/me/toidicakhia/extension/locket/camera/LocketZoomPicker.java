@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -105,7 +106,7 @@ public final class LocketZoomPicker {
     private static boolean callbacksRegistered;
     private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
-    private static WeakReference<PickerViews> trackedViewsRef = new WeakReference<>(null);
+    private static final AtomicReference<PickerViews> trackedViewsRef = new AtomicReference<>();
     private static volatile boolean pollerPaused;
     private static final Runnable POLL_RUNNABLE = LocketZoomPicker::pollEmbed;
 
@@ -130,7 +131,6 @@ public final class LocketZoomPicker {
             clearTracked(null, trackedDecorRef.get());
             trackedActivityRef = new WeakReference<>(activity);
             trackedDecorRef = new WeakReference<>(decor);
-            trackedViewsRef = new WeakReference<>(null);
             pollerPaused = false;
         }
         if (LocketSettings.isPaused()) {
@@ -268,7 +268,7 @@ public final class LocketZoomPicker {
         Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
         if (tagged instanceof PickerViews) {
             views = (PickerViews) tagged;
-            trackedViewsRef = new WeakReference<>(views);
+            trackedViewsRef.set(views);
             return views;
         }
         View existing = decor.findViewWithTag(CONTAINER_TAG);
@@ -277,7 +277,7 @@ public final class LocketZoomPicker {
         }
         views = new PickerViews(activity);
         decor.setTag(PICKER_VIEWS_TAG_KEY, views);
-        trackedViewsRef = new WeakReference<>(views);
+        trackedViewsRef.set(views);
         return views;
     }
 
@@ -286,18 +286,20 @@ public final class LocketZoomPicker {
             decor.removeCallbacks(POLL_RUNNABLE);
             Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
             if (tagged instanceof PickerViews) {
-                ((PickerViews) tagged).cancelPendingPostExitZoom();
+                PickerViews taggedViews = (PickerViews) tagged;
+                taggedViews.cancelPendingPostExitZoom();
+                detach(taggedViews.container);
             }
             decor.setTag(PICKER_VIEWS_TAG_KEY, null);
         }
-        PickerViews views = trackedViewsRef.get();
+        PickerViews views = trackedViewsRef.getAndSet(null);
         if (views != null) {
             views.cancelPendingPostExitZoom();
+            detach(views.container);
         }
         if (activity == null || trackedActivityRef.get() == activity) {
             trackedActivityRef.clear();
             trackedDecorRef.clear();
-            trackedViewsRef.clear();
         }
     }
 
@@ -716,14 +718,10 @@ public final class LocketZoomPicker {
             return;
         }
 
-        View parent = views.container.getParent() instanceof View
-                ? (View) views.container.getParent() : null;
-        View host = parent != null && parent.isAttachedToWindow()
-                && parent.getWidth() > 0 && parent.getHeight() > 0
-                ? parent
-                : LocketCameraControls.findPreviewHost(decor);
+        View host = LocketCameraControls.findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(views.container);
+            views.container.setVisibility(View.GONE);
         } else {
             if (views.container.getParent() != host) {
                 detach(views.container);

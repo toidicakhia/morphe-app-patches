@@ -45,11 +45,11 @@ private const val ALWAYS_ON_FLASH =
     "Lme/toidicakhia/extension/locket/camera/LocketAlwaysOnFlash;"
 
 /**
- * CameraX bind/rebind torch-off helper in Locket 2.5.2 (`Lja2;->h1()V`), which checks
- * `hasFlashUnit` on `Lja2.P0` (`Lk49`) and invokes `Lvr;->i(Z)Lk89;` with `false`.
+ * CameraX bind/rebind torch-off helper in Locket 2.5.2 (`Lza2;->h1()V`), which checks
+ * `hasFlashUnit` on `Lja2.P0` (`Lk49`) and invokes `Lls;->i(Z)Lg99;` with `false`.
  */
 private object LocketCameraRebindTorchOffFingerprint : Fingerprint(
-    definingClass = "Lja2;",
+    definingClass = "Lza2;",
     name = "h1",
     parameters = emptyList(),
     returnType = "V",
@@ -95,14 +95,14 @@ val locketAlwaysOnFlashPatch = bytecodePatch(
             val hasTorchOffCall = implementation?.instructions?.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref != null &&
-                        ref.definingClass == "Lvr;" &&
+                        ref.definingClass == "Lls;" &&
                         ref.name == "i" &&
                         ref.parameterTypes == listOf("Z") &&
-                        ref.returnType == "Lk89;"
+                        ref.returnType == "Lg99;"
             } == true
             if (!hasTorchOffCall) {
                 throw PatchException(
-                    "Lja2;->h1()V does not invoke Lvr;->i(Z)Lk89; as expected in Locket 2.5.2."
+                    "Lza2;->h1()V does not invoke Lls;->i(Z)Lg99; as expected in Locket 2.5.2."
                 )
             }
             // Lja2.h1()V has registers=2, ins=1 (v0 is dead local, v1 == p0).

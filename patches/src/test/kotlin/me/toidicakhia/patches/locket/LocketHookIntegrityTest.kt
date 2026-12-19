@@ -24,9 +24,9 @@ class LocketHookIntegrityTest {
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
         val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
         val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
-        assertTrue(camSettings.contains("check-cast v\$register, Lpb4;"))
+        assertTrue(camSettings.contains("check-cast v\$register, Ldc4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
-        assertTrue(recordVideo.contains("check-cast v\$register, Lrr6;"))
+        assertTrue(recordVideo.contains("check-cast v\$register, Lds6;"))
         assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
         assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
@@ -98,12 +98,12 @@ class LocketHookIntegrityTest {
             patchesRoot,
             "locket/camera/LocketCompactCameraPreviewPatch.kt"
         ).readText().replace("\r\n", "\n")
-        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lyh1;"))
-        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lyh1;"))
-        assertTrue(!compact.contains("sget-object v3, Lnt;->"))
+        assertTrue(compact.contains("sget-object v2, Ldu;->e:Lpi1;"))
+        assertTrue(compact.contains("sget-object v2, Ldu;->i:Lpi1;"))
+        assertTrue(!compact.contains("sget-object v3, Ldu;->"))
         assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
-        // Move-to-top preserves live v17 (consumed by Share's Lv94;->o) across its
-        // own Lv94;->o call using dead register v13, and restores it before :cover_top_btn_done.
+        // Move-to-top preserves live v17 (consumed by Share's Lla4;->i) across its
+        // own Lla4;->i call using dead register v13, and restores it before :cover_top_btn_done.
         val saveV17 = compact.indexOf("move/from16 v13, v17")
         val clobberV17 = if (saveV17 >= 0) compact.indexOf("const/16 v17, 0x0", saveV17) else -1
         val restoreV17 = if (clobberV17 >= 0) compact.indexOf("move/from16 v17, v13", clobberV17) else -1
@@ -116,8 +116,8 @@ class LocketHookIntegrityTest {
         // `move v3, v12` in dm2.a; both replacement branches must define it too.
         assertTrue(compact.contains("const/4 v12, 0x0"))
         // Right-controls skip in rk2.a must guard on merged-lambda case a == 0.
-        assertTrue(compact.contains("iget-byte v0, v0, Lrk2;->a:B"))
-        assertTrue(compact.contains("Lkod;->a(Lkr0;Lxh1;Lgo6;I)Lmod;"))
+        assertTrue(compact.contains("iget-byte v0, v0, Lhl2;->a:B"))
+        assertTrue(compact.contains("Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;"))
         // Footer row/padding argument registers moved in 2.5.1+ (row changed-int is
         // v15 not v11; padding float destination is v13 not v14), so both blocks must
         // take their registers from the stock instructions they replace.
@@ -129,15 +129,15 @@ class LocketHookIntegrityTest {
         assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x41700000"))
         assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x42700000"))
         assertTrue(!compact.contains("move-result v22"))
-        // In Locket 2.5.2, Ljs2;->d is Ljr0; (horizontal) and Ljs2;->e is Lir0; (Arrangement.Top).
-        // Referencing Ljs2;->d:Lir0; in Lnk2;->f throws NoSuchFieldError on cover layouts.
+        // In Locket 2.5.2, Lzs2;->d is Lbs0; (horizontal) and Lzs2;->e is Las0; (Arrangement.Top).
+        // Referencing Lzs2;->d:Las0; in Ldl2;->f throws NoSuchFieldError on cover layouts.
         assertTrue(
-            compact.contains("sget-object v\$footerScopeRegister, Ljs2;->e:Lir0;"),
-            "Expected cover footer Column policy in Lnk2;->f to load 2.5.2 Arrangement.Top (Ljs2;->e:Lir0;)"
+            compact.contains("sget-object v\$footerScopeRegister, Lzs2;->e:Las0;"),
+            "Expected cover footer Column policy in Ldl2;->f to load 2.5.2 Arrangement.Top (Lzs2;->e:Las0;)"
         )
         assertTrue(
-            !compact.contains("Ljs2;->d:Lir0;"),
-            "Stale 2.5.1 field Ljs2;->d:Lir0; must not remain (Ljs2;->d is Ljr0; in 2.5.2)"
+            !compact.contains("Lzs2;->d:Las0;"),
+            "Stale 2.5.1 field Lzs2;->d:Las0; must not remain (Lzs2;->d is Lbs0; in 2.5.2)"
         )
     }
 
@@ -182,23 +182,23 @@ class LocketHookIntegrityTest {
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
-        assertTrue(mirror.contains("Lwca;->w(Lc41"), "Expected 2.5.2 MutableOptionsBundle key Lc41 in LocketMirrorFrontPatch")
+        assertTrue(mirror.contains("Lcea;->x(Ls41"), "Expected 2.6.2 MutableOptionsBundle key Ls41 in LocketMirrorFrontPatch")
     }
 
     @Test
-    fun `Locket 2_5_2 shifted fingerprints pin renamed methods and non-colliding Lswg`() {
+    fun `Locket 2_6_2 shifted fingerprints pin renamed methods and non-colliding Lhzg`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
-            fps.contains("definingClass = \"Llp0;\",\n    name = \"z0\","),
-            "Expected LocketConfigSnapshotFingerprint to target Llp0;.z0 in 2.5.2"
+            fps.contains("definingClass = \"Ldq0;\",\n    name = \"z0\","),
+            "Expected LocketConfigSnapshotFingerprint to target Ldq0;.z0 in 2.6.2"
         )
         assertTrue(
-            fps.contains("definingClass = \"Lnr;\",\n    name = \"G\","),
-            "Expected LocketPendingRecordingStartFingerprint to target Lnr;.G in 2.5.2"
+            fps.contains("definingClass = \"Lds;\",\n    name = \"G\","),
+            "Expected LocketPendingRecordingStartFingerprint to target Lds;.G in 2.6.2"
         )
         assertTrue(
-            fps.contains("definingClass = \"Ldfc;\"") && fps.contains("\"Lswg;\""),
-            "Expected LocketReactToMomentRequestFingerprint to target Ldfc; with Lswg; in 2.5.2"
+            fps.contains("definingClass = \"Lkgc;\"") && fps.contains("\"Lhzg;\""),
+            "Expected LocketReactToMomentRequestFingerprint to target Lkgc; with Lhzg; in 2.6.2"
         )
     }
 
@@ -287,8 +287,8 @@ class LocketHookIntegrityTest {
         )
         assertTrue(
             fps.contains("object LocketSendViewModelInitFingerprint") &&
-                fps.contains("definingClass = \"Ld1e;\",\n    name = \"<init>\","),
-            "Expected LocketSendViewModelInitFingerprint to target Ld1e;.<init>"
+                fps.contains("definingClass = \"Lr2e;\",\n    name = \"<init>\","),
+            "Expected LocketSendViewModelInitFingerprint to target Lr2e;.<init>"
         )
 
         val captionShortcuts = File(patchesRoot, "locket/captions/LocketCaptionSheetShortcutsPatch.kt").readText()
@@ -309,8 +309,8 @@ class LocketHookIntegrityTest {
 
         val alwaysOnFlash = File(patchesRoot, "locket/camera/LocketAlwaysOnFlashPatch.kt").readText().replace("\r\n", "\n")
         assertTrue(
-            alwaysOnFlash.contains("definingClass = \"Lja2;\",\n    name = \"h1\","),
-            "Expected LocketAlwaysOnFlashPatch to target Lja2;.h1"
+            alwaysOnFlash.contains("definingClass = \"Lza2;\",\n    name = \"h1\","),
+            "Expected LocketAlwaysOnFlashPatch to target Lza2;.h1"
         )
         assertTrue(
             alwaysOnFlash.contains("invoke-static {}, \$ALWAYS_ON_FLASH->shouldKeepTorchOnRebind()Z"),
@@ -396,24 +396,24 @@ class LocketHookIntegrityTest {
         assertTrue(
             historyBridge.contains("LocketHistoryScreenFingerprint") &&
                 historyBridge.contains("invoke-static {}, \$COMPOSE_BRIDGE->observeHistoryTick()I") &&
-                historyBridge.contains("invoke-virtual {v\$feedComposerReg, v\$feedScratchReg}, Lgo6;->e(I)Z") &&
+                historyBridge.contains("invoke-virtual {v\$feedComposerReg, v\$feedScratchReg}, Lso6;->e(I)Z") &&
                 historyBridge.contains("or-int/2addr v\$feedChangedReg, v\$feedScratchReg"),
             "Expected Hook 6 in Lza8.k to observeHistoryTick() via Lgo6.e(I)Z into remember(eq7.a, eq7.c)"
         )
         assertTrue(
             historyBridge.contains("LocketHistoryGridHostFingerprint") &&
-                historyBridge.contains("invoke-virtual {v\$gridComposerReg, v\$gridScratchReg}, Lgo6;->e(I)Z") &&
+                historyBridge.contains("invoke-virtual {v\$gridComposerReg, v\$gridScratchReg}, Lso6;->e(I)Z") &&
                 historyBridge.contains("or-int/2addr v\$gridChangedReg, v\$gridScratchReg"),
             "Expected Hook 7 in Lun6.a to observeHistoryTick() via Lgo6.e(I)Z into Lvn6 remember"
         )
         assertTrue(
             historyBridge.contains("invoke-static {}, \$HISTORY_BRIDGE->isHistoryFilterActive()Z") &&
                 historyBridge.contains("const v\$emptyScratchReg, 0x\${HISTORY_EMPTY_STATE_GROUP_KEY.toString(16)}") &&
-                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyScratchReg}, Lgo6;->h0(I)V") &&
+                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyScratchReg}, Lso6;->h0(I)V") &&
                 historyBridge.contains(
                     "invoke-static {v\$emptyComposerReg, v\$emptyBoxScopeReg}, \$QUICK_ACTION_PILL->composeHistoryEmptyState(Ljava/lang/Object;Ljava/lang/Object;)V"
                 ) &&
-                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyFalseReg}, Lgo6;->r(Z)V") &&
+                historyBridge.contains("invoke-virtual {v\$emptyComposerReg, v\$emptyFalseReg}, Lso6;->r(Z)V") &&
                 historyBridge.contains("goto/16 :post_empty_merge") &&
                 historyBridge.contains("notLoadingEmptyIdx") &&
                 historyBridge.contains("notLoadingGroupConstIdx") &&
@@ -441,8 +441,8 @@ class LocketHookIntegrityTest {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
             fps.contains("object LocketHistoryScreenFingerprint") &&
-                fps.contains("definingClass = \"Lza8;\",\n    name = \"k\","),
-            "Expected LocketHistoryScreenFingerprint to target Lza8;.k"
+                fps.contains("definingClass = \"Lpaa;\",\n    name = \"d\","),
+            "Expected LocketHistoryScreenFingerprint to target Lpaa;.d"
         )
         assertTrue(
             fps.contains("object LocketHistoryGridHostFingerprint") &&
@@ -451,13 +451,13 @@ class LocketHookIntegrityTest {
         )
         assertTrue(
             fps.contains("object LocketHomePagerSettledCollectorFingerprint") &&
-                fps.contains("definingClass = \"Ldu7;\",\n    name = \"a\","),
-            "Expected LocketHomePagerSettledCollectorFingerprint to target Ldu7;.a"
+                fps.contains("definingClass = \"Luu7;\",\n    name = \"a\","),
+            "Expected LocketHomePagerSettledCollectorFingerprint to target Luu7;.a"
         )
         assertTrue(
             fps.contains("object LocketHomePageContentFingerprint") &&
-                fps.contains("definingClass = \"Lhu7;\",\n    name = \"d\","),
-            "Expected LocketHomePageContentFingerprint to target Lhu7;.d"
+                fps.contains("definingClass = \"Lyu7;\",\n    name = \"d\","),
+            "Expected LocketHomePageContentFingerprint to target Lyu7;.d"
         )
 
         val viewfinderDrawer = File(patchesRoot, "locket/camera/LocketViewfinderDrawerPatch.kt").readText()
@@ -492,23 +492,23 @@ class LocketHookIntegrityTest {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
             fps.contains("object LocketVerticalPagerHelperFingerprint") &&
-                fps.contains("definingClass = \"Lju7;\",\n    name = \"f\","),
-            "Expected LocketVerticalPagerHelperFingerprint to target Lju7;.f"
+                fps.contains("definingClass = \"Lav7;\",\n    name = \"f\","),
+            "Expected LocketVerticalPagerHelperFingerprint to target Lav7;.f"
         )
         assertTrue(
             fps.contains("object LocketHomePagerContainerFingerprint") &&
-                fps.contains("definingClass = \"Lhu7;\",\n    name = \"c\","),
-            "Expected LocketHomePagerContainerFingerprint to target Lhu7;.c"
+                fps.contains("definingClass = \"Lyu7;\",\n    name = \"c\","),
+            "Expected LocketHomePagerContainerFingerprint to target Lyu7;.c"
         )
         assertTrue(
             fps.contains("object LocketHomePagerNestedScrollPreFlingFingerprint") &&
-                fps.contains("definingClass = \"Lgu7;\",\n    name = \"T\","),
-            "Expected LocketHomePagerNestedScrollPreFlingFingerprint to target Lgu7;.T"
+                fps.contains("definingClass = \"Lxu7;\",\n    name = \"S\","),
+            "Expected LocketHomePagerNestedScrollPreFlingFingerprint to target Lxu7;.S"
         )
         assertTrue(
             fps.contains("object LocketScrollableStartDragImmediatelyFingerprint") &&
-                fps.contains("definingClass = \"Lhwd;\",\n    name = \"F1\","),
-            "Expected LocketScrollableStartDragImmediatelyFingerprint to target Lhwd;.F1"
+                fps.contains("definingClass = \"Lsxd;\",\n    name = \"F1\","),
+            "Expected LocketScrollableStartDragImmediatelyFingerprint to target Lsxd;.F1"
         )
 
         val swipeStall = File(
@@ -547,7 +547,7 @@ class LocketHookIntegrityTest {
         assertTrue(
             swipeStall.contains("invoke-static {}, \$SNAPPY_SPRING_FACTORY_REF") &&
                 swipeStall.contains("HISTORY_SPRING_STIFFNESS_BITS = 0x44bb8000") &&
-                swipeStall.contains("Lqse;-><init>(FFLjava/lang/Object;)V") &&
+                swipeStall.contains("Liue;-><init>(FFLjava/lang/Object;)V") &&
                 swipeStall.contains("new-instance v\$pagerSpringArgReg, \$SPRING_SPEC_TYPE") &&
                 swipeStall.contains("invoke-direct {v\$pagerSpringArgReg, v\$flingScratchReg, v\$pagerSnapDistArgReg, v\$pagerDefaultArgReg}, \$SPRING_SPEC_INIT_REF") &&
                 swipeStall.contains("const/4 v\$pagerSnapDistArgReg, 0x0") &&
@@ -557,7 +557,7 @@ class LocketHookIntegrityTest {
         )
         assertTrue(
             swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$OVERSCROLL_EFFECT_FIELD_REF") &&
-                swipeStall.contains("OVERSCROLL_IS_IN_PROGRESS_REF = \"Ll0b;->c()Z\"") &&
+                swipeStall.contains("OVERSCROLL_IS_IN_PROGRESS_REF = \"Ls1b;->c()Z\"") &&
                 swipeStall.contains("invoke-interface {v\$scratchReg}, \$OVERSCROLL_IS_IN_PROGRESS_REF") &&
                 swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$ORIENTATION_FIELD_REF") &&
                 swipeStall.contains("instance-of v\$scratchReg, v\$qwdReg, \$PAGER_STATE_SUBCLASS_TYPE") &&

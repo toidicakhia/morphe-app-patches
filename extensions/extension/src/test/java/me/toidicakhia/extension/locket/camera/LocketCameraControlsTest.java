@@ -43,8 +43,8 @@ class LocketCameraControlsTest {
 
     @Test
     void isNamedCameraClassNameRecognizesObfuscatedAndStandardCameraViews() {
-        assertTrue(LocketCameraControls.isNamedCameraClassName("iub"));
-        assertTrue(LocketCameraControls.isNamedCameraClassName("defpackage.iub"));
+        assertTrue(LocketCameraControls.isNamedCameraClassName("pvb"));
+        assertTrue(LocketCameraControls.isNamedCameraClassName("defpackage.pvb"));
         assertTrue(LocketCameraControls.isNamedCameraClassName("androidx.camera.view.PreviewView"));
         assertTrue(LocketCameraControls.isNamedCameraClassName("com.example.CameraView"));
     }
@@ -54,9 +54,9 @@ class LocketCameraControlsTest {
         assertFalse(LocketCameraControls.isNamedCameraClassName("android.view.TextureView"));
         assertFalse(LocketCameraControls.isNamedCameraClassName("android.view.SurfaceView"));
         assertFalse(LocketCameraControls.isNamedCameraClassName("x9c"));
-        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.iub2"));
-        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.xiub"));
-        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.iub$Inner"));
+        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.pvb2"));
+        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.xpvb"));
+        assertFalse(LocketCameraControls.isNamedCameraClassName("defpackage.pvb$Inner"));
         assertFalse(LocketCameraControls.isNamedCameraClassName(null));
         assertFalse(LocketCameraControls.isNamedCameraClassName(""));
     }

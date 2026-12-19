@@ -44,7 +44,7 @@ public final class LocketCameraControls {
 
     private static final int FLASH_CONTENT_KEY = 1392318011;
 
-    private static final String PREVIEW_HOST_CLASS = "iub";
+    private static final String PREVIEW_HOST_CLASS = "pvb";
 
     private static volatile boolean controlsVisible = true;
 
@@ -74,7 +74,7 @@ public final class LocketCameraControls {
     private static volatile Field uiStateReviewScreenField;
     private static volatile Field uiStateFlashEnabledField;
     private static volatile Field uiStateVideoModeField;
-    private static volatile Field uiStateFrontFacingField;
+    private static volatile java.lang.reflect.Method cameraFrontFacingMethod;
     private static volatile Field uiStateZoomField;
     private static volatile Field zoomMinField;
     private static volatile Field zoomMaxField;
@@ -101,6 +101,34 @@ public final class LocketCameraControls {
 
     public static boolean isFrontFacing() {
         return frontFacing;
+    }
+
+    public static void setFrontFacing(boolean front) {
+        frontFacing = front;
+    }
+
+    public static void onCameraBound(Object camera) {
+        if (camera == null) {
+            return;
+        }
+        try {
+            java.lang.reflect.Method method = cameraFrontFacingMethod;
+            if (method == null) {
+                method = Class.forName("q32").getMethod("f");
+                method.setAccessible(true);
+                cameraFrontFacingMethod = method;
+            }
+            Object result = method.invoke(camera);
+            if (result instanceof Boolean) {
+                boolean front = (Boolean) result;
+                if (frontFacing != front) {
+                    frontFacing = front;
+                    LocketLogger.d(TAG, "Camera bound front=" + front);
+                }
+            }
+        } catch (Throwable error) {
+            LocketLogger.e(TAG, "Failed to read bound camera facing", error);
+        }
     }
 
     public static float zoomMinRatio() {
@@ -229,14 +257,14 @@ public final class LocketCameraControls {
 
     private static void inspectSecondaryControlContent(Object content) throws Exception {
         Object lambda = content;
-        if ("nb3".equals(content.getClass().getSimpleName())) {
+        if ("dc3".equals(content.getClass().getSimpleName())) {
             Field inner = contentLambdaField(content.getClass());
             lambda = inner != null ? inner.get(content) : null;
             if (lambda == null) {
                 return;
             }
         }
-        if (!"lk2".equals(lambda.getClass().getSimpleName())) {
+        if (!"bl2".equals(lambda.getClass().getSimpleName())) {
             return;
         }
         Field tag = lambdaTagField(lambda.getClass());
@@ -267,7 +295,7 @@ public final class LocketCameraControls {
 
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
-        if ("nb3".equals(content.getClass().getSimpleName())) {
+        if ("dc3".equals(content.getClass().getSimpleName())) {
             Field key = contentKeyField(content.getClass());
             if (key != null && key.getType() == int.class
                     && key.getInt(content) != FLASH_CONTENT_KEY) {
@@ -283,7 +311,7 @@ public final class LocketCameraControls {
     }
 
     private static boolean isFlashLambda(Object lambda) throws Exception {
-        if (!"lk2".equals(lambda.getClass().getSimpleName())) {
+        if (!"bl2".equals(lambda.getClass().getSimpleName())) {
             return false;
         }
         Field tag = lambdaTagField(lambda.getClass());
@@ -293,7 +321,7 @@ public final class LocketCameraControls {
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        return uiState != null && "hm2".equals(uiState.getClass().getSimpleName())
+        return uiState != null && "wm2".equals(uiState.getClass().getSimpleName())
                 ? uiState
                 : null;
     }
@@ -315,10 +343,6 @@ public final class LocketCameraControls {
         Field modeField = uiStateVideoModeField(cls);
         if (modeField != null && modeField.getType() == boolean.class) {
             videoMode = modeField.getBoolean(uiState);
-        }
-        Field facingField = uiStateFrontFacingField(cls);
-        if (facingField != null && facingField.getType() == boolean.class) {
-            frontFacing = facingField.getBoolean(uiState);
         }
         readZoomFromUiState(uiState);
     }
@@ -419,15 +443,6 @@ public final class LocketCameraControls {
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "o");
             uiStateVideoModeField = field;
-        }
-        return field;
-    }
-
-    private static Field uiStateFrontFacingField(Class<?> cls) {
-        Field field = uiStateFrontFacingField;
-        if (field == null || field.getDeclaringClass() != cls) {
-            field = findField(cls, "E");
-            uiStateFrontFacingField = field;
         }
         return field;
     }

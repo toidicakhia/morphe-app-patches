@@ -37,7 +37,7 @@ val locketQuickSnapPatch = bytecodePatch(
         // Capture the stock send reactor (`qf` kind 3) at construction
         // (byte kind passed directly, mirroring LocketCoverRail).
         val reactorInit = LocketSendReactorInitFingerprint.matchSingle().method
-        val reactorSuper = findObjectSuperInit(reactorInit, "Lqf;-><init>")
+        val reactorSuper = findObjectSuperInit(reactorInit, "Lig;-><init>")
         reactorInit.addInstruction(
             reactorSuper + 1,
             "invoke-static/range {p0 .. p6}, $QUICK_SNAP->captureSendReactor(Ljava/lang/Object;" +
@@ -47,7 +47,7 @@ val locketQuickSnapPatch = bytecodePatch(
         // Observe compose-mode camera state (`sk2.<init>` p3 = hm2)
         // instead of the shutter row, which stops composing on review.
         val footerInit = LocketSendFooterInitFingerprint.matchSingle().method
-        val footerSuper = findObjectSuperInit(footerInit, "Lsk2;-><init>")
+        val footerSuper = findObjectSuperInit(footerInit, "Lil2;-><init>")
         footerInit.addInstruction(
             footerSuper + 1,
             "invoke-static/range {p3 .. p3}, $QUICK_SNAP->onCameraState(Ljava/lang/Object;)V"

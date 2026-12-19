@@ -68,63 +68,63 @@ public final class LocketComposeBridge {
     static final class Handles {
         final Object kotlinUnit;
 
-        // Composer (Lgo6;)
-        final Method composerStartReplaceGroup; // Lgo6;->h0(I)V
-        final Method composerEndGroup;          // Lgo6;->r(Z)V
+        // Composer (Lso6;)
+        final Method composerStartReplaceGroup; // Lso6;->h0(I)V
+        final Method composerEndGroup;          // Lso6;->r(Z)V
 
-        // Snapshot mutable int state (Lv3b;)
-        final Constructor<?> snapshotIntCtor;   // Lv3b;-><init>(I)V
-        final Method snapshotIntGet;            // Lv3b;->h()I
-        final Method snapshotIntSet;            // Lv3b;->i(I)V
+        // Snapshot mutable int state (Lc5b;)
+        final Constructor<?> snapshotIntCtor;   // Lc5b;-><init>(I)V
+        final Method snapshotIntGet;            // Lc5b;->h()I
+        final Method snapshotIntSet;            // Lc5b;->i(I)V
 
-        // Modifier & BoxScope (Lr3a;, Lu3a;, Llp1;, Lmp1;, Lnp1;, Lnt;, Lot;)
-        final Object modifierCompanion;         // Lr3a;->a:Lr3a;
-        final Object boxScopeInstance;          // Lmp1;->a:Lmp1;
-        final Class<?> lp1Class;                // Llp1; (BoxScope)
-        final Class<?> np1Class;                // Lnp1; (BoxWithConstraintsScopeImpl)
-        final Method lp1Align;                  // Llp1;->a(Lu3a;Lot;)Lu3a;
-        final Method mp1Align;                  // Lmp1;->a(Lu3a;Lot;)Lu3a;
-        final Method mp1MatchParentSize;        // Lmp1;->b(Lu3a;)Lu3a;
-        final Method np1Align;                  // Lnp1;->a(Lu3a;Lot;)Lu3a;
-        final Method np1MaxHeight;              // Lnp1;->c()F
-        final Method np1MaxWidth;               // Lnp1;->d()F
+        // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Ldu;, Leu;)
+        final Object modifierCompanion;         // Lx4a;->a:Lx4a;
+        final Object boxScopeInstance;          // Ldq1;->a:Ldq1;
+        final Class<?> lp1Class;                // Lcq1; (BoxScope)
+        final Class<?> np1Class;                // Leq1; (BoxWithConstraintsScopeImpl)
+        final Method lp1Align;                  // Lcq1;->a(La5a;Leu;)La5a;
+        final Method mp1Align;                  // Ldq1;->a(La5a;Leu;)La5a;
+        final Method mp1MatchParentSize;        // Ldq1;->b(La5a;)La5a;
+        final Method np1Align;                  // Leq1;->a(La5a;Leu;)La5a;
+        final Method np1MaxHeight;              // Leq1;->c()F
+        final Method np1MaxWidth;               // Leq1;->d()F
 
-        // Alignment singletons (Lnt;)
-        final Object alignTopCenter;            // Lnt;->c:Lyh1; ( 0, -1)
-        final Object alignCenter;               // Lnt;->f:Lyh1; ( 0,  0)
-        final Object alignBottomEnd;            // Lnt;->X:Lyh1; ( 1,  1)
+        // Alignment singletons (Ldu;)
+        final Object alignTopCenter;            // Ldu;->c:Lpi1; ( 0, -1)
+        final Object alignCenter;               // Ldu;->f:Lpi1; ( 0,  0)
+        final Object alignBottomEnd;            // Ldu;->X:Lpi1; ( 1,  1)
 
-        // Padding, Size, Shape, Clip, DrawBehind (Lzxg;, Lzke;, Lhod;, Lymd;, Ljs2;)
-        final Method padding;                   // Lzxg;->L(Lu3a;FFFF)Lu3a;
-        final Method sizeWh;                    // Lzke;->n(Lu3a;FF)Lu3a;
-        final Method sizeSquare;                // Lzke;->m(Lu3a;F)Lu3a;
-        final Object circleShape;               // Lhod;->a:Lgod;
-        final Method roundedCornerShape;        // Lhod;->a(F)Lgod;
-        final Method clip;                      // Lymd;->n(Lu3a;Lmde;)Lu3a;
-        final Method drawBehind;                // Ljs2;->B(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;
+        // Padding, Size, Shape, Clip, DrawBehind (Lo0h;, Lpme;, Lupd;, Lkod;, Lzs2;)
+        final Method padding;                   // Lo0h;->L(La5a;FFFF)La5a;
+        final Method sizeWh;                    // Lpme;->n(La5a;FF)La5a;
+        final Method sizeSquare;                // Lpme;->m(La5a;F)La5a;
+        final Object circleShape;               // Lupd;->a:Ltpd;
+        final Method roundedCornerShape;        // Lupd;->a(F)Ltpd;
+        final Method clip;                      // Lkod;->n(La5a;Lcfe;)La5a;
+        final Method drawBehind;                // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
-        final Method clickable;                 // b;->c(Lu3a;ZLjava/lang/String;Lz8d;Function0;I)Lu3a;
-        final Method clickableNoIndication;     // b;->a(Lu3a;Lkca;Lv78;ZLjava/lang/String;Lz8d;Function0;)Lu3a;
-        final Method combinedClickable;         // b;->d(Lu3a;Lkca;ZLjava/lang/String;Function0;Function0;Function0;I)Lu3a;
+        final Method clickable;                 // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
+        final Method clickableNoIndication;     // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
+        final Method combinedClickable;         // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
 
-        // Composables & DrawScope (Lzo1;, Lxp4;, Llp0;, Lib2;, Lnw;, Lka4;)
-        final Method emitBox;                   // Lzo1;->a(Lu3a;Lgo6;I)V
-        final Method drawScopeContext;          // Lxp4;->B0()Llp0;
-        final Method drawContextCanvas;         // Llp0;->B()Lib2;
-        final Method drawContextSize;           // Llp0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
-        final Method nativeCanvas;              // Lnw;->b(Lib2;)Landroid/graphics/Canvas;
-        final Method density;                   // Lka4;->b()F
+        // Composables & DrawScope (Lqp1;, Lmq4;, Ldq0;, Lyb2;, Ldx;, Lza4;)
+        final Method emitBox;                   // Lqp1;->a(La5a;Lso6;I)V
+        final Method drawScopeContext;          // Lmq4;->B0()Ldq0;
+        final Method drawContextCanvas;         // Ldq0;->B()Lyb2;
+        final Method drawContextSize;           // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
+        final Method nativeCanvas;              // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
+        final Method density;                   // Lza4;->d()F
 
-        // Animation (Ln50;, Lrah;, Lpt4;, Lyte;)
-        final Method animateFloatAsState;       // Ln50;->b(FLr60;FLjava/lang/String;Function1;Lgo6;II)Ll50;
-        final Method tween;                     // Lrah;->n0(IILnt4;I)Lywf;
-        final Object cubicEaseOut;              // Lpt4;->b:Lqr3; CubicBezierEasing(0, 0, 0.2, 1)
-        final Method stateGetValue;             // Lyte;->getValue()Ljava/lang/Object;
+        // Animation (Ld60;, Ledh;, Leu4;, Lrve;)
+        final Method animateFloatAsState;       // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
+        final Method tween;                     // Ledh;->n0(IILnt4;I)Lkzf;
+        final Object cubicEaseOut;              // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
+        final Method stateGetValue;             // Lrve;->getValue()Ljava/lang/Object;
 
-        // GraphicsLayer draw-phase alpha (Loe8;, Lx2d;) — optional, falls back to null
-        final Method graphicsLayer;             // Loe8;->L(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;
-        final Method graphicsLayerSetAlpha;     // Lx2d;->c(F)V
+        // GraphicsLayer draw-phase alpha (Ljf8;, Lk4d;) — optional, falls back to null
+        final Method graphicsLayer;             // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final Method graphicsLayerSetAlpha;     // Lk4d;->b(F)V
 
         Handles(
                 Object kotlinUnit,
@@ -768,7 +768,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Opens a Compose replace group ({@code Lgo6;->h0(I)V}).
+     * Opens a Compose replace group ({@code Lso6;->h0(I)V}).
      *
      * @return {@code true} if the group was successfully started and MUST be matched with
      * {@link #endGroup(Object)}.
@@ -791,7 +791,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Closes a Compose replace group ({@code Lgo6;->r(Z)V} with {@code false}).
+     * Closes a Compose replace group ({@code Lso6;->r(Z)V} with {@code false}).
      */
     public static void endGroup(Object composer) {
         if (composer == null) {
@@ -840,9 +840,9 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code BoxScope.align(modifier, alignment)}, using {@code Lnp1;->a} when
-     * {@code boxScopeOrNull} is a {@code BoxWithConstraintsScopeImpl}, {@code Llp1;->a} for any
-     * other {@code BoxScope}, or the {@code Lmp1;->a} singleton when {@code null}.
+     * Applies {@code BoxScope.align(modifier, alignment)}, using {@code Leq1;->a} when
+     * {@code boxScopeOrNull} is a {@code BoxWithConstraintsScopeImpl}, {@code Lcq1;->a} for any
+     * other {@code BoxScope}, or the {@code Ldq1;->a} singleton when {@code null}.
      */
     public static Object alignInBox(Object boxScopeOrNull, Object modifier, Object alignment) {
         if (modifier == null || alignment == null) {
@@ -871,7 +871,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code BoxScopeInstance.matchParentSize(modifier)} ({@code Lmp1;->b(Lu3a;)Lu3a;}).
+     * Applies {@code BoxScopeInstance.matchParentSize(modifier)} ({@code Ldq1;->b(La5a;)La5a;}).
      */
     public static Object matchParentSize(Object modifier) {
         if (modifier == null) {
@@ -905,7 +905,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Reads {@code BoxWithConstraintsScope.maxWidth} in dp ({@code Lnp1;->d()F}).
+     * Reads {@code BoxWithConstraintsScope.maxWidth} in dp ({@code Leq1;->d()F}).
      */
     public static float boxMaxWidthDp(Object boxWithConstraintsScope) {
         if (boxWithConstraintsScope == null) {
@@ -925,7 +925,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Reads {@code BoxWithConstraintsScope.maxHeight} in dp ({@code Lnp1;->c()F}).
+     * Reads {@code BoxWithConstraintsScope.maxHeight} in dp ({@code Leq1;->c()F}).
      */
     public static float boxMaxHeightDp(Object boxWithConstraintsScope) {
         if (boxWithConstraintsScope == null) {
@@ -945,7 +945,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code Modifier.padding(start, top, end, bottom)} in dp ({@code Lzxg;->L}).
+     * Applies {@code Modifier.padding(start, top, end, bottom)} in dp ({@code Lo0h;->L}).
      */
     public static Object padding(
             Object mod, float startDp, float topDp, float endDp, float bottomDp
@@ -966,8 +966,8 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code Modifier.size(widthDp, heightDp)} ({@code Lzke;->m} if square, else
-     * {@code Lzke;->n}).
+     * Applies {@code Modifier.size(widthDp, heightDp)} ({@code Lpme;->m} if square, else
+     * {@code Lpme;->n}).
      */
     public static Object size(Object mod, float widthDp, float heightDp) {
         if (mod == null) {
@@ -991,7 +991,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code Modifier.clip(CircleShape)} ({@code Lymd;->n} + {@code Lhod;->a}).
+     * Applies {@code Modifier.clip(CircleShape)} ({@code Lkod;->n} + {@code Lupd;->a}).
      */
     public static Object clipCircle(Object mod) {
         if (mod == null) {
@@ -1010,8 +1010,8 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code Modifier.clip(RoundedCornerShape(radiusDp))} ({@code Lymd;->n} +
-     * {@code Lhod;->a(F)}).
+     * Applies {@code Modifier.clip(RoundedCornerShape(radiusDp))} ({@code Lkod;->n} +
+     * {@code Lupd;->a(F)}).
      */
     public static Object clipRounded(Object mod, float radiusDp) {
         if (mod == null) {
@@ -1034,9 +1034,9 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Applies {@code Modifier.drawBehind(onDraw)} ({@code Ljs2;->B}), wrapping {@code callback}
+     * Applies {@code Modifier.drawBehind(onDraw)} ({@code Lzs2;->B}), wrapping {@code callback}
      * in a cached-handle {@link Function1} that extracts the live hardware {@link Canvas},
-     * pixel dimensions ({@code Llp0;->L()J}), and display density ({@code Lka4;->b()F}) with
+     * pixel dimensions ({@code Ldq0;->L()J}), and display density ({@code Lza4;->d()F}) with
      * zero per-frame reflection lookup.
      */
     public static Object drawBehind(Object mod, DrawCallback callback) {
@@ -1057,7 +1057,7 @@ public final class LocketComposeBridge {
 
     /**
      * Returns {@code true} when draw-phase {@code Modifier.graphicsLayer { alpha = ... }}
-     * ({@code Loe8;->L} + {@code Lx2d;->c}) and {@code State.getValue()} ({@code Lyte;->getValue})
+     * ({@code Ljf8;->L} + {@code Lk4d;->b}) and {@code State.getValue()} ({@code Lrve;->getValue})
      * are resolved and ready for zero-recomposition alpha fades.
      */
     public static boolean supportsGraphicsLayerAlpha() {
@@ -1070,7 +1070,7 @@ public final class LocketComposeBridge {
 
     /**
      * Applies draw-phase {@code Modifier.graphicsLayer { alpha = floatState.value }}
-     * ({@code Loe8;->L} + {@code Lx2d;->c}), reading {@code floatState} only during Compose's
+     * ({@code Ljf8;->L} + {@code Lk4d;->b}), reading {@code floatState} only during Compose's
      * RenderNode layer/draw pass so 120Hz animations trigger zero recompositions.
      */
     public static Object graphicsLayerAlpha(Object modifier, Object floatState) {
@@ -1097,7 +1097,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Reads a Compose {@code State<Boolean>} via {@code Lyte;->getValue()Ljava/lang/Object;},
+     * Reads a Compose {@code State<Boolean>} via {@code Lrve;->getValue()Ljava/lang/Object;},
      * returning {@code true} strictly when the value is {@link Boolean#TRUE} and {@code false}
      * for {@link Boolean#FALSE}, {@code null}, non-{@link Boolean}, or unavailable handles.
      */
@@ -1205,7 +1205,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Emits an empty Compose {@code Box(modifier)} leaf ({@code Lzo1;->a(Lu3a;Lgo6;I)V}).
+     * Emits an empty Compose {@code Box(modifier)} leaf ({@code Lqp1;->a(La5a;Lso6;I)V}).
      */
     public static void emitBox(Object mod, Object composer) {
         if (mod == null || composer == null) {
@@ -1224,8 +1224,8 @@ public final class LocketComposeBridge {
 
     /**
      * Animates a float value inside composition via Compose's {@code animateFloatAsState}
-     * ({@code Ln50;->b}) with a cubic ease-out {@code tween} ({@code Lrah;->n0} +
-     * {@code Lpt4;->b} {@code LinearOutSlowInEasing}) when {@code durationMs > 0}, or returns
+     * ({@code Ld60;->b}) with a cubic ease-out {@code tween} ({@code Ledh;->n0} +
+     * {@code Leu4;->b} {@code LinearOutSlowInEasing}) when {@code durationMs > 0}, or returns
      * {@code target} immediately when {@code durationMs <= 0} or Compose is unavailable.
      */
     public static float animateFloat(float target, int durationMs, String label, Object composer) {
@@ -1358,26 +1358,26 @@ public final class LocketComposeBridge {
         Class<?> fn0Class = Class.forName("kotlin.jvm.functions.Function0");
         Class<?> fn1Class = Class.forName("kotlin.jvm.functions.Function1");
 
-        // Composer (Lgo6;)
-        Class<?> go6Class = Class.forName("go6");
+        // Composer (Lso6;)
+        Class<?> go6Class = Class.forName("so6");
         Method composerStart = go6Class.getDeclaredMethod("h0", int.class);
         Method composerEnd = go6Class.getDeclaredMethod("r", boolean.class);
 
-        // SnapshotMutableIntState (Lv3b;)
-        Class<?> v3bClass = Class.forName("v3b");
+        // SnapshotMutableIntState (Lc5b;)
+        Class<?> v3bClass = Class.forName("c5b");
         Constructor<?> v3bCtor = v3bClass.getDeclaredConstructor(int.class);
         Method v3bGet = v3bClass.getDeclaredMethod("h");
         Method v3bSet = v3bClass.getDeclaredMethod("i", int.class);
 
-        // Modifier & BoxScope (Lr3a;, Lu3a;, Llp1;, Lmp1;, Lnp1;, Lot;, Lnt;)
-        Class<?> u3aClass = Class.forName("u3a");
-        Class<?> r3aClass = Class.forName("r3a");
+        // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Leu;, Ldu;)
+        Class<?> u3aClass = Class.forName("a5a");
+        Class<?> r3aClass = Class.forName("x4a");
         Object modifierCompanion = r3aClass.getDeclaredField("a").get(null);
 
-        Class<?> otClass = Class.forName("ot");
-        Class<?> lp1Class = Class.forName("lp1");
-        Class<?> mp1Class = Class.forName("mp1");
-        Class<?> np1Class = Class.forName("np1");
+        Class<?> otClass = Class.forName("eu");
+        Class<?> lp1Class = Class.forName("cq1");
+        Class<?> mp1Class = Class.forName("dq1");
+        Class<?> np1Class = Class.forName("eq1");
         Object boxScopeInstance = mp1Class.getDeclaredField("a").get(null);
         Method lp1Align = lp1Class.getDeclaredMethod("a", u3aClass, otClass);
         Method mp1Align = mp1Class.getDeclaredMethod("a", u3aClass, otClass);
@@ -1386,36 +1386,36 @@ public final class LocketComposeBridge {
         Method np1MaxHeight = np1Class.getDeclaredMethod("c");
         Method np1MaxWidth = np1Class.getDeclaredMethod("d");
 
-        Class<?> ntClass = Class.forName("nt");
+        Class<?> ntClass = Class.forName("du");
         Object alignTopCenter = ntClass.getDeclaredField("c").get(null);
         Object alignCenter = ntClass.getDeclaredField("f").get(null);
         Object alignBottomEnd = ntClass.getDeclaredField("X").get(null);
 
         // Padding, Size, Shape, Clip, DrawBehind
-        Class<?> zxgClass = Class.forName("zxg");
+        Class<?> zxgClass = Class.forName("o0h");
         Method padding = zxgClass.getDeclaredMethod(
                 "L", u3aClass, float.class, float.class, float.class, float.class
         );
-        Class<?> zkeClass = Class.forName("zke");
+        Class<?> zkeClass = Class.forName("pme");
         Method sizeWh = zkeClass.getDeclaredMethod("n", u3aClass, float.class, float.class);
         Method sizeSquare = zkeClass.getDeclaredMethod("m", u3aClass, float.class);
 
-        Class<?> hodClass = Class.forName("hod");
+        Class<?> hodClass = Class.forName("upd");
         Object circleShape = hodClass.getDeclaredField("a").get(null);
         Method roundedCornerShape = hodClass.getDeclaredMethod("a", float.class);
 
-        Class<?> mdeClass = Class.forName("mde");
-        Class<?> ymdClass = Class.forName("ymd");
-        Method clip = ymdClass.getDeclaredMethod("n", u3aClass, mdeClass);
+        Class<?> mdeClass = Class.forName("cfe");
+        Class<?> kodClass = Class.forName("kod");
+        Method clip = kodClass.getDeclaredMethod("n", u3aClass, mdeClass);
 
-        Class<?> js2Class = Class.forName("js2");
+        Class<?> js2Class = Class.forName("zs2");
         Method drawBehind = js2Class.getDeclaredMethod("B", u3aClass, fn1Class);
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
         Class<?> foundationBClass = Class.forName("androidx.compose.foundation.b");
-        Class<?> kcaClass = Class.forName("kca");
-        Class<?> v78Class = Class.forName("v78");
-        Class<?> z8dClass = Class.forName("z8d");
+        Class<?> kcaClass = Class.forName("qda");
+        Class<?> v78Class = Class.forName("q88");
+        Class<?> z8dClass = Class.forName("lad");
         Method clickable = foundationBClass.getDeclaredMethod(
                 "c", u3aClass, boolean.class, String.class, z8dClass, fn0Class, int.class
         );
@@ -1429,26 +1429,26 @@ public final class LocketComposeBridge {
         );
 
         // Composables & DrawScope
-        Class<?> zo1Class = Class.forName("zo1");
+        Class<?> zo1Class = Class.forName("qp1");
         Method emitBox = zo1Class.getDeclaredMethod("a", u3aClass, go6Class, int.class);
 
-        Class<?> xp4Class = Class.forName("xp4");
+        Class<?> xp4Class = Class.forName("mq4");
         Method drawScopeContext = xp4Class.getDeclaredMethod("B0");
 
-        Class<?> lp0Class = Class.forName("lp0");
+        Class<?> lp0Class = Class.forName("dq0");
         Method drawContextCanvas = lp0Class.getDeclaredMethod("B");
         Method drawContextSize = lp0Class.getDeclaredMethod("L");
 
-        Class<?> ib2Class = Class.forName("ib2");
-        Class<?> nwClass = Class.forName("nw");
+        Class<?> ib2Class = Class.forName("yb2");
+        Class<?> nwClass = Class.forName("dx");
         Method nativeCanvas = nwClass.getDeclaredMethod("b", ib2Class);
 
-        Class<?> ka4Class = Class.forName("ka4");
-        Method density = ka4Class.getDeclaredMethod("b");
+        Class<?> ka4Class = Class.forName("za4");
+        Method density = ka4Class.getDeclaredMethod("d");
 
         // Animation
-        Class<?> n50Class = Class.forName("n50");
-        Class<?> r60Class = Class.forName("r60");
+        Class<?> n50Class = Class.forName("d60");
+        Class<?> r60Class = Class.forName("j70");
         Method animateFloatAsState = n50Class.getDeclaredMethod(
                 "b",
                 float.class,
@@ -1461,24 +1461,24 @@ public final class LocketComposeBridge {
                 int.class
         );
 
-        Class<?> rahClass = Class.forName("rah");
-        Class<?> nt4Class = Class.forName("nt4");
+        Class<?> rahClass = Class.forName("edh");
+        Class<?> nt4Class = Class.forName("cu4");
         Method tween = rahClass.getDeclaredMethod("n0", int.class, int.class, nt4Class, int.class);
 
-        Class<?> pt4Class = Class.forName("pt4");
+        Class<?> pt4Class = Class.forName("eu4");
         Object cubicEaseOut = pt4Class.getDeclaredField("b").get(null);
 
-        Class<?> yteClass = Class.forName("yte");
+        Class<?> yteClass = Class.forName("rve");
         Method stateGetValue = yteClass.getDeclaredMethod("getValue");
 
-        // Optional GraphicsLayer draw-phase alpha (Loe8;->L, Lx2d;->c)
+        // Optional GraphicsLayer draw-phase alpha (Ljf8;->L, Lk4d;->b)
         Method graphicsLayer = null;
         Method graphicsLayerSetAlpha = null;
         try {
-            Class<?> oe8Class = Class.forName("oe8");
+            Class<?> oe8Class = Class.forName("jf8");
             Method gl = oe8Class.getDeclaredMethod("L", u3aClass, fn1Class);
-            Class<?> x2dClass = Class.forName("x2d");
-            Method setAlpha = x2dClass.getDeclaredMethod("c", float.class);
+            Class<?> x2dClass = Class.forName("k4d");
+            Method setAlpha = x2dClass.getDeclaredMethod("b", float.class);
             graphicsLayer = gl;
             graphicsLayerSetAlpha = setAlpha;
         } catch (Throwable error) {

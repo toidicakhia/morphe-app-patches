@@ -53,7 +53,7 @@ private const val STOCK_EMPTY_STATE_GROUP_KEY = 0x37aa1aa7
 /**
  * Shared internal History bridge dependency patch hooking Locket 2.5.2's History feed model
  * (`Lhq7.<init>`), 3-column History Grid (`Lvn6.invoke`), active History viewer moment
- * (`Lao7.a` reading `B0:Lwl7;`), and native Jetpack Compose Quick-Action Pills inside
+ * (`Lao7.a` reading `B0:Lhm7;`), and native Jetpack Compose Quick-Action Pills inside
  * `Lhk2.a` (Camera Viewfinder) and `Lao7.a` (History Viewer).
  */
 internal val locketHistoryBridgePatch = bytecodePatch(
@@ -96,7 +96,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val gridInstructions = gridMethod.instructions.toList()
         val gridListIdx = gridInstructions.indexOfFirst { insn ->
             insn.opcode == Opcode.IGET_OBJECT &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Leq7;->a:Ljava/util/List;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lqq7;->a:Ljava/util/List;"
         }
         if (gridListIdx < 0) {
             throw PatchException("Could not locate Leq7.a read in Lvn6.invoke.")
@@ -115,7 +115,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val viewerInstructions = viewerMethod.instructions.toList()
         val activeMomentIdx = viewerInstructions.indexOfFirst { insn ->
             insn.opcode == Opcode.IGET_OBJECT &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lao7;->B0:Lwl7;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lno7;->B0:Lhm7;"
         }
         if (activeMomentIdx < 0) {
             throw PatchException("Could not locate Lao7.B0 read in Lao7.a.")
@@ -137,45 +137,45 @@ internal val locketHistoryBridgePatch = bytecodePatch(
                     (idx + 1..minOf(cameraInsns.lastIndex, idx + 4)).any { j ->
                         cameraInsns[j].opcode == Opcode.INVOKE_VIRTUAL &&
                                 (cameraInsns[j] as? ReferenceInstruction)?.reference?.toString() ==
-                                "Lgo6;->h0(I)V"
+                                "Lso6;->h0(I)V"
                     }
-        } ?: throw PatchException("Could not locate 0xf5213d67 controls group start in Lhk2.a.")
+        } ?: throw PatchException("Could not locate 0xf5213d67 controls group start in Lxk2.a.")
 
         val modeSelectorIdx = (controlsGroupConstIdx + 1..cameraInsns.lastIndex).firstOrNull { idx ->
             val insn = cameraInsns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Ldh8;->b(") == true
-        } ?: throw PatchException("Could not locate Ldh8;->b call inside 0xf5213d67 controls group in Lhk2.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lsfa;->c(") == true
+        } ?: throw PatchException("Could not locate Lsfa;->c call inside 0xf5213d67 controls group in Lxk2.a.")
 
         val captureUiReadIdx = (controlsGroupConstIdx until modeSelectorIdx).lastOrNull { idx ->
             val insn = cameraInsns[idx]
             insn.opcode == Opcode.IGET_BOOLEAN &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lhm2;->") == true
-        } ?: throw PatchException("Could not locate Lhm2 field read inside 0xf5213d67 controls group in Lhk2.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lwm2;->") == true
+        } ?: throw PatchException("Could not locate Lwm2 field read inside 0xf5213d67 controls group in Lxk2.a.")
         val captureUiReg = (cameraInsns[captureUiReadIdx] as TwoRegisterInstruction).registerB
 
         val centerOverlayCallIdx = (modeSelectorIdx + 1..cameraInsns.lastIndex).firstOrNull { idx ->
             val insn = cameraInsns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lce7;->n(") == true
-        } ?: throw PatchException("Could not locate Lce7;->n call after Ldh8;->b in Lhk2.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lne7;->n(") == true
+        } ?: throw PatchException("Could not locate Lne7;->n call after Lsfa;->c in Lxk2.a.")
 
         // In Lhk2.a, both branches of the final controls-group conditional merge into
-        // `Lgo6;->r(Z)V` right after `Lce7;->n`, followed by `goto` jumping over the
-        // tail-merged empty branch to the controls-group closing `Lgo6;->r(Z)V`.
+        // `Lso6;->r(Z)V` right after `Lne7;->n`, followed by `goto` jumping over the
+        // tail-merged empty branch to the controls-group closing `Lso6;->r(Z)V`.
         // Inserting right before that `goto` runs on both branches right before the
         // controls-group closing `r(Z)V` without colliding with dexlib2 branch labels.
         val innerCloseIdx = (centerOverlayCallIdx + 1..minOf(cameraInsns.lastIndex, centerOverlayCallIdx + 6))
             .firstOrNull { idx ->
                 cameraInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                        (cameraInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->r(Z)V"
-            } ?: throw PatchException("Could not locate inner Lgo6;->r(Z)V after Lce7;->n in Lhk2.a.")
+                        (cameraInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->r(Z)V"
+            } ?: throw PatchException("Could not locate inner Lso6;->r(Z)V after Lne7;->n in Lhk2.a.")
 
         val gotoToControlsCloseIdx = (innerCloseIdx + 1..minOf(cameraInsns.lastIndex, innerCloseIdx + 8))
             .firstOrNull { idx ->
                 val op = cameraInsns[idx].opcode
                 op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
-            } ?: throw PatchException("Could not locate controls-group exit goto after Lce7;->n in Lhk2.a.")
+            } ?: throw PatchException("Could not locate controls-group exit goto after Lne7;->n in Lhk2.a.")
 
         val cameraCodeUnits = IntArray(cameraInsns.size)
         var camOffset = 0
@@ -192,8 +192,8 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val controlsCloseIdx = (gotoTargetIdx..minOf(cameraInsns.lastIndex, gotoTargetIdx + 6))
             .firstOrNull { idx ->
                 cameraInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                        (cameraInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->r(Z)V"
-            } ?: throw PatchException("Controls-group exit goto in Lhk2.a did not reach Lgo6;->r(Z)V.")
+                        (cameraInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->r(Z)V"
+            } ?: throw PatchException("Controls-group exit goto in Lhk2.a did not reach Lso6;->r(Z)V.")
 
         val cameraComposerReg = (cameraInsns[controlsCloseIdx] as FiveRegisterInstruction).registerC
         val innerComposerReg = (cameraInsns[innerCloseIdx] as FiveRegisterInstruction).registerC
@@ -208,44 +208,44 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         )
 
         // 5. Hook B — Native Compose History Quick-Action Pill inside Lao7.a's BoxWithConstraints.
-        //    Located structurally at the last `Lnp1;->a(Lu3a;Lot;)Lu3a;` right before the bottom
-        //    dock (`Lv94;->t`) & snackbar (`Lkh2;->i`), where Composer (`Lgo6`), BoxWithConstraintsScope
+        //    Located structurally at the last `Leq1;->a(La5a;Leu;)La5a;` right before the bottom
+        //    dock (`Lla4;->t`) & snackbar (`Lbi2;->i`), where Composer (`Lgo6`), BoxWithConstraintsScope
         //    (`Lnp1`), and `this` (`Lao7`) are all live in 4-bit registers (`<= 15`).
         val updatedViewerInsns = viewerMethod.instructions.toList()
         val snackbarIdx = updatedViewerInsns.indices.lastOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lkh2;->i(") == true
-        } ?: throw PatchException("Could not locate snackbar Lkh2;->i call in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lbi2;->l(") == true
+        } ?: throw PatchException("Could not locate snackbar Lbi2;->l call in Lno7.a.")
 
         val bottomDockIdx = (0 until snackbarIdx).lastOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lv94;->t(") == true
-        } ?: throw PatchException("Could not locate bottom dock Lv94;->t call in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lla4;->l(") == true
+        } ?: throw PatchException("Could not locate bottom dock Lla4;->l call in Lno7.a.")
 
         val lastBoxAlignIdx = (0 until bottomDockIdx).lastOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lnp1;->a(Lu3a;Lot;)Lu3a;"
-        } ?: throw PatchException("Could not locate final Lnp1;->a call before Lv94;->t in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Leq1;->a(La5a;Leu;)La5a;"
+        } ?: throw PatchException("Could not locate final Leq1;->a call before Lla4;->l in Lno7.a.")
 
         val headerCallIdx = (maxOf(0, lastBoxAlignIdx - 12) until lastBoxAlignIdx).lastOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lv94;->r(") == true
-        } ?: throw PatchException("Could not locate preceding Lv94;->r call before Lnp1;->a in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lla4;->j(") == true
+        } ?: throw PatchException("Could not locate preceding Lla4;->j call before Leq1;->a in Lno7.a.")
 
         val boxScopeReg = (updatedViewerInsns[lastBoxAlignIdx] as FiveRegisterInstruction).registerC
 
         val composerAfterIdx = (lastBoxAlignIdx + 1 until bottomDockIdx).firstOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lgo6;->") == true
-        } ?: throw PatchException("Could not locate Lgo6 composer use after Lnp1;->a in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lso6;->") == true
+        } ?: throw PatchException("Could not locate Lgo6 composer use after Leq1;->a in Lao7.a.")
         val historyComposerReg = (updatedViewerInsns[composerAfterIdx] as FiveRegisterInstruction).registerC
 
-        // Confirm historyComposerReg was restored from Lv94;->r's Lgo6 argument (arg index 7).
+        // Confirm historyComposerReg was restored from Lla4;->r's Lgo6 argument (arg index 7).
         val headerComposerSrcReg = (updatedViewerInsns[headerCallIdx] as RegisterRangeInstruction).startRegister + 7
         val composerRestored = (headerCallIdx + 1 until lastBoxAlignIdx).any { idx ->
             val insn = updatedViewerInsns[idx]
@@ -255,21 +255,21 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         }
         if (!composerRestored) {
             throw PatchException(
-                "Could not confirm live Lgo6 register v$historyComposerReg between Lv94;->r and Lnp1;->a in Lao7.a."
+                "Could not confirm live Lgo6 register v$historyComposerReg between Lla4;->r and Leq1;->a in Lao7.a."
             )
         }
 
         val ao7AfterIdx = (lastBoxAlignIdx + 1 until bottomDockIdx).firstOrNull { idx ->
             val insn = updatedViewerInsns[idx]
             insn.opcode == Opcode.IGET_OBJECT &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lao7;->") == true
-        } ?: throw PatchException("Could not locate Lao7 field read after Lnp1;->a in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lno7;->") == true
+        } ?: throw PatchException("Could not locate Lao7 field read after Leq1;->a in Lao7.a.")
         val ao7Reg = (updatedViewerInsns[ao7AfterIdx] as TwoRegisterInstruction).registerB
 
         val ao7BeforeConfirmed = (maxOf(0, headerCallIdx - 30) until headerCallIdx).any { idx ->
             val insn = updatedViewerInsns[idx]
             insn.opcode == Opcode.IGET_OBJECT &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lao7;->") == true &&
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lno7;->") == true &&
                     (insn as? TwoRegisterInstruction)?.registerB == ao7Reg
         }
         if (!ao7BeforeConfirmed || historyComposerReg > 15 || boxScopeReg > 15 || ao7Reg > 15) {
@@ -285,32 +285,32 @@ internal val locketHistoryBridgePatch = bytecodePatch(
 
         // Verify draw-phase zoom-fade and touch-gating symbols used by LocketComposeBridge &
         // LocketQuickActionPill so future Locket obfuscation renames fail loudly at patch time.
-        val ao7Class = classDefBy("Lao7;")
-        if (ao7Class.fields.none { it.name == "G0" && it.type == "Ll50;" }) {
-            throw PatchException("Missing expected zoom-fade state field Lao7;->G0:Ll50;.")
+        val ao7Class = classDefBy("Lno7;")
+        if (ao7Class.fields.none { it.name == "G0" && it.type == "Lb60;" }) {
+            throw PatchException("Missing expected zoom-fade state field Lno7;->G0:Lb60;.")
         }
-        if (ao7Class.fields.none { it.name == "h1" && it.type == "Lmda;" }) {
-            throw PatchException("Missing expected isZooming state field Lao7;->h1:Lmda;.")
+        if (ao7Class.fields.none { it.name == "h1" && it.type == "Lsea;" }) {
+            throw PatchException("Missing expected isZooming state field Lno7;->h1:Lsea;.")
         }
-        val oe8Class = classDefBy("Loe8;")
+        val oe8Class = classDefBy("Ljf8;")
         if (oe8Class.methods.none { m ->
                 m.name == "L" &&
                         AccessFlags.STATIC.isSet(m.accessFlags) &&
-                        m.returnType == "Lu3a;" &&
-                        m.parameterTypes.map { it.toString() } == listOf("Lu3a;", "Lkotlin/jvm/functions/Function1;")
+                        m.returnType == "La5a;" &&
+                        m.parameterTypes.map { it.toString() } == listOf("La5a;", "Lkotlin/jvm/functions/Function1;")
             }
         ) {
-            throw PatchException("Missing expected Modifier.graphicsLayer method Loe8;->L(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;.")
+            throw PatchException("Missing expected Modifier.graphicsLayer method Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;.")
         }
-        val x2dClass = classDefBy("Lx2d;")
+        val x2dClass = classDefBy("Lk4d;")
         if (x2dClass.methods.none { m ->
-                m.name == "c" &&
+                m.name == "b" &&
                         !AccessFlags.STATIC.isSet(m.accessFlags) &&
                         m.returnType == "V" &&
                         m.parameterTypes.map { it.toString() } == listOf("F")
             }
         ) {
-            throw PatchException("Missing expected GraphicsLayerScope.setAlpha method Lx2d;->c(F)V.")
+            throw PatchException("Missing expected GraphicsLayerScope.setAlpha method Lk4d;->b(F)V.")
         }
 
         // 6. Hook 6 — Reactive vertical History feed filtering in Lza8.k.
@@ -322,26 +322,26 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val screenInsns = historyScreenMethod.instructions.toList()
         val gy5CallIdx = screenInsns.indexOfFirst { insn ->
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lgy5;->I(Leq7;)Lhq7;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lpr6;->L(Lqq7;)Ltq7;"
         }
         if (gy5CallIdx < 0) {
-            throw PatchException("Could not locate Lgy5;->I(Leq7;)Lhq7; in Lza8.k.")
+            throw PatchException("Could not locate Lpr6;->L(Lqq7;)Ltq7; in Lza8.k.")
         }
         val feedRememberSlotIdx = (maxOf(0, gy5CallIdx - 12) until gy5CallIdx).lastOrNull { idx ->
             screenInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                    (screenInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->T()Ljava/lang/Object;"
-        } ?: throw PatchException("Could not locate Lgo6;->T() before Lgy5;->I in Lza8.k.")
+                    (screenInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->T()Ljava/lang/Object;"
+        } ?: throw PatchException("Could not locate Lso6;->T() before Lpr6;->I in Lza8.k.")
 
         val feedOrIdx = feedRememberSlotIdx - 1
         val feedOrInsn = screenInsns.getOrNull(feedOrIdx)
         val feedChangedReg = when (feedOrInsn?.opcode) {
             Opcode.OR_INT_2ADDR -> (feedOrInsn as TwoRegisterInstruction).registerA
             Opcode.OR_INT -> (feedOrInsn as ThreeRegisterInstruction).registerA
-            else -> throw PatchException("Expected OR_INT(_2ADDR) before Lgo6;->T() in Lza8.k, found ${feedOrInsn?.opcode}.")
+            else -> throw PatchException("Expected OR_INT(_2ADDR) before Lso6;->T() in Lza8.k, found ${feedOrInsn?.opcode}.")
         }
         val feedMoveResultInsn = screenInsns.getOrNull(feedRememberSlotIdx + 1)
         if (feedMoveResultInsn?.opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("Expected move-result-object after Lgo6;->T() in Lza8.k.")
+            throw PatchException("Expected move-result-object after Lso6;->T() in Lza8.k.")
         }
         val feedScratchReg = (feedMoveResultInsn as OneRegisterInstruction).registerA
         val feedComposerReg = (screenInsns[feedRememberSlotIdx] as FiveRegisterInstruction).registerC
@@ -357,7 +357,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             """
                 invoke-static {}, $COMPOSE_BRIDGE->observeHistoryTick()I
                 move-result v$feedScratchReg
-                invoke-virtual {v$feedComposerReg, v$feedScratchReg}, Lgo6;->e(I)Z
+                invoke-virtual {v$feedComposerReg, v$feedScratchReg}, Lso6;->e(I)Z
                 move-result v$feedScratchReg
                 or-int/2addr v$feedChangedReg, v$feedScratchReg
             """.trimIndent()
@@ -370,24 +370,24 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val gridHostInsns = gridHostMethod.instructions.toList()
         val vn6InitIdx = gridHostInsns.indexOfFirst { insn ->
             (insn.opcode == Opcode.INVOKE_DIRECT || insn.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lvn6;-><init>(") == true
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lho6;-><init>(") == true
         }
         if (vn6InitIdx < 0) {
-            throw PatchException("Could not locate Lvn6;-><init> in Lun6.a.")
+            throw PatchException("Could not locate Lho6;-><init> in Lun6.a.")
         }
         val gridRememberSlotIdx = (maxOf(0, vn6InitIdx - 20) until vn6InitIdx).lastOrNull { idx ->
             gridHostInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                    (gridHostInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->T()Ljava/lang/Object;"
-        } ?: throw PatchException("Could not locate Lgo6;->T() before Lvn6;-><init> in Lun6.a.")
+                    (gridHostInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->T()Ljava/lang/Object;"
+        } ?: throw PatchException("Could not locate Lso6;->T() before Lho6;-><init> in Lun6.a.")
 
         val gridMoveResultInsn = gridHostInsns.getOrNull(gridRememberSlotIdx + 1)
         if (gridMoveResultInsn?.opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("Expected move-result-object after Lgo6;->T() in Lun6.a.")
+            throw PatchException("Expected move-result-object after Lso6;->T() in Lun6.a.")
         }
         val gridScratchReg = (gridMoveResultInsn as OneRegisterInstruction).registerA
         val gridBranchInsn = gridHostInsns.getOrNull(gridRememberSlotIdx + 2)
         if (gridBranchInsn?.opcode != Opcode.IF_NEZ) {
-            throw PatchException("Expected if-nez after Lgo6;->T() move-result-object in Lun6.a, found ${gridBranchInsn?.opcode}.")
+            throw PatchException("Expected if-nez after Lso6;->T() move-result-object in Lun6.a, found ${gridBranchInsn?.opcode}.")
         }
         val gridChangedReg = (gridBranchInsn as OneRegisterInstruction).registerA
         val gridComposerReg = (gridHostInsns[gridRememberSlotIdx] as FiveRegisterInstruction).registerC
@@ -403,7 +403,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             """
                 invoke-static {}, $COMPOSE_BRIDGE->observeHistoryTick()I
                 move-result v$gridScratchReg
-                invoke-virtual {v$gridComposerReg, v$gridScratchReg}, Lgo6;->e(I)Z
+                invoke-virtual {v$gridComposerReg, v$gridScratchReg}, Lso6;->e(I)Z
                 move-result v$gridScratchReg
                 or-int/2addr v$gridChangedReg, v$gridScratchReg
             """.trimIndent()
@@ -421,16 +421,16 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val emptyViewerInsns = viewerMethod.instructions.toList()
         val emptyLoadingReadIdx = emptyViewerInsns.indexOfFirst { insn ->
             insn.opcode == Opcode.IGET_BOOLEAN &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Leq7;->d:Z"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lqq7;->d:Z"
         }
         if (emptyLoadingReadIdx <= 0) {
-            throw PatchException("Could not locate Leq7;->d:Z read in Lao7.a empty branch.")
+            throw PatchException("Could not locate Lqq7;->d:Z read in Lao7.a empty branch.")
         }
         val emptyFalseConstInsn = emptyViewerInsns[emptyLoadingReadIdx - 1]
         if (emptyFalseConstInsn.opcode != Opcode.CONST_4 ||
             (emptyFalseConstInsn as NarrowLiteralInstruction).narrowLiteral != 0
         ) {
-            throw PatchException("Expected const/4 0x0 immediately before Leq7;->d:Z in Lao7.a.")
+            throw PatchException("Expected const/4 0x0 immediately before Lqq7;->d:Z in Lao7.a.")
         }
         val emptyFalseReg = (emptyFalseConstInsn as OneRegisterInstruction).registerA
         val emptyScratchReg = (emptyViewerInsns[emptyLoadingReadIdx] as TwoRegisterInstruction).registerA
@@ -441,7 +441,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             (emptyLoadingBranchInsn as OneRegisterInstruction).registerA != emptyScratchReg
         ) {
             throw PatchException(
-                "Expected if-eqz v$emptyScratchReg immediately after Leq7;->d:Z in Lao7.a."
+                "Expected if-eqz v$emptyScratchReg immediately after Lqq7;->d:Z in Lao7.a."
             )
         }
         val viewerCodeUnits = computeCodeUnits(emptyViewerInsns)
@@ -449,12 +449,12 @@ internal val locketHistoryBridgePatch = bytecodePatch(
                 (emptyLoadingBranchInsn as OffsetInstruction).codeOffset
         val notLoadingEmptyIdx = viewerCodeUnits.indexOfFirst { it == notLoadingTargetOffset }
         if (notLoadingEmptyIdx <= emptyLoadingBranchIdx) {
-            throw PatchException("Could not resolve !isLoading empty branch target after Leq7;->d:Z in Lao7.a.")
+            throw PatchException("Could not resolve !isLoading empty branch target after Lqq7;->d:Z in Lao7.a.")
         }
         val notLoadingIncoming = incomingBranchIndices(emptyViewerInsns, viewerCodeUnits, notLoadingEmptyIdx)
         if (notLoadingIncoming != listOf(emptyLoadingBranchIdx)) {
             throw PatchException(
-                "Expected only Leq7;->d:Z if-eqz ($emptyLoadingBranchIdx) to target notLoadingEmptyIdx ($notLoadingEmptyIdx) in Lao7.a, found $notLoadingIncoming."
+                "Expected only Lqq7;->d:Z if-eqz ($emptyLoadingBranchIdx) to target notLoadingEmptyIdx ($notLoadingEmptyIdx) in Lao7.a, found $notLoadingIncoming."
             )
         }
         val notLoadingPreambleInsn = emptyViewerInsns[notLoadingEmptyIdx]
@@ -485,13 +485,13 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val pagerCallIdx = (0 until emptyLoadingReadIdx).lastOrNull { idx ->
             val insn = emptyViewerInsns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lju7;->f(") == true
-        } ?: throw PatchException("Could not locate VerticalPager Lju7;->f call before Leq7;->d:Z in Lao7.a.")
+                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lav7;->f(") == true
+        } ?: throw PatchException("Could not locate VerticalPager Lav7;->f call before Lqq7;->d:Z in Lao7.a.")
 
         val pagerCloseIdx = (pagerCallIdx + 1..minOf(emptyLoadingReadIdx - 1, pagerCallIdx + 6)).firstOrNull { idx ->
             emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->r(Z)V"
-        } ?: throw PatchException("Could not locate Lgo6;->r(Z)V closing pager group in Lao7.a.")
+                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->r(Z)V"
+        } ?: throw PatchException("Could not locate Lso6;->r(Z)V closing pager group in Lao7.a.")
 
         val pagerCloseInsn = emptyViewerInsns[pagerCloseIdx] as FiveRegisterInstruction
         val emptyComposerReg = pagerCloseInsn.registerC
@@ -503,8 +503,8 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val notLoadingGroupIdx = (notLoadingGroupConstIdx + 1..minOf(emptyViewerInsns.lastIndex, notLoadingEmptyIdx + 6))
             .firstOrNull { idx ->
                 emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lgo6;->h0(I)V"
-            } ?: throw PatchException("Could not locate Lgo6;->h0(I)V at !isLoading empty branch in Lao7.a.")
+                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->h0(I)V"
+            } ?: throw PatchException("Could not locate Lso6;->h0(I)V at !isLoading empty branch in Lao7.a.")
         val notLoadingGroupInsn = emptyViewerInsns[notLoadingGroupIdx] as FiveRegisterInstruction
         if (notLoadingGroupInsn.registerC != emptyComposerReg || notLoadingGroupInsn.registerD != emptyScratchReg) {
             throw PatchException(
@@ -524,7 +524,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val mergeGotoIdx = (postEmptyMergeIdx..minOf(emptyLoadingReadIdx - 1, postEmptyMergeIdx + 10)).firstOrNull { idx ->
             val op = emptyViewerInsns[idx].opcode
             op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
-        } ?: throw PatchException("Could not confirm post-empty merge goto after Lju7;->f in Lao7.a.")
+        } ?: throw PatchException("Could not confirm post-empty merge goto after Lav7;->f in Lao7.a.")
         val scratchReadInMergePreamble = (postEmptyMergeIdx..mergeGotoIdx).any { idx ->
             readsRegister(emptyViewerInsns[idx], emptyScratchReg)
         }
@@ -536,14 +536,14 @@ internal val locketHistoryBridgePatch = bytecodePatch(
 
         val boxScopeCastIdx = (0 until emptyLoadingReadIdx).firstOrNull { idx ->
             emptyViewerInsns[idx].opcode == Opcode.CHECK_CAST &&
-                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lnp1;"
+                    (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Leq1;"
         } ?: throw PatchException("Could not locate Lnp1 check-cast in Lao7.a.")
         val emptyBoxScopeReg = (emptyViewerInsns[boxScopeCastIdx] as OneRegisterInstruction).registerA
 
         val emptyAlignIdx = (notLoadingEmptyIdx..minOf(emptyViewerInsns.lastIndex, notLoadingEmptyIdx + 12))
             .firstOrNull { idx ->
                 emptyViewerInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lnp1;->a(Lu3a;Lot;)Lu3a;"
+                        (emptyViewerInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Leq1;->a(La5a;Leu;)La5a;"
             } ?: throw PatchException("Could not confirm live Lnp1 boxScope at !isLoading empty branch in Lao7.a.")
         if ((emptyViewerInsns[emptyAlignIdx] as FiveRegisterInstruction).registerC != emptyBoxScopeReg) {
             throw PatchException(
@@ -578,9 +578,9 @@ internal val locketHistoryBridgePatch = bytecodePatch(
                 move-result v$emptyScratchReg
                 if-eqz v$emptyScratchReg, :stock_empty_state
                 const v$emptyScratchReg, 0x${HISTORY_EMPTY_STATE_GROUP_KEY.toString(16)}
-                invoke-virtual {v$emptyComposerReg, v$emptyScratchReg}, Lgo6;->h0(I)V
+                invoke-virtual {v$emptyComposerReg, v$emptyScratchReg}, Lso6;->h0(I)V
                 invoke-static {v$emptyComposerReg, v$emptyBoxScopeReg}, $QUICK_ACTION_PILL->composeHistoryEmptyState(Ljava/lang/Object;Ljava/lang/Object;)V
-                invoke-virtual {v$emptyComposerReg, v$emptyFalseReg}, Lgo6;->r(Z)V
+                invoke-virtual {v$emptyComposerReg, v$emptyFalseReg}, Lso6;->r(Z)V
                 goto/16 :post_empty_merge
             """.trimIndent(),
             ExternalLabel("stock_empty_state", stockEmptyTarget),
@@ -596,21 +596,21 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val settledInsns = pagerSettledMethod.instructions.toList()
         val clearFlagSetIdx = settledInsns.indices.lastOrNull { idx ->
             settledInsns[idx].opcode == Opcode.INVOKE_INTERFACE &&
-                    (settledInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lmda;->setValue(Ljava/lang/Object;)V"
-        } ?: throw PatchException("Could not locate final Lmda;->setValue call in Ldu7.a.")
+                    (settledInsns[idx] as? ReferenceInstruction)?.reference?.toString() == "Lsea;->setValue(Ljava/lang/Object;)V"
+        } ?: throw PatchException("Could not locate final Lsea;->setValue call in Ldu7.a.")
 
         val thisLoadIdx = clearFlagSetIdx - 1
         val thisLoadInsn = settledInsns.getOrNull(thisLoadIdx)
         if (thisLoadInsn?.opcode != Opcode.IGET_OBJECT ||
-            (thisLoadInsn as? ReferenceInstruction)?.reference?.toString() != "Ldu7;->v:Lmda;"
+            (thisLoadInsn as? ReferenceInstruction)?.reference?.toString() != "Luu7;->v:Lsea;"
         ) {
-            throw PatchException("Expected Ldu7;->v:Lmda; load immediately before setValue in Ldu7.a.")
+            throw PatchException("Expected Luu7;->v:Lsea; load immediately before setValue in Ldu7.a.")
         }
         val settledThisReg = (thisLoadInsn as TwoRegisterInstruction).registerB
 
         val notScrollingBranchIdx = (maxOf(0, thisLoadIdx - 5) until thisLoadIdx).lastOrNull { idx ->
             settledInsns[idx].opcode == Opcode.IF_NEZ
-        } ?: throw PatchException("Could not locate if-nez !isScrolling guard before Ldu7;->v in Ldu7.a.")
+        } ?: throw PatchException("Could not locate if-nez !isScrolling guard before Luu7;->v in Ldu7.a.")
         val isScrollingReg = (settledInsns[notScrollingBranchIdx] as OneRegisterInstruction).registerA
 
         val settledInsertIdx = notScrollingBranchIdx + 1
@@ -632,11 +632,11 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         pagerSettledMethod.addInstructions(
             settledInsertIdx,
             """
-                iget-object v$hPageReg, v$settledThisReg, Ldu7;->a:Lp34;
-                invoke-virtual {v$hPageReg}, Lz2b;->p()I
+                iget-object v$hPageReg, v$settledThisReg, Luu7;->a:Lf44;
+                invoke-virtual {v$hPageReg}, Lg4b;->p()I
                 move-result v$hPageReg
-                iget-object v$vPageReg, v$settledThisReg, Ldu7;->c:Lp34;
-                invoke-virtual {v$vPageReg}, Lz2b;->p()I
+                iget-object v$vPageReg, v$settledThisReg, Luu7;->c:Lf44;
+                invoke-virtual {v$vPageReg}, Lg4b;->p()I
                 move-result v$vPageReg
                 invoke-static {v$hPageReg, v$vPageReg}, $HISTORY_BRIDGE->onHomePagerSettled(II)V
             """.trimIndent()
@@ -644,7 +644,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
 
         // 10. Hook 10 — Camera viewfinder focus signal inside Lhu7.d (Camera page `Lx6.a` branch).
         //     Inserted at `cameraFocusLocalIdx` (immediately after `Boolean.valueOf(v14)` +
-        //     `move-result-object v11`, before `sget-object v12, Lhu7;->b:Lns4;`) so dexlib2 keeps
+        //     `move-result-object v11`, before `sget-object v12, Lyu7;->b:Lct4;`) so dexlib2 keeps
         //     the `vPage == 0` TRUE branch pointing at `Boolean.valueOf(v14)` and BOTH TRUE (`v14 == 1`)
         //     and FALSE (`v14 == 0`) paths fall straight into Hook 10. Fires
         //     `LocketHistoryBridge.onCameraViewfinderVisible()` strictly when `isCameraFocused` is true,
@@ -653,16 +653,16 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         val homePageInsns = homePageMethod.instructions.toList()
         val cameraFocusLocalIdx = homePageInsns.indexOfFirst { insn ->
             insn.opcode == Opcode.SGET_OBJECT &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lhu7;->b:Lns4;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lyu7;->b:Lct4;"
         }
         if (cameraFocusLocalIdx <= 1) {
-            throw PatchException("Could not locate Lhu7;->b:Lns4; in Lhu7.d.")
+            throw PatchException("Could not locate Lyu7;->b:Lct4; in Lhu7.d.")
         }
         val cameraFocusBoxIdx = (maxOf(0, cameraFocusLocalIdx - 4) until cameraFocusLocalIdx).lastOrNull { idx ->
             homePageInsns[idx].opcode == Opcode.INVOKE_STATIC &&
                     (homePageInsns[idx] as? ReferenceInstruction)?.reference?.toString() ==
                     "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;"
-        } ?: throw PatchException("Could not locate Boolean.valueOf(Z) before Lhu7;->b in Lhu7.d.")
+        } ?: throw PatchException("Could not locate Boolean.valueOf(Z) before Lyu7;->b in Lhu7.d.")
         val cameraFocusedReg = (homePageInsns[cameraFocusBoxIdx] as FiveRegisterInstruction).registerC
         if (cameraFocusedReg > 15) {
             throw PatchException("Unexpected high register v$cameraFocusedReg for isCameraFocused in Lhu7.d.")
@@ -673,7 +673,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             cameraFocusMoveResultIdx + 1 != cameraFocusLocalIdx
         ) {
             throw PatchException(
-                "Expected move-result-object immediately between Boolean.valueOf(Z) ($cameraFocusBoxIdx) and Lhu7;->b ($cameraFocusLocalIdx) in Lhu7.d."
+                "Expected move-result-object immediately between Boolean.valueOf(Z) ($cameraFocusBoxIdx) and Lyu7;->b ($cameraFocusLocalIdx) in Lhu7.d."
             )
         }
         val cameraBoxedResultReg = (cameraFocusMoveResultInsn as OneRegisterInstruction).registerA

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.4** (`main`) · **211 patches** across **15 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.5** (`ryuuseiakira/restore_old_patches_features`) · **213 patches** across **16 apps** · back to [README](../README.md)
 
 ---
 
@@ -22,7 +22,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261211.51`
+**Supported versions:** `1.261217.19`
 
 | Patch | Details |
 |---|---|
@@ -45,7 +45,7 @@
 
 ## <img src="../.github/assets/apps/com.ezviz.png" alt="" width="24" height="24"> EZVIZ (com.ezviz)
 
-**Supported versions:** `7.6.11.1125`
+**Supported versions:** `7.6.12.1208`
 
 | Patch | Details |
 |---|---|
@@ -59,7 +59,7 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `2.8`, `2.7`
+**Supported versions:** `2.9`, `2.8`, `2.7`
 
 | Patch | Details |
 |---|---|
@@ -92,7 +92,7 @@
 
 ## <img src="../.github/assets/apps/com.locket.Locket.png" alt="" width="24" height="24"> Locket Widget (com.locket.Locket)
 
-**Supported versions:** `2.5.2` (Requires Android 8.1+.)
+**Supported versions:** `2.6.2` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -167,7 +167,7 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
-| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds. |
+| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Moment drafts** | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. |
@@ -234,11 +234,24 @@
 
 ## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" width="24" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
-**Supported versions:** `1.33.0`
+**Supported versions:** `1.34.0`
 
 | Patch | Details |
 |---|---|
 | **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+
+---
+
+<a id="quickedit-text-editor-comrhmsoftedit"></a>
+
+## 📦 QuickEdit Text Editor (com.rhmsoft.edit)
+
+**Supported versions:** `1.11.7`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Facebook event collection. |
+| **Remove ads** | Removes the banner, native and app-open ads along with the Google consent prompt. |
 
 ---
 
@@ -260,7 +273,7 @@
 
 ## <img src="../.github/assets/apps/com.dubox.drive.png" alt="" width="24" height="24"> TeraBox (com.dubox.drive)
 
-**Supported versions:** `4.30.0`
+**Supported versions:** `4.31.0`
 
 | Patch | Details |
 |---|---|
@@ -272,7 +285,7 @@
 
 ## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" width="24" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
-**Supported versions:** `7.2.3`
+**Supported versions:** `8.0.2`
 
 | Patch | Details |
 |---|---|
@@ -286,7 +299,7 @@
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" width="24" height="24"> VTVGo (vn.vtv.vtvgo)
 
-**Supported versions:** `12.12.10`
+**Supported versions:** `12.12.18`
 
 | Patch | Details |
 |---|---|

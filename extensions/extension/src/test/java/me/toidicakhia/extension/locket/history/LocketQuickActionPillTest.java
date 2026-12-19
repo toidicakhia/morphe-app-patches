@@ -261,9 +261,9 @@ class LocketQuickActionPillTest {
         AtomicInteger flashClicks = new AtomicInteger();
         FakeFn0 flashCallback = flashClicks::incrementAndGet;
         try {
-            hm2 viewfinderState = new hm2(false, true);
-            lk2 flashLambda = new lk2((byte) 0, viewfinderState, flashCallback);
-            nb3 flashContent = new nb3(1392318011, flashLambda);
+            wm2 viewfinderState = new wm2(false, true);
+            bl2 flashLambda = new bl2((byte) 0, viewfinderState, flashCallback);
+            dc3 flashContent = new dc3(1392318011, flashLambda);
 
             LocketCameraControls.onCameraControlVisibility(true, flashContent);
             assertFalse(LocketCameraControls.isReviewScreen());
@@ -272,18 +272,18 @@ class LocketQuickActionPillTest {
             assertTrue(LocketCameraControls.invokeStockFlashToggle());
             assertEquals(1, flashClicks.get());
 
-            hm2 reviewState = new hm2(true, false);
-            lk2 reviewLambda = new lk2((byte) 0, reviewState, flashCallback);
-            nb3 reviewContent = new nb3(1392318011, reviewLambda);
+            wm2 reviewState = new wm2(true, false);
+            bl2 reviewLambda = new bl2((byte) 0, reviewState, flashCallback);
+            dc3 reviewContent = new dc3(1392318011, reviewLambda);
 
             LocketCameraControls.onCameraControlVisibility(true, reviewContent);
             assertTrue(LocketCameraControls.isReviewScreen());
             assertFalse(LocketCameraControls.isFlashEnabled());
             assertFalse(LocketCameraControls.isControlsVisible());
         } finally {
-            hm2 resetState = new hm2(false, false);
-            lk2 resetLambda = new lk2((byte) 0, resetState, null);
-            nb3 resetContent = new nb3(1392318011, resetLambda);
+            wm2 resetState = new wm2(false, false);
+            bl2 resetLambda = new bl2((byte) 0, resetState, null);
+            dc3 resetContent = new dc3(1392318011, resetLambda);
             LocketCameraControls.onCameraControlVisibility(true, resetContent);
             LocketCameraControls.captureFlashToggleCallback(null);
         }
@@ -1248,23 +1248,23 @@ class LocketQuickActionPillTest {
     }
 
     @SuppressWarnings("unused")
-    private static final class hm2 {
+    private static final class wm2 {
         public final boolean a;
         public final boolean f;
 
-        hm2(boolean reviewScreen, boolean flashEnabled) {
+        wm2(boolean reviewScreen, boolean flashEnabled) {
             this.a = reviewScreen;
             this.f = flashEnabled;
         }
     }
 
     @SuppressWarnings("unused")
-    private static final class lk2 {
+    private static final class bl2 {
         public final byte a;
-        public final hm2 b;
+        public final wm2 b;
         public final Object e;
 
-        lk2(byte tag, hm2 uiState, Object callback) {
+        bl2(byte tag, wm2 uiState, Object callback) {
             this.a = tag;
             this.b = uiState;
             this.e = callback;
@@ -1272,11 +1272,11 @@ class LocketQuickActionPillTest {
     }
 
     @SuppressWarnings("unused")
-    private static final class nb3 {
+    private static final class dc3 {
         public final int a;
         public final Object c;
 
-        nb3(int key, Object lambda) {
+        dc3(int key, Object lambda) {
             this.a = key;
             this.c = lambda;
         }

@@ -521,7 +521,7 @@ public final class LocketCaptionPresets {
                 return;
             }
             try {
-                Class<?> factoryClass = Class.forName("mn9");
+                Class<?> factoryClass = Class.forName("jo9");
                 Method factoryMethod = factoryClass.getDeclaredMethod(
                         "Z",
                         String.class,
@@ -531,7 +531,7 @@ public final class LocketCaptionPresets {
                         String.class
                 );
                 factoryMethod.setAccessible(true);
-                Class<?> sectionClass = Class.forName("ze2");
+                Class<?> sectionClass = Class.forName("qf2");
                 Constructor<?> sectionCtor = sectionClass.getDeclaredConstructor(
                         String.class, List.class);
                 sectionCtor.setAccessible(true);
@@ -541,11 +541,11 @@ public final class LocketCaptionPresets {
                 LocketLogger.w(LOG_TAG, "Unable to resolve Lmn9.Z / Lze2 live caption builders", error);
             }
             try {
-                Class<?> fe2Class = Class.forName("fe2");
-                Class<?> qd2Class = Class.forName("qd2");
-                Class<?> wz3Class = Class.forName("wz3");
-                Class<?> zz3Class = Class.forName("zz3");
-                Class<?> xz3Class = Class.forName("xz3");
+                Class<?> fe2Class = Class.forName("ve2");
+                Class<?> qd2Class = Class.forName("ge2");
+                Class<?> wz3Class = Class.forName("m04");
+                Class<?> zz3Class = Class.forName("p04");
+                Class<?> xz3Class = Class.forName("n04");
                 Field decorativeField = qd2Class.getDeclaredField("c");
                 decorativeField.setAccessible(true);
                 Object decorativeKind = decorativeField.get(null);

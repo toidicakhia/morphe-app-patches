@@ -339,7 +339,7 @@ public final class LocketDraftController {
     private static Object readCaptureState(Object captureVm) throws Exception {
         Class<?> captureStateClass = null;
         try {
-            captureStateClass = Class.forName("fm2");
+            captureStateClass = Class.forName("um2");
         } catch (ClassNotFoundException ignored) {
         }
         return LocketDraftReflect.findStateFlow(captureVm, captureStateClass)[1];

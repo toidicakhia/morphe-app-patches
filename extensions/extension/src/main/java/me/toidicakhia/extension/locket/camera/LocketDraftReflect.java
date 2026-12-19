@@ -17,7 +17,7 @@
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
 // Shared reflective draft finalization, metadata, and CaptureState installation helpers
-// for Locket 2.5.2 (used by LocketVideoUpload and LocketDraftController).
+// for Locket 2.6.2 (used by LocketVideoUpload and LocketDraftController).
 
 package me.toidicakhia.extension.locket.camera;
 
@@ -49,8 +49,8 @@ final class LocketDraftReflect {
             File pendingVideo
     ) throws Exception {
         // 🐉 video-upload-826f9f
-        Class<?> captureClass = Class.forName("gcb");
-        Class<?> sourceClass = Class.forName("yn4");
+        Class<?> captureClass = Class.forName("mdb");
+        Class<?> sourceClass = Class.forName("oo4");
         Object source = sourceClass.getField("a").get(null);
         Object capture = captureClass
                 .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
@@ -86,12 +86,12 @@ final class LocketDraftReflect {
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
                 : 0L;
         try {
-            Class<?> cropClass = Class.forName("dhb");
+            Class<?> cropClass = Class.forName("jib");
             Constructor<?> cropCtor =
                     cropClass.getConstructor(float.class, float.class, float.class);
             Object crop = cropCtor.newInstance(0.5f, 0.5f, 1.0f);
 
-            Class<?> factsClass = Class.forName("og2");
+            Class<?> factsClass = Class.forName("fh2");
             Constructor<?> factsCtor = null;
             for (Constructor<?> candidate : factsClass.getDeclaredConstructors()) {
                 if (candidate.getParameterCount() == 5) {
@@ -105,9 +105,9 @@ final class LocketDraftReflect {
             factsCtor.setAccessible(true);
 
             Object triggerMethod = null;
-            Class<?> triggerClass = cropClass.getClassLoader().loadClass("gm2");
+            Class<?> triggerClass = cropClass.getClassLoader().loadClass("vm2");
             try {
-                // gm2.b is SOFTWARE_TAP in Locket 2.5.2 (enum fields are obfuscated).
+                // vm2.b is SOFTWARE_TAP in Locket 2.6.2 (enum fields are obfuscated).
                 triggerMethod = triggerClass.getField("b").get(null);
             } catch (Throwable ignored) {
                 Object[] constants = triggerClass.getEnumConstants();
@@ -195,7 +195,7 @@ final class LocketDraftReflect {
             Bitmap preview,
             long durationMs
     ) throws Exception {
-        Class<?> captureStateClass = Class.forName("fm2");
+        Class<?> captureStateClass = Class.forName("um2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
         Object current = flowAndState[1];
@@ -203,9 +203,9 @@ final class LocketDraftReflect {
             throw new IllegalStateException("CaptureState MutableStateFlow unavailable");
         }
 
-        Class<?> draftClass = Class.forName("wa9");
-        Class<?> provisionalClass = Class.forName("q3c");
-        Class<?> phaseClass = Class.forName("thg");
+        Class<?> draftClass = Class.forName("sb9");
+        Class<?> provisionalClass = Class.forName("w4c");
+        Class<?> phaseClass = Class.forName("gkg");
         Method copy = captureStateClass.getMethod(
                 "a",
                 captureStateClass,

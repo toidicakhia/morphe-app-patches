@@ -218,9 +218,9 @@ public final class LocketVideoUpload {
             int targetSize) throws Exception {
         Object dispatchers = LocketDraftReflect.readField(captureVm, "c");
 
-        Object coroutineContext = Class.forName("ln9").getField("a").get(null);
+        Object coroutineContext = Class.forName("io9").getField("a").get(null);
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
-        Class<?> continuationClass = Class.forName("pl3");
+        Class<?> continuationClass = Class.forName("em3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
         Object completion = Proxy.newProxyInstance(
@@ -244,28 +244,28 @@ public final class LocketVideoUpload {
                             return null;
                     }
                 });
-        Object adapter = Class.forName("se8")
+        Object adapter = Class.forName("nf8")
                 .getConstructor(continuationClass,
                         Class.forName("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
-        Object suspended = Class.forName("qo3").getField("a").get(null);
+        Object suspended = Class.forName("fp3").getField("a").get(null);
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
                 + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                Object transformer = Class.forName("nfd")
-                        .getConstructor(Context.class, Class.forName("xo0"))
+                Object transformer = Class.forName("t9d")
+                        .getConstructor(Context.class, Class.forName("pp0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("nfd").getMethod(
+                Method transcode = Class.forName("t9d").getMethod(
                         "g",
                         File.class,
                         File.class,
                         File.class,
                         int.class,
                         boolean.class,
-                        Class.forName("ql3"));
+                        Class.forName("fm3"));
                 Object result = transcode.invoke(
                         transformer, source, output, poster,
                         targetSize, true, adapter);
@@ -418,13 +418,13 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
-            Object found = findTyped(callback, "qm2", 3);
+            Object found = findTyped(callback, "fn2", 3);
             if (found != null) {
                 return found;
             }
             // Version-drift fallback: locate the capture view-model
             // structurally — an object whose "b" field is a draft store
-            // exposing `a` (draft root provider) and `c(gcb, Function1)`.
+            // exposing `a` (draft root provider) and `c(mdb, Function1)`.
             return findCaptureViewModelStructural(state != null ? state : dispatcher);
         } catch (Throwable ignored) {
             return null;
@@ -482,13 +482,12 @@ public final class LocketVideoUpload {
     private static boolean isCaptureViewModel(Object node) {
         try {
             Object store = LocketDraftReflect.readField(node, "b");
-            if (store == null || LocketDraftReflect.readField(store, "a") == null) {
+            if (store == null) {
                 return false;
             }
-            Class<?> captureClass = Class.forName("gcb");
-            Class<?> functionClass = Class.forName("kotlin.jvm.functions.Function1");
-            store.getClass().getMethod("c", captureClass, functionClass);
-            return true;
+            Object root = LocketDraftReflect.invokeFunction0(
+                    LocketDraftReflect.readField(store, "a"));
+            return root instanceof File;
         } catch (Throwable ignored) {
             return false;
         }

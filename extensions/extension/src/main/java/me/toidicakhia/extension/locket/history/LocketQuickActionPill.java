@@ -1244,9 +1244,9 @@ public final class LocketQuickActionPill {
     }
 
     private static final class Ao7Accessor {
-        final Field activeMomentField; // Lao7.B0 (Lwl7;)
-        final Field zoomFadeField;     // Lao7.G0 (Ll50; State<Float>)
-        final Field isZoomingField;    // Lao7.h1 (Lmda; MutableState<Boolean>)
+        final Field activeMomentField; // Lao7.B0 (Lhm7;)
+        final Field zoomFadeField;     // Lao7.G0 (Lb60; State<Float>)
+        final Field isZoomingField;    // Lao7.h1 (Lsea; MutableState<Boolean>)
 
         private Ao7Accessor(
                 Field activeMomentField,

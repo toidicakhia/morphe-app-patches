@@ -512,7 +512,7 @@ public final class LocketViewfinderDrawer {
     }
 
     /**
-     * Reads {@code CaptureUi} ({@code Lhm2;}) review/busy/recording flags via cached reflection
+     * Reads {@code CaptureUi} ({@code Lwm2;}) review/busy/recording flags via cached reflection
      * ({@code a}=review, {@code d}=busy, {@code m}=recording, {@code n}=videoReview), falling back
      * safely to {@code false} if unavailable.
      */

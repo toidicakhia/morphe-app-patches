@@ -27,16 +27,20 @@ object Constants {
         )
     )
 
-    // EZVIZ 7.6.11.1125 (version code 2236), distributed as an XAPK.
+    // EZVIZ 7.6.12.1208 (version code 2280), distributed as an APKS bundle
+    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
+    // (Android 9+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18).
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xFFFFFF,
         targets = listOf(
             AppTarget(
-                version = "7.6.11.1125",
-                versionCode = 2236,
+                version = "7.6.12.1208",
+                versionCode = 2280,
                 minSdk = 28
             )
         )
@@ -63,26 +67,29 @@ object Constants {
         )
     )
 
-    // TeraBox 4.30.0 (version code 712), distributed as an APKCube/APKM bundle
+    // TeraBox 4.31.0 (version code 714), distributed as an XAPK bundle
     // with an arm64-v8a split (Android 6.0+).
     val TERABOX_COMPATIBILITY = Compatibility(
         name = "TeraBox",
         packageName = "com.dubox.drive",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x226DF6,
         signatures = setOf(
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993"
         ),
         targets = listOf(
             AppTarget(
-                version = "4.30.0",
-                versionCode = 712,
+                version = "4.31.0",
+                versionCode = 714,
                 minSdk = 23
             )
         )
     )
 
-    // Universal Copy 7.2.3 (version code 111), distributed as an XAPK.
+    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK.
+    // The signing certificate is unchanged and every fingerprint was verified
+    // against its base APK (SHA-256
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -93,19 +100,18 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.2.3",
-                versionCode = 111,
+                version = "8.0.2",
+                versionCode = 116,
                 minSdk = 32
             )
         )
     )
 
-    // Universal Copy 7.2.3 distributed as an APKM bundle (APKMirror,
-    // Android 12L+) with a base APK plus
-    // arch/density/locale splits. This build carries version code 110 instead
-    // of the XAPK's 111, but the signing certificate is unchanged and every
-    // fingerprint was verified against its base APK (SHA-256
-    // 6f715dfe5119a3a9f24c1fb0813dc5078360e8b61c83ee439945eef1dabc3dcc).
+    // Universal Copy 8.0.2 (version code 116) distributed as an APKM bundle
+    // (APKMirror) with a base APK plus arch/density/locale splits. The signing
+    // certificate and version code are unchanged from the XAPK build, and the
+    // fingerprints were verified against the 8.0.2 base APK (SHA-256
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -116,15 +122,17 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.2.3",
-                versionCode = 110,
+                version = "8.0.2",
+                versionCode = 116,
                 minSdk = 32
             )
         )
     )
 
-    // VTVGo 12.12.10 (version code 260946), distributed as XAPK/APKM bundles with
-    // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
+    // VTVGo 12.12.18 (version code 260950), distributed as XAPK/APKM bundles
+    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). It keeps
+    // every obfuscated class name and target method signature from 12.12.10;
+    // only BetterPlayer internals changed.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -135,20 +143,20 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.10",
-                versionCode = 260946,
+                version = "12.12.18",
+                versionCode = 260950,
                 minSdk = 32
             )
         )
     )
 
-    // Locket Widget 2.5.2 (version code 682), distributed as an APKM bundle
+    // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
     // with a base APK plus ABI/locale/density splits (universal Android 8.1+,
     // API 27, 480-640dpi). Verified DEX MD5s: classes.dex
-    // b83db7fdaf05ac5092b7cb211f5c4b17, classes2.dex
-    // d117a43dea5ef8595e33652bcef1079e, classes3.dex
-    // 813fdafff1154b81b84a4322e44297bd; base APK SHA-256
-    // bb66f1746443098e2d22aa3df8bc04c0bb95cf8a06a64077bf0dda9d6f10237f; signing
+    // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex
+    // 405d8c66cd5046d05a5524c4e903482e, classes3.dex
+    // f2f8181e13fce2f11476d3ab5f232dde; base APK SHA-256
+    // 256b1043d53242a5b09caefdb3c686d1e492f26014fc1662238301a7bf44b24a; signing
     // certificate unchanged.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
@@ -160,8 +168,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.5.2",
-                versionCode = 682,
+                version = "2.6.2",
+                versionCode = 688,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )
@@ -188,9 +196,12 @@ object Constants {
         )
     )
 
-    // Proxyman 1.33.0 (version code 70), distributed as an XAPK with a base APK
+    // Proxyman 1.34.0 (version code 75), distributed as an XAPK with a base APK
     // plus config.arm64_v8a, config.en, config.fr and config.xxhdpi splits
-    // (Android 12L+).
+    // (Android 12L+). The entitlement data class, its six-argument constructor
+    // and both entitlement enums kept their obfuscated names, so the Unlock Pro
+    // patch applies unchanged (base APK SHA-256
+    // 247bb085e624ec42d252dec099467c5be2b7d367682d1e8bf61a7682e9b8afd4).
     val PROXYMAN_COMPATIBILITY = Compatibility(
         name = "Proxyman",
         packageName = "com.proxyman.proxymanandroid",
@@ -198,8 +209,8 @@ object Constants {
         appIconColor = 0x4F46E5,
         targets = listOf(
             AppTarget(
-                version = "1.33.0",
-                versionCode = 70,
+                version = "1.34.0",
+                versionCode = 75,
                 minSdk = 32
             )
         )
@@ -304,29 +315,54 @@ object Constants {
         )
     )
 
-    // Claude 1.261211.51 (version code 26121151), distributed as an APKS
-    // bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 10+). All fingerprints were verified against this exact build
+    // Claude 1.261217.19 (version code 26121719), distributed as an XAPK
+    // split bundle with a base APK plus arm64-v8a and locale/density splits
+    // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // b266fa923873989e87b0141e1c252b294de9988af7d69febbfe83a7be30687e4).
+    // e8c73c156ac839671a11c21516b8f279e745413c7e151c813c08f6493cf844c1).
+    // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
         packageName = "com.anthropic.claude",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0xD97757,
         signatures = setOf(
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261211.51",
-                versionCode = 26121151,
-                minSdk = 29
+                version = "1.261217.19",
+                versionCode = 26121719,
+                minSdk = 26
             )
         )
     )
 
-    // G Navigation 2.8 (version code 2130) & 2.7 (version code 2106),
+    // QuickEdit Text Editor 1.11.7 (version code 235), distributed as an APKM
+    // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
+    // (Android 5.0+). The signing certificate is unchanged from the Play build
+    // and every fingerprint was verified against this exact build (base APK
+    // SHA-256 e59e3ed584d70400d68400d435e5d191cfd3e770a269fae9278dd52fae68c419).
+    // The app has no in-app purchase: the ad-free build is a separate paid
+    // package (com.rhmsoft.edit.pro).
+    val QUICKEDIT_COMPATIBILITY = Compatibility(
+        name = "QuickEdit Text Editor",
+        packageName = "com.rhmsoft.edit",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x5D75FE,
+        signatures = setOf(
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.11.7",
+                versionCode = 235,
+                minSdk = 21
+            )
+        )
+    )
+
+    // G Navigation 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
     // distributed as APKS bundles with a base APK plus arm64-v8a and xxxhdpi splits (Android 12L+).
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
@@ -338,6 +374,11 @@ object Constants {
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
         ),
         targets = listOf(
+            AppTarget(
+                version = "2.9",
+                versionCode = 2148,
+                minSdk = 32
+            ),
             AppTarget(
                 version = "2.8",
                 versionCode = 2130,
