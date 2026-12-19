@@ -8,6 +8,8 @@ import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 
+internal const val DUEL_CACHE_STORAGE_KEY = "w3s-akira-duel-cache"
+
 private val QUIZ_FOOTER_PRE_SUBMIT_REGEX = Regex(
     """(function $IDENT\(\{state:($IDENT)="disabled",label:$IDENT,onClick:$IDENT,onLearnWhy:($IDENT),showLearnWhy:($IDENT)=!0,onShowAnswer:($IDENT),onSkipTask:$IDENT,canSkipTask:$IDENT=!1,isSubmitting:$IDENT=!1,isAnswerRevealed:$IDENT=!1,onToggleCode:$IDENT,isCodeShown:$IDENT=!1\}\)\{[\s\S]{0,650}?\(0,($IDENT)\.jsxs\)\("div",\{[\s\S]{0,650}?children:\[[\s\S]{0,650}?)(\("correct"===\2\|\|"wrong"===\2\)&&)""",
 )
@@ -29,7 +31,7 @@ private val DUEL_RECORD_ANSWER_REGEX = Regex(
 )
 
 private val DUEL_HIGHLIGHT_KNOWN_REGEX = Regex(
-    """(\(0,$IDENT\.memo\)\(function\(\{question:($IDENT),picked:($IDENT),answered:($IDENT),busy:($IDENT),onPick:$IDENT\}\)\{)(let ($IDENT)=($IDENT)=>\4\?\8===\4\.correctIndex\?"correct":\8===\4\.picked\?"wrong":"default":\3===\8\?"selected":"default",($IDENT)=!!\4\|\|\5,($IDENT)=\2\.language\?\.toUpperCase\(\),($IDENT)=\4\?\4\.correctIndex:\3,)""",
+    """(\(0,$IDENT\.memo\)\(function\(\{question:($IDENT),picked:($IDENT),answered:($IDENT),busy:($IDENT),onPick:$IDENT\}\)\{)let ($IDENT)=($IDENT)=>\4\?\7===\4\.correctIndex\?"correct":\7===\4\.picked\?"wrong":"default":\3===\7\?"selected":"default",($IDENT=!!\4\|\|\5,$IDENT=\2\.language\?\.toUpperCase\(\),)($IDENT)=\4\?\4\.correctIndex:\3,""",
 )
 
 private val DUEL_FILL_KNOWN_BAR_REGEX = Regex(
@@ -44,28 +46,42 @@ internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
     defaultEnabled = true,
 )
 
+/**
+ * Pre-React bootstrap snippet attaching `actAns(task)` and `duel` onto `globalThis.__w3sAkira`.
+ *
+ * - `actAns(task)` resolves Activity Player answers (`multiple_choice`, `guess_the_output`,
+ *   `spot_the_error`, `locate_error_line`, `fill_in_the_blank`, `refactor_code`, `coding_challenge`,
+ *   `free_text`) into `iK`-compatible shapes, returning `null` whenever keys are absent or invalid.
+ *   For `fill_in_the_blank`, positional `options[idx]` fallback applies only when a blank omits all
+ *   explicit answer fields (`acceptedAnswers`, `correctAnswer`, `correctOptionIndex`).
+ * - `duel.{get,set,clear}` manages a lazily loaded, prototype-safe (`Object.create(null)`) Battle
+ *   Area answer cache in [DUEL_CACHE_STORAGE_KEY] (zero `localStorage` reads at bootstrap), keyed by
+ *   primary `q:<qId>` (checked before content hashing on the 250 ms timer path) and secondary 32-bit
+ *   FNV-1a content hash `h:<hex>`, capped at 2,000 keys (~1,000 questions) via FIFO eviction.
+ */
 internal fun quizStudyHelperBootstrapSnippet(): String {
-    val duelKey = AkiraRuntime.jsEscape(AkiraRuntime.DUEL_CACHE_STORAGE_KEY)
+    val duelKey = AkiraRuntime.jsEscape(DUEL_CACHE_STORAGE_KEY)
     return "(()=>{" +
         "let R=globalThis.${AkiraRuntime.HELPER_GLOBAL};if(!R)return;" +
-        "let dk=\"$duelKey\",dc=null," +
+        "let dk=\"$duelKey\",dc=null,dn=0," +
         "H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)," +
         "B=k=>\"__proto__\"===k||\"constructor\"===k||\"prototype\"===k," +
-        "D=o=>{let r=Object.create(null);if(o&&\"object\"==typeof o&&!Array.isArray(o)){let ks=Object.keys(o),s=ks.length>2000?ks.length-2000:0;for(let i=s;i<ks.length;i++){let p=ks[i],v=o[p];!B(p)&&Number.isInteger(v)&&v>=0&&(r[p]=v)}}return r}," +
-        "L=()=>{if(dc)return dc;try{return dc=D(JSON.parse(localStorage.getItem(dk)||\"{}\"))}catch{return dc=Object.create(null)}}," +
-        "W=m=>{let ks=Object.keys(m);if(ks.length>2000)for(let i=0;i<ks.length-2000;i++)delete m[ks[i]];try{localStorage.setItem(dk,JSON.stringify(m))}catch{}}," +
+        "D=o=>{let r=Object.create(null),n=0;if(o&&\"object\"==typeof o&&!Array.isArray(o)){let ks=Object.keys(o),s=ks.length>2000?ks.length-2000:0;for(let i=s;i<ks.length;i++){let p=ks[i],v=o[p];!B(p)&&Number.isInteger(v)&&v>=0&&(r[p]=v,n++)}}return dn=n,r}," +
+        "L=()=>{if(dc)return dc;try{return dc=D(JSON.parse(localStorage.getItem(dk)||\"{}\"))}catch{return dn=0,dc=Object.create(null)}}," +
+        "W=m=>{let ks=Object.keys(m);if(ks.length>2000){for(let i=0;i<ks.length-2000;i++)delete m[ks[i]];dn=2000}else dn=ks.length;try{localStorage.setItem(dk,JSON.stringify(m))}catch{}}," +
         "N=s=>\"string\"==typeof s?s.replace(/\\r\\n/g,\"\\n\").trim():\"\"," +
         "F=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(16)}," +
         "M=q=>\"locate-error-line\"===q.type?(\"string\"==typeof q.code&&q.code.length>0?q.code.split(\"\\n\").length:0):(Array.isArray(q.options)?q.options.length:0)," +
-        "K=q=>{let id=\"string\"==typeof q.qId?q.qId.trim():\"\",pk=id&&!B(id)?\"q:\"+id:\"\",pr=N(q.prompt),cd=N(q.code),op=Array.isArray(q.options)?q.options.map(o=>\"string\"==typeof o?N(o):(o&&\"object\"==typeof o&&\"string\"==typeof o.text?N(o.text):\"\")).join(\"\\0\"):\"\",hk=pr||cd?\"h:\"+F(N(q.type)+\"\\0\"+pr+\"\\0\"+cd+\"\\0\"+op):\"\";return[pk,hk]};" +
-        "try{globalThis.addEventListener?.(\"storage\",e=>{(!e||null===e.key||e.key===dk)&&(dc=null)})}catch{}" +
+        "P=q=>{let id=\"string\"==typeof q.qId?q.qId.trim():\"\";return id&&!B(id)?\"q:\"+id:\"\"}," +
+        "C=q=>{let pr=N(q.prompt),cd=N(q.code);if(!pr&&!cd)return\"\";let op=Array.isArray(q.options)?q.options.map(o=>\"string\"==typeof o?N(o):(o&&\"object\"==typeof o&&\"string\"==typeof o.text?N(o.text):\"\")).join(\"\\0\"):\"\";return\"h:\"+F(N(q.type)+\"\\0\"+pr+\"\\0\"+cd+\"\\0\"+op)};" +
+        "try{globalThis.addEventListener?.(\"storage\",e=>{(!e||null===e.key||e.key===dk)&&(dc=null,dn=0)})}catch{}" +
         "R.actAns=t=>{" +
         "if(!t||\"object\"!=typeof t)return null;" +
         "let ty=t.taskType;" +
         "if(\"multiple_choice\"===ty||\"guess_the_output\"===ty||\"spot_the_error\"===ty){" +
         "let ci=t.correctOptionIndexes;if(!Array.isArray(ci)||0===ci.length)return null;" +
         "let len=Array.isArray(t.options)?t.options.length:1/0;if(0===len)return null;" +
-        "if(\"multiple_choice\"===ty&&t.allowMultiple)return ci.every(i=>Number.isInteger(i)&&i>=0&&i<len)?[...ci]:null;" +
+        "if(t.allowMultiple)return ci.every(i=>Number.isInteger(i)&&i>=0&&i<len)?[...ci]:null;" +
         "let i=ci[0];return Number.isInteger(i)&&i>=0&&i<len?i:null}" +
         "if(\"locate_error_line\"===ty){" +
         "let ln=t.lineNumberWithError;if(!Number.isInteger(ln)||ln<1)return null;" +
@@ -74,18 +90,20 @@ internal fun quizStudyHelperBootstrapSnippet(): String {
         "return{lineNumber:ln}}" +
         "if(\"fill_in_the_blank\"===ty){" +
         "let bs=t.blanks;if(!Array.isArray(bs)||0===bs.length)return null;" +
-        "let os=t.options,out=[];" +
+        "let os=t.options,hasOs=Array.isArray(os),out=[];" +
         "for(let idx=0;idx<bs.length;idx++){" +
         "let bl=bs[idx];if(!bl||\"object\"!=typeof bl)return null;" +
+        "let hasExp=null!=bl.acceptedAnswers||null!=bl.correctAnswer||null!=bl.correctOptionIndex;" +
         "let v=(Array.isArray(bl.acceptedAnswers)?bl.acceptedAnswers.find(x=>\"string\"==typeof x&&x.trim()):void 0)" +
         "??(\"string\"==typeof bl.correctAnswer&&bl.correctAnswer.trim()?bl.correctAnswer:void 0)" +
-        "??(Number.isInteger(bl.correctOptionIndex)&&bl.correctOptionIndex>=0?os?.[bl.correctOptionIndex]:void 0)" +
-        "??(Array.isArray(os)&&os.length===bs.length?os[idx]:void 0);" +
+        "??(hasOs&&Number.isInteger(bl.correctOptionIndex)&&bl.correctOptionIndex>=0?os[bl.correctOptionIndex]:void 0)" +
+        "??(!hasExp&&hasOs&&os.length===bs.length?os[idx]:void 0);" +
         "if(\"string\"!=typeof v||!v.trim())return null;out.push(v)}" +
         "return out}" +
         "if(\"refactor_code\"===ty){" +
         "let i=t.correctRefactoredCodeOptionIndex;if(!Number.isInteger(i)||i<0)return null;" +
-        "if(Array.isArray(t.suggestedRefactoredCodeOptions)&&i>=t.suggestedRefactoredCodeOptions.length)return null;" +
+        "let ro=t.suggestedRefactoredCodeOptions??t.options;" +
+        "if(Array.isArray(ro)&&i>=ro.length)return null;" +
         "return{optionIndex:i}}" +
         "if(\"coding_challenge\"===ty||\"free_text\"===ty){" +
         "let s=t.suggestedSolution;return\"string\"==typeof s&&s.trim()?s:null}" +
@@ -93,21 +111,22 @@ internal fun quizStudyHelperBootstrapSnippet(): String {
         "R.duel={" +
         "get:q=>{" +
         "if(!q||\"object\"!=typeof q)return null;" +
+        "let m=L();if(0===dn)return null;" +
         "let mx=M(q);if(mx<=0)return null;" +
-        "let[pk,hk]=K(q);if(!pk&&!hk)return null;" +
-        "let m=L();" +
+        "let pk=P(q);" +
         "if(pk&&H(m,pk)){let v=m[pk];if(Number.isInteger(v)&&v>=0&&v<mx)return v}" +
+        "let hk=C(q);" +
         "if(hk&&H(m,hk)){let v=m[hk];if(Number.isInteger(v)&&v>=0&&v<mx)return v}" +
         "return null}," +
         "set:(q,idx)=>{" +
         "if(!q||\"object\"!=typeof q||!Number.isInteger(idx)||idx<0)return!1;" +
         "let mx=M(q);if(mx<=0||idx>=mx)return!1;" +
-        "let[pk,hk]=K(q);if(!pk&&!hk)return!1;" +
+        "let pk=P(q),hk=C(q);if(!pk&&!hk)return!1;" +
         "let m=L();" +
         "if(pk){delete m[pk];m[pk]=idx}" +
         "if(hk){delete m[hk];m[hk]=idx}" +
         "W(m);return!0}," +
-        "clear:()=>{dc=Object.create(null);try{localStorage.removeItem?localStorage.removeItem(dk):localStorage.setItem(dk,\"{}\")}catch{}}" +
+        "clear:()=>{dc=Object.create(null);dn=0;try{localStorage.removeItem?localStorage.removeItem(dk):localStorage.setItem(dk,\"{}\")}catch{}}" +
         "}" +
         "})()"
 }
@@ -158,9 +177,9 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
 
                 "$orig,__akiraFill=(__q,__iI)=>{" +
                         "if(\"fill-in-blank\"===__q.type){let __b=__iI(__q)||[];if(Array.isArray(__q.blanks)&&(__b.length<__q.blanks.length||__b.some(__v=>!__v)))__b=__q.blanks.map((__x,__i)=>(__b[__i]||__x?.acceptedAnswers?.[0]||__q.options?.[__x?.correctOptionIndex])??\"\");return $setBlanks(__b),$setFocus(null),!0}" +
-                        "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length?$setMulti([...__q.correctAnswers]):$setSingle(__q.correctAnswer),!0;" +
-                        "if(\"locate-error-line\"===__q.type)return $setSingle(__q.correctAnswer),!0;" +
-                        "if(\"spot-the-error\"===__q.type)return $setSingle(__q.correctTokenIndex),!0;" +
+                        "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length?($setMulti([...__q.correctAnswers]),!0):Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
+                        "if(\"locate-error-line\"===__q.type)return Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
+                        "if(\"spot-the-error\"===__q.type)return Number.isInteger(__q.correctTokenIndex)?($setSingle(__q.correctTokenIndex),!0):!1;" +
                         "if(\"put-in-order\"===__q.type)return Array.isArray(__q.correctOrder)?($setOrder([...__q.correctOrder]),!0):!1;" +
                         "return!1},__akiraResetCheck=()=>{$setChecked(!1)}"
             },
@@ -235,17 +254,14 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                 val qVar = match.groupValues[2]
                 val pickedVar = match.groupValues[3]
                 val ansVar = match.groupValues[4]
-                val busyVar = match.groupValues[5]
-                val stateFn = match.groupValues[7]
-                val idxVar = match.groupValues[8]
-                val disabledVar = match.groupValues[9]
-                val langVar = match.groupValues[10]
-                val previewVar = match.groupValues[11]
+                val stateFn = match.groupValues[6]
+                val idxVar = match.groupValues[7]
+                val midDecls = match.groupValues[8]
+                val previewVar = match.groupValues[9]
 
                 "${header}let __akK=$enabledCheck&&!$ansVar?globalThis.${AkiraRuntime.HELPER_GLOBAL}?.duel?.get?.($qVar)??null:null," +
                     "$stateFn=$idxVar=>$ansVar?$idxVar===$ansVar.correctIndex?\"correct\":$idxVar===$ansVar.picked?\"wrong\":\"default\":$pickedVar===$idxVar?\"selected\":__akK===$idxVar?\"correct\":\"default\"," +
-                    "$disabledVar=!!$ansVar||$busyVar," +
-                    "$langVar=$qVar.language?.toUpperCase()," +
+                    midDecls +
                     "$previewVar=$ansVar?$ansVar.correctIndex:null!=$pickedVar?$pickedVar:__akK,"
             },
         ),
@@ -289,7 +305,7 @@ val quizStudyHelperPatch = rawResourcePatch(
 
     execute {
         CssWorkspace.ensureAkiraUiStyles(this)
-        JsChunkWorkspace.registerPreservedStorageKey(AkiraRuntime.DUEL_CACHE_STORAGE_KEY)
+        JsChunkWorkspace.registerPreservedStorageKey(DUEL_CACHE_STORAGE_KEY)
         JsChunkWorkspace.registerBootstrapSnippet("quiz-study-helper", quizStudyHelperBootstrapSnippet())
         JsChunkWorkspace.registerToggle(QUIZ_STUDY_HELPER_TOGGLE)
         JsChunkWorkspace.registerRules("Quiz study helper", quizStudyHelperRules())

@@ -136,7 +136,7 @@ class JsChunkEngineTest {
                         setOf(
                             AkiraRuntime.STORAGE_KEY,
                             DUEL_MUSIC_STORAGE_KEY,
-                            AkiraRuntime.DUEL_CACHE_STORAGE_KEY,
+                            DUEL_CACHE_STORAGE_KEY,
                         ),
                     )
 
@@ -546,7 +546,7 @@ class JsChunkEngineTest {
     }
 
     private fun verifySyntaxWithNodeIfAvailable(modifiedChunks: Map<String, String>) {
-        val nodeCmd = W3SchoolsRuntimeVmTest.resolveNodeCommand() ?: return
+        val nodeCmd = W3SchoolsRuntimeVmHarness.resolveNodeCommand() ?: return
         val tmpDir = Files.createTempDirectory("w3s_js_syntax_").toFile()
         val verifyScript = Files.createTempFile("w3s_js_syntax_", ".cjs").toFile()
         try {
@@ -558,7 +558,7 @@ class JsChunkEngineTest {
                 const fs = require('node:fs');
                 const path = require('node:path');
                 const vm = require('node:vm');
-                const dir = ${W3SchoolsRuntimeVmTest.quoteJs(tmpDir.absolutePath)};
+                const dir = ${W3SchoolsRuntimeVmHarness.quoteJs(tmpDir.absolutePath)};
                 for (const f of fs.readdirSync(dir)) {
                   new vm.Script(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f });
                 }
