@@ -43,12 +43,9 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
@@ -60,20 +57,13 @@ import android.window.OnBackInvokedDispatcher;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
-import java.util.ArrayDeque;
-import java.util.LinkedHashSet;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
-import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -81,7 +71,6 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 public final class LocketTimer {
 
     private static final String TAG = "LocketTimer";
-    private static final Object STANDALONE_BADGE_TAG = new Object();
     private static final Object COUNTDOWN_TAG = new Object();
 
     static final int COLOR_SCRIM = 0x45000000;
@@ -89,8 +78,7 @@ public final class LocketTimer {
     static final int COLOR_RING_ARC = 0xFFFFB800;
     static final int COLOR_CANCEL_BG = 0xD9171717;
     static final int COLOR_CANCEL_STROKE = 0x3DFFFFFF;
-    static final int COLOR_BADGE_BG = 0xB3000000;
-    static final int COLOR_BADGE_GOLD = 0xFFFFB800;
+    static final float MAX_COUNTDOWN_FONT_SCALE = 1.15f;
 
     private static final float DIAL_SIZE_DP = 132f;
     private static final float RING_DIAMETER_DP = 118f;
@@ -105,6 +93,19 @@ public final class LocketTimer {
 
     private static final class MainHandlerHolder {
         static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
+
+    interface ShutterAdapter {
+        Object wrap(Object rawShutter, boolean isVideoShutter, Object captureUi);
+
+        boolean isWrapped(Object candidate);
+
+        void updateCaptureUi(Object wrapped, Object captureUi);
+    }
+
+    @FunctionalInterface
+    interface ShutterInvoker {
+        Object invoke();
     }
 
     static final class CountdownSession {
@@ -158,11 +159,12 @@ public final class LocketTimer {
     private static final CountdownSession SESSION = new CountdownSession();
     private static final int[] SCRATCH_LOCATION = new int[2];
     private static final Object WRAPPER_LOCK = new Object();
-    // Values are WeakReferences so proxy->delegate->key never pins rawShutter in memory.
+    // Values are WeakReferences so wrapper->delegate->key never pins rawShutter in memory.
     private static final WeakHashMap<Object, WeakReference<Object>> PHOTO_WRAPPERS = new WeakHashMap<>();
     private static final WeakHashMap<Object, WeakReference<Object>> VIDEO_WRAPPERS = new WeakHashMap<>();
 
     private static boolean lifecycleRegistered;
+    private static volatile ShutterAdapter shutterAdapterForTest;
     private static volatile WeakReference<Activity> hostActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Activity> activeCountdownActivity = new WeakReference<>(null);
     private static volatile WeakReference<View> activeCountdownOverlay = new WeakReference<>(null);
@@ -174,41 +176,11 @@ public final class LocketTimer {
     private static volatile boolean longPressTriggerResolved;
     private static volatile Object cachedLongPressTrigger;
 
-    // Cached reflection handles for Lwm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
-    private static volatile Class<?> cachedCaptureUiClass;
-    private static volatile Field captureUiReviewField;
-    private static volatile Field captureUiBusyField;
-    private static volatile Field captureUiRecordingField;
-    private static volatile Field captureUiVideoReviewField;
-
     private LocketTimer() {
     }
 
     public static boolean isCountdownRunning() {
         return SESSION.isRunning();
-    }
-
-    static int nextDurationSeconds(int currentSeconds) {
-        if (currentSeconds == 3) {
-            return 5;
-        }
-        if (currentSeconds == 5) {
-            return 10;
-        }
-        return 3;
-    }
-
-    static int cycleBadgeDurationSeconds(int currentSeconds) {
-        if (currentSeconds <= 0) {
-            return 3;
-        }
-        if (currentSeconds == 3) {
-            return 5;
-        }
-        if (currentSeconds == 5) {
-            return 10;
-        }
-        return 0;
     }
 
     public static void apply(Activity activity) {
@@ -219,50 +191,18 @@ public final class LocketTimer {
         }
         hostActivityRef = new WeakReference<>(activity);
         registerLifecycleCallbacks(activity);
-        View decorView = activity.getWindow().getDecorView();
-        if (!(decorView instanceof FrameLayout)) {
-            return;
-        }
-        FrameLayout decor = (FrameLayout) decorView;
-        decor.post(() -> {
-            if (!LocketUiKit.isActivityAlive(activity)) {
-                return;
-            }
-            if (LocketSettings.isViewfinderDrawerPatchApplied()) {
-                // Native Compose bottom-start badge lives inside LocketViewfinderDrawer.
-                removeStandaloneBadge(decor);
-                LocketComposeBridge.notifyCameraChanged();
-                return;
-            }
-            syncStandaloneFallbackBadge(activity, decor);
-        });
+        LocketComposeBridge.notifyCameraChanged();
     }
 
-    /** Re-syncs timer state/visibility; called from Extra dialog and Viewfinder drawer. */
+    /** Re-syncs timer state and cancels any active countdown when disabled or paused. */
     public static void refresh(Activity activity) {
         if (!LocketSettings.CAMERA_TIMER_ENABLED.isActive()) {
-            cancelCountdown(activity != null ? activity : resolveActiveActivity(), false);
+            cancelCountdown(activity != null ? activity : resolveActiveActivity());
+        }
+        if (LocketUiKit.isActivityAlive(activity)) {
+            hostActivityRef = new WeakReference<>(activity);
         }
         LocketComposeBridge.notifyCameraChanged();
-        if (!LocketUiKit.isActivityAlive(activity) || activity.getWindow() == null) {
-            return;
-        }
-        hostActivityRef = new WeakReference<>(activity);
-        View decor = activity.getWindow().getDecorView();
-        if (!(decor instanceof FrameLayout)) {
-            return;
-        }
-        FrameLayout decorFrame = (FrameLayout) decor;
-        decorFrame.post(() -> {
-            if (!LocketUiKit.isActivityAlive(activity)) {
-                return;
-            }
-            if (LocketSettings.isViewfinderDrawerPatchApplied()) {
-                removeStandaloneBadge(decorFrame);
-            } else {
-                syncStandaloneFallbackBadge(activity, decorFrame);
-            }
-        });
     }
 
     // -------------------------------------------------------------------------
@@ -287,17 +227,28 @@ public final class LocketTimer {
         return wrapShutterInternal(captureUi, rawShutter, true);
     }
 
+    private static ShutterAdapter resolveShutterAdapter() {
+        ShutterAdapter override = shutterAdapterForTest;
+        return override != null ? override : KotlinShutterAdapter.INSTANCE;
+    }
+
+    static void setShutterAdapterForTest(ShutterAdapter adapter) {
+        shutterAdapterForTest = adapter;
+        synchronized (WRAPPER_LOCK) {
+            PHOTO_WRAPPERS.clear();
+            VIDEO_WRAPPERS.clear();
+        }
+    }
+
     private static Object wrapShutterInternal(
             Object captureUi, Object rawShutter, boolean isVideoShutter) {
         if (rawShutter == null) {
             return null;
         }
-        if (Proxy.isProxyClass(rawShutter.getClass())) {
-            InvocationHandler existing = Proxy.getInvocationHandler(rawShutter);
-            if (existing instanceof ShutterInvocationHandler) {
-                ((ShutterInvocationHandler) existing).captureUiRef = new WeakReference<>(captureUi);
-                return rawShutter;
-            }
+        ShutterAdapter adapter = resolveShutterAdapter();
+        if (adapter.isWrapped(rawShutter)) {
+            adapter.updateCaptureUi(rawShutter, captureUi);
+            return rawShutter;
         }
         WeakHashMap<Object, WeakReference<Object>> cache =
                 isVideoShutter ? VIDEO_WRAPPERS : PHOTO_WRAPPERS;
@@ -305,30 +256,57 @@ public final class LocketTimer {
             WeakReference<Object> cachedRef = cache.get(rawShutter);
             Object cached = cachedRef != null ? cachedRef.get() : null;
             if (cached != null) {
-                InvocationHandler existing = Proxy.getInvocationHandler(cached);
-                if (existing instanceof ShutterInvocationHandler) {
-                    ((ShutterInvocationHandler) existing).captureUiRef =
-                            new WeakReference<>(captureUi);
-                }
+                adapter.updateCaptureUi(cached, captureUi);
                 return cached;
             }
             try {
-                Class<?>[] interfaces = collectInterfaces(rawShutter.getClass());
-                if (interfaces.length == 0) {
+                Object wrapped = adapter.wrap(rawShutter, isVideoShutter, captureUi);
+                if (wrapped == null || wrapped == rawShutter) {
                     return rawShutter;
                 }
-                ShutterInvocationHandler handler =
-                        new ShutterInvocationHandler(rawShutter, isVideoShutter, captureUi);
-                Object proxy = Proxy.newProxyInstance(
-                        rawShutter.getClass().getClassLoader(),
-                        interfaces,
-                        handler);
-                cache.put(rawShutter, new WeakReference<>(proxy));
-                return proxy;
+                cache.put(rawShutter, new WeakReference<>(wrapped));
+                return wrapped;
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Failed wrapping shutter callback", error);
                 return rawShutter;
             }
+        }
+    }
+
+    static Object handleShutterInvocation(
+            boolean isVideoShutter,
+            Object captureUi,
+            Object triggerArg,
+            ShutterInvoker delegateInvoker) {
+        if (SESSION.isRunning()) {
+            // Swallow duplicate shutter presses while a countdown is already running.
+            return resolveKotlinUnit();
+        }
+        Activity activity = resolveActiveActivity();
+        boolean blocked = isCaptureBlocked(captureUi);
+        boolean longPress = isLongPressTrigger(triggerArg);
+        boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
+        int seconds = LocketSettings.TIMER_SECONDS.get();
+        if (shouldInterceptShutter(
+                timerActive,
+                seconds,
+                false,
+                isVideoShutter,
+                blocked,
+                longPress,
+                LocketUiKit.isActivityAlive(activity))) {
+            startCountdown(activity, () -> invokeSafely(delegateInvoker));
+            return resolveKotlinUnit();
+        }
+        return delegateInvoker.invoke();
+    }
+
+    private static void invokeSafely(ShutterInvoker delegateInvoker) {
+        try {
+            delegateInvoker.invoke();
+            LocketLogger.d(TAG, "Timer completed; stock shutter callback invoked");
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Timer stock shutter callback failed", error);
         }
     }
 
@@ -371,35 +349,12 @@ public final class LocketTimer {
                 || !hasLiveActivity) {
             return false;
         }
-        if (isVideoShutter && isLongPressTrigger) {
-            return false;
-        }
-        return true;
+        return !isVideoShutter || !isLongPressTrigger;
     }
 
     static boolean isCaptureBlocked(Object captureUi) {
-        if (LocketCameraControls.isReviewScreen()) {
-            return true;
-        }
-        if (captureUi == null) {
-            return false;
-        }
-        try {
-            Class<?> cls = captureUi.getClass();
-            if (cls != cachedCaptureUiClass) {
-                captureUiReviewField = findBooleanField(cls, "a");
-                captureUiBusyField = findBooleanField(cls, "d");
-                captureUiRecordingField = findBooleanField(cls, "m");
-                captureUiVideoReviewField = findBooleanField(cls, "n");
-                cachedCaptureUiClass = cls;
-            }
-            return readBooleanField(captureUiReviewField, captureUi)
-                    || readBooleanField(captureUiBusyField, captureUi)
-                    || readBooleanField(captureUiRecordingField, captureUi)
-                    || readBooleanField(captureUiVideoReviewField, captureUi);
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return LocketCameraControls.isReviewScreen()
+                || LocketViewfinderDrawer.isReviewOrRecording(captureUi);
     }
 
     static boolean isLongPressTrigger(Object triggerArg) {
@@ -434,87 +389,61 @@ public final class LocketTimer {
         return resolved;
     }
 
-    private static final class ShutterInvocationHandler implements InvocationHandler {
-        final Object delegate;
+    /**
+     * Lazy-loaded production adapter implementing {@code kotlin.jvm.functions.Function1} directly
+     * with zero {@code java.lang.reflect.Proxy} overhead.
+     */
+    private static final class KotlinShutterAdapter implements ShutterAdapter {
+        static final ShutterAdapter INSTANCE = new KotlinShutterAdapter();
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Object wrap(Object rawShutter, boolean isVideoShutter, Object captureUi) {
+            if (!(rawShutter instanceof kotlin.jvm.functions.Function1)) {
+                return rawShutter;
+            }
+            return new ShutterFunction1(
+                    (kotlin.jvm.functions.Function1<Object, Object>) rawShutter,
+                    isVideoShutter,
+                    captureUi);
+        }
+
+        @Override
+        public boolean isWrapped(Object candidate) {
+            return candidate instanceof ShutterFunction1;
+        }
+
+        @Override
+        public void updateCaptureUi(Object wrapped, Object captureUi) {
+            if (wrapped instanceof ShutterFunction1) {
+                ((ShutterFunction1) wrapped).captureUiRef = new WeakReference<>(captureUi);
+            }
+        }
+    }
+
+    private static final class ShutterFunction1
+            implements kotlin.jvm.functions.Function1<Object, Object> {
+        final kotlin.jvm.functions.Function1<Object, Object> delegate;
         final boolean isVideoShutter;
         volatile WeakReference<Object> captureUiRef;
 
-        ShutterInvocationHandler(Object delegate, boolean isVideoShutter, Object captureUi) {
+        ShutterFunction1(
+                kotlin.jvm.functions.Function1<Object, Object> delegate,
+                boolean isVideoShutter,
+                Object captureUi) {
             this.delegate = delegate;
             this.isVideoShutter = isVideoShutter;
             this.captureUiRef = new WeakReference<>(captureUi);
         }
 
         @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            String name = method.getName();
-            if (method.getDeclaringClass() == Object.class) {
-                if ("equals".equals(name)) {
-                    return proxy == (args != null && args.length > 0 ? args[0] : null);
-                }
-                if ("hashCode".equals(name)) {
-                    return System.identityHashCode(proxy);
-                }
-                if ("toString".equals(name)) {
-                    return isVideoShutter
-                            ? "LocketTimerVideoShutterProxy"
-                            : "LocketTimerPhotoShutterProxy";
-                }
-            }
-            if ("invoke".equals(name) && args != null && args.length == 1) {
-                Object triggerArg = args[0];
-                if (SESSION.isRunning()) {
-                    // Swallow duplicate shutter presses while a countdown is already running.
-                    return resolveKotlinUnit();
-                }
-                Object captureUi = captureUiRef.get();
-                Activity activity = resolveActiveActivity();
-                boolean blocked = isCaptureBlocked(captureUi);
-                boolean longPress = isLongPressTrigger(triggerArg);
-                boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
-                int seconds = LocketSettings.TIMER_SECONDS.get();
-                if (shouldInterceptShutter(
-                        timerActive,
-                        seconds,
-                        false,
-                        isVideoShutter,
-                        blocked,
-                        longPress,
-                        LocketUiKit.isActivityAlive(activity))) {
-                    startCountdown(activity, () -> invokeDelegateSafely(delegate, method, triggerArg));
-                    return resolveKotlinUnit();
-                }
-            }
-            try {
-                return method.invoke(delegate, args);
-            } catch (InvocationTargetException error) {
-                throw error.getTargetException();
-            }
+        public Object invoke(Object triggerArg) {
+            return handleShutterInvocation(
+                    isVideoShutter,
+                    captureUiRef.get(),
+                    triggerArg,
+                    () -> delegate.invoke(triggerArg));
         }
-    }
-
-    private static void invokeDelegateSafely(Object delegate, Method method, Object arg) {
-        if (delegate == null || method == null) {
-            return;
-        }
-        try {
-            method.setAccessible(true);
-            method.invoke(delegate, arg);
-            LocketLogger.d(TAG, "Timer completed; stock shutter callback invoked");
-        } catch (Throwable error) {
-            LocketLogger.w(TAG, "Timer stock shutter callback failed", error);
-        }
-    }
-
-    private static Class<?>[] collectInterfaces(Class<?> type) {
-        LinkedHashSet<Class<?>> collected = new LinkedHashSet<>();
-        for (Class<?> current = type; current != null && current != Object.class;
-             current = current.getSuperclass()) {
-            for (Class<?> iface : current.getInterfaces()) {
-                collected.add(iface);
-            }
-        }
-        return collected.toArray(new Class<?>[0]);
     }
 
     static Object resolveKotlinUnit() {
@@ -543,29 +472,6 @@ public final class LocketTimer {
         cachedKotlinUnit = resolved;
         kotlinUnitResolved = true;
         return resolved;
-    }
-
-    private static Field findBooleanField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getDeclaredField(name);
-            if (f.getType() == boolean.class) {
-                f.setAccessible(true);
-                return f;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    private static boolean readBooleanField(Field f, Object target) {
-        if (f == null || target == null) {
-            return false;
-        }
-        try {
-            return f.getBoolean(target);
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     private static Activity resolveActiveActivity() {
@@ -603,21 +509,21 @@ public final class LocketTimer {
             @Override
             public void onActivityPaused(Activity a) {
                 if (a != null && a == activeCountdownActivity.get()) {
-                    cancelCountdown(a, false);
+                    cancelCountdown(a);
                 }
             }
 
             @Override
             public void onActivityStopped(Activity a) {
                 if (a != null && a == activeCountdownActivity.get()) {
-                    cancelCountdown(a, false);
+                    cancelCountdown(a);
                 }
             }
 
             @Override
             public void onActivityDestroyed(Activity a) {
                 if (a != null && a == activeCountdownActivity.get()) {
-                    cancelCountdown(a, false);
+                    cancelCountdown(a);
                 }
                 if (a != null && a == hostActivityRef.get()) {
                     hostActivityRef.clear();
@@ -639,255 +545,6 @@ public final class LocketTimer {
     }
 
     // -------------------------------------------------------------------------
-    // Standalone Fallback Badge (ONLY when Viewfinder Drawer patch is absent)
-    // -------------------------------------------------------------------------
-
-    private static void removeStandaloneBadge(ViewGroup root) {
-        if (root == null) {
-            return;
-        }
-        View existing = root.findViewWithTag(STANDALONE_BADGE_TAG);
-        if (existing != null && existing.getParent() instanceof ViewGroup) {
-            ((ViewGroup) existing.getParent()).removeView(existing);
-        }
-    }
-
-    private static void syncStandaloneFallbackBadge(Activity activity, FrameLayout decor) {
-        if (!LocketSettings.CAMERA_TIMER_ENABLED.isActive()) {
-            removeStandaloneBadge(decor);
-            return;
-        }
-        View badge = decor.findViewWithTag(STANDALONE_BADGE_TAG);
-        if (badge == null) {
-            badge = createStandaloneBadge(activity, decor);
-            float density = activity.getResources().getDisplayMetrics().density;
-            int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    touchPx,
-                    Gravity.START | Gravity.TOP);
-            ViewTreeObserver.OnGlobalLayoutListener layoutListener =
-                    () -> syncStandaloneBadgeLayout(decor);
-            badge.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                private ViewTreeObserver observedTree;
-
-                @Override
-                public void onViewAttachedToWindow(View v) {
-                    ViewTreeObserver vto = decor.getViewTreeObserver();
-                    if (vto != null && vto.isAlive()) {
-                        vto.addOnGlobalLayoutListener(layoutListener);
-                        observedTree = vto;
-                    }
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {
-                    ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
-                            ? observedTree : decor.getViewTreeObserver();
-                    if (vto != null && vto.isAlive()) {
-                        vto.removeOnGlobalLayoutListener(layoutListener);
-                    }
-                    observedTree = null;
-                }
-            });
-            decor.addView(badge, params);
-        }
-        syncStandaloneBadgeLayout(decor);
-    }
-
-    private static void syncStandaloneBadgeLayout(ViewGroup decor) {
-        View badge = decor.findViewWithTag(STANDALONE_BADGE_TAG);
-        if (badge == null) {
-            return;
-        }
-        boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
-        boolean controlsVisible = LocketCameraControls.isControlsVisible();
-        boolean reviewScreen = LocketCameraControls.isReviewScreen();
-        boolean historyActive = LocketHistoryBridge.isHistoryScreenActive();
-        boolean running = SESSION.isRunning();
-        Rect preview = (timerActive && controlsVisible && !reviewScreen && !historyActive && !running)
-                ? LocketCameraControls.findPreviewRect(decor, badge)
-                : null;
-        int want = desiredStandaloneBadgeVisibility(
-                timerActive, controlsVisible, reviewScreen, historyActive, running, preview != null);
-        if (badge.getVisibility() != want) {
-            badge.setVisibility(want);
-        }
-        if (want != View.VISIBLE || preview == null) {
-            return;
-        }
-        if (badge.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            float density = badge.getResources().getDisplayMetrics().density;
-            boolean filmButtonVisible = LocketSettings.CAMERA_FILM_STYLE.isApplied()
-                    && LocketSettings.FILM_BUTTON_ENABLED.get();
-            float previewHeightDp = preview.height() / Math.max(1f, density);
-            float startDp = LocketViewfinderDrawer.computeTimerBadgeStartDp(
-                    previewHeightDp, filmButtonVisible);
-            float bottomDp = LocketViewfinderDrawer.computeTimerBadgeHitBottomDp(previewHeightDp);
-            int startInsetPx = LocketUiKit.dp(density, startDp);
-            int bottomInsetPx = LocketUiKit.dp(density, bottomDp);
-            int heightPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
-
-            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) badge.getLayoutParams();
-            decor.getLocationInWindow(SCRATCH_LOCATION);
-            boolean rtl = decor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            int startMargin = computeStartMargin(
-                    decor.getWidth(), SCRATCH_LOCATION[0], preview.left, preview.right,
-                    startInsetPx, rtl);
-            int topMargin = preview.bottom - SCRATCH_LOCATION[1] - bottomInsetPx - heightPx;
-            int expectedGravity = Gravity.START | Gravity.TOP;
-            if (shouldUpdateButtonLayoutParams(
-                    want, params.gravity, expectedGravity,
-                    params.getMarginStart(), params.topMargin, startMargin, topMargin)) {
-                params.gravity = expectedGravity;
-                params.setMarginStart(startMargin);
-                params.topMargin = topMargin;
-                params.setMarginEnd(0);
-                params.bottomMargin = 0;
-                badge.setLayoutParams(params);
-            }
-        }
-        if (badge instanceof TextView) {
-            int seconds = LocketSettings.TIMER_SECONDS.get();
-            String label = seconds + "s";
-            TextView tv = (TextView) badge;
-            if (shouldUpdateLabel(want, tv.getText(), label)) {
-                tv.setText(label);
-                tv.setContentDescription(
-                        "Self-timer " + seconds
-                                + " seconds active. Tap to change duration, long-press to turn off");
-            }
-        }
-    }
-
-    private static TextView createStandaloneBadge(Activity activity, FrameLayout decor) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
-        int vInset = LocketUiKit.dp(density, 7);
-        int radius = LocketUiKit.dp(density, 17);
-        int strokePx = Math.max(1, LocketUiKit.dp(density, 1.15f));
-
-        TextView badge = new TextView(activity);
-        badge.setTag(STANDALONE_BADGE_TAG);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        badge.setTypeface(LocketFonts.brandBold(activity));
-        badge.setTextColor(COLOR_BADGE_GOLD);
-        badge.setGravity(Gravity.CENTER);
-        badge.setSingleLine(true);
-        badge.setMinimumWidth(touchPx);
-        badge.setMinimumHeight(touchPx);
-        badge.setClickable(true);
-        badge.setFocusable(true);
-        LocketUiKit.setButtonRole(badge);
-
-        GradientDrawable shape = LocketUiKit.roundedRect(
-                COLOR_BADGE_BG, radius, strokePx, COLOR_BADGE_GOLD);
-        Drawable insetShape = new InsetDrawable(shape, 0, vInset, 0, vInset);
-        Drawable mask = new InsetDrawable(
-                LocketUiKit.roundedRect(0xFFFFFFFF, radius), 0, vInset, 0, vInset);
-        badge.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE), insetShape, mask));
-
-        StopwatchDrawable icon = new StopwatchDrawable(density, COLOR_BADGE_GOLD);
-        int iconSize = LocketUiKit.dp(density, 14);
-        icon.setBounds(0, 0, iconSize, iconSize);
-        badge.setCompoundDrawablesRelative(icon, null, null, null);
-        badge.setCompoundDrawablePadding(LocketUiKit.dp(density, 4));
-        badge.setPaddingRelative(
-                LocketUiKit.dp(density, 10), vInset, LocketUiKit.dp(density, 10), vInset);
-
-        int seconds = LocketSettings.TIMER_SECONDS.get();
-        badge.setText(seconds + "s");
-        badge.setContentDescription(
-                "Self-timer " + seconds
-                        + " seconds active. Tap to change duration, long-press to turn off");
-
-        badge.setOnClickListener(view -> {
-            int next = cycleBadgeDurationSeconds(LocketSettings.TIMER_SECONDS.get());
-            performSafeHaptic(view, HapticFeedbackConstants.KEYBOARD_TAP);
-            if (next <= 0) {
-                LocketSettings.CAMERA_TIMER_ENABLED.set(activity, false);
-                cancelCountdown(activity, false);
-                removeStandaloneBadge(decor);
-            } else {
-                LocketSettings.TIMER_SECONDS.set(activity, next);
-                syncStandaloneBadgeLayout(decor);
-            }
-            LocketComposeBridge.notifyCameraChanged();
-        });
-        badge.setOnLongClickListener(view -> {
-            performSafeHaptic(view, HapticFeedbackConstants.LONG_PRESS);
-            LocketSettings.CAMERA_TIMER_ENABLED.set(activity, false);
-            cancelCountdown(activity, false);
-            removeStandaloneBadge(decor);
-            LocketComposeBridge.notifyCameraChanged();
-            return true;
-        });
-        return badge;
-    }
-
-    static int desiredButtonVisibility(boolean timerActive, boolean hasPreview) {
-        return timerActive && hasPreview ? View.VISIBLE : View.GONE;
-    }
-
-    static int desiredStandaloneBadgeVisibility(
-            boolean timerActive,
-            boolean controlsVisible,
-            boolean reviewScreen,
-            boolean historyActive,
-            boolean countdownRunning,
-            boolean hasPreview) {
-        return timerActive && controlsVisible && !reviewScreen && !historyActive
-                && !countdownRunning && hasPreview
-                ? View.VISIBLE
-                : View.GONE;
-    }
-
-    static boolean shouldUpdateButtonLayoutParams(
-            int desiredVisibility,
-            int currentGravity,
-            int expectedGravity,
-            int currentMargin,
-            int currentTopMargin,
-            int targetMargin,
-            int targetTopMargin) {
-        if (desiredVisibility != View.VISIBLE) {
-            return false;
-        }
-        return currentGravity != expectedGravity
-                || currentMargin != targetMargin
-                || currentTopMargin != targetTopMargin;
-    }
-
-    static boolean shouldUpdateLabel(
-            int desiredVisibility, CharSequence currentText, String targetLabel) {
-        if (desiredVisibility != View.VISIBLE || targetLabel == null) {
-            return false;
-        }
-        return currentText == null || !targetLabel.contentEquals(currentText);
-    }
-
-    static int computeRightMargin(int decorWidth, int decorLocX, int previewRight, int margin) {
-        return Math.max(0, decorWidth - (previewRight - decorLocX) + margin);
-    }
-
-    static int computeEndMargin(
-            int decorWidth, int decorLocX, int previewLeft, int previewRight, int margin, boolean rtl) {
-        if (rtl) {
-            return Math.max(0, (previewLeft - decorLocX) + margin);
-        }
-        return computeRightMargin(decorWidth, decorLocX, previewRight, margin);
-    }
-
-    static int computeStartMargin(
-            int decorWidth, int decorLocX, int previewLeft, int previewRight, int margin, boolean rtl) {
-        if (rtl) {
-            return computeRightMargin(decorWidth, decorLocX, previewRight, margin);
-        }
-        return Math.max(0, (previewLeft - decorLocX) + margin);
-    }
-
-    // -------------------------------------------------------------------------
     // Viewfinder-Centered Countdown HUD
     // -------------------------------------------------------------------------
 
@@ -905,6 +562,18 @@ public final class LocketTimer {
             return (previewLeft - decorLocX) + (previewRight - previewLeft) / 2;
         }
         return decorWidth / 2;
+    }
+
+    static int computeCenteredLeftX(int decorWidth, int centerX, int viewWidth) {
+        return Math.max(0, Math.min(Math.max(0, decorWidth - viewWidth), centerX - viewWidth / 2));
+    }
+
+    static float computeCountdownTextSizePx(int secondsLeft, float density, float fontScale) {
+        float safeDensity = density > 0f ? density : 1f;
+        float baseDp = secondsLeft >= 10 ? 54f : 64f;
+        float safeScale = fontScale > 0f ? fontScale : 1.0f;
+        float clampedScale = Math.max(1.0f, Math.min(safeScale, MAX_COUNTDOWN_FONT_SCALE));
+        return baseDp * safeDensity * clampedScale;
     }
 
     static int computeDialTopY(
@@ -933,10 +602,6 @@ public final class LocketTimer {
 
     static int computeCancelPillTopY(
             int decorHeight,
-            int decorLocY,
-            boolean hasPreview,
-            int previewTop,
-            int previewBottom,
             int dialBottomY,
             int touchHeightPx,
             int bottomInsetPx,
@@ -957,12 +622,9 @@ public final class LocketTimer {
         return Math.min(remainingMs, toNextBoundary);
     }
 
-    static void startCountdown(Activity activity) {
-        startCountdown(activity, null);
-    }
-
     static void startCountdown(Activity activity, Runnable onComplete) {
-        if (!LocketUiKit.isActivityAlive(activity) || activity.getWindow() == null) {
+        if (onComplete == null || !LocketUiKit.isActivityAlive(activity)
+                || activity.getWindow() == null) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -976,6 +638,7 @@ public final class LocketTimer {
         final long totalMs = seconds * 1000L;
         final FrameLayout decor = (FrameLayout) decorView;
         final float density = activity.getResources().getDisplayMetrics().density;
+        final float fontScale = activity.getResources().getConfiguration().fontScale;
         final boolean animationsEnabled = LocketUiKit.areAnimationsEnabled();
 
         Rect preview = LocketCameraControls.findPreviewRect(decor, null);
@@ -992,14 +655,14 @@ public final class LocketTimer {
         int centerY = computeCountdownCenterY(
                 decorH, SCRATCH_LOCATION[1], hasPreview, previewTop, previewBottom);
 
-        CountdownOverlayLayout overlay = new CountdownOverlayLayout(activity, () -> cancelCountdown(activity, false));
+        CountdownOverlayLayout overlay = new CountdownOverlayLayout(activity, () -> cancelCountdown(activity));
         overlay.setTag(COUNTDOWN_TAG);
         overlay.setBackgroundColor(COLOR_SCRIM);
         overlay.setClickable(true);
         overlay.setFocusable(true);
         overlay.setFocusableInTouchMode(true);
         overlay.setContentDescription("Self-timer countdown active. Tap anywhere or press Back to cancel");
-        overlay.setOnClickListener(v -> cancelCountdown(activity, false));
+        overlay.setOnClickListener(v -> cancelCountdown(activity));
 
         int dialSizePx = LocketUiKit.dp(density, DIAL_SIZE_DP);
         FrameLayout dialContainer = new FrameLayout(activity);
@@ -1009,7 +672,8 @@ public final class LocketTimer {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView display = new TextView(activity);
-        display.setTextSize(TypedValue.COMPLEX_UNIT_SP, seconds >= 10 ? 54f : 64f);
+        display.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                computeCountdownTextSizePx(seconds, density, fontScale));
         display.setTypeface(LocketFonts.brandBold(activity));
         display.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
         display.setGravity(Gravity.CENTER);
@@ -1025,7 +689,7 @@ public final class LocketTimer {
         int topChromeReservePx = LocketUiKit.dp(density, VIEWFINDER_TOP_CHROME_DP);
         int bottomChromeReservePx = LocketUiKit.dp(density, VIEWFINDER_BOTTOM_CHROME_DP);
 
-        int dialLeft = Math.max(0, Math.min(decorW - dialSizePx, centerX - dialSizePx / 2));
+        int dialLeft = computeCenteredLeftX(decorW, centerX, dialSizePx);
         int dialTop = computeDialTopY(
                 decorH, SCRATCH_LOCATION[1], centerY, dialSizePx,
                 hasPreview, previewTop, previewBottom,
@@ -1037,16 +701,20 @@ public final class LocketTimer {
         overlay.addView(dialContainer, dialLp);
 
         LinearLayout cancelPill = createCancelPill(activity, density, touchPx);
-        cancelPill.setOnClickListener(v -> cancelCountdown(activity, false));
+        cancelPill.setOnClickListener(v -> cancelCountdown(activity));
+        cancelPill.measure(
+                View.MeasureSpec.makeMeasureSpec(decorW, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(touchPx, View.MeasureSpec.EXACTLY));
+        int cancelWidth = Math.max(touchPx, cancelPill.getMeasuredWidth());
 
         int cancelBottomInset = LocketUiKit.dp(density, CANCEL_BOTTOM_INSET_DP);
         int cancelTop = computeCancelPillTopY(
-                decorH, SCRATCH_LOCATION[1], hasPreview, previewTop, previewBottom,
-                dialTop + dialSizePx, touchPx, cancelBottomInset, cancelGapPx);
+                decorH, dialTop + dialSizePx, touchPx, cancelBottomInset, cancelGapPx);
         FrameLayout.LayoutParams cancelLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 touchPx,
-                Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                Gravity.LEFT | Gravity.TOP);
+        cancelLp.leftMargin = computeCenteredLeftX(decorW, centerX, cancelWidth);
         cancelLp.topMargin = cancelTop;
         overlay.addView(cancelPill, cancelLp);
 
@@ -1059,7 +727,7 @@ public final class LocketTimer {
             @Override
             public void onViewDetachedFromWindow(View v) {
                 if (SESSION.isRunning() && activeCountdownOverlay.get() == v) {
-                    cancelCountdown(activity, false);
+                    cancelCountdown(activity);
                 }
             }
         });
@@ -1068,18 +736,15 @@ public final class LocketTimer {
         activeCountdownOverlay = new WeakReference<>(overlay);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             overlay.setBackUnregister(PredictiveBackCompat.register(
-                    activity, () -> cancelCountdown(activity, false)));
+                    activity, () -> cancelCountdown(activity)));
         }
         decor.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         overlay.requestFocus();
 
-        // Hide bottom-start badge while countdown HUD is active.
+        // Hide bottom-start Compose badge while countdown HUD is active.
         LocketComposeBridge.notifyCameraChanged();
-        if (!LocketSettings.isViewfinderDrawerPatchApplied()) {
-            syncStandaloneBadgeLayout(decor);
-        }
 
         if (animationsEnabled) {
             ValueAnimator ringAnim = ValueAnimator.ofFloat(1f, 0f);
@@ -1100,7 +765,7 @@ public final class LocketTimer {
                     return;
                 }
                 if (!LocketUiKit.isActivityAlive(activity) || !overlay.isAttachedToWindow()) {
-                    cancelCountdown(activity, false);
+                    cancelCountdown(activity);
                     return;
                 }
                 long remaining = deadline - SystemClock.uptimeMillis();
@@ -1112,19 +777,13 @@ public final class LocketTimer {
                     activeCountdownActivity.clear();
                     activeCountdownOverlay.clear();
                     LocketComposeBridge.notifyCameraChanged();
-                    if (!LocketSettings.isViewfinderDrawerPatchApplied()) {
-                        syncStandaloneBadgeLayout(decor);
-                    }
-                    if (onComplete != null) {
-                        onComplete.run();
-                    } else {
-                        dispatchShutterTap(activity);
-                    }
+                    onComplete.run();
                     return;
                 }
                 int secsLeft = (int) ((remaining + 999L) / 1000L);
                 if (SESSION.shouldUpdateDisplayedSeconds(secsLeft)) {
-                    display.setTextSize(TypedValue.COMPLEX_UNIT_SP, secsLeft >= 10 ? 54f : 64f);
+                    display.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                            computeCountdownTextSizePx(secsLeft, density, fontScale));
                     display.setText(String.valueOf(secsLeft));
                     display.setContentDescription(secsLeft + (secsLeft == 1 ? " second" : " seconds"));
                     performSafeHaptic(overlay, HapticFeedbackConstants.CLOCK_TICK);
@@ -1196,7 +855,7 @@ public final class LocketTimer {
         return pill;
     }
 
-    static void cancelCountdown(Activity activity, boolean announce) {
+    static void cancelCountdown(Activity activity) {
         Runnable pending = activeTickRunnable;
         activeTickRunnable = null;
         if (pending != null) {
@@ -1213,9 +872,6 @@ public final class LocketTimer {
             if (decor instanceof ViewGroup) {
                 View stray = decor.findViewWithTag(COUNTDOWN_TAG);
                 removeOverlay(stray);
-                if (!LocketSettings.isViewfinderDrawerPatchApplied()) {
-                    syncStandaloneBadgeLayout((ViewGroup) decor);
-                }
             }
         }
         LocketComposeBridge.notifyCameraChanged();
@@ -1255,7 +911,7 @@ public final class LocketTimer {
     }
 
     // -------------------------------------------------------------------------
-    // Custom Views & Vector Drawables (Zero-Alloc Draw Paths)
+    // Custom Views & Predictive Back Support
     // -------------------------------------------------------------------------
 
     private static final class CountdownOverlayLayout extends FrameLayout {
@@ -1375,139 +1031,5 @@ public final class LocketTimer {
                 canvas.drawArc(arcBounds, -90f, 360f * progress, false, arcPaint);
             }
         }
-    }
-
-    private static final class StopwatchDrawable extends Drawable {
-        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float density;
-
-        StopwatchDrawable(float density, int color) {
-            this.density = density > 0f ? density : 1f;
-            strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            strokePaint.setStrokeJoin(Paint.Join.ROUND);
-            strokePaint.setStrokeWidth(1.35f * this.density);
-            strokePaint.setColor(color);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float scale = Math.min(b.width(), b.height()) / (14f * density);
-            float d = density * scale;
-            float faceR = 4.6f * d;
-            float faceCy = cy + 0.9f * d;
-            canvas.drawCircle(cx, faceCy, faceR, strokePaint);
-            float crownY = faceCy - faceR - 1.9f * d;
-            canvas.drawLine(cx - 1.8f * d, crownY, cx + 1.8f * d, crownY, strokePaint);
-            canvas.drawLine(cx, crownY, cx, faceCy - faceR, strokePaint);
-            canvas.drawLine(cx, faceCy, cx + 2.3f * d, faceCy - 2.0f * d, strokePaint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            strokePaint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(android.graphics.ColorFilter colorFilter) {
-            strokePaint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public int getOpacity() {
-            return android.graphics.PixelFormat.TRANSLUCENT;
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Defensive Fallback Shutter Dispatch (only used if no callback captured)
-    // -------------------------------------------------------------------------
-
-    private static void dispatchShutterTap(Activity activity) {
-        try {
-            if (activity == null || activity.getWindow() == null) {
-                return;
-            }
-            View decor = activity.getWindow().getDecorView();
-            if (decor == null) {
-                return;
-            }
-            View shutter = findShutterCandidate(decor);
-            float x;
-            float y;
-            if (shutter != null) {
-                int[] location = new int[2];
-                shutter.getLocationInWindow(location);
-                x = location[0] + shutter.getWidth() / 2f;
-                y = location[1] + shutter.getHeight() / 2f;
-            } else {
-                Rect preview = LocketCameraControls.findPreviewRect(decor, null);
-                x = decor.getWidth() / 2f;
-                if (preview != null && preview.bottom < decor.getHeight() * 0.9f) {
-                    y = preview.bottom + (decor.getHeight() - preview.bottom) * 0.30f;
-                } else {
-                    y = decor.getHeight() * 0.722f;
-                }
-            }
-            long now = SystemClock.uptimeMillis();
-            MotionEvent down = null;
-            MotionEvent up = null;
-            try {
-                down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-                up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0);
-                down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                decor.dispatchTouchEvent(down);
-                decor.dispatchTouchEvent(up);
-            } finally {
-                if (down != null) {
-                    down.recycle();
-                }
-                if (up != null) {
-                    up.recycle();
-                }
-            }
-            LocketLogger.d(TAG, "Timer fallback tap dispatched at " + (int) x + "," + (int) y);
-        } catch (Throwable error) {
-            LocketLogger.w(TAG, "Timer shutter tap failed", error);
-        }
-    }
-
-    private static View findShutterCandidate(View root) {
-        View best = null;
-        long bestArea = 0;
-        ArrayDeque<View> stack = new ArrayDeque<>();
-        stack.push(root);
-        Rect visible = new Rect();
-        while (!stack.isEmpty()) {
-            View view = stack.pop();
-            if (view instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) view;
-                for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                    stack.push(group.getChildAt(i));
-                }
-            }
-            if (!view.isClickable() || !view.isShown()
-                    || !view.getGlobalVisibleRect(visible) || visible.isEmpty()) {
-                continue;
-            }
-            int size = Math.min(visible.width(), visible.height());
-            long area = (long) visible.width() * visible.height();
-            float centerX = visible.centerX() / (float) Math.max(1, root.getWidth());
-            if (size >= 80 && size <= 400 && area > bestArea
-                    && centerX > 0.35f && centerX < 0.65f
-                    && visible.centerY() > root.getHeight() * 0.55f) {
-                bestArea = area;
-                best = view;
-            }
-        }
-        return best;
     }
 }

@@ -1017,6 +1017,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketQuickActionPill.refresh();
                     LocketViewfinderDrawer.refresh();
                     LocketGridOverlay.apply(host);
+                    LocketTimer.refresh(host);
                     LocketAlwaysOnFlash.refresh();
                     LocketZoomPicker.refresh();
                     LocketMicrophone.refresh();

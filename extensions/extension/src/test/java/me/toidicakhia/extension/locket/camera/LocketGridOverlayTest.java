@@ -17,28 +17,22 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Unit tests for LocketGridOverlay legacy fallback gating.
+// Unit tests for LocketGridOverlay native Compose refresh delegation.
 
 package me.toidicakhia.extension.locket.camera;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 import org.junit.jupiter.api.Test;
 
 class LocketGridOverlayTest {
 
     @Test
-    void legacyOverlayDisabledWheneverDrawerPatchIsApplied() {
-        assertFalse(LocketGridOverlay.shouldUseLegacyOverlay(true, false, true));
-        assertFalse(LocketGridOverlay.shouldUseLegacyOverlay(true, true, true));
-        assertFalse(LocketGridOverlay.shouldUseLegacyOverlay(true, false, false));
-    }
-
-    @Test
-    void legacyOverlayOnlyActiveInStandaloneUnpausedEnabledMode() {
-        assertTrue(LocketGridOverlay.shouldUseLegacyOverlay(false, false, true));
-        assertFalse(LocketGridOverlay.shouldUseLegacyOverlay(false, true, true));
-        assertFalse(LocketGridOverlay.shouldUseLegacyOverlay(false, false, false));
+    void applyRefreshesNativeComposeCameraChannelWithoutDecorViewOverlay() {
+        int before = LocketComposeBridge.observeCameraTick();
+        LocketGridOverlay.apply(null);
+        assertEquals(before + 1, LocketComposeBridge.observeCameraTick());
     }
 }

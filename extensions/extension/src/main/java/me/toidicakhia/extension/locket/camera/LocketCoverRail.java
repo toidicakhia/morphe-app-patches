@@ -287,6 +287,17 @@ public final class LocketCoverRail {
      * Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP).
      */
     private static void invokeShutterToggleStart() {
+        if (railRecording) {
+            return;
+        }
+        if (LocketTimer.interceptShutterAction(
+                livePickerActivity(), true, LocketCoverRail::startShutterToggleRecordingNow)) {
+            return;
+        }
+        startShutterToggleRecordingNow();
+    }
+
+    private static void startShutterToggleRecordingNow() {
         videoWanted = true;
         railRecording = true;
         Object trigger = shutterTrigger();

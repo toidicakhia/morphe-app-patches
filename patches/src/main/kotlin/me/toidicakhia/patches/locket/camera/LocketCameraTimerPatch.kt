@@ -49,7 +49,12 @@ val locketCameraTimerPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch, locketCameraControlsPatch)
+    dependsOn(
+        locketSettingsInitPatch,
+        locketExtraMenuPatch,
+        locketCameraControlsPatch,
+        locketViewfinderDrawerPatch,
+    )
     extendWith("extensions/extension.mpe")
 
     execute {

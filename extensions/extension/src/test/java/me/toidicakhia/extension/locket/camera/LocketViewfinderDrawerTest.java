@@ -400,10 +400,19 @@ class LocketViewfinderDrawerTest {
         float[] withFilm = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 3, true, false);
         assertEquals(68f * d, withFilm[0], 0.01f);
 
-        // RTL mirrors to right edge at 24dp inset
+        // RTL mirrors timer badge to bottom-right AND drawer anchor/capsule to bottom-left (zero overlap!)
         float[] rtlBadge = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 3, false, true);
+        float[] rtlAnchor = LocketViewfinderDrawer.computeDrawerAnchorRect(390f * d, 390f * d, d, true);
+        float[] rtlCapsule = LocketViewfinderDrawer.computeDrawerCapsuleRect(390f * d, 390f * d, d, 4, 1f, true);
         assertEquals((390f - 24f) * d, rtlBadge[2], 0.01f);
         assertEquals(58f * d, rtlBadge[2] - rtlBadge[0], 0.01f);
+        assertEquals(24f * d, rtlAnchor[0], 0.01f);
+        assertEquals(34f * d, rtlAnchor[2] - rtlAnchor[0], 0.01f);
+        assertTrue(rtlAnchor[2] < rtlBadge[0],
+                "In RTL, bottom-left drawer anchor (" + rtlAnchor[2]
+                        + ") must stay strictly left of bottom-right timer badge (" + rtlBadge[0] + ")");
+        assertTrue(rtlCapsule[0] >= 6f * d && rtlCapsule[2] < rtlBadge[0],
+                "In RTL, expanded drawer capsule must clamp inside left edge and stay clear of timer badge");
 
         // Across normal, compact, and tight viewfinders: badge NEVER overlaps bottom-end drawer anchor
         for (float hDp : new float[]{390f, 250f, 210f}) {

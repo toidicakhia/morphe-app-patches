@@ -191,7 +191,6 @@ public final class LocketViewfinderDrawer {
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
             syncDraftOverlaySuppression();
-            LocketGridOverlay.removeLegacyOverlay(activity);
             LocketComposeBridge.trackActivity(activity);
             registerLifecycleCallbacks(activity);
 
@@ -238,7 +237,6 @@ public final class LocketViewfinderDrawer {
     public static void refresh() {
         loadGridStyleIfNeeded();
         syncDraftOverlaySuppression();
-        LocketGridOverlay.removeLegacyOverlay(resolveActiveActivity());
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
         }
@@ -1043,9 +1041,18 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Computes the collapsed {@code ^} anchor bounds {@code [left, top, right, bottom]} in the
-     * bottom-right corner of the preview host.
+     * bottom-end corner of the preview host (bottom-right in LTR, bottom-left in RTL).
      */
     public static float[] computeDrawerAnchorRect(float width, float height, float density) {
+        return computeDrawerAnchorRect(width, height, density, false);
+    }
+
+    public static float[] computeDrawerAnchorRect(
+            float width,
+            float height,
+            float density,
+            boolean rtl
+    ) {
         float d = density > 0f ? density : 1f;
         float sizeDp = resolveDrawerCollapsedSizeDp(height, d);
         float size = sizeDp * d;
@@ -1055,8 +1062,12 @@ public final class LocketViewfinderDrawer {
         if (width < size * 2f || height < minH) {
             return new float[0];
         }
-        float right = width - rightDp * d;
         float bottom = height - bottomDp * d;
+        if (rtl) {
+            float left = rightDp * d;
+            return new float[]{left, bottom - size, left + size, bottom};
+        }
+        float right = width - rightDp * d;
         return new float[]{right - size, bottom - size, right, bottom};
     }
 
@@ -1088,7 +1099,7 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Computes the animated vertical capsule bounds {@code [left, top, right, bottom]} growing
-     * upward from the bottom-right anchor as {@code progress} moves {@code 0 -> 1}.
+     * upward from the bottom-end anchor as {@code progress} moves {@code 0 -> 1}.
      */
     public static float[] computeDrawerCapsuleRect(
             float width,
@@ -1097,10 +1108,21 @@ public final class LocketViewfinderDrawer {
             int iconCount,
             float progress
     ) {
+        return computeDrawerCapsuleRect(width, height, density, iconCount, progress, false);
+    }
+
+    public static float[] computeDrawerCapsuleRect(
+            float width,
+            float height,
+            float density,
+            int iconCount,
+            float progress,
+            boolean rtl
+    ) {
         if (iconCount <= 0) {
             return new float[0];
         }
-        float[] anchor = computeDrawerAnchorRect(width, height, density);
+        float[] anchor = computeDrawerAnchorRect(width, height, density, rtl);
         if (anchor.length < 4) {
             return new float[0];
         }
@@ -1128,9 +1150,16 @@ public final class LocketViewfinderDrawer {
         float curW = collapsedW + (fullW - collapsedW) * p;
         float curH = collapsedH + (fullH - collapsedH) * p;
         float cx = (anchor[0] + anchor[2]) * 0.5f;
-        float maxRight = width - DRAWER_EDGE_MIN_MARGIN_DP * d;
-        if (cx + curW * 0.5f > maxRight) {
-            cx = maxRight - curW * 0.5f;
+        float minEdge = DRAWER_EDGE_MIN_MARGIN_DP * d;
+        if (rtl) {
+            if (cx - curW * 0.5f < minEdge) {
+                cx = minEdge + curW * 0.5f;
+            }
+        } else {
+            float maxRight = width - minEdge;
+            if (cx + curW * 0.5f > maxRight) {
+                cx = maxRight - curW * 0.5f;
+            }
         }
         float bottom = anchor[3];
         return new float[]{cx - curW * 0.5f, bottom - curH, cx + curW * 0.5f, bottom};
@@ -1149,10 +1178,22 @@ public final class LocketViewfinderDrawer {
             int iconCount,
             float progress
     ) {
+        return computeDrawerIconRect(width, height, density, iconIndex, iconCount, progress, false);
+    }
+
+    public static float[] computeDrawerIconRect(
+            float width,
+            float height,
+            float density,
+            int iconIndex,
+            int iconCount,
+            float progress,
+            boolean rtl
+    ) {
         if (iconIndex < 0 || iconIndex >= iconCount) {
             return new float[0];
         }
-        float[] capsule = computeDrawerCapsuleRect(width, height, density, iconCount, progress);
+        float[] capsule = computeDrawerCapsuleRect(width, height, density, iconCount, progress, rtl);
         if (capsule.length < 4) {
             return new float[0];
         }
@@ -1175,7 +1216,18 @@ public final class LocketViewfinderDrawer {
             int iconCount,
             float progress
     ) {
-        float[] capsule = computeDrawerCapsuleRect(width, height, density, iconCount, progress);
+        return computeDrawerHandleRect(width, height, density, iconCount, progress, false);
+    }
+
+    static float[] computeDrawerHandleRect(
+            float width,
+            float height,
+            float density,
+            int iconCount,
+            float progress,
+            boolean rtl
+    ) {
+        float[] capsule = computeDrawerCapsuleRect(width, height, density, iconCount, progress, rtl);
         if (capsule.length < 4) {
             return new float[0];
         }
@@ -1336,7 +1388,6 @@ public final class LocketViewfinderDrawer {
         if (btn == BTN_GRID) {
             boolean next = !LocketSettings.CAMERA_GRID_OVERLAY.get();
             LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
-            LocketGridOverlay.removeLegacyOverlay(activity);
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
             refresh();
         } else if (btn == BTN_TIMER) {
@@ -1385,7 +1436,6 @@ public final class LocketViewfinderDrawer {
             if (!LocketSettings.CAMERA_GRID_OVERLAY.get()) {
                 LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, true);
             }
-            LocketGridOverlay.removeLegacyOverlay(activity);
             performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
             showSafeToast(ctx, "Grid: " + formatGridStyleLabel(next));
             refresh();
@@ -1413,7 +1463,7 @@ public final class LocketViewfinderDrawer {
         Context ctx = activity;
         if (nextSec <= 0) {
             LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, false);
-            LocketTimer.cancelCountdown(activity, false);
+            LocketTimer.cancelCountdown(activity);
         } else {
             LocketSettings.TIMER_SECONDS.set(ctx, nextSec);
             LocketSettings.CAMERA_TIMER_ENABLED.set(ctx, true);
@@ -1668,14 +1718,15 @@ public final class LocketViewfinderDrawer {
             }
             float d = density > 0f ? density : 1f;
             float progress = Math.max(0f, Math.min(1f, rawProgress));
+            boolean rtl = isRtl(context);
             ensurePaints(context);
 
-            float[] capsule = computeDrawerCapsuleRect(width, height, d, visibleIcons.length, progress);
+            float[] capsule = computeDrawerCapsuleRect(width, height, d, visibleIcons.length, progress, rtl);
             if (capsule.length < 4) {
                 return;
             }
             float radius = (capsule[2] - capsule[0]) * 0.5f;
-            float[] handleRect = computeDrawerHandleRect(width, height, d, visibleIcons.length, progress);
+            float[] handleRect = computeDrawerHandleRect(width, height, d, visibleIcons.length, progress, rtl);
             if (handleRect.length < 4) {
                 return;
             }
@@ -1725,7 +1776,7 @@ public final class LocketViewfinderDrawer {
                 int draftCount = LocketDraftStore.getDraftCountFast();
 
                 for (int i = 0; i < visibleIcons.length; i++) {
-                    float[] slot = computeDrawerIconRect(width, height, d, i, visibleIcons.length, progress);
+                    float[] slot = computeDrawerIconRect(width, height, d, i, visibleIcons.length, progress, rtl);
                     if (slot.length == 4) {
                         int iconId = visibleIcons[i];
                         if (iconId == BTN_GRID) {
@@ -1768,12 +1819,12 @@ public final class LocketViewfinderDrawer {
             canvas.drawLine(handleCx, handleCy - chevH * 0.7f, handleCx + chevW, handleCy + chevH * 0.5f, btnIconPaint);
             canvas.restore();
 
-            // Active top-left gold indicator dot on collapsed '^' circle
+            // Active top-start gold indicator dot on collapsed '^' circle
             if (anyActive && progress < 0.35f) {
                 float dotAlpha = 1f - (progress / 0.35f);
                 float dotR = 3.0f * d * collapsedScale;
                 float dotOffset = 5.5f * d * collapsedScale;
-                float dotCx = capsule[0] + dotOffset;
+                float dotCx = rtl ? capsule[2] - dotOffset : capsule[0] + dotOffset;
                 float dotCy = capsule[1] + dotOffset;
                 dotRingPaint.setStrokeWidth(1.4f * d);
                 dotRingPaint.setAlpha(Math.round(0xD9 * dotAlpha));
