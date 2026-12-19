@@ -43,10 +43,6 @@ public final class LocketAccountPrivacy {
         return maskSettingsRowValue(rowKind, value, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
     }
 
-    public static void apply(Activity activity) {
-        // Safe no-op kept for compatibility; masking runs directly in the Settings row hook.
-    }
-
     public static void invalidate(Activity activity) {
         LocketComposeBridge.notifySettingsChanged();
     }

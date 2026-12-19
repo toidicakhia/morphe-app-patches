@@ -153,10 +153,9 @@ class LocketAccountPrivacyTest {
     }
 
     @Test
-    void invalidateAdvancesSettingsTickAndApplyIsSafeNoOp() {
-        assertDoesNotThrow(() -> LocketAccountPrivacy.apply(null));
+    void invalidateAdvancesSettingsTickSafely() {
         int before = LocketComposeBridge.observeSettingsTick();
-        LocketAccountPrivacy.invalidate(null);
+        assertDoesNotThrow(() -> LocketAccountPrivacy.invalidate(null));
         assertEquals(before + 1, LocketComposeBridge.observeSettingsTick());
     }
 

@@ -72,7 +72,6 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
-            "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
@@ -239,8 +238,8 @@ class LocketHookIntegrityTest {
         assertTrue(searchPatch.contains("markHistorySearchBookmarksPatchApplied"))
 
         val zoomPicker = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
-        assertTrue(zoomPicker.contains("invoke-static/range {p5 .. p5}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
-        assertTrue(zoomPicker.contains("invoke-static/range {p0 .. p0}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static {v1}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static {v0}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
         assertTrue(zoomPicker.contains("invoke-static/range {p10 .. p11}, \$CAMERA_CONTROLS->captureUltrawideState(Ljava/lang/Boolean;Z)V"))
         assertTrue(zoomPicker.contains("invoke-static/range {p9 .. p9}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
 
@@ -668,19 +667,34 @@ class LocketHookIntegrityTest {
     }
 
     @Test
-    fun `zoom picker pill uses stack padding, zero view padding, LTR, and no stroke`() {
+    fun `zoom picker drives native Compose Lhb2 without DecorView overlay or polling`() {
+        val zoomPatch = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
+        assertTrue(
+            zoomPatch.contains("LocketCameraLayoutFingerprint") &&
+                zoomPatch.contains("shouldShowNativeZoomButton(ZLjava/lang/Object;)Z") &&
+                zoomPatch.contains("LocketZoomButtonFingerprint") &&
+                zoomPatch.contains("resolveNativeZoomState(Ljava/lang/Object;)Ljava/lang/Object;") &&
+                zoomPatch.contains("check-cast v2, Lcb2;") &&
+                zoomPatch.contains("resolveNativeIconMode(Z)Z") &&
+                zoomPatch.contains("wrapNativeZoomClick(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                zoomPatch.contains("check-cast v1, Lkotlin/jvm/functions/Function0;"),
+            "Expected LocketZoomPickerPatch to drive stock Lxk2;.a and Lhb2;.a natively with 16-bit moves and check-casts"
+        )
+        assertTrue(
+            !zoomPatch.contains("return-void"),
+            "LocketZoomPickerPatch must not suppress stock Lhb2;.a with return-void"
+        )
+
         val zoomPickerExt = File(
             "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/camera/LocketZoomPicker.java"
         ).readText()
         assertTrue(
-            !zoomPickerExt.contains("circle.setStroke("),
-            "Expected LocketZoomPicker.java not to call circle.setStroke("
-        )
-        assertTrue(
-            zoomPickerExt.contains("RippleDrawable.PADDING_MODE_STACK") &&
-                zoomPickerExt.contains("view.setPadding(0, 0, 0, 0)") &&
-                zoomPickerExt.contains("View.LAYOUT_DIRECTION_LTR"),
-            "Expected LocketZoomPicker.java to configure RippleDrawable.PADDING_MODE_STACK, view.setPadding(0, 0, 0, 0), and View.LAYOUT_DIRECTION_LTR"
+            !zoomPickerExt.contains("POLL_RUNNABLE") &&
+                !zoomPickerExt.contains("POSITION_POLL_MS") &&
+                !zoomPickerExt.contains("findPreviewHost") &&
+                !zoomPickerExt.contains("FrameLayout") &&
+                !zoomPickerExt.contains("LinearLayout"),
+            "LocketZoomPicker.java must not construct DecorView Android Views or run a polling loop"
         )
     }
 }

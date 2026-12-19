@@ -38,15 +38,7 @@ class LocketDraftAndZoomUiTest {
     }
 
     @Test
-    void zoomPillMatchesNativeViewfinderChrome() {
-        assertEquals(LocketViewfinderDrawer.COLOR_DRAWER_BG_COLLAPSED, LocketZoomPicker.PILL_BG_COLOR,
-                "Zoom pill fill must match Locket's native 0x33000000 viewfinder scrim");
-        assertEquals(0, LocketZoomPicker.PILL_STROKE_COLOR,
-                "Zoom pill must not draw an idle border ring");
-    }
-
-    @Test
-    void zoomContentDescriptionIncludesActiveZoomRatio() {
+    void zoomPickerUsesStockNativeComposeButtonWithoutPolling() {
         assertEquals("Zoom 2x", LocketZoomPicker.formatContentDescription("2x"));
         assertEquals("Zoom 0.5x", LocketZoomPicker.formatContentDescription("0.5x"));
         assertEquals("Zoom", LocketZoomPicker.formatContentDescription(""));
