@@ -280,7 +280,7 @@
 
 ## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" width="24" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
-**Supported versions:** `8.0.1`
+**Supported versions:** `8.0.2`
 
 | Patch | Details |
 |---|---|

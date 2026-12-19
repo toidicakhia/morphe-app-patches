@@ -82,10 +82,10 @@ object Constants {
         )
     )
 
-    // Universal Copy 8.0.1 (version code 115), distributed as an XAPK.
+    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK.
     // The signing certificate is unchanged and every fingerprint was verified
     // against its base APK (SHA-256
-    // f3729b91b08ce7fef03248349d3fc10eb39b3edcf311789c9e0eb9594c6de50c).
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -96,18 +96,18 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.0.1",
-                versionCode = 115,
+                version = "8.0.2",
+                versionCode = 116,
                 minSdk = 32
             )
         )
     )
 
-    // Universal Copy 8.0.1 (version code 115) distributed as an APKM bundle
+    // Universal Copy 8.0.2 (version code 116) distributed as an APKM bundle
     // (APKMirror) with a base APK plus arch/density/locale splits. The signing
     // certificate and version code are unchanged from the XAPK build, and the
-    // fingerprints were verified against the 8.0.1 base APK (SHA-256
-    // f3729b91b08ce7fef03248349d3fc10eb39b3edcf311789c9e0eb9594c6de50c).
+    // fingerprints were verified against the 8.0.2 base APK (SHA-256
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -118,8 +118,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.0.1",
-                versionCode = 115,
+                version = "8.0.2",
+                versionCode = 116,
                 minSdk = 32
             )
         )
