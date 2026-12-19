@@ -28,10 +28,10 @@ private object FirestoreProfileParserFingerprint : Fingerprint(
 )
 
 private object CachedProfileParserFingerprint : Fingerprint(
-    definingClass = "Lzy6;",
+    definingClass = "Lq5c;",
     name = "a",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-    returnType = "Loc5;"
+    returnType = "Lad5;"
 )
 
 private const val FRIEND_INFO =

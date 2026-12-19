@@ -201,7 +201,7 @@ val locketVideoCropPatch = bytecodePatch(
             val reference = (body[index] as? ReferenceInstruction)?.reference
             reference is MethodReference &&
                     reference.definingClass == "Lb1c;" &&
-                    reference.name == "e"
+                    reference.name == "d"
         }
         if (stateZeroSites.size != 1) {
             val samples = body.filterIsInstance<ReferenceInstruction>()

@@ -62,7 +62,7 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Lar9;->b()") == true
+                ?.contains("Lar9;->e()") == true
         }
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {

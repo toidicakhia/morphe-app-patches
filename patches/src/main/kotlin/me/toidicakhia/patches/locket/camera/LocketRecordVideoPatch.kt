@@ -136,7 +136,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Lha8;->n(J)V") == true
+                    ?.contains("Laf5;->z1(J)V") == true
             }
             if (!setsDuration) {
                 continue

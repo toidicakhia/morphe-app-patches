@@ -28,7 +28,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 internal object LocketUnsendWindowFingerprint : Fingerprint(
     definingClass = "Lzh8;",
-    name = "w",
+    name = "p",
     parameters = listOf(
         "Lxg4;",
         "Ljava/lang/String;"
@@ -91,7 +91,7 @@ internal object LocketPlayerVolumeFingerprint : Fingerprint(
 
 internal object LocketCallableInvokeFingerprint : Fingerprint(
     definingClass = "Lwr5;",
-    name = "f",
+    name = "a",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
@@ -103,7 +103,7 @@ internal object LocketCallableInvokeFingerprint : Fingerprint(
 
 internal object LocketAppCheckTokenFingerprint : Fingerprint(
     definingClass = "Lap5;",
-    name = "c0",
+    name = "H0",
     parameters = emptyList(),
     returnType = "Lcom/google/android/gms/tasks/Task;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED)
@@ -169,7 +169,7 @@ val LocketCertDigestFingerprint = Fingerprint(
 )
 
 internal object LocketProfileSupportSectionFingerprint : Fingerprint(
-    definingClass = "Lyj6;",
+    definingClass = "Lx9g;",
     name = "invoke",
     parameters = listOf(
         "Ljava/lang/Object;",
@@ -256,7 +256,7 @@ internal object LocketWidgetRenderFingerprint : Fingerprint(
 
 internal object LocketResourceFontFingerprint : Fingerprint(
     definingClass = "Ln00;",
-    name = "f",
+    name = "d",
     parameters = listOf("Lo1d;"),
     returnType = "Landroid/graphics/Typeface;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
@@ -390,7 +390,7 @@ internal object LocketCameraJpegQualityFingerprint : Fingerprint(
 )
 
 internal object LocketCameraConfigBuilderFingerprint : Fingerprint(
-    definingClass = "Lb08;",
+    definingClass = "Lq08;",
     name = "<init>",
     parameters = listOf("Lcea;", "B"),
     returnType = "V",
@@ -471,8 +471,8 @@ internal object LocketAppsFlyerInitFingerprint : Fingerprint(
 )
 
 internal object LocketSentryAndroidInitFingerprint : Fingerprint(
-    definingClass = "Lw13;",
-    name = "a",
+    definingClass = "Lbg7;",
+    name = "q",
     parameters = listOf(
         "Landroid/content/Context;",
         "Ljava/lang/String;",
@@ -498,8 +498,8 @@ internal object LocketStoragePutFileFingerprint : Fingerprint(
 )
 
 internal object LocketFriendRowSubtitleFingerprint : Fingerprint(
-    definingClass = "Lfx3;",
-    name = "g",
+    definingClass = "Lwh3;",
+    name = "i",
     parameters = listOf(
         "Ljk7;",
         "Lfk7;",
@@ -532,7 +532,7 @@ internal object LocketDirectMessageMapperFingerprint : Fingerprint(
 
 internal object LocketCaptionLimitValidatorFingerprint : Fingerprint(
     definingClass = "Lpt9;",
-    name = "f",
+    name = "g",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
@@ -582,7 +582,7 @@ internal object LocketZoomControllerInitFingerprint : Fingerprint(
     definingClass = "Lj12;",
     name = "<init>",
     parameters = listOf(
-        "Lk80;",
+        "Lb52;",
         "Le25;",
         "Ls06;",
         "Lr46;",
@@ -610,7 +610,7 @@ internal object LocketLibraryImportLaunchFingerprint : Fingerprint(
 
 internal object LocketLibraryPickResultFingerprint : Fingerprint(
     definingClass = "Lhn;",
-    name = "b",
+    name = "e",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
@@ -626,10 +626,10 @@ internal object LocketVideoMediaPrepCheckFingerprint : Fingerprint(
 
 internal object LocketVideoUploadCheckFingerprint : Fingerprint(
     definingClass = "Lfe;",
-    name = "invokeSuspend",
+    name = "l",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL)
 )
 
 internal object LocketVideoTransformFingerprint : Fingerprint(
@@ -657,7 +657,7 @@ internal object LocketVideoCropOutputCheckFingerprint : Fingerprint(
 
 internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
     definingClass = "Lh24;",
-    name = "f",
+    name = "e",
     parameters = listOf(
         "Ll86;",
         "Landroid/media/metrics/LogSessionId;"
@@ -690,7 +690,7 @@ internal object LocketZoomButtonFingerprint : Fingerprint(
 
 internal object LocketUploadBitmapWriteFingerprint : Fingerprint(
     definingClass = "Lef7;",
-    name = "V",
+    name = "d0",
     parameters = listOf(
         "Ljava/lang/String;",
         "Ljava/lang/String;",
@@ -986,7 +986,7 @@ internal object LocketDockOq7Fingerprint : Fingerprint(
 
 internal object LocketDockLg2Fingerprint : Fingerprint(
     definingClass = "Lla4;",
-    name = "t",
+    name = "l",
     parameters = listOf(
         "La5a;",
         "Lkotlin/jvm/functions/Function0;",
@@ -1021,7 +1021,7 @@ internal object LocketSendFooterInitFingerprint : Fingerprint(
         "Ldc3;",
         "La5a;",
         "Z",
-        "Lzve;",
+        "Lrve;",
         "Lkotlin/jvm/functions/Function0;",
         "Lkotlin/jvm/functions/Function0;",
         "Lkotlin/jvm/functions/Function0;"
@@ -1059,7 +1059,7 @@ internal object LocketSendActionInitFingerprint : Fingerprint(
 internal object LocketPreparedMediaReadFingerprint : Fingerprint(
     definingClass = "Lyt7;",
     name = "h",
-    parameters = listOf("Lzqa;"),
+    parameters = listOf("Lsea;"),
     returnType = "Lsb9;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
@@ -1103,9 +1103,9 @@ internal object LocketVideoModeEffectInitFingerprint : Fingerprint(
         "Lfn2;",
         "Z",
         "Lza2;",
-        "Lzqa;",
-        "Lzqa;",
-        "Lzqa;",
+        "Lsea;",
+        "Lsea;",
+        "Lsea;",
         "Lep3;",
         "La60;"
     ),
@@ -1157,7 +1157,7 @@ internal object LocketShutterRowFingerprint : Fingerprint(
  */
 internal object LocketCameraModeSelectorFingerprint : Fingerprint(
     definingClass = "Lsfa;",
-    name = "b",
+    name = "c",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(

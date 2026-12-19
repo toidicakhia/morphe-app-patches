@@ -75,21 +75,20 @@ internal val locketExtraMenuPatch = bytecodePatch(
         supportMethod.addInstructions(
             rowCall + 1,
             """
-                sget-object v8, Lc9g;->H0:Lc9g;
-                const v9, 0x7f070180
-                const v10, 0x41a347ae
-                const v11, 0x41a347ae
+                sget-object v0, Lc9g;->H0:Lc9g;
+                const v1, 0x7f070180
+                const v2, 0x41a347ae
+                const v3, 0x41a347ae
                 invoke-static {}, $EXTRA_MENU_ENTRY->menuAction()Lkotlin/jvm/functions/Function1;
-                move-result-object v12
-                const/4 v13, 0x0
-                const-string v14, "Locket Extra"
-                const-wide/16 v15, 0x0
-                const/16 v17, 0x0
-                const/16 v18, 0x0
-                move-object/from16 v19, v0
-                const/16 v20, 0xd86
-                const/16 v21, 0x3a0
-                invoke-static/range {v8 .. v21}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
+                move-result-object v4
+                const/4 v5, 0x0
+                const-string v6, "Locket Extra"
+                const-wide/16 v7, 0x0
+                const/4 v9, 0x0
+                const/4 v10, 0x0
+                const/16 v12, 0xd86
+                const/16 v13, 0x3a0
+                invoke-static/range {v0 .. v13}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
             """
         )
     }
