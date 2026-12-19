@@ -228,7 +228,7 @@ public final class LocketCoverRail {
         Object holder = yh2Field("w");
         if (holder != null) {
             try {
-                Class<?> modeClass = Class.forName("l32");
+                Class<?> modeClass = Class.forName("c42");
                 Object mode = modeClass.getField(video ? "b" : "a").get(null);
                 holder.getClass().getMethod("setValue", Object.class)
                         .invoke(holder, mode);
@@ -1216,7 +1216,7 @@ public final class LocketCoverRail {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
-                trigger = Class.forName("gm2").getField("b").get(null);
+                trigger = Class.forName("vm2").getField("b").get(null);
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
                 Log.w(TAG, "Cover rail shutter trigger unavailable", e);
@@ -1227,7 +1227,7 @@ public final class LocketCoverRail {
 
     private static Object longPressTrigger() {
         try {
-            return Class.forName("gm2").getField("d").get(null);
+            return Class.forName("vm2").getField("d").get(null);
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;
@@ -1388,7 +1388,7 @@ public final class LocketCoverRail {
         }
         try {
             Object mode = state.getClass().getField("b").get(state);
-            Object video = Class.forName("l32").getField("b").get(null);
+            Object video = Class.forName("c42").getField("b").get(null);
             return mode == video;
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "capture mode read failed", e);
@@ -1402,7 +1402,7 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
         } catch (ReflectiveOperationException e) {
@@ -1419,7 +1419,7 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             java.lang.reflect.Field modeField = state.getClass().getField("b");
             modeField.setAccessible(true);

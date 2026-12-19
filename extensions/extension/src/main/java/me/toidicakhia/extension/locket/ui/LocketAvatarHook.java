@@ -284,7 +284,7 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Value-equality key stored in {@code Lebf;->b} ({@code SuspendPointerInputElement.key1})
+     * Value-equality key stored in {@code Ljdf;->b} ({@code SuspendPointerInputElement.key1})
      * so we can detect already-wrapped modifiers across recompositions and keep Compose
      * {@code Modifier.equals()} stable.
      */
@@ -314,46 +314,46 @@ public final class LocketAvatarHook {
 
     /**
      * Reflection bridge to Locket 2.5.2's verified Jetpack Compose pointerInput classes:
-     * {@code Lu3a;} (Modifier), {@code Lr3a;} (Modifier.Companion), {@code Lo63;} (CombinedModifier),
-     * {@code Lebf;} (SuspendPointerInputElement), {@code Ljbf;} (SuspendingPointerInputModifierNodeImpl),
-     * {@code Libf;} (PointerEventHandlerCoroutine), {@code Lmmb;} (PointerEventPass),
-     * {@code Llmb;} (PointerEvent), {@code Ltmb;} (PointerInputChange),
-     * {@code Lpl3;} (Continuation), {@code Lqo3;} (CoroutineSingletons).
+     * {@code La5a;} (Modifier), {@code Lx4a;} (Modifier.Companion), {@code Ld73;} (CombinedModifier),
+     * {@code Ljdf;} (SuspendPointerInputElement), {@code Lodf;} (SuspendingPointerInputModifierNodeImpl),
+     * {@code Lwi5;} (PointerEventHandlerCoroutine), {@code Ltnb;} (PointerEventPass),
+     * {@code Lsnb;} (PointerEvent), {@code Laob;} (PointerInputChange),
+     * {@code Lem3;} (Continuation), {@code Lfp3;} (CoroutineSingletons).
      */
     private static final class ComposeBridge {
         final ClassLoader loader;
-        final Class<?> modifierIface;           // Lu3a;
-        final Method modifierThen;              // Lu3a;->I(Lu3a;)Lu3a;
-        final Object modifierCompanion;         // Lr3a;->a
-        final Class<?> combinedModifierClass;   // Lo63;
-        final Field combinedOuterField;         // Lo63;->a:Lu3a;
-        final Field combinedInnerField;         // Lo63;->b:Lu3a;
+        final Class<?> modifierIface;           // La5a;
+        final Method modifierThen;              // La5a;->H(La5a;)La5a;
+        final Object modifierCompanion;         // Lx4a;->a
+        final Class<?> combinedModifierClass;   // Ld73;
+        final Field combinedOuterField;         // Ld73;->a:La5a;
+        final Field combinedInnerField;         // Ld73;->b:La5a;
 
-        final Class<?> suspendElementClass;     // Lebf;
-        final Constructor<?> suspendElementCtor;// Lebf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
-        final Field suspendElementKey1Field;    // Lebf;->b:Ljava/lang/Object;
+        final Class<?> suspendElementClass;     // Ljdf;
+        final Constructor<?> suspendElementCtor;// Ljdf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
+        final Field suspendElementKey1Field;    // Ljdf;->b:Ljava/lang/Object;
 
         final Class<?> pointerHandlerIface;     // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
         final Class<?> function2Iface;          // Lkotlin/jvm/functions/Function2;
-        final Class<?> continuationIface;       // Lpl3;
-        final Method continuationGetContext;    // Lpl3;->getContext()Lkotlin/coroutines/CoroutineContext;
-        final Method continuationResumeWith;    // Lpl3;->resumeWith(Ljava/lang/Object;)V
+        final Class<?> continuationIface;       // Lem3;
+        final Method continuationGetContext;    // Lem3;->getContext()Lkotlin/coroutines/CoroutineContext;
+        final Method continuationResumeWith;    // Lem3;->resumeWith(Ljava/lang/Object;)V
         final Object emptyCoroutineContext;     // Lkotlin/coroutines/g;->a
-        final Object coroutineSuspended;        // Lqo3;->a
+        final Object coroutineSuspended;        // Lfp3;->a
 
-        final Method awaitPointerEventScope;    // Ljbf;->n1(Function2;Lpl3;)Ljava/lang/Object;
-        final Method awaitPointerEvent;         // Libf;->a(Lmmb;Lpl3;)Ljava/lang/Object;
-        final Object pointerEventPassInitial;   // Lmmb;->a (Initial)
+        final Method awaitPointerEventScope;    // Lodf;->n1(Function2;Lem3;)Ljava/lang/Object;
+        final Method awaitPointerEvent;         // Lwi5;->a(Ltnb;Lem3;)Ljava/lang/Object;
+        final Object pointerEventPassInitial;   // Ltnb;->a (Initial)
 
-        final Class<?> pointerEventClass;       // Llmb;
-        final Field pointerEventChangesField;   // Llmb;->a:Ljava/util/List;
-        final Method pointerEventMotionEvent;   // Llmb;->a()Landroid/view/MotionEvent;
+        final Class<?> pointerEventClass;       // Lsnb;
+        final Field pointerEventChangesField;   // Lsnb;->a:Ljava/util/List;
+        final Method pointerEventMotionEvent;   // Lsnb;->a()Landroid/view/MotionEvent;
 
-        final Field changeIdField;              // Ltmb;->a:J
-        final Field changePositionField;        // Ltmb;->c:J
-        final Field changePressedField;         // Ltmb;->d:Z
-        final Field changePrevPressedField;     // Ltmb;->h:Z
-        final Method changeConsumeMethod;       // Ltmb;->a()V
+        final Field changeIdField;              // Laob;->a:J
+        final Field changePositionField;        // Laob;->c:J
+        final Field changePressedField;         // Laob;->d:Z
+        final Field changePrevPressedField;     // Laob;->h:Z
+        final Method changeConsumeMethod;       // Laob;->a()V
 
         ComposeBridge(ClassLoader loader) throws Exception {
             this.loader = loader;
@@ -505,7 +505,7 @@ public final class LocketAvatarHook {
     }
 
     /**
-     * Entry lambda for {@code Ljbf;->n1(Function2, Continuation)} ({@code awaitPointerEventScope}).
+     * Entry lambda for {@code Lodf;->n1(Function2, Continuation)} ({@code awaitPointerEventScope}).
      * Starts a non-blocking continuation loop awaiting {@code PointerEventPass.Initial} events.
      */
     private static final class AwaitScopeBlockProxy implements InvocationHandler {
@@ -610,7 +610,7 @@ public final class LocketAvatarHook {
             if (stopped) {
                 return;
             }
-            // Cancellation / failure delivers a kotlin.Result failure, not a PointerEvent (Llmb;).
+            // Cancellation / failure delivers a kotlin.Result failure, not a PointerEvent (Lsnb;).
             if (!bridge.pointerEventClass.isInstance(result)) {
                 stopped = true;
                 cancelPendingLongPress();

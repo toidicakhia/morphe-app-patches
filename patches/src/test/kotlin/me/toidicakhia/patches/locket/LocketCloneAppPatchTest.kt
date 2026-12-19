@@ -194,25 +194,25 @@ class LocketCloneAppPatchTest {
         )
         assertTrue(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody,
             )
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = true,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody,
             )
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
                 returnType = "V",
@@ -221,10 +221,10 @@ class LocketCloneAppPatchTest {
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody.dropLast(1),
             )
         )

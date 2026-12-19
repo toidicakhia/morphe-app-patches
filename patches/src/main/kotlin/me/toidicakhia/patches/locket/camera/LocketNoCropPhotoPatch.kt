@@ -80,7 +80,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
         val momentBody = momentMethod.instructions.toList()
         val draftFileRead = momentBody.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("Lwa9;->c:Ljava/io/File;") == true
+                ?.contains("Lsb9;->c:Ljava/io/File;") == true
         }
         if (draftFileRead < 0) {
             throw PatchException("Could not locate the draft photo file read in i2e.c.")

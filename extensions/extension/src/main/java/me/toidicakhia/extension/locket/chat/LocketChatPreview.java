@@ -61,7 +61,7 @@ public final class LocketChatPreview {
     private LocketChatPreview() {
     }
 
-    /** Hooked on Lvf4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
+    /** Hooked on Lkg4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
     public static void onInboxConversations(Object listObj) {
         if (!(listObj instanceof List<?>)) return;
         try {

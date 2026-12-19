@@ -64,7 +64,7 @@ val locketPhotoQualityPatch = bytecodePatch(
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lq08;->X")) {
+                if (!reference.toString().contains("Lk18;->X")) {
                     continue
                 }
 

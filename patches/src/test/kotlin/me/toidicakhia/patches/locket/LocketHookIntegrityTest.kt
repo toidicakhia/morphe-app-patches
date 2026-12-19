@@ -24,9 +24,9 @@ class LocketHookIntegrityTest {
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
         val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
         val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
-        assertTrue(camSettings.contains("check-cast v\$register, Lpb4;"))
+        assertTrue(camSettings.contains("check-cast v\$register, Ldc4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
-        assertTrue(recordVideo.contains("check-cast v\$register, Lrr6;"))
+        assertTrue(recordVideo.contains("check-cast v\$register, Lds6;"))
         assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
         assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
@@ -95,12 +95,12 @@ class LocketHookIntegrityTest {
             patchesRoot,
             "locket/camera/LocketCompactCameraPreviewPatch.kt"
         ).readText().replace("\r\n", "\n")
-        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lyh1;"))
-        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lyh1;"))
-        assertTrue(!compact.contains("sget-object v3, Lnt;->"))
+        assertTrue(compact.contains("sget-object v2, Ldu;->e:Lpi1;"))
+        assertTrue(compact.contains("sget-object v2, Ldu;->i:Lpi1;"))
+        assertTrue(!compact.contains("sget-object v3, Ldu;->"))
         assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
-        // Move-to-top preserves live v17 (consumed by Share's Lv94;->o) across its
-        // own Lv94;->o call using dead register v13, and restores it before :cover_top_btn_done.
+        // Move-to-top preserves live v17 (consumed by Share's Lla4;->i) across its
+        // own Lla4;->i call using dead register v13, and restores it before :cover_top_btn_done.
         val saveV17 = compact.indexOf("move/from16 v13, v17")
         val clobberV17 = if (saveV17 >= 0) compact.indexOf("const/16 v17, 0x0", saveV17) else -1
         val restoreV17 = if (clobberV17 >= 0) compact.indexOf("move/from16 v17, v13", clobberV17) else -1
@@ -113,8 +113,8 @@ class LocketHookIntegrityTest {
         // `move v3, v12` in dm2.a; both replacement branches must define it too.
         assertTrue(compact.contains("const/4 v12, 0x0"))
         // Right-controls skip in rk2.a must guard on merged-lambda case a == 0.
-        assertTrue(compact.contains("iget-byte v0, v0, Lrk2;->a:B"))
-        assertTrue(compact.contains("Lkod;->a(Lkr0;Lxh1;Lgo6;I)Lmod;"))
+        assertTrue(compact.contains("iget-byte v0, v0, Lhl2;->a:B"))
+        assertTrue(compact.contains("Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;"))
         // Footer row/padding argument registers moved in 2.5.1+ (row changed-int is
         // v15 not v11; padding float destination is v13 not v14), so both blocks must
         // take their registers from the stock instructions they replace.
@@ -169,23 +169,23 @@ class LocketHookIntegrityTest {
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
-        assertTrue(mirror.contains("Lwca;->w(Lc41"), "Expected 2.5.2 MutableOptionsBundle key Lc41 in LocketMirrorFrontPatch")
+        assertTrue(mirror.contains("Lcea;->x(Ls41"), "Expected 2.6.2 MutableOptionsBundle key Ls41 in LocketMirrorFrontPatch")
     }
 
     @Test
-    fun `Locket 2_5_2 shifted fingerprints pin renamed methods and non-colliding Lswg`() {
+    fun `Locket 2_6_2 shifted fingerprints pin renamed methods and non-colliding Lhzg`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
-            fps.contains("definingClass = \"Llp0;\",\n    name = \"z0\","),
-            "Expected LocketConfigSnapshotFingerprint to target Llp0;.z0 in 2.5.2"
+            fps.contains("definingClass = \"Ldq0;\",\n    name = \"z0\","),
+            "Expected LocketConfigSnapshotFingerprint to target Ldq0;.z0 in 2.6.2"
         )
         assertTrue(
-            fps.contains("definingClass = \"Lnr;\",\n    name = \"G\","),
-            "Expected LocketPendingRecordingStartFingerprint to target Lnr;.G in 2.5.2"
+            fps.contains("definingClass = \"Lds;\",\n    name = \"G\","),
+            "Expected LocketPendingRecordingStartFingerprint to target Lds;.G in 2.6.2"
         )
         assertTrue(
-            fps.contains("definingClass = \"Ldfc;\"") && fps.contains("\"Lswg;\""),
-            "Expected LocketReactToMomentRequestFingerprint to target Ldfc; with Lswg; in 2.5.2"
+            fps.contains("definingClass = \"Lkgc;\"") && fps.contains("\"Lhzg;\""),
+            "Expected LocketReactToMomentRequestFingerprint to target Lkgc; with Lhzg; in 2.6.2"
         )
     }
 }

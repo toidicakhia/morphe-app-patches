@@ -215,9 +215,9 @@ public final class LocketVideoUpload {
             int targetSize) throws Exception {
         Object dispatchers = readField(captureVm, "c");
 
-        Object coroutineContext = Class.forName("ln9").getField("a").get(null);
+        Object coroutineContext = Class.forName("io9").getField("a").get(null);
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
-        Class<?> continuationClass = Class.forName("pl3");
+        Class<?> continuationClass = Class.forName("em3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
         Object completion = Proxy.newProxyInstance(
@@ -241,28 +241,28 @@ public final class LocketVideoUpload {
                             return null;
                     }
                 });
-        Object adapter = Class.forName("se8")
+        Object adapter = Class.forName("nf8")
                 .getConstructor(continuationClass,
                         Class.forName("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
-        Object suspended = Class.forName("qo3").getField("a").get(null);
+        Object suspended = Class.forName("fp3").getField("a").get(null);
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
                 + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                Object transformer = Class.forName("nfd")
-                        .getConstructor(Context.class, Class.forName("xo0"))
+                Object transformer = Class.forName("t9d")
+                        .getConstructor(Context.class, Class.forName("pp0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("nfd").getMethod(
+                Method transcode = Class.forName("t9d").getMethod(
                         "g",
                         File.class,
                         File.class,
                         File.class,
                         int.class,
                         boolean.class,
-                        Class.forName("ql3"));
+                        Class.forName("fm3"));
                 Object result = transcode.invoke(
                         transformer, source, output, poster,
                         targetSize, true, adapter);
@@ -390,8 +390,8 @@ public final class LocketVideoUpload {
             Object draftStore, UUID draftId, UUID session, File pendingPoster, File pendingVideo)
             throws Exception {
         // 🐉 video-upload-826f9f
-        Class<?> jmaClass = Class.forName("gcb");
-        Class<?> sourceClass = Class.forName("yn4");
+        Class<?> jmaClass = Class.forName("mdb");
+        Class<?> sourceClass = Class.forName("oo4");
 
         Object source = sourceClass.getField("a").get(null);
         Object capture = jmaClass
@@ -423,12 +423,12 @@ public final class LocketVideoUpload {
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
                 : 0L;
         try {
-            Class<?> iraClass = Class.forName("dhb");
+            Class<?> iraClass = Class.forName("jib");
             java.lang.reflect.Constructor<?> iraCtor =
                     iraClass.getConstructor(float.class, float.class, float.class);
             Object crop = iraCtor.newInstance(0.5f, 0.5f, 1.0f);
 
-            Class<?> factsClass = Class.forName("og2");
+            Class<?> factsClass = Class.forName("fh2");
             java.lang.reflect.Constructor<?> factsCtor = null;
             for (java.lang.reflect.Constructor<?> candidate : factsClass.getDeclaredConstructors()) {
                 if (candidate.getParameterCount() == 5) {
@@ -500,7 +500,7 @@ public final class LocketVideoUpload {
                                      long durationMs)
             throws Exception {
 
-        Class<?> captureStateClass = Class.forName("fm2");
+        Class<?> captureStateClass = Class.forName("um2");
         // 2.5.2: the VM's fm2 CaptureState flow is field "m" (exposed read-only
         // as "n"); field "p" is an unrelated holder flow (null in photo
         // mode). Pick the first candidate flow whose value is an fm2.
@@ -527,9 +527,9 @@ public final class LocketVideoUpload {
                 break;
             }
         }
-        Class<?> draftClass = Class.forName("wa9");
-        Class<?> provisionalClass = Class.forName("q3c");
-        Class<?> phaseClass = Class.forName("thg");
+        Class<?> draftClass = Class.forName("sb9");
+        Class<?> provisionalClass = Class.forName("w4c");
+        Class<?> phaseClass = Class.forName("gkg");
         Method copy = captureStateClass.getMethod(
                 "a",
                 captureStateClass,

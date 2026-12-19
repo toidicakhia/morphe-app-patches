@@ -146,13 +146,13 @@ object Constants {
         )
     )
 
-    // Locket Widget 2.5.2 (version code 682), distributed as an APKM bundle
+    // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
     // with a base APK plus ABI/locale/density splits (universal Android 8.1+,
     // API 27, 480-640dpi). Verified DEX MD5s: classes.dex
-    // b83db7fdaf05ac5092b7cb211f5c4b17, classes2.dex
-    // d117a43dea5ef8595e33652bcef1079e, classes3.dex
-    // 813fdafff1154b81b84a4322e44297bd; base APK SHA-256
-    // bb66f1746443098e2d22aa3df8bc04c0bb95cf8a06a64077bf0dda9d6f10237f; signing
+    // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex
+    // 405d8c66cd5046d05a5524c4e903482e, classes3.dex
+    // f2f8181e13fce2f11476d3ab5f232dde; base APK SHA-256
+    // 256b1043d53242a5b09caefdb3c686d1e492f26014fc1662238301a7bf44b24a; signing
     // certificate unchanged.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
@@ -164,8 +164,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.5.2",
-                versionCode = 682,
+                version = "2.6.2",
+                versionCode = 688,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )

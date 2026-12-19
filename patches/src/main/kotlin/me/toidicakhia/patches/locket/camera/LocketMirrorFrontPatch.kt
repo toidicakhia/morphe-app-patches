@@ -70,7 +70,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             val bindIndex = body.indexOfFirst { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
                 instruction.opcode == Opcode.IPUT_OBJECT
-                        && reference?.definingClass == "Ll4g;"
+                        && reference?.definingClass == "Lx6g;"
                         && reference.name == "o"
             }
             if (bindIndex < 0) {
@@ -103,13 +103,13 @@ val locketMirrorFrontPatch = bytecodePatch(
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lq08;->X")) {
+                if (!reference.toString().contains("Lk18;->X")) {
                     continue
                 }
 
                 val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 8)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
-                    ref?.toString()?.contains("Lwca;->w(Lc41") == true
+                    ref?.toString()?.contains("Lcea;->x(Ls41") == true
                 } ?: throw PatchException(
                     "Could not find the capture-config store in ${method.definingClass}->${method.name}."
                 )
