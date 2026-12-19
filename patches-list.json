@@ -2512,15 +2512,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.11.7",
+              "version": "1.12.13",
               "versionCodes": {
-                "ARM64_V8A": 235,
-                "ARMEABI_V7A": 235,
-                "X86_64": 235,
-                "X86": 235
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
               },
               "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5986,7 +5986,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes the banner, native and app-open ads along with the Google consent prompt.",
+      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -6002,15 +6002,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.11.7",
+              "version": "1.12.13",
               "versionCodes": {
-                "ARM64_V8A": 235,
-                "ARMEABI_V7A": 235,
-                "X86_64": 235,
-                "X86": 235
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
               },
               "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]
