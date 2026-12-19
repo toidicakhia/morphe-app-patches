@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.5** (`ryuuseiakira/restore_old_patches_features`) · **216 patches** across **17 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.6** (`main`) · **216 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
