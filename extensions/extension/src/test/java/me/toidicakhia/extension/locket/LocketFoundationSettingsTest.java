@@ -39,11 +39,11 @@ import org.junit.jupiter.api.Test;
 
 class LocketFoundationSettingsTest {
 
-    private MapSharedPreferences prefs;
+    private InMemorySharedPreferences prefs;
 
     @BeforeEach
     void setUp() throws Exception {
-        prefs = new MapSharedPreferences();
+        prefs = new InMemorySharedPreferences();
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", prefs);
         LocketSettings.unmarkApplied("exifScrubber");
@@ -84,7 +84,7 @@ class LocketFoundationSettingsTest {
 
     @Test
     void exifScrubberMigratesLegacyKeyViaDirectSharedPreferencesAndCleansUpOnNullRemove() {
-        MapSharedPreferences directPrefs = new MapSharedPreferences();
+        InMemorySharedPreferences directPrefs = new InMemorySharedPreferences();
         directPrefs.edit().putBoolean("exif_scrubber", true).apply();
 
         // Direct SharedPreferences read falls back to legacy key
@@ -161,145 +161,5 @@ class LocketFoundationSettingsTest {
         Field field = LocketPreferences.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(null, value);
-    }
-
-    private static final class MapSharedPreferences implements SharedPreferences {
-        private final Map<String, Object> values = new HashMap<>();
-
-        @Override
-        public Map<String, ?> getAll() {
-            return new HashMap<>(values);
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            Object v = values.get(key);
-            return v instanceof String ? (String) v : defValue;
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            Object v = values.get(key);
-            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            Object v = values.get(key);
-            return v instanceof Integer ? (Integer) v : defValue;
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            Object v = values.get(key);
-            return v instanceof Long ? (Long) v : defValue;
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            Object v = values.get(key);
-            return v instanceof Float ? (Float) v : defValue;
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            Object v = values.get(key);
-            return v instanceof Boolean ? (Boolean) v : defValue;
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return values.containsKey(key);
-        }
-
-        @Override
-        public Editor edit() {
-            return new Editor() {
-                private final Map<String, Object> staged = new HashMap<>();
-                private final Set<String> removals = new HashSet<>();
-                private boolean clear;
-
-                @Override
-                public Editor putString(String key, String value) {
-                    staged.put(key, value);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor putStringSet(String key, Set<String> val) {
-                    staged.put(key, val);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor putInt(String key, int value) {
-                    staged.put(key, value);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor putLong(String key, long value) {
-                    staged.put(key, value);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor putFloat(String key, float value) {
-                    staged.put(key, value);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor putBoolean(String key, boolean value) {
-                    staged.put(key, value);
-                    removals.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor remove(String key) {
-                    removals.add(key);
-                    staged.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor clear() {
-                    clear = true;
-                    return this;
-                }
-
-                @Override
-                public boolean commit() {
-                    apply();
-                    return true;
-                }
-
-                @Override
-                public void apply() {
-                    if (clear) {
-                        values.clear();
-                    }
-                    for (String k : removals) {
-                        values.remove(k);
-                    }
-                    values.putAll(staged);
-                }
-            };
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-        }
     }
 }

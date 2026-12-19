@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketRuntime;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
@@ -51,12 +52,12 @@ import me.toidicakhia.extension.locket.settings.LocketPreferences;
 class LocketGhostModeTest {
 
     private final AtomicLong fakeNowMs = new AtomicLong(1_000_000L);
-    private InMemoryPrefs prefs;
+    private InMemorySharedPreferences prefs;
 
     @BeforeEach
     void setUp() throws Exception {
         LocketGhostMode.resetForTest();
-        prefs = new InMemoryPrefs();
+        prefs = new InMemorySharedPreferences();
         setPrefs(prefs);
         LocketSettings.markGhostLocketsPatchApplied();
         LocketSettings.markGhostChatPatchApplied();
@@ -377,37 +378,6 @@ class LocketGhostModeTest {
 
         FakeChatVm(String conversationId) {
             this.b = conversationId;
-        }
-    }
-
-    private static final class InMemoryPrefs implements SharedPreferences {
-        private final Map<String, Object> map = new HashMap<>();
-
-        @Override public Map<String, ?> getAll() { return new HashMap<>(map); }
-        @Override public String getString(String k, String d) { return map.get(k) instanceof String ? (String) map.get(k) : d; }
-        @Override @SuppressWarnings("unchecked") public Set<String> getStringSet(String k, Set<String> d) { return map.get(k) instanceof Set ? new HashSet<>((Set<String>) map.get(k)) : d; }
-        @Override public int getInt(String k, int d) { return map.get(k) instanceof Integer ? (Integer) map.get(k) : d; }
-        @Override public long getLong(String k, long d) { return map.get(k) instanceof Long ? (Long) map.get(k) : d; }
-        @Override public float getFloat(String k, float d) { return map.get(k) instanceof Float ? (Float) map.get(k) : d; }
-        @Override public boolean getBoolean(String k, boolean d) { return map.get(k) instanceof Boolean ? (Boolean) map.get(k) : d; }
-        @Override public boolean contains(String k) { return map.containsKey(k); }
-        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
-        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
-
-        @Override
-        public Editor edit() {
-            return new Editor() {
-                @Override public Editor putString(String k, String v) { map.put(k, v); return this; }
-                @Override public Editor putStringSet(String k, Set<String> v) { map.put(k, v); return this; }
-                @Override public Editor putInt(String k, int v) { map.put(k, v); return this; }
-                @Override public Editor putLong(String k, long v) { map.put(k, v); return this; }
-                @Override public Editor putFloat(String k, float v) { map.put(k, v); return this; }
-                @Override public Editor putBoolean(String k, boolean v) { map.put(k, v); return this; }
-                @Override public Editor remove(String k) { map.remove(k); return this; }
-                @Override public Editor clear() { map.clear(); return this; }
-                @Override public boolean commit() { return true; }
-                @Override public void apply() {}
-            };
         }
     }
 }

@@ -32,6 +32,26 @@ public final class LocketQuickSnap {
     private static volatile WeakReference<Object> sendReactor = new WeakReference<>(null);
     private static volatile boolean wasReviewOpen;
     private static volatile boolean sendDispatchedForCurrentReview;
+    private static volatile DispatchScheduler schedulerForTest;
+
+    public interface DispatchScheduler {
+        void schedule(Runnable runnable, long delayMs);
+
+        void cancel(Runnable runnable);
+    }
+
+    public static void setSchedulerForTest(DispatchScheduler scheduler) {
+        schedulerForTest = scheduler;
+    }
+
+    public static void resetForTest() {
+        cancelPendingDispatch();
+        schedulerForTest = null;
+        hostActivity = new WeakReference<>(null);
+        sendReactor = new WeakReference<>(null);
+        wasReviewOpen = false;
+        sendDispatchedForCurrentReview = false;
+    }
 
     private static final class Gl2Fields {
         final Field a;
@@ -71,25 +91,46 @@ public final class LocketQuickSnap {
         if (!LocketSettings.isQuickSnapActive()) {
             wasReviewOpen = false;
             sendDispatchedForCurrentReview = false;
-            if (MAIN != null) {
-                MAIN.removeCallbacks(DISPATCH_RUNNABLE);
-            }
+            cancelPendingDispatch();
             return;
         }
         boolean reviewOpen = readReviewOpen(gl2);
         if (reviewOpen && !wasReviewOpen && !sendDispatchedForCurrentReview) {
             sendDispatchedForCurrentReview = true;
-            if (MAIN != null) {
-                MAIN.removeCallbacks(DISPATCH_RUNNABLE);
-                MAIN.postDelayed(DISPATCH_RUNNABLE, AUTO_SEND_DELAY_MS);
-            }
+            scheduleDispatch(AUTO_SEND_DELAY_MS);
         } else if (!reviewOpen) {
             sendDispatchedForCurrentReview = false;
-            if (MAIN != null) {
-                MAIN.removeCallbacks(DISPATCH_RUNNABLE);
-            }
+            cancelPendingDispatch();
         }
         wasReviewOpen = reviewOpen;
+    }
+
+    private static void scheduleDispatch(long delayMs) {
+        DispatchScheduler testScheduler = schedulerForTest;
+        if (testScheduler != null) {
+            testScheduler.cancel(DISPATCH_RUNNABLE);
+            testScheduler.schedule(DISPATCH_RUNNABLE, delayMs);
+            return;
+        }
+        if (MAIN != null) {
+            MAIN.removeCallbacks(DISPATCH_RUNNABLE);
+            MAIN.postDelayed(DISPATCH_RUNNABLE, delayMs);
+        }
+    }
+
+    private static void cancelPendingDispatch() {
+        DispatchScheduler testScheduler = schedulerForTest;
+        if (testScheduler != null) {
+            testScheduler.cancel(DISPATCH_RUNNABLE);
+            return;
+        }
+        if (MAIN != null) {
+            MAIN.removeCallbacks(DISPATCH_RUNNABLE);
+        }
+    }
+
+    public static void dispatchSendForTest() {
+        dispatchSend();
     }
 
     static void dispatchSend() {
