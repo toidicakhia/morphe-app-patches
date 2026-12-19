@@ -1623,3 +1623,31 @@ internal object LocketVerticalPagerHelperFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
+
+/**
+ * Single Settings row composable in 2.6.2 (`Liag;.c`). Renders every row in the stock Settings
+ * screen keyed by enum `Lc9g;` (`p0`, where `PHONE` / `EMAIL` are the sensitive account rows)
+ * with the display subtitle/value in `p5`.
+ * Verified register layout in 2.6.2 `base.apk`: regs=37, locals=23, ins=14 (`p0=v23`, `p5=v28`).
+ */
+internal object LocketSettingsRowFingerprint : Fingerprint(
+    definingClass = "Liag;",
+    name = "c",
+    parameters = listOf(
+        "Lc9g;",
+        "I",
+        "F",
+        "F",
+        "Lkotlin/jvm/functions/Function1;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "J",
+        "Z",
+        "Z",
+        "Lso6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)

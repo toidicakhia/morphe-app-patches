@@ -3461,6 +3461,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 () -> {
                     LocketPreferences.resetToDefaults(host);
                     LocketPreferences.flush(host);
+                    LocketAccountPrivacy.invalidate(host);
                     showRestartBanner();
                     Toast.makeText(host, "Settings reset to defaults", Toast.LENGTH_SHORT).show();
                     dismiss();

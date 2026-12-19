@@ -272,6 +272,65 @@ class LocketComposeBridgeTest {
         assertEquals(1, historyState.writeCount);
     }
 
+    @Test
+    void settingsTickIncrementsAndCoalescesOnNotifySettingsChanged() {
+        // 1. Pure-JVM fallback counter increments and stays isolated from camera/history
+        assertEquals(0, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifySettingsChanged();
+        assertEquals(1, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifyCameraChanged();
+        LocketComposeBridge.notifyHistoryChanged();
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(1, LocketComposeBridge.observeSettingsTick());
+
+        LocketComposeBridge.resetForTest();
+        assertEquals(0, LocketComposeBridge.observeSettingsTick());
+
+        // 2. Invalid test tick state rejected cleanly
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> LocketComposeBridge.setSettingsTickStateForTest(new Object())
+        );
+
+        // 3. Independent Lv3b-shaped snapshot state + burst coalescing
+        FakeSnapshotIntState cameraState = new FakeSnapshotIntState(0);
+        FakeSnapshotIntState historyState = new FakeSnapshotIntState(0);
+        FakeSnapshotIntState settingsState = new FakeSnapshotIntState(5);
+        LocketComposeBridge.setCameraTickStateForTest(cameraState);
+        LocketComposeBridge.setHistoryTickStateForTest(historyState);
+        LocketComposeBridge.setSettingsTickStateForTest(settingsState);
+
+        assertEquals(5, LocketComposeBridge.observeSettingsTick());
+        assertEquals(1, settingsState.readCount);
+        assertEquals(0, settingsState.writeCount);
+
+        List<Runnable> postedQueue = new ArrayList<>();
+        LocketComposeBridge.setMainThreadPosterForTest(action -> {
+            postedQueue.add(action);
+            return true;
+        });
+
+        for (int i = 0; i < 12; i++) {
+            LocketComposeBridge.notifySettingsChanged();
+        }
+        assertEquals(5, settingsState.value);
+        assertEquals(0, settingsState.writeCount);
+        assertEquals(1, postedQueue.size());
+
+        postedQueue.remove(0).run();
+        assertEquals(6, settingsState.value);
+        assertEquals(1, settingsState.writeCount);
+        assertEquals(6, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, cameraState.writeCount);
+        assertEquals(0, historyState.writeCount);
+    }
+
     // -------------------------------------------------------------------------
     // Activity tracking & unavailability safety
     // -------------------------------------------------------------------------

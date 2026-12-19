@@ -637,4 +637,33 @@ class LocketHookIntegrityTest {
             "Expected LocketCameraTimerPatch to wrap p2 and p5 with 16-bit moves and check-cast"
         )
     }
+
+    @Test
+    fun `hide account details patch hooks settings row with 16-bit moves`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketSettingsRowFingerprint") &&
+                fps.contains("definingClass = \"Liag;\",\n    name = \"c\",") &&
+                fps.contains("\"Lc9g;\""),
+            "Expected LocketSettingsRowFingerprint to target Liag;.c with Lc9g; in 2.6.2"
+        )
+
+        val hidePatch = File(patchesRoot, "locket/privacy/LocketHideAccountDetailsPatch.kt").readText()
+        assertTrue(
+            hidePatch.contains("LocketSettingsRowFingerprint"),
+            "Expected LocketHideAccountDetailsPatch to hook LocketSettingsRowFingerprint"
+        )
+        assertTrue(
+            hidePatch.contains("move-object/from16 v0, p0") &&
+                hidePatch.contains("move-object/from16 v1, p5") &&
+                hidePatch.contains("maskSettingsRowValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;") &&
+                hidePatch.contains("move-result-object v0") &&
+                hidePatch.contains("move-object/16 p5, v0"),
+            "Expected LocketHideAccountDetailsPatch to use 16-bit moves (move-object/from16 + move-object/16) for Liag;.c's 37-register frame"
+        )
+        assertTrue(
+            !hidePatch.contains("locketActivityHookPatch"),
+            "Expected LocketHideAccountDetailsPatch not to use locketActivityHookPatch"
+        )
+    }
 }
