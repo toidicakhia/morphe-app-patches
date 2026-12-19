@@ -747,13 +747,9 @@ public final class LocketZoomPicker {
                 views.container.setVisibility(wantVisibility);
             }
             if (show) {
-
                 float density = activity.getResources().getDisplayMetrics().density;
-                int targetInset = Math.round(
+                int wantTop = Math.round(
                         (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
-                int wantTop = targetInset
-                        + (LocketCameraControls.isVideoMode()
-                        ? Math.round((TOUCH_TARGET_DP + 8f) * density) : 0);
                 FrameLayout.LayoutParams params =
                         (FrameLayout.LayoutParams) views.container.getLayoutParams();
                 if (params != null && params.topMargin != wantTop) {
