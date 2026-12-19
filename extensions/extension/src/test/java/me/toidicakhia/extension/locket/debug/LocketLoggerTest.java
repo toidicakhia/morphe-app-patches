@@ -214,6 +214,21 @@ class LocketLoggerTest {
     }
 
     @Test
+    void sanitizeRedactsSnakeCaseJsonSecretFields() {
+        String raw = "{\"refresh_token\":\"AMf-vBySecret123\",\"access_token\":\"tok456\","
+                + "\"id_token\":\"id789\",\"api_key\":\"k999\"}";
+        String clean = LocketLogger.sanitize(raw);
+        assertFalse(clean.contains("AMf-vBySecret123"), "JSON refresh_token must be redacted");
+        assertFalse(clean.contains("tok456"), "JSON access_token must be redacted");
+        assertFalse(clean.contains("id789"), "JSON id_token must be redacted");
+        assertFalse(clean.contains("k999"), "JSON api_key must be redacted");
+        assertTrue(clean.contains("\"refresh_token\":\"<redacted>\""), "JSON refresh_token key preserved");
+        assertTrue(clean.contains("\"access_token\":\"<redacted>\""), "JSON access_token key preserved");
+        assertTrue(clean.contains("\"id_token\":\"<redacted>\""), "JSON id_token key preserved");
+        assertTrue(clean.contains("\"api_key\":\"<redacted>\""), "JSON api_key key preserved");
+    }
+
+    @Test
     void logcatPayloadSanitizesThrowableMessagesAndStackTraces() {
         Throwable error = new RuntimeException(
                 "Upload failed for https://storage.googleapis.com/secret-bucket/img.jpg?X-Goog-Signature=sig999 "

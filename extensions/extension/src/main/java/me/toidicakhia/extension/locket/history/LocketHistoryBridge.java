@@ -140,9 +140,13 @@ public final class LocketHistoryBridge {
 
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
         boolean filtering = filter.isActive();
-        Set<String> bookmarkedUids = (filtering && filter.bookmarkedOnly)
-                ? LocketBookmarksStore.getBookmarkedUidsSnapshot(LocketSettings.getAppContext())
-                : Collections.emptySet();
+        Set<String> bookmarkedUids;
+        if (filtering && filter.bookmarkedOnly) {
+            LocketBookmarksStore.init(LocketSettings.getAppContext());
+            bookmarkedUids = LocketBookmarksStore.getBookmarkedUidsFastSnapshot();
+        } else {
+            bookmarkedUids = Collections.emptySet();
+        }
 
         List<LocketHistoryMoment> indexed = new ArrayList<>();
         List<Object> out = new ArrayList<>(rawItems.size());
@@ -203,9 +207,13 @@ public final class LocketHistoryBridge {
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
         boolean filtering = filter.isActive();
-        Set<String> bookmarkedUids = (filtering && filter.bookmarkedOnly)
-                ? LocketBookmarksStore.getBookmarkedUidsSnapshot(LocketSettings.getAppContext())
-                : Collections.emptySet();
+        Set<String> bookmarkedUids;
+        if (filtering && filter.bookmarkedOnly) {
+            LocketBookmarksStore.init(LocketSettings.getAppContext());
+            bookmarkedUids = LocketBookmarksStore.getBookmarkedUidsFastSnapshot();
+        } else {
+            bookmarkedUids = Collections.emptySet();
+        }
 
         List<LocketHistoryMoment> indexed = new ArrayList<>();
         List<Object> out = filtering ? new ArrayList<>(rawPhotos.size()) : null;

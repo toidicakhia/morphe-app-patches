@@ -29,8 +29,11 @@ import android.content.SharedPreferences;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -38,6 +41,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -375,6 +380,79 @@ class LocketHistoryBridgeTest {
         LocketHistoryBridge.onActiveMomentComposed(p1, true);
         assertFalse(LocketHistoryBridge.isHistoryScreenActive());
         assertNull(LocketHistoryBridge.getCurrentMoment());
+    }
+
+    @Test
+    void bookmarkedFilterUsesLockFreeFastSnapshotWithoutBlockingOnIoLock(@TempDir Path tempDir)
+            throws Exception {
+        File storeDir = tempDir.resolve("bookmarks").toFile();
+        LocketBookmarksStore.initDir(storeDir);
+        try {
+            assertTrue(LocketBookmarksStore.getBookmarkedUidsFastSnapshot().isEmpty());
+
+            LocketHistoryMoment m1 = new LocketHistoryMoment(
+                    "m1", "u1", "Lmao",
+                    "https://firebasestorage.googleapis.com/1.jpg", "",
+                    "Coffee", "", 1_700_000_000L, false, false);
+            assertTrue(LocketBookmarksStore.toggleBookmark(null, m1));
+            LocketBookmarksStore.flushIoForTest();
+
+            LocketSettings.markApplied("historyBridge");
+            LocketSettings.markApplied("historySearchBookmarks");
+            LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
+                    "", LocketHistoryBridge.MEDIA_ALL, 0L, true));
+
+            Field ioLockField = LocketBookmarksStore.class.getDeclaredField("IO_LOCK");
+            ioLockField.setAccessible(true);
+            Object ioLock = ioLockField.get(null);
+
+            Field lockField = LocketBookmarksStore.class.getDeclaredField("LOCK");
+            lockField.setAccessible(true);
+            Object lock = lockField.get(null);
+
+            CountDownLatch locksHeld = new CountDownLatch(1);
+            CountDownLatch releaseLocks = new CountDownLatch(1);
+            Thread blocker = new Thread(() -> {
+                synchronized (ioLock) {
+                    synchronized (lock) {
+                        locksHeld.countDown();
+                        try {
+                            releaseLocks.await(5L, TimeUnit.SECONDS);
+                        } catch (InterruptedException ignored) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }
+                }
+            }, "BookmarksLockBlocker");
+            blocker.setDaemon(true);
+            blocker.start();
+            assertTrue(locksHeld.await(2L, TimeUnit.SECONDS));
+
+            try {
+                Set<String> fast = LocketBookmarksStore.getBookmarkedUidsFastSnapshot();
+                assertEquals(Collections.singleton("m1"), fast);
+
+                FakeWl7 p1 = new FakeWl7("m1", "u1", "https://firebasestorage.googleapis.com/1.jpg",
+                        "Coffee", 1_700_000_000L, "Lmao", false, false, null);
+                FakeWl7 p2 = new FakeWl7("m2", "u2", "https://firebasestorage.googleapis.com/2.jpg",
+                        "Sunset", 1_700_000_100L, "Alex", false, false, null);
+                FakePi7 i1 = new FakePi7("moment:m1", p1);
+                FakePi7 i2 = new FakePi7("moment:m2", p2);
+
+                List<?> feed = LocketHistoryBridge.interceptFeedItems(Arrays.asList(i1, i2));
+                assertEquals(1, feed.size());
+                assertEquals(i1, feed.get(0));
+
+                List<?> grid = LocketHistoryBridge.interceptGridPhotos(Arrays.asList(p1, p2));
+                assertEquals(1, grid.size());
+                assertEquals(p1, grid.get(0));
+            } finally {
+                releaseLocks.countDown();
+                blocker.join(2_000L);
+            }
+        } finally {
+            LocketBookmarksStore.initDir(null);
+        }
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {

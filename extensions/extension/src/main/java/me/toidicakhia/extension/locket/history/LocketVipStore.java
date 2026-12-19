@@ -930,8 +930,16 @@ public final class LocketVipStore {
         }
     }
 
+    interface FileRenamer {
+        boolean rename(File from, File to);
+    }
+
     static void writeAtomicBytes(File target, String tmpName, byte[] data) {
-        if (target == null || data == null) {
+        writeAtomicBytes(target, tmpName, data, File::renameTo);
+    }
+
+    static void writeAtomicBytes(File target, String tmpName, byte[] data, FileRenamer renamer) {
+        if (target == null || data == null || renamer == null) {
             return;
         }
         File parent = target.getParentFile();
@@ -944,18 +952,32 @@ public final class LocketVipStore {
             fos.flush();
             fos.getFD().sync();
         } catch (IOException e) {
+            LocketLogger.w(TAG, "Failed writing atomic temp file " + tmp.getName(), e);
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
             return;
         }
-        if (!tmp.renameTo(target)) {
-            if (target.exists()) {
+        // Atomic same-filesystem overwrite first; fall back to backup swap so an existing file
+        // is never lost if direct rename fails.
+        if (!renamer.rename(tmp, target)) {
+            File backup = new File(parent, target.getName() + ".bak");
+            if (backup.exists()) {
                 //noinspection ResultOfMethodCallIgnored
-                target.delete();
+                backup.delete();
             }
-            if (!tmp.renameTo(target)) {
+            boolean backedUp = target.exists() && renamer.rename(target, backup);
+            if (!renamer.rename(tmp, target)) {
+                if (backedUp) {
+                    renamer.rename(backup, target);
+                }
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
+                LocketLogger.w(TAG, "Failed atomic rename for " + target.getName());
+                return;
+            }
+            if (backedUp) {
+                //noinspection ResultOfMethodCallIgnored
+                backup.delete();
             }
         }
     }

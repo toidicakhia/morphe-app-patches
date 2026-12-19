@@ -36,6 +36,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketVipStoreTest {
@@ -257,6 +259,68 @@ class LocketVipStoreTest {
         LocketVipStore.flushIoForTest();
         LocketVipStore.initDir(storeDir);
         assertEquals(0, LocketVipStore.getSavedVipCount());
+    }
+
+    @Test
+    void writeAtomicBytesOverwritesCleanlyRestoresBackupOnFailureAndLogsIoError(@TempDir Path tempDir)
+            throws IOException {
+        File dir = tempDir.resolve("atomic").toFile();
+        assertTrue(dir.mkdirs());
+        File target = new File(dir, "locket_vip_friends.json");
+        File tmp = new File(dir, "locket_vip_friends.json.tmp");
+        File bak = new File(dir, "locket_vip_friends.json.bak");
+
+        // Initial write + clean overwrite leaves no .tmp or .bak behind.
+        byte[] v1 = "{\"u1\":\"V1\"}".getBytes(StandardCharsets.UTF_8);
+        byte[] v2 = "{\"u1\":\"V2\"}".getBytes(StandardCharsets.UTF_8);
+        LocketVipStore.writeAtomicBytes(target, tmp.getName(), v1);
+        assertArrayEquals(v1, Files.readAllBytes(target.toPath()));
+        assertFalse(tmp.exists());
+        assertFalse(bak.exists());
+
+        // Overwrite existing target cleanly (no .tmp or .bak left behind).
+        LocketVipStore.writeAtomicBytes(target, tmp.getName(), v2);
+        assertArrayEquals(v2, Files.readAllBytes(target.toPath()));
+        assertFalse(tmp.exists(), ".tmp must not remain after atomic overwrite");
+        assertFalse(bak.exists(), ".bak must not remain after atomic overwrite");
+
+        // Pre-existing stale .bak on fallback swap path is replaced and cleaned up on success.
+        Files.write(bak.toPath(), "stale".getBytes(StandardCharsets.UTF_8));
+        byte[] v2b = "{\"u1\":\"V2B\"}".getBytes(StandardCharsets.UTF_8);
+        boolean[] failedFirstDirect = {false};
+        LocketVipStore.writeAtomicBytes(target, tmp.getName(), v2b, (from, to) -> {
+            if (!failedFirstDirect[0] && from.equals(tmp) && to.equals(target)) {
+                failedFirstDirect[0] = true;
+                return false;
+            }
+            return from.renameTo(to);
+        });
+        assertArrayEquals(v2b, Files.readAllBytes(target.toPath()));
+        assertFalse(tmp.exists(), ".tmp must not remain after fallback swap");
+        assertFalse(bak.exists(), ".bak must not remain after fallback swap");
+
+        // When moving tmp -> target fails, target is backed up to .bak and restored cleanly.
+        byte[] v3 = "{\"u1\":\"V3\"}".getBytes(StandardCharsets.UTF_8);
+        LocketVipStore.writeAtomicBytes(target, tmp.getName(), v3, (from, to) -> {
+            if (from.equals(tmp) && to.equals(target)) {
+                return false;
+            }
+            return from.renameTo(to);
+        });
+        assertTrue(target.exists(), "Original target must be restored if tmp -> target rename fails");
+        assertArrayEquals(v2b, Files.readAllBytes(target.toPath()),
+                "Original target content must be preserved on rename failure");
+        assertFalse(tmp.exists(), ".tmp must be deleted on rename failure");
+        assertFalse(bak.exists(), ".bak must be restored back to target on rename failure");
+
+        // IOException during write logs via LocketLogger.w and leaves target intact.
+        LocketLogger.clear();
+        File badTmpDir = new File(dir, "blocked.tmp");
+        assertTrue(badTmpDir.mkdirs());
+        LocketVipStore.writeAtomicBytes(target, badTmpDir.getName(), v3);
+        assertArrayEquals(v2b, Files.readAllBytes(target.toPath()));
+        assertTrue(LocketLogger.getLogText().contains("LocketVipStore"),
+                "IOException during atomic write must be logged via LocketLogger.w");
     }
 
     private static void setPrefs(SharedPreferences prefs) throws Exception {

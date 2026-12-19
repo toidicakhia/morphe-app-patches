@@ -82,6 +82,10 @@ public final class LocketBiometricLock {
     private LocketBiometricLock() {
     }
 
+    public static boolean isLocked() {
+        return lockState.isLocked();
+    }
+
     static final class SavedAccessibilityState {
         final WeakReference<View> viewRef;
         final int previousImportance;

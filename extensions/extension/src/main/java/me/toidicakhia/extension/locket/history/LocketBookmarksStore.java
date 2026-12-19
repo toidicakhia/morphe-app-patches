@@ -335,6 +335,14 @@ public final class LocketBookmarksStore {
         return BOOKMARKED_FAST_SET.size();
     }
 
+    /** Lock-free UI-thread snapshot against already-loaded bookmarks set (never blocks on LOCK or disk). */
+    public static Set<String> getBookmarkedUidsFastSnapshot() {
+        if (BOOKMARKED_FAST_SET.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return Collections.unmodifiableSet(new LinkedHashSet<>(BOOKMARKED_FAST_SET));
+    }
+
     public static Set<String> getBookmarkedUidsSnapshot(Context context) {
         ensureInitialized(context);
         ensureLoaded();

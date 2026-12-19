@@ -96,7 +96,7 @@ public final class LocketLogger {
             "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)\\s*:\\s*)[^\\s,\"'<>\\r\\n]+"
     );
     private static final Pattern JSON_SECRET_FIELD = Pattern.compile(
-            "(?i)(\"(?:idToken|refreshToken|accessToken|apiKey)\"\\s*:\\s*\")[^\"]+(\")"
+            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key)\"\\s*:\\s*\")[^\"]+(\")"
     );
     private static final Pattern GOOGLE_API_KEY = Pattern.compile(
             "\\bAIza[0-9A-Za-z_-]{35}\\b"
