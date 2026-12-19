@@ -442,11 +442,17 @@ public final class LocketAlwaysOnFlash {
             trackedOverlayRef = new WeakReference<>(null);
             pollerPaused = false;
         }
+        if (!LocketSettings.ALWAYS_ON_FLASH.isActive()) {
+            return;
+        }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
             if (trackedActivityRef.get() != activity) {
+                return;
+            }
+            if (!LocketSettings.ALWAYS_ON_FLASH.isActive()) {
                 return;
             }
             FlashOverlayView overlay = ensureOverlayView(activity, decor);
@@ -490,6 +496,18 @@ public final class LocketAlwaysOnFlash {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
+            if (!LocketSettings.ALWAYS_ON_FLASH.isActive()) {
+                decor.removeCallbacks(POLL_RUNNABLE);
+                STATE.onEnvironmentUpdate(false, false, false, false, false, false, LIVE_SINK);
+                FlashOverlayView existing = trackedOverlayRef.get();
+                if (existing != null) {
+                    existing.cancelPendingHold();
+                    if (existing.getVisibility() != View.GONE) {
+                        existing.setVisibility(View.GONE);
+                    }
+                }
+                return;
+            }
             FlashOverlayView overlay = ensureOverlayView(activity, decor);
             embedAndSync(activity, decor, overlay);
         };
@@ -520,6 +538,10 @@ public final class LocketAlwaysOnFlash {
                 pollerPaused = false;
                 ViewGroup decor = trackedDecorRef.get();
                 if (decor != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
+                    if (!LocketSettings.ALWAYS_ON_FLASH.isActive()) {
+                        decor.removeCallbacks(POLL_RUNNABLE);
+                        return;
+                    }
                     ensureOverlayView(resumed, decor);
                     decor.removeCallbacks(POLL_RUNNABLE);
                     decor.post(POLL_RUNNABLE);
@@ -648,6 +670,15 @@ public final class LocketAlwaysOnFlash {
         }
 
         boolean featureActive = LocketSettings.ALWAYS_ON_FLASH.isActive();
+        if (!featureActive) {
+            STATE.onEnvironmentUpdate(false, false, false, false, false, false, LIVE_SINK);
+            overlay.cancelPendingHold();
+            if (overlay.getVisibility() != View.GONE) {
+                overlay.setVisibility(View.GONE);
+            }
+            decor.removeCallbacks(POLL_RUNNABLE);
+            return;
+        }
         boolean frontFacing = LocketCameraControls.isFrontFacing();
         boolean reviewScreen = LocketCameraControls.isReviewScreen();
         boolean autoOffAfterCapture = LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.get();

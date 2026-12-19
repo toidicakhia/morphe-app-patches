@@ -31,6 +31,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,6 +48,7 @@ import java.util.List;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -131,11 +133,17 @@ public final class LocketZoomPicker {
             trackedViewsRef = new WeakReference<>(null);
             pollerPaused = false;
         }
+        if (LocketSettings.isPaused()) {
+            return;
+        }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
             if (trackedActivityRef.get() != activity) {
+                return;
+            }
+            if (LocketSettings.isPaused()) {
                 return;
             }
             if (trackedViewsRef.get() != null) {
@@ -144,6 +152,40 @@ public final class LocketZoomPicker {
             PickerViews views = ensurePickerViews(activity, decor);
             embedInPreview(activity, decor, views);
         });
+    }
+
+    /**
+     * Re-evaluates Master Pause state immediately (called when toggling pause in Extra settings).
+     */
+    public static void refresh() {
+        Activity activity = trackedActivityRef.get();
+        ViewGroup decor = trackedDecorRef.get();
+        if (activity == null || decor == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Runnable task = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (LocketSettings.isPaused()) {
+                decor.removeCallbacks(POLL_RUNNABLE);
+                PickerViews existing = trackedViewsRef.get();
+                if (existing != null) {
+                    existing.cancelPendingPostExitZoom();
+                    if (existing.container.getVisibility() != View.GONE) {
+                        existing.container.setVisibility(View.GONE);
+                    }
+                }
+                return;
+            }
+            PickerViews views = ensurePickerViews(activity, decor);
+            embedInPreview(activity, decor, views);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            task.run();
+        } else {
+            decor.post(task);
+        }
     }
 
     private static void registerLifecycleCallbacks(Activity activity) {
@@ -166,6 +208,10 @@ public final class LocketZoomPicker {
                 pollerPaused = false;
                 ViewGroup decor = trackedDecorRef.get();
                 if (decor != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
+                    if (LocketSettings.isPaused()) {
+                        decor.removeCallbacks(POLL_RUNNABLE);
+                        return;
+                    }
                     ensurePickerViews(resumed, decor);
                     decor.removeCallbacks(POLL_RUNNABLE);
                     decor.post(POLL_RUNNABLE);
@@ -661,6 +707,14 @@ public final class LocketZoomPicker {
             clearTracked(activity, decor);
             return;
         }
+        if (LocketSettings.isPaused()) {
+            views.cancelPendingPostExitZoom();
+            if (views.container.getVisibility() != View.GONE) {
+                views.container.setVisibility(View.GONE);
+            }
+            decor.removeCallbacks(POLL_RUNNABLE);
+            return;
+        }
 
         View parent = views.container.getParent() instanceof View
                 ? (View) views.container.getParent() : null;
@@ -711,7 +765,8 @@ public final class LocketZoomPicker {
                 views.syncTriggerText(LocketCameraControls.isFrontFacing());
             }
         }
-        if (!pollerPaused && !activity.isFinishing() && !activity.isDestroyed()) {
+        if (!pollerPaused && !LocketSettings.isPaused()
+                && !activity.isFinishing() && !activity.isDestroyed()) {
             decor.removeCallbacks(POLL_RUNNABLE);
             decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
         }

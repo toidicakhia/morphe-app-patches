@@ -378,4 +378,67 @@ class LocketFilmStyleTest {
         }
         assertEquals(LocketFilmStyle.presets().length, LocketFilmStyle.swatchCacheSizeForTest());
     }
+
+    @Test
+    void zeroAllocGradeAndWarpMatchSinglePixelMathBitForBitAcrossAll22Presets() {
+        int width = 17;
+        int height = 13;
+        int[] base = new int[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int a = ((x + y) % 3 == 0) ? 0xCC : 0xFF;
+                int r = (x * 15 + y * 7) & 0xFF;
+                int g = (x * 9 + y * 19 + 40) & 0xFF;
+                int b = (x * 23 + y * 11 + 90) & 0xFF;
+                base[y * width + x] = (a << 24) | (r << 16) | (g << 8) | b;
+            }
+        }
+
+        LocketFilmStyle.Preset[] presets = LocketFilmStyle.presets();
+        assertEquals(22, presets.length);
+
+        for (LocketFilmStyle.Preset preset : presets) {
+            int[] actualGrade = base.clone();
+            LocketFilmProcessor.gradePixelsInPlace(actualGrade, width, height, preset);
+
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int idx = y * width + x;
+                    int orig = base[idx];
+                    int[] rgb = LocketFilmProcessor.applyToPixel(
+                            preset,
+                            (orig >> 16) & 0xFF,
+                            (orig >> 8) & 0xFF,
+                            orig & 0xFF,
+                            x,
+                            y,
+                            width,
+                            height);
+                    int expected = (orig & 0xFF000000) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+                    assertEquals(expected, actualGrade[idx],
+                            "gradePixelsInPlace mismatch for preset=" + preset.id
+                                    + " at (" + x + "," + y + ")");
+                }
+            }
+
+            if (preset.fisheyeK != 0 || preset.barrel != 0 || preset.ca > 0.001) {
+                int[] actualWarp = LocketFilmProcessor.warpPixels(base, width, height, preset);
+                float[] scratchPos = new float[2];
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        float[] refPos = LocketFilmProcessor.warpSamplePos(
+                                x + 0.5, y + 0.5, width, height, preset.barrel, preset.fisheyeK);
+                        LocketFilmProcessor.warpSamplePosInto(
+                                x + 0.5, y + 0.5, width, height, preset.barrel, preset.fisheyeK,
+                                scratchPos);
+                        assertEquals(refPos[0], scratchPos[0],
+                                "warpSamplePosInto X mismatch for " + preset.id);
+                        assertEquals(refPos[1], scratchPos[1],
+                                "warpSamplePosInto Y mismatch for " + preset.id);
+                    }
+                }
+                assertEquals(base.length, actualWarp.length);
+            }
+        }
+    }
 }

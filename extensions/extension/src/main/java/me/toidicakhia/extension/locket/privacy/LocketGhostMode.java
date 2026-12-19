@@ -622,12 +622,24 @@ public final class LocketGhostMode {
             }
             return;
         }
+        if (ACTIVE_CHAT.get() == null || !shouldShowChatMarkIcon()) {
+            ChatEyeButton btn = chatEyeRef.get();
+            if (btn != null && btn.getVisibility() != View.GONE) {
+                btn.setVisibility(View.GONE);
+            }
+            Handler h = mainHandler();
+            if (h != null) {
+                h.removeCallbacks(POLL_RUNNABLE);
+            }
+            return;
+        }
         try {
             syncChatOverlayOnMain(activity);
         } catch (Throwable t) {
             LocketLogger.w(TAG, "Ghost chat overlay sync error", t);
         }
-        if (!pollerPaused && isAlive(activity)) {
+        if (!pollerPaused && isAlive(activity)
+                && ACTIVE_CHAT.get() != null && shouldShowChatMarkIcon()) {
             Handler h = mainHandler();
             if (h != null) {
                 h.removeCallbacks(POLL_RUNNABLE);

@@ -190,7 +190,11 @@ public final class LocketCompactPreviewScale {
      * window metrics in {@link #applyDensity}.
      */
     public static void setCoverLayout(boolean cover) {
-        coverLayout = cover && compactCoverDisplayEligible;
+        boolean next = cover && compactCoverDisplayEligible;
+        if (coverLayout != next) {
+            coverLayout = next;
+            LocketCoverRail.onCoverLayoutChanged(activityRef.get());
+        }
     }
 
     static void setCompactCoverDisplayEligibleForTest(boolean eligible) {
@@ -269,7 +273,11 @@ public final class LocketCompactPreviewScale {
         // Mirror the stock camera short-screen criterion on compact cover
         // displays so the shutter row stacks vertically without tripping on
         // regular phones rotated to landscape.
+        boolean prevCoverLayout = coverLayout;
         coverLayout = compactEligible;
+        if (prevCoverLayout != coverLayout) {
+            LocketCoverRail.onCoverLayoutChanged(activity);
+        }
         if (!shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
             if (densityApplied) {
                 Configuration configuration = new Configuration(resources.getConfiguration());

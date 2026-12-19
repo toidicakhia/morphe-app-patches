@@ -38,6 +38,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -166,6 +167,10 @@ public final class LocketMicrophone {
     private static volatile boolean pollerPaused;
     private static final Runnable POLL_RUNNABLE = LocketMicrophone::pollEmbed;
 
+    private static boolean isButtonFeatureActive() {
+        return !LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get();
+    }
+
     public static void installButton(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {
@@ -191,6 +196,9 @@ public final class LocketMicrophone {
             trackedButtonRef = new WeakReference<>(null);
             pollerPaused = false;
         }
+        if (!isButtonFeatureActive()) {
+            return;
+        }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
@@ -198,27 +206,71 @@ public final class LocketMicrophone {
             if (trackedActivityRef.get() != activity || trackedButtonRef.get() != null) {
                 return;
             }
-            if (decor.findViewWithTag(BUTTON_TAG) != null) {
+            if (!isButtonFeatureActive()) {
                 return;
             }
-
-            MicButtonView button = new MicButtonView(activity);
-            button.setTag(BUTTON_TAG);
-            button.setClickable(true);
-            button.setFocusable(true);
-            button.setOnClickListener(ignored -> {
-                boolean enabled = !LocketSettings.MICROPHONE.get();
-                LocketSettings.MICROPHONE.set(activity, enabled);
-                if (enabled) {
-                    requestIfNeeded(activity, true);
-                }
-                refreshButton(button);
-            });
-            refreshButton(button);
-
-            trackedButtonRef = new WeakReference<>(button);
+            MicButtonView button = ensureButtonView(activity, decor);
             embedInPreview(activity, decor, button);
         });
+    }
+
+    /**
+     * Re-evaluates Master Pause and Record Video state immediately (called from Extra settings).
+     */
+    public static void refresh() {
+        Activity activity = trackedActivityRef.get();
+        ViewGroup decor = trackedDecorRef.get();
+        if (activity == null || decor == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Runnable task = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (!isButtonFeatureActive()) {
+                decor.removeCallbacks(POLL_RUNNABLE);
+                MicButtonView existing = trackedButtonRef.get();
+                if (existing != null && existing.getVisibility() != View.GONE) {
+                    existing.setVisibility(View.GONE);
+                }
+                return;
+            }
+            MicButtonView button = ensureButtonView(activity, decor);
+            embedInPreview(activity, decor, button);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            task.run();
+        } else {
+            decor.post(task);
+        }
+    }
+
+    private static MicButtonView ensureButtonView(Activity activity, ViewGroup decor) {
+        MicButtonView existing = trackedButtonRef.get();
+        if (existing != null) {
+            return existing;
+        }
+        View tagged = decor.findViewWithTag(BUTTON_TAG);
+        if (tagged instanceof MicButtonView) {
+            existing = (MicButtonView) tagged;
+            trackedButtonRef = new WeakReference<>(existing);
+            return existing;
+        }
+        MicButtonView button = new MicButtonView(activity);
+        button.setTag(BUTTON_TAG);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setOnClickListener(ignored -> {
+            boolean enabled = !LocketSettings.MICROPHONE.get();
+            LocketSettings.MICROPHONE.set(activity, enabled);
+            if (enabled) {
+                requestIfNeeded(activity, true);
+            }
+            refreshButton(button);
+        });
+        refreshButton(button);
+        trackedButtonRef = new WeakReference<>(button);
+        return button;
     }
 
     private static void registerLifecycleCallbacks(Activity activity) {
@@ -240,7 +292,12 @@ public final class LocketMicrophone {
                 }
                 pollerPaused = false;
                 ViewGroup decor = trackedDecorRef.get();
-                if (decor != null && trackedButtonRef.get() != null) {
+                if (decor != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
+                    if (!isButtonFeatureActive()) {
+                        decor.removeCallbacks(POLL_RUNNABLE);
+                        return;
+                    }
+                    ensureButtonView(resumed, decor);
                     decor.removeCallbacks(POLL_RUNNABLE);
                     decor.post(POLL_RUNNABLE);
                 }
@@ -314,6 +371,13 @@ public final class LocketMicrophone {
             }
             return;
         }
+        if (!isButtonFeatureActive()) {
+            if (button.getVisibility() != View.GONE) {
+                button.setVisibility(View.GONE);
+            }
+            decor.removeCallbacks(POLL_RUNNABLE);
+            return;
+        }
 
         View parent = button.getParent() instanceof View ? (View) button.getParent() : null;
         View host = parent != null && parent.isAttachedToWindow()
@@ -345,7 +409,8 @@ public final class LocketMicrophone {
                 button.setVisibility(wantVisibility);
             }
         }
-        if (!pollerPaused && !activity.isFinishing() && !activity.isDestroyed()) {
+        if (!pollerPaused && isButtonFeatureActive()
+                && !activity.isFinishing() && !activity.isDestroyed()) {
             decor.removeCallbacks(POLL_RUNNABLE);
             decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
         }
