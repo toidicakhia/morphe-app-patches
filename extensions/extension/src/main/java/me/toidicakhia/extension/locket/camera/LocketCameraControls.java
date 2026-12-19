@@ -99,7 +99,7 @@ public final class LocketCameraControls {
         try {
             java.lang.reflect.Method method = cameraFrontFacingMethod;
             if (method == null) {
-                method = Class.forName("z22").getMethod("f");
+                method = Class.forName("q32").getMethod("f");
                 method.setAccessible(true);
                 cameraFrontFacingMethod = method;
             }

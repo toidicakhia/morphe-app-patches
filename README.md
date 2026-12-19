@@ -39,7 +39,7 @@ This bundle currently contains **208 patches** across **16 apps**. Only the **ex
 | 3 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 5 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `2` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 6 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `112` | `2.5.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 6 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `112` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 7 | **[NetMonster](docs/PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 8 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 9 | **[QuickEdit Text Editor](docs/PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.11.7` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |

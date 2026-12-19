@@ -77,7 +77,7 @@ public final class LocketFriendInfo {
     private LocketFriendInfo() {
     }
 
-    /** Hooked on Lkc5;->c(Lgz3;)Ljava/lang/Object; and Lvy3;->D(Ljava/lang/String;)Lul0;. */
+    /** Hooked on Lmc5;->c(Lwz3;)Ljava/lang/Object; and Llz3;->D(Ljava/lang/String;)Lmm0;. */
     public static void recordParsedUser(Object parsed) {
         if (parsed == null) return;
         try {
