@@ -56,6 +56,7 @@ public final class LocketDraftController {
 
     private static final String TAG = "LocketDraftController";
     private static final int COPY_BUFFER_SIZE = 64 * 1024;
+    static final int MAX_PREVIEW_EDGE_PX = 1080;
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketDraftBridge");
@@ -308,10 +309,15 @@ public final class LocketDraftController {
                 File finalizedImage = finalizedImageObj instanceof File
                         ? (File) finalizedImageObj
                         : null;
-                Bitmap preview = finalizedImage != null
-                        ? BitmapFactory.decodeFile(finalizedImage.getAbsolutePath())
-                        : null;
-                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+                Bitmap preview = decodePreviewBitmap(finalizedImage, MAX_PREVIEW_EDGE_PX);
+                try {
+                    LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+                } catch (Throwable installError) {
+                    if (preview != null && !preview.isRecycled()) {
+                        preview.recycle();
+                    }
+                    throw installError;
+                }
                 logInfo("Loaded saved " + record.mediaType + " draft " + record.id
                         + " into composer");
 
@@ -358,6 +364,35 @@ public final class LocketDraftController {
         } catch (Throwable ignored) {
         }
         return 0L;
+    }
+
+    static int computePreviewSampleSize(int width, int height, int maxEdgePx) {
+        if (width <= 0 || height <= 0 || maxEdgePx <= 0) {
+            return 1;
+        }
+        int sampleSize = 1;
+        int maxDim = Math.max(width, height);
+        while (maxDim / sampleSize > maxEdgePx) {
+            sampleSize *= 2;
+        }
+        return sampleSize;
+    }
+
+    static Bitmap decodePreviewBitmap(File imageFile, int maxEdgePx) {
+        if (imageFile == null || !imageFile.isFile() || maxEdgePx <= 0) {
+            return null;
+        }
+        String path = imageFile.getAbsolutePath();
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(path, bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return null;
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = computePreviewSampleSize(
+                bounds.outWidth, bounds.outHeight, maxEdgePx);
+        return BitmapFactory.decodeFile(path, options);
     }
 
     private static void copyFileSynced(File source, File target) throws IOException {
