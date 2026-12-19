@@ -649,8 +649,10 @@ class LocketHookIntegrityTest {
 
         val hidePatch = File(patchesRoot, "locket/privacy/LocketHideAccountDetailsPatch.kt").readText()
         assertTrue(
-            hidePatch.contains("LocketSettingsRowFingerprint"),
-            "Expected LocketHideAccountDetailsPatch to hook LocketSettingsRowFingerprint"
+            hidePatch.contains("LocketSettingsRowFingerprint") &&
+                hidePatch.contains("LocketSettingsProfileHeaderFingerprint") &&
+                hidePatch.contains("maskProfileHeaderName(Ljava/lang/String;)Ljava/lang/String;"),
+            "Expected LocketHideAccountDetailsPatch to hook LocketSettingsRowFingerprint and LocketSettingsProfileHeaderFingerprint"
         )
         assertTrue(
             hidePatch.contains("move-object/from16 v0, p0") &&

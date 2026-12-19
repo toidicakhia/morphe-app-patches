@@ -1626,8 +1626,8 @@ internal object LocketVerticalPagerHelperFingerprint : Fingerprint(
 
 /**
  * Single Settings row composable in 2.6.2 (`Liag;.c`). Renders every row in the stock Settings
- * screen keyed by enum `Lc9g;` (`p0`, where `PHONE` / `EMAIL` are the sensitive account rows)
- * with the display subtitle/value in `p5`.
+ * screen keyed by enum `Lc9g;` (`p0`, where `PHONE`, `EMAIL`, and `EDIT_NAME` are the sensitive
+ * account rows) with the display subtitle/value in `p5`.
  * Verified register layout in 2.6.2 `base.apk`: regs=37, locals=23, ins=14 (`p0=v23`, `p5=v28`).
  */
 internal object LocketSettingsRowFingerprint : Fingerprint(
@@ -1650,4 +1650,16 @@ internal object LocketSettingsRowFingerprint : Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Top Settings sheet profile header composable lambda in 2.6.2 (`Lgag;.invoke`).
+ * Reads `Lxj;->a:Ljava/lang/String;` (user display name) into a 4-bit register (`v1`) to render
+ * the large profile title directly below `"profile-avatar"`.
+ */
+internal object LocketSettingsProfileHeaderFingerprint : Fingerprint(
+    definingClass = "Lgag;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;"
 )

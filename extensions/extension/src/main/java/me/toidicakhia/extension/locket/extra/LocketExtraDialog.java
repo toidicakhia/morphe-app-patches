@@ -2575,7 +2575,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         }
 
         addFeatureToggle(host, card, LocketSettings.HIDE_ACCOUNT_DETAILS, "ic_shield_locked", false,
-                "Hide email & phone in settings", ToggleMode.LIVE, FilterCategory.PRIVACY, "account privacy cover email phone",
+                "Hide name, email & phone in settings", ToggleMode.LIVE, FilterCategory.PRIVACY, "account privacy cover name email phone",
                 enabled -> LocketAccountPrivacy.invalidate(host));
         addFeatureToggle(host, card, LocketSettings.SCREENSHOT_PRIVACY, "ic_no_photography", false,
                 "Screenshot privacy", ToggleMode.LIVE, FilterCategory.PRIVACY, "screen recording capture secure flag",

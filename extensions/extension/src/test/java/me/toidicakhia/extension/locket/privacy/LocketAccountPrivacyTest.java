@@ -65,34 +65,46 @@ class LocketAccountPrivacyTest {
     }
 
     @Test
-    void identifiesOnlyPhoneAndEmailRowKinds() {
+    void identifiesPhoneEmailAndEditNameRowKinds() {
         assertTrue(LocketAccountPrivacy.isSensitiveRowKind(FakeSettingsRow.PHONE));
         assertTrue(LocketAccountPrivacy.isSensitiveRowKind(FakeSettingsRow.EMAIL));
-        assertFalse(LocketAccountPrivacy.isSensitiveRowKind(FakeSettingsRow.EDIT_NAME));
+        assertTrue(LocketAccountPrivacy.isSensitiveRowKind(FakeSettingsRow.EDIT_NAME));
         assertFalse(LocketAccountPrivacy.isSensitiveRowKind(FakeSettingsRow.BIRTHDAY));
         assertFalse(LocketAccountPrivacy.isSensitiveRowKind("PHONE"));
+        assertFalse(LocketAccountPrivacy.isSensitiveRowKind("EDIT_NAME"));
         assertFalse(LocketAccountPrivacy.isSensitiveRowKind(null));
     }
 
     @Test
-    void masksPhoneAndEmailOnlyWhenActiveAndNonBlank() {
+    void masksPhoneEmailAndNameOnlyWhenActiveAndNonBlank() {
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com", true));
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, "+84 912 345 678", true));
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, "0912345678", true));
+        assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira", true));
+        assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
+                LocketAccountPrivacy.maskProfileHeaderName("Akira", true));
 
-        // Blank/null preserved so "Add email" / "Add phone" rows stay intact
+        // Blank/null preserved so "Add email" / "Add phone" / fallback name stay intact
         assertEquals("", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "", true));
         assertEquals("   ", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, "   ", true));
         assertNull(LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, null, true));
+        assertEquals("", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "", true));
+        assertEquals("  ", LocketAccountPrivacy.maskProfileHeaderName("  ", true));
+        assertNull(LocketAccountPrivacy.maskProfileHeaderName(null, true));
 
         // Inactive or non-sensitive rows pass through unchanged
         assertEquals("user@example.com",
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com", false));
         assertEquals("Akira",
-                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira", true));
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira", false));
+        assertEquals("Akira",
+                LocketAccountPrivacy.maskProfileHeaderName("Akira", false));
+        assertEquals("2000-01-01",
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.BIRTHDAY, "2000-01-01", true));
     }
 
     @Test
@@ -104,13 +116,13 @@ class LocketAccountPrivacyTest {
         setPreferencesField("cachedPreferences", prefs);
 
         // (a) Non-sensitive rows short-circuit before observing the Compose settings tick
-        assertEquals("Akira", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira"));
         assertEquals("2000-01-01", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.BIRTHDAY, "2000-01-01"));
         assertEquals("+84 912 345 678", LocketAccountPrivacy.maskSettingsRowValue("PHONE", "+84 912 345 678"));
+        assertEquals("Akira", LocketAccountPrivacy.maskSettingsRowValue("EDIT_NAME", "Akira"));
         assertEquals("user@example.com", LocketAccountPrivacy.maskSettingsRowValue(null, "user@example.com"));
         assertEquals(0, fakeSettingsTick.readCount);
 
-        // (b) Sensitive rows observe the settings tick and obey HIDE_ACCOUNT_DETAILS.isActive()
+        // (b) Sensitive rows & profile header observe the settings tick and obey HIDE_ACCOUNT_DETAILS.isActive()
         LocketSettings.unmarkApplied("hideAccountDetails");
         prefs.edit()
                 .putBoolean(LocketSettings.HIDE_ACCOUNT_DETAILS.key(), true)
@@ -118,24 +130,33 @@ class LocketAccountPrivacyTest {
                 .apply();
         assertEquals("user@example.com",
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com"));
-        assertEquals(1, fakeSettingsTick.readCount);
+        assertEquals("Akira",
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira"));
+        assertEquals("Akira", LocketAccountPrivacy.maskProfileHeaderName("Akira"));
+        assertEquals(3, fakeSettingsTick.readCount);
 
         // Applied + setting disabled -> pass through unchanged
         LocketSettings.markHideAccountDetailsPatchApplied();
         prefs.edit().putBoolean(LocketSettings.HIDE_ACCOUNT_DETAILS.key(), false).apply();
         assertEquals("user@example.com",
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com"));
-        assertEquals(2, fakeSettingsTick.readCount);
+        assertEquals("Akira", LocketAccountPrivacy.maskProfileHeaderName("Akira"));
+        assertEquals(5, fakeSettingsTick.readCount);
 
-        // Applied + setting enabled + not paused -> masks non-blank email/phone, preserves blank/null
+        // Applied + setting enabled + not paused -> masks non-blank email/phone/name, preserves blank/null
         prefs.edit().putBoolean(LocketSettings.HIDE_ACCOUNT_DETAILS.key(), true).apply();
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com"));
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, "+84 912 345 678"));
+        assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira"));
+        assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
+                LocketAccountPrivacy.maskProfileHeaderName("Akira"));
         assertEquals("", LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, ""));
         assertNull(LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, null));
-        assertEquals(6, fakeSettingsTick.readCount);
+        assertNull(LocketAccountPrivacy.maskProfileHeaderName(null));
+        assertEquals(12, fakeSettingsTick.readCount);
 
         // Master Pause enabled -> unmasks immediately even when toggle is enabled
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
@@ -143,13 +164,18 @@ class LocketAccountPrivacyTest {
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com"));
         assertEquals("+84 912 345 678",
                 LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.PHONE, "+84 912 345 678"));
-        assertEquals(8, fakeSettingsTick.readCount);
+        assertEquals("Akira",
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira"));
+        assertEquals("Akira", LocketAccountPrivacy.maskProfileHeaderName("Akira"));
+        assertEquals(16, fakeSettingsTick.readCount);
 
         // Master Pause cleared -> masks again
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
         assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
-                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EMAIL, "user@example.com"));
-        assertEquals(9, fakeSettingsTick.readCount);
+                LocketAccountPrivacy.maskSettingsRowValue(FakeSettingsRow.EDIT_NAME, "Akira"));
+        assertEquals(LocketAccountPrivacy.MASKED_PLACEHOLDER,
+                LocketAccountPrivacy.maskProfileHeaderName("Akira"));
+        assertEquals(18, fakeSettingsTick.readCount);
     }
 
     @Test

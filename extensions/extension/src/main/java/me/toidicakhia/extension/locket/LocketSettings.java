@@ -161,7 +161,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat")
             .desc("Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds. Applies after restart.");
     public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails")
-            .desc("Covers your email address and phone number on the settings screen. Best effort; may not apply everywhere. Applies immediately.");
+            .desc("Covers your display name, email address, and phone number on the settings screen. Applies immediately.");
     public static final FeatureBoolSetting HIDE_BIRTHDAY_PROMPT = new FeatureBoolSetting("locket_extra_hide_birthday_prompt", true, LocketPreferences.PROVIDER, "hideBirthdayPrompt")
             .desc("Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping Profile birthday editing. Takes effect immediately.");
     public static final FeatureBoolSetting HIDE_FROM_RECENTS = new FeatureBoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER, "hideFromRecents")

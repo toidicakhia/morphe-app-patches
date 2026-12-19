@@ -16,16 +16,22 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Masks email address and phone number rows on the stock settings screen.
+// Masks display name, email address, and phone number on the stock settings screen.
 
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketSettingsProfileHeaderFingerprint
 import me.toidicakhia.patches.locket.LocketSettingsRowFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
@@ -37,8 +43,8 @@ private const val ACCOUNT_PRIVACY = "Lme/toidicakhia/extension/locket/privacy/Lo
 @Suppress("unused")
 val locketHideAccountDetailsPatch = bytecodePatch(
     name = "Hide email & phone in settings",
-    description = "Masks your email address and phone number rows on the stock settings screen " +
-        "with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
+    description = "Masks your display name, email address, and phone number on the stock settings " +
+        "screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -62,6 +68,35 @@ val locketHideAccountDetailsPatch = bytecodePatch(
                 invoke-static {v0, v1}, $ACCOUNT_PRIVACY->maskSettingsRowValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v0
                 move-object/16 p5, v0
+            """.trimIndent(),
+        )
+
+        // Lgag;.invoke renders the profile header name directly below "profile-avatar" from the
+        // unique Lxj;->a:Ljava/lang/String; read (into 4-bit register v1).
+        val headerMethod = LocketSettingsProfileHeaderFingerprint.matchSingle().method
+        val headerInsns = headerMethod.instructions.toList()
+        val nameReadMatches = headerInsns.indices.filter { idx ->
+            val insn = headerInsns[idx]
+            insn.opcode == Opcode.IGET_OBJECT &&
+                (insn as? ReferenceInstruction)?.reference?.toString() == "Lxj;->a:Ljava/lang/String;"
+        }
+        if (nameReadMatches.size != 1) {
+            throw PatchException(
+                "Expected one Lxj;->a:Ljava/lang/String; read in Lgag;.invoke, found ${nameReadMatches.size}.",
+            )
+        }
+        val nameReadIdx = nameReadMatches.single()
+        val nameReg = (headerInsns[nameReadIdx] as TwoRegisterInstruction).registerA
+        if (nameReg !in 0..15) {
+            throw PatchException(
+                "Expected 4-bit register for Lgag;.invoke profile header name, found v$nameReg.",
+            )
+        }
+        headerMethod.addInstructions(
+            nameReadIdx + 1,
+            """
+                invoke-static {v$nameReg}, $ACCOUNT_PRIVACY->maskProfileHeaderName(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$nameReg
             """.trimIndent(),
         )
     }

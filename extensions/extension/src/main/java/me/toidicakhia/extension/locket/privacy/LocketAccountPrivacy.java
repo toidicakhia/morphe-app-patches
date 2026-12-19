@@ -1,5 +1,5 @@
-// Masks email and phone number display values on Locket's stock Compose settings rows
-// without touching underlying user model fields or click-routing paths.
+// Masks display name, email address, and phone number display values on Locket's stock Compose
+// settings screen without touching underlying user model fields or click-routing paths.
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
@@ -20,11 +20,11 @@ public final class LocketAccountPrivacy {
             return false;
         }
         String name = ((Enum<?>) rowKind).name();
-        return "PHONE".equals(name) || "EMAIL".equals(name);
+        return "PHONE".equals(name) || "EMAIL".equals(name) || "EDIT_NAME".equals(name);
     }
 
-    static String maskSettingsRowValue(Object rowKind, String value, boolean active) {
-        if (!active || value == null || !isSensitiveRowKind(rowKind)) {
+    private static String maskNonBlank(String value, boolean active) {
+        if (!active || value == null) {
             return value;
         }
         for (int i = 0; i < value.length(); i++) {
@@ -35,12 +35,28 @@ public final class LocketAccountPrivacy {
         return value;
     }
 
+    static String maskSettingsRowValue(Object rowKind, String value, boolean active) {
+        if (!isSensitiveRowKind(rowKind)) {
+            return value;
+        }
+        return maskNonBlank(value, active);
+    }
+
     public static String maskSettingsRowValue(Object rowKind, String value) {
         if (!isSensitiveRowKind(rowKind)) {
             return value;
         }
         LocketComposeBridge.observeSettingsTick();
-        return maskSettingsRowValue(rowKind, value, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
+        return maskNonBlank(value, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
+    }
+
+    static String maskProfileHeaderName(String name, boolean active) {
+        return maskNonBlank(name, active);
+    }
+
+    public static String maskProfileHeaderName(String name) {
+        LocketComposeBridge.observeSettingsTick();
+        return maskNonBlank(name, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
     }
 
     public static void invalidate(Activity activity) {
