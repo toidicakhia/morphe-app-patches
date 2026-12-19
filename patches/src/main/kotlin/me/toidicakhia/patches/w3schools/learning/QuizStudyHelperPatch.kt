@@ -39,7 +39,7 @@ private val DUEL_FILL_KNOWN_BAR_REGEX = Regex(
 internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
     key = AkiraRuntime.KEY_QUIZ_STUDY_HELPER,
     title = "Quiz study helper",
-    description = "Show Fill answer and Learn why buttons across all quiz question types",
+    description = "Fill answer and Learn why across lessons, Weekly Quests, Advent, checkpoints, and remembered Code Clash duel answers",
     category = CATEGORY_LEARNING,
     defaultEnabled = true,
 )
@@ -279,7 +279,7 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
 @Suppress("unused")
 val quizStudyHelperPatch = rawResourcePatch(
     name = "Quiz study helper",
-    description = "Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> W3Schools patches.",
+    description = "Adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. Exams are strictly server-graded and Daily Quests is a preview screen. Can be toggled on/off in Settings -> W3Schools patches.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
