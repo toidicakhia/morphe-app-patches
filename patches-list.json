@@ -628,29 +628,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "com.ezviz",
-          "name": "EZVIZ",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFFFFF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.6.11.1125",
-              "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
-              },
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -949,29 +926,6 @@
                 "ARMEABI_V7A": 2280,
                 "X86_64": 2280,
                 "X86": 2280
-              },
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.ezviz",
-          "name": "EZVIZ",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFFFFF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.6.11.1125",
-              "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -5849,29 +5803,6 @@
                 "ARMEABI_V7A": 2280,
                 "X86_64": 2280,
                 "X86": 2280
-              },
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.ezviz",
-          "name": "EZVIZ",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFFFFF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.6.11.1125",
-              "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
               },
               "isExperimental": false,
               "minSdk": 28,

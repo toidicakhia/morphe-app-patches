@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import me.toidicakhia.patches.shared.Constants.EZVIZ_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 
 private const val ORIGINAL_SIGNATURE_HASH = 0x14ddad3d
@@ -20,7 +19,7 @@ val ezvizSignatureCheckPatch = bytecodePatch(
     description = "Skips the signature check that closes the repacked app on startup.",
     default = true
 ) {
-    compatibleWith(EZVIZ_APKS_COMPATIBILITY, EZVIZ_COMPATIBILITY)
+    compatibleWith(EZVIZ_COMPATIBILITY)
 
     execute {
         EzvizSignatureCheckFingerprint.match().method.apply {
