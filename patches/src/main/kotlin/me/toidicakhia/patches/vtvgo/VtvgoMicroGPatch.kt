@@ -1,14 +1,52 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
 
 private const val VTVGO_PACKAGE_NAME = "vn.vtv.vtvgo"
+
+/**
+ * Replace the static "Reply already submitted" reporter call in the Flutter
+ * platform-message reply guard with a bare return. The first reply still
+ * goes through normally; any later reply is dropped quietly instead of
+ * aborting the engine task runner with IllegalStateException.
+ */
+internal fun patchDuplicateFlutterReply(method: MutableMethod) {
+    val instructions = method.implementation?.instructions
+        ?: throw PatchException("Duplicate-reply guard has no instructions.")
+    val messageIndex = instructions.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.CONST_STRING &&
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+            "Reply already submitted"
+    }
+    if (messageIndex < 0) {
+        throw PatchException("Missing \"Reply already submitted\" branch in duplicate-reply guard.")
+    }
+    val reportIndex = instructions.indices.firstOrNull { index ->
+        if (index <= messageIndex) return@firstOrNull false
+        val instruction = instructions[index]
+        if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstOrNull false
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null &&
+            reference.returnType == "V" &&
+            reference.parameterTypes.size == 1 &&
+            reference.parameterTypes[0].toString() == "Ljava/lang/String;"
+    } ?: throw PatchException("Missing duplicate-reply reporter call.")
+    method.replaceInstruction(reportIndex, BuilderInstruction10x(Opcode.RETURN_VOID))
+}
 
 // Lowercase form of the signing certificate SHA-1 shared with
 // VtvgoSpoofFirebaseCertPatch: the original VTVGo signing-certificate SHA-1
@@ -75,6 +113,12 @@ val vtvgoMicroGSupportPatch = bytecodePatch(
         // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
         // this AndroidX build has no 252400000 availability gate).
         patchPlayServicesCredentialRouting()
+
+        // MicroG sign-in can deliver the Credential Manager reply twice (seen when
+        // AssistedSignInActivity is BAL-blocked). Flutter's reply callback throws
+        // IllegalStateException("Reply already submitted") for the duplicate, which
+        // kills the process. Ignore the duplicate after the first reply is sent.
+        patchDuplicateFlutterReply(VtvgoDuplicateFlutterReplyFingerprint.matchSingle().method)
 
         val permissionReplacements = rewriteMicroGStrings(vendorGroupId)
 
