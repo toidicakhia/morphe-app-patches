@@ -3,9 +3,11 @@ package me.toidicakhia.patches.locket.camera
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
@@ -76,19 +78,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markCompactPreviewPatchApplied()V")
         }
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1,
-            // which the 4-bit {p0} invoke form cannot encode.
-            addInstruction(1, "invoke-static/range {p0 .. p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V")
-            addInstruction(1, "invoke-static/range {p0 .. p0}, $COVER_RAIL->install(Landroid/app/Activity;)V")
-        }
+        hookMainActivityOnCreate(LocketMainActivityOnCreateFingerprint.matchSingle().method)
 
         fun findInvoke(
             instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
@@ -303,14 +300,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         ) {
             throw PatchException("Unexpected shutter row policy site shape in Ldm2;->a.")
         }
-        val shutterImplementation = shutterMethod.implementation!!
-        repeat(4) { shutterImplementation.removeInstruction(shutterStart) }
         // The stock block defines v12 = 0 (const/4) and that int flows to a later
         // plain `move v3, v12` in cm2.a, so both replacement branches must also
         // define v12 as int 0; leaving v12 untouched would merge a reference into
         // it and fail verification at that copy.
-        shutterMethod.addInstructions(
+        replaceRange(
+            shutterMethod,
             shutterStart,
+            4,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v6
@@ -344,9 +341,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val footerAlignRegister = (
                 footerInstructions[footerAlignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
                 ).registerA
-        footerMethod.implementation!!.removeInstruction(footerAlignSget)
-        footerMethod.addInstructions(
+        replaceRange(
+            footerMethod,
             footerAlignSget,
+            1,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v$footerAlignRegister
@@ -386,11 +384,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 footerRowInstructions[footerRowInvoke + 1]
                         as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
                 ).registerA
-        val footerRowImplementation = footerMethod.implementation!!
-        footerRowImplementation.removeInstruction(footerRowInvoke + 1)
-        footerRowImplementation.removeInstruction(footerRowInvoke)
-        footerMethod.addInstructions(
+        replaceRange(
+            footerMethod,
             footerRowInvoke,
+            2,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v21
@@ -425,9 +422,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 footerPadInstructions[footerPadConstant]
                         as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
                 ).registerA
-        footerMethod.implementation!!.removeInstruction(footerPadConstant)
-        footerMethod.addInstructions(
+        replaceRange(
+            footerMethod,
             footerPadConstant,
+            1,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v21
@@ -463,15 +461,13 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 instruction.opcode == Opcode.CONST_HIGH16 &&
                         (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
             } ?: throw PatchException("Could not find the dock width constant in a dock copy.")
-            val dockRegister = dockInstructions[dockConstant].javaClass
-                .getMethod("getRegisterA").invoke(dockInstructions[dockConstant]) as Int
+            val dockRegister = (dockInstructions[dockConstant] as OneRegisterInstruction).registerA
             val dockHeightConstant = (dockConstant + 1..dockInvoke - 1).firstOrNull { index ->
                 val instruction = dockInstructions[index]
                 instruction.opcode == Opcode.CONST_HIGH16 &&
                         (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42580000
             } ?: throw PatchException("Could not find the dock height constant in a dock copy.")
-            val dockHeightRegister = dockInstructions[dockHeightConstant].javaClass
-                .getMethod("getRegisterA").invoke(dockInstructions[dockHeightConstant]) as Int
+            val dockHeightRegister = (dockInstructions[dockHeightConstant] as OneRegisterInstruction).registerA
             // Multiply the width by zero on cover screens instead of
             // branching between two float constants: merging two
             // const/high16 assignments confuses the verifier, while a
@@ -535,9 +531,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val alignRegister = (
                 layoutInstructions()[alignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
                 ).registerA
-        layoutMethod.implementation!!.removeInstruction(alignSget)
-        layoutMethod.addInstructions(
+        replaceRange(
+            layoutMethod,
             alignSget,
+            1,
             """
                 if-eqz v45, :cover_align_stock
                 sget-object v$alignRegister, Lnt;->A0:Lwh1;
@@ -657,9 +654,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42700000
         } ?: throw PatchException("Could not find the preview corner percentage in Lfh7;->a.")
         val previewShapeReg = (previewShapeInstructions[previewShapeConstant] as OneRegisterInstruction).registerA
-        previewShapeMethod.implementation!!.removeInstruction(previewShapeConstant)
-        previewShapeMethod.addInstructions(
+        replaceRange(
+            previewShapeMethod,
             previewShapeConstant,
+            1,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v$previewShapeReg
@@ -694,59 +692,11 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // photo card side length (`v25`) to fit the remaining vertical
         // height so the photo stays a 1:1 square and the sender byline
         // below it is never crushed to 0px.
-        val historyViewerMethod = LocketHistoryViewerLayoutFingerprint.matchSingle().method
-        val historyViewerInstructions = historyViewerMethod.instructions.toList()
-        val replyOffsetIndex = historyViewerInstructions.indices.singleOrNull { index ->
-            val instruction = historyViewerInstructions[index]
-            instruction.opcode == Opcode.CONST_HIGH16 &&
-                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42cc0000
-        } ?: throw PatchException("Could not find the 102dp reply bar offset in Lao7;->a.")
-        val replyOffsetReg = historyViewerInstructions[replyOffsetIndex].javaClass
-            .getMethod("getRegisterA").invoke(historyViewerInstructions[replyOffsetIndex]) as Int
-        val nl7InitIndex = historyViewerInstructions.indices.singleOrNull { index ->
-            val instruction = historyViewerInstructions[index]
-            instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Leo7;-><init>(") == true
-        } ?: throw PatchException("Could not find the Leo7;-><init> call in Lao7;->a.")
-
-        // Patch the higher-index site first so nl7InitIndex stays valid.
-        historyViewerMethod.addInstructions(
-            replyOffsetIndex + 1,
-            """
-                invoke-static/range {v$replyOffsetReg .. v$replyOffsetReg}, $COMPACT_SCALE->historyReplyBottomOffset(F)F
-                move-result v$replyOffsetReg
-            """.trimIndent()
-        )
-        historyViewerMethod.addInstructions(
-            nl7InitIndex,
-            """
-                invoke-virtual {v6}, Lnp1;->c()F
-                move-result v5
-                invoke-static {v5}, $COMPACT_SCALE->setHistoryViewportHeight(F)V
-                invoke-static/range {v26 .. v29}, $COMPACT_SCALE->clampHistoryCardSize(FFFF)F
-                move-result v26
-            """.trimIndent()
-        )
+        patchHistoryViewerLayout(LocketHistoryViewerLayoutFingerprint.matchSingle().method)
 
         // History card (`ci7.c`): tighten the card Column's bottom reserve
         // (158dp -> 136dp) on cover screens to match the lowered reply bar.
-        val historyCardMethod = LocketHistoryCardLayoutFingerprint.matchSingle().method
-        val historyCardInstructions = historyCardMethod.instructions.toList()
-        val cardBottomIndex = historyCardInstructions.indices.singleOrNull { index ->
-            val instruction = historyCardInstructions[index]
-            instruction.opcode == Opcode.CONST_HIGH16 &&
-                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x431e0000
-        } ?: throw PatchException("Could not find the 158dp card bottom reserve in Lvk7;->c.")
-        val cardBottomReg = historyCardInstructions[cardBottomIndex].javaClass
-            .getMethod("getRegisterA").invoke(historyCardInstructions[cardBottomIndex]) as Int
-        historyCardMethod.addInstructions(
-            cardBottomIndex + 1,
-            """
-                invoke-static {v$cardBottomReg}, $COMPACT_SCALE->historyCardBottomOffset(F)F
-                move-result v$cardBottomReg
-            """.trimIndent()
-        )
+        patchHistoryCardBottom(LocketHistoryCardLayoutFingerprint.matchSingle().method)
         // Capture the stock floating dock's Home/Camera return callback (`oq7.c`
         // arg 2) so the Z Flip cover History bar's Move-to-top button can jump
         // back to the Camera while the dock itself is collapsed.
@@ -785,7 +735,6 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         ) {
             throw PatchException("Unexpected Share button padding sequence in Lat7;->a.")
         }
-        val accessoriesImpl = historyAccessoriesMethod.implementation!!
         // Patch the higher-index Share placement site first so galleryCallIndex stays valid.
         // Register note (2.5.1): the stock alignment register is v2 here (it was v3 in
         // 2.4.1), and v3 holds a live int (copied from v29 before Gallery, compared at
@@ -793,9 +742,10 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // reference or the isCoverLayout() result into v3 therefore fails verification
         // (xh1 reference vs int at that if-ne). Use v2 for alignment and v18 (dead on
         // entry: stock overwrites it with the lp1.a result) for the boolean scratch.
-        repeat(10) { accessoriesImpl.removeInstruction(shareAlignIndex) }
-        historyAccessoriesMethod.addInstructions(
+        replaceRange(
+            historyAccessoriesMethod,
             shareAlignIndex,
+            10,
             """
                 invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
                 move-result v18
@@ -875,4 +825,79 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
     }
+}
+
+internal fun hookMainActivityOnCreate(method: MutableMethod) {
+    // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1,
+    // which the 4-bit {p0} invoke form cannot encode.
+    method.addInstructions(
+        1,
+        """
+            invoke-static/range {p0 .. p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V
+            invoke-static/range {p0 .. p0}, $COVER_RAIL->install(Landroid/app/Activity;)V
+        """.trimIndent()
+    )
+}
+
+internal fun replaceRange(method: MutableMethod, start: Int, count: Int, smali: String) {
+    require(count >= 1) { "count must be >= 1, got $count" }
+    val impl = method.implementation
+        ?: throw PatchException("Method ${method.definingClass}->${method.name} has no mutable implementation.")
+    repeat(count - 1) { impl.removeInstruction(start + 1) }
+    method.replaceInstruction(start, "nop")
+    method.addInstructions(start + 1, smali)
+}
+
+internal fun patchHistoryViewerLayout(historyViewerMethod: MutableMethod) {
+    val historyViewerInstructions = historyViewerMethod.instructions.toList()
+    val replyOffsetIndex = historyViewerInstructions.indices.singleOrNull { index ->
+        val instruction = historyViewerInstructions[index]
+        instruction.opcode == Opcode.CONST_HIGH16 &&
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42cc0000
+    } ?: throw PatchException("Could not find the 102dp reply bar offset in Lao7;->a.")
+    val replyOffsetReg = (historyViewerInstructions[replyOffsetIndex] as OneRegisterInstruction).registerA
+    val nl7InitIndex = historyViewerInstructions.indices.singleOrNull { index ->
+        val instruction = historyViewerInstructions[index]
+        instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Leo7;-><init>(") == true
+    } ?: throw PatchException("Could not find the Leo7;-><init> call in Lao7;->a.")
+
+    if (replyOffsetIndex + 1 == nl7InitIndex) {
+        throw PatchException("Reply offset and Leo7.<init> insertion indices coincide at $nl7InitIndex.")
+    }
+
+    val replyBlock = """
+        invoke-static/range {v$replyOffsetReg .. v$replyOffsetReg}, $COMPACT_SCALE->historyReplyBottomOffset(F)F
+        move-result v$replyOffsetReg
+    """.trimIndent()
+    val cardClampBlock = """
+        invoke-virtual {v6}, Lnp1;->c()F
+        move-result v5
+        invoke-static {v5}, $COMPACT_SCALE->setHistoryViewportHeight(F)V
+        invoke-static/range {v26 .. v29}, $COMPACT_SCALE->clampHistoryCardSize(FFFF)F
+        move-result v26
+    """.trimIndent()
+
+    for ((index, block) in listOf((replyOffsetIndex + 1) to replyBlock, nl7InitIndex to cardClampBlock)
+        .sortedByDescending { it.first }) {
+        historyViewerMethod.addInstructions(index, block)
+    }
+}
+
+internal fun patchHistoryCardBottom(historyCardMethod: MutableMethod) {
+    val historyCardInstructions = historyCardMethod.instructions.toList()
+    val cardBottomIndex = historyCardInstructions.indices.singleOrNull { index ->
+        val instruction = historyCardInstructions[index]
+        instruction.opcode == Opcode.CONST_HIGH16 &&
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x431e0000
+    } ?: throw PatchException("Could not find the 158dp card bottom reserve in Lvk7;->c.")
+    val cardBottomReg = (historyCardInstructions[cardBottomIndex] as OneRegisterInstruction).registerA
+    historyCardMethod.addInstructions(
+        cardBottomIndex + 1,
+        """
+            invoke-static/range {v$cardBottomReg .. v$cardBottomReg}, $COMPACT_SCALE->historyCardBottomOffset(F)F
+            move-result v$cardBottomReg
+        """.trimIndent()
+    )
 }

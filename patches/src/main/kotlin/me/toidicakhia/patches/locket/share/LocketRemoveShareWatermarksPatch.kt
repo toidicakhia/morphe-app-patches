@@ -49,7 +49,6 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markRemoveShareWatermarksPatchApplied()V")
         }
 

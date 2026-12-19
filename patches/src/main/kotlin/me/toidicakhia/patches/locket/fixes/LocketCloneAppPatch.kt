@@ -220,23 +220,26 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
         }
         validatorMethod.addInstruction(0, "const-string p1, \"$LOCKET_PACKAGE_NAME\"")
 
-        if (hasConfigFetchClient) {
-            var patchedBodySites = 0
-            val configFetchClass = mutableClassDefBy(CONFIG_FETCH_HTTP_CLIENT_TYPE)
-            for (method in configFetchClass.methods) {
-                val instructions = method.implementation?.instructions?.toList() ?: continue
-                val sites = findRemoteConfigBodyPackageNameSites(instructions)
-                if (sites.isEmpty()) continue
-                for ((invokeIndex, valReg) in sites.sortedByDescending { it.first }) {
-                    method.addInstruction(invokeIndex, "const-string v$valReg, \"$LOCKET_PACKAGE_NAME\"")
-                    patchedBodySites++
-                }
+        if (!hasConfigFetchClient) {
+            throw PatchException(
+                "Expected $CONFIG_FETCH_HTTP_CLIENT_TYPE in DEX for Remote Config packageName spoofing."
+            )
+        }
+        var patchedBodySites = 0
+        val configFetchClass = mutableClassDefBy(CONFIG_FETCH_HTTP_CLIENT_TYPE)
+        for (method in configFetchClass.methods) {
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            val sites = findRemoteConfigBodyPackageNameSites(instructions)
+            if (sites.isEmpty()) continue
+            for ((invokeIndex, valReg) in sites.sortedByDescending { it.first }) {
+                method.addInstruction(invokeIndex, "const-string v$valReg, \"$LOCKET_PACKAGE_NAME\"")
+                patchedBodySites++
             }
-            if (patchedBodySites == 0) {
-                throw PatchException(
-                    "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE."
-                )
-            }
+        }
+        if (patchedBodySites == 0) {
+            throw PatchException(
+                "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE."
+            )
         }
     }
 }

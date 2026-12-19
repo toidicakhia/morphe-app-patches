@@ -18,34 +18,17 @@
  */
 package me.toidicakhia.patches.locket.history
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.locketSettingsInitPatch
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.locketMarkerPatch
 
 @Suppress("unused")
-val locketVipAutoSavePatch = bytecodePatch(
+val locketVipAutoSavePatch = locketMarkerPatch(
     name = "VIP auto-save",
     description = "Automatically archives incoming photos and videos from starred VIP friends " +
             "into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) " +
             "with persistent deduplication.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.HISTORY)
-    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch, locketHistoryBridgePatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {}, $SETTINGS->markVipAutoSavePatchApplied()V"
-        )
-    }
-}
+    category = LocketCategories.HISTORY,
+    markMethod = "markVipAutoSavePatchApplied",
+    default = true,
+    extraDependencies = listOf(locketHistoryBridgePatch),
+)

@@ -702,7 +702,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
     }
 }
 
-private fun computeCodeUnits(insns: List<Instruction>): IntArray {
+internal fun computeCodeUnits(insns: List<Instruction>): IntArray {
     val codeUnits = IntArray(insns.size)
     var offset = 0
     for (i in insns.indices) {
@@ -712,7 +712,7 @@ private fun computeCodeUnits(insns: List<Instruction>): IntArray {
     return codeUnits
 }
 
-private fun incomingBranchIndices(insns: List<Instruction>, codeUnits: IntArray, targetIdx: Int): List<Int> {
+internal fun incomingBranchIndices(insns: List<Instruction>, codeUnits: IntArray, targetIdx: Int): List<Int> {
     val targetOffset = codeUnits[targetIdx]
     val sources = mutableListOf<Int>()
     for (i in insns.indices) {
@@ -736,7 +736,7 @@ private fun incomingBranchIndices(insns: List<Instruction>, codeUnits: IntArray,
     return sources
 }
 
-private fun readsRegister(insn: Instruction, reg: Int): Boolean {
+internal fun readsRegister(insn: Instruction, reg: Int): Boolean {
     val isTwoAddr = insn.opcode.name.endsWith("/2addr")
     return when {
         isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg -> true

@@ -56,7 +56,6 @@ val locketCameraFilmStylePatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markCameraFilmStylePatchApplied()V")
         }
 
@@ -78,7 +77,7 @@ val locketCameraFilmStylePatch = bytecodePatch(
     }
 }
 
-private fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
+internal fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
     val body = mutable.instructions.toList()
     val fetchIndex = body.indices.firstOrNull { index ->
         (body[index] as? ReferenceInstruction)?.reference?.toString()
@@ -90,6 +89,9 @@ private fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
     val previewRegister = (body[fetchIndex] as? FiveRegisterInstruction)?.registerC
         ?: throw PatchException("Could not locate the PreviewView register.")
     val providerRegister = (body[moveIndex] as OneRegisterInstruction).registerA
+    if (providerRegister > 15) {
+        throw PatchException("Preview provider register v$providerRegister exceeds 4-bit invoke limit.")
+    }
     val providerType = ((body[fetchIndex] as ReferenceInstruction).reference as MethodReference).returnType
     mutable.addInstructions(
         moveIndex + 1,

@@ -62,7 +62,6 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
     execute {
         // 🐉 privacy-ghost-chat-b11c7f
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGhostChatPatchApplied()V")
         }
 

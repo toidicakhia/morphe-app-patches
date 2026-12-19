@@ -591,7 +591,7 @@ private fun referencesRegister(insn: com.android.tools.smali.dexlib2.iface.instr
     return false
 }
 
-private fun isOverwrittenBeforeRead(
+internal fun isOverwrittenBeforeRead(
     insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
     startIdx: Int,
     endIdx: Int,

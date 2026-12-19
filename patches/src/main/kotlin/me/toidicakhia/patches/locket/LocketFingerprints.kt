@@ -49,7 +49,6 @@ internal object LocketGoldBadgeStateFingerprint : Fingerprint(
 )
 
 internal object LocketHistoryReactionSenderFingerprint : Fingerprint(
-    definingClass = "Led;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -110,7 +109,6 @@ internal object LocketAppCheckTokenFingerprint : Fingerprint(
 )
 
 internal object LocketShareComposerFingerprint : Fingerprint(
-    definingClass = "Lpk;",
     filters = listOf(string("Locket-share-"))
 )
 
@@ -127,7 +125,6 @@ internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
 )
 
 internal object LocketMarkMomentViewedFingerprint : Fingerprint(
-    definingClass = "Let5;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -228,7 +225,6 @@ internal object LocketConfigSnapshotFingerprint : Fingerprint(
 )
 
 internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
-    definingClass = "Lgd0;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -341,7 +337,6 @@ internal object LocketRecordingDurationCheckFingerprint : Fingerprint(
 )
 
 internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lxi2;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -385,7 +380,6 @@ internal object LocketGoldAccessFingerprint : Fingerprint(
 )
 
 internal object LocketCameraJpegQualityFingerprint : Fingerprint(
-    definingClass = "Lja2;",
     filters = listOf(string("jpegQuality"))
 )
 
@@ -642,7 +636,6 @@ internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
 )
 
 internal object LocketSendDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lml;",
     filters = listOf(string("Gold access changed"))
 )
 
@@ -752,44 +745,6 @@ internal object LocketRightControlsContentFingerprint : Fingerprint(
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/**
- * Floating top bar composable in 2.5.1 (`fe7.k`): the home header
- * (Rollcall / Friends pill / Profile avatar) drawn above the camera.
- * The Compact camera layout patch returns early on cover screens so
- * the header leaves the root column entirely instead of only being
- * covered by an opaque strip (upstream `headerHeight = 0`).
- */
-internal object LocketFloatingHeaderFingerprint : Fingerprint(
-    definingClass = "Lne7;",
-    name = "k",
-    parameters = listOf(
-        "Z",
-        "Ljava/lang/String;",
-        "Z",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lu3a;",
-        "Z",
-        "Z",
-        "Lnb3;",
-        "Lnb3;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Ljava/lang/Integer;",
-        "I",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lgo6;",
-        "I",
-        "I",
-        "I"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
 /**
@@ -1131,8 +1086,6 @@ internal object LocketShutterRowFingerprint : Fingerprint(
  * overlay draws its own Photo/Video pill synced with tap-to-record.
  */
 internal object LocketCameraModeSelectorFingerprint : Fingerprint(
-    definingClass = "Ldh8;",
-    name = "b",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
@@ -1148,8 +1101,6 @@ internal object LocketCameraModeSelectorFingerprint : Fingerprint(
  * `cardSize` to the available height and tightens the reply bar offset.
  */
 internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
-    definingClass = "Lao7;",
-    name = "a",
     parameters = listOf(
         "Ljava/lang/Object;",
         "Ljava/lang/Object;",
@@ -1170,8 +1121,6 @@ internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
  * match the lowered reply bar.
  */
 internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
-    definingClass = "Lvk7;",
-    name = "c",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
@@ -1187,8 +1136,6 @@ internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
  * Share next to Gallery and adds a Move-to-top button on the right.
  */
 internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
-    definingClass = "Lat7;",
-    name = "a",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
@@ -1298,8 +1245,6 @@ internal object LocketSendViewModelInitFingerprint : Fingerprint(
  * is `Function0<Unit> onDismiss`.
  */
 internal object LocketCaptionPickerSheetFingerprint : Fingerprint(
-    definingClass = "Lst2;",
-    name = "h",
     parameters = listOf(
         "Z",
         "Ljava/util/List;",
@@ -1393,8 +1338,6 @@ internal object LocketHistoryScreenFingerprint : Fingerprint(
  * Verified register layout in 2.5.2 `base.apk`: regs=33, ins=4, outs=14.
  */
 internal object LocketHistoryGridHostFingerprint : Fingerprint(
-    definingClass = "Lun6;",
-    name = "a",
     parameters = listOf(
         "Ljava/lang/Object;",
         "Ljava/lang/Object;",

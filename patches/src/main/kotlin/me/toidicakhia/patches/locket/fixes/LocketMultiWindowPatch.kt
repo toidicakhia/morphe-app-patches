@@ -63,7 +63,8 @@ private fun isLocketMainActivity(name: String?): Boolean =
  * main activity was updated.
  */
 internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boolean {
-    require(orientation in VALID_MULTI_WINDOW_ORIENTATIONS) { "Invalid orientation '$orientation'." }
+    val normalized = orientation.trim()
+    require(normalized in VALID_MULTI_WINDOW_ORIENTATIONS) { "Invalid orientation '$orientation'." }
 
     (doc.getElementsByTagName("application").item(0) as? Element)
         ?.setAttribute("android:resizeableActivity", "true")
@@ -79,7 +80,7 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
                     isLocketMainActivity(element.getAttribute("android:targetActivity"))
             if (!isMain) continue
 
-            element.setAttribute("android:screenOrientation", orientation)
+            element.setAttribute("android:screenOrientation", normalized)
             element.removeAttribute("android:maxAspectRatio")
             element.removeAttribute("android:minAspectRatio")
             element.setAttribute(
@@ -120,7 +121,7 @@ val locketMultiWindowPatch = resourcePatch(
     )
 
     execute {
-        val mode = orientationMode
+        val mode = orientationMode.trim()
         val updated = document("AndroidManifest.xml").use { manifest ->
             applyMultiWindowToManifest(manifest, mode)
         }

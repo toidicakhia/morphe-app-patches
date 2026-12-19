@@ -18,33 +18,16 @@
  */
 package me.toidicakhia.patches.locket.history
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.locketSettingsInitPatch
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.locketMarkerPatch
 
 @Suppress("unused")
-val locketHistorySearchBookmarksPatch = bytecodePatch(
+val locketHistorySearchBookmarksPatch = locketMarkerPatch(
     name = "History search, filters & bookmarks",
     description = "Adds live History & Grid search/filters (caption, overlay, friend, media type, " +
             "date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.HISTORY)
-    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch, locketHistoryBridgePatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {}, $SETTINGS->markHistorySearchBookmarksPatchApplied()V"
-        )
-    }
-}
+    category = LocketCategories.HISTORY,
+    markMethod = "markHistorySearchBookmarksPatchApplied",
+    default = true,
+    extraDependencies = listOf(locketHistoryBridgePatch),
+)

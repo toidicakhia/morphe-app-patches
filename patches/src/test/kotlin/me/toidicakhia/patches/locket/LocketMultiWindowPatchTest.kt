@@ -85,6 +85,20 @@ class LocketMultiWindowPatchTest {
     }
 
     @Test
+    fun `trims padded orientation passed to applyMultiWindowToManifest`() {
+        val manifest = parseXml(
+            """<manifest><application>
+                <activity android:name=".MainActivity" android:screenOrientation="locked"/>
+            </application></manifest>""",
+        )
+
+        assertTrue(applyMultiWindowToManifest(manifest, " portrait "))
+        val main = activities(manifest).single()
+        assertEquals("portrait", main.getAttribute("android:screenOrientation"))
+        assertEquals("true", main.getAttribute("android:resizeableActivity"))
+    }
+
+    @Test
     fun `activity-alias targeting MainActivity is updated too`() {
         val manifest = parseXml(
             """<manifest><application>

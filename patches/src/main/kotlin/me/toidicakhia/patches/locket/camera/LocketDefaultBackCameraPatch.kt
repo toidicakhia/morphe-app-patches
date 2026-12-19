@@ -46,7 +46,6 @@ val locketDefaultBackCameraPatch = bytecodePatch(
     execute {
         // 🐉 default-back-camera-ae9a24
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markBackCameraPatchApplied()V")
         }
 

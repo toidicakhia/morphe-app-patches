@@ -20,7 +20,6 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -31,10 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketLibraryImportLaunchFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val VIDEO_UPLOAD =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoUpload;"
 
@@ -47,13 +45,10 @@ val locketVideoUploadPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-        }
-
         val launchMethod = LocketLibraryImportLaunchFingerprint.matchSingle().method
         val launchImplementation = launchMethod.implementation
             ?: throw PatchException("Library import launch has no mutable implementation.")

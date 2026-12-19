@@ -232,11 +232,11 @@ class LocketHookIntegrityTest {
 
         val vipPatch = File(patchesRoot, "locket/history/LocketVipAutoSavePatch.kt").readText()
         assertTrue(vipPatch.contains("locketHistoryBridgePatch"))
-        assertTrue(vipPatch.contains("markVipAutoSavePatchApplied()V"))
+        assertTrue(vipPatch.contains("markVipAutoSavePatchApplied"))
 
         val searchPatch = File(patchesRoot, "locket/history/LocketHistorySearchBookmarksPatch.kt").readText()
         assertTrue(searchPatch.contains("locketHistoryBridgePatch"))
-        assertTrue(searchPatch.contains("markHistorySearchBookmarksPatchApplied()V"))
+        assertTrue(searchPatch.contains("markHistorySearchBookmarksPatchApplied"))
 
         val zoomPicker = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
         assertTrue(zoomPicker.contains("invoke-static/range {p5 .. p5}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
@@ -282,8 +282,8 @@ class LocketHookIntegrityTest {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
             fps.contains("object LocketCaptionPickerSheetFingerprint") &&
-                fps.contains("definingClass = \"Lst2;\",\n    name = \"h\","),
-            "Expected LocketCaptionPickerSheetFingerprint to target Lst2;.h"
+                fps.contains("string(\"caption-picker\")"),
+            "Expected LocketCaptionPickerSheetFingerprint to anchor on string(\"caption-picker\")"
         )
         assertTrue(
             fps.contains("object LocketSendViewModelInitFingerprint") &&
@@ -446,8 +446,8 @@ class LocketHookIntegrityTest {
         )
         assertTrue(
             fps.contains("object LocketHistoryGridHostFingerprint") &&
-                fps.contains("definingClass = \"Lun6;\",\n    name = \"a\","),
-            "Expected LocketHistoryGridHostFingerprint to target Lun6;.a"
+                fps.contains("string(\"history-grid\")"),
+            "Expected LocketHistoryGridHostFingerprint to anchor on string(\"history-grid\")"
         )
         assertTrue(
             fps.contains("object LocketHomePagerSettledCollectorFingerprint") &&

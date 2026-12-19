@@ -55,10 +55,6 @@ val locketNoCropPhotoPatch = bytecodePatch(
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(
-                0,
-                "invoke-static {p0}, Lme/toidicakhia/extension/locket/LocketSettings;->init(Landroid/content/Context;)V"
-            )
-            addInstruction(
                 1,
                 "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markPhotoNoCropPatchApplied()V"
             )

@@ -31,6 +31,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketMainActivityOnNewIntentFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
 import me.toidicakhia.patches.locket.LocketProfileSupportSectionFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
@@ -51,6 +52,7 @@ internal val locketExtraMenuPatch = bytecodePatch(
         "menu with live search, category filters, runtime controls, sub-settings, and tools."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
