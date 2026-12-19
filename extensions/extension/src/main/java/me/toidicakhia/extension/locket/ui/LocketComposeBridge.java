@@ -727,17 +727,18 @@ public final class LocketComposeBridge {
             if (settingsTickInitAttempted) {
                 return;
             }
-            settingsTickInitAttempted = true;
-            Handles h = ensureHandles();
-            if (h == null || h.snapshotIntCtor == null) {
-                return;
-            }
             try {
+                Handles h = ensureHandles();
+                if (h == null || h.snapshotIntCtor == null) {
+                    return;
+                }
                 settingsTickState = h.snapshotIntCtor.newInstance(0);
                 settingsTickGetMethod = h.snapshotIntGet;
                 settingsTickSetMethod = h.snapshotIntSet;
             } catch (Throwable error) {
                 safeLogWarning("Failed to allocate Lc5b settings snapshot tick state", error);
+            } finally {
+                settingsTickInitAttempted = true;
             }
         }
     }

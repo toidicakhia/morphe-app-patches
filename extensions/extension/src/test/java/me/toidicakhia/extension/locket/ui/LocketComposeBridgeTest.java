@@ -331,6 +331,88 @@ class LocketComposeBridgeTest {
         assertEquals(0, historyState.writeCount);
     }
 
+    @Test
+    void concurrentObserveSettingsTickWaitsForPublishedSnapshotState() throws Exception {
+        CountDownLatch enteredCtor = new CountDownLatch(1);
+        CountDownLatch releaseCtor = new CountDownLatch(1);
+        BlockingSnapshotIntState.entered = enteredCtor;
+        BlockingSnapshotIntState.release = releaseCtor;
+        BlockingSnapshotIntState.instancesCreated.set(0);
+
+        try {
+            FakeHandlesFixture fixture = new FakeHandlesFixture();
+            LocketComposeBridge.Handles h = fixture.handles;
+            LocketComposeBridge.Handles withSnapshot = new LocketComposeBridge.Handles(
+                    h.kotlinUnit,
+                    h.composerStartReplaceGroup,
+                    h.composerEndGroup,
+                    BlockingSnapshotIntState.class.getDeclaredConstructor(int.class),
+                    BlockingSnapshotIntState.class.getDeclaredMethod("h"),
+                    BlockingSnapshotIntState.class.getDeclaredMethod("i", int.class),
+                    h.modifierCompanion,
+                    h.boxScopeInstance,
+                    h.lp1Class,
+                    h.np1Class,
+                    h.lp1Align,
+                    h.mp1Align,
+                    h.mp1MatchParentSize,
+                    h.np1Align,
+                    h.np1MaxHeight,
+                    h.np1MaxWidth,
+                    h.alignTopCenter,
+                    h.alignCenter,
+                    h.alignBottomStart,
+                    h.alignBottomEnd,
+                    h.padding,
+                    h.sizeWh,
+                    h.sizeSquare,
+                    h.circleShape,
+                    h.roundedCornerShape,
+                    h.clip,
+                    h.drawBehind,
+                    h.clickable,
+                    h.clickableNoIndication,
+                    h.combinedClickable,
+                    h.emitBox,
+                    h.drawScopeContext,
+                    h.drawContextCanvas,
+                    h.drawContextSize,
+                    h.nativeCanvas,
+                    h.density,
+                    h.animateFloatAsState,
+                    h.tween,
+                    h.cubicEaseOut,
+                    h.stateGetValue,
+                    h.graphicsLayer,
+                    h.graphicsLayerSetAlpha
+            );
+            LocketComposeBridge.setHandlesForTest(withSnapshot);
+
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            try {
+                java.util.concurrent.Future<Integer> first = pool.submit(LocketComposeBridge::observeSettingsTick);
+                assertTrue(enteredCtor.await(5, TimeUnit.SECONDS));
+
+                // Second thread arrives while first thread is still inside snapshotIntCtor.newInstance(0):
+                // must block until settingsTickState is published, NOT fast-return to fallback 0.
+                java.util.concurrent.Future<Integer> second = pool.submit(LocketComposeBridge::observeSettingsTick);
+                Thread.sleep(50);
+                assertFalse(second.isDone(), "Second thread must wait for settingsTickState publication");
+
+                releaseCtor.countDown();
+                assertEquals(42, first.get(5, TimeUnit.SECONDS));
+                assertEquals(42, second.get(5, TimeUnit.SECONDS));
+                assertEquals(1, BlockingSnapshotIntState.instancesCreated.get());
+            } finally {
+                releaseCtor.countDown();
+                pool.shutdownNow();
+            }
+        } finally {
+            BlockingSnapshotIntState.entered = null;
+            BlockingSnapshotIntState.release = null;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Activity tracking & unavailability safety
     // -------------------------------------------------------------------------
@@ -683,6 +765,33 @@ class LocketComposeBridgeTest {
 
         public void i(int newValue) {
             writeCount++;
+            value = newValue;
+        }
+    }
+
+    public static final class BlockingSnapshotIntState {
+        static volatile CountDownLatch entered;
+        static volatile CountDownLatch release;
+        static final AtomicInteger instancesCreated = new AtomicInteger();
+        int value = 42;
+
+        public BlockingSnapshotIntState(int ignored) throws InterruptedException {
+            instancesCreated.incrementAndGet();
+            CountDownLatch e = entered;
+            if (e != null) {
+                e.countDown();
+            }
+            CountDownLatch r = release;
+            if (r != null) {
+                r.await(5, TimeUnit.SECONDS);
+            }
+        }
+
+        public int h() {
+            return value;
+        }
+
+        public void i(int newValue) {
             value = newValue;
         }
     }
