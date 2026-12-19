@@ -42,6 +42,25 @@ object Constants {
         )
     )
 
+    // EZVIZ 7.6.12.1208 (version code 2280), distributed as an APKS bundle
+    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
+    // (Android 9+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18).
+    val EZVIZ_APKS_COMPATIBILITY = Compatibility(
+        name = "EZVIZ",
+        packageName = "com.ezviz",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFFFFFF,
+        targets = listOf(
+            AppTarget(
+                version = "7.6.12.1208",
+                versionCode = 2280,
+                minSdk = 28
+            )
+        )
+    )
+
     // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
     // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
     // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in

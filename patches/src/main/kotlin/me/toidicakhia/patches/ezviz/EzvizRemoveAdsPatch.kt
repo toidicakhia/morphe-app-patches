@@ -2,6 +2,7 @@ package me.toidicakhia.patches.ezviz
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
+import me.toidicakhia.patches.shared.Constants.EZVIZ_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 
 @Suppress("unused")
@@ -10,7 +11,7 @@ val ezvizRemoveAdsPatch = bytecodePatch(
     description = "Removes banner, splash and app-open ads.",
     default = true
 ) {
-    compatibleWith(EZVIZ_COMPATIBILITY)
+    compatibleWith(EZVIZ_APKS_COMPATIBILITY, EZVIZ_COMPATIBILITY)
     dependsOn(ezvizSignatureCheckPatch)
 
     execute {
