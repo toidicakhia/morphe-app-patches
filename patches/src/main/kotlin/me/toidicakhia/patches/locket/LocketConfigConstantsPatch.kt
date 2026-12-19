@@ -31,19 +31,15 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 internal val locketConfigConstantsPatch = bytecodePatch(
     description = "Publishes the Locket Extra switch values to the native feature configuration."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-        }
-
         val method = LocketConfigSnapshotFingerprint.matchSingle().method
         val instructions = method.instructions.toList()
         var constructorIndex = -1

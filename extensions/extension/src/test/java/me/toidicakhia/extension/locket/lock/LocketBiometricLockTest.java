@@ -103,4 +103,73 @@ class LocketBiometricLockTest {
         assertFalse(LocketBiometricLock.shouldDisableLockOnError(10, 33)); // USER_CANCELED
         assertFalse(LocketBiometricLock.shouldDisableLockOnError(15, 33)); // SECURITY_UPDATE_REQUIRED
     }
+
+    @Test
+    void lockScreenConsumesBackAndEscapeKeys() {
+        assertTrue(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_BACK));
+        assertTrue(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_ESCAPE));
+        assertFalse(LocketBiometricLock.shouldConsumeLockKey(android.view.KeyEvent.KEYCODE_VOLUME_UP));
+    }
+
+    @Test
+    void accessibilityShieldOnlyHidesUnshieldedDecorChildren() {
+        assertTrue(LocketBiometricLock.shouldShieldChild(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO));
+        assertTrue(LocketBiometricLock.shouldShieldChild(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES));
+        assertFalse(LocketBiometricLock.shouldShieldChild(
+                android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS));
+    }
+
+    @Test
+    void lockStateExposesLockedStatusAcrossLifecycle() {
+        LocketBiometricLock.LockState state = new LocketBiometricLock.LockState();
+        assertFalse(state.isLocked());
+        state.onLockShown();
+        assertTrue(state.isLocked());
+        state.onUnlocked(1_000L);
+        assertFalse(state.isLocked());
+    }
+
+    @Test
+    void multiActivityLockOwnershipDoesNotSkipLockForNewActivity() {
+        Object activityA = new Object();
+        Object activityB = new Object();
+
+        // Showing dialog on A -> skip re-showing only for A
+        assertTrue(LocketBiometricLock.isLockDialogShowingFor(activityA, true, activityA));
+        // Activity B resumes while A still holds the lock dialog -> must NOT skip lock for B
+        assertFalse(LocketBiometricLock.isLockDialogShowingFor(activityA, true, activityB));
+        // Dialog no longer showing -> must NOT skip even for same activity
+        assertFalse(LocketBiometricLock.isLockDialogShowingFor(activityA, false, activityA));
+        assertFalse(LocketBiometricLock.isLockDialogShowingFor(null, true, activityA));
+    }
+
+    @Test
+    void destroyCleanupMatchesDialogOwnerIndependentlyOfLockedActivityTarget() {
+        Object activityA = new Object();
+        Object activityB = new Object();
+
+        // A owns the dialog while B has just become the target lockedActivity
+        assertTrue(LocketBiometricLock.shouldCleanupDialogOnDestroy(activityA, activityA));
+        assertFalse(LocketBiometricLock.shouldCleanupDialogOnDestroy(activityA, activityB));
+        assertFalse(LocketBiometricLock.shouldClearLockedActivityOnDestroy(activityB, activityA));
+        assertTrue(LocketBiometricLock.shouldClearLockedActivityOnDestroy(activityB, activityB));
+
+        // Unexpected dismiss fallback only restores state for the currently active dialog
+        Object dialogA = new Object();
+        Object dialogB = new Object();
+        assertTrue(LocketBiometricLock.shouldHandleUnexpectedDismiss(dialogA, dialogA));
+        assertFalse(LocketBiometricLock.shouldHandleUnexpectedDismiss(dialogB, dialogA));
+        assertFalse(LocketBiometricLock.shouldHandleUnexpectedDismiss(null, dialogA));
+    }
+
+    @Test
+    void secureFlagPreservesPreExistingFlagSecureState() {
+        int flagSecure = android.view.WindowManager.LayoutParams.FLAG_SECURE;
+        assertTrue(LocketBiometricLock.shouldAddSecureFlag(0));
+        assertFalse(LocketBiometricLock.shouldAddSecureFlag(flagSecure));
+        assertFalse(LocketBiometricLock.shouldAddSecureFlag(flagSecure | 0x00000400));
+
+        assertTrue(LocketBiometricLock.shouldClearSecureFlag(true));
+        assertFalse(LocketBiometricLock.shouldClearSecureFlag(false));
+    }
 }

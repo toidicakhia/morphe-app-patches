@@ -338,11 +338,11 @@ object Constants {
         )
     )
 
-    // QuickEdit Text Editor 1.11.7 (version code 235), distributed as an APKM
+    // QuickEdit Text Editor 1.12.13 (version code 286), distributed as an APKM
     // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
-    // (Android 5.0+). The signing certificate is unchanged from the Play build
+    // (Android 7.0+). The signing certificate is unchanged from the Play build
     // and every fingerprint was verified against this exact build (base APK
-    // SHA-256 e59e3ed584d70400d68400d435e5d191cfd3e770a269fae9278dd52fae68c419).
+    // SHA-256 e8c86f4d2fef04af150f335f16f3f03aeab607ecf63f5c4408db3e55a15077d7).
     // The app has no in-app purchase: the ad-free build is a separate paid
     // package (com.rhmsoft.edit.pro).
     val QUICKEDIT_COMPATIBILITY = Compatibility(
@@ -355,9 +355,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.11.7",
-                versionCode = 235,
-                minSdk = 21
+                version = "1.12.13",
+                versionCode = 286,
+                minSdk = 24
             )
         )
     )
@@ -388,6 +388,27 @@ object Constants {
                 version = "2.7",
                 versionCode = 2106,
                 minSdk = 32
+            )
+        )
+    )
+
+    // NCT 8.5.04 (version code 297), distributed as an XAPK bundle with a base
+    // APK plus split APKs (Android 10+). All fingerprints were verified
+    // against this exact build (base APK SHA-256
+    // 2e1d1c0f0303c1357ac19a76cb7e39f026fce9f0f73d4163c142c4739e2082ad).
+    val HTNCT_COMPATIBILITY = Compatibility(
+        name = "NCT",
+        packageName = "ht.nct",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x00D3E5,
+        signatures = setOf(
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "8.5.04",
+                versionCode = 297,
+                minSdk = 29
             )
         )
     )

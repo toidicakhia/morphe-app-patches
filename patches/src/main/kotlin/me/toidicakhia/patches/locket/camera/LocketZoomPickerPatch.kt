@@ -21,9 +21,11 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
+import me.toidicakhia.patches.locket.LocketCameraStateInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketZoomButtonFingerprint
@@ -32,6 +34,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val ZOOM_PICKER =
     "Lme/toidicakhia/extension/locket/camera/LocketZoomPicker;"
+private const val CAMERA_CONTROLS =
+    "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
 val locketZoomPickerPatch = bytecodePatch(
@@ -59,8 +63,29 @@ val locketZoomPickerPatch = bytecodePatch(
             "invoke-static/range {p0 .. p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
         )
 
+        // Capture stock zoom/ultrawide toggle callback (p5) and CameraZoom fallback (p0)
+        // before suppressing the stock Compose zoom pill. Lra2.a has regs=25 (p0=v17, p5=v22).
         LocketZoomButtonFingerprint.matchSingle().method.apply {
-            addInstruction(0, "return-void")
+            addInstructions(
+                0,
+                """
+                    invoke-static/range {p5 .. p5}, $CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V
+                    invoke-static/range {p0 .. p0}, $CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V
+                    return-void
+                """.trimIndent()
+            )
+        }
+
+        // Capture Lb72 standaloneUltrawide (p10: Boolean?), ultrawideBound (p11: boolean),
+        // and zoom state fallback (p9: Lma2).
+        LocketCameraStateInitFingerprint.matchSingle().method.apply {
+            addInstructions(
+                0,
+                """
+                    invoke-static/range {p10 .. p11}, $CAMERA_CONTROLS->captureUltrawideState(Ljava/lang/Boolean;Z)V
+                    invoke-static/range {p9 .. p9}, $CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V
+                """.trimIndent()
+            )
         }
     }
 }
