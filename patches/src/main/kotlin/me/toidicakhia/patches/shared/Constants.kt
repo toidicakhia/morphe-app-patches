@@ -333,6 +333,30 @@ object Constants {
         )
     )
 
+    // QuickEdit Text Editor 1.11.7 (version code 235), distributed as an APKM
+    // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
+    // (Android 5.0+). The signing certificate is unchanged from the Play build
+    // and every fingerprint was verified against this exact build (base APK
+    // SHA-256 e59e3ed584d70400d68400d435e5d191cfd3e770a269fae9278dd52fae68c419).
+    // The app has no in-app purchase: the ad-free build is a separate paid
+    // package (com.rhmsoft.edit.pro).
+    val QUICKEDIT_COMPATIBILITY = Compatibility(
+        name = "QuickEdit Text Editor",
+        packageName = "com.rhmsoft.edit",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x5D75FE,
+        signatures = setOf(
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.11.7",
+                versionCode = 235,
+                minSdk = 21
+            )
+        )
+    )
+
     // G Navigation 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
     // distributed as APKS bundles with a base APK plus arm64-v8a and xxxhdpi splits (Android 12L+).
     val GNAV_COMPATIBILITY = Compatibility(

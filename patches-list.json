@@ -2495,6 +2495,40 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Facebook event collection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.11.7",
+              "versionCodes": {
+                "ARM64_V8A": 235,
+                "ARMEABI_V7A": 235,
+                "X86_64": 235,
+                "X86": 235
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase, Sentry and Facebook analytics and telemetry.",
       "default": true,
       "category": null,
@@ -5772,6 +5806,40 @@
               },
               "isExperimental": false,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes the banner, native and app-open ads along with the Google consent prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.11.7",
+              "versionCodes": {
+                "ARM64_V8A": 235,
+                "ARMEABI_V7A": 235,
+                "X86_64": 235,
+                "X86": 235
+              },
+              "isExperimental": false,
+              "minSdk": 21,
               "description": null
             }
           ]

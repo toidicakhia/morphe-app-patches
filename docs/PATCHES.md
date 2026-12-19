@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.5** (`main`) · **206 patches** across **15 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.5** (`main`) · **208 patches** across **16 apps** · back to [README](../README.md)
 
 ---
 
@@ -234,6 +234,19 @@
 | Patch | Details |
 |---|---|
 | **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+
+---
+
+<a id="quickedit-text-editor-comrhmsoftedit"></a>
+
+## 📦 QuickEdit Text Editor (com.rhmsoft.edit)
+
+**Supported versions:** `1.11.7`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Facebook event collection. |
+| **Remove ads** | Removes the banner, native and app-open ads along with the Google consent prompt. |
 
 ---
 
