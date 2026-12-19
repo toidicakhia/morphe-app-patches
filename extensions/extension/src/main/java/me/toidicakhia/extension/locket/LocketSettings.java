@@ -300,7 +300,7 @@ public final class LocketSettings {
     public static final FeatureStringSetting SPOOF_LONGITUDE = new FeatureStringSetting("locket_extra_spoof_longitude", "", LocketPreferences.PROVIDER, "locationSpoof");
 
     public static final FeatureBoolSetting OLED_BLACK = new FeatureBoolSetting("locket_extra_oled_black", false, LocketPreferences.PROVIDER, "oledBlack")
-            .desc("Uses pure #000000 black backgrounds on dark surfaces and system bars for OLED displays. Takes effect immediately.");
+            .desc("Uses pure #000000 black backgrounds on dark surfaces and system bars for OLED displays. Applies after restart.");
     public static final FeatureBoolSetting QUICK_SNAP = new FeatureBoolSetting("locket_extra_quick_snap", false, LocketPreferences.PROVIDER, "quickSnap")
             .desc("Pressing the shutter button immediately sends the Locket without stopping on the review screen. Takes effect immediately.");
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting("locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
@@ -309,8 +309,6 @@ public final class LocketSettings {
             .desc("Tracks and displays the date and relative time ago of each friend's latest Locket. Takes effect immediately.");
     public static final FeatureBoolSetting DATA_SAVER = new FeatureBoolSetting("locket_extra_data_saver", false, LocketPreferences.PROVIDER, "dataSaver")
             .desc("Lowers outgoing upload thumbnail size and quality to save mobile data. Overrides HQ Thumbnails while on. Applies after restart.");
-    public static final FeatureBoolSetting WATERMARK_FREE_DOWNLOAD = new FeatureBoolSetting("locket_extra_watermark_free_download", true, LocketPreferences.PROVIDER, "watermarkFreeDownload")
-            .desc("Saves full-quality photos and videos without Locket watermarks directly to DCIM/Locket and Movies/Locket. Takes effect immediately.");
     public static final FeatureBoolSetting WIDGET_PAUSE_NIGHT = new FeatureBoolSetting("locket_extra_widget_pause_night", false, LocketPreferences.PROVIDER, "widgetRefresh")
             .desc("Pauses widget refreshes during your sleep hours window. Takes effect immediately.");
     public static final FeatureBoolSetting WIDGET_PAUSE_LOW_BATTERY = new FeatureBoolSetting("locket_extra_widget_pause_low_battery", false, LocketPreferences.PROVIDER, "widgetRefresh")
@@ -323,7 +321,6 @@ public final class LocketSettings {
             .describe(percent -> percent + "%. Pause widget refreshes at or below this battery level.");
     public static final FeatureStringSetting FRIEND_NICKNAMES = new FeatureStringSetting("locket_extra_friend_nicknames", "{}", LocketPreferences.PROVIDER, "friendNickname");
     public static final FeatureStringSetting FRIEND_LAST_SEND = new FeatureStringSetting("locket_extra_friend_last_send", "{}", LocketPreferences.PROVIDER, "friendLastSend");
-    public static final FeatureStringSetting WIDGET_FRIEND_FILTER = new FeatureStringSetting("locket_extra_widget_friend_filter", "", LocketPreferences.PROVIDER, "customFriendWidget");
     public static final FeatureBoolSetting VIP_AUTO_SAVE = new FeatureBoolSetting("locket_extra_vip_auto_save", false, LocketPreferences.PROVIDER, "vipAutoSave")
             .desc("Automatically saves incoming photos and videos from starred VIP friends to your chosen folder. Takes effect immediately.");
     public static final FeatureStringSetting VIP_SAVE_BASE_DIR = new FeatureStringSetting("locket_extra_vip_save_base_dir", "Pictures/Locket", LocketPreferences.PROVIDER, "vipAutoSave")
@@ -774,14 +771,6 @@ public final class LocketSettings {
 
     public static void markCacheCleanerPatchApplied() {
         CACHE_CLEANER.markApplied();
-    }
-
-    public static void markWatermarkFreeDownloadPatchApplied() {
-        markApplied("watermarkFreeDownload");
-    }
-
-    public static void markCustomFriendWidgetPatchApplied() {
-        markApplied("customFriendWidget");
     }
 
     // ------------------------------------------------------------------
@@ -1240,48 +1229,12 @@ public final class LocketSettings {
     // Added-patch compatibility accessors
     // ------------------------------------------------------------------
 
-    public static boolean isOledBlackPatchApplied() {
-        return OLED_BLACK.isApplied();
-    }
-
-    public static boolean isOledBlackEnabled() {
-        return OLED_BLACK.get();
-    }
-
-    public static void setOledBlackEnabled(Context context, boolean enabled) {
-        OLED_BLACK.set(context, enabled);
-    }
-
     public static boolean isOledBlackActive() {
         return OLED_BLACK.isActive();
     }
 
-    public static boolean isQuickSnapPatchApplied() {
-        return QUICK_SNAP.isApplied();
-    }
-
-    public static boolean isQuickSnapEnabled() {
-        return QUICK_SNAP.get();
-    }
-
-    public static void setQuickSnapEnabled(Context context, boolean enabled) {
-        QUICK_SNAP.set(context, enabled);
-    }
-
     public static boolean isQuickSnapActive() {
         return QUICK_SNAP.isActive();
-    }
-
-    public static boolean isFriendNicknamePatchApplied() {
-        return FRIEND_NICKNAMES_ENABLED.isApplied();
-    }
-
-    public static boolean isFriendNicknameEnabled() {
-        return FRIEND_NICKNAMES_ENABLED.get();
-    }
-
-    public static void setFriendNicknameEnabled(Context context, boolean enabled) {
-        FRIEND_NICKNAMES_ENABLED.set(context, enabled);
     }
 
     public static boolean isFriendNicknameActive() {
@@ -1296,18 +1249,6 @@ public final class LocketSettings {
         FRIEND_NICKNAMES.set(context, json == null ? "{}" : json);
     }
 
-    public static boolean isFriendLastSendPatchApplied() {
-        return FRIEND_LAST_SEND_ENABLED.isApplied();
-    }
-
-    public static boolean isFriendLastSendEnabled() {
-        return FRIEND_LAST_SEND_ENABLED.get();
-    }
-
-    public static void setFriendLastSendEnabled(Context context, boolean enabled) {
-        FRIEND_LAST_SEND_ENABLED.set(context, enabled);
-    }
-
     public static boolean isFriendLastSendActive() {
         return FRIEND_LAST_SEND_ENABLED.isActive();
     }
@@ -1320,18 +1261,6 @@ public final class LocketSettings {
         FRIEND_LAST_SEND.set(context, json == null ? "{}" : json);
     }
 
-    public static boolean isDataSaverPatchApplied() {
-        return DATA_SAVER.isApplied();
-    }
-
-    public static boolean isDataSaverEnabled() {
-        return DATA_SAVER.get();
-    }
-
-    public static void setDataSaverEnabled(Context context, boolean enabled) {
-        DATA_SAVER.set(context, enabled);
-    }
-
     public static boolean isDataSaverActive() {
         return DATA_SAVER.isActive();
     }
@@ -1340,46 +1269,8 @@ public final class LocketSettings {
         return CACHE_CLEANER.isApplied();
     }
 
-    public static boolean isWatermarkFreeDownloadPatchApplied() {
-        return WATERMARK_FREE_DOWNLOAD.isApplied();
-    }
-
-    public static boolean isWatermarkFreeDownloadEnabled() {
-        return WATERMARK_FREE_DOWNLOAD.get();
-    }
-
-    public static void setWatermarkFreeDownloadEnabled(Context context, boolean enabled) {
-        WATERMARK_FREE_DOWNLOAD.set(context, enabled);
-    }
-
-    public static boolean isWatermarkFreeDownloadActive() {
-        return WATERMARK_FREE_DOWNLOAD.isActive();
-    }
-
-    public static boolean isCustomFriendWidgetPatchApplied() {
-        return WIDGET_FRIEND_FILTER.isApplied();
-    }
-
-    public static String getWidgetFriendFilter() {
-        return WIDGET_FRIEND_FILTER.get();
-    }
-
-    public static void setWidgetFriendFilter(Context context, String filter) {
-        WIDGET_FRIEND_FILTER.set(context, filter == null ? "" : filter.trim());
-    }
-
-    public static boolean isCustomFriendWidgetActive() {
-        String filter = getWidgetFriendFilter();
-        return WIDGET_FRIEND_FILTER.isApplied() && !isPaused()
-                && filter != null && !filter.isEmpty();
-    }
-
     public static boolean isWidgetPauseNightEnabled() {
         return WIDGET_PAUSE_NIGHT.isActive();
-    }
-
-    public static void setWidgetPauseNightEnabled(Context context, boolean enabled) {
-        WIDGET_PAUSE_NIGHT.set(context, enabled);
     }
 
     public static int getWidgetNightStartHour() {

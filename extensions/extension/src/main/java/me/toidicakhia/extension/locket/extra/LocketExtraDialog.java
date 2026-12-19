@@ -81,8 +81,10 @@ import me.toidicakhia.extension.locket.camera.LocketFlashlight;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
 import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
+import me.toidicakhia.extension.locket.camera.LocketMicrophone;
 import me.toidicakhia.extension.locket.camera.LocketTimer;
 import me.toidicakhia.extension.locket.camera.LocketViewfinderDrawer;
+import me.toidicakhia.extension.locket.camera.LocketZoomPicker;
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.captions.LocketCustomCaptionsDialog;
 import me.toidicakhia.extension.locket.debug.LocketCacheCleaner;
@@ -130,9 +132,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private static final String MAINTAINER_URL = "https://github.com/n0td1n0kh0a";
     private static final String AKIRA_REPO_URL = "https://github.com/RyuuseiAkira/locket-patches";
     private static final String KAZEXOR_REPO_URL = "https://github.com/k4z3x0r/kazexor-patches";
-    private static final String DEFAULT_ZOOM_TAP_STOPS_TEXT = "0.5, 1, 2, 3, 5";
-    private static final List<Double> DEFAULT_ZOOM_TAP_STOPS =
-            Arrays.asList(0.5d, 1.0d, 2.0d, 3.0d, 5.0d);
 
     private static final int MAX_QUICK_REACTIONS = 20;
     private static final int MAX_REACTION_TOKEN_LENGTH = 64;
@@ -434,29 +433,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             normalizedBase = "Pictures/Locket";
         }
         return perPersonSubfolder ? (normalizedBase + "/<Friend>") : (normalizedBase + "/VIP");
-    }
-
-    /**
-     * Normalizes a zoom tap-stops value for storage: returns {@code ""} when {@code raw} is empty
-     * or matches the default cycle ({@code 0.5, 1, 2, 3, 5}) so selecting the default clears the
-     * Modified state.
-     */
-    static String normalizeZoomTapStopsForStorage(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return "";
-        }
-        String trimmed = raw.trim();
-        if (DEFAULT_ZOOM_TAP_STOPS_TEXT.equals(trimmed)) {
-            return "";
-        }
-        try {
-            List<Double> parsed = LocketOptionPickerDialog.parseZoomStops(trimmed);
-            if (DEFAULT_ZOOM_TAP_STOPS.equals(parsed)) {
-                return "";
-            }
-        } catch (IllegalArgumentException ignored) {
-        }
-        return trimmed;
     }
 
     // ------------------------------------------------------------------
@@ -1041,6 +1017,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketQuickActionPill.refresh();
                     LocketViewfinderDrawer.refresh();
                     LocketAlwaysOnFlash.refresh();
+                    LocketZoomPicker.refresh();
+                    LocketMicrophone.refresh();
+                    LocketAccountPrivacy.invalidate(host);
                     LocketGhostMode.install(host);
                     LocketCaptionPresets.pushLiveCustomCaptions();
                 },
@@ -1252,7 +1231,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Custom Captions Studio",
                         buildCustomCaptionsSubtitle(),
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketCustomCaptionsDialog.show(host, this::onCustomCaptionsChanged)
+                        () -> trackChildDialog(LocketCustomCaptionsDialog.show(host, this::onCustomCaptionsChanged))
                 );
                 View row = rowFromSubtitle(customCaptionsToolSubtitle);
                 groupRows.add(row);
@@ -1462,10 +1441,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Saved drafts",
                         "Manage saved local photo & video drafts",
                         LocketTheme.COLOR_WHITE,
-                        () -> LocketDraftDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketDraftDialog.show(host, () -> {
                             refreshDynamicSubtitlesAsync();
                             LocketDraftOverlay.refresh(host);
-                        })
+                        }))
                 );
                 View draftsRow = rowFromSubtitle(savedDraftsToolSubtitle);
                 groupRows.add(draftsRow);
@@ -1669,12 +1648,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Year of the Horse icon", ToggleMode.RESTART, FilterCategory.APPEARANCE, "app icon seasonal", null);
 
         addFeatureToggle(host, card, LocketSettings.OLED_BLACK, "ic_moon_stars", true,
-                "Pure black for OLED", ToggleMode.LIVE, FilterCategory.APPEARANCE, "amoled dark theme black", enabled -> {
+                "Pure black for OLED", ToggleMode.RESTART, FilterCategory.APPEARANCE, "amoled dark theme black", enabled -> {
                     if (enabled) {
                         LocketOledTheme.apply(host);
-                    } else {
-                        showRestartBanner();
-                        Toast.makeText(host, "Restart Locket to restore stock surfaces.", Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -1725,8 +1701,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         addFeatureToggle(host, card, LocketSettings.QUICK_SNAP, "ic_photo_camera", true,
                 "Quick snap (Instant send)", ToggleMode.LIVE, FilterCategory.CAMERA, "shutter immediate send", null);
-        addFeatureToggle(host, card, LocketSettings.WATERMARK_FREE_DOWNLOAD, "ic_save", true,
-                "Watermark-free download", ToggleMode.LIVE, FilterCategory.CAMERA, "save clean photo video dcim movies", null);
 
         if (LocketSettings.isAlwaysOnFlashPatchApplied()) {
             View torchRow = ui.addToggleRow(
@@ -1892,7 +1866,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.RECORD_VIDEO.description(),
                     ToggleMode.RESTART,
                     LocketSettings.RECORD_VIDEO.get(),
-                    checked -> LocketSettings.RECORD_VIDEO.set(host, checked),
+                    checked -> {
+                        LocketSettings.RECORD_VIDEO.set(host, checked);
+                        LocketMicrophone.refresh();
+                    },
                     this::showRestartBanner
             );
             pauseAffectedRows.add(recRow);
@@ -2066,10 +2043,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         "Saved drafts",
                         "Open",
                         false,
-                        () -> LocketDraftDialog.show(host, () -> {
+                        () -> trackChildDialog(LocketDraftDialog.show(host, () -> {
                             refreshDynamicSubtitlesAsync();
                             LocketDraftOverlay.refresh(host);
-                        })
+                        }))
                 );
                 refreshDynamicSubtitlesAsync();
             });
@@ -2121,7 +2098,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     "Open Custom Captions Studio",
                     buildCustomCaptionsChipLabel(),
                     false,
-                    () -> LocketCustomCaptionsDialog.show(host, this::onCustomCaptionsChanged)
+                    () -> trackChildDialog(LocketCustomCaptionsDialog.show(host, this::onCustomCaptionsChanged))
             ));
             registerSearchEntry(
                     capRow, capGroup, "captions custom captions studio gradient emoji", "open custom captions studio cards",
@@ -2835,29 +2812,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             );
         }
 
-        if (LocketSettings.WIDGET_FRIEND_FILTER.isApplied()) {
-            final TextView[] filterChipRef = new TextView[1];
-            TextView filterChip = ui.addModeChoiceRow(
-                    card,
-                    "ic_search",
-                    LocketTheme.COLOR_GOLD,
-                    LocketTheme.COLOR_GOLD_TINT,
-                    "Custom friend widget filter",
-                    "Only show specific friends on your home screen widget",
-                    ToggleMode.LIVE,
-                    formatWidgetFriendFilterChip(),
-                    () -> showWidgetFriendFilterSheet(host, filterChipRef[0])
-            );
-            filterChipRef[0] = filterChip;
-            View row = rowFromChip(filterChip);
-            pauseAffectedRows.add(row);
-            registerSearchEntry(
-                    row, null, "system custom friend widget filter home screen", "",
-                    FilterCategory.SYSTEM,
-                    () -> !LocketSettings.getWidgetFriendFilter().isEmpty()
-            );
-        }
-
         addFeatureToggle(host, card, LocketSettings.CONFIG_OVERRIDES_ENABLED, "ic_settings", false,
                 "Config overrides", ToggleMode.RESTART, FilterCategory.SYSTEM, "debug hidden feature config", null);
 
@@ -3482,39 +3436,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             onSaved.run();
                         }
                     } catch (NumberFormatException ignored) {
-                    }
-                    dismiss();
-                }));
-            }
-        });
-    }
-
-    private void showWidgetFriendFilterSheet(Activity host, TextView chip) {
-        showTrackedChildDialog(new SimpleModalSheet(host, theme, "Custom Friend Widget Filter",
-                "Comma-separated friend name, username, or UID (empty = all friends)", true) {
-            @Override
-            protected void populateBody(Activity a, LinearLayout body) {
-                LinearLayout card = ui.buildCard();
-                card.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
-
-                EditText input = buildModalInput(
-                        a, LocketSettings.getWidgetFriendFilter(),
-                        "e.g. alice, bob (empty = all)", InputType.TYPE_CLASS_TEXT);
-                card.addView(input);
-                body.addView(card);
-
-                body.addView(buildModalActionRow(a, "All Friends", "Save", () -> {
-                    LocketSettings.setWidgetFriendFilter(a, "");
-                    LocketPreferences.flush(a);
-                    if (chip != null) {
-                        chip.setText(formatWidgetFriendFilterChip());
-                    }
-                    dismiss();
-                }, () -> {
-                    LocketSettings.setWidgetFriendFilter(a, input.getText().toString());
-                    LocketPreferences.flush(a);
-                    if (chip != null) {
-                        chip.setText(formatWidgetFriendFilterChip());
                     }
                     dismiss();
                 }));
@@ -4215,11 +4136,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 + LocketSettings.WIDGET_NIGHT_END_HOUR.get() + ":00";
     }
 
-    private String formatWidgetFriendFilterChip() {
-        String filter = LocketSettings.getWidgetFriendFilter();
-        return filter.isEmpty() ? "All friends" : filter;
-    }
-
     private static String goldColorLabel(String hex) {
         if (hex != null) {
             String upper = hex.toUpperCase(Locale.US);
@@ -4301,14 +4217,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private String bundleVersion() {
         return BuildConfig.BUNDLE_VERSION.isEmpty() ? "unknown" : BuildConfig.BUNDLE_VERSION;
-    }
-
-    // ------------------------------------------------------------------
-    // Compatibility helpers for LocketToolsDialogs & LocketConfigEditorDialog
-    // ------------------------------------------------------------------
-
-    static void styleDialog(Activity activity, Dialog dialog) {
-        LocketUiKit.styleDarkDialogWindow(activity, dialog);
     }
 
     // ------------------------------------------------------------------

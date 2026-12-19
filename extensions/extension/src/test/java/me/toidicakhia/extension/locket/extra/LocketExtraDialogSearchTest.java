@@ -145,17 +145,6 @@ class LocketExtraDialogSearchTest {
     }
 
     @Test
-    void normalizeZoomTapStopsForStorageClearsDefaultCycle() {
-        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage(null));
-        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("   "));
-        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5, 1, 2, 3, 5"));
-        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("5, 3, 2, 1, 0.5"));
-        assertEquals("", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5x 1.0 2 3 5"));
-        assertEquals("0.5, 1, 3", LocketExtraDialog.normalizeZoomTapStopsForStorage("0.5, 1, 3"));
-        assertEquals("1, 2, 3", LocketExtraDialog.normalizeZoomTapStopsForStorage("1, 2, 3"));
-    }
-
-    @Test
     void dialogAndThemeIntegrationInvariantsHold() throws Exception {
         String dialogSrc = readSource(
                 "src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java");
@@ -163,8 +152,6 @@ class LocketExtraDialogSearchTest {
                 "LocketExtraDialog must extend LocketBaseSheetDialog");
         assertTrue(dialogSrc.contains("public LocketExtraDialog(Activity activity)"),
                 "LocketExtraDialog must preserve public LocketExtraDialog(Activity) constructor");
-        assertTrue(dialogSrc.contains("static void styleDialog(Activity activity, Dialog dialog)"),
-                "LocketExtraDialog must preserve styleDialog(Activity, Dialog) compatibility helper");
         assertFalse(dialogSrc.contains("AlertDialog"),
                 "LocketExtraDialog should use dark bottom-sheet modals instead of stock AlertDialog");
 
