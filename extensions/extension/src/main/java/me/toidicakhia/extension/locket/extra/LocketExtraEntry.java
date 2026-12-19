@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.debug.LocketStorageCleaner;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -67,6 +68,10 @@ public final class LocketExtraEntry {
         registerLifecycleCleanup(activity);
         LocketPreferences.init(activity);
         removeLegacyShortcut(activity);
+        try {
+            LocketStorageCleaner.maybeRunScheduledCleanupAsync(activity);
+        } catch (Throwable ignored) {
+        }
 
         try {
             me.toidicakhia.extension.locket.friends.LocketUsernameLookup.warmUp();

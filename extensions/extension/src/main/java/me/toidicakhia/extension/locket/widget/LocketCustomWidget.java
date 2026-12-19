@@ -38,6 +38,7 @@ import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -58,6 +59,8 @@ public final class LocketCustomWidget {
     private static final int SCRIM_RGB = 0x00101014;
 
     private static final Object REFLECTION_LOCK = new Object();
+    private static final AtomicBoolean PRESENTATION_REFLECTION_WARNED = new AtomicBoolean(false);
+    private static final AtomicBoolean IMAGES_REFLECTION_WARNED = new AtomicBoolean(false);
     private static volatile PresentationHandles cachedPresentationHandles;
     private static volatile ImagesHandles cachedImagesHandles;
 
@@ -133,7 +136,8 @@ public final class LocketCustomWidget {
                     rewindVariant
             );
         } catch (Throwable error) {
-            logWarn("Failed to transform widget presentation", error);
+            logWarnOnce(PRESENTATION_REFLECTION_WARNED,
+                    "Failed to transform widget presentation", error);
             return presentation;
         }
     }
@@ -191,7 +195,7 @@ public final class LocketCustomWidget {
                     newCampaigns
             );
         } catch (Throwable error) {
-            logWarn("Failed to transform widget images", error);
+            logWarnOnce(IMAGES_REFLECTION_WARNED, "Failed to transform widget images", error);
             return images;
         }
     }
@@ -218,17 +222,19 @@ public final class LocketCustomWidget {
             }
 
             int refreshedCount = 0;
-            List<AppWidgetProviderInfo> providers =
-                    manager.getInstalledProvidersForPackage(pkg, null);
-            if (providers != null && !providers.isEmpty()) {
-                for (AppWidgetProviderInfo info : providers) {
-                    if (info == null || info.provider == null) {
-                        continue;
-                    }
-                    int[] ids = manager.getAppWidgetIds(info.provider);
-                    if (ids != null && ids.length > 0) {
-                        sendUpdateBroadcast(target, pkg, info.provider, ids);
-                        refreshedCount += ids.length;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                List<AppWidgetProviderInfo> providers =
+                        manager.getInstalledProvidersForPackage(pkg, null);
+                if (providers != null && !providers.isEmpty()) {
+                    for (AppWidgetProviderInfo info : providers) {
+                        if (info == null || info.provider == null) {
+                            continue;
+                        }
+                        int[] ids = manager.getAppWidgetIds(info.provider);
+                        if (ids != null && ids.length > 0) {
+                            sendUpdateBroadcast(target, pkg, info.provider, ids);
+                            refreshedCount += ids.length;
+                        }
                     }
                 }
             }
@@ -476,6 +482,17 @@ public final class LocketCustomWidget {
         Field field = cls.getDeclaredField(name);
         field.setAccessible(true);
         return field;
+    }
+
+    private static void logWarnOnce(AtomicBoolean flag, String message, Throwable error) {
+        try {
+            if (flag.compareAndSet(false, true)) {
+                LocketLogger.w(TAG, message, error);
+            } else {
+                LocketLogger.d(TAG, message + ": " + error);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void logWarn(String message, Throwable error) {

@@ -15,6 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketNewFeatureSettingsTest {
@@ -125,6 +126,68 @@ class LocketNewFeatureSettingsTest {
         assertFalse(LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive());
     }
 
+    @Test
+    void testLogLevelAndStorageAutoDeleteDefaultsAndValidation() {
+        // Defaults
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+        assertEquals(168, LocketSettings.getLogAutoDeleteHours());
+        assertEquals(168, LocketSettings.getCacheAutoDeleteHours());
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+        assertFalse(LocketSettings.isAutoCleanAppCacheEnabled());
+        assertEquals(0L, LocketSettings.getLastAutoCleanupMs());
+
+        // Log level setters & invalid fallback
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_MINIMAL);
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketLogger.getLevel());
+
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_DETAILED);
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketLogger.getLevel());
+
+        prefs.edit().putString(LocketSettings.KEY_LOG_LEVEL, "bogus").apply();
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+
+        // Allowed presets for log & cache auto-delete
+        int[] logCachePresets = {0, 24, 72, 168, 720};
+        for (int hours : logCachePresets) {
+            LocketSettings.setLogAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getLogAutoDeleteHours());
+            LocketSettings.setCacheAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getCacheAutoDeleteHours());
+        }
+        // Invalid values fall back to default (168)
+        LocketSettings.setLogAutoDeleteHours(null, 99);
+        assertEquals(168, LocketSettings.getLogAutoDeleteHours());
+        prefs.edit().putInt(LocketSettings.KEY_CACHE_AUTO_DELETE_HOURS, -5).apply();
+        assertEquals(168, LocketSettings.getCacheAutoDeleteHours());
+
+        // Allowed presets for drafts auto-delete (default 0 = Off)
+        int[] draftPresets = {0, 168, 336, 720};
+        for (int hours : draftPresets) {
+            LocketSettings.setDraftAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getDraftAutoDeleteHours());
+        }
+        LocketSettings.setDraftAutoDeleteHours(null, 24);
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+        prefs.edit().putInt(LocketSettings.KEY_DRAFT_AUTO_DELETE_HOURS, 999).apply();
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+
+        // Opt-in app cache & cleanup timestamp
+        LocketSettings.setAutoCleanAppCacheEnabled(null, true);
+        assertTrue(LocketSettings.isAutoCleanAppCacheEnabled());
+        LocketSettings.setLastAutoCleanupMs(null, 123456789L);
+        assertEquals(123456789L, LocketSettings.getLastAutoCleanupMs());
+        LocketSettings.setLastAutoCleanupMs(null, -10L);
+        assertEquals(0L, LocketSettings.getLastAutoCleanupMs());
+
+        // Reset restores log level to normal
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_DETAILED);
+        LocketSettings.resetToDefaults(null);
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.getLevel());
+    }
+
     private static void resetSettingsState(SharedPreferences mockPrefs) throws Exception {
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
@@ -132,6 +195,7 @@ class LocketNewFeatureSettingsTest {
         LocketSettings.unmarkApplied("fullResAvatar");
         LocketSettings.unmarkApplied("momentDrafts");
         LocketSettings.unmarkApplied("customCaptionsStudio");
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
     }
 
     private static void setStaticField(String name, Object value) throws Exception {

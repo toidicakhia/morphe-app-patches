@@ -32,6 +32,8 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
 public final class LocketSnapTile extends TileService {
 
     private Icon cachedCameraIcon;
@@ -97,12 +99,16 @@ public final class LocketSnapTile extends TileService {
         Intent intent = new Intent(Intent.ACTION_MAIN)
                 .setClassName(this, "com.locket.app.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (Build.VERSION.SDK_INT >= 34) {
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
-            startActivityAndCollapse(pendingIntent);
-        } else {
-            startActivityAndCollapse(intent);
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
+                startActivityAndCollapse(pendingIntent);
+            } else {
+                startActivityAndCollapse(intent);
+            }
+        } catch (RuntimeException error) {
+            LocketLogger.w("LocketSnapTile", "Could not launch Locket from Quick Settings tile", error);
         }
     }
 }
