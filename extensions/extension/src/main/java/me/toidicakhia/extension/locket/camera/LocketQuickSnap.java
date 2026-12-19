@@ -95,14 +95,15 @@ public final class LocketQuickSnap {
             return;
         }
         boolean reviewOpen = readReviewOpen(gl2);
-        if (reviewOpen && !wasReviewOpen && !sendDispatchedForCurrentReview) {
+        boolean prevReviewOpen = wasReviewOpen;
+        wasReviewOpen = reviewOpen;
+        if (reviewOpen && !prevReviewOpen && !sendDispatchedForCurrentReview) {
             sendDispatchedForCurrentReview = true;
             scheduleDispatch(AUTO_SEND_DELAY_MS);
         } else if (!reviewOpen) {
             sendDispatchedForCurrentReview = false;
             cancelPendingDispatch();
         }
-        wasReviewOpen = reviewOpen;
     }
 
     private static void scheduleDispatch(long delayMs) {

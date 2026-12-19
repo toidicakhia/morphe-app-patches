@@ -526,6 +526,45 @@ public class LocketRuntimeModulesTest {
         assertEquals(1, reactorCalls.get());
     }
 
+    @Test
+    void quickSnapImmediateSynchronousSchedulerDispatchesSend() {
+        LocketSettings.markQuickSnapPatchApplied();
+        LocketSettings.QUICK_SNAP.set(prefs, true);
+
+        AtomicInteger reactorCalls = new AtomicInteger();
+        FakeSendReactor reactor = new FakeSendReactor(reactorCalls);
+        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 3);
+
+        AtomicInteger cancelCallbacks = new AtomicInteger();
+        AtomicReference<Boolean> invokeOnCancel = new AtomicReference<>(Boolean.FALSE);
+        LocketQuickSnap.setSchedulerForTest(new LocketQuickSnap.DispatchScheduler() {
+            @Override
+            public void schedule(Runnable runnable, long delayMs) {
+                runnable.run();
+            }
+
+            @Override
+            public void cancel(Runnable runnable) {
+                cancelCallbacks.incrementAndGet();
+                if (Boolean.TRUE.equals(invokeOnCancel.get())) {
+                    // Simulate an already-dequeued runnable firing during cancel: must see wasReviewOpen == false.
+                    runnable.run();
+                }
+            }
+        });
+
+        // Opening review executes runnable synchronously inside schedule(...) — must see wasReviewOpen == true.
+        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
+        assertEquals(1, reactorCalls.get());
+
+        // Closing review invokes cancel(...) after setting wasReviewOpen == false — racing runnable must NOT send.
+        invokeOnCancel.set(Boolean.TRUE);
+        int cancelsBeforeClose = cancelCallbacks.get();
+        LocketQuickSnap.onCameraState(new FakeGl2(false, false));
+        assertTrue(cancelCallbacks.get() > cancelsBeforeClose);
+        assertEquals(1, reactorCalls.get());
+    }
+
     // ------------------------------------------------------------------
     // Helpers & test doubles
     // ------------------------------------------------------------------
