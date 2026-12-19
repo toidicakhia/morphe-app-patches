@@ -103,6 +103,10 @@ class JsChunkEngineTest {
                     """function Sw({checked:e=!1,onCheckedChange:t}){return null}""" +
                     """function K({onOpenModal:e}){let t=(0,a.useRouter)(),{themePreference:n,setTheme:r}=(0,b.useTheme)(),{stage:o}=(0,c.useW3SConfig)(),i=(0,d.isDebugToolsEnv)(o),[u,s]=(0,R.useState)({}),[p,l]=(0,R.useState)(null),m=C.Capacitor.isNativePlatform(),h=(0,R.useSyncExternalStore)(H.subscribeHaptics,H.getHapticsEnabled,H.getHapticsEnabled);""" +
                     """return(0,j.jsxs)("div",{children:[(0,j.jsxs)("button",{type:"button",onClick:()=>{(0,B.redirectWebToPathfinderBilling)()||t.push("/billing/")},className:cls,style:st,children:[(0,j.jsx)("span",{className:tcls,children:"Billing"}),(0,j.jsx)(I.ChevronRightIcon,{})]}),(0,j.jsx)("div",{className:"w-full pt-2",children:(0,j.jsx)(V,{className:"text-center text-[color:var(--profile-settings-helper-text)]"})}),(0,j.jsx)(M.FullPageModal,{})]})}""",
+            "${CHUNKS_PREFIX}duel.js" to
+                    """let eD=(0,l.memo)(function({question:e,picked:t,answered:l,busy:s,onPick:r}){let n=e=>l?e===l.correctIndex?"correct":e===l.picked?"wrong":"default":t===e?"selected":"default",o=!!l||s,i=e.language?.toUpperCase(),c=l?l.correctIndex:t,d=!1,m="drag-drop"===e.type&&null!==c?e.code?.replace("___",e.options?.[c]??"___"):e.code;return(0,a.jsxs)("div",{className:"clash-question-in flex flex-col gap-6",children:[(0,a.jsx)("div",{className:"border-2 border-[color:var(--clash-line)] p-1.5",children:(0,a.jsx)("h2",{className:"px-4 py-3 font-mono text-sm leading-5 text-[color:var(--clash-text)]",children:e.prompt})}),"locate-error-line"===e.type&&e.code?(0,a.jsx)(eL,{code:e.code,language:e.language,stateOf:n,disabled:o,onPick:r}):(0,a.jsxs)(a.Fragment,{children:[m&&e.language&&(0,a.jsx)(eI.QuestionCodeBlock,{code:m,language:e.language,label:i,pretty:!1}),m&&!e.language&&(0,a.jsx)("p",{className:"font-mono text-sm leading-6",children:m}),(0,a.jsx)("div",{className:(0,x.cn)("pb-1",d?"grid grid-cols-2 gap-3":"space-y-3"),children:e.options?.map((t,l)=>(0,a.jsx)(ek.OptionCard,{state:n(l),disabled:o,onClick:()=>r(l),children:t},l))})]})]})});""" +
+                    """function e$({t,n,o,d,p,w,I,E,v,j,A}){return(0,a.jsxs)("div",{className:"flex h-full flex-col",children:[(0,a.jsxs)("main",{children:[t?(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p}):(0,a.jsx)("p",{className:"font-mono text-sm text-[color:var(--clash-label)]",children:"Loading question…"}),(0,a.jsx)("p",{className:"sr-only","aria-live":"polite",children:o?o.correct?`Correct, plus ${'$'}{o.xp} XP`:w?"Time's up":"Not quite":""})]}),I&&o&&(0,a.jsxs)("footer",{className:"clash-fade-in shrink-0 border-t-2 border-[color:var(--clash-line)] bg-[color:var(--clash-bg)] pb-[var(--safe-area-bottom-full)] pt-3",children:[(0,a.jsx)(eN.ExplanationDrawer,{isOpen:A,onClose:()=>E(!1),type:"wrong",explanation:o.explanation})]})]})}""" +
+                    """async function ei(t){B(!0);try{let a=await e.submitAnswer(C.matchId,z,A.qId,t);a.correct?(0,W.successHaptic)():(0,W.errorHaptic)(),$(e=>{let l=[...e];return l[z]={...a,qIndex:z,picked:t},l}),B(!1)}catch(e){es(e,"Couldn't send your answer")}}""",
         )
 
         internal fun allProductionRules(): List<ChunkRule> =
@@ -191,7 +195,7 @@ class JsChunkEngineTest {
     fun `all production JS rules and settings modal execute in one pass and produce valid JS`() {
         val report = applyAllProductionRules()
 
-        assertEquals(18, report.modifiedChunks.size)
+        assertEquals(19, report.modifiedChunks.size)
         assertTrue(report.hitsByRule.values.all { it.isNotEmpty() })
 
         val settingsOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}settings.js")
@@ -338,6 +342,15 @@ class JsChunkEngineTest {
         assertTrue(quizOut.contains("actAns"))
         assertTrue(quizOut.contains("showLearnWhy:"))
 
+        val duelOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}duel.js")
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelRecordAnswer").contains("duel.js"))
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelHighlightKnown").contains("duel.js"))
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelFillKnownBar").contains("duel.js"))
+        assertTrue(duelOut.contains("Fill known answer"))
+        assertTrue(duelOut.contains("duel?.set"))
+        assertTrue(duelOut.contains("duel?.get"))
+        assertTrue(duelOut.contains("akira-target akira-focus"))
+
         val signinOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}signin.js")
         assertTrue(signinOut.contains("""==="w3s-akira-patches""""))
         assertTrue(signinOut.contains("""==="w3s-duel-music-muted""""))
@@ -379,6 +392,32 @@ class JsChunkEngineTest {
             orderA.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
             orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
         )
+    }
+
+    @Test
+    fun `QuizStudyHelper, HideUpgradePrompts, MuteDuelMusic, and SkipOnboardingTours compose identically on the duel chunk`() {
+        val combinedDuelChunk = mapOf(
+            "${CHUNKS_PREFIX}duel_combined.js" to (
+                syntheticChunks().getValue("${CHUNKS_PREFIX}duel.js") +
+                    "\n" +
+                    syntheticChunks().getValue("${CHUNKS_PREFIX}prompts.js")
+                ),
+        )
+        val duelHelperRules = quizStudyHelperRules().filter { it.id.startsWith("QuizStudyHelper.duel") }
+        val otherDuelRules =
+            hideUpgradePromptsRules().filter { it.id == "HideUpgradePrompts.duelGoUnlimited" } +
+                muteDuelMusicRules() +
+                skipOnboardingToursRules().filter { it.id == "SkipOnboardingTours.duelIntroModal" }
+
+        assertEquals(3, duelHelperRules.size)
+        val orderA = JsChunkEngine.apply(chunks = combinedDuelChunk, rules = duelHelperRules + otherDuelRules)
+        val orderB = JsChunkEngine.apply(chunks = combinedDuelChunk, rules = otherDuelRules.reversed() + duelHelperRules.reversed())
+        val outA = orderA.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_combined.js")
+        val outB = orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_combined.js")
+        assertEquals(outA, outB, "Duel chunk rules must compose identically regardless of order")
+        for (rule in duelHelperRules + otherDuelRules) {
+            assertTrue(orderA.hitsByRule.getValue(rule.id).isNotEmpty(), "Expected hit for ${rule.id}")
+        }
     }
 
     @Test

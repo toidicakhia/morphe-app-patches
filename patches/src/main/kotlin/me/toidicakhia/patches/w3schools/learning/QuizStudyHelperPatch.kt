@@ -24,6 +24,18 @@ private val ACTIVITY_PLAYER_FOOTER_REGEX = Regex(
     """(\(0,$IDENT\.jsx\)\($IDENT,\{task:($IDENT),activitySelector:$IDENT\.selector,answer:$IDENT,onAnswerChange:($IDENT),status:($IDENT),hasSubmitted:$IDENT\|\|($IDENT),disabled:($IDENT)\|\|\5,onRetryBeforeChange:\(\)=>\{($IDENT)\(!1\),($IDENT)\(\)\}[\s\S]{0,420}?\(0,$IDENT\.jsx\)\($IDENT,\{state:$IDENT,onClick:\(\)=>\{if\(!\6\)\{if\("SUCCEEDED"===\4\|\|"SKIPPED"===\4\|\|\5\)return void $IDENT\(\);if\("FAILED"===\4\)\{\7\(!1\),\8\(\);return\}$IDENT\(\)\}\},onLearnWhy:\(\)=>\7\(!0\),)(onSkipTask:\(\)=>void $IDENT\(\),canSkipTask:$IDENT,isSubmitting:\6)(\}\)\}\)\}\),\(0,$IDENT\.jsx\)\($IDENT\.ExplanationDrawer,\{isOpen:$IDENT,onClose:\(\)=>\7\(!1\),type:"SUCCEEDED"===\4\|\|\5\?"correct":"wrong",explanation:($IDENT),)""",
 )
 
+private val DUEL_RECORD_ANSWER_REGEX = Regex(
+    """(let ($IDENT)=await $IDENT\.submitAnswer\($IDENT\.matchId,$IDENT,($IDENT)\.qId,$IDENT\);)""",
+)
+
+private val DUEL_HIGHLIGHT_KNOWN_REGEX = Regex(
+    """(\(0,$IDENT\.memo\)\(function\(\{question:($IDENT),picked:($IDENT),answered:($IDENT),busy:($IDENT),onPick:$IDENT\}\)\{)(let ($IDENT)=($IDENT)=>\4\?\8===\4\.correctIndex\?"correct":\8===\4\.picked\?"wrong":"default":\3===\8\?"selected":"default",($IDENT)=!!\4\|\|\5,($IDENT)=\2\.language\?\.toUpperCase\(\),($IDENT)=\4\?\4\.correctIndex:\3,)""",
+)
+
+private val DUEL_FILL_KNOWN_BAR_REGEX = Regex(
+    """(children:\[($IDENT)\?\(0,($IDENT)\.jsx\)\($IDENT,\{question:\2,picked:$IDENT,answered:($IDENT),busy:($IDENT),onPick:($IDENT)\}\):\(0,\3\.jsx\)\("p",\{className:"font-mono text-sm text-\[color:var\(--clash-label\)\]",children:"Loading question[^"]*"\}\),[\s\S]{0,260}?\]\}\),)(${IDENT}&&\4&&\(0,\3\.jsxs\)\("footer",\{className:"clash-fade-in)""",
+)
+
 internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
     key = AkiraRuntime.KEY_QUIZ_STUDY_HELPER,
     title = "Quiz study helper",
@@ -201,6 +213,64 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                         "onShowAnswer:$enabledCheck&&!$isReviewVar&&!$isSubmittingVar&&\"SUCCEEDED\"!==$statusVar&&\"SKIPPED\"!==$statusVar&&null!==(globalThis.${AkiraRuntime.HELPER_GLOBAL}?.actAns?.($taskVar)??null)?" +
                         "()=>{let __a=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.actAns?.($taskVar);if(null==__a)return;\"FAILED\"===$statusVar&&($setExplOpenVar(!1),$handleTryAgainVar()),$onAnswerChangeVar(__a)}:void 0,"
                 "$prefix$injected$footerTail$suffix"
+            },
+        ),
+        ChunkRule(
+            id = "QuizStudyHelper.duelRecordAnswer",
+            prefilter = { it.contains(".submitAnswer(") && it.contains("Couldn't send your answer") },
+            regex = DUEL_RECORD_ANSWER_REGEX,
+            transform = { match ->
+                val orig = match.groupValues[1]
+                val resVar = match.groupValues[2]
+                val qVar = match.groupValues[3]
+                "${orig}if($enabledCheck&&\"number\"==typeof $resVar?.correctIndex&&$resVar.correctIndex>=0)globalThis.${AkiraRuntime.HELPER_GLOBAL}?.duel?.set?.($qVar,$resVar.correctIndex);"
+            },
+        ),
+        ChunkRule(
+            id = "QuizStudyHelper.duelHighlightKnown",
+            prefilter = { it.contains("clash-question-in") && it.contains("correctIndex") },
+            regex = DUEL_HIGHLIGHT_KNOWN_REGEX,
+            transform = { match ->
+                val header = match.groupValues[1]
+                val qVar = match.groupValues[2]
+                val pickedVar = match.groupValues[3]
+                val ansVar = match.groupValues[4]
+                val busyVar = match.groupValues[5]
+                val stateFn = match.groupValues[7]
+                val idxVar = match.groupValues[8]
+                val disabledVar = match.groupValues[9]
+                val langVar = match.groupValues[10]
+                val previewVar = match.groupValues[11]
+
+                "${header}let __akK=$enabledCheck&&!$ansVar?globalThis.${AkiraRuntime.HELPER_GLOBAL}?.duel?.get?.($qVar)??null:null," +
+                    "$stateFn=$idxVar=>$ansVar?$idxVar===$ansVar.correctIndex?\"correct\":$idxVar===$ansVar.picked?\"wrong\":\"default\":$pickedVar===$idxVar?\"selected\":__akK===$idxVar?\"correct\":\"default\"," +
+                    "$disabledVar=!!$ansVar||$busyVar," +
+                    "$langVar=$qVar.language?.toUpperCase()," +
+                    "$previewVar=$ansVar?$ansVar.correctIndex:null!=$pickedVar?$pickedVar:__akK,"
+            },
+        ),
+        ChunkRule(
+            id = "QuizStudyHelper.duelFillKnownBar",
+            prefilter = { it.contains("clash-fade-in") && it.contains("Loading question") },
+            regex = DUEL_FILL_KNOWN_BAR_REGEX,
+            transform = { match ->
+                val prefix = match.groupValues[1]
+                val qVar = match.groupValues[2]
+                val jsxMod = match.groupValues[3]
+                val ansVar = match.groupValues[4]
+                val busyVar = match.groupValues[5]
+                val onPickVar = match.groupValues[6]
+                val footerStart = match.groupValues[7]
+
+                val knownBar =
+                    "($enabledCheck&&$qVar&&!$ansVar&&!$busyVar?(()=>{let __akK=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.duel?.get?.($qVar)??null;" +
+                        "return null===__akK?null:(0,$jsxMod.jsx)(\"div\",{className:\"shrink-0 border-t border-[color:var(--clash-line)] bg-[color:var(--clash-bg)] px-4 pb-[max(8px,var(--safe-area-bottom-raw))] pt-2\"," +
+                        "children:(0,$jsxMod.jsxs)(\"div\",{className:\"mx-auto flex w-full max-w-content items-center justify-between gap-2\",children:[" +
+                        "(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-xs text-[color:var(--clash-label)]\",children:\"Known: \"+(\"locate-error-line\"===$qVar.type?\"Line \"+(__akK+1):\"Option \"+(__akK+1))})," +
+                        "(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:()=>$onPickVar(__akK),className:\"akira-target akira-focus rounded-sm border border-[color:var(--clash-line)] bg-transparent px-3 py-1\"," +
+                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-primary)]\",children:\"Fill known answer\"})})" +
+                        "]})})})():null),"
+                "$prefix$knownBar$footerStart"
             },
         ),
     )

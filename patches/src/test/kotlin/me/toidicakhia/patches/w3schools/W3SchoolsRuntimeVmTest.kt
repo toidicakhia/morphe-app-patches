@@ -1452,4 +1452,112 @@ class W3SchoolsRuntimeVmTest {
             """.trimIndent(),
         )
     }
+
+    @Test
+    fun `QuizStudyHelper Battle Area records server correctIndex, highlights known answers, previews drag-drop, and supports 1-tap fill`() {
+        val report = JsChunkEngineTest.applyAllProductionRules()
+        val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
+        val duelChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}duel.js")
+
+        runNodeVmTest(
+            """
+            reads = 0; store = {};
+            const { box } = mkBox();
+            vm.createContext(box);
+            vm.runInContext(${quoteJs(bootOn)}, box);
+            const rt = box.__w3sAkira;
+
+            let nextSubmitResult = { correct: false, correctIndex: 2, xp: 0, explanation: 'why' };
+            box.l = { memo: fn => fn };
+            box.a = { jsx: (t, p) => ({ t, p }), jsxs: (t, p) => ({ t, p }), Fragment: 'Fragment' };
+            box.x = { cn: (...cls) => cls.filter(Boolean).join(' ') };
+            box.eL = 'LocateErrorLine';
+            box.eI = { QuestionCodeBlock: 'QuestionCodeBlock' };
+            box.ek = { OptionCard: 'OptionCard' };
+            box.eN = { ExplanationDrawer: 'ExplanationDrawer' };
+            box.W = { successHaptic: () => {}, errorHaptic: () => {} };
+            box.C = { matchId: 'match-1' };
+            box.z = 0;
+            box.A = null;
+            box.B = () => {};
+            box.es = () => {};
+            box.${'$'} = fn => fn([]);
+            box.e = { submitAnswer: async () => nextSubmitResult };
+
+            vm.runInContext(${quoteJs(duelChunk)}, box);
+            const { eD, e${'$'}, ei } = vm.runInContext('({ eD, e${'$'}, ei })', box);
+
+            const renderDuel = ({ question, picked = null, answered = null, busy = false, onPick = () => {} }) => {
+              const shellTree = e${'$'}({ t: question, n: picked, o: answered, d: busy, p: onPick, w: false, I: false, E: () => {}, v: () => {}, j: false, A: false });
+              const cardTree = question ? eD({ question, picked, answered, busy, onPick }) : null;
+              return { shellTree, cardTree };
+            };
+
+            const qMcq = { qId: 'dq1', type: 'mcq', prompt: 'Pick 3rd', code: 'let x = 1;', language: 'js', options: ['opt0', 'opt1', 'opt2'] };
+
+            // 1. Unseen question: all options default, no Fill known answer bar
+            let r = renderDuel({ question: qMcq });
+            let cards = findNodes(r.cardTree, n => n.t === 'OptionCard');
+            assert.deepStrictEqual(cards.map(c => c.p.state), ['default', 'default', 'default']);
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Fill known answer').length, 0);
+
+            // 2. Submitting answer records server correctIndex in rt.duel
+            box.A = qMcq;
+            nextSubmitResult = { correct: false, correctIndex: 2, xp: 0, explanation: 'why' };
+            await ei(0);
+            assert.strictEqual(rt.duel.get(qMcq), 2);
+
+            // 3. Re-encountering dq1 (and content-hash repeat dq1-repeat): highlights option 2, previews drag-drop, 1-tap fills
+            const pickedCalls = [];
+            r = renderDuel({ question: { ...qMcq, qId: 'dq1-repeat' }, onPick: idx => pickedCalls.push(idx) });
+            cards = findNodes(r.cardTree, n => n.t === 'OptionCard');
+            assert.deepStrictEqual(cards.map(c => c.p.state), ['default', 'default', 'correct']);
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Known: Option 3').length, 1);
+            const fillBtn = findNodes(r.shellTree, n => n.t === 'button' && findNodes(n, c => c.t === 'span' && c.p?.children === 'Fill known answer').length === 1);
+            assert.strictEqual(fillBtn.length, 1);
+            fillBtn[0].p.onClick();
+            assert.deepStrictEqual(pickedCalls, [2]);
+
+            // Drag-drop preview substitutes known option into code.replace('___', ...)
+            const qDrag = { qId: 'dd1', type: 'drag-drop', prompt: 'Fill blank', code: 'const x = ___;', language: 'js', options: ['10', '20', '30'] };
+            rt.duel.set(qDrag, 2);
+            r = renderDuel({ question: qDrag });
+            const codeBlock = findNodes(r.cardTree, n => n.t === 'QuestionCodeBlock')[0];
+            assert.strictEqual(codeBlock.p.code, 'const x = 30;');
+
+            // 4. locate-error-line: Known: Line 2, 1-tap calls onPick(1), and eL stateOf(1) === 'correct'
+            const qLoc = { qId: 'loc-duel', type: 'locate-error-line', prompt: 'Find bug', code: 'a\nb\nc', language: 'js' };
+            rt.duel.set(qLoc, 1);
+            pickedCalls.length = 0;
+            r = renderDuel({ question: qLoc, onPick: idx => pickedCalls.push(idx) });
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Known: Line 2').length, 1);
+            const locFillBtn = findNodes(r.shellTree, n => n.t === 'button' && findNodes(n, c => c.t === 'span' && c.p?.children === 'Fill known answer').length === 1);
+            assert.strictEqual(locFillBtn.length, 1);
+            locFillBtn[0].p.onClick();
+            assert.deepStrictEqual(pickedCalls, [1]);
+            const locComp = findNodes(r.cardTree, n => n.t === 'LocateErrorLine')[0];
+            assert.strictEqual(locComp.p.stateOf(1), 'correct');
+            assert.strictEqual(locComp.p.stateOf(0), 'default');
+
+            // 5. Hidden when answered is truthy or busy is true
+            r = renderDuel({ question: qMcq, answered: { correct: true, correctIndex: 2, picked: 2, xp: 10 } });
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Fill known answer').length, 0);
+            r = renderDuel({ question: qMcq, busy: true });
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Fill known answer').length, 0);
+
+            // 6. Toggle quizStudyHelper OFF: ei does not record, eD renders default, e$ hides Fill known answer bar
+            rt.s({ quizStudyHelper: false });
+            const qUnseenOff = { qId: 'dq-off', type: 'mcq', prompt: 'Off test', options: ['a', 'b'] };
+            box.A = qUnseenOff;
+            nextSubmitResult = { correct: true, correctIndex: 1, xp: 10, explanation: '' };
+            await ei(1);
+            assert.strictEqual(rt.duel.get(qUnseenOff), null, 'Toggling OFF must stop recording new duel answers');
+
+            r = renderDuel({ question: qMcq });
+            cards = findNodes(r.cardTree, n => n.t === 'OptionCard');
+            assert.deepStrictEqual(cards.map(c => c.p.state), ['default', 'default', 'default']);
+            assert.strictEqual(findNodes(r.shellTree, n => n.t === 'span' && n.p?.children === 'Fill known answer').length, 0);
+            """.trimIndent(),
+        )
+    }
 }
