@@ -51,6 +51,7 @@ import java.util.WeakHashMap;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Captures deserialized Locket User objects (Lmc5) so the Friends list can
@@ -554,7 +555,7 @@ public final class LocketFriendInfo {
     }
 
     public static void showUserInfoDialog(Activity activity, UserRecord user) {
-        if (activity == null || user == null || activity.isFinishing()) return;
+        if (!LocketUiKit.isActivityAlive(activity) || user == null) return;
         StringBuilder sb = new StringBuilder();
         sb.append("Name: ").append(user.displayName()).append("\n");
         String nickname = LocketFriendExtras.resolveDisplayName(user.uid, user.displayName());
@@ -573,14 +574,14 @@ public final class LocketFriendInfo {
             sb.append("\nAvatar: ").append(user.profilePictureUrl);
         }
         final String fullInfo = sb.toString();
-        new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(user.displayName())
                 .setMessage(fullInfo)
                 .setPositiveButton("Copy UID", (d, w) -> copy(activity, "UID", user.uid))
                 .setNeutralButton("Copy @user", (d, w) -> copy(activity, "Username",
                         user.username.isEmpty() ? user.uid : "@" + user.username))
-                .setNegativeButton("Close", null)
-                .show();
+                .setNegativeButton("Close", null);
+        LocketUiKit.showIfAlive(activity, builder.create());
     }
 
     private static void copy(Context context, String label, String value) {

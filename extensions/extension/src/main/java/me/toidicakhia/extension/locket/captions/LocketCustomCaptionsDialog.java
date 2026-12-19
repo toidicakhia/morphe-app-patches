@@ -280,13 +280,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    public static void show(Activity activity) {
-        show(activity, null);
+    public static Dialog show(Activity activity) {
+        return show(activity, null);
     }
 
-    public static void show(Activity activity, Runnable onChanged) {
+    public static Dialog show(Activity activity, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
+            return null;
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final WeakReference<Activity> ref = new WeakReference<>(activity);
@@ -296,7 +296,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                     show(host, onChanged);
                 }
             });
-            return;
+            return null;
         }
         LocketCustomCaptionsDialog existing = activeDialogRef.get();
         if (existing != null
@@ -304,7 +304,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 && existing.hostActivity == activity
                 && !existing.hostActivity.isFinishing()
                 && !existing.hostActivity.isDestroyed()) {
-            return;
+            return existing;
         }
         if (existing != null) {
             existing.dismiss();
@@ -315,8 +315,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             activeDialogRef = new WeakReference<>(dialog);
             dialog.setOnDismissListener(ignored -> dialog.clearActiveRefIfSelf());
             dialog.show();
+            return dialog.isShowing() ? dialog : null;
         } catch (RuntimeException ex) {
             LocketLogger.w(LOG_TAG, "Failed to open LocketCustomCaptionsDialog: " + ex.getMessage());
+            return null;
         }
     }
 
@@ -445,6 +447,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         try {
             super.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, this);
         } catch (RuntimeException ex) {
             clearActiveRefIfSelf();
             LocketLogger.w(LOG_TAG, "Failed to show LocketCustomCaptionsDialog: " + ex.getMessage());

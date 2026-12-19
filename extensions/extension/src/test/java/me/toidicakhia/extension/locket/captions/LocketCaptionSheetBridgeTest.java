@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import android.content.SharedPreferences;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,58 +71,6 @@ class LocketCaptionSheetBridgeTest {
     @AfterEach
     void tearDown() throws Exception {
         resetState(null);
-    }
-
-    @Test
-    void buildShortcutsSectionIncludesAppliedFeaturesOnly() {
-        LocketSettings.markApplied("customCaptionsStudio");
-        LocketSettings.markApplied("locationSpoof");
-
-        JSONObject section = LocketCaptionSheetBridge.buildShortcutsSection();
-        assertNotNull(section);
-        assertEquals(LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE, section.optString("section"));
-
-        JSONArray items = section.optJSONArray("items");
-        assertNotNull(items);
-        assertEquals(2, items.length());
-        assertEquals(
-                LocketCaptionSheetBridge.ID_CUSTOM_CAPTIONS,
-                items.optJSONObject(0).optString("overlay_id")
-        );
-        assertEquals(
-                LocketCaptionSheetBridge.ID_SPOOF_LOCATION,
-                items.optJSONObject(1).optString("overlay_id")
-        );
-
-        JSONObject firstCaption = items.optJSONObject(0).optJSONObject("caption");
-        assertNotNull(firstCaption);
-        assertEquals("static_content", firstCaption.optString("type"));
-        assertEquals(1, firstCaption.optInt("max_lines"));
-        assertEquals("emoji", firstCaption.optJSONObject("icon").optString("type"));
-        assertEquals(2, firstCaption.optJSONObject("background").optJSONArray("colors").length());
-    }
-
-    @Test
-    void buildShortcutsSectionReturnsAllFourWhenAllAppliedAndNullWhenNoneOrPaused() {
-        assertNull(LocketCaptionSheetBridge.buildShortcutsSection());
-
-        LocketSettings.markApplied("customCaptionsStudio");
-        LocketSettings.markApplied("locationSpoof");
-        LocketSettings.markApplied("streakSpoof");
-        LocketSettings.markApplied("timeSpoof");
-
-        JSONObject section = LocketCaptionSheetBridge.buildShortcutsSection();
-        assertNotNull(section);
-        JSONArray items = section.optJSONArray("items");
-        assertNotNull(items);
-        assertEquals(4, items.length());
-        assertEquals(LocketCaptionSheetBridge.ID_CUSTOM_CAPTIONS, items.optJSONObject(0).optString("overlay_id"));
-        assertEquals(LocketCaptionSheetBridge.ID_SPOOF_LOCATION, items.optJSONObject(1).optString("overlay_id"));
-        assertEquals(LocketCaptionSheetBridge.ID_SPOOF_STREAK, items.optJSONObject(2).optString("overlay_id"));
-        assertEquals(LocketCaptionSheetBridge.ID_SPOOF_TIME, items.optJSONObject(3).optString("overlay_id"));
-
-        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
-        assertNull(LocketCaptionSheetBridge.buildShortcutsSection());
     }
 
     @Test

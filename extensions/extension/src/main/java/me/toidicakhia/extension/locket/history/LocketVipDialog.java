@@ -49,6 +49,7 @@ import java.util.Set;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * VIP Friends Auto-Save manager bottom sheet & quick-confirm sheet (launched from the History
@@ -93,6 +94,7 @@ public final class LocketVipDialog {
         ManagerSheet dialog = new ManagerSheet(activity, onChanged);
         try {
             dialog.show();
+            LocketUiKit.trackDialogForLifecycle(activity, dialog);
             return dialog.isShowing() ? dialog : null;
         } catch (RuntimeException ignored) {
             return null;
@@ -242,6 +244,7 @@ public final class LocketVipDialog {
         backdrop.addView(sheet);
         dialog.setContentView(backdrop);
         dialog.show();
+        LocketUiKit.trackDialogForLifecycle(activity, dialog);
         LocketBottomSheetChrome.configureWindow(dialog.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), false);
         LocketBottomSheetChrome.animateEntrance(sheet, d);
     }
@@ -643,6 +646,7 @@ public final class LocketVipDialog {
                 }
             });
             prompt.show();
+            LocketUiKit.trackDialogForLifecycle(activity, prompt);
             LocketBottomSheetChrome.configureWindow(prompt.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), true);
             LocketBottomSheetChrome.animateEntrance(sheet, d);
         }

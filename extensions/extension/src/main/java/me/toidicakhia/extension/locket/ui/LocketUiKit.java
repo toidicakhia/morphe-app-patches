@@ -23,6 +23,7 @@ package me.toidicakhia.extension.locket.ui;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -40,6 +41,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
+import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
@@ -57,6 +59,12 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketFonts;
 
@@ -119,6 +127,50 @@ public final class LocketUiKit {
     private static final int ICON_CHEVRON_UP = 6;
     private static final int ICON_CHEVRON_DOWN = 7;
 
+    private static final AtomicBoolean DIALOG_LIFECYCLE_REGISTERED = new AtomicBoolean(false);
+    private static final List<TrackedDialog> TRACKED_DIALOGS = new ArrayList<>();
+    private static final Application.ActivityLifecycleCallbacks DIALOG_LIFECYCLE_CALLBACKS =
+            new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                }
+
+                @Override
+                public void onActivityStarted(Activity activity) {
+                }
+
+                @Override
+                public void onActivityResumed(Activity activity) {
+                }
+
+                @Override
+                public void onActivityPaused(Activity activity) {
+                }
+
+                @Override
+                public void onActivityStopped(Activity activity) {
+                }
+
+                @Override
+                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
+                }
+
+                @Override
+                public void onActivityDestroyed(Activity activity) {
+                    dismissTrackedDialogsForActivity(activity);
+                }
+            };
+
+    private static final class TrackedDialog {
+        final WeakReference<Activity> activityRef;
+        final WeakReference<Dialog> dialogRef;
+
+        TrackedDialog(Activity activity, Dialog dialog) {
+            this.activityRef = new WeakReference<>(activity);
+            this.dialogRef = new WeakReference<>(dialog);
+        }
+    }
+
     private LocketUiKit() {
     }
 
@@ -160,10 +212,102 @@ public final class LocketUiKit {
         }
         try {
             dialog.show();
+            trackDialogForLifecycle(activity, dialog);
             return true;
         } catch (WindowManager.BadTokenException ignored) {
             return false;
         }
+    }
+
+    /**
+     * Tracks a shown {@link Dialog} via {@link WeakReference} so it is automatically dismissed
+     * if its host {@link Activity} is destroyed, preventing {@code WindowLeaked} exceptions.
+     */
+    public static void trackDialogForLifecycle(Activity activity, Dialog dialog) {
+        if (activity == null || dialog == null) {
+            return;
+        }
+        Application app;
+        try {
+            app = activity.getApplication();
+        } catch (RuntimeException ignored) {
+            app = null;
+        }
+        trackDialogForLifecycle(activity, app, dialog);
+    }
+
+    static void trackDialogForLifecycle(Activity activity, Application application, Dialog dialog) {
+        if (activity == null || dialog == null) {
+            return;
+        }
+        if (application != null && DIALOG_LIFECYCLE_REGISTERED.compareAndSet(false, true)) {
+            application.registerActivityLifecycleCallbacks(DIALOG_LIFECYCLE_CALLBACKS);
+        }
+        synchronized (TRACKED_DIALOGS) {
+            boolean alreadyTracked = false;
+            Iterator<TrackedDialog> it = TRACKED_DIALOGS.iterator();
+            while (it.hasNext()) {
+                TrackedDialog entry = it.next();
+                Activity trackedActivity = entry.activityRef.get();
+                Dialog trackedDialog = entry.dialogRef.get();
+                if (trackedActivity == null || trackedDialog == null) {
+                    it.remove();
+                } else if (trackedDialog == dialog && trackedActivity == activity) {
+                    alreadyTracked = true;
+                }
+            }
+            if (!alreadyTracked) {
+                TRACKED_DIALOGS.add(new TrackedDialog(activity, dialog));
+            }
+        }
+    }
+
+    /**
+     * Dismisses all tracked dialogs associated with {@code destroyed} and prunes cleared
+     * {@link WeakReference} entries.
+     */
+    public static void dismissTrackedDialogsForActivity(Activity destroyed) {
+        List<Dialog> toDismiss = null;
+        synchronized (TRACKED_DIALOGS) {
+            Iterator<TrackedDialog> it = TRACKED_DIALOGS.iterator();
+            while (it.hasNext()) {
+                TrackedDialog entry = it.next();
+                Activity trackedActivity = entry.activityRef.get();
+                Dialog trackedDialog = entry.dialogRef.get();
+                if (trackedActivity == null || trackedDialog == null) {
+                    it.remove();
+                } else if (destroyed != null && trackedActivity == destroyed) {
+                    it.remove();
+                    if (toDismiss == null) {
+                        toDismiss = new ArrayList<>();
+                    }
+                    toDismiss.add(trackedDialog);
+                }
+            }
+        }
+        if (toDismiss != null) {
+            for (Dialog dialog : toDismiss) {
+                try {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
+    }
+
+    static int getTrackedDialogCountForTest() {
+        synchronized (TRACKED_DIALOGS) {
+            return TRACKED_DIALOGS.size();
+        }
+    }
+
+    static void resetDialogLifecycleForTest() {
+        synchronized (TRACKED_DIALOGS) {
+            TRACKED_DIALOGS.clear();
+        }
+        DIALOG_LIFECYCLE_REGISTERED.set(false);
     }
 
     /**

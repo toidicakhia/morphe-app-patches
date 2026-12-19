@@ -39,6 +39,7 @@ import android.widget.Toast;
 import java.lang.ref.WeakReference;
 
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Dark rounded bottom sheet for live History Search & Filters (caption/overlay/friend keyword,
@@ -98,6 +99,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         LocketHistoryFilterDialog dialog = new LocketHistoryFilterDialog(hostActivity, onChanged);
         try {
             dialog.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, dialog);
             return dialog.isShowing() ? dialog : null;
         } catch (RuntimeException ignored) {
             return null;

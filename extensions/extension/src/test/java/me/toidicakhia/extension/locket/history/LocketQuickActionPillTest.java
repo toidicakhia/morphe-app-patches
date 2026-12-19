@@ -358,10 +358,11 @@ class LocketQuickActionPillTest {
 
     @Test
     void refreshIsSafeNoOpWithoutAndroidLooperAndAdvancesComposeTick() {
-        int before = LocketComposeBridge.observeStateTick();
+        int beforeCamera = LocketComposeBridge.observeCameraTick();
+        int beforeHistory = LocketComposeBridge.observeHistoryTick();
         assertDoesNotThrow(LocketQuickActionPill::refresh);
-        int after = LocketComposeBridge.observeStateTick();
-        assertEquals(before + 1, after);
+        assertEquals(beforeCamera + 1, LocketComposeBridge.observeCameraTick());
+        assertEquals(beforeHistory + 1, LocketComposeBridge.observeHistoryTick());
     }
 
     @Test
@@ -855,8 +856,6 @@ class LocketQuickActionPillTest {
                 "m", Object.class, float.class);
         Method rounded = PillComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
         Method clip = PillComposeStaticOps.class.getDeclaredMethod("clip", Object.class, Object.class);
-        Method bg = PillComposeStaticOps.class.getDeclaredMethod("bg", Object.class, long.class, Object.class);
-        Method colorFromArgb = PillComposeStaticOps.class.getDeclaredMethod("colorFromArgb", long.class);
         Method drawBehind = PillComposeStaticOps.class.getDeclaredMethod("drawBehind", Object.class, Object.class);
         Method clickable = PillComposeStaticOps.class.getDeclaredMethod(
                 "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
@@ -868,8 +867,6 @@ class LocketQuickActionPillTest {
                 Object.class, Object.class, Object.class, int.class);
         Method emitBox = PillComposeStaticOps.class.getDeclaredMethod(
                 "emitBox", Object.class, Object.class, int.class);
-        Method emitCanvas = PillComposeStaticOps.class.getDeclaredMethod(
-                "emitCanvas", Object.class, Object.class, Object.class, int.class);
         Method tween = PillComposeStaticOps.class.getDeclaredMethod(
                 "tween", int.class, int.class, Object.class, int.class);
         Method animFloat = PillComposeStaticOps.class.getDeclaredMethod(
@@ -885,12 +882,12 @@ class LocketQuickActionPillTest {
 
         Constructor<?> targetCtor = null;
         for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {
-            if (ctor.getParameterCount() == 50) {
+            if (ctor.getParameterCount() == 41) {
                 targetCtor = ctor;
                 break;
             }
         }
-        assertNotNull(targetCtor, "Expected 50-arg Handles constructor with graphicsLayer handles");
+        assertNotNull(targetCtor, "Expected 41-arg Handles constructor with graphicsLayer handles");
         targetCtor.setAccessible(true);
 
         Object handles = targetCtor.newInstance(
@@ -910,14 +907,8 @@ class LocketQuickActionPillTest {
                 np1Align,
                 np1MaxH,
                 np1MaxW,
-                "TopStart",
                 "TopCenter",
-                "TopEnd",
-                "CenterStart",
                 "Center",
-                "CenterEnd",
-                "BottomStart",
-                "BottomCenter",
                 "BottomEnd",
                 padding,
                 sizeWh,
@@ -925,14 +916,11 @@ class LocketQuickActionPillTest {
                 "CircleShape",
                 rounded,
                 clip,
-                bg,
-                colorFromArgb,
                 drawBehind,
                 clickable,
                 clickableNoInd,
                 combinedClickable,
                 emitBox,
-                emitCanvas,
                 null,
                 null,
                 null,
@@ -1171,14 +1159,6 @@ class LocketQuickActionPillTest {
             return "clip(" + mod + ")";
         }
 
-        public static Object bg(Object mod, long color, Object shape) {
-            return "bg(" + mod + ")";
-        }
-
-        public static long colorFromArgb(long argb) {
-            return argb << 32;
-        }
-
         public static Object drawBehind(Object mod, Object fn1) {
             return "drawBehind(" + mod + ")";
         }
@@ -1232,9 +1212,6 @@ class LocketQuickActionPillTest {
             if (activeHarness != null) {
                 activeHarness.emittedBoxes.add(String.valueOf(mod));
             }
-        }
-
-        public static void emitCanvas(Object mod, Object fn1, Object composer, int changed) {
         }
 
         public static Object tween(int durationMs, int delayMs, Object easing, int mask) {

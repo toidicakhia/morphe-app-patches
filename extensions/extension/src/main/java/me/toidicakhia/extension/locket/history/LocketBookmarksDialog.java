@@ -57,6 +57,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Dark rounded bottom sheet displaying offline cached bookmarked moments with inline search,
@@ -123,6 +124,7 @@ public final class LocketBookmarksDialog extends Dialog {
         LocketBookmarksDialog dialog = new LocketBookmarksDialog(hostActivity, onChanged);
         try {
             dialog.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, dialog);
             return dialog.isShowing() ? dialog : null;
         } catch (RuntimeException ignored) {
             return null;
@@ -529,6 +531,7 @@ public final class LocketBookmarksDialog extends Dialog {
         });
         activeDetailSheet = sheet;
         sheet.show();
+        LocketUiKit.trackDialogForLifecycle(activity, sheet);
     }
 
     private String resolveSenderLabel(LocketBookmarksStore.BookmarkEntry entry) {

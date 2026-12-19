@@ -114,13 +114,15 @@ public abstract class LocketBaseSheetDialog extends Dialog {
 
     @Override
     public void show() {
-        if (!isHostAlive()) {
+        Activity host = getHostActivity();
+        if (host == null) {
             return;
         }
         dismissed = false;
         isDismissing = false;
         try {
             super.show();
+            LocketUiKit.trackDialogForLifecycle(host, this);
             onSheetShown();
         } catch (RuntimeException error) {
             onShowFailed(error);

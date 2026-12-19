@@ -27,10 +27,6 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -107,84 +103,6 @@ public final class LocketCaptionSheetBridge {
     }
 
     private LocketCaptionSheetBridge() {
-    }
-
-    /**
-     * Builds the {@code "Locket Extra"} shortcuts section for {@code overlay_items}, including
-     * only the features whose patches are applied. Returns {@code null} when paused or when
-     * none of the 4 shortcut-backed patches are applied.
-     */
-    public static JSONObject buildShortcutsSection() {
-        if (LocketSettings.isPaused()) {
-            return null;
-        }
-        try {
-            JSONArray items = new JSONArray();
-            if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied()) {
-                items.put(buildShortcutCard(
-                        ID_CUSTOM_CAPTIONS,
-                        "\u2728",
-                        "Custom Captions",
-                        SHORTCUT_TEXT_GOLD
-                ));
-            }
-            if (LocketSettings.LOCATION_SPOOF_ENABLED.isApplied()) {
-                items.put(buildShortcutCard(
-                        ID_SPOOF_LOCATION,
-                        "\uD83D\uDCCD",
-                        "Location Spoofer",
-                        SHORTCUT_TEXT_WHITE
-                ));
-            }
-            if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
-                items.put(buildShortcutCard(
-                        ID_SPOOF_STREAK,
-                        "\uD83D\uDD25",
-                        "Streak Spoofer",
-                        SHORTCUT_TEXT_WHITE
-                ));
-            }
-            if (LocketSettings.TIME_SPOOF_ENABLED.isApplied()) {
-                items.put(buildShortcutCard(
-                        ID_SPOOF_TIME,
-                        "\u23F0",
-                        "Time Spoofer",
-                        SHORTCUT_TEXT_WHITE
-                ));
-            }
-            if (items.length() == 0) {
-                return null;
-            }
-            return new JSONObject()
-                    .put("section", SHORTCUT_SECTION_TITLE)
-                    .put("items", items);
-        } catch (JSONException ignored) {
-            return null;
-        }
-    }
-
-    private static JSONObject buildShortcutCard(
-            String overlayId,
-            String emoji,
-            String label,
-            String textColor
-    ) throws JSONException {
-        JSONObject background = new JSONObject()
-                .put("colors", new JSONArray().put(SHORTCUT_BG_TOP).put(SHORTCUT_BG_BOTTOM));
-        JSONObject icon = new JSONObject()
-                .put("data", emoji)
-                .put("type", "emoji");
-        JSONObject caption = new JSONObject()
-                .put("background", background)
-                .put("icon", icon)
-                .put("max_lines", 1)
-                .put("text", label)
-                .put("text_color", textColor)
-                .put("type", "static_content");
-        return new JSONObject()
-                .put("overlay_id", overlayId)
-                .put("source", "remote")
-                .put("caption", caption);
     }
 
     /**

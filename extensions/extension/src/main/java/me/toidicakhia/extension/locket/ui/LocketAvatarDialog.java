@@ -247,12 +247,6 @@ public final class LocketAvatarDialog extends Dialog {
     }
 
     @Override
-    protected void onStop() {
-        cancelAndRelease();
-        super.onStop();
-    }
-
-    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
@@ -272,6 +266,7 @@ public final class LocketAvatarDialog extends Dialog {
         }
         try {
             super.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, this);
             if (!fetchStarted) {
                 fetchStarted = true;
                 startFetch();

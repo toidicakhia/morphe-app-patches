@@ -124,13 +124,13 @@ public final class LocketDraftDialog extends Dialog {
     private volatile boolean dismissingAnimated;
     private volatile int renderGeneration;
 
-    public static void show(Activity activity) {
-        show(activity, null);
+    public static Dialog show(Activity activity) {
+        return show(activity, null);
     }
 
-    public static void show(Activity activity, Runnable onChanged) {
+    public static Dialog show(Activity activity, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
+            return null;
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final WeakReference<Activity> ref = new WeakReference<>(activity);
@@ -140,7 +140,7 @@ public final class LocketDraftDialog extends Dialog {
                     show(host, onChanged);
                 }
             });
-            return;
+            return null;
         }
         LocketDraftDialog existing = activeDialogRef.get();
         if (existing != null
@@ -149,7 +149,7 @@ public final class LocketDraftDialog extends Dialog {
                 && !existing.hostActivity.isFinishing()
                 && !existing.hostActivity.isDestroyed()) {
             existing.refreshListAsync();
-            return;
+            return existing;
         }
         if (existing != null) {
             try {
@@ -162,6 +162,7 @@ public final class LocketDraftDialog extends Dialog {
         activeDialogRef = new WeakReference<>(dialog);
         dialog.setOnDismissListener(ignored -> dialog.handleDismissed());
         dialog.show();
+        return dialog.isShowing() ? dialog : null;
     }
 
     private LocketDraftDialog(Activity activity, Runnable onChanged) {
@@ -209,6 +210,7 @@ public final class LocketDraftDialog extends Dialog {
         }
         try {
             super.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, this);
         } catch (RuntimeException ex) {
             handleDismissed();
             LocketLogger.w(LOG_TAG, "Failed to show LocketDraftDialog: " + ex.getMessage());

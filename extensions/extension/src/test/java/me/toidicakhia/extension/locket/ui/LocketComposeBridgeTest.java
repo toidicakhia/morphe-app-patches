@@ -86,15 +86,15 @@ class LocketComposeBridgeTest {
 
     @Test
     void fallbackTickCounterStartsAtZeroAndIncrementsMonotonically() {
-        assertEquals(0, LocketComposeBridge.observeStateTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
         LocketComposeBridge.notifyStateChanged();
-        assertEquals(1, LocketComposeBridge.observeStateTick());
+        assertEquals(1, LocketComposeBridge.observeCameraTick());
         LocketComposeBridge.notifyStateChanged();
         LocketComposeBridge.notifyStateChanged();
-        assertEquals(3, LocketComposeBridge.observeStateTick());
+        assertEquals(3, LocketComposeBridge.observeCameraTick());
 
         LocketComposeBridge.resetForTest();
-        assertEquals(0, LocketComposeBridge.observeStateTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
     }
 
     @Test
@@ -102,14 +102,14 @@ class LocketComposeBridgeTest {
         FakeSnapshotIntState fakeV3b = new FakeSnapshotIntState(7);
         LocketComposeBridge.setTickStateForTest(fakeV3b);
 
-        assertEquals(7, LocketComposeBridge.observeStateTick());
+        assertEquals(7, LocketComposeBridge.observeCameraTick());
         assertEquals(1, fakeV3b.readCount);
         assertEquals(0, fakeV3b.writeCount);
 
         LocketComposeBridge.notifyStateChanged();
         assertEquals(8, fakeV3b.value);
         assertEquals(1, fakeV3b.writeCount);
-        assertEquals(8, LocketComposeBridge.observeStateTick());
+        assertEquals(8, LocketComposeBridge.observeCameraTick());
     }
 
     @Test
@@ -145,7 +145,7 @@ class LocketComposeBridgeTest {
         assertTrue(done.await(5, TimeUnit.SECONDS));
         pool.shutdownNow();
 
-        assertEquals(threads * perThread, LocketComposeBridge.observeStateTick());
+        assertEquals(threads * perThread, LocketComposeBridge.observeCameraTick());
         assertEquals(threads * perThread, fakeV3b.writeCount);
     }
 
@@ -165,7 +165,6 @@ class LocketComposeBridgeTest {
         );
         LocketComposeBridge.setTickStateForTest(null);
         LocketComposeBridge.setHistoryTickStateForTest(null);
-        assertEquals(0, LocketComposeBridge.observeStateTick());
         assertEquals(0, LocketComposeBridge.observeCameraTick());
         assertEquals(0, LocketComposeBridge.observeHistoryTick());
     }
@@ -213,13 +212,6 @@ class LocketComposeBridgeTest {
         assertEquals(1, cameraState.writeCount);
         assertEquals(21, historyState.value);
         assertEquals(1, historyState.writeCount);
-
-        // Legacy observeStateTick subscribes to both snapshot states and returns camera tick
-        int beforeCameraReads = cameraState.readCount;
-        int beforeHistoryReads = historyState.readCount;
-        assertEquals(11, LocketComposeBridge.observeStateTick());
-        assertEquals(beforeCameraReads + 1, cameraState.readCount);
-        assertEquals(beforeHistoryReads + 1, historyState.readCount);
     }
 
     @Test
@@ -297,9 +289,7 @@ class LocketComposeBridgeTest {
         assertFalse(LocketComposeBridge.supportsGraphicsLayerAlpha());
         assertFalse(LocketComposeBridge.readBooleanState(new Object()));
         assertNull(LocketComposeBridge.modifierCompanion());
-        assertNull(LocketComposeBridge.alignmentTopStart());
         assertNull(LocketComposeBridge.alignmentTopCenter());
-        assertNull(LocketComposeBridge.alignmentTopEnd());
         assertNull(LocketComposeBridge.alignmentCenter());
         assertNull(LocketComposeBridge.alignmentBottomEnd());
         assertEquals(0f, LocketComposeBridge.boxMaxWidthDp(new Object()), 0f);
@@ -312,8 +302,6 @@ class LocketComposeBridgeTest {
         assertSame(mod, LocketComposeBridge.size(mod, 24f, 24f));
         assertSame(mod, LocketComposeBridge.clipCircle(mod));
         assertSame(mod, LocketComposeBridge.clipRounded(mod, 12f));
-        assertSame(mod, LocketComposeBridge.backgroundCircle(mod, 0xFF171717L));
-        assertSame(mod, LocketComposeBridge.backgroundRounded(mod, 0xFF171717L, 12f));
         assertSame(mod, LocketComposeBridge.drawBehind(mod, (c, w, h, d) -> {
         }));
         assertSame(mod, LocketComposeBridge.graphicsLayerAlpha(mod, new Object()));
@@ -331,8 +319,6 @@ class LocketComposeBridgeTest {
         LocketComposeBridge.composeGroup(new Object(), 12345, () -> ran.set(true));
         assertFalse(ran.get());
         LocketComposeBridge.emitBox(mod, new Object());
-        LocketComposeBridge.emitCanvas(mod, (c, w, h, d) -> {
-        }, new Object());
     }
 
     // -------------------------------------------------------------------------
@@ -397,9 +383,7 @@ class LocketComposeBridgeTest {
         LocketComposeBridge.setHandlesForTest(fixture.handles);
 
         assertSame(fixture.modifierCompanion, LocketComposeBridge.modifierCompanion());
-        assertSame(fixture.alignTopStart, LocketComposeBridge.alignmentTopStart());
         assertSame(fixture.alignTopCenter, LocketComposeBridge.alignmentTopCenter());
-        assertSame(fixture.alignTopEnd, LocketComposeBridge.alignmentTopEnd());
         assertSame(fixture.alignCenter, LocketComposeBridge.alignmentCenter());
         assertSame(fixture.alignBottomEnd, LocketComposeBridge.alignmentBottomEnd());
 
@@ -407,8 +391,8 @@ class LocketComposeBridgeTest {
         FakeBoxWithConstraintsScope bwc = new FakeBoxWithConstraintsScope(412f, 915f);
         assertEquals(412f, LocketComposeBridge.boxMaxWidthDp(bwc), 0f);
         assertEquals(915f, LocketComposeBridge.boxMaxHeightDp(bwc), 0f);
-        assertEquals("np1.align(M,TopEnd)",
-                LocketComposeBridge.alignInBox(bwc, "M", fixture.alignTopEnd));
+        assertEquals("np1.align(M,TopCenter)",
+                LocketComposeBridge.alignInBox(bwc, "M", fixture.alignTopCenter));
         assertEquals("mp1.align(M,BottomEnd)",
                 LocketComposeBridge.alignInBox(null, "M", fixture.alignBottomEnd));
         assertEquals("mp1.matchParentSize(M)", LocketComposeBridge.matchParentSize("M"));
@@ -419,18 +403,10 @@ class LocketComposeBridgeTest {
         assertEquals("sizeSquare(M,36.0)", LocketComposeBridge.size("M", 36f, 36f));
         assertEquals("sizeWh(M,96.0,36.0)", LocketComposeBridge.size("M", 96f, 36f));
 
-        // clip & background + rounded shape cache
+        // clip + rounded shape cache
         assertEquals("clip(M,CircleShape)", LocketComposeBridge.clipCircle("M"));
         assertEquals("clip(M,Rounded(16.0))", LocketComposeBridge.clipRounded("M", 16f));
         assertEquals("clip(M,Rounded(16.0))", LocketComposeBridge.clipRounded("M", 16f));
-        assertEquals(1, FakeComposeStaticOps.roundedShapeCalls.get());
-
-        long packedGold = 0xFFFFB800L << 32;
-        assertEquals("bg(M," + packedGold + ",CircleShape)",
-                LocketComposeBridge.backgroundCircle("M", 0xFFFFB800L));
-        // Signed int widened to long still masks cleanly to unsigned ARGB << 32
-        assertEquals("bg(M," + packedGold + ",Rounded(16.0))",
-                LocketComposeBridge.backgroundRounded("M", (int) 0xFFFFB800, 16f));
         assertEquals(1, FakeComposeStaticOps.roundedShapeCalls.get());
 
         // emitBox
@@ -516,18 +492,12 @@ class LocketComposeBridgeTest {
         });
         assertNull(FakeComposeStaticOps.lastCombinedLongFn);
 
-        // drawBehind + emitCanvas wiring
+        // drawBehind wiring
         Object drawnMod = LocketComposeBridge.drawBehind("M", (canvas, w, h, density) -> {
         });
         assertEquals("drawBehind(M)", drawnMod);
         assertNotNull(FakeComposeStaticOps.lastDrawFn);
         assertEquals("UNIT", FakeComposeStaticOps.lastDrawFn.apply(null));
-
-        FakeComposer composer = new FakeComposer();
-        LocketComposeBridge.emitCanvas("M_CANVAS", (canvas, w, h, density) -> {
-        }, composer);
-        assertTrue(FakeComposeStaticOps.calls.contains("emitCanvas(M_CANVAS,0)"));
-        assertNotNull(FakeComposeStaticOps.lastCanvasDrawFn);
     }
 
     @Test
@@ -761,7 +731,6 @@ class LocketComposeBridgeTest {
         static java.util.concurrent.Callable<Object> lastCombinedLongFn;
         static java.util.concurrent.Callable<Object> lastCombinedClickFn;
         static java.util.function.Function<Object, Object> lastDrawFn;
-        static java.util.function.Function<Object, Object> lastCanvasDrawFn;
         static java.util.function.Function<Object, Object> lastGraphicsLayerFn;
 
         static void reset() {
@@ -776,7 +745,6 @@ class LocketComposeBridgeTest {
             lastCombinedLongFn = null;
             lastCombinedClickFn = null;
             lastDrawFn = null;
-            lastCanvasDrawFn = null;
             lastGraphicsLayerFn = null;
         }
 
@@ -801,14 +769,6 @@ class LocketComposeBridgeTest {
             return "clip(" + mod + "," + shape + ")";
         }
 
-        public static Object bg(Object mod, long color, Object shape) {
-            return "bg(" + mod + "," + color + "," + shape + ")";
-        }
-
-        public static long colorFromArgb(long argb) {
-            return argb << 32;
-        }
-
         public static void emitBox(Object mod, Object composer, int changed) {
             calls.add("emitBox(" + mod + "," + changed + ")");
         }
@@ -824,12 +784,6 @@ class LocketComposeBridgeTest {
             graphicsLayerCalls.incrementAndGet();
             lastGraphicsLayerFn = (java.util.function.Function<Object, Object>) fn1;
             return "graphicsLayer(" + mod + ")";
-        }
-
-        @SuppressWarnings("unchecked")
-        public static void emitCanvas(Object mod, Object fn1, Object composer, int changed) {
-            lastCanvasDrawFn = (java.util.function.Function<Object, Object>) fn1;
-            calls.add("emitCanvas(" + mod + "," + changed + ")");
         }
 
         @SuppressWarnings("unchecked")
@@ -894,14 +848,8 @@ class LocketComposeBridgeTest {
 
     private static final class FakeHandlesFixture {
         final Object modifierCompanion = "ModifierCompanion";
-        final Object alignTopStart = "TopStart";
         final Object alignTopCenter = "TopCenter";
-        final Object alignTopEnd = "TopEnd";
-        final Object alignCenterStart = "CenterStart";
         final Object alignCenter = "Center";
-        final Object alignCenterEnd = "CenterEnd";
-        final Object alignBottomStart = "BottomStart";
-        final Object alignBottomCenter = "BottomCenter";
         final Object alignBottomEnd = "BottomEnd";
         final FakeBoxScopeInstance boxScopeInstance = new FakeBoxScopeInstance();
         final LocketComposeBridge.Handles handles;
@@ -931,10 +879,6 @@ class LocketComposeBridgeTest {
             Method rounded = FakeComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
             Method clip = FakeComposeStaticOps.class.getDeclaredMethod(
                     "clip", Object.class, Object.class);
-            Method bg = FakeComposeStaticOps.class.getDeclaredMethod(
-                    "bg", Object.class, long.class, Object.class);
-            Method colorFromArgb = FakeComposeStaticOps.class.getDeclaredMethod(
-                    "colorFromArgb", long.class);
             Method drawBehind = FakeComposeStaticOps.class.getDeclaredMethod(
                     "drawBehind", Object.class, Object.class);
             Method clickable = FakeComposeStaticOps.class.getDeclaredMethod(
@@ -950,8 +894,6 @@ class LocketComposeBridgeTest {
                     Object.class, Object.class, Object.class, int.class);
             Method emitBox = FakeComposeStaticOps.class.getDeclaredMethod(
                     "emitBox", Object.class, Object.class, int.class);
-            Method emitCanvas = FakeComposeStaticOps.class.getDeclaredMethod(
-                    "emitCanvas", Object.class, Object.class, Object.class, int.class);
             Method tween = FakeComposeStaticOps.class.getDeclaredMethod(
                     "tween", int.class, int.class, Object.class, int.class);
             Method animFloat = FakeComposeStaticOps.class.getDeclaredMethod(
@@ -983,14 +925,8 @@ class LocketComposeBridgeTest {
                     np1Align,
                     np1MaxH,
                     np1MaxW,
-                    alignTopStart,
                     alignTopCenter,
-                    alignTopEnd,
-                    alignCenterStart,
                     alignCenter,
-                    alignCenterEnd,
-                    alignBottomStart,
-                    alignBottomCenter,
                     alignBottomEnd,
                     padding,
                     sizeWh,
@@ -998,14 +934,11 @@ class LocketComposeBridgeTest {
                     "CircleShape",
                     rounded,
                     clip,
-                    bg,
-                    colorFromArgb,
                     drawBehind,
                     clickable,
                     clickableNoInd,
                     combinedClickable,
                     emitBox,
-                    emitCanvas,
                     null,
                     null,
                     null,

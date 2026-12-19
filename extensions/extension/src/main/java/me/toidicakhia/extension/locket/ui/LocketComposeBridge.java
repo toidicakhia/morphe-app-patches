@@ -90,25 +90,17 @@ public final class LocketComposeBridge {
         final Method np1MaxWidth;               // Lnp1;->d()F
 
         // Alignment singletons (Lnt;)
-        final Object alignTopStart;             // Lnt;->b:Lyh1; (-1, -1)
         final Object alignTopCenter;            // Lnt;->c:Lyh1; ( 0, -1)
-        final Object alignTopEnd;               // Lnt;->d:Lyh1; ( 1, -1)
-        final Object alignCenterStart;          // Lnt;->e:Lyh1; (-1,  0)
         final Object alignCenter;               // Lnt;->f:Lyh1; ( 0,  0)
-        final Object alignCenterEnd;            // Lnt;->i:Lyh1; ( 1,  0)
-        final Object alignBottomStart;          // Lnt;->v:Lyh1; (-1,  1)
-        final Object alignBottomCenter;         // Lnt;->w:Lyh1; ( 0,  1)
         final Object alignBottomEnd;            // Lnt;->X:Lyh1; ( 1,  1)
 
-        // Padding, Size, Shape, Clip, Background (Lzxg;, Lzke;, Lhod;, Lymd;, Lvy3;, Ljs2;)
+        // Padding, Size, Shape, Clip, DrawBehind (Lzxg;, Lzke;, Lhod;, Lymd;, Ljs2;)
         final Method padding;                   // Lzxg;->L(Lu3a;FFFF)Lu3a;
         final Method sizeWh;                    // Lzke;->n(Lu3a;FF)Lu3a;
         final Method sizeSquare;                // Lzke;->m(Lu3a;F)Lu3a;
         final Object circleShape;               // Lhod;->a:Lgod;
         final Method roundedCornerShape;        // Lhod;->a(F)Lgod;
         final Method clip;                      // Lymd;->n(Lu3a;Lmde;)Lu3a;
-        final Method background;                // Lvy3;->o(Lu3a;JLmde;)Lu3a;
-        final Method colorFromArgb;             // Ljs2;->d(J)J
         final Method drawBehind;                // Ljs2;->B(Lu3a;Lkotlin/jvm/functions/Function1;)Lu3a;
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
@@ -116,9 +108,8 @@ public final class LocketComposeBridge {
         final Method clickableNoIndication;     // b;->a(Lu3a;Lkca;Lv78;ZLjava/lang/String;Lz8d;Function0;)Lu3a;
         final Method combinedClickable;         // b;->d(Lu3a;Lkca;ZLjava/lang/String;Function0;Function0;Function0;I)Lu3a;
 
-        // Composables & DrawScope (Lzo1;, Lmy;, Lxp4;, Llp0;, Lib2;, Lnw;, Lka4;)
+        // Composables & DrawScope (Lzo1;, Lxp4;, Llp0;, Lib2;, Lnw;, Lka4;)
         final Method emitBox;                   // Lzo1;->a(Lu3a;Lgo6;I)V
-        final Method emitCanvas;                // Lmy;->H(Lu3a;Function1;Lgo6;I)V
         final Method drawScopeContext;          // Lxp4;->B0()Llp0;
         final Method drawContextCanvas;         // Llp0;->B()Lib2;
         final Method drawContextSize;           // Llp0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
@@ -152,14 +143,8 @@ public final class LocketComposeBridge {
                 Method np1Align,
                 Method np1MaxHeight,
                 Method np1MaxWidth,
-                Object alignTopStart,
                 Object alignTopCenter,
-                Object alignTopEnd,
-                Object alignCenterStart,
                 Object alignCenter,
-                Object alignCenterEnd,
-                Object alignBottomStart,
-                Object alignBottomCenter,
                 Object alignBottomEnd,
                 Method padding,
                 Method sizeWh,
@@ -167,14 +152,11 @@ public final class LocketComposeBridge {
                 Object circleShape,
                 Method roundedCornerShape,
                 Method clip,
-                Method background,
-                Method colorFromArgb,
                 Method drawBehind,
                 Method clickable,
                 Method clickableNoIndication,
                 Method combinedClickable,
                 Method emitBox,
-                Method emitCanvas,
                 Method drawScopeContext,
                 Method drawContextCanvas,
                 Method drawContextSize,
@@ -203,14 +185,8 @@ public final class LocketComposeBridge {
             this.np1Align = np1Align;
             this.np1MaxHeight = np1MaxHeight;
             this.np1MaxWidth = np1MaxWidth;
-            this.alignTopStart = alignTopStart;
             this.alignTopCenter = alignTopCenter;
-            this.alignTopEnd = alignTopEnd;
-            this.alignCenterStart = alignCenterStart;
             this.alignCenter = alignCenter;
-            this.alignCenterEnd = alignCenterEnd;
-            this.alignBottomStart = alignBottomStart;
-            this.alignBottomCenter = alignBottomCenter;
             this.alignBottomEnd = alignBottomEnd;
             this.padding = padding;
             this.sizeWh = sizeWh;
@@ -218,14 +194,11 @@ public final class LocketComposeBridge {
             this.circleShape = circleShape;
             this.roundedCornerShape = roundedCornerShape;
             this.clip = clip;
-            this.background = background;
-            this.colorFromArgb = colorFromArgb;
             this.drawBehind = drawBehind;
             this.clickable = clickable;
             this.clickableNoIndication = clickableNoIndication;
             this.combinedClickable = combinedClickable;
             this.emitBox = emitBox;
-            this.emitCanvas = emitCanvas;
             this.drawScopeContext = drawScopeContext;
             this.drawContextCanvas = drawContextCanvas;
             this.drawContextSize = drawContextSize;
@@ -502,16 +475,6 @@ public final class LocketComposeBridge {
                 FLUSH_HISTORY_TICK,
                 LocketComposeBridge::incrementHistoryTickLocked
         );
-    }
-
-    /**
-     * Legacy combined observer subscribing the active {@code RecomposeScope} to both Camera and
-     * History tick channels while preserving the single-step counter contract for existing callers.
-     */
-    public static int observeStateTick() {
-        int cameraTick = observeCameraTick();
-        observeHistoryTick();
-        return cameraTick;
     }
 
     /**
@@ -926,44 +889,14 @@ public final class LocketComposeBridge {
         }
     }
 
-    public static Object alignmentTopStart() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignTopStart : null;
-    }
-
     public static Object alignmentTopCenter() {
         Handles h = ensureHandles();
         return h != null ? h.alignTopCenter : null;
     }
 
-    public static Object alignmentTopEnd() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignTopEnd : null;
-    }
-
-    public static Object alignmentCenterStart() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignCenterStart : null;
-    }
-
     public static Object alignmentCenter() {
         Handles h = ensureHandles();
         return h != null ? h.alignCenter : null;
-    }
-
-    public static Object alignmentCenterEnd() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignCenterEnd : null;
-    }
-
-    public static Object alignmentBottomStart() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignBottomStart : null;
-    }
-
-    public static Object alignmentBottomCenter() {
-        Handles h = ensureHandles();
-        return h != null ? h.alignBottomCenter : null;
     }
 
     public static Object alignmentBottomEnd() {
@@ -1096,52 +1029,6 @@ public final class LocketComposeBridge {
             return h.clip.invoke(null, mod, shape);
         } catch (Throwable error) {
             safeLogWarning("clipRounded failed", error);
-            return mod;
-        }
-    }
-
-    /**
-     * Applies {@code Modifier.background(Color(argb), CircleShape)} ({@code Lvy3;->o} +
-     * {@code Ljs2;->d} + {@code Lhod;->a}).
-     */
-    public static Object backgroundCircle(Object mod, long argb) {
-        if (mod == null) {
-            return null;
-        }
-        Handles h = ensureHandles();
-        if (h == null || h.background == null || h.circleShape == null) {
-            return mod;
-        }
-        try {
-            long packedColor = packComposeColor(h, argb);
-            return h.background.invoke(null, mod, packedColor, h.circleShape);
-        } catch (Throwable error) {
-            safeLogWarning("backgroundCircle failed", error);
-            return mod;
-        }
-    }
-
-    /**
-     * Applies {@code Modifier.background(Color(argb), RoundedCornerShape(radiusDp))}
-     * ({@code Lvy3;->o} + {@code Ljs2;->d} + {@code Lhod;->a(F)}).
-     */
-    public static Object backgroundRounded(Object mod, long argb, float radiusDp) {
-        if (mod == null) {
-            return null;
-        }
-        Handles h = ensureHandles();
-        if (h == null || h.background == null) {
-            return mod;
-        }
-        Object shape = getOrCreateRoundedShape(h, radiusDp);
-        if (shape == null) {
-            return mod;
-        }
-        try {
-            long packedColor = packComposeColor(h, argb);
-            return h.background.invoke(null, mod, packedColor, shape);
-        } catch (Throwable error) {
-            safeLogWarning("backgroundRounded failed", error);
             return mod;
         }
     }
@@ -1336,25 +1223,6 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Emits a native Compose {@code Canvas(modifier, onDraw)} leaf
-     * ({@code Lmy;->H(Lu3a;Lkotlin/jvm/functions/Function1;Lgo6;I)V}).
-     */
-    public static void emitCanvas(Object mod, DrawCallback callback, Object composer) {
-        if (mod == null || callback == null || composer == null) {
-            return;
-        }
-        Handles h = ensureHandles();
-        if (h == null || h.emitCanvas == null) {
-            return;
-        }
-        try {
-            h.emitCanvas.invoke(null, mod, adaptDraw(callback, h), composer, 0);
-        } catch (Throwable error) {
-            safeLogWarning("emitCanvas failed", error);
-        }
-    }
-
-    /**
      * Animates a float value inside composition via Compose's {@code animateFloatAsState}
      * ({@code Ln50;->b}) with a cubic ease-out {@code tween} ({@code Lrah;->n0} +
      * {@code Lpt4;->b} {@code LinearOutSlowInEasing}) when {@code durationMs > 0}, or returns
@@ -1417,17 +1285,6 @@ public final class LocketComposeBridge {
     // -------------------------------------------------------------------------
     // Internal helpers & one-time reflection resolution
     // -------------------------------------------------------------------------
-
-    private static long packComposeColor(Handles h, long argb) throws Exception {
-        long unsignedArgb = argb & 0xFFFFFFFFL;
-        if (h.colorFromArgb != null) {
-            Object packed = h.colorFromArgb.invoke(null, unsignedArgb);
-            if (packed instanceof Long) {
-                return (Long) packed;
-            }
-        }
-        return unsignedArgb << 32;
-    }
 
     private static Object getOrCreateRoundedShape(Handles h, float radiusDp) {
         if (h.roundedCornerShape == null) {
@@ -1530,17 +1387,11 @@ public final class LocketComposeBridge {
         Method np1MaxWidth = np1Class.getDeclaredMethod("d");
 
         Class<?> ntClass = Class.forName("nt");
-        Object alignTopStart = ntClass.getDeclaredField("b").get(null);
         Object alignTopCenter = ntClass.getDeclaredField("c").get(null);
-        Object alignTopEnd = ntClass.getDeclaredField("d").get(null);
-        Object alignCenterStart = ntClass.getDeclaredField("e").get(null);
         Object alignCenter = ntClass.getDeclaredField("f").get(null);
-        Object alignCenterEnd = ntClass.getDeclaredField("i").get(null);
-        Object alignBottomStart = ntClass.getDeclaredField("v").get(null);
-        Object alignBottomCenter = ntClass.getDeclaredField("w").get(null);
         Object alignBottomEnd = ntClass.getDeclaredField("X").get(null);
 
-        // Padding, Size, Shape, Clip, Background
+        // Padding, Size, Shape, Clip, DrawBehind
         Class<?> zxgClass = Class.forName("zxg");
         Method padding = zxgClass.getDeclaredMethod(
                 "L", u3aClass, float.class, float.class, float.class, float.class
@@ -1557,11 +1408,7 @@ public final class LocketComposeBridge {
         Class<?> ymdClass = Class.forName("ymd");
         Method clip = ymdClass.getDeclaredMethod("n", u3aClass, mdeClass);
 
-        Class<?> vy3Class = Class.forName("vy3");
-        Method background = vy3Class.getDeclaredMethod("o", u3aClass, long.class, mdeClass);
-
         Class<?> js2Class = Class.forName("js2");
-        Method colorFromArgb = js2Class.getDeclaredMethod("d", long.class);
         Method drawBehind = js2Class.getDeclaredMethod("B", u3aClass, fn1Class);
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
@@ -1584,11 +1431,6 @@ public final class LocketComposeBridge {
         // Composables & DrawScope
         Class<?> zo1Class = Class.forName("zo1");
         Method emitBox = zo1Class.getDeclaredMethod("a", u3aClass, go6Class, int.class);
-
-        Class<?> myClass = Class.forName("my");
-        Method emitCanvas = myClass.getDeclaredMethod(
-                "H", u3aClass, fn1Class, go6Class, int.class
-        );
 
         Class<?> xp4Class = Class.forName("xp4");
         Method drawScopeContext = xp4Class.getDeclaredMethod("B0");
@@ -1660,14 +1502,8 @@ public final class LocketComposeBridge {
                 np1Align,
                 np1MaxHeight,
                 np1MaxWidth,
-                alignTopStart,
                 alignTopCenter,
-                alignTopEnd,
-                alignCenterStart,
                 alignCenter,
-                alignCenterEnd,
-                alignBottomStart,
-                alignBottomCenter,
                 alignBottomEnd,
                 padding,
                 sizeWh,
@@ -1675,14 +1511,11 @@ public final class LocketComposeBridge {
                 circleShape,
                 roundedCornerShape,
                 clip,
-                background,
-                colorFromArgb,
                 drawBehind,
                 clickable,
                 clickableNoIndication,
                 combinedClickable,
                 emitBox,
-                emitCanvas,
                 drawScopeContext,
                 drawContextCanvas,
                 drawContextSize,

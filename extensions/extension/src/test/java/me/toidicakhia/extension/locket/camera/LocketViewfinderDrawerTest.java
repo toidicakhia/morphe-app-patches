@@ -359,9 +359,9 @@ class LocketViewfinderDrawerTest {
 
     @Test
     void refreshTriggersZeroPollingComposeStateTickWithoutLooper() {
-        int before = LocketComposeBridge.observeStateTick();
+        int before = LocketComposeBridge.observeCameraTick();
         LocketViewfinderDrawer.refresh();
-        int after = LocketComposeBridge.observeStateTick();
+        int after = LocketComposeBridge.observeCameraTick();
         assertEquals(before + 1, after,
                 "refresh() must increment LocketComposeBridge state tick immediately without Handler/Looper");
     }

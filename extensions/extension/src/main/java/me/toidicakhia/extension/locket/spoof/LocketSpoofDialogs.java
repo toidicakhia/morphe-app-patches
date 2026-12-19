@@ -63,6 +63,7 @@ import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Reusable dark rounded bottom-sheet configurators for the Location, Streak, and Time spoofers.
@@ -384,6 +385,7 @@ public final class LocketSpoofDialogs {
                 return;
             }
             super.show();
+            LocketUiKit.trackDialogForLifecycle(hostActivity, this);
         }
 
         private View buildShell() {
@@ -1227,6 +1229,7 @@ public final class LocketSpoofDialogs {
                     }
                 });
                 picker.show();
+                LocketUiKit.trackDialogForLifecycle(hostActivity, picker);
             } catch (RuntimeException ex) {
                 LocketLogger.w(LOG_TAG, "Failed to open DatePickerDialog: " + ex.getMessage());
             }
@@ -1264,6 +1267,7 @@ public final class LocketSpoofDialogs {
                     }
                 });
                 picker.show();
+                LocketUiKit.trackDialogForLifecycle(hostActivity, picker);
             } catch (RuntimeException ex) {
                 LocketLogger.w(LOG_TAG, "Failed to open TimePickerDialog: " + ex.getMessage());
             }
