@@ -374,16 +374,26 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // holding the Modifier.Companion reference). Take them from the stock invoke
         // itself instead of hard-coding, and deliver the result to the same register
         // the stock move-result-object uses in this build.
-        val footerRowArgs = footerRowInstructions[footerRowInvoke]
-                as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-        val footerScopeRegister = footerRowArgs.registerC
-        val footerAlignRowRegister = footerRowArgs.registerD
-        val footerComposerRegister = footerRowArgs.registerE
-        val footerChangedRegister = footerRowArgs.registerF
+        val footerRowInstruction = footerRowInstructions[footerRowInvoke]
+        val footerScopeRegister = extractArgRegister(footerRowInstruction, 0, "footer row policy in Ldl2;->f")
+        val footerAlignRowRegister = extractArgRegister(footerRowInstruction, 1, "footer row policy in Ldl2;->f")
+        val footerComposerRegister = extractArgRegister(footerRowInstruction, 2, "footer row policy in Ldl2;->f")
+        val footerChangedRegister = extractArgRegister(footerRowInstruction, 3, "footer row policy in Ldl2;->f")
+        if (listOf(
+                footerScopeRegister,
+                footerAlignRowRegister,
+                footerComposerRegister,
+                footerChangedRegister
+            ).any { it >= 16 }
+        ) {
+            throw PatchException(
+                "Footer row policy argument register >= 16 in Ldl2;->f: " +
+                    "($footerScopeRegister, $footerAlignRowRegister, $footerComposerRegister, $footerChangedRegister)."
+            )
+        }
         val footerRowResultRegister = (
-                footerRowInstructions[footerRowInvoke + 1]
-                        as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-                ).registerA
+                footerRowInstructions[footerRowInvoke + 1] as? OneRegisterInstruction
+                )?.registerA ?: throw PatchException("Unexpected footer row move-result in Ldl2;->f.")
         replaceRange(
             footerMethod,
             footerRowInvoke,
@@ -419,8 +429,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // the changed-int copied to p3 right after). Write the replacement float into
         // the removed const's own destination register, whatever it is in this build.
         val footerPadRegister = (
-                footerPadInstructions[footerPadConstant]
-                        as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+                footerPadInstructions[footerPadConstant] as OneRegisterInstruction
                 ).registerA
         replaceRange(
             footerMethod,
@@ -497,7 +506,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         fun layoutInstructions() = layoutMethod.instructions.toList()
 
         // Preview width: after the padding modifier, cap the preview box
-        // at 72% of the width on cover screens. v45 still holds the
+        // at 75% of the width on cover screens. v45 still holds the
         // stock short-screen flag at this point (copied from the flag
         // register at the top of the lambda and never rewritten).
         val paddingInvoke = findInvoke(layoutInstructions(), "Lpme;->m(La5a;F)La5a;")

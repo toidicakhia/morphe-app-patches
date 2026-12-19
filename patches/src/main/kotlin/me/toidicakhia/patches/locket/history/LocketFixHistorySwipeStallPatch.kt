@@ -278,7 +278,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 goto :keep_default_spring
                 :history_pager_spring
                 const/high16 v$flingScratchReg, 0x${SPRING_DAMPING_NO_BOUNCY_BITS.toString(16)}
-                invoke-static {v$flingScratchReg}, $FLOAT_VALUE_OF_REF
+                invoke-static/range {v$flingScratchReg .. v$flingScratchReg}, $FLOAT_VALUE_OF_REF
                 move-result-object v$pagerDefaultArgReg
                 new-instance v$pagerSpringArgReg, $SPRING_SPEC_TYPE
                 const v$pagerSnapDistArgReg, 0x${HISTORY_SPRING_STIFFNESS_BITS.toString(16)}
@@ -455,7 +455,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             """
                 iget-object v$offsetScratchReg, v$pagerStateReg, $TARGET_PAGE_FIELD_REF
                 if-eqz v$offsetScratchReg, :check_deadzone
-                invoke-virtual {v$offsetScratchReg}, $INT_STATE_GET_REF
+                invoke-virtual/range {v$offsetScratchReg .. v$offsetScratchReg}, $INT_STATE_GET_REF
                 move-result v$offsetScratchReg
                 if-ne v$offsetScratchReg, v$oneConstReg, :check_deadzone
                 invoke-static {v$availableLoReg, v$availableHiReg}, $VELOCITY_GET_Y_REF
@@ -536,13 +536,13 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 if-eqz v$scratchReg, :stock_not_scrolling
                 iget-object v$scratchReg, v$qwdReg, $OVERSCROLL_EFFECT_FIELD_REF
                 if-eqz v$scratchReg, :check_orientation
-                invoke-interface {v$scratchReg}, $OVERSCROLL_IS_IN_PROGRESS_REF
+                invoke-interface/range {v$scratchReg .. v$scratchReg}, $OVERSCROLL_IS_IN_PROGRESS_REF
                 move-result v$scratchReg
                 if-nez v$scratchReg, :return_true
                 :check_orientation
                 iget-object v$scratchReg, v$qwdReg, $ORIENTATION_FIELD_REF
                 if-eqz v$scratchReg, :return_true
-                invoke-virtual {v$scratchReg}, $ENUM_ORDINAL_REF
+                invoke-virtual/range {v$scratchReg .. v$scratchReg}, $ENUM_ORDINAL_REF
                 move-result v$scratchReg
                 if-nez v$scratchReg, :return_true
                 iget-object v$qwdReg, v$qwdReg, $SCROLLABLE_STATE_FIELD_REF
@@ -551,7 +551,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 check-cast v$qwdReg, $PAGER_STATE_BASE_TYPE
                 iget-object v$qwdReg, v$qwdReg, $TARGET_PAGE_FIELD_REF
                 if-eqz v$qwdReg, :return_true
-                invoke-virtual {v$qwdReg}, $INT_STATE_GET_REF
+                invoke-virtual/range {v$qwdReg .. v$qwdReg}, $INT_STATE_GET_REF
                 move-result v$scratchReg
                 if-gtz v$scratchReg, :return_false
                 :return_true

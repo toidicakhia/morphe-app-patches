@@ -86,7 +86,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
         momentMethod.addInstructions(
             draftFileRead + 1,
             """
-                invoke-static {v$draftFileRegister}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->prepareMomentSource(Ljava/io/File;)Ljava/io/File;
+                invoke-static/range {v$draftFileRegister .. v$draftFileRegister}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->prepareMomentSource(Ljava/io/File;)Ljava/io/File;
                 move-result-object v$draftFileRegister
             """.trimIndent()
         )

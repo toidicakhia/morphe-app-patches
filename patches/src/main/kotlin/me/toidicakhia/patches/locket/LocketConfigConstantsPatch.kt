@@ -25,9 +25,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
@@ -50,24 +48,16 @@ internal val locketConfigConstantsPatch = bytecodePatch(
             if (reference.toString().contains("Lla5;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
                 // <init>(this, J [2 regs], Map) => Map is at slot +3.
-                mapRegister = when (instruction) {
-                    is FiveRegisterInstruction -> instruction.registerF
-                    is RegisterRangeInstruction -> instruction.startRegister + 3
-                    else -> throw PatchException(
-                        "Unexpected instruction type ${instruction.javaClass.simpleName} for Lla5;-><init>(JLjava/util/Map;)V."
-                    )
-                }
+                mapRegister = extractArgRegister(instruction, 3, "Lla5;-><init>(JLjava/util/Map;)V")
                 break
             }
         }
         if (constructorIndex < 0) {
             throw PatchException("Could not locate the feature-configuration snapshot constructor call.")
         }
-        val invoke = if (mapRegister < 16) {
-            "invoke-static {v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
-        } else {
+        method.addInstruction(
+            constructorIndex,
             "invoke-static/range {v$mapRegister .. v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
-        }
-        method.addInstruction(constructorIndex, invoke)
+        )
     }
 }

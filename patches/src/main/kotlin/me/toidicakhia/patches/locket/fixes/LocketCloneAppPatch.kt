@@ -22,6 +22,14 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private val packagePattern = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
+private val JAVA_RESERVED_KEYWORDS = setOf(
+    "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class",
+    "const", "continue", "default", "do", "double", "else", "enum", "extends", "false",
+    "final", "finally", "float", "for", "goto", "if", "implements", "import", "instanceof",
+    "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
+    "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized",
+    "this", "throw", "throws", "transient", "true", "try", "void", "volatile", "while",
+)
 private const val RECEIVER_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 private const val ANDROID_PACKAGE_HEADER = "X-Android-Package"
 private const val FIREBASE_AUTH_API_PREFIX = "Lcom/google/android/gms/internal/firebase-auth-api/"
@@ -307,7 +315,13 @@ val locketCloneAppPatch = resourcePatch(
         description = "Use a unique Android package name. Keep it unchanged to update an existing clone.",
         default = "$LOCKET_PACKAGE_NAME.morphe",
         required = true,
-        validator = { it != null && it != LOCKET_PACKAGE_NAME && it.length <= 223 && packagePattern.matches(it) },
+        validator = {
+            it != null &&
+                it != LOCKET_PACKAGE_NAME &&
+                it.length <= 223 &&
+                packagePattern.matches(it) &&
+                it.split('.').none { segment -> segment in JAVA_RESERVED_KEYWORDS }
+        },
     )
     val appName by stringOption(
         key = "appName",

@@ -619,7 +619,9 @@ class LocketBytecodeHelpersTest {
                 ?.contains("noCropLayout(I)I") == true,
             "noCropLayout must precede Lnub;->f(III)Lnub;",
         )
-        assertEquals(6, (insns[presIdx - 2] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns[presIdx - 2].opcode)
+        assertEquals(6, (insns[presIdx - 2] as RegisterRangeInstruction).startRegister)
+        assertEquals(1, (insns[presIdx - 2] as RegisterRangeInstruction).registerCount)
         assertEquals(6, (insns[presIdx - 1] as OneRegisterInstruction).registerA)
     }
 

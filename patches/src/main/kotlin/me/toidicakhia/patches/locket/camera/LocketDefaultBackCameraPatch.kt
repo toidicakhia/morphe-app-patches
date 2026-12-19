@@ -60,7 +60,7 @@ val locketDefaultBackCameraPatch = bytecodePatch(
         }
 
         LocketCameraStateInitFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p4}, $SETTINGS->noteCameraState(Z)V")
+            addInstruction(0, "invoke-static/range {p4 .. p4}, $SETTINGS->noteCameraState(Z)V")
         }
     }
 }

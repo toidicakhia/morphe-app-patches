@@ -633,10 +633,10 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             settledInsertIdx,
             """
                 iget-object v$hPageReg, v$settledThisReg, Luu7;->a:Lf44;
-                invoke-virtual {v$hPageReg}, Lg4b;->p()I
+                invoke-virtual/range {v$hPageReg .. v$hPageReg}, Lg4b;->p()I
                 move-result v$hPageReg
                 iget-object v$vPageReg, v$settledThisReg, Luu7;->c:Lf44;
-                invoke-virtual {v$vPageReg}, Lg4b;->p()I
+                invoke-virtual/range {v$vPageReg .. v$vPageReg}, Lg4b;->p()I
                 move-result v$vPageReg
                 invoke-static {v$hPageReg, v$vPageReg}, $HISTORY_BRIDGE->onHomePagerSettled(II)V
             """.trimIndent()

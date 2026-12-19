@@ -67,11 +67,12 @@ val locketVideoUploadPatch = bytecodePatch(
             )
         }
         val callIndex = launchSites.single()
-        if (launchBody[callIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        val moveResult = launchBody.getOrNull(callIndex + 1)
+        if (moveResult?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected library import launch shape in v7.invokeSuspend.")
         }
-        val requestRegister =
-            (launchBody[callIndex + 1] as OneRegisterInstruction).registerA
+        val requestRegister = (moveResult as? OneRegisterInstruction)?.registerA
+            ?: throw PatchException("Unexpected library import move-result instruction in v7.invokeSuspend.")
         launchMethod.addInstructions(
             callIndex + 2,
             """

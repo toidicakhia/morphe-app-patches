@@ -28,12 +28,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDraftMediaWriteFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketUploadBitmapWriteFingerprint
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -69,7 +69,7 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
             ?.contains("Ljava/nio/file/Files;->move") == true
     } ?: throw PatchException("Could not locate the Files.move step in the $writerName.")
 
-    val targetRegister = (body[moveIndex] as FiveRegisterInstruction).registerD
+    val targetRegister = extractArgRegister(body[moveIndex], 1, "Files.move in $writerName")
     val next = moveIndex + 1
     val insertIndex = if (next <= body.lastIndex && body[next].opcode == Opcode.MOVE_RESULT_OBJECT) {
         next + 1
@@ -78,6 +78,6 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
     }
     mutable.addInstructions(
         insertIndex,
-        "invoke-static {v$targetRegister}, $SETTINGS->saveSentMomentPath(Ljava/nio/file/Path;)V"
+        "invoke-static/range {v$targetRegister .. v$targetRegister}, $SETTINGS->saveSentMomentPath(Ljava/nio/file/Path;)V"
     )
 }
