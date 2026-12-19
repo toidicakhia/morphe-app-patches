@@ -403,6 +403,21 @@ class LocketComposeBridgeTest {
                 assertEquals(42, first.get(5, TimeUnit.SECONDS));
                 assertEquals(42, second.get(5, TimeUnit.SECONDS));
                 assertEquals(1, BlockingSnapshotIntState.instancesCreated.get());
+
+                // Camera channel uses the same TickChannel publication guarantee.
+                CountDownLatch camEntered = new CountDownLatch(1);
+                CountDownLatch camRelease = new CountDownLatch(1);
+                BlockingSnapshotIntState.entered = camEntered;
+                BlockingSnapshotIntState.release = camRelease;
+                java.util.concurrent.Future<Integer> camFirst = pool.submit(LocketComposeBridge::observeCameraTick);
+                assertTrue(camEntered.await(5, TimeUnit.SECONDS));
+                java.util.concurrent.Future<Integer> camSecond = pool.submit(LocketComposeBridge::observeCameraTick);
+                Thread.sleep(50);
+                assertFalse(camSecond.isDone(), "Second thread must wait for cameraTickState publication");
+                camRelease.countDown();
+                assertEquals(42, camFirst.get(5, TimeUnit.SECONDS));
+                assertEquals(42, camSecond.get(5, TimeUnit.SECONDS));
+                assertEquals(2, BlockingSnapshotIntState.instancesCreated.get());
             } finally {
                 releaseCtor.countDown();
                 pool.shutdownNow();
