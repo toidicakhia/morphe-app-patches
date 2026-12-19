@@ -72,7 +72,6 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
-            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
