@@ -122,7 +122,7 @@
     },
     {
       "name": "Allow multi-window mode",
-      "description": "Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait lock, and handling resize configuration changes without restarting the activity. Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+      "description": "Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and handling resize and density configuration changes without restarting the activity. Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing (switch Orientation to follow system Auto-Rotate if you want landscape). Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "System",
       "compatiblePackages": [
@@ -159,10 +159,11 @@
           "description": "Android screenOrientation value applied to MainActivity.",
           "required": false,
           "type": "kotlin.String",
-          "default": "unspecified",
+          "default": "portrait",
           "values": {
-            "Follow system Auto-Rotate (Recommended)": "unspecified",
-            "Keep portrait": "sensorPortrait"
+            "Keep portrait (Recommended)": "portrait",
+            "Sensor portrait (allows upside-down)": "sensorPortrait",
+            "Follow system Auto-Rotate (landscape)": "unspecified"
           }
         }
       ]
@@ -1108,7 +1109,7 @@
     },
     {
       "name": "Camera orientation rotation",
-      "description": "Lets the camera viewfinder rotate with the device. Applies after restart.",
+      "description": "Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -3384,7 +3385,7 @@
     },
     {
       "name": "Fix history swipe stall",
-      "description": "Fixes rapid upward swipes in History stalling for several seconds by disabling overscroll stretch on the outer Camera/History pager, tightening its settle spring, and raising its nested-scroll pre-fling deadzone while preserving stretch overscroll on the History feed itself.",
+      "description": "Fixes rapid upward swipes in History stalling or stopping by disabling overscroll stretch on the outer Camera/History pager, tightening settle springs (815.67f on the outer pager, 1500f critically damped on the History pager), raising the nested-scroll pre-fling deadzone, and letting mid-settle catches pass through without freezing momentum.",
       "default": true,
       "category": "History",
       "compatiblePackages": [
@@ -3931,6 +3932,40 @@
       "description": "Hides Gold upsell prompts and History friend-suggestion cards.",
       "default": true,
       "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide birthday prompt",
+      "description": "Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping manual birthday editing in Profile.",
+      "default": true,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
