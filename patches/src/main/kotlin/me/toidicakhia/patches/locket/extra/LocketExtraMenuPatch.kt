@@ -31,6 +31,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketMainActivityOnNewIntentFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
 import me.toidicakhia.patches.locket.LocketProfileSupportSectionFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
@@ -39,13 +40,19 @@ private const val SETTINGS_ROW_METHOD =
     "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
             "Ljava/lang/String;JZZLso6;II)V"
 
+/**
+ * Injects the Locket Extra settings entrypoints into Locket:
+ * - Hooks `MainActivity.onResume` -> `LocketExtraEntry.install(Activity)`
+ * - Hooks `MainActivity.onNewIntent` -> `LocketExtraEntry.handleIntent(Activity, Intent)`
+ * - Appends a "Locket Extra" row to the Profile -> Support section composable (`Lnj6.invoke`)
+ */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
-    description = "Adds a Locket Extra row to the Support section of the profile menu with " +
-            "the Gold runtime switches, camera capture mode, JPEG quality, a pause control and " +
-            "a restart action."
+    description = "Adds the Locket Extra settings screen to the Support section of the profile " +
+        "menu with live search, category filters, runtime controls, sub-settings, and tools."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -69,7 +76,7 @@ internal val locketExtraMenuPatch = bytecodePatch(
         }
         // 🐉 extra-menu-patch-da8bfb
         if (rowCall < 0) {
-            throw PatchException("Could not find the Support row composable in zg6.invoke.")
+            throw PatchException("Could not find the Support row composable in Lnj6.invoke.")
         }
 
         supportMethod.addInstructions(

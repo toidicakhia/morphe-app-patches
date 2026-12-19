@@ -379,4 +379,41 @@ class LocketCoverRailTest {
                 src.contains("pickedThumbnailUri"),
                 "LocketCoverRail must not keep a separate pickedThumbnailUri volatile field");
     }
+
+    @Test
+    void clearActivityRefsClearsAll18StaticRefsAndDeadFlashButtonIsRemoved() throws Exception {
+        Path railPath = Paths.get(
+                "src/main/java/me/toidicakhia/extension/locket/camera/LocketCoverRail.java");
+        String src = new String(Files.readAllBytes(railPath), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        String clearBody = extractMethodBody(src, "private static void clearActivityRefs(");
+        String[] clearedFields = {
+                "galleryFunctionA", "galleryFunctionB",
+                "pickFunctionA", "pickFunctionB",
+                "videoFunction2", "flipFunction", "captionsFunction",
+                "sendSlot", "cameraState", "pickDispatcher",
+                "previewFunctionA", "previewFunctionB", "previewFunctionC",
+                "sendSy6", "s79Holder", "sendReactor", "sendFunctionW",
+                "videoModeEffect"
+        };
+        for (String field : clearedFields) {
+            assertTrue(
+                    Pattern.compile("\\b" + field + "\\s*=\\s*null\\s*;").matcher(clearBody).find(),
+                    "clearActivityRefs must null out static field: " + field);
+        }
+        assertFalse(
+                src.contains("flashButton"),
+                "Dead flashButton code must be removed from LocketCoverRail");
+        assertTrue(
+                src.contains("public static void onCoverLayoutChanged(Activity"),
+                "LocketCoverRail must expose onCoverLayoutChanged(Activity) for mid-session fold/unfold");
+
+        Path scalePath = Paths.get(
+                "src/main/java/me/toidicakhia/extension/locket/camera/LocketCompactPreviewScale.java");
+        String scaleSrc = new String(Files.readAllBytes(scalePath), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(
+                scaleSrc.contains("LocketCoverRail.onCoverLayoutChanged("),
+                "LocketCompactPreviewScale must notify LocketCoverRail.onCoverLayoutChanged on fold/unfold");
+    }
 }

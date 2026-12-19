@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.captions.locketCaptionSheetShortcutsPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -39,11 +40,11 @@ val locketTimeSpoofPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markTimeSpoofPatchApplied()V")
         }
 

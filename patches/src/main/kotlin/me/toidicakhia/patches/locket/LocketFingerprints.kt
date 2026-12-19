@@ -49,12 +49,11 @@ internal object LocketGoldBadgeStateFingerprint : Fingerprint(
 )
 
 internal object LocketHistoryReactionSenderFingerprint : Fingerprint(
-    definingClass = "Lnd;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    filters = listOf(string("expanded_picker"))
+    filters = listOf(string("expanded_picker")),
 )
 
 internal object LocketReactToMomentRequestFingerprint : Fingerprint(
@@ -110,8 +109,7 @@ internal object LocketAppCheckTokenFingerprint : Fingerprint(
 )
 
 internal object LocketShareComposerFingerprint : Fingerprint(
-    definingClass = "Lel;",
-    filters = listOf(string("Locket-share-"))
+    filters = listOf(string("Locket-share-")),
 )
 
 internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
@@ -127,12 +125,11 @@ internal object LocketGroupMarkAsReadFingerprint : Fingerprint(
 )
 
 internal object LocketMarkMomentViewedFingerprint : Fingerprint(
-    definingClass = "Lrt5;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    filters = listOf(string("markMomentAsViewed"))
+    filters = listOf(string("markMomentAsViewed")),
 )
 
 val LocketCertificatePinnerCheckFingerprint = Fingerprint(
@@ -228,12 +225,11 @@ internal object LocketConfigSnapshotFingerprint : Fingerprint(
 )
 
 internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(
-    definingClass = "Lwd0;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    filters = listOf(string("widget_refresh_periodic"))
+    filters = listOf(string("widget_refresh_periodic")),
 )
 
 /**
@@ -341,12 +337,11 @@ internal object LocketRecordingDurationCheckFingerprint : Fingerprint(
 )
 
 internal object LocketCaptureTriggerDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lnj2;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    filters = listOf(literal(10001))
+    filters = listOf(literal(10001)),
 )
 
 internal object LocketCaptureStateInitFingerprint : Fingerprint(
@@ -385,8 +380,7 @@ internal object LocketGoldAccessFingerprint : Fingerprint(
 )
 
 internal object LocketCameraJpegQualityFingerprint : Fingerprint(
-    definingClass = "Lza2;",
-    filters = listOf(string("jpegQuality"))
+    filters = listOf(string("jpegQuality")),
 )
 
 internal object LocketCameraConfigBuilderFingerprint : Fingerprint(
@@ -667,8 +661,7 @@ internal object LocketAudioEncoderFactoryFingerprint : Fingerprint(
 )
 
 internal object LocketSendDurationCheckFingerprint : Fingerprint(
-    definingClass = "Lbm;",
-    filters = listOf(string("Gold access changed"))
+    filters = listOf(string("Gold access changed")),
 )
 
 internal object LocketZoomButtonFingerprint : Fingerprint(
@@ -777,44 +770,6 @@ internal object LocketRightControlsContentFingerprint : Fingerprint(
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
-/**
- * Floating top bar composable in 2.5.1 (`fe7.k`): the home header
- * (Rollcall / Friends pill / Profile avatar) drawn above the camera.
- * The Compact camera layout patch returns early on cover screens so
- * the header leaves the root column entirely instead of only being
- * covered by an opaque strip (upstream `headerHeight = 0`).
- */
-internal object LocketFloatingHeaderFingerprint : Fingerprint(
-    definingClass = "Lye7;",
-    name = "k",
-    parameters = listOf(
-        "Z",
-        "Ljava/lang/String;",
-        "Z",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "La5a;",
-        "Z",
-        "Z",
-        "Ldc3;",
-        "Ldc3;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Ljava/lang/Integer;",
-        "I",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lso6;",
-        "I",
-        "I",
-        "I"
-    ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
 
 /**
@@ -1156,14 +1111,12 @@ internal object LocketShutterRowFingerprint : Fingerprint(
  * overlay draws its own Photo/Video pill synced with tap-to-record.
  */
 internal object LocketCameraModeSelectorFingerprint : Fingerprint(
-    definingClass = "Lsfa;",
-    name = "c",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
         string("camera-mode-selector"),
         string("camera-mode-knob")
-    )
+    ),
 )
 
 /**
@@ -1173,8 +1126,6 @@ internal object LocketCameraModeSelectorFingerprint : Fingerprint(
  * `cardSize` to the available height and tightens the reply bar offset.
  */
 internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
-    definingClass = "Lno7;",
-    name = "a",
     parameters = listOf(
         "Ljava/lang/Object;",
         "Ljava/lang/Object;",
@@ -1185,7 +1136,7 @@ internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
     filters = listOf(
         string("history-viewer-pager"),
         string("history-reply-closed-bar")
-    )
+    ),
 )
 
 /**
@@ -1195,14 +1146,12 @@ internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
  * match the lowered reply bar.
  */
 internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
-    definingClass = "Lgl7;",
-    name = "c",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
         string("history-card-photo"),
         string("history-card-byline")
-    )
+    ),
 )
 
 /**
@@ -1212,13 +1161,11 @@ internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
  * Share next to Gallery and adds a Move-to-top button on the right.
  */
 internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
-    definingClass = "Lst7;",
-    name = "a",
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     filters = listOf(
         string("home-history-accessories")
-    )
+    ),
 )
 
 /**
@@ -1295,4 +1242,384 @@ internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * Birthday prompt presentation entry point in 2.5.2 (`Lqk1.f(Lml1;Ljava/time/MonthDay;)Z`).
+ * Populates `MutableStateFlow Lqk1.e` with the birthday bottom sheet and emits Amplitude event
+ * `"prompted_birthday"` with `"presentation_source"`.
+ */
+internal object LocketBirthdayPromptPresentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf("Ldm1;", "Ljava/time/MonthDay;"),
+    filters = listOf(
+        string("presentation_source"),
+        string("prompted_birthday"),
+    ),
+)
+
+/**
+ * Native Compose Captions picker bottom sheet in 2.5.2 (`Lst2.h`, `regs=55`, string
+ * `"caption-picker"`). `p1` (`v45`) is `List<Lze2>` (`captionSections`), `p3` (`v47`) is
+ * `Function1<String, Unit> onSelectCaption` (invoked with `Lfe2.a` overlay_id), and `p4` (`v48`)
+ * is `Function0<Unit> onDismiss`.
+ */
+internal object LocketCaptionPickerSheetFingerprint : Fingerprint(
+    parameters = listOf(
+        "Z",
+        "Ljava/util/List;",
+        "Ljava/lang/String;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "J",
+        "Ljava/time/LocalDate;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lso6;",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(string("caption-picker"))
+)
+
+/**
+ * Chat screen auto-mark-as-read LaunchedEffect coroutine in 2.5.2 (`Ldg0.invokeSuspend`).
+ * Tag 3 reads `Lr77` (`Ldg0.b`) + latest message timestamp (`Ldg0.c:J`) and launches
+ * `Lm77(vm, ts, null, 0)` on `Lvy3.W(vm)` via `Lymd.L(..., 3)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=19, locals=17, ins=2.
+ */
+internal object LocketChatMarkAsReadAutoFingerprint : Fingerprint(
+    definingClass = "Lug0;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Chat ViewModel `onCleared()` override in 2.5.2 (`Lr77.d()V`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=3, locals=2, ins=1, `p0=v2`.
+ */
+internal object LocketChatViewModelClearedFingerprint : Fingerprint(
+    definingClass = "Ld87;",
+    name = "d",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Chat ViewModel constructor in 2.5.2 (`Lr77.<init>`, extends `Lwjg;` `ViewModel`).
+ * Holds `b:Ljava/lang/String;` (`conversationId`) and `c:Lzc7;` (`markAsRead` repo).
+ * Verified register layout in 2.5.2 `base.apk`: regs=13, locals=0, ins=13, `p0=v0`.
+ */
+internal object LocketChatViewModelInitFingerprint : Fingerprint(
+    definingClass = "Ld87;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lkd7;",
+        "Lun9;",
+        "Lz27;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lavc;",
+        "Lzf6;",
+        "Lve5;",
+        "Lehc;",
+        "Li57;",
+        "Lr57;",
+        "Lta;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * History feed model constructor in 2.5.2 (`Lhq7.<init>(List<Lqi7>)V`).
+ * Stores the ordered feed items and validates unique `Lqi7.a()` keys (throws
+ * `"Failed requirement."` on duplicate keys).
+ */
+internal object LocketHistoryFeedInitFingerprint : Fingerprint(
+    definingClass = "Ltq7;",
+    name = "<init>",
+    parameters = listOf("Ljava/util/List;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    filters = listOf(string("Failed requirement."))
+)
+
+/**
+ * 3-column History Grid BoxWithConstraints lambda in 2.5.2 (`Lun6.a`, tagged `"history-grid"`).
+ * Caches `Lvn6` (the lazy grid items lambda calling `interceptGridPhotos`) in `remember(...)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=33, ins=4, outs=14.
+ */
+internal object LocketHistoryGridHostFingerprint : Fingerprint(
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("history-grid"))
+)
+
+/**
+ * 3-column History Grid lazy items lambda in 2.5.2 (`Lvn6.invoke(Object)Object`),
+ * constructed by `Lun6.a` (`"history-grid"`). Reads `Leq7.a:List<Lwl7>` directly.
+ */
+internal object LocketHistoryGridItemsFingerprint : Fingerprint(
+    definingClass = "Lho6;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * History mark-moment-as-viewed entry point in 2.5.2 (`Lje.v(String)V`).
+ * Launches `Lg9` tag 3 -> `Lie` (`HistoryMetadata` Room DB) -> `Let5.invokeSuspend`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=11, locals=9, ins=2, `p0=v9`, `p1=v10`.
+ */
+internal object LocketHistoryMarkMomentViewedEntryFingerprint : Fingerprint(
+    definingClass = "Lxe;",
+    name = "w",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * History screen host composable in 2.5.2 (`Lza8.k`). Builds the `Lhq7` feed model inside
+ * `remember(eq7.a, eq7.c) { Lgy5.I(eq7) }` and passes it into `Lgi7` -> `Lv94.u` -> `Lao7.a`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=97, ins=42, outs=44.
+ */
+internal object LocketHistoryScreenFingerprint : Fingerprint(
+    definingClass = "Lpaa;",
+    name = "d",
+    parameters = listOf(
+        "Lqq7;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Z",
+        "Z",
+        "Z",
+        "Lpl7;",
+        "Lrn7;",
+        "Ldc3;",
+        "Lqd;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Z",
+        "Ldc3;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Luh7;",
+        "Lcn6;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lvyb;",
+        "Z",
+        "Z",
+        "Ldc3;",
+        "Liq7;",
+        "Lkotlin/jvm/functions/Function1;",
+        "Lso6;",
+        "I",
+        "I",
+        "I",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * History ViewModel / controller constructor in 2.5.2 (`Lje.<init>`, implements `Lmn7;`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=42, locals=29, ins=13, `p0=v29` (`this`).
+ */
+internal object LocketHistoryViewModelInitFingerprint : Fingerprint(
+    definingClass = "Lxe;",
+    name = "<init>",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lvm;",
+        "Lwo5;",
+        "Lko5;",
+        "Los8;",
+        "Loa4;",
+        "Liz5;",
+        "Lpl;",
+        "Lm9;",
+        "Ldl1;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * Home vertical pager page host composable in 2.5.2 (`Lhu7.d`).
+ * Computes `Lhu7.b` (`isCameraFocused = currentRoute == Lx6.a && foreground && hPage == 1 && vPage == 0`)
+ * when composing the Camera page (`Lx6.a`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=20, locals=10, ins=10.
+ */
+internal object LocketHomePageContentFingerprint : Fingerprint(
+    definingClass = "Lyu7;",
+    name = "d",
+    parameters = listOf(
+        "Z",
+        "Le7;",
+        "Lf44;",
+        "Lf44;",
+        "Leud;",
+        "Lzoe;",
+        "Lrve;",
+        "Ldc3;",
+        "Le7;",
+        "Lso6;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Home pager host composable in 2.5.2 (`Lhu7.c`). Constructs the outer `"home-vertical-pager"`
+ * `flingBehavior` (`Lmt7.x` with default mask `0x1e`) and passes it into `Lgu7(vPager, vFling)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=86, locals=66, ins=20.
+ */
+internal object LocketHomePagerContainerFingerprint : Fingerprint(
+    definingClass = "Lyu7;",
+    name = "c",
+    parameters = listOf(
+        "Le7;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Ljava/lang/Object;",
+        "Z",
+        "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function0;",
+        "Ljava/lang/Boolean;",
+        "Ldc3;",
+        "Ldc3;",
+        "Lpl;",
+        "Lum3;",
+        "La5a;",
+        "Ljava/lang/Float;",
+        "Le7;",
+        "Ldc3;",
+        "Lso6;",
+        "I",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Outer `"home-vertical-pager"` `NestedScrollConnection.onPreFling` in 2.5.2 (`Lgu7.T`).
+ * Compares `abs(vPager.currentPageOffsetFraction)` against `1e-4f` (`0x38d1b717`) before
+ * delegating the fling to `vPager.scroll { performFling }` and consuming `Velocity(0, available.y)`.
+ * Verified register layout in 2.5.2 `base.apk`: regs=14, locals=10, ins=4.
+ */
+internal object LocketHomePagerNestedScrollPreFlingFingerprint : Fingerprint(
+    definingClass = "Lxu7;",
+    name = "S",
+    parameters = listOf("J", "Lem3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Home horizontal/vertical pager `snapshotFlow` settle collector in 2.5.2 (`Ldu7.a`).
+ * Invoked inside `Lo72`'s `LaunchedEffect(hPager, vPager)` whenever `isScrolling` transitions;
+ * holds `a:Lp34;` (`hPager`, 0=Profile, 1=Home, 2=Chat) and `c:Lp34;` (`vPager`, 0=Camera, 1=History).
+ * Verified register layout in 2.5.2 `base.apk`: regs=9, locals=6, ins=3.
+ */
+internal object LocketHomePagerSettledCollectorFingerprint : Fingerprint(
+    definingClass = "Luu7;",
+    name = "a",
+    parameters = listOf("Z", "Lem3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Compose `ScrollableNode.startDragImmediately()` in 2.5.2 (`Lhwd.F1()Z`).
+ * Checks `scrollingLogic.scrollableState.isScrollInProgress` (`Lqwd.a.a()`) and overscroll
+ * state (`Lqwd.b.c()`) during `PointerEventPass.Initial` to decide whether to consume `DOWN`
+ * immediately. Hook 4 returns `false` when a vertical `Lp34` pager without active overscroll
+ * (`Lqwd.b == null || !Lqwd.b.c()`) is settling toward `page > 0` (`Lz2b.r.h() > 0`) so an
+ * immediate upward History swipe reaches `"history-viewer-pager"` without mid-settle `DOWN`
+ * stealing or freezes.
+ * Verified register layout in 2.5.2 `base.apk`: regs=2, locals=1, ins=1.
+ */
+internal object LocketScrollableStartDragImmediatelyFingerprint : Fingerprint(
+    definingClass = "Lsxd;",
+    name = "F1",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Send / Capture Review ViewModel constructor in 2.5.2 (`Ld1e.<init>`).
+ * Holds `i:Liue;` (`MutableStateFlow<Ln3e>`) whose `Ln3e.q:List<Lze2>` feeds both the Capture
+ * Review caption pager (`Ln3e.c()`) and the Captions picker bottom sheet (`Lst2.h`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=9, ins=5, p0=v4 (`this`).
+ */
+internal object LocketSendViewModelInitFingerprint : Fingerprint(
+    definingClass = "Lr2e;",
+    name = "<init>",
+    parameters = listOf(
+        "Lrm;",
+        "La23;",
+        "Lo8;",
+        "Lwf;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * Compose `VerticalPager` wrapper in 2.5.2 (`Lju7.f`). Called by only two sites in the APK:
+ * `"home-vertical-pager"` (`Lqt7.f`, passing `Lgu7` in `p8` with `(p15 & 0x800) == 0`) and
+ * `"history-viewer-pager"` (`Lao7.a`, passing `null` with `(p15 & 0x800) != 0`).
+ * Verified register layout in 2.5.2 `base.apk`: regs=38, locals=22, ins=16.
+ */
+internal object LocketVerticalPagerHelperFingerprint : Fingerprint(
+    definingClass = "Lav7;",
+    name = "f",
+    parameters = listOf(
+        "Lf44;",
+        "La5a;",
+        "Lf3b;",
+        "Lj3b;",
+        "Lni1;",
+        "Lzhf;",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "Ldia;",
+        "Lcoe;",
+        "Ls1b;",
+        "Ld44;",
+        "Ldc3;",
+        "Lso6;",
+        "I",
+        "I"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
 )
