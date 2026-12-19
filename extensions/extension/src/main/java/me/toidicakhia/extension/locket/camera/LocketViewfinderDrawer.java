@@ -191,7 +191,7 @@ public final class LocketViewfinderDrawer {
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
             syncDraftOverlaySuppression();
-            syncLegacyGridViewVisibility(activity);
+            LocketGridOverlay.removeLegacyOverlay(activity);
             LocketComposeBridge.trackActivity(activity);
             registerLifecycleCallbacks(activity);
 
@@ -238,7 +238,7 @@ public final class LocketViewfinderDrawer {
     public static void refresh() {
         loadGridStyleIfNeeded();
         syncDraftOverlaySuppression();
-        syncLegacyGridViewVisibility(resolveActiveActivity());
+        LocketGridOverlay.removeLegacyOverlay(resolveActiveActivity());
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
         }
@@ -291,7 +291,14 @@ public final class LocketViewfinderDrawer {
                 activeTimerSec,
                 LocketTimer.isCountdownRunning()
         );
-        if (!showDrawer && !showTimerBadge) {
+        boolean showGrid = shouldDrawComposeGrid(
+                drawerApplied,
+                paused,
+                reviewOrRecording,
+                LocketSettings.CAMERA_GRID_OVERLAY.isApplied(),
+                LocketSettings.CAMERA_GRID_OVERLAY.get()
+        );
+        if (!showDrawer && !showTimerBadge && !showGrid) {
             resetDrawerImmediate();
             return;
         }
@@ -325,8 +332,8 @@ public final class LocketViewfinderDrawer {
             });
             final float progress = progressHolder[0];
 
-            // Layer 1: Non-thirds custom composition grid guides (100% touch pass-through).
-            if (showDrawer && gridEnabled && !STYLE_THIRDS.equals(style)) {
+            // Layer 1: Unified composition grid guides (all 4 styles, 100% touch pass-through).
+            if (showGrid) {
                 LocketComposeBridge.composeGroup(composer, GROUP_GRID_GUIDES, () -> {
                     Object mod = LocketComposeBridge.matchParentSize(companion);
                     mod = LocketComposeBridge.drawBehind(
@@ -560,34 +567,6 @@ public final class LocketViewfinderDrawer {
     }
 
     /**
-     * Suppresses LocketGridOverlay's hardcoded 3x3 view while a non-thirds grid style is drawn by
-     * this drawer overlay so two grids never stack on top of each other.
-     */
-    private static void syncLegacyGridViewVisibility(Activity activity) {
-        if (!isAlive(activity) || activity.getWindow() == null) {
-            return;
-        }
-        View decorView = activity.getWindow().getDecorView();
-        if (!(decorView instanceof ViewGroup)) {
-            return;
-        }
-        ViewGroup decor = (ViewGroup) decorView;
-        boolean gridOn = !LocketSettings.isPaused()
-                && LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
-                && LocketSettings.CAMERA_GRID_OVERLAY.get();
-        boolean useCustomGrid = gridOn && !STYLE_THIRDS.equals(normalizeGridStyle(currentGridStyle));
-        for (int i = 0; i < decor.getChildCount(); i++) {
-            View child = decor.getChildAt(i);
-            if (child != null && child.getClass().getName().endsWith("LocketGridOverlay$GridView")) {
-                int want = useCustomGrid ? View.INVISIBLE : View.VISIBLE;
-                if (child.getVisibility() != want) {
-                    child.setVisibility(want);
-                }
-            }
-        }
-    }
-
-    /**
      * Reads {@code CaptureUi} ({@code Lwm2;}) review/busy/recording flags via cached reflection
      * ({@code a}=review, {@code d}=busy, {@code m}=recording, {@code n}=videoReview), falling back
      * safely to {@code false} if unavailable.
@@ -730,6 +709,25 @@ public final class LocketViewfinderDrawer {
                 && timerActive
                 && timerSec > 0
                 && !countdownRunning;
+    }
+
+    /**
+     * Pure gate deciding whether Compose should draw the unified composition grid inside the
+     * clipped camera viewfinder (covers all 4 styles and stays visible even when drawer icons are
+     * hidden).
+     */
+    static boolean shouldDrawComposeGrid(
+            boolean drawerApplied,
+            boolean paused,
+            boolean reviewOrRecording,
+            boolean gridApplied,
+            boolean gridEnabled
+    ) {
+        return drawerApplied
+                && !paused
+                && !reviewOrRecording
+                && gridApplied
+                && gridEnabled;
     }
 
     /**
@@ -1338,12 +1336,9 @@ public final class LocketViewfinderDrawer {
         if (btn == BTN_GRID) {
             boolean next = !LocketSettings.CAMERA_GRID_OVERLAY.get();
             LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, next);
-            if (isAlive(activity)) {
-                LocketGridOverlay.apply(activity);
-            }
-            syncLegacyGridViewVisibility(activity);
+            LocketGridOverlay.removeLegacyOverlay(activity);
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
-            LocketComposeBridge.notifyCameraChanged();
+            refresh();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
             int next = cycleNextTimerSec(current);
@@ -1390,13 +1385,10 @@ public final class LocketViewfinderDrawer {
             if (!LocketSettings.CAMERA_GRID_OVERLAY.get()) {
                 LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, true);
             }
-            if (isAlive(activity)) {
-                LocketGridOverlay.apply(activity);
-            }
-            syncLegacyGridViewVisibility(activity);
+            LocketGridOverlay.removeLegacyOverlay(activity);
             performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
             showSafeToast(ctx, "Grid: " + formatGridStyleLabel(next));
-            LocketComposeBridge.notifyCameraChanged();
+            refresh();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
             int last = LocketSettings.TIMER_SECONDS.get();

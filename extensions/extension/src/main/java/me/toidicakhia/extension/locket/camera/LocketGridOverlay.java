@@ -25,6 +25,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,6 +39,37 @@ public final class LocketGridOverlay {
     private LocketGridOverlay() {
     }
 
+    static boolean shouldUseLegacyOverlay(
+            boolean drawerApplied,
+            boolean paused,
+            boolean gridEnabled
+    ) {
+        return !drawerApplied && !paused && gridEnabled;
+    }
+
+    static void removeLegacyOverlay(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
+            return;
+        }
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
+        Runnable removeTask = () -> {
+            View grid = decor.findViewWithTag(TAG);
+            if (grid != null && grid.getParent() instanceof ViewGroup) {
+                ((ViewGroup) grid.getParent()).removeView(grid);
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            removeTask.run();
+        } else {
+            decor.post(removeTask);
+        }
+    }
+
     public static void apply(Activity activity) {
         if (activity == null || activity.getWindow() == null) {
             return;
@@ -47,10 +79,12 @@ public final class LocketGridOverlay {
             return;
         }
         FrameLayout decor = (FrameLayout) decorView;
-        if (LocketSettings.isPaused() || !LocketSettings.CAMERA_GRID_OVERLAY.get()) {
-            View grid = decor.findViewWithTag(TAG);
-            if (grid != null && grid.getParent() instanceof ViewGroup) {
-                ((ViewGroup) grid.getParent()).removeView(grid);
+        boolean drawerApplied = LocketSettings.isViewfinderDrawerPatchApplied();
+        if (!shouldUseLegacyOverlay(drawerApplied, LocketSettings.isPaused(),
+                LocketSettings.CAMERA_GRID_OVERLAY.get())) {
+            removeLegacyOverlay(activity);
+            if (drawerApplied) {
+                LocketViewfinderDrawer.refresh();
             }
             return;
         }
@@ -59,7 +93,8 @@ public final class LocketGridOverlay {
         }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()
-                    || LocketSettings.isPaused() || !LocketSettings.CAMERA_GRID_OVERLAY.get()) {
+                    || !shouldUseLegacyOverlay(LocketSettings.isViewfinderDrawerPatchApplied(),
+                            LocketSettings.isPaused(), LocketSettings.CAMERA_GRID_OVERLAY.get())) {
                 return;
             }
             if (decor.findViewWithTag(TAG) == null) {
@@ -122,6 +157,10 @@ public final class LocketGridOverlay {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            if (!LocketCameraControls.isControlsVisible()) {
+                lastDrawnValid = false;
+                return;
+            }
             Rect preview = currentPreviewRect();
             if (preview == null) {
                 lastDrawnValid = false;

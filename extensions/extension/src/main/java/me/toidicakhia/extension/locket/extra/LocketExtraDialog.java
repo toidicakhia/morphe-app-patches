@@ -1016,6 +1016,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     applyPausedVisualState(checked);
                     LocketQuickActionPill.refresh();
                     LocketViewfinderDrawer.refresh();
+                    LocketGridOverlay.apply(host);
                     LocketAlwaysOnFlash.refresh();
                     LocketZoomPicker.refresh();
                     LocketMicrophone.refresh();
@@ -1997,7 +1998,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 enabled -> LocketBrightnessBoost.apply(host));
         addFeatureToggle(host, card, LocketSettings.CAMERA_GRID_OVERLAY, "ic_grid", false,
                 "Camera grid overlay", ToggleMode.LIVE, FilterCategory.CAMERA, "rule of thirds composition grid",
-                enabled -> LocketGridOverlay.apply(host));
+                enabled -> {
+                    LocketGridOverlay.apply(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true,
                 "Flashlight", ToggleMode.LIVE, FilterCategory.CAMERA, "led torch light",
                 enabled -> LocketFlashlight.apply(host));

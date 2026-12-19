@@ -422,6 +422,26 @@ class LocketViewfinderDrawerTest {
         }
     }
 
+    // ------------------------------------------------------------------
+    // 7. Unified Compose composition grid gate
+    // ------------------------------------------------------------------
+
+    @Test
+    void shouldDrawComposeGridCoversAllStylesAndIgnoresIconsHidden() {
+        assertTrue(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, false, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, true, false, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, true, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, false, true, false));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(false, false, false, true, true));
+    }
+
+    @Test
+    void computeGuideSegmentsProducesRuleOfThirdsFourLines() {
+        float[] segs = LocketViewfinderDrawer.computeGuideSegments(
+                LocketViewfinderDrawer.STYLE_THIRDS, 300f, 300f);
+        assertEquals(16, segs.length); // 2 vertical + 2 horizontal segments * 4 floats
+    }
+
     private static final class FakeCaptureUi {
         @SuppressWarnings("unused") final boolean a;
         @SuppressWarnings("unused") final boolean d;
