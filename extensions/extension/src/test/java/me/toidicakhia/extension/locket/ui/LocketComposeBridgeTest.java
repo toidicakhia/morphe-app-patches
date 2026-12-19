@@ -385,6 +385,7 @@ class LocketComposeBridgeTest {
         assertSame(fixture.modifierCompanion, LocketComposeBridge.modifierCompanion());
         assertSame(fixture.alignTopCenter, LocketComposeBridge.alignmentTopCenter());
         assertSame(fixture.alignCenter, LocketComposeBridge.alignmentCenter());
+        assertSame(fixture.alignBottomStart, LocketComposeBridge.alignmentBottomStart());
         assertSame(fixture.alignBottomEnd, LocketComposeBridge.alignmentBottomEnd());
 
         // alignInBox: BoxWithConstraintsScope vs BoxScope vs null (BoxScopeInstance)
@@ -850,6 +851,7 @@ class LocketComposeBridgeTest {
         final Object modifierCompanion = "ModifierCompanion";
         final Object alignTopCenter = "TopCenter";
         final Object alignCenter = "Center";
+        final Object alignBottomStart = "BottomStart";
         final Object alignBottomEnd = "BottomEnd";
         final FakeBoxScopeInstance boxScopeInstance = new FakeBoxScopeInstance();
         final LocketComposeBridge.Handles handles;
@@ -927,6 +929,7 @@ class LocketComposeBridgeTest {
                     np1MaxW,
                     alignTopCenter,
                     alignCenter,
+                    alignBottomStart,
                     alignBottomEnd,
                     padding,
                     sizeWh,

@@ -92,6 +92,7 @@ public final class LocketComposeBridge {
         // Alignment singletons (Ldu;)
         final Object alignTopCenter;            // Ldu;->c:Lpi1; ( 0, -1)
         final Object alignCenter;               // Ldu;->f:Lpi1; ( 0,  0)
+        final Object alignBottomStart;          // Ldu;->v:Lpi1; (-1,  1)
         final Object alignBottomEnd;            // Ldu;->X:Lpi1; ( 1,  1)
 
         // Padding, Size, Shape, Clip, DrawBehind (Lo0h;, Lpme;, Lupd;, Lkod;, Lzs2;)
@@ -169,6 +170,96 @@ public final class LocketComposeBridge {
                 Method graphicsLayer,
                 Method graphicsLayerSetAlpha
         ) {
+            this(
+                    kotlinUnit,
+                    composerStartReplaceGroup,
+                    composerEndGroup,
+                    snapshotIntCtor,
+                    snapshotIntGet,
+                    snapshotIntSet,
+                    modifierCompanion,
+                    boxScopeInstance,
+                    lp1Class,
+                    np1Class,
+                    lp1Align,
+                    mp1Align,
+                    mp1MatchParentSize,
+                    np1Align,
+                    np1MaxHeight,
+                    np1MaxWidth,
+                    alignTopCenter,
+                    alignCenter,
+                    null,
+                    alignBottomEnd,
+                    padding,
+                    sizeWh,
+                    sizeSquare,
+                    circleShape,
+                    roundedCornerShape,
+                    clip,
+                    drawBehind,
+                    clickable,
+                    clickableNoIndication,
+                    combinedClickable,
+                    emitBox,
+                    drawScopeContext,
+                    drawContextCanvas,
+                    drawContextSize,
+                    nativeCanvas,
+                    density,
+                    animateFloatAsState,
+                    tween,
+                    cubicEaseOut,
+                    stateGetValue,
+                    graphicsLayer,
+                    graphicsLayerSetAlpha
+            );
+        }
+
+        Handles(
+                Object kotlinUnit,
+                Method composerStartReplaceGroup,
+                Method composerEndGroup,
+                Constructor<?> snapshotIntCtor,
+                Method snapshotIntGet,
+                Method snapshotIntSet,
+                Object modifierCompanion,
+                Object boxScopeInstance,
+                Class<?> lp1Class,
+                Class<?> np1Class,
+                Method lp1Align,
+                Method mp1Align,
+                Method mp1MatchParentSize,
+                Method np1Align,
+                Method np1MaxHeight,
+                Method np1MaxWidth,
+                Object alignTopCenter,
+                Object alignCenter,
+                Object alignBottomStart,
+                Object alignBottomEnd,
+                Method padding,
+                Method sizeWh,
+                Method sizeSquare,
+                Object circleShape,
+                Method roundedCornerShape,
+                Method clip,
+                Method drawBehind,
+                Method clickable,
+                Method clickableNoIndication,
+                Method combinedClickable,
+                Method emitBox,
+                Method drawScopeContext,
+                Method drawContextCanvas,
+                Method drawContextSize,
+                Method nativeCanvas,
+                Method density,
+                Method animateFloatAsState,
+                Method tween,
+                Object cubicEaseOut,
+                Method stateGetValue,
+                Method graphicsLayer,
+                Method graphicsLayerSetAlpha
+        ) {
             this.kotlinUnit = kotlinUnit;
             this.composerStartReplaceGroup = composerStartReplaceGroup;
             this.composerEndGroup = composerEndGroup;
@@ -187,6 +278,7 @@ public final class LocketComposeBridge {
             this.np1MaxWidth = np1MaxWidth;
             this.alignTopCenter = alignTopCenter;
             this.alignCenter = alignCenter;
+            this.alignBottomStart = alignBottomStart;
             this.alignBottomEnd = alignBottomEnd;
             this.padding = padding;
             this.sizeWh = sizeWh;
@@ -899,6 +991,11 @@ public final class LocketComposeBridge {
         return h != null ? h.alignCenter : null;
     }
 
+    public static Object alignmentBottomStart() {
+        Handles h = ensureHandles();
+        return h != null ? h.alignBottomStart : null;
+    }
+
     public static Object alignmentBottomEnd() {
         Handles h = ensureHandles();
         return h != null ? h.alignBottomEnd : null;
@@ -1389,6 +1486,7 @@ public final class LocketComposeBridge {
         Class<?> ntClass = Class.forName("du");
         Object alignTopCenter = ntClass.getDeclaredField("c").get(null);
         Object alignCenter = ntClass.getDeclaredField("f").get(null);
+        Object alignBottomStart = ntClass.getDeclaredField("v").get(null);
         Object alignBottomEnd = ntClass.getDeclaredField("X").get(null);
 
         // Padding, Size, Shape, Clip, DrawBehind
@@ -1504,6 +1602,7 @@ public final class LocketComposeBridge {
                 np1MaxWidth,
                 alignTopCenter,
                 alignCenter,
+                alignBottomStart,
                 alignBottomEnd,
                 padding,
                 sizeWh,

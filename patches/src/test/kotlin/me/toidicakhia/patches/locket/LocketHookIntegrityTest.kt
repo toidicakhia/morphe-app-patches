@@ -65,6 +65,7 @@ class LocketHookIntegrityTest {
         // so every onCreate helper hook must use invoke-static/range {p0 .. p0}.
         val onCreateHooks = listOf(
             "locket/LocketPatchFactories.kt" to "invoke-static/range {p0 .. p0}, \$helperClass->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCameraTimerPatch.kt" to "invoke-static/range {p0 .. p0}, \$TIMER->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketAlwaysOnFlashPatch.kt" to "invoke-static/range {p0 .. p0}, \$ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V",
             "locket/camera/LocketViewfinderDrawerPatch.kt" to "invoke-static/range {p0 .. p0}, \$VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
@@ -614,6 +615,26 @@ class LocketHookIntegrityTest {
         assertTrue(
             patch.contains("markHideBirthdayPromptPatchApplied()V"),
             "Expected LocketHideBirthdayPromptPatch to invoke markHideBirthdayPromptPatchApplied()V"
+        )
+    }
+
+    @Test
+    fun `camera timer patch hooks shutter row with 16-bit moves and check-cast`() {
+        val timerPatch = File(patchesRoot, "locket/camera/LocketCameraTimerPatch.kt").readText()
+        assertTrue(
+            timerPatch.contains("LocketShutterRowFingerprint"),
+            "Expected LocketCameraTimerPatch to hook LocketShutterRowFingerprint"
+        )
+        assertTrue(
+            timerPatch.contains("move-object/from16 v0, p1") &&
+                timerPatch.contains("move-object/from16 v1, p2") &&
+                timerPatch.contains("wrapPhotoShutter(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                timerPatch.contains("check-cast v1, Lkotlin/jvm/functions/Function1;") &&
+                timerPatch.contains("move-object/16 p2, v1") &&
+                timerPatch.contains("move-object/from16 v1, p5") &&
+                timerPatch.contains("wrapVideoShutter(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                timerPatch.contains("move-object/16 p5, v1"),
+            "Expected LocketCameraTimerPatch to wrap p2 and p5 with 16-bit moves and check-cast"
         )
     }
 }

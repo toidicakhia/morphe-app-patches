@@ -1985,7 +1985,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Upload motion photos as videos", ToggleMode.LIVE, FilterCategory.CAMERA, "live photo embedded video", null);
         addFeatureToggle(host, card, LocketSettings.CAMERA_TIMER_ENABLED, "ic_timer", false,
                 "Camera timer", ToggleMode.LIVE, FilterCategory.CAMERA, "self timer countdown shutter 3s 5s 10s",
-                enabled -> LocketTimer.refresh(host));
+                enabled -> {
+                    LocketTimer.refresh(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         addFeatureToggle(host, card, LocketSettings.KEEP_SCREEN_AWAKE, "ic_brightness", false,
                 "Keep screen awake", ToggleMode.LIVE, FilterCategory.CAMERA, "screen on sleep timeout",
                 enabled -> LocketKeepAwake.apply(host));

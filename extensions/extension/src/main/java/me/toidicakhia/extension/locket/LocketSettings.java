@@ -120,7 +120,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER, "cameraRotation")
             .desc("Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.");
     public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer")
-            .desc("Shows a timer button in the preview's bottom-right corner. Tap to count down (3s, long-press cycles 3/5/10s), then it taps the shutter for you. Takes effect immediately.");
+            .desc("Arms the camera self-timer (3s, 5s, or 10s). Tap the shutter to start a cancellable countdown; tap the bottom-left badge to cycle duration or long-press to turn off. Takes effect immediately.");
     public static final FeatureBoolSetting CATCH_UP_DECK = new FeatureBoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER, "catchUpDeck")
             .desc("Shows the Catch Up swipe deck for moments you missed. Applies after restart.");
     public static final FeatureBoolSetting CONFIG_OVERRIDES_ENABLED = new FeatureBoolSetting("locket_extra_config_overrides_enabled", true, LocketPreferences.PROVIDER, "configEditor")

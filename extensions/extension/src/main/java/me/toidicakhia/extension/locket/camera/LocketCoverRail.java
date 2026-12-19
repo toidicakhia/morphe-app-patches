@@ -1405,9 +1405,15 @@ public final class LocketCoverRail {
             if (trigger == null) {
                 return;
             }
-            if (!invokeFunction1(pickFunctionA, trigger, "shutter")) {
-                invokeFunction1(pickFunctionB, trigger, "shutterFallback");
+            Runnable firePhoto = () -> {
+                if (!invokeFunction1(pickFunctionA, trigger, "shutter")) {
+                    invokeFunction1(pickFunctionB, trigger, "shutterFallback");
+                }
+            };
+            if (LocketTimer.interceptShutterAction(livePickerActivity(), false, firePhoto)) {
+                return;
             }
+            firePhoto.run();
             return;
         }
         // Stock long-press (`oae`): the press-state Function2 fires
