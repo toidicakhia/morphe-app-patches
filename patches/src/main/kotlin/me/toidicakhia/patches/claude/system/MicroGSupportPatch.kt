@@ -10,6 +10,7 @@ import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
 
@@ -21,16 +22,16 @@ private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
 internal const val CLAUDE_ORIGINAL_CERT_SHA1 = "a2fc9db5a6a9fe2e3694a33cf32aaa9941fd5a1d"
 
 /**
- * GooglePlayServicesUtil.isGooglePlayServicesAvailable(Context, int) in
- * 1.261216.19 (GMS common, obfuscated to Ln97/j;). The instance wrapper
- * and its GoogleApiAvailability subclass delegate here, so returning
- * SUCCESS (0) makes every caller talk to the MicroG vendor package (after
- * the package-string rewrite) instead of requiring real Google Play
- * services. Pinned by the "GooglePlayServicesUtil" log tag plus the
+ * GooglePlayServicesUtil.isGooglePlayServicesAvailable(Context, int)
+ * (GMS common, obfuscated to Lo06/j;). The instance wrapper and its
+ * GoogleApiAvailability subclass delegate here, so returning SUCCESS (0)
+ * makes every caller talk to the MicroG vendor package (after the
+ * package-string rewrite) instead of requiring real Google Play services.
+ * Pinned by the "GooglePlayServicesUtil" log tag plus the
  * "com.google.android.gms" literal, and the (Context, int) -> int signature.
  */
 private object ClaudeGooglePlayServicesCheckFingerprint : Fingerprint(
-    definingClass = "Ln97/j;",
+    definingClass = "Lo06/j;",
     name = "J",
     parameters = listOf("Landroid/content/Context;", "I"),
     returnType = "I",
@@ -41,14 +42,15 @@ private object ClaudeGooglePlayServicesCheckFingerprint : Fingerprint(
     ),
 )
 
+
 /**
- * GooglePlayServicesUtil.ensureAllServicesAvailable equivalent in
- * 1.261216.19: Ln97/j;->B(Context, int) runs the check above and throws
- * GooglePlayServicesNotAvailableException / RepairableException when it
- * reports an error. Pinned by its error log literal.
+ * GooglePlayServicesUtil.ensureAllServicesAvailable equivalent: runs the
+ * check above and throws GooglePlayServicesNotAvailableException /
+ * RepairableException when it reports an error. Pinned by its error log
+ * literal.
  */
 private object ClaudeServiceCheckFingerprint : Fingerprint(
-    definingClass = "Ln97/j;",
+    definingClass = "Lo06/j;",
     name = "B",
     parameters = listOf("Landroid/content/Context;", "I"),
     returnType = "V",
@@ -56,9 +58,10 @@ private object ClaudeServiceCheckFingerprint : Fingerprint(
     strings = listOf("GooglePlayServices not available due to error "),
 )
 
+
 /**
- * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in
- * 1.261216.19 (credentials core, obfuscated to Lr6/s;). The credential
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice
+ * (credentials core, obfuscated to Lr6/s;). The credential
  * provider factory prefers this Android 14+
  * system Credential Manager provider when it reports available; returning
  * false forces it back to CredentialProviderPlayServicesImpl, whose GMS
@@ -86,7 +89,7 @@ private object ClaudeFrameworkCredentialProviderFingerprint : Fingerprint(
 )
 
 /**
- * AndroidX credentials response conversion (Ld0/d;->F in 1.261216.19):
+ * AndroidX credentials response conversion (Ld0/d;->F):
  * reads the framework parcelable extra
  * "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE" from the
  * credential-manager result intent and converts it to the AndroidX
@@ -111,7 +114,7 @@ private object ClaudeCredentialResponseConversionFingerprint : Fingerprint(
 )
 
 /**
- * AndroidX credentials exception conversion (Ld0/d;->D in 1.261216.19):
+ * AndroidX credentials exception conversion (Ld0/d;->D):
  * reads the framework serializable extra
  * "android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION".
  * MicroG's chooser returns that extra as a plain Bundle with
@@ -130,6 +133,20 @@ private object ClaudeCredentialExceptionConversionFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"),
 )
+
+private const val CREDENTIAL_EXCEPTION_FACTORY_CLASS = "Lp83/w;"
+
+private fun findCredentialExceptionFactory(method: com.android.tools.smali.dexlib2.iface.Method): MethodReference =
+    method.implementation?.instructions
+        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.firstOrNull { reference ->
+            reference.definingClass == CREDENTIAL_EXCEPTION_FACTORY_CLASS &&
+                    reference.name == "J" &&
+                    reference.parameterTypes.map { it.toString() } ==
+                    listOf("Ljava/lang/String;", "Ljava/lang/CharSequence;") &&
+                    reference.returnType == "Landroidx/credentials/exceptions/GetCredentialException;"
+        }
+        ?: throw PatchException("Could not resolve the credential exception factory.")
 
 /**
  * Repacked Claude is signed with a different key, so Google Sign-In fails
@@ -194,6 +211,7 @@ val claudeMicroGSupportPatch = bytecodePatch(
                 return v0
             """.trimIndent()
         )
+
         ClaudeServiceCheckFingerprint.match().method.returnEarly()
 
         // Force Credential Manager through CredentialProviderPlayServicesImpl -> MicroG instead of
@@ -245,7 +263,14 @@ val claudeMicroGSupportPatch = bytecodePatch(
                 :microg_parcel
             """.trimIndent(),
         )
-        ClaudeCredentialExceptionConversionFingerprint.match().method.addInstructions(
+
+        val exceptionMatch = ClaudeCredentialExceptionConversionFingerprint.match()
+        val exceptionFactory = findCredentialExceptionFactory(exceptionMatch.originalMethod)
+        val exceptionFactoryMethod =
+            "${exceptionFactory.definingClass}->${exceptionFactory.name}" +
+                    "(Ljava/lang/String;Ljava/lang/CharSequence;)" +
+                    "Landroidx/credentials/exceptions/GetCredentialException;"
+        exceptionMatch.method.addInstructions(
             0,
             """
                 const-string v0, "android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"
@@ -268,7 +293,7 @@ val claudeMicroGSupportPatch = bytecodePatch(
                 invoke-virtual {v0, v1}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v1
                 invoke-virtual {v1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                invoke-static {v1, p0}, Lk5/v;->BJ(Ljava/lang/String;Ljava/lang/CharSequence;)Landroidx/credentials/exceptions/GetCredentialException;
+                invoke-static {v1, p0}, $exceptionFactoryMethod
                 move-result-object v0
                 return-object v0
                 :microg_orig
