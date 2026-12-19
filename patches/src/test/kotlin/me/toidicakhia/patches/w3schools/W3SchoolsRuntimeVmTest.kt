@@ -1209,4 +1209,132 @@ class W3SchoolsRuntimeVmTest {
             """.trimIndent(),
         )
     }
+
+    @Test
+    fun `QuizStudyHelper Lesson Player handles all types, empty correctAnswers, blank fallback, slot focus clear, and wrong-state fill`() {
+        val report = JsChunkEngineTest.applyAllProductionRules()
+        val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
+        val quizChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}quiz.js")
+
+        runNodeVmTest(
+            """
+            reads = 0; store = {};
+            const { box } = mkBox();
+            vm.runInNewContext(${quoteJs(bootOn)}, box);
+            const rt = box.__w3sAkira;
+
+            const calls = [];
+            box.f = { jsx: (t, p) => ({ t, p }), jsxs: (t, p) => ({ t, p }) };
+            box.g = v => calls.push(['g', v]);
+            box.P = v => calls.push(['P', Array.from(v)]);
+            box.w = v => calls.push(['w', Array.from(v)]);
+            box._ = v => calls.push(['_', Array.from(v)]);
+            box.W = v => calls.push(['W', v]);
+            box.U = v => calls.push(['U', v]);
+            box.E = v => calls.push(['E', v]);
+            box.B = v => calls.push(['B', v]);
+            box.e0 = () => { calls.push(['e0']); box.g(null); };
+            box.e7 = () => calls.push(['e7']);
+            box.F = null;
+            box.e9 = 'Because...';
+            box.N = { current: [] };
+            box.Z = ['draft'];
+            box.tO = 'disabled';
+            box.j = false;
+            box.eJ = false;
+            box.A = false;
+            box.ef = { type: 'multiple-choice', correctAnswers: [], correctAnswer: 2, options: ['a', 'b', 'c'] };
+            box.iI = () => [];
+
+            vm.runInNewContext(${quoteJs(quizChunk)}, box);
+
+            const renderPlayer = () => {
+              const el = box.Player();
+              const footerTree = box.eT(el.p);
+              return { props: el.p, footerTree };
+            };
+
+            // 1. multiple-choice with empty correctAnswers: [] and correctAnswer: 2 calls g(2), NOT P([])
+            calls.length = 0;
+            box.tO = 'disabled';
+            box.j = false;
+            box.A = false;
+            box.ef = { type: 'multiple-choice', correctAnswers: [], correctAnswer: 2, options: ['a', 'b', 'c'] };
+            let r = renderPlayer();
+            assert.strictEqual(typeof r.props.onShowAnswer, 'function');
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 1);
+            r.props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['g', 2]]);
+
+            // 2. multiple-choice with non-empty correctAnswers: [0, 2] calls P([0, 2])
+            calls.length = 0;
+            box.ef = { type: 'multiple-choice', correctAnswers: [0, 2], options: ['a', 'b', 'c'] };
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['P', [0, 2]]]);
+
+            // 3. locate-error-line, spot-the-error, put-in-order
+            calls.length = 0;
+            box.ef = { type: 'locate-error-line', correctAnswer: 3 };
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['g', 3]]);
+
+            calls.length = 0;
+            box.ef = { type: 'spot-the-error', correctTokenIndex: 4 };
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['g', 4]]);
+
+            calls.length = 0;
+            box.ef = { type: 'put-in-order', correctOrder: ['a', 'b'] };
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['w', ['a', 'b']]]);
+
+            // 4. fill-in-blank with short iI result fills via blank fallback AND calls W(null)
+            calls.length = 0;
+            box.ef = {
+              type: 'fill-in-blank',
+              options: ['let', 'const'],
+              blanks: [{ correctOptionIndex: 0 }, { correctOptionIndex: 1 }],
+            };
+            box.iI = () => ['let'];
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['_', ['let', 'const']], ['W', null]]);
+
+            // 5. Post-submit wrong state (j = true): clears hasChecked U(false) + E(false) and fills answer without Try again wipe
+            calls.length = 0;
+            box.tO = 'wrong';
+            box.j = true;
+            box.A = false;
+            box.ef = { type: 'multiple-choice', correctAnswers: [], correctAnswer: 1, options: ['a', 'b'] };
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['U', false], ['E', false], ['g', 1]]);
+
+            calls.length = 0;
+            box.ef = {
+              type: 'fill-in-blank',
+              options: ['let', 'const'],
+              blanks: [{ correctOptionIndex: 0 }, { correctOptionIndex: 1 }],
+            };
+            box.iI = () => ['let'];
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['U', false], ['E', false], ['_', ['let', 'const']], ['W', null]]);
+
+            // 6. Toggle quizStudyHelper OFF: pre-submit bar hidden and onShowAnswer falls back to stock fill-in-blank && options.length === 0 only
+            rt.s({ quizStudyHelper: false });
+            box.tO = 'disabled';
+            box.j = false;
+            box.ef = { type: 'multiple-choice', correctAnswers: [], correctAnswer: 1, options: ['a', 'b'] };
+            r = renderPlayer();
+            assert.strictEqual(r.props.onShowAnswer, undefined);
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 0);
+
+            box.ef = { type: 'fill-in-blank', options: ['let', 'const'], blanks: [{ correctOptionIndex: 0 }] };
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined);
+
+            box.ef = { type: 'fill-in-blank', options: [], blanks: [{ acceptedAnswers: ['let'] }] };
+            r = renderPlayer();
+            assert.strictEqual(typeof r.props.onShowAnswer, 'function');
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 0);
+            """.trimIndent(),
+        )
+    }
 }

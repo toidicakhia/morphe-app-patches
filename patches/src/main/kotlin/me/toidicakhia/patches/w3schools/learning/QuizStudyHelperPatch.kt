@@ -13,7 +13,7 @@ private val QUIZ_FOOTER_PRE_SUBMIT_REGEX = Regex(
 )
 
 private val QUIZ_RESET_SETTERS_REGEX = Regex(
-    """(($IDENT)=\(($IDENT),($IDENT),($IDENT)=\[\]\)=>\{($IDENT)\(\3\?\4:null\),($IDENT)\(\3\?\5:\[\]\),($IDENT)\(\[\]\),($IDENT)\(\[\]\),$IDENT\(null\),$IDENT\(\3\)\})""",
+    """(($IDENT)=\(($IDENT),($IDENT),($IDENT)=\[\]\)=>\{($IDENT)\(\3\?\4:null\),($IDENT)\(\3\?\5:\[\]\),($IDENT)\(\[\]\),($IDENT)\(\[\]\),($IDENT)\(null\),($IDENT)\(\3\)\})""",
 )
 
 private val QUIZ_ON_SHOW_ANSWER_REGEX = Regex(
@@ -137,14 +137,16 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                 val setMulti = match.groupValues[7]
                 val setOrder = match.groupValues[8]
                 val setBlanks = match.groupValues[9]
+                val setFocus = match.groupValues[10]
+                val setChecked = match.groupValues[11]
 
                 "$orig,__akiraFill=(__q,__iI)=>{" +
-                        "if(\"fill-in-blank\"===__q.type)return $setBlanks(__iI(__q)),!0;" +
-                        "if(\"multiple-choice\"===__q.type)return __q.correctAnswers?$setMulti([...__q.correctAnswers]):$setSingle(__q.correctAnswer),!0;" +
+                        "if(\"fill-in-blank\"===__q.type){let __b=__iI(__q)||[];if(Array.isArray(__q.blanks)&&(__b.length<__q.blanks.length||__b.some(__v=>!__v)))__b=__q.blanks.map((__x,__i)=>(__b[__i]||__x?.acceptedAnswers?.[0]||__q.options?.[__x?.correctOptionIndex])??\"\");return $setBlanks(__b),$setFocus(null),!0}" +
+                        "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length?$setMulti([...__q.correctAnswers]):$setSingle(__q.correctAnswer),!0;" +
                         "if(\"locate-error-line\"===__q.type)return $setSingle(__q.correctAnswer),!0;" +
                         "if(\"spot-the-error\"===__q.type)return $setSingle(__q.correctTokenIndex),!0;" +
-                        "if(\"put-in-order\"===__q.type)return $setOrder([...__q.correctOrder]),!0;" +
-                        "return!1}"
+                        "if(\"put-in-order\"===__q.type)return Array.isArray(__q.correctOrder)?($setOrder([...__q.correctOrder]),!0):!1;" +
+                        "return!1},__akiraResetCheck=()=>{$setChecked(!1)}"
             },
         ),
         ChunkRule(
@@ -154,23 +156,17 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
             transform = { match ->
                 val prefix = match.groupValues[1]
                 val hasCheckedVar = match.groupValues[2]
-                val resetWrongFn = match.groupValues[3]
                 val stockExpr = match.groupValues[4]
                 val qVar = match.groupValues[5]
-                val revealedVar = match.groupValues[6]
-                val setBlanksFn = match.groupValues[7]
-                val draftRef = match.groupValues[8]
                 val setRevealedFn = match.groupValues[9]
                 val fillBlanksFn = match.groupValues[10]
-                val blanksVar = match.groupValues[11]
 
-                // Pre-submit (!hasChecked) fills state without setting isAnswerRevealed so Check evaluates normally.
+                // Pre-submit (!hasChecked) fills state directly; post-submit wrong state clears hasChecked
+                // and isAnswerRevealed before filling so Check submits immediately without Try again wiping state.
                 val helperHandler =
                     "\"lesson\"!==$qVar.type?()=>{" +
                             "if(!$hasCheckedVar){__akiraFill($qVar,$fillBlanksFn);return}" +
-                            "if(\"fill-in-blank\"===$qVar.type){if($revealedVar){$setBlanksFn($draftRef.current),$setRevealedFn(!1);return}$draftRef.current=$blanksVar,$setBlanksFn($fillBlanksFn($qVar)),$setRevealedFn(!0);return}" +
-                            "if($revealedVar){$resetWrongFn(),$setRevealedFn(!1);return}" +
-                            "__akiraFill($qVar,$fillBlanksFn),$setRevealedFn(!0)" +
+                            "__akiraResetCheck(),$setRevealedFn(!1),__akiraFill($qVar,$fillBlanksFn)" +
                             "}:void 0"
                 "$prefix($enabledCheck?$helperHandler:($stockExpr))"
             },
