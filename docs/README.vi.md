@@ -139,6 +139,7 @@ Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong 
 * **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit và các nghiên cứu về patch Locket (GPL-3.0).
 * **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Cảm ơn vì những bản sửa lỗi rất thú vị!
 * **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá dành cho W3Schools.
+* **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Bản tham chiếu cho patch Claude GmsCore/MicroG: stub cổng Play Integrity, dò hook theo cấu trúc và chỉnh manifest giả mạo chữ ký.
 
 ---
 
