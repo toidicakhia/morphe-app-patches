@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import me.toidicakhia.patches.shared.Constants.EZVIZ_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
 
@@ -92,7 +93,7 @@ val ezvizSslUnpinningPatch = bytecodePatch(
     description = "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
     default = false
 ) {
-    compatibleWith(EZVIZ_COMPATIBILITY)
+    compatibleWith(EZVIZ_APKS_COMPATIBILITY, EZVIZ_COMPATIBILITY)
     dependsOn(ezvizSignatureCheckPatch)
     dependsOn(trustUserCertificatesPatch)
 

@@ -610,6 +610,29 @@
           "packageName": "com.ezviz",
           "name": "EZVIZ",
           "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
           "apkFileType": "XAPK",
           "appIconColor": "#FFFFFF",
           "signatures": null,
@@ -910,6 +933,29 @@
       "default": true,
       "category": null,
       "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
         {
           "packageName": "com.ezviz",
           "name": "EZVIZ",
@@ -5787,6 +5833,29 @@
       "default": true,
       "category": null,
       "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
         {
           "packageName": "com.ezviz",
           "name": "EZVIZ",

@@ -45,7 +45,7 @@
 
 ## <img src="../.github/assets/apps/com.ezviz.png" alt="" width="24" height="24"> EZVIZ (com.ezviz)
 
-**Supported versions:** `7.6.11.1125`
+**Supported versions:** `7.6.12.1208`, `7.6.11.1125`
 
 | Patch | Details |
 |---|---|
