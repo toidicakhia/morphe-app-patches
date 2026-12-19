@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.5** (`main`) · **208 patches** across **16 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.5** (`main`) · **211 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
@@ -92,7 +92,7 @@
 
 ## <img src="../.github/assets/apps/com.locket.Locket.png" alt="" width="24" height="24"> Locket Widget (com.locket.Locket)
 
-**Supported versions:** `2.5.2` (Requires Android 8.1+.)
+**Supported versions:** `2.6.2` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -164,7 +164,7 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
-| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds. |
+| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Moment drafts** | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. |
@@ -208,6 +208,20 @@
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
+
+---
+
+<a id="nct-htnct"></a>
+
+## <img src="../.github/assets/apps/ht.nct.png" alt="" width="24" height="24"> NCT (ht.nct)
+
+**Supported versions:** `8.5.04`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics / telemetry** | Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection. |
+| **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
+| **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
 ---
 
