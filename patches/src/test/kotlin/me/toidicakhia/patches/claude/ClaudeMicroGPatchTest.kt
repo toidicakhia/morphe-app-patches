@@ -111,6 +111,7 @@ class ClaudeMicroGPatchTest {
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
         assertTrue("org.microg.android.c2dm.permission.RECEIVE" in perms)
         assertTrue("org.microg.android.gms.permission.AD_ID" in perms)
+        assertTrue("org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE" in perms)
 
         val receiver = manifest.getElementsByTagName("receiver").item(0) as Element
         assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))

@@ -143,6 +143,20 @@ internal fun applyMicroGManifestEdits(
             queries.appendChild(pkgEl)
         }
 
+    // Older MicroG / Vanced builds and forks that keep the check gate
+    // signature spoofing behind this requested permission (also requested
+    // by WaggBR/Wagg13Patch_Morphe's ClaudeGmsCoreSupportPatch manifest).
+    val fakeSignaturePermission = "org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE"
+    val usesPermissions = doc.getElementsByTagName("uses-permission")
+    val hasFakeSignaturePermission = (0 until usesPermissions.length).any { index ->
+        (usesPermissions.item(index) as? Element)?.getAttribute("android:name") == fakeSignaturePermission
+    }
+    if (!hasFakeSignaturePermission) {
+        val permission = doc.createElement("uses-permission")
+        permission.setAttribute("android:name", fakeSignaturePermission)
+        doc.documentElement.appendChild(permission)
+    }
+
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_NAME", spoofedPackageName)
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_SIGNATURE", spoofedSignatureSha1)
     doc.addMetaData("$vendorGroupId.MICROG_PACKAGE_NAME", gmsCorePackageName)

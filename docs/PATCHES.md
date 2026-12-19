@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.5** (`ryuuseiakira/restore_old_patches_features`) · **213 patches** across **16 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.5** (`ryuuseiakira/restore_old_patches_features`) · **216 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
@@ -213,6 +213,20 @@
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
+
+---
+
+<a id="nct-htnct"></a>
+
+## <img src="../.github/assets/apps/ht.nct.png" alt="" width="24" height="24"> NCT (ht.nct)
+
+**Supported versions:** `8.5.04`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics / telemetry** | Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection. |
+| **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
+| **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
 ---
 
