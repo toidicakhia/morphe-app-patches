@@ -143,7 +143,9 @@ public final class LocketExifScrubber {
                         }
                         out.write(0xFF);
                         out.write(0xDA);
-                        copyRemaining(in, out);
+                        if (copyJpegScanToEoi(in, out)) {
+                            strippedAny = true;
+                        }
                         break;
                     }
                     if ((marker >= 0xD0 && marker <= 0xD7) || marker == 0x01) {
@@ -226,24 +228,38 @@ public final class LocketExifScrubber {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 return true;
             } catch (IOException | LinkageError | UnsupportedOperationException ignored) {
-                // Fall back to safe in-place copy without deleting the original file first.
+                // Fall back to backup-rename when java.nio.file is unavailable.
             }
         }
-        return copyFileInPlace(tmp, file);
+        return replaceViaBackup(tmp, file);
     }
 
-    private static boolean copyFileInPlace(File source, File target) {
-        if (source == null || target == null || !source.isFile() || !target.canWrite()) {
+    static boolean replaceViaBackup(File tmp, File file) {
+        if (tmp == null || file == null || !tmp.isFile()) {
             return false;
         }
-        try (InputStream in = new BufferedInputStream(new FileInputStream(source), 32768);
-             OutputStream out = new BufferedOutputStream(new FileOutputStream(target, false), 32768)) {
-            copyRemaining(in, out);
-            out.flush();
+        File parent = file.getParentFile();
+        if (parent == null) {
+            parent = file.getAbsoluteFile().getParentFile();
+        }
+        File bak = new File(parent, "." + file.getName() + ".bak." + System.nanoTime());
+        boolean backedUp = false;
+        if (file.exists()) {
+            if (!file.renameTo(bak)) {
+                return false;
+            }
+            backedUp = true;
+        }
+        if (tmp.renameTo(file)) {
+            if (backedUp) {
+                bak.delete();
+            }
             return true;
-        } catch (IOException | RuntimeException ignored) {
-            return false;
         }
+        if (backedUp && !bak.renameTo(file)) {
+            LocketLogger.w("ExifScrubber", "Failed to restore backup for " + file.getName());
+        }
+        return false;
     }
 
     static byte[] buildMinimalExifApp1(int orientation) {
@@ -518,14 +534,48 @@ public final class LocketExifScrubber {
         return buf;
     }
 
-    private static void copyRemaining(InputStream in, OutputStream out) throws IOException {
+    private static boolean copyJpegScanToEoi(InputStream in, OutputStream out) throws IOException {
+        // Copy SOS segment header first so length/component bytes cannot trigger EOI early.
+        int lenHi = in.read();
+        if (lenHi == -1) {
+            return false;
+        }
+        out.write(lenHi);
+        int lenLo = in.read();
+        if (lenLo == -1) {
+            return false;
+        }
+        out.write(lenLo);
+        int segLen = (lenHi << 8) | lenLo;
+        if (segLen >= 2) {
+            byte[] header = readExact(in, segLen - 2);
+            out.write(header);
+        }
+
+        // Scan entropy-coded bytes and stop right after JPEG EOI (0xFF 0xD9)
+        // so appended Motion Photo MP4 tails (e.g. ©xyz/loci atoms) are dropped.
         byte[] buf = new byte[32768];
+        boolean prevFf = false;
         int n;
         while ((n = in.read(buf)) != -1) {
-            if (n > 0) {
-                out.write(buf, 0, n);
+            for (int i = 0; i < n; i++) {
+                int v = buf[i] & 0xFF;
+                if (prevFf) {
+                    if (v == 0xFF) {
+                        continue;
+                    }
+                    if (v == 0xD9) {
+                        out.write(buf, 0, i + 1);
+                        return (i + 1 < n) || (in.read() != -1);
+                    }
+                    prevFf = false;
+                } else if (v == 0xFF) {
+                    prevFf = true;
+                }
             }
+            out.write(buf, 0, n);
         }
+        return false;
     }
 
     private static boolean startsWith(byte[] data, byte[] prefix) {
