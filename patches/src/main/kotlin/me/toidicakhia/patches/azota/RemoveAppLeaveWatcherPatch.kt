@@ -3,13 +3,19 @@ package me.toidicakhia.patches.azota
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /**
  * Single-line ASCII JavaScript shim injected at `AT_DOCUMENT_START` across all
@@ -19,27 +25,41 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val ANTI_WATCHER_JS =
     "(function(){if(window.__aztNoLeaveWatch)return;window.__aztNoLeaveWatch=true;" +
         "var d=function(o,p,g){try{Object.defineProperty(o,p,{get:g,set:function(){},configurable:true});}catch(_){}};" +
+        "var lockNull=function(o,ks){for(var i=0;i<ks.length;i++)d(o,ks[i],function(){return null;});};" +
+        "var evHandlers=['onvisibilitychange','onwebkitvisibilitychange','onblur','onfocusout','onpagehide','onfreeze'];" +
         "var dp=typeof Document!=='undefined'&&Document.prototype;" +
         "if(dp){d(dp,'hidden',function(){return false;});d(dp,'visibilityState',function(){return 'visible';});" +
         "d(dp,'webkitHidden',function(){return false;});d(dp,'webkitVisibilityState',function(){return 'visible';});" +
-        "try{dp.hasFocus=function(){return true;};}catch(_){}" +
-        "d(dp,'onvisibilitychange',function(){return null;});d(dp,'onwebkitvisibilitychange',function(){return null;});}" +
+        "try{dp.hasFocus=function(){return true;};}catch(_){}lockNull(dp,evHandlers);}" +
         "d(document,'hidden',function(){return false;});d(document,'visibilityState',function(){return 'visible';});" +
         "d(document,'webkitHidden',function(){return false;});d(document,'webkitVisibilityState',function(){return 'visible';});" +
-        "try{document.hasFocus=function(){return true;};}catch(_){}" +
-        "d(document,'onvisibilitychange',function(){return null;});d(document,'onwebkitvisibilitychange',function(){return null;});" +
-        "d(window,'onblur',function(){return null;});d(window,'onpagehide',function(){return null;});" +
+        "try{document.hasFocus=function(){return true;};}catch(_){}lockNull(document,evHandlers);" +
+        "lockNull(window,evHandlers);" +
         "var stop=function(e){if(e&&typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();};" +
         "var stopWinBlur=function(e){if(!e||e.target===window||e.target===document)stop(e);};" +
         "var origAdd=EventTarget.prototype.addEventListener;" +
         "var blocked={visibilitychange:1,webkitvisibilitychange:1,pagehide:1,freeze:1};" +
         "try{origAdd.call(document,'visibilitychange',stop,true);origAdd.call(document,'webkitvisibilitychange',stop,true);" +
-        "origAdd.call(document,'freeze',stop,true);origAdd.call(window,'visibilitychange',stop,true);" +
-        "origAdd.call(window,'webkitvisibilitychange',stop,true);origAdd.call(window,'pagehide',stop,true);" +
-        "origAdd.call(window,'blur',stopWinBlur,true);}catch(_){}" +
+        "origAdd.call(document,'pagehide',stop,true);origAdd.call(document,'freeze',stop,true);" +
+        "origAdd.call(document,'blur',stopWinBlur,true);origAdd.call(document,'focusout',stopWinBlur,true);" +
+        "origAdd.call(window,'visibilitychange',stop,true);origAdd.call(window,'webkitvisibilitychange',stop,true);" +
+        "origAdd.call(window,'pagehide',stop,true);origAdd.call(window,'freeze',stop,true);" +
+        "origAdd.call(window,'blur',stopWinBlur,true);origAdd.call(window,'focusout',stopWinBlur,true);}catch(_){}" +
         "EventTarget.prototype.addEventListener=function(t,l,o){var k=typeof t==='string'?t.toLowerCase():'';" +
         "if(blocked[k])return;if((k==='blur'||k==='focusout')&&(this===window||this===document))return;" +
         "return origAdd.call(this,t,l,o);};})();"
+
+internal const val NOOP_WINDOW_FOCUS_JS = "(function(){})();"
+
+internal const val EXAM_PREFS_PREFIX = "flutter.exam_"
+
+internal val EXTRA_EXAM_PREFS_KEYS = listOf(
+    "flutter.pending_test_logs",
+    "flutter.dead_test_logs"
+)
+
+private const val INPUT_AWARE_WEBVIEW_CLASS =
+    "Lcom/pichillilorenzo/flutter_inappwebview_android/webview/in_app_webview/InputAwareWebView;"
 
 @Suppress("unused")
 val removeAppLeaveWatcherPatch = bytecodePatch(
@@ -66,8 +86,10 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // 2. Keep InAppWebView window visibility reported as VISIBLE (0) and skip GONE (8).
-        InAppWebViewOnWindowVisibilityChangedFingerprint.match().method.addInstructions(
+        // 2. Keep InAppWebView window visibility reported as VISIBLE (0), skip GONE (8),
+        //    and suppress onWindowFocusChanged(false) while keeping focus-gain intact.
+        val onWindowVisibilityMethod = InAppWebViewOnWindowVisibilityChangedFingerprint.match().method
+        onWindowVisibilityMethod.addInstructions(
             0,
             """
                 const/16 v0, 0x8
@@ -79,21 +101,59 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // 3. Replace OnWindowBlurEventJS plugin script with AT_DOCUMENT_START anti-watcher JS shim.
-        val blurClinit = OnWindowBlurEventJsClinitFingerprint.match().method
-        val blurStringIdx = blurClinit.indexOfFirstInstructionOrThrow {
-            opcode == Opcode.CONST_STRING &&
-                ((this as? ReferenceInstruction)?.reference as? StringReference)
-                    ?.string?.contains("onWindowBlur") == true
+        val webViewClass = mutableClassDefBy(onWindowVisibilityMethod.definingClass)
+        val existingFocusMethod = webViewClass.methods.singleOrNull {
+            it.name == "onWindowFocusChanged" &&
+                it.parameterTypes.map { param -> param.toString() } == listOf("Z") &&
+                it.returnType == "V"
         }
-        val blurReg = (blurClinit.implementation!!.instructions.elementAt(blurStringIdx) as OneRegisterInstruction).registerA
-        blurClinit.replaceInstruction(
-            blurStringIdx,
-            "const-string v$blurReg, \"$ANTI_WATCHER_JS\""
+        if (existingFocusMethod == null) {
+            val focusOverride = ImmutableMethod(
+                webViewClass.type,
+                "onWindowFocusChanged",
+                listOf(ImmutableMethodParameter("Z", null, null)),
+                "V",
+                AccessFlags.PUBLIC.value,
+                null,
+                null,
+                MutableMethodImplementation(2)
+            ).toMutable()
+            focusOverride.addInstructions(
+                0,
+                """
+                    if-eqz p1, :azota_skip_unfocus
+                    invoke-super {p0, p1}, $INPUT_AWARE_WEBVIEW_CLASS->onWindowFocusChanged(Z)V
+                    :azota_skip_unfocus
+                    return-void
+                """.trimIndent()
+            )
+            webViewClass.methods.add(focusOverride)
+        } else {
+            existingFocusMethod.addInstructions(
+                0,
+                """
+                    if-nez p1, :azota_has_focus
+                    return-void
+                    :azota_has_focus
+                """.trimIndent()
+            )
+        }
+
+        // 3. Replace OnWindowBlurEventJS with anti-watcher JS shim and silence OnWindowFocusEventJS.
+        replacePluginScriptConstString(
+            OnWindowBlurEventJsClinitFingerprint.match().method,
+            "onWindowBlur",
+            ANTI_WATCHER_JS
+        )
+        replacePluginScriptConstString(
+            OnWindowFocusEventJsClinitFingerprint.match().method,
+            "onWindowFocus",
+            NOOP_WINDOW_FOCUS_JS
         )
 
-        // 4. Clear stale crash-recovery exam keys on cold start in LegacySharedPreferencesPlugin.onAttachedToEngine.
+        // 4. Clear stale exam recovery/log keys on cold start in LegacySharedPreferencesPlugin.onAttachedToEngine.
         val prefsAttach = SharedPreferencesPluginOnAttachedFingerprint.match().method
+        val clearMethod = mutableClassDefBy(prefsAttach.definingClass).findSharedPreferencesClearMethod()
         val iputIdx = prefsAttach.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_OBJECT &&
                 ((this as? ReferenceInstruction)?.reference as? FieldReference)
@@ -101,20 +161,43 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
         }
         val prefsReg = (prefsAttach.implementation!!.instructions.elementAt(iputIdx) as TwoRegisterInstruction).registerA
         val localCount = prefsAttach.implementation!!.registerCount -
-            (if (prefsAttach.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value != 0) 0 else 1) -
+            (if (prefsAttach.accessFlags and AccessFlags.STATIC.value != 0) 0 else 1) -
             prefsAttach.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
         val prefsRegRef = if (prefsReg >= localCount) "p${prefsReg - localCount}" else "v$prefsReg"
+        val removeExtraKeysSmali = EXTRA_EXAM_PREFS_KEYS.joinToString("\n") { key ->
+            """
+                const-string v2, "$key"
+                invoke-interface {v1, v2}, Landroid/content/SharedPreferences${'$'}Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+            """.trimIndent()
+        }
         prefsAttach.addInstructions(
             iputIdx + 1,
             """
                 invoke-interface {$prefsRegRef}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
                 move-result-object v1
-                const-string v2, "flutter.exam_active"
-                invoke-interface {v1, v2}, Landroid/content/SharedPreferences${'$'}Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
-                const-string v2, "flutter.exam_alive_at"
-                invoke-interface {v1, v2}, Landroid/content/SharedPreferences${'$'}Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+                $removeExtraKeysSmali
                 invoke-interface {v1}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+                const-string v1, "$EXAM_PREFS_PREFIX"
+                const/4 v2, 0x0
+                invoke-virtual {p0, v1, v2}, ${clearMethod.definingClass}->${clearMethod.name}(Ljava/lang/String;Ljava/util/List;)Z
             """.trimIndent()
         )
     }
+}
+
+private fun replacePluginScriptConstString(
+    method: MutableMethod,
+    needle: String,
+    replacement: String
+) {
+    val stringIdx = method.indexOfFirstInstructionOrThrow {
+        opcode == Opcode.CONST_STRING &&
+            ((this as? ReferenceInstruction)?.reference as? StringReference)
+                ?.string?.contains(needle) == true
+    }
+    val reg = (method.implementation!!.instructions.elementAt(stringIdx) as OneRegisterInstruction).registerA
+    method.replaceInstruction(
+        stringIdx,
+        "const-string v$reg, \"$replacement\""
+    )
 }
