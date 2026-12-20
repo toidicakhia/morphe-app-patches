@@ -755,7 +755,7 @@
     },
     {
       "name": "Bypass SSL pinning",
-      "description": "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
+      "description": "Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.",
       "default": false,
       "category": "Network",
       "compatiblePackages": [
@@ -7156,6 +7156,40 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-added certificates for TLS inspection. NCT does not pin certificates, so only the network security config needs to change.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]

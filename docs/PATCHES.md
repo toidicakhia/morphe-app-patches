@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.7** (`main`) · **220 patches** across **17 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.7** (`main`) · **221 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
@@ -106,7 +106,7 @@
 | **Bypass Play Integrity** | Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict. |
 | **Bypass Play Integrity for username search** | When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint. |
 | **Bypass reCAPTCHA gates** | Skips client-side reCAPTCHA for signup, friend requests, group membership, username actions and account export. Server-side verification may still apply. Applies after restart. |
-| **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
+| **Bypass SSL pinning** | Trusts user certificates and disables OkHttp certificate pinning for TLS inspection. |
 | **Camera brightness boost** | Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it. |
 | **Camera grid overlay** | Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. |
 | **Camera orientation rotation** | Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart. |
@@ -230,6 +230,7 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
 | **Save downloads to internal storage** | Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there. |
+| **Trust user certificates** | Trusts user-added certificates for TLS inspection. NCT does not pin certificates, so only the network security config needs to change. |
 | **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
 ---
