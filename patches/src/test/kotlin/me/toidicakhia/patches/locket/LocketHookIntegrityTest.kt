@@ -112,9 +112,9 @@ class LocketHookIntegrityTest {
             saveV17 >= 0 && clobberV17 > saveV17 && restoreV17 > clobberV17 && doneLabel > restoreV17,
             "Expected Move-to-top block to save/restore live v17 in v13 before :cover_top_btn_done"
         )
-        // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
-        // `move v3, v12` in dm2.a; both replacement branches must define it too.
-        assertTrue(compact.contains("const/4 v12, 0x0"))
+        // Shutter row returns early on cover layouts (dead policy-swap block removed).
+        assertTrue(compact.contains(":cover_native_shutter_stock"))
+        assertTrue(!compact.contains("const/4 v12, 0x0"))
         // Right-controls skip in rk2.a must guard on merged-lambda case a == 0.
         assertTrue(compact.contains("iget-byte v0, v0, Lhl2;->a:B"))
         assertTrue(compact.contains("Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;"))
