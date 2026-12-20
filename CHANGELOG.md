@@ -1,3 +1,16 @@
+## [1.15.7](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.6...v1.15.7) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **gms:** opt in PendingIntent BAL for AndroidX Credential hidden activities ([f8b16ce](https://github.com/toidicakhia/morphe-app-patches/commit/f8b16ce96705cd4025bb4561f766960aa3f8b809)), closes [#181](https://github.com/toidicakhia/morphe-app-patches/issues/181)
+* **locket:** mirror front preview and capture via CameraX config ([#188](https://github.com/toidicakhia/morphe-app-patches/issues/188)) ([b03f167](https://github.com/toidicakhia/morphe-app-patches/commit/b03f1672f95b01e37f61f969b5855abc8f50ebaa))
+* **locket:** unblock zero-local zoom init and location fingerprint ([#189](https://github.com/toidicakhia/morphe-app-patches/issues/189)) ([73d793f](https://github.com/toidicakhia/morphe-app-patches/commit/73d793fac2fabc009766a80617a0b7c4df833981))
+
+### ✨ New Features
+
+* **locket:** add 3-level logging, storage auto-delete intervals, and error-handling hardening ([#187](https://github.com/toidicakhia/morphe-app-patches/issues/187)) ([16e575c](https://github.com/toidicakhia/morphe-app-patches/commit/16e575ca4b61895db2638b2029c5dcabd1223964))
+* **w3schools:** expand Quiz study helper to Activity Player and Battle Area ([#184](https://github.com/toidicakhia/morphe-app-patches/issues/184)) ([4bf4db8](https://github.com/toidicakhia/morphe-app-patches/commit/4bf4db859fe60b3cefebaab72611d08464b77033))
+
 ## [1.15.6](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.5...v1.15.6) (2026-12-19)
 
 ### 🐛 Bug Fixes
