@@ -333,3 +333,39 @@ val HtNctSongRecoveryFingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Download entry point (p64.e in 8.5.04). Called from the download buttons
+ * and the quality sheet callback. When a song's status is DOWNLOAD_FOR_LOGIN
+ * and the user is signed out, it shows the login sheet instead of opening the
+ * quality chooser.
+ */
+val HtNctDownloadEntryFingerprint = Fingerprint(
+    definingClass = "Lp64;",
+    name = "e",
+    parameters = listOf(
+        "Lp64;",
+        "Lht/nct/data/models/song/SongObject;",
+        "Lnbd;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+
+/**
+ * Download request builder (mbd.h in 8.5.04). Calls URLUtil.guessFileName for
+ * the saved filename; patched to substitute the song title while preserving
+ * the guessed extension.
+ */
+val HtNctDownloadFilenameFingerprint = Fingerprint(
+    definingClass = "Lmbd;",
+    name = "h",
+    parameters = listOf(
+        "Ljv2;",
+        "Lnbd;",
+        "Ljava/lang/String;"
+    ),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
