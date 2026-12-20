@@ -42,7 +42,17 @@
             harvest: false,
             picker: false,
             selected: false,
-            planted: false
+            planted: false,
+            rainAttempted: false,
+            rainCollected: false,
+            rainSkipped: false,
+            rainDone: false,
+            rightExpanded: false,
+            friendsOpened: false,
+            friendsDone: false,
+            friendsWatered: 0,
+            wateredFriends: {},
+            friendsWaitingAt: 0
         };
     }
 
@@ -112,7 +122,7 @@
             return result('control_unavailable');
         }
         if (options.dryRun) return result('planned', { action: action });
-        var p = button.localToGlobal(button.width / 2, button.height / 2);
+        var p = button.localToGlobal((button.width || 0) / 2, (button.height || 0) / 2);
         var accepted = egret.TouchEvent.dispatchTouchEvent(
             button,
             egret.TouchEvent.TOUCH_TAP,
@@ -126,6 +136,23 @@
         return result(accepted ? 'action' : 'rejected', { action: action });
     }
 
+    function visibleDescendants(root) {
+        var out = [];
+        if (!root) return out;
+        var todo = (root.$children || []).slice();
+        var seen = 0;
+        while (todo.length && seen++ < 5000) {
+            var x = todo.pop();
+            if (!x) continue;
+            if (visible(x)) {
+                out.push(x);
+                var kids = x.$children || [];
+                for (var i = 0; i < kids.length; i++) todo.push(kids[i]);
+            }
+        }
+        return out;
+    }
+
     var CHOOSE_RE = /^(?:choose|chọn|trồng\s+ngay|plant\s+now|đổi\s+cây|change|xác\s+nhận|confirm)$/i;
     var PAID_RE = /(?:₫|\bvn[dđ](?=$|[\s.,;:!?)/])|\d\s*đ(?=$|[\s.,;:!?)/])|\brm\b|\bmua\b|\bbuy\b|\bpay\b|\bnạp\b)/i;
     var COIN_AMOUNT_RE = /^(\d+(?:[.,]\d{3})*)\s*(?:shopee\s+)?(?:coins?|xu)(?:\s+(?:or|hoặc)\s+.+)?$/i;
@@ -135,6 +162,7 @@
     var main = unique(nodes.filter(function (n) { return n.HarvestBtn && n.PlantBtn; }));
     var pop = unique(all.filter(function (n) { return n.name === 'popLayer'; }));
     var popOpen = !!pop && pop.$children && pop.$children.some(visible);
+    var popNodes = popOpen ? visibleDescendants(pop) : [];
 
     // A seed picker is recognized by both its dedicated list/Choose controls and item names.
     var picker = unique(nodes.filter(function (n) {
@@ -189,6 +217,150 @@
         return result('waiting_for_plant');
     }
 
+    if (options.rain === true && popOpen) {
+        var hr = unique(popNodes.filter(function (n) {
+            return n.CollectBtnWrap &&
+                n.CollectNowBtn &&
+                n.WaterAniWrap &&
+                n.CollectedResultWrap &&
+                n.RemindButton;
+        }));
+        if (hr) {
+            if (visible(hr.CollectBtnWrap) && visible(hr.CollectNowBtn)) {
+                if (PAID_RE.test(hr.CollectNowBtn.label || '')) {
+                    return result('unknown_dialog');
+                }
+                if ((hr.data && hr.data.collectIsLoading) || hr.CollectNowBtn.loading || state.rainCollected) {
+                    return result('waiting_for_rain');
+                }
+                var cr = fire(hr.CollectNowBtn, 'collect_rainwater');
+                if (cr.status === 'action') {
+                    state.rainCollected = true;
+                    state.rainAttempted = true;
+                }
+                return cr;
+            }
+            if (visible(hr.WaterAniWrap) && !visible(hr.CollectBtnWrap) && !visible(hr.CollectedResultWrap)) {
+                if (hr.SkipButWrap &&
+                    visible(hr.SkipButWrap) &&
+                    hr.SkipButWrap.touchEnabled !== false &&
+                    !state.rainSkipped) {
+                    var sr = fire(hr.SkipButWrap, 'skip_rain_animation');
+                    if (sr.status === 'action') state.rainSkipped = true;
+                    return sr;
+                }
+                return result('waiting_for_rain');
+            }
+            if (visible(hr.CollectedResultWrap)) {
+                // Never tap hr.RemindButton (push notification opt-in).
+                if (typeof hr.CollectedResultWrap.alpha === 'number' && hr.CollectedResultWrap.alpha < 1) {
+                    return result('waiting_for_rain');
+                }
+                var dismissTarget = hr.CollectedResultImageWrap || hr.WaterAndImageWrap || hr.CloudWrap;
+                if (!dismissTarget) return result('waiting_for_rain');
+                var dr = fire(dismissTarget, 'dismiss_rain_result');
+                if (dr.status === 'action') state.rainDone = true;
+                return dr;
+            }
+            return result('waiting_for_rain');
+        }
+        var hrRemind = unique(popNodes.filter(function (n) {
+            return n.RemindBtn && n.CloseIcon && n.Modal;
+        }));
+        if (hrRemind) {
+            // Never tap hrRemind.RemindBtn (push notification opt-in).
+            var rr = fire(hrRemind.CloseIcon, 'dismiss_rain_remind');
+            if (rr.status === 'action') state.rainDone = true;
+            return rr;
+        }
+    }
+
+    var friendsScene = unique(nodes.filter(function (n) {
+        return n.PanelWrapper && n.VirtualList && n.Scroller && visible(n);
+    }));
+    if (options.friends === true && friendsScene && !main) {
+        var monsterLayer = all.find(function (n) { return n.name === 'monsterLayer'; });
+        var monsterNodes = visibleDescendants(monsterLayer);
+        var alert = unique(monsterNodes.filter(function (n) {
+            return n.Title && n.Content && n.OkBtn && n.Modal;
+        }));
+        if (alert) {
+            if (alert.currentState === 'noCancel' &&
+                !PAID_RE.test((alert.Content && alert.Content.text) || '') &&
+                !PAID_RE.test((alert.OkBtn && alert.OkBtn.label) || '')) {
+                var ar = fire(alert.OkBtn, 'dismiss_friend_alert');
+                if (ar.status === 'action') state.friendsDone = true;
+                return ar;
+            }
+            return result('unknown_dialog');
+        }
+
+        var kol = unique(popNodes.filter(function (n) {
+            return n.GiveWaterText && n.ReceiveBtn && n.Modal;
+        }));
+        if (kol) {
+            if (PAID_RE.test((kol.ReceiveBtn && kol.ReceiveBtn.label) || '')) {
+                return result('unknown_dialog');
+            }
+            if (!kol.isLoading && !kol.ReceiveBtn.loading) {
+                return fire(kol.ReceiveBtn, 'collect_kol_water');
+            }
+            return result('waiting_for_friends');
+        }
+
+        if (popOpen) return result('unknown_dialog');
+
+        var listChildren = friendsScene.VirtualList.$children || [];
+        if (!state.friendsDone && listChildren.length === 0) {
+            if (!state.friendsWaitingAt) state.friendsWaitingAt = Date.now();
+            if (Date.now() - state.friendsWaitingAt < 8000) {
+                return result('waiting_for_friends');
+            }
+        }
+
+        if (!state.friendsDone && state.friendsWatered < 5) {
+            var scroller = friendsScene.Scroller;
+            if (scroller.height > 0 && typeof scroller.localToGlobal === 'function') {
+                var sTop = scroller.localToGlobal(0, 0).y;
+                var sBottom = scroller.localToGlobal(0, scroller.height).y;
+                if (sBottom > sTop) {
+                    var rows = listChildren.filter(visible);
+                    for (var ri = 0; ri < rows.length; ri++) {
+                        var row = rows[ri];
+                        var item = row.FriendItem;
+                        var fd = row.friendData;
+                        if (!item || !item.Ask4Help || !item.visitBtn) continue;
+                        if (!fd || fd.virtualListItemType || typeof fd.id !== 'number' || fd.id <= 0) continue;
+                        if (!visible(item.Ask4Help) || visible(item.visitBtn) || item.Ask4Help.touchEnabled === false) continue;
+                        if (row.loadingMutex || row.isPlayingAnimation) continue;
+                        if (typeof item.Ask4Help.getChildByName === 'function' && item.Ask4Help.getChildByName('Ask4HelpLoading')) continue;
+                        var idata = fd.interactData;
+                        if (!idata || idata.gaveWater || idata.isFriendHelpLimit || idata.temporarilyForbiddenHelp) continue;
+                        var fid = String(fd.id);
+                        if (Object.prototype.hasOwnProperty.call(state.wateredFriends, fid)) continue;
+                        if (typeof item.Ask4Help.localToGlobal !== 'function') continue;
+                        var hp = item.Ask4Help.localToGlobal((item.Ask4Help.width || 0) / 2, (item.Ask4Help.height || 0) / 2);
+                        if (hp.y < sTop || hp.y > sBottom) continue;
+
+                        var fwr = fire(item.Ask4Help, 'water_friend');
+                        if (fwr.status === 'action') {
+                            state.friendsWatered++;
+                            state.wateredFriends[fid] = true;
+                        }
+                        return fwr;
+                    }
+                }
+            }
+        }
+
+        var backLayer = unique(all.filter(function (n) { return n.name === 'backLayer'; }));
+        var backBtn = unique((backLayer && backLayer.$children ? backLayer.$children : []).filter(visible));
+        if (!backBtn) return result('no_supported_control');
+        var br = fire(backBtn, 'close_friends_list');
+        if (br.status === 'action') state.friendsDone = true;
+        return br;
+    }
+
     if (popOpen) return result('unknown_dialog');
     if (!main) return result('unknown_scene');
 
@@ -209,6 +381,41 @@
         var pr = fire(main.PlantBtn, 'open_seed_picker');
         if (pr.status === 'action') state.picker = true;
         return pr;
+    }
+
+    if (options.rain === true && !state.rainDone && !state.rainAttempted) {
+        if (main.RightIcons &&
+            main.RightIcons.currentState === 'collapsed' &&
+            Array.isArray(main.RightIcons.iconLists) &&
+            main.RightIcons.iconLists.some(function (x) {
+                return x && x.wrap === main.RightIcons.HeavyRainIconWrap && x.exist;
+            }) &&
+            main.RightIcons.ExpandBtn &&
+            visible(main.RightIcons.ExpandBtn) &&
+            !state.rightExpanded) {
+            var exp = fire(main.RightIcons.ExpandBtn, 'expand_right_icons');
+            if (exp.status === 'action') state.rightExpanded = true;
+            return exp;
+        }
+        var rainIcon = unique(nodes.filter(function (n) {
+            return n.HeavyRainIcon && n.HeavyRainMvCtn && n.CountDownWrap && n.Wrap;
+        }));
+        if (rainIcon && rainIcon.currentState === 'raining' && !rainIcon.isLoading && visible(rainIcon.Wrap)) {
+            var rir = fire(rainIcon.Wrap, 'open_rainwater');
+            if (rir.status === 'action') state.rainAttempted = true;
+            return rir;
+        }
+    }
+
+    if (options.friends === true && !state.friendsDone && !state.friendsOpened) {
+        var friendBtn = unique(nodes.filter(function (n) {
+            return n.ask4WaterImg && n.parent && n.parent.name === 'friendListEntry';
+        }));
+        if (friendBtn && visible(friendBtn)) {
+            var fbr = fire(friendBtn, 'open_friends_list');
+            if (fbr.status === 'action') state.friendsOpened = true;
+            return fbr;
+        }
     }
 
     var kettle = unique(nodes.filter(function (n) { return n.name === 'kettle'; }));

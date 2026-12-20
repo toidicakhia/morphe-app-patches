@@ -364,4 +364,375 @@ test('paid currency label on ChooseBtn is rejected', () => {
     }
 });
 
+// --- Stage 1: HeavyRain (free rainwater) & Ask4WaterScene (visible game friends) ---
+
+function heavyRainPopup(f) {
+    const hr = f.node({ data: { collectIsLoading: false } }, f.pop);
+    hr.CollectBtnWrap = f.node({ visible: true }, hr);
+    hr.CollectNowBtn = f.node({ label: 'Collect Now', loading: false }, hr.CollectBtnWrap);
+    hr.WaterAniWrap = f.node({ visible: false }, hr);
+    hr.SkipButWrap = f.node({ visible: true, touchEnabled: true }, hr.WaterAniWrap);
+    hr.CollectedResultWrap = f.node({ visible: false, alpha: 1 }, hr);
+    hr.CollectedResultImageWrap = f.node({ visible: true }, hr.CollectedResultWrap);
+    hr.RemindButton = f.node({ label: 'Remind me', visible: true }, hr.CollectedResultWrap);
+    return hr;
+}
+
+function heavyRainIcon(f, state = 'raining', parent = f.main) {
+    const icon = f.node({ currentState: state, isLoading: false }, parent);
+    icon.HeavyRainIcon = {};
+    icon.HeavyRainMvCtn = {};
+    icon.CountDownWrap = {};
+    icon.Wrap = f.node({ visible: true }, icon);
+    return icon;
+}
+
+function friendsSceneFixture(f, opts = {}) {
+    f.main.visible = false;
+    const scene = f.node({}, f.c.egret_stages[0]);
+    scene.PanelWrapper = f.node({}, scene);
+    scene.Scroller = f.node({
+        height: 400,
+        localToGlobal: (x, y) => ({ x, y: 100 + y })
+    }, scene.PanelWrapper);
+    scene.VirtualList = f.node({}, scene.Scroller);
+    const backLayer = f.node({ name: 'backLayer' });
+    const backBtn = f.node({ visible: true }, backLayer);
+    const monsterLayer = f.node({ name: 'monsterLayer' });
+    if (opts.hiddenBack) backBtn.visible = false;
+    return { scene, backLayer, backBtn, monsterLayer };
+}
+
+function friendRow(f, list, id, opts = {}) {
+    const y = opts.y ?? 200;
+    const row = f.node({
+        loadingMutex: opts.loadingMutex || false,
+        isPlayingAnimation: opts.isPlayingAnimation || false,
+        friendData: {
+            id,
+            virtualListItemType: opts.type,
+            interactData: {
+                gaveWater: opts.gaveWater || false,
+                isFriendHelpLimit: opts.isFriendHelpLimit || false,
+                temporarilyForbiddenHelp: opts.temporarilyForbiddenHelp || false
+            }
+        }
+    }, list);
+    const item = f.node({}, row);
+    const ask = f.node({
+        visible: opts.askVisible ?? true,
+        touchEnabled: opts.askTouchEnabled ?? true,
+        height: 40,
+        width: 100,
+        localToGlobal: (x, dy) => ({ x: 50 + x, y: y + dy }),
+        getChildByName: (name) => (name === 'Ask4HelpLoading' && opts.loadingChild ? {} : null)
+    }, item);
+    const visit = f.node({ visible: opts.visitVisible ?? false }, item);
+    item.Ask4Help = ask;
+    item.visitBtn = visit;
+    row.FriendItem = item;
+    return { row, item, ask, visit };
+}
+
+test('HeavyRain auto-popup collects, skips animation, and dismisses result without tapping RemindButton', () => {
+    const f = fixture();
+    const hr = heavyRainPopup(f);
+
+    const r1 = f.run({ rain: true });
+    assert.equal(r1.status, 'action');
+    assert.equal(r1.action, 'collect_rainwater');
+    assert.equal(f.events[0], hr.CollectNowBtn);
+
+    // Duplicate poll while still showing CollectNowBtn waits instead of double-tapping.
+    assert.equal(f.run({ rain: true }).status, 'waiting_for_rain');
+    assert.equal(f.events.length, 1);
+
+    // Transition to animation state -> skip.
+    hr.CollectBtnWrap.visible = false;
+    hr.WaterAniWrap.visible = true;
+    const r2 = f.run({ rain: true });
+    assert.equal(r2.status, 'action');
+    assert.equal(r2.action, 'skip_rain_animation');
+    assert.equal(f.events[1], hr.SkipButWrap);
+
+    // Already skipped -> waits.
+    assert.equal(f.run({ rain: true }).status, 'waiting_for_rain');
+    assert.equal(f.events.length, 2);
+
+    // Transition to result screen -> dismiss image wrap, NEVER RemindButton.
+    hr.WaterAniWrap.visible = false;
+    hr.CollectedResultWrap.visible = true;
+    hr.CollectedResultWrap.alpha = 1;
+    const r3 = f.run({ rain: true });
+    assert.equal(r3.status, 'action');
+    assert.equal(r3.action, 'dismiss_rain_result');
+    assert.equal(f.events[2], hr.CollectedResultImageWrap);
+    assert.equal(f.events.includes(hr.RemindButton), false);
+});
+
+test('HeavyRain result waits while alpha < 1 before dismissing', () => {
+    const f = fixture();
+    const hr = heavyRainPopup(f);
+    hr.CollectBtnWrap.visible = false;
+    hr.WaterAniWrap.visible = false;
+    hr.CollectedResultWrap.visible = true;
+    hr.CollectedResultWrap.alpha = 0.5;
+
+    assert.equal(f.run({ rain: true }).status, 'waiting_for_rain');
+    assert.equal(f.events.length, 0);
+
+    hr.CollectedResultWrap.alpha = 1;
+    const r = f.run({ rain: true });
+    assert.equal(r.action, 'dismiss_rain_result');
+    assert.equal(f.events[0], hr.CollectedResultImageWrap);
+    assert.equal(f.events.includes(hr.RemindButton), false);
+});
+
+test('HeavyRain collect guard blocks loading and paid labels', () => {
+    const f = fixture();
+    const hr = heavyRainPopup(f);
+    hr.data.collectIsLoading = true;
+    assert.equal(f.run({ rain: true }).status, 'waiting_for_rain');
+    assert.equal(f.events.length, 0);
+
+    hr.data.collectIsLoading = false;
+    hr.CollectNowBtn.loading = true;
+    assert.equal(f.run({ rain: true }).status, 'waiting_for_rain');
+    assert.equal(f.events.length, 0);
+
+    hr.CollectNowBtn.loading = false;
+    hr.CollectNowBtn.label = 'Mua 5.000₫';
+    assert.equal(f.run({ rain: true }).status, 'unknown_dialog');
+    assert.equal(f.events.length, 0);
+});
+
+test('HeavyRainIcon taps Wrap only when raining, never when waiting, and expands collapsed RightIcons first', () => {
+    const f = fixture();
+    const wrapRef = f.node({ visible: true }, f.main);
+    const expandBtn = f.node({ visible: true }, f.main);
+    f.main.RightIcons = {
+        currentState: 'collapsed',
+        HeavyRainIconWrap: wrapRef,
+        iconLists: [{ wrap: wrapRef, exist: true }],
+        ExpandBtn: expandBtn
+    };
+    const icon = heavyRainIcon(f, 'raining', wrapRef);
+
+    const r1 = f.run({ rain: true });
+    assert.equal(r1.action, 'expand_right_icons');
+    assert.equal(f.events[0], expandBtn);
+
+    f.main.RightIcons.currentState = 'expanded';
+    const r2 = f.run({ rain: true });
+    assert.equal(r2.action, 'open_rainwater');
+    assert.equal(f.events[1], icon.Wrap);
+
+    // Waiting state is never tapped.
+    const fWait = fixture();
+    heavyRainIcon(fWait, 'waiting');
+    const rw = fWait.run({ rain: true });
+    assert.equal(rw.action, 'water');
+    assert.equal(fWait.events[0], fWait.water);
+});
+
+test('HeavyRainIcon ignores loading state', () => {
+    const f = fixture();
+    const icon = heavyRainIcon(f, 'raining');
+    icon.isLoading = true;
+    const r = f.run({ rain: true });
+    assert.equal(r.action, 'water');
+    assert.equal(f.events.includes(icon.Wrap), false);
+});
+
+test('HeavyRainRemindPopup taps CloseIcon and never taps RemindBtn', () => {
+    const f = fixture();
+    const remind = f.node({}, f.pop);
+    remind.RemindBtn = f.node({ label: 'Remind me' }, remind);
+    remind.CloseIcon = f.node({}, remind);
+    remind.Modal = {};
+
+    const r = f.run({ rain: true });
+    assert.equal(r.status, 'action');
+    assert.equal(r.action, 'dismiss_rain_remind');
+    assert.equal(f.events[0], remind.CloseIcon);
+    assert.equal(f.events.includes(remind.RemindBtn), false);
+});
+
+test('options.rain false ignores HeavyRainIcon and treats HeavyRain popup as unknown_dialog', () => {
+    const fIcon = fixture();
+    const icon = heavyRainIcon(fIcon, 'raining');
+    assert.equal(fIcon.run({ rain: false }).action, 'water');
+    assert.equal(fIcon.events.includes(icon.Wrap), false);
+
+    const fPop = fixture();
+    heavyRainPopup(fPop);
+    assert.equal(fPop.run({ rain: false }).status, 'unknown_dialog');
+    assert.equal(fPop.events.length, 0);
+});
+
+test('Ask4WaterBtn opens friends list once and KOLPopup taps ReceiveBtn', () => {
+    const f = fixture();
+    const entry = f.node({ name: 'friendListEntry' }, f.main);
+    const friendBtn = f.node({ ask4WaterImg: {} }, entry);
+
+    const r1 = f.run({ friends: true });
+    assert.equal(r1.status, 'action');
+    assert.equal(r1.action, 'open_friends_list');
+    assert.equal(f.events[0], friendBtn);
+
+    // Next call does not re-open friend list.
+    assert.equal(f.run({ friends: true }).action, 'water');
+    assert.equal(f.events[1], f.water);
+
+    // On Ask4WaterScene with KOLPopup visible, taps ReceiveBtn (and waits when loading).
+    const fKol = fixture();
+    friendsSceneFixture(fKol);
+    const kol = fKol.node({ isLoading: true }, fKol.pop);
+    kol.GiveWaterText = {};
+    kol.ReceiveBtn = fKol.node({ label: 'Receive', loading: false }, kol);
+    kol.Modal = {};
+
+    assert.equal(fKol.run({ friends: true }).status, 'waiting_for_friends');
+    assert.equal(fKol.events.length, 0);
+
+    kol.isLoading = false;
+    const rk = fKol.run({ friends: true });
+    assert.equal(rk.action, 'collect_kol_water');
+    assert.equal(fKol.events[0], kol.ReceiveBtn);
+});
+
+test('non-friend rows, visitBtn, negative IDs, already-watered, loading, and offscreen rows are never tapped', () => {
+    const f = fixture();
+    const { scene, backBtn } = friendsSceneFixture(f);
+    const list = scene.VirtualList;
+
+    // syncTask and share non-friend rows
+    const syncRow = f.node({ friendData: { id: 1, virtualListItemType: 'syncTask' } }, list);
+    f.node({ name: 'friendSyncContactButton' }, syncRow);
+    const shareRow = f.node({ friendData: { id: 2, virtualListItemType: 'share' } }, list);
+    f.node({ name: 'friendInviteButton' }, shareRow);
+
+    // Ineligible friend rows
+    const kolRow = friendRow(f, list, -9999);
+    const visitRow = friendRow(f, list, 10, { askVisible: false, visitVisible: true });
+    const gaveRow = friendRow(f, list, 11, { gaveWater: true });
+    const limitRow = friendRow(f, list, 12, { isFriendHelpLimit: true });
+    const forbiddenRow = friendRow(f, list, 13, { temporarilyForbiddenHelp: true });
+    const loadingRow = friendRow(f, list, 14, { loadingMutex: true });
+    const animRow = friendRow(f, list, 15, { isPlayingAnimation: true });
+    const spinnerRow = friendRow(f, list, 16, { loadingChild: true });
+    const offscreenTop = friendRow(f, list, 17, { y: 10 }); // center y=30 < sTop=100
+    const offscreenBottom = friendRow(f, list, 18, { y: 500 }); // center y=520 > sBottom=500
+
+    const r = f.run({ friends: true });
+    assert.equal(r.action, 'close_friends_list');
+    assert.deepEqual(f.events, [backBtn]);
+    for (const bad of [syncRow, shareRow, kolRow.ask, visitRow.visit, gaveRow.ask, limitRow.ask,
+        forbiddenRow.ask, loadingRow.ask, animRow.ask, spinnerRow.ask, offscreenTop.ask, offscreenBottom.ask]) {
+        assert.equal(f.events.includes(bad), false);
+    }
+});
+
+test('eligible visible friend rows tap Ask4Help up to max 5 without re-tapping same ID', () => {
+    const f = fixture();
+    const { scene, backBtn } = friendsSceneFixture(f);
+    const list = scene.VirtualList;
+    const rows = [101, 102, 103, 104, 105, 106].map((id, i) => friendRow(f, list, id, { y: 120 + i * 50 }));
+
+    for (let i = 0; i < 5; i++) {
+        const r = f.run({ friends: true });
+        assert.equal(r.action, 'water_friend');
+        assert.equal(f.events[i], rows[i].ask);
+    }
+
+    // Cap of 5 reached: row 106 is NOT tapped, friends list closes.
+    const closeRes = f.run({ friends: true });
+    assert.equal(closeRes.action, 'close_friends_list');
+    assert.equal(f.events[5], backBtn);
+    assert.equal(f.events.includes(rows[5].ask), false);
+});
+
+test('AlertSkin noCancel taps OkBtn and marks friendsDone; alert with cancel returns unknown_dialog', () => {
+    const f = fixture();
+    const { backBtn, monsterLayer } = friendsSceneFixture(f);
+    const alert = f.node({ currentState: 'noCancel' }, monsterLayer);
+    alert.Title = {};
+    alert.Content = { text: 'Daily limit reached' };
+    alert.OkBtn = f.node({ label: 'OK' }, alert);
+    alert.Modal = {};
+
+    const r1 = f.run({ friends: true });
+    assert.equal(r1.action, 'dismiss_friend_alert');
+    assert.equal(f.events[0], alert.OkBtn);
+
+    // After alert dismissed, closes friends list without trying to water rows.
+    alert.visible = false;
+    friendRow(f, f.c.egret_stages[0].$children.find((n) => n.PanelWrapper).VirtualList, 200);
+    const r2 = f.run({ friends: true });
+    assert.equal(r2.action, 'close_friends_list');
+    assert.equal(f.events[1], backBtn);
+
+    // Alert with cancel button returns unknown_dialog without tapping OkBtn.
+    const fCancel = fixture();
+    const { monsterLayer: mCancel } = friendsSceneFixture(fCancel);
+    const cancelAlert = fCancel.node({ currentState: 'normal' }, mCancel);
+    cancelAlert.Title = {};
+    cancelAlert.Content = { text: 'Are you sure?' };
+    cancelAlert.OkBtn = fCancel.node({ label: 'OK' }, cancelAlert);
+    cancelAlert.Modal = {};
+    assert.equal(fCancel.run({ friends: true }).status, 'unknown_dialog');
+    assert.equal(fCancel.events.length, 0);
+});
+
+test('backLayer closes friends list only when Ask4WaterScene is visible and main is hidden', () => {
+    const f = fixture();
+    const { backBtn } = friendsSceneFixture(f);
+    // Force main visible alongside Ask4WaterScene -> must NOT tap backLayer!
+    f.main.visible = true;
+    const r = f.run({ friends: true });
+    assert.notEqual(r.action, 'close_friends_list');
+    assert.equal(f.events.includes(backBtn), false);
+
+    // Hide main and wait past 8s empty-list timeout -> closes via backLayer.
+    f.main.visible = false;
+    assert.equal(f.run({ friends: true }).status, 'waiting_for_friends');
+    f.c.window.__shopeeFarmRunner.friendsWaitingAt = Date.now() - 9000;
+    const rClose = f.run({ friends: true });
+    assert.equal(rClose.action, 'close_friends_list');
+    assert.equal(f.events[f.events.length - 1], backBtn);
+});
+
+test('options.friends false never opens friends list and rejects Ask4WaterScene', () => {
+    const f = fixture();
+    const entry = f.node({ name: 'friendListEntry' }, f.main);
+    const friendBtn = f.node({ ask4WaterImg: {} }, entry);
+    assert.equal(f.run({ friends: false }).action, 'water');
+    assert.equal(f.events.includes(friendBtn), false);
+
+    const fScene = fixture();
+    friendsSceneFixture(fScene);
+    assert.equal(fScene.run({ friends: false }).status, 'unknown_scene');
+    assert.equal(fScene.events.length, 0);
+});
+
+test('dryRun plans rain and friend actions without dispatching or mutating state', () => {
+    const f = fixture();
+    heavyRainPopup(f);
+    const r1 = f.run({ rain: true, dryRun: true });
+    assert.equal(r1.status, 'planned');
+    assert.equal(r1.action, 'collect_rainwater');
+    assert.equal(f.events.length, 0);
+    assert.equal(f.c.window.__shopeeFarmRunner.rainCollected, false);
+    assert.equal(f.c.window.__shopeeFarmRunner.rainAttempted, false);
+
+    const f2 = fixture();
+    const { scene } = friendsSceneFixture(f2);
+    friendRow(f2, scene.VirtualList, 301);
+    const r2 = f2.run({ friends: true, dryRun: true });
+    assert.equal(r2.status, 'planned');
+    assert.equal(r2.action, 'water_friend');
+    assert.equal(f2.events.length, 0);
+    assert.equal(f2.c.window.__shopeeFarmRunner.friendsWatered, 0);
+});
+
 console.log(`${checks} state-transition and capability checks passed`);
