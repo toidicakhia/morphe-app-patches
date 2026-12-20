@@ -32,6 +32,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -388,7 +389,7 @@ public final class LocketFilmStyle {
         if (preset == null || ORIGINAL_ID.equals(preset.id)) {
             return 0;
         }
-        int alpha = (int) (64 + Math.abs(preset.warmth) * 54);
+        int alpha = Math.max(0, Math.min(255, (int) (64 + Math.abs(preset.warmth) * 54)));
         if (preset.warmth > 0.15) {
             return (alpha << 24) | (255 << 16) | (166 << 8) | 74;
         }
@@ -931,6 +932,8 @@ public final class LocketFilmStyle {
         private final Rect scratchPreviewRect = new Rect();
         private final int[] scratchLocation = new int[2];
         private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::syncPreviewLayout;
+        private static final long LAYOUT_SCAN_THROTTLE_MS = 64L;
+        private long lastLayoutScanUptimeMs;
         private String lastButtonStyleId;
         private String lastDrawnStyleId;
         private boolean lastDrawnActive;
@@ -973,10 +976,27 @@ public final class LocketFilmStyle {
             if (observer.isAlive()) {
                 observer.removeOnGlobalLayoutListener(layoutListener);
             }
+            if (effectApplied && effectTarget != null) {
+                setRenderEffectReflective(effectTarget, null);
+            }
+            effectApplied = false;
+            effectTarget = null;
+            effectPreset = null;
+            effectWidth = 0;
+            effectHeight = 0;
+            cachedRenderEffect = null;
+            lastPreviewView = null;
+            hasCachedPreviewRect = false;
+            lastLayoutScanUptimeMs = 0L;
             super.onDetachedFromWindow();
         }
 
         private void syncPreviewLayout() {
+            long now = SystemClock.uptimeMillis();
+            if (lastLayoutScanUptimeMs != 0L && now - lastLayoutScanUptimeMs < LAYOUT_SCAN_THROTTLE_MS) {
+                return;
+            }
+            lastLayoutScanUptimeMs = now;
             Rect preview = findPreviewRect();
             boolean hasPreview = preview != null;
             boolean rectChanged =
@@ -1076,7 +1096,8 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = desiredButtonVisibility(preview != null, LocketSettings.FILM_BUTTON_ENABLED.get());
+            int desired = desiredButtonVisibility(preview != null,
+                    !LocketSettings.isPaused() && LocketSettings.FILM_BUTTON_ENABLED.get());
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);
             }

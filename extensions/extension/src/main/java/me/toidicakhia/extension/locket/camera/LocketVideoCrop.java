@@ -99,8 +99,8 @@ public final class LocketVideoCrop {
         pendingPlan = new BitratePlan(bitrateBps, rates.audioBps, elapsedRealtimeMs());
         LocketLogger.i(
                 TAG,
-                "Video plan: " + (bitrateBps / 1000) + " kbps video, " + (rates.audioBps / 1000)
-                        + " kbps audio for " + durationMs + " ms");
+                "Video plan: " + (bitrateBps / 1000) + " kbps video, " + (rates.audioBps / 1000) + " kbps audio for "
+                        + durationMs + " ms");
     }
 
     // Media3 Presentation layouts: 0 = SCALE_TO_FIT (fit uncropped), 1 = SCALE_TO_FIT_WITH_CROPPING.
@@ -242,11 +242,15 @@ public final class LocketVideoCrop {
             scaled = maxSize > 0 && (square.getWidth() > maxSize || square.getHeight() > maxSize)
                     ? Bitmap.createScaledBitmap(square, maxSize, maxSize, true)
                     : square;
+            boolean ok;
             try (OutputStream out = new FileOutputStream(poster)) {
-                boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
                 out.flush();
-                return ok;
             }
+            if (!ok) {
+                poster.delete();
+            }
+            return ok;
         } catch (Throwable ignored) {
             return false;
         } finally {

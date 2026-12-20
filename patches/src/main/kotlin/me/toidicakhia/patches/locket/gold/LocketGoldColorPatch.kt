@@ -32,6 +32,9 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketThemeInitFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.history.computeCodeUnits
+import me.toidicakhia.patches.locket.history.isRegisterDeadFrom
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -55,6 +58,7 @@ val locketGoldColorPatch = bytecodePatch(
         }
 
         val method = LocketThemeInitFingerprint.matchSingle().method
+        requireLocalRegisters(method, 2, "Lej9;.<clinit>")
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_WIDE &&
@@ -62,6 +66,15 @@ val locketGoldColorPatch = bytecodePatch(
         }
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
+        }
+        val codeUnits = computeCodeUnits(body)
+        val tryBlocks = method.implementation?.tryBlocks.orEmpty()
+        for (reg in 0..1) {
+            if (!isRegisterDeadFrom(body, codeUnits, index + 1, reg, tryBlocks)) {
+                throw PatchException(
+                    "Register v$reg is still live after Lej9;->b:J initialization in Lej9;.<clinit>.",
+                )
+            }
         }
 
         method.addInstructions(

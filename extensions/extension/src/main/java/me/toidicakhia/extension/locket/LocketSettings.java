@@ -129,7 +129,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting BIOMETRIC_LOCK = new FeatureBoolSetting("locket_extra_biometric_lock", false,
                     LocketPreferences.PROVIDER, "biometricLock")
             .desc(
-                    "Asks for fingerprint, face, or device PIN after the timeout in the background. Takes effect immediately.");
+                    "Asks for fingerprint, face, or device PIN (Android 11+) after the timeout in the background. Requires Android 9+. Takes effect immediately.");
     public static final FeatureBoolSetting BYPASS_RECAPTCHA = new FeatureBoolSetting("locket_extra_bypass_recaptcha",
                     true, LocketPreferences.PROVIDER, "bypassRecaptcha")
             .desc(
@@ -1027,7 +1027,7 @@ public final class LocketSettings {
     }
 
     public static boolean isTelemetryBlocked() {
-        return !isPaused() && LocketSettings.DISABLE_TELEMETRY.get();
+        return DISABLE_TELEMETRY.isActive();
     }
 
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
@@ -1243,15 +1243,24 @@ public final class LocketSettings {
         return !Double.isNaN(getSpoofLatitude()) && !Double.isNaN(getSpoofLongitude());
     }
 
+    private static final Object CONFIG_OVERRIDES_LOCK = new Object();
+
     public static void setSpoofCoordinates(Context context, double latitude, double longitude) {
         init(context);
         SharedPreferences preferences = LocketPreferences.get();
         if (preferences != null) {
-            preferences
-                    .edit()
-                    .putString(SPOOF_LATITUDE.key(), String.valueOf(latitude))
-                    .putString(SPOOF_LONGITUDE.key(), String.valueOf(longitude))
-                    .apply();
+            SharedPreferences.Editor editor = preferences.edit();
+            if (Double.isNaN(latitude)) {
+                editor.remove(SPOOF_LATITUDE.key());
+            } else {
+                editor.putString(SPOOF_LATITUDE.key(), String.valueOf(latitude));
+            }
+            if (Double.isNaN(longitude)) {
+                editor.remove(SPOOF_LONGITUDE.key());
+            } else {
+                editor.putString(SPOOF_LONGITUDE.key(), String.valueOf(longitude));
+            }
+            editor.apply();
         }
     }
 
@@ -1260,7 +1269,8 @@ public final class LocketSettings {
         if (stored == null || stored.isEmpty()) {
             return overrides;
         }
-        for (String line : stored.split("\n")) {
+        for (String rawLine : stored.split("\n")) {
+            String line = rawLine.endsWith("\r") ? rawLine.substring(0, rawLine.length() - 1) : rawLine;
             int separator = line.indexOf('=');
             if (separator <= 0) {
                 continue;
@@ -1299,24 +1309,28 @@ public final class LocketSettings {
         if (!trimmedKey.matches("[A-Za-z0-9_.\\-]{1,128}")) {
             return;
         }
-        Map<String, String> overrides = getConfigOverrides();
-        if (value == null) {
-            overrides.remove(trimmedKey);
-        } else {
-            String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
-            overrides.put(trimmedKey, trimmed.replace("\r", " ").replace("\n", " "));
+        synchronized (CONFIG_OVERRIDES_LOCK) {
+            Map<String, String> overrides = getConfigOverrides();
+            if (value == null) {
+                overrides.remove(trimmedKey);
+            } else {
+                String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
+                overrides.put(trimmedKey, trimmed.replace("\r", " ").replace("\n", " "));
+            }
+            preferences
+                    .edit()
+                    .putString(CONFIG_OVERRIDES.key(), serializeConfigOverrides(overrides))
+                    .apply();
         }
-        preferences
-                .edit()
-                .putString(CONFIG_OVERRIDES.key(), serializeConfigOverrides(overrides))
-                .apply();
     }
 
     public static void clearConfigOverrides(Context context) {
         init(context);
         SharedPreferences preferences = LocketPreferences.get();
         if (preferences != null) {
-            preferences.edit().remove(CONFIG_OVERRIDES.key()).apply();
+            synchronized (CONFIG_OVERRIDES_LOCK) {
+                preferences.edit().remove(CONFIG_OVERRIDES.key()).apply();
+            }
         }
     }
 

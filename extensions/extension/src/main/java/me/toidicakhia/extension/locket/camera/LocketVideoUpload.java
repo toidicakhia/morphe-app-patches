@@ -52,12 +52,18 @@ public final class LocketVideoUpload {
     private static final long MAX_BYTES = 512L * 1024L * 1024L;
 
     private static final long MAX_UPLOAD_BYTES = 5_600_000L;
-    private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
+    private static final long TRANSCODE_TIMEOUT_MS = 120_000L;
 
     private static final byte PICK_RESULT_MODE = 6;
 
     private static final ExecutorService UPLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "locket-video-upload");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static final ExecutorService MOTION_PHOTO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "locket-motion-photo");
         t.setDaemon(true);
         return t;
     });
@@ -129,7 +135,8 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
                 return false;
             }
-            UPLOAD_EXECUTOR.execute(() -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
+            MOTION_PHOTO_EXECUTOR.execute(
+                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo pick handling failed", error);
@@ -470,20 +477,44 @@ public final class LocketVideoUpload {
             if (store == null) {
                 return false;
             }
-            Object root = LocketDraftReflect.invokeFunction0(LocketDraftReflect.readField(store, "a"));
-            return root instanceof File;
+            Object rootProvider = LocketDraftReflect.readField(store, "a");
+            if (rootProvider == null) {
+                return false;
+            }
+            boolean hasZeroArgInvoke = false;
+            for (Method method : rootProvider.getClass().getMethods()) {
+                if ("invoke".equals(method.getName()) && method.getParameterCount() == 0) {
+                    hasZeroArgInvoke = true;
+                    break;
+                }
+            }
+            if (!hasZeroArgInvoke) {
+                return false;
+            }
+            for (Method method : store.getClass().getMethods()) {
+                if ("c".equals(method.getName()) && method.getParameterCount() == 2) {
+                    Class<?>[] params = method.getParameterTypes();
+                    if (!params[0].isPrimitive() && params[1].isInterface()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
+    private static final int FIND_TYPED_BUDGET = 600;
+
     private static Object findTyped(Object root, String simpleName, int depth) {
         java.util.Set<Object> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        return findTyped(root, simpleName, depth, visited);
+        return findTyped(root, simpleName, depth, visited, new int[] {FIND_TYPED_BUDGET});
     }
 
-    private static Object findTyped(Object root, String simpleName, int depth, java.util.Set<Object> visited) {
-        if (root == null || depth < 0 || !visited.add(root)) {
+    private static Object findTyped(Object root, String simpleName, int depth,
+            java.util.Set<Object> visited, int[] budget) {
+        if (root == null || depth < 0 || budget[0]-- <= 0 || !visited.add(root)) {
             return null;
         }
         if (simpleName.equals(root.getClass().getSimpleName())) {
@@ -493,8 +524,11 @@ public final class LocketVideoUpload {
             return null;
         }
         Class<?> type = root.getClass();
-        while (type != null && type != Object.class) {
+        while (type != null && type != Object.class && budget[0] > 0) {
             for (Field field : type.getDeclaredFields()) {
+                if (budget[0] <= 0) {
+                    return null;
+                }
                 if (Modifier.isStatic(field.getModifiers())) {
                     continue;
                 }
@@ -508,10 +542,15 @@ public final class LocketVideoUpload {
                 if (value == null
                         || value instanceof CharSequence
                         || value instanceof Number
-                        || value instanceof Boolean) {
+                        || value instanceof Boolean
+                        || value instanceof Enum
+                        || value instanceof Class
+                        || value instanceof java.util.Collection
+                        || value instanceof java.util.Map
+                        || value.getClass().isArray()) {
                     continue;
                 }
-                Object found = findTyped(value, simpleName, depth - 1, visited);
+                Object found = findTyped(value, simpleName, depth - 1, visited, budget);
                 if (found != null) {
                     return found;
                 }

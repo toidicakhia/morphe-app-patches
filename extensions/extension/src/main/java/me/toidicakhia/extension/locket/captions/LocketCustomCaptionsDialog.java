@@ -199,6 +199,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private TextView charCountView;
     private TextView validationErrorView;
     private boolean hasValidationError;
+    private boolean validationErrorIsDelimiter;
     private boolean emojiErrorHighlighted;
     private boolean textErrorHighlighted;
 
@@ -736,7 +737,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LocketUiKit.setButtonRole(enableBtn);
         enableBtn.setOnClickListener(v -> {
             LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(hostActivity, true);
-            LocketPreferences.flush(hostActivity);
             boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
             updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
             refreshWarningBarVisibility();
@@ -1925,7 +1925,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void showValidationError(String error, boolean highlightEmoji, boolean highlightText) {
+        showValidationError(error, highlightEmoji, highlightText, false);
+    }
+
+    private void showValidationError(String error, boolean highlightEmoji,
+            boolean highlightText, boolean isDelimiterError) {
         hasValidationError = true;
+        validationErrorIsDelimiter = isDelimiterError;
         if (validationErrorView != null) {
             validationErrorView.setText(error);
             validationErrorView.setVisibility(View.VISIBLE);
@@ -1951,6 +1957,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             return;
         }
         hasValidationError = false;
+        validationErrorIsDelimiter = false;
         if (validationErrorView != null) {
             validationErrorView.setText("");
             validationErrorView.setVisibility(View.GONE);
@@ -1977,8 +1984,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         boolean badEmoji = containsForbiddenDelimiter(rawEmoji);
         boolean badText = containsForbiddenDelimiter(rawText);
         if (badEmoji || badText) {
-            showValidationError("Characters '|' and ';' are not allowed in captions.", badEmoji, badText);
-        } else {
+            showValidationError("Characters '|' and ';' are not allowed in captions.", badEmoji, badText, true);
+        } else if (validationErrorIsDelimiter) {
+            clearValidationError();
+        } else if (hasValidationError && !rawText.trim().isEmpty()) {
             clearValidationError();
         }
     }
@@ -2142,9 +2151,25 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (idx < 0 || idx >= cards.size() || !LocketUiKit.isActivityAlive(hostActivity)) {
             return;
         }
-        LocketCaptionPresets.CustomCard card = cards.get(idx);
-        LocketUiKit.showConfirmDialog(hostActivity, "Delete caption card?",
-                "Remove \"" + card.text + "\" from your custom captions?", "Delete", true, () -> deleteCard(idx));
+        final LocketCaptionPresets.CustomCard card = cards.get(idx);
+        LocketUiKit.showConfirmDialog(
+                hostActivity,
+                "Delete caption card?",
+                "Remove \"" + card.text + "\" from your custom captions?",
+                "Delete",
+                true,
+                () -> {
+                    int currentIdx = -1;
+                    for (int i = 0; i < cards.size(); i++) {
+                        if (cards.get(i) == card) {
+                            currentIdx = i;
+                            break;
+                        }
+                    }
+                    if (currentIdx >= 0) {
+                        deleteCard(currentIdx);
+                    }
+                });
     }
 
     private void deleteCard(int idx) {
@@ -2170,7 +2195,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void persistChanges(boolean showConfirmation) {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
         LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
-        LocketPreferences.flush(hostActivity);
         boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
         updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
         if (onChanged != null) {

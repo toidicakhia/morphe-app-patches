@@ -302,8 +302,7 @@ public final class LocketAvatarHook {
             return false;
         }
         try {
-            boolean suppressHaptics =
-                    LocketSettings.DISABLE_HAPTICS.isApplied() && LocketSettings.DISABLE_HAPTICS.get();
+            boolean suppressHaptics = LocketSettings.DISABLE_HAPTICS.isActive();
             if (!suppressHaptics) {
                 Window window = activity.getWindow();
                 View decor = window != null ? window.getDecorView() : null;
@@ -540,8 +539,10 @@ public final class LocketAvatarHook {
             try {
                 Class<?> function0 = Class.forName("kotlin.jvm.functions.Function0", false, loader);
                 Class<?> function1 = Class.forName("kotlin.jvm.functions.Function1", false, loader);
-                Class<?> unitClass = Class.forName("kotlin.Unit", false, loader);
-                Object unit = unitClass.getField("INSTANCE").get(null);
+                Object unit = LocketComposeBridge.resolveKotlinUnit();
+                if (unit == null) {
+                    return null;
+                }
 
                 Class<?> appendedClass =
                         Class.forName("androidx.compose.ui.semantics.AppendedSemanticsElement", false, loader);

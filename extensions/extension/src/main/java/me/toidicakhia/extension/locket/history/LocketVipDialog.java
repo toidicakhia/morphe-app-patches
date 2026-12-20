@@ -105,7 +105,7 @@ public final class LocketVipDialog {
         LocketVipStore.init(activity);
         final String cleanUid = uid.trim();
         final String resolvedName = LocketVipStore.resolveFriendDisplayName(cleanUid, displayName);
-        final boolean currentlyVip = LocketVipStore.isVip(cleanUid);
+        final boolean currentlyVip = LocketVipStore.isVipFast(cleanUid);
         final String baseDir = LocketSettings.VIP_SAVE_BASE_DIR.get();
         final boolean perPerson = LocketSettings.VIP_PER_PERSON_SUBFOLDER.get();
         final String exactFolder = LocketVipStore.resolveSaveFolder(baseDir, resolvedName, perPerson);
@@ -205,23 +205,27 @@ public final class LocketVipDialog {
                 return;
             }
             boolean nextVip = !currentlyVip;
-            LocketVipStore.setVip(a, cleanUid, resolvedName, nextVip);
-            if (nextVip) {
-                if (!LocketSettings.VIP_AUTO_SAVE.get()) {
-                    LocketSettings.VIP_AUTO_SAVE.set(a, true);
-                }
-                LocketVipStore.forceSyncNow();
-                toast(a, "Added " + resolvedName + " -> " + exactFolder);
-            } else {
-                toast(a, "Removed " + resolvedName + " from VIP");
+            if (nextVip && !LocketSettings.VIP_AUTO_SAVE.get()) {
+                LocketSettings.VIP_AUTO_SAVE.set(a, true);
             }
             dialog.dismiss();
-            if (onChanged != null) {
-                try {
-                    onChanged.run();
-                } catch (RuntimeException ignored) {
+            LocketVipStore.setVipAsync(a, cleanUid, resolvedName, nextVip, () -> {
+                Activity cur = actRef.get();
+                if (nextVip) {
+                    LocketVipStore.forceSyncNow();
+                    if (isAlive(cur)) {
+                        toast(cur, "Added " + resolvedName + " -> " + exactFolder);
+                    }
+                } else if (isAlive(cur)) {
+                    toast(cur, "Removed " + resolvedName + " from VIP");
                 }
-            }
+                if (onChanged != null) {
+                    try {
+                        onChanged.run();
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+            });
         });
         btnRow.addView(confirmBtn);
         body.addView(btnRow);
@@ -229,7 +233,11 @@ public final class LocketVipDialog {
 
         backdrop.addView(sheet);
         dialog.setContentView(backdrop);
-        dialog.show();
+        try {
+            dialog.show();
+        } catch (RuntimeException ignored) {
+            return;
+        }
         LocketUiKit.trackDialogForLifecycle(activity, dialog);
         LocketBottomSheetChrome.configureWindow(dialog.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), false);
         LocketBottomSheetChrome.animateEntrance(sheet, d);
@@ -237,10 +245,13 @@ public final class LocketVipDialog {
 
     private static final class ManagerSheet extends Dialog {
 
+        private static final int PAGE_SIZE = 40;
+
         private final WeakReference<Activity> hostRef;
         private final Runnable onChanged;
         private final float d;
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private int visibleLimit = PAGE_SIZE;
 
         private FrameLayout backdropView;
         private LinearLayout sheetView;
@@ -446,7 +457,7 @@ public final class LocketVipDialog {
                     toast(a, "Hooks are paused — unpause first");
                     return;
                 }
-                if (LocketVipStore.getVipCount() == 0) {
+                if (LocketVipStore.getVipCountFast() == 0) {
                     toast(a, "Select at least one VIP friend first");
                     return;
                 }
@@ -630,7 +641,14 @@ public final class LocketVipDialog {
                     activeFolderPrompt = null;
                 }
             });
-            prompt.show();
+            try {
+                prompt.show();
+            } catch (RuntimeException ignored) {
+                if (activeFolderPrompt == prompt) {
+                    activeFolderPrompt = null;
+                }
+                return;
+            }
             LocketUiKit.trackDialogForLifecycle(activity, prompt);
             LocketBottomSheetChrome.configureWindow(prompt.getWindow(), backdrop, sheet, dp(d, 48), dp(d, 22), true);
             LocketBottomSheetChrome.animateEntrance(sheet, d);
@@ -643,8 +661,8 @@ public final class LocketVipDialog {
             }
             friendsListContainer.removeAllViews();
             int vipCount = vipSet.size();
-            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends") + "  \u2022  "
-                    + savedCount + (savedCount == 1 ? " moment archived" : " moments archived"));
+            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends") + "  \u2022  " + savedCount
+                    + (savedCount == 1 ? " moment archived" : " moments archived"));
 
             // Merge observed History friends + persisted VIP friends.
             LinkedHashMap<String, String> merged = new LinkedHashMap<>();
@@ -669,7 +687,8 @@ public final class LocketVipDialog {
             final String baseDir = LocketSettings.VIP_SAVE_BASE_DIR.get();
             final boolean perPerson = LocketSettings.VIP_PER_PERSON_SUBFOLDER.get();
 
-            for (int i = 0; i < list.size(); i++) {
+            int renderCount = Math.min(list.size(), visibleLimit);
+            for (int i = 0; i < renderCount; i++) {
                 final String uid = list.get(i).getKey();
                 final String rawName = list.get(i).getValue();
                 final String resolvedName = LocketVipStore.resolveFriendDisplayName(uid, rawName);
@@ -727,17 +746,39 @@ public final class LocketVipDialog {
                     Activity a = hostRef.get();
                     if (!isAlive(a)) return;
                     boolean nextVip = !isVip;
-                    LocketVipStore.setVip(a, uid, resolvedName, nextVip);
-                    if (nextVip) {
-                        if (!LocketSettings.VIP_AUTO_SAVE.get()) {
-                            LocketSettings.VIP_AUTO_SAVE.set(a, true);
-                        }
-                        LocketVipStore.forceSyncNow();
+                    if (nextVip && !LocketSettings.VIP_AUTO_SAVE.get()) {
+                        LocketSettings.VIP_AUTO_SAVE.set(a, true);
                     }
-                    populateFriendsAsync();
-                    notifyChanged();
+                    LocketVipStore.setVipAsync(a, uid, resolvedName, nextVip, () -> {
+                        if (nextVip) {
+                            LocketVipStore.forceSyncNow();
+                        }
+                        if (!dismissed && isAlive(hostRef.get())) {
+                            populateFriendsAsync();
+                        }
+                        notifyChanged();
+                    });
                 });
                 friendsListContainer.addView(row);
+            }
+            if (list.size() > renderCount) {
+                int remaining = list.size() - renderCount;
+                View div = new View(activity);
+                div.setBackgroundColor(COLOR_WHITE_08);
+                friendsListContainer.addView(div,
+                        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+                TextView loadMore = new TextView(activity);
+                loadMore.setText("Load more (" + remaining + " remaining)");
+                loadMore.setTextColor(COLOR_GOLD);
+                loadMore.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                loadMore.setTypeface(resolveTypeface(activity, true));
+                loadMore.setGravity(Gravity.CENTER);
+                loadMore.setPadding(dp(d, 16), dp(d, 14), dp(d, 16), dp(d, 14));
+                loadMore.setOnClickListener(v -> {
+                    visibleLimit += PAGE_SIZE;
+                    renderFriends(vipSet, savedCount, vipFriends);
+                });
+                friendsListContainer.addView(loadMore);
             }
         }
 

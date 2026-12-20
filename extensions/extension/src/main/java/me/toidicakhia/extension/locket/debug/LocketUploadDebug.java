@@ -38,6 +38,7 @@ public final class LocketUploadDebug {
 
     private static final String TAG = "LocketUpload";
     private static volatile String lastUpload = "No uploads yet";
+    private static volatile Handler cachedMainHandler;
 
     private LocketUploadDebug() {}
 
@@ -66,8 +67,12 @@ public final class LocketUploadDebug {
             if (context == null) {
                 return;
             }
-            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT)
-                    .show());
+            Handler mainHandler = resolveMainHandler();
+            if (mainHandler == null) {
+                return;
+            }
+            mainHandler.post(() ->
+                    Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show());
         } catch (Throwable ignored) {
         }
     }
@@ -94,7 +99,7 @@ public final class LocketUploadDebug {
                     ? Uri.parse(path)
                     : Uri.fromFile(new File(path));
             Context context = LocketPreferences.getAppContext();
-            if (context != null) {
+            if (context != null && shouldQueryScheme(uri.getScheme())) {
                 ContentResolver resolver = context.getContentResolver();
                 try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.SIZE}, null, null, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
@@ -119,6 +124,27 @@ public final class LocketUploadDebug {
         } catch (RuntimeException ignored) {
             return -1;
         }
+    }
+
+    static boolean shouldQueryScheme(String scheme) {
+        return "content".equals(scheme);
+    }
+
+    private static Handler resolveMainHandler() {
+        Handler cached = cachedMainHandler;
+        if (cached != null) {
+            return cached;
+        }
+        try {
+            Looper main = Looper.getMainLooper();
+            if (main != null) {
+                Handler handler = new Handler(main);
+                cachedMainHandler = handler;
+                return handler;
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return null;
     }
 
     static long fileSizeOrUnknown(File file) {

@@ -69,8 +69,8 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
             val element = elements.item(i) as? Element ?: continue
             element.setAttribute("android:resizeableActivity", "true")
 
-            val isMain = isLocketMainActivity(element.getAttribute("android:name")) ||
-                isLocketMainActivity(element.getAttribute("android:targetActivity"))
+            if (tag != "activity") continue
+            val isMain = isLocketMainActivity(element.getAttribute("android:name"))
             if (!isMain) continue
 
             element.setAttribute("android:screenOrientation", normalized)

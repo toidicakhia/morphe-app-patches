@@ -512,11 +512,23 @@ public final class LocketGallerySaver {
                 finalFile =
                         resolveUniqueOnLegacy ? resolveUniqueFile(targetDir, fileName) : new File(targetDir, fileName);
                 if (!partFile.renameTo(finalFile)) {
-                    if (finalFile.exists() && !finalFile.delete()) {
-                        return false;
+                    File backup = null;
+                    if (finalFile.exists()) {
+                        backup = new File(targetDir, fileName + ".bak." + PART_SEQ.incrementAndGet());
+                        if (!finalFile.renameTo(backup)) {
+                            return false;
+                        }
                     }
                     if (!partFile.renameTo(finalFile)) {
+                        if (backup != null && backup.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            backup.renameTo(finalFile);
+                        }
                         return false;
+                    }
+                    if (backup != null && backup.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        backup.delete();
                     }
                 }
             }

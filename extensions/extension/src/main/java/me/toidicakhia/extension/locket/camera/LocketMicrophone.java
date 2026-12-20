@@ -80,7 +80,10 @@ public final class LocketMicrophone {
             return;
         }
         activity.runOnUiThread(() -> {
-            if (LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
+            if (activity.isFinishing()
+                    || activity.isDestroyed()
+                    || LocketSettings.isPaused()
+                    || !LocketSettings.RECORD_VIDEO.get()) {
                 return;
             }
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -251,6 +254,9 @@ public final class LocketMicrophone {
         button.setClickable(true);
         button.setFocusable(true);
         button.setOnClickListener(ignored -> {
+            if (LocketSettings.isPaused()) {
+                return;
+            }
             boolean enabled = !LocketSettings.MICROPHONE.get();
             LocketSettings.MICROPHONE.set(activity, enabled);
             if (enabled) {

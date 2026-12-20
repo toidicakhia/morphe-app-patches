@@ -386,16 +386,6 @@ public final class LocketUsernameLookup {
         }
     }
 
-    /**
-     * Friend-info lookup for the Extra dialog: accepts a username
-     * (@name or bare) or a uid, fetches the public user document, and
-     * formats the interesting fields (including Gold badge state).
-     */
-    public static String describeUserBlocking(String input) {
-        FriendProfile profile = lookupUserBlocking(input);
-        return profile.ok ? profile.formatSummary() : profile.error;
-    }
-
     public static String formatGoldStatus(String rawBadge) {
         if (rawBadge == null) {
             return "No";
@@ -512,7 +502,10 @@ public final class LocketUsernameLookup {
             Object app = appClass.getMethod("getInstance").invoke(null);
             Object options = appClass.getMethod("getOptions").invoke(app);
             Object projectId = options.getClass().getMethod("getProjectId").invoke(options);
-            return "us-central1-" + projectId + ".cloudfunctions.net";
+            if (projectId instanceof String && !((String) projectId).trim().isEmpty()) {
+                return "us-central1-" + ((String) projectId).trim() + ".cloudfunctions.net";
+            }
+            return "us-central1-locket-4252a.cloudfunctions.net";
         } catch (Throwable ignored) {
 
             return "us-central1-locket-4252a.cloudfunctions.net";
@@ -777,15 +770,19 @@ public final class LocketUsernameLookup {
 
     private static java.util.List<String> resolveUidCandidates(String username) throws Exception {
         java.util.List<String> candidates = new java.util.ArrayList<>();
-        URL url = new URL(PUBLIC_PROFILE
+        String initialUrl = PUBLIC_PROFILE
                 + URLEncoder.encode(username.toLowerCase(java.util.Locale.US), "UTF-8")
-                        .replace("+", "%20"));
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(12000);
-        connection.setReadTimeout(12000);
-        connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36");
-        connection.setRequestProperty("Accept", "text/html,application/xhtml+xml");
+                        .replace("+", "%20");
+        HttpURLConnection connection = LocketCelebFinder.openValidatedProfileConnection(
+                initialUrl,
+                12000,
+                12000,
+                "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36",
+                "text/html,application/xhtml+xml");
+        if (connection == null) {
+            LocketLogger.d(TAG, "Public profile lookup rejected redirect target");
+            return candidates;
+        }
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {

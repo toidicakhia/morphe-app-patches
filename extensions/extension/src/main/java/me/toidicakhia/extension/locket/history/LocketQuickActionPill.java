@@ -847,11 +847,15 @@ public final class LocketQuickActionPill {
             return;
         }
         if (isHistory && moment != null) {
-            boolean added = LocketBookmarksStore.toggleBookmark(a, moment);
-            toast(a, added ? "Bookmarked" : "Removed bookmark");
-            refresh();
+            LocketBookmarksStore.toggleBookmarkAsync(a, moment, added -> {
+                Activity cur = LocketComposeBridge.getTrackedActivity();
+                if (isAlive(cur)) {
+                    toast(cur, added ? "Bookmarked" : "Removed bookmark");
+                }
+                refresh();
+            });
         } else {
-            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
+            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode();
             toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
             refresh();
         }
@@ -866,7 +870,7 @@ public final class LocketQuickActionPill {
             return;
         }
         if (isHistory) {
-            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode(a);
+            boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode();
             toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
             refresh();
         } else {

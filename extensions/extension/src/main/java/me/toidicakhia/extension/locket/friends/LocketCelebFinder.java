@@ -133,15 +133,80 @@ public final class LocketCelebFinder {
         return LocketUsernameLookup.unescapeHtmlEntities(text);
     }
 
+    private static final int MAX_REDIRECTS = 4;
+
+    static boolean isAllowedProfileUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            URL parsed = new URL(rawUrl.trim());
+            if (!"https".equalsIgnoreCase(parsed.getProtocol())) {
+                return false;
+            }
+            String host = parsed.getHost();
+            if (host == null || host.isEmpty()) {
+                return false;
+            }
+            String lower = host.toLowerCase(java.util.Locale.US);
+            return "locket.cam".equals(lower)
+                    || "www.locket.cam".equals(lower)
+                    || "locketcamera.com".equals(lower)
+                    || "www.locketcamera.com".equals(lower)
+                    || lower.endsWith(".locket.cam")
+                    || lower.endsWith(".locketcamera.com");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static HttpURLConnection openValidatedProfileConnection(String initialUrl, int connectTimeoutMs, int readTimeoutMs,
+            String userAgent, String accept)
+            throws java.io.IOException {
+        String current = initialUrl;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            if (!isAllowedProfileUrl(current)) {
+                return null;
+            }
+            HttpURLConnection connection = (HttpURLConnection) new URL(current).openConnection();
+            connection.setConnectTimeout(connectTimeoutMs);
+            connection.setReadTimeout(readTimeoutMs);
+            connection.setInstanceFollowRedirects(false);
+            if (userAgent != null) {
+                connection.setRequestProperty("User-Agent", userAgent);
+            }
+            if (accept != null) {
+                connection.setRequestProperty("Accept", accept);
+            }
+            int status;
+            try {
+                status = connection.getResponseCode();
+            } catch (java.io.IOException | RuntimeException ex) {
+                connection.disconnect();
+                throw ex;
+            }
+            if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || location.trim().isEmpty()) {
+                    return null;
+                }
+                current = new URL(new URL(current), location.trim()).toString();
+                continue;
+            }
+            return connection;
+        }
+        return null;
+    }
+
     private static Result fetch(String username) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://locket.cam/" + username.toLowerCase(java.util.Locale.US));
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(12000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+            String initialUrl = "https://locket.cam/" + username.toLowerCase(java.util.Locale.US);
+            connection = openValidatedProfileConnection(initialUrl, 12000, 12000, "Mozilla/5.0", null);
+            if (connection == null) {
+                return Result.error(username, "Couldn't reach locket.cam (invalid redirect).");
+            }
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
                 return Result.error(username, formatHttpError(username, status));

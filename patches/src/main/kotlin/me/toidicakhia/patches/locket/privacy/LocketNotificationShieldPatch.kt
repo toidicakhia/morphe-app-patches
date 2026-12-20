@@ -28,6 +28,7 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketWidgetPushHandlerFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -52,6 +53,7 @@ val locketNotificationShieldPatch = bytecodePatch(
         }
 
         LocketWidgetPushHandlerFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "WidgetPushService.d")
             addInstructions(
                 0,
                 """

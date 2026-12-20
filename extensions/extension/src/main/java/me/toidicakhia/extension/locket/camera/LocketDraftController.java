@@ -41,13 +41,13 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Runtime bridge between Locket 2.5.2's native capture/composer state ({@code Lqm2}, {@code Lfm2},
- * {@code Lwa9}, {@code Lzn4}, {@code Lgcb}) and {@link LocketDraftStore}.
+ * Runtime bridge between Locket 2.6.2's native capture/composer state ({@code CaptureViewModel},
+ * {@code Lum2}, {@code Lsb9}, {@code Lmdb}, {@code Loo4}) and {@link LocketDraftStore}.
  *
- * <p>Caption behavior on reload: Locket 2.5.2 stores post-capture caption text in transient
- * Compose UI state rather than on {@code Lqm2}/{@code Lfm2}. To avoid fragile Compose slot
- * reflection, non-empty saved captions are copied to the system clipboard upon draft load with a
- * {@code "Draft loaded (caption copied)"} confirmation toast.
+ * <p>Caption behavior on reload: Locket 2.6.2 stores post-capture caption text in transient
+ * Compose UI state rather than on {@code CaptureViewModel}/{@code Lum2}. To avoid fragile Compose
+ * slot reflection, non-empty saved captions are copied to the system clipboard upon draft load with
+ * a {@code "Draft loaded (caption copied)"} confirmation toast.
  */
 @SuppressWarnings("unused")
 public final class LocketDraftController {
@@ -69,7 +69,7 @@ public final class LocketDraftController {
     private LocketDraftController() {}
 
     /**
-     * Called at the end of {@code Lqm2.<init>} (CaptureViewModel constructor).
+     * Called at the end of {@code CaptureViewModel.<init>}.
      */
     public static void onCaptureViewModelCreated(Object captureVm) {
         if (captureVm == null) {
@@ -91,7 +91,7 @@ public final class LocketDraftController {
     }
 
     /**
-     * Called at the end of {@code Lfm2.<init>} (CaptureState primary constructor).
+     * Called at the end of {@code Lum2.<init>} (CaptureState primary constructor).
      */
     public static void onCaptureStateUpdated(Object captureState) {
         if (captureState == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
@@ -134,7 +134,12 @@ public final class LocketDraftController {
             Object state = readCaptureState(captureVm);
             if (state != null) {
                 Object draft = LocketDraftReflect.readField(state, "d");
-                composerHasDraft = draft != null;
+                boolean hasDraft = draft != null;
+                boolean changed = composerHasDraft != hasDraft;
+                composerHasDraft = hasDraft;
+                if (changed) {
+                    notifyStateChangeListener();
+                }
             }
         } catch (Throwable error) {
             logWarn("Could not sync CaptureState from CaptureViewModel", error);
@@ -229,9 +234,9 @@ public final class LocketDraftController {
     }
 
     /**
-     * Reconstructs a fresh Locket 2.5.2 {@code Lwa9} ({@code LocalDraft}) from {@code record}
-     * (supporting both photo-only and video drafts), installs it into {@code Lqm2.m}
-     * ({@code MutableStateFlow<Lfm2>}), and notifies {@code onLoaded} on the main thread.
+     * Reconstructs a fresh Locket 2.6.2 {@code Lsb9} ({@code LocalDraft}) from {@code record}
+     * (supporting both photo-only and video drafts), installs it into the VM's {@code um2}
+     * {@code MutableStateFlow}, and notifies {@code onLoaded} on the main thread.
      */
     public static void loadDraftIntoComposer(final Context context,
             final LocketDraftStore.DraftRecord record, final Runnable onLoaded) {
@@ -284,9 +289,9 @@ public final class LocketDraftController {
                     copyFileSynced(savedVideo, pendingVideo);
                 }
 
-                // Verified in Locket 2.5.2 base.apk (Lzn4.c): Lyn4.a (CAMERA) supports both
-                // photo-only drafts (pendingVideo == null -> manifest v1, Lwa9.e == null) and
-                // video drafts (pendingVideo != null -> manifest v2, Lwa9.e == video.mp4).
+                // Verified in Locket 2.6.2 draft finalizer: Loo4.a (CAMERA) supports both
+                // photo-only drafts (pendingVideo == null -> Lsb9.e == null) and
+                // video drafts (pendingVideo != null -> Lsb9.e == video.mp4).
                 Object draft =
                         LocketDraftReflect.finalizeDraft(draftStore, draftId, session, pendingImage, pendingVideo);
                 if (draft == null) {

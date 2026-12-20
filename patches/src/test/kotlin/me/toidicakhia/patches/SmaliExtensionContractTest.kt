@@ -160,6 +160,20 @@ class SmaliExtensionContractTest {
             for (match in helperClassRegex.findAll(text)) {
                 verifyMethod(relPath, match.groupValues[1], "apply", 1)
             }
+
+            // 6. Patches referencing extension classes must attach extensions/extension.mpe (directly or via factory).
+            if (text.contains("Lme/toidicakhia/extension/")) {
+                val definesBytecodePatch = text.contains("bytecodePatch(") || text.contains("bytecodePatch {")
+                val extendsExtension = text.contains("""extendWith("extensions/extension.mpe")""") ||
+                    text.contains("locketMarkerPatch(") ||
+                    text.contains("locketConfigTogglePatch(") ||
+                    text.contains("locketActivityHookPatch(")
+                if (definesBytecodePatch && !extendsExtension) {
+                    failures.add(
+                        "$relPath: references Lme/toidicakhia/extension/... without extendWith(\"extensions/extension.mpe\")",
+                    )
+                }
+            }
         }
 
         assertTrue(checkedClasses.isNotEmpty(), "Expected at least one extension class reference to be verified.")

@@ -130,8 +130,28 @@ public final class LocketFriendExtras {
         }
     }
 
+    public static final class FriendMomentEntry {
+        public final String friendKey;
+        public final String friendName;
+        public final long timestampMs;
+
+        public FriendMomentEntry(String friendKey, String friendName, long timestampMs) {
+            this.friendKey = friendKey;
+            this.friendName = friendName;
+            this.timestampMs = timestampMs;
+        }
+    }
+
     public static void recordFriendMoment(Context context, String friendKey, String friendName, long timestampMs) {
         if (friendKey == null || friendKey.trim().isEmpty() || timestampMs <= 0L) {
+            return;
+        }
+        recordFriendMoments(context,
+                Collections.singletonList(new FriendMomentEntry(friendKey, friendName, timestampMs)));
+    }
+
+    public static void recordFriendMoments(Context context, List<FriendMomentEntry> entries) {
+        if (entries == null || entries.isEmpty()) {
             return;
         }
         synchronized (LAST_SEND_LOCK) {
@@ -148,15 +168,28 @@ public final class LocketFriendExtras {
                         map = new JSONObject();
                     }
                 }
-                JSONObject prev = map.optJSONObject(friendKey);
-                if (prev != null && prev.optLong("ts", 0L) >= timestampMs) {
-                    return;
+                boolean changed = false;
+                for (FriendMomentEntry entry : entries) {
+                    if (entry == null
+                            || entry.friendKey == null
+                            || entry.friendKey.trim().isEmpty()
+                            || entry.timestampMs <= 0L) {
+                        continue;
+                    }
+                    String key = entry.friendKey;
+                    JSONObject prev = map.optJSONObject(key);
+                    if (prev != null && prev.optLong("ts", 0L) >= entry.timestampMs) {
+                        continue;
+                    }
+                    JSONObject jsonEntry = new JSONObject()
+                            .put("name", entry.friendName == null ? key : entry.friendName)
+                            .put("ts", entry.timestampMs);
+                    map.put(key, jsonEntry);
+                    changed = true;
                 }
-                JSONObject entry = new JSONObject()
-                        .put("name", friendName == null ? friendKey : friendName)
-                        .put("ts", timestampMs);
-                map.put(friendKey, entry);
-                LocketSettings.setFriendLastSendJson(context, map.toString());
+                if (changed) {
+                    LocketSettings.setFriendLastSendJson(context, map.toString());
+                }
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Failed to record friend moment timestamp", error);
             }

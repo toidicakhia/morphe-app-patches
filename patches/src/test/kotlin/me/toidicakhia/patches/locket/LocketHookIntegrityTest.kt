@@ -105,9 +105,9 @@ class LocketHookIntegrityTest {
             saveV17 >= 0 && clobberV17 > saveV17 && restoreV17 > clobberV17 && doneLabel > restoreV17,
             "Expected Move-to-top block to save/restore live v17 in v13 before :cover_top_btn_done",
         )
-        // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
-        // `move v3, v12` in dm2.a; both replacement branches must define it too.
-        assertTrue(compact.contains("const/4 v12, 0x0"))
+        // Shutter row returns early on cover layouts (dead policy-swap block removed).
+        assertTrue(compact.contains(":cover_native_shutter_stock"))
+        assertTrue(!compact.contains("const/4 v12, 0x0"))
         // Right-controls skip in rk2.a must guard on merged-lambda case a == 0.
         assertTrue(compact.contains("iget-byte v0, v0, Lhl2;->a:B"))
         assertTrue(compact.contains("Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;"))
@@ -143,13 +143,18 @@ class LocketHookIntegrityTest {
     fun `locket smali 4-bit opcodes never reference v16 or higher`() {
         val locketRoot = File(patchesRoot, "locket")
         val fourBitOpcodeWithHighReg = Regex(
-            """(?<![/\w-])(?:const/4|move(?:-object|-wide)?|invoke-(?:virtual|super|direct|static|interface)|i(?:get|put)(?:-[a-z]+)?|if-(?:eq|ne|lt|ge|gt|le))\s+.*?\bv(?:1[6-9]|[2-9]\d|[1-9]\d{2,})\b""",
+            """(?<![/\w-])(?:const/4|move(?:-object|-wide)?|invoke-(?:virtual|super|direct|static|interface)|i(?:get|put)(?:-[a-z]+)?|if-(?:eq|ne|lt|ge|gt|le)|instance-of|array-length|a(?:get|put)(?:-[a-z]+)?|(?:neg|not)-(?:int|long|float|double)|(?:int|long|float|double)-to-(?:int|long|float|double|byte|char|short)|[a-z]+-(?:int|long|float|double)/2addr)\s+.*?\bv(?:1[6-9]|[2-9]\d|[1-9]\d{2,})\b""",
         )
-        // Verify guard catches single-line Kotlin string calls and 3-digit v100..v199 registers.
+        // Verify guard catches single-line Kotlin string calls, 3-digit v100..v199 registers, and newly added opcodes.
         assertTrue(
             fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "invoke-static {v16}, Lfoo;->bar()V")"""),
         )
         assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "move-object v100, v1")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "add-int/2addr v16, v0")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "instance-of v16, v0, Lfoo;")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "aget-object v0, v16, v1")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "aput-byte v16, v0, v1")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "int-to-long v16, v0")"""))
         assertTrue(!fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "move-object/from16 v0, v16")"""))
         assertTrue(
             !fourBitOpcodeWithHighReg.containsMatchIn(
@@ -437,7 +442,7 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingGroupConstIdx,") &&
                 !historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingEmptyIdx,") &&
                 historyBridge.contains("scratchReadInMergePreamble"),
-            "Expected Hook 8 in Lao7.a to insert at notLoadingGroupConstIdx (not branch-target notLoadingEmptyIdx), verify move/from16 preamble + zero incoming branches + 0x37aa1aa7 group const, and preserve balanced Lgo6 h0/r",
+            "Expected Hook 8 in Lno7.a to insert at notLoadingGroupConstIdx (not branch-target notLoadingEmptyIdx), verify move/from16 preamble + zero incoming branches + 0x37aa1aa7 group const, and preserve balanced Lso6 h0/r",
         )
         assertTrue(
             historyBridge.contains("LocketHomePagerSettledCollectorFingerprint") &&
@@ -449,7 +454,7 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("homePageMethod.getInstruction(cameraFocusLocalIdx)") &&
                 historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusLocalIdx,") &&
                 !historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusBoxIdx,"),
-            "Expected Hook 9 in Ldu7.a and Hook 10 in Lhu7.d (inserted at cameraFocusLocalIdx after move-result-object, not branch-target cameraFocusBoxIdx) to clear historyVisibleFlag on real navigation transitions",
+            "Expected Hook 9 in Luu7.a and Hook 10 in Lyu7.d (inserted at cameraFocusLocalIdx after move-result-object, not branch-target cameraFocusBoxIdx) to clear historyVisibleFlag on real navigation transitions",
         )
 
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
@@ -543,7 +548,7 @@ class LocketHookIntegrityTest {
                 swipeStall.contains("const/4 v\$pagerSnapDistArgReg, 0x0") &&
                 swipeStall.contains(":history_pager_spring") &&
                 swipeStall.contains("PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a"),
-            "Expected Hook 2A/2B snappy spring (815.67f home + 1500f Lqse history) and Hook 3 raised pre-fling deadzone (0.02f)",
+            "Expected Hook 2A/2B snappy spring (815.67f home + 1500f Liue history) and Hook 3 raised pre-fling deadzone (0.02f)",
         )
         assertTrue(
             swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$OVERSCROLL_EFFECT_FIELD_REF") &&
@@ -555,7 +560,7 @@ class LocketHookIntegrityTest {
                 swipeStall.contains("invoke-virtual/range {v\$qwdReg .. v\$qwdReg}, \$INT_STATE_GET_REF") &&
                 swipeStall.contains("if-gtz v\$scratchReg, :return_false") &&
                 swipeStall.contains(":stock_not_scrolling"),
-            "Expected Hook 4 in Lhwd.F1 to gate startDragImmediately on vertical Lp34 pagers without active overscroll (Ll0b.c()) settling to page > 0 (if-gtz)",
+            "Expected Hook 4 in Lsxd.F1 to gate startDragImmediately on vertical Lf44 pagers without active overscroll (Ls1b.c()) settling to page > 0 (if-gtz)",
         )
         assertTrue(
             swipeStall.contains("iget-object v\$offsetScratchReg, v\$pagerStateReg, \$TARGET_PAGE_FIELD_REF") &&
@@ -563,13 +568,13 @@ class LocketHookIntegrityTest {
                 swipeStall.contains("cmpg-float v\$offsetScratchReg, v\$offsetScratchReg, v\$deadzoneReg") &&
                 swipeStall.contains("invoke-static {v\$thisReg, v\$availableLoReg}, \$VELOCITY_BOX_REF") &&
                 swipeStall.contains(":check_deadzone"),
-            "Expected Hook 5 in Lgu7.T to pass upward fling velocity through during Page 1 settle",
+            "Expected Hook 5 in Lxu7.S to pass upward fling velocity through during Page 1 settle",
         )
         val hook3ReplaceIdx = swipeStall.indexOf("preFlingMethod.replaceInstruction(")
         val hook5InsertIdx = swipeStall.indexOf("preFlingMethod.addInstructions(")
         assertTrue(
             hook3ReplaceIdx >= 0 && hook5InsertIdx > hook3ReplaceIdx,
-            "Expected Hook 3 replaceInstruction to run before Hook 5 addInstructions in Lgu7.T (bottom-to-top)",
+            "Expected Hook 3 replaceInstruction to run before Hook 5 addInstructions in Lxu7.S (bottom-to-top)",
         )
     }
 

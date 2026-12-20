@@ -26,7 +26,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -60,9 +59,7 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 public final class LocketFriendInfo {
     private static final String TAG = "LocketFriendInfo";
     private static final int VIRTUAL_ID_LIMIT = 400;
-    private static volatile String lastBadgeSignature = "";
-    private static volatile String lastStateSignature = "";
-    private static volatile String lastErrorSignature = "";
+    private static final int MAX_CACHED_USERS = 1000;
     static final long LAYOUT_SCAN_DEBOUNCE_MS = 250L;
     private static final Map<Activity, InstallSession> SESSIONS = new WeakHashMap<>();
     private static volatile boolean lifecycleRegistered;
@@ -149,6 +146,11 @@ public final class LocketFriendInfo {
         final ViewTreeObserver.OnGlobalLayoutListener layoutListener;
         ViewTreeObserver observedTree;
         View.OnAttachStateChangeListener attachListener;
+        WeakReference<FrameLayout> badgeLayerRef = new WeakReference<>(null);
+        WeakReference<View> badgeHostRef = new WeakReference<>(null);
+        String lastBadgeSignature = "";
+        String lastStateSignature = "";
+        String lastErrorSignature = "";
 
         InstallSession(FrameLayout decor, ScanDebouncer debouncer) {
             this.decorRef = new WeakReference<>(decor);
@@ -156,8 +158,24 @@ public final class LocketFriendInfo {
             this.layoutListener = debouncer::onLayout;
         }
 
+        void hideBadgeLayer() {
+            FrameLayout layer = badgeLayerRef.get();
+            if (layer != null) {
+                layer.removeAllViews();
+                layer.setVisibility(View.GONE);
+            }
+            lastBadgeSignature = "";
+        }
+
         void detach() {
             debouncer.cancel();
+            hideBadgeLayer();
+            FrameLayout layer = badgeLayerRef.get();
+            if (layer != null && layer.getParent() instanceof ViewGroup) {
+                ((ViewGroup) layer.getParent()).removeView(layer);
+            }
+            badgeLayerRef = new WeakReference<>(null);
+            badgeHostRef = new WeakReference<>(null);
             FrameLayout decor = decorRef.get();
             ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
                     ? observedTree
@@ -203,13 +221,19 @@ public final class LocketFriendInfo {
         }
     }
 
-    private static final Map<String, UserRecord> BY_UID = Collections.synchronizedMap(new LinkedHashMap<>());
+    private static final Map<String, UserRecord> BY_UID =
+            Collections.synchronizedMap(new LinkedHashMap<String, UserRecord>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, UserRecord> eldest) {
+                    return size() > MAX_CACHED_USERS;
+                }
+            });
 
     private LocketFriendInfo() {}
 
     /** Hooked on Lyc5;->c(Lwz3;)Ljava/lang/Object; and Llz3;->D(Ljava/lang/String;)Lmm0;. */
     public static void recordParsedUser(Object parsed) {
-        if (parsed == null) return;
+        if (parsed == null || LocketSettings.isPaused()) return;
         try {
             if ("km0".equals(parsed.getClass().getName())) {
                 recordUser(readObject(parsed, "a"));
@@ -222,7 +246,7 @@ public final class LocketFriendInfo {
     }
 
     public static void recordUser(Object user) {
-        if (user == null) return;
+        if (user == null || LocketSettings.isPaused()) return;
         try {
             String uid = readString(user, "a");
             if (uid == null || uid.isEmpty()) return;
@@ -300,12 +324,6 @@ public final class LocketFriendInfo {
         return null;
     }
 
-    public static List<UserRecord> allUsers() {
-        synchronized (BY_UID) {
-            return new ArrayList<>(BY_UID.values());
-        }
-    }
-
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         android.view.Window window = activity.getWindow();
@@ -315,19 +333,10 @@ public final class LocketFriendInfo {
         registerLifecycleCallbacks(activity);
         FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
-            attachDebouncedListener(activity, decor);
-            decor.postDelayed(
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            if (activity.isFinishing() || activity.isDestroyed() || !decor.isAttachedToWindow()) {
-                                return;
-                            }
-                            syncFriendListBadges(activity, decor);
-                            decor.postDelayed(this, 450L);
-                        }
-                    },
-                    450L);
+            InstallSession session = attachDebouncedListener(activity, decor);
+            if (session != null) {
+                session.debouncer.onLayout();
+            }
         });
     }
 
@@ -367,19 +376,19 @@ public final class LocketFriendInfo {
         };
     }
 
-    private static void attachDebouncedListener(Activity activity, FrameLayout decor) {
+    private static InstallSession attachDebouncedListener(Activity activity, FrameLayout decor) {
         if (activity == null
                 || activity.isFinishing()
                 || activity.isDestroyed()
                 || decor == null
                 || !decor.isAttachedToWindow()) {
-            return;
+            return null;
         }
         InstallSession previous;
         synchronized (SESSIONS) {
             InstallSession existing = SESSIONS.get(activity);
             if (existing != null && existing.decorRef.get() == decor && !existing.debouncer.isCancelled()) {
-                return;
+                return existing;
             }
             previous = existing;
             SESSIONS.remove(activity);
@@ -389,19 +398,22 @@ public final class LocketFriendInfo {
         }
         Scheduler scheduler = createMainScheduler();
         if (scheduler == null) {
-            return;
+            return null;
         }
+        final InstallSession[] sessionRef = new InstallSession[1];
         ScanDebouncer debouncer = new ScanDebouncer(scheduler, LAYOUT_SCAN_DEBOUNCE_MS, () -> {
-            if (activity.isFinishing() || activity.isDestroyed() || !decor.isAttachedToWindow()) {
+            InstallSession current = sessionRef[0];
+            if (current == null || activity.isFinishing() || activity.isDestroyed() || !decor.isAttachedToWindow()) {
                 return;
             }
-            syncFriendListBadges(activity, decor);
+            syncFriendListBadges(activity, decor, current);
         });
         InstallSession session = new InstallSession(decor, debouncer);
+        sessionRef[0] = session;
         ViewTreeObserver vto = decor.getViewTreeObserver();
         if (vto == null || !vto.isAlive()) {
             debouncer.cancel();
-            return;
+            return null;
         }
         session.observedTree = vto;
         vto.addOnGlobalLayoutListener(session.layoutListener);
@@ -424,6 +436,7 @@ public final class LocketFriendInfo {
         synchronized (SESSIONS) {
             SESSIONS.put(activity, session);
         }
+        return session;
     }
 
     private static void registerLifecycleCallbacks(Activity activity) {
@@ -488,8 +501,8 @@ public final class LocketFriendInfo {
         });
     }
 
-    private static void syncFriendListBadges(Activity activity, FrameLayout decor) {
-        if (LocketSettings.isPaused() || Build.VERSION.SDK_INT < 21 || BY_UID.isEmpty()) {
+    private static void syncFriendListBadges(Activity activity, FrameLayout decor, InstallSession session) {
+        if (LocketSettings.isPaused() || BY_UID.isEmpty()) {
             return;
         }
         try {
@@ -505,26 +518,26 @@ public final class LocketFriendInfo {
                 }
             }
             String state = BY_UID.size() + ":" + (hostRoot != null) + ":" + matches.size();
-            if (!state.equals(lastStateSignature)) {
-                lastStateSignature = state;
+            if (!state.equals(session.lastStateSignature)) {
+                session.lastStateSignature = state;
                 LocketLogger.d(
                         TAG,
                         "friends-ui users=" + BY_UID.size() + " header=" + (hostRoot != null) + " matches="
                                 + matches.size());
             }
             if (hostRoot == null || matches.isEmpty() || !(hostRoot instanceof ViewGroup)) {
-                hideBadgeLayer();
+                session.hideBadgeLayer();
                 return;
             }
-            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, hostRoot);
+            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, hostRoot, session);
             if (badgeLayer == null) {
                 return;
             }
             String sig = hostRoot.hashCode() + "|" + buildLayoutSignature(matches);
-            if (sig.equals(lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
+            if (sig.equals(session.lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
                 return;
             }
-            lastBadgeSignature = sig;
+            session.lastBadgeSignature = sig;
             badgeLayer.removeAllViews();
             if (badgeLayer.getVisibility() != View.VISIBLE) {
                 badgeLayer.setVisibility(View.VISIBLE);
@@ -556,8 +569,8 @@ public final class LocketFriendInfo {
             }
         } catch (Throwable error) {
             String err = String.valueOf(error);
-            if (!err.equals(lastErrorSignature)) {
-                lastErrorSignature = err;
+            if (!err.equals(session.lastErrorSignature)) {
+                session.lastErrorSignature = err;
                 LocketLogger.w(TAG, "syncFriendListBadges failed", error);
             }
         }
@@ -580,21 +593,9 @@ public final class LocketFriendInfo {
         return sb.toString();
     }
 
-    private static WeakReference<FrameLayout> activeBadgeLayer = new WeakReference<>(null);
-    private static WeakReference<View> activeBadgeHost = new WeakReference<>(null);
-
-    private static void hideBadgeLayer() {
-        FrameLayout layer = activeBadgeLayer.get();
-        if (layer != null) {
-            layer.removeAllViews();
-            layer.setVisibility(View.GONE);
-        }
-        lastBadgeSignature = "";
-    }
-
-    private static FrameLayout findOrCreateBadgeLayer(Activity activity, View hostRoot) {
-        FrameLayout existingLayer = activeBadgeLayer.get();
-        View existingHost = activeBadgeHost.get();
+    private static FrameLayout findOrCreateBadgeLayer(Activity activity, View hostRoot, InstallSession session) {
+        FrameLayout existingLayer = session.badgeLayerRef.get();
+        View existingHost = session.badgeHostRef.get();
         if (existingLayer != null && existingHost == hostRoot && existingLayer.getParent() == hostRoot) {
             return existingLayer;
         }
@@ -609,8 +610,8 @@ public final class LocketFriendInfo {
                 ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 : new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         root.addView(layer, params);
-        activeBadgeLayer = new WeakReference<>(layer);
-        activeBadgeHost = new WeakReference<>(hostRoot);
+        session.badgeLayerRef = new WeakReference<>(layer);
+        session.badgeHostRef = new WeakReference<>(hostRoot);
         return layer;
     }
 
@@ -752,7 +753,9 @@ public final class LocketFriendInfo {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label, value));
-            Toast.makeText(context, "Copied " + label, Toast.LENGTH_SHORT).show();
+            if (LocketUiKit.shouldShowClipboardToast()) {
+                Toast.makeText(context, "Copied " + label, Toast.LENGTH_SHORT).show();
+            }
         }
     }
 

@@ -71,12 +71,12 @@ public final class LocketCameraZoom {
     private static volatile ZoomController activeController;
     private static volatile ZoomController frontController;
     private static volatile ZoomController backController;
-    private static volatile Field stateHolderField;
-    private static volatile boolean stateHolderResolved;
-    private static volatile Field ratioReferenceField;
-    private static volatile boolean ratioReferenceResolved;
-    private static volatile Field zoomValueField;
-    private static volatile boolean zoomValueResolved;
+    private static final ConcurrentHashMap<Class<?>, Field> STATE_HOLDER_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_STATE_HOLDER_FIELDS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Class<?>, Field> RATIO_REFERENCE_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_RATIO_REFERENCE_FIELDS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Class<?>, Field> ZOOM_VALUE_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_ZOOM_VALUE_FIELDS = ConcurrentHashMap.newKeySet();
 
     private LocketCameraZoom() {}
 
@@ -173,6 +173,22 @@ public final class LocketCameraZoom {
                     continue;
                 }
                 TRACKED.remove(i);
+            }
+            // Enforce MAX_TRACKED even when all retained controllers have open sessions.
+            for (int i = 0; i < TRACKED.size() && TRACKED.size() >= MAX_TRACKED; ) {
+                ZoomController candidate = TRACKED.get(i);
+                if (candidate == activeController
+                        || candidate == lastController
+                        || candidate == frontController
+                        || candidate == backController) {
+                    i++;
+                    continue;
+                }
+                TRACKED.remove(i);
+            }
+            while (TRACKED.size() >= MAX_TRACKED) {
+                ZoomController evicted = TRACKED.remove(0);
+                clearStaticRefIfMatches(evicted);
             }
         }
     }
@@ -477,28 +493,34 @@ public final class LocketCameraZoom {
         return found;
     }
 
-    private static Field stateHolderField(Class<?> cls) {
-        if (!stateHolderResolved) {
-            stateHolderField = findField(cls, "i");
-            stateHolderResolved = true;
+    private static Field resolveCachedField(
+            Class<?> cls, String name, ConcurrentHashMap<Class<?>, Field> cache, java.util.Set<Class<?>> missing) {
+        Field cached = cache.get(cls);
+        if (cached != null) {
+            return cached;
         }
-        return stateHolderField;
+        if (missing.contains(cls)) {
+            return null;
+        }
+        Field found = findField(cls, name);
+        if (found != null) {
+            Field existing = cache.putIfAbsent(cls, found);
+            return existing != null ? existing : found;
+        }
+        missing.add(cls);
+        return null;
+    }
+
+    private static Field stateHolderField(Class<?> cls) {
+        return resolveCachedField(cls, "i", STATE_HOLDER_FIELDS, MISSING_STATE_HOLDER_FIELDS);
     }
 
     private static Field ratioReferenceField(Class<?> cls) {
-        if (!ratioReferenceResolved) {
-            ratioReferenceField = findField(cls, "i");
-            ratioReferenceResolved = true;
-        }
-        return ratioReferenceField;
+        return resolveCachedField(cls, "i", RATIO_REFERENCE_FIELDS, MISSING_RATIO_REFERENCE_FIELDS);
     }
 
     private static Field zoomValueField(Class<?> cls) {
-        if (!zoomValueResolved) {
-            zoomValueField = findField(cls, "a");
-            zoomValueResolved = true;
-        }
-        return zoomValueField;
+        return resolveCachedField(cls, "a", ZOOM_VALUE_FIELDS, MISSING_ZOOM_VALUE_FIELDS);
     }
 
     private static Field findField(Class<?> cls, String name) {

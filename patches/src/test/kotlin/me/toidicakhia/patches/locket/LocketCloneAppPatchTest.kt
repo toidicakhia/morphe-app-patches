@@ -101,6 +101,35 @@ class LocketCloneAppPatchTest {
     }
 
     @Test
+    fun `renames all original package-prefixed permission elements and matching uses-permission`() {
+        val original = "com.locket.Locket"
+        val xml = """
+            <manifest package="$original">
+                <permission android:name="$original.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature"/>
+                <permission android:name="$original.permission.C2D_MESSAGE" android:protectionLevel="signature"/>
+                <permission android:name="com.other.CUSTOM_PERM" android:protectionLevel="normal"/>
+                <uses-permission android:name="$original.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+                <uses-permission android:name="$original.permission.C2D_MESSAGE"/>
+                <uses-permission android:name="com.other.CUSTOM_PERM"/>
+                <uses-permission android:name="android.permission.CAMERA"/>
+                <application android:label="@string/app_name"/>
+            </manifest>
+        """.trimIndent()
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
+        fun attr(tag: String, key: String, index: Int) =
+            (doc.getElementsByTagName(tag).item(index) as Element).getAttribute("android:$key")
+
+        cloneLocketManifest(doc, "org.example.work", "Work")
+        assertEquals("org.example.work.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", attr("permission", "name", 0))
+        assertEquals("org.example.work.permission.C2D_MESSAGE", attr("permission", "name", 1))
+        assertEquals("com.other.CUSTOM_PERM", attr("permission", "name", 2))
+        assertEquals("org.example.work.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", attr("uses-permission", "name", 0))
+        assertEquals("org.example.work.permission.C2D_MESSAGE", attr("uses-permission", "name", 1))
+        assertEquals("com.other.CUSTOM_PERM", attr("uses-permission", "name", 2))
+        assertEquals("android.permission.CAMERA", attr("uses-permission", "name", 3))
+    }
+
+    @Test
     fun `finds X-Android-Package header sites across both orderings, add and set, and range invokes`() {
         val getPkg = ImmutableMethodReference("Landroid/content/Context;", "getPackageName",
             emptyList(), "Ljava/lang/String;")

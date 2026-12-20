@@ -107,8 +107,8 @@ public final class LocketLogger {
     private static final Pattern COOKIE_HEADER = Pattern.compile("(?i)(\\b(?:Set-)?Cookie[ \\t]*:[ \\t]*)[^\\r\\n]+");
     private static final Pattern SENSITIVE_HEADER = Pattern.compile(
             "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)[ \\t]*[:=][ \\t]*)[^\\s,\"'<>\\r\\n;}\\]]+");
-    private static final Pattern JSON_SECRET_FIELD =
-            Pattern.compile("(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key|token)\"\\s*:\\s*\")[^\"]+(\")");
+    private static final Pattern JSON_SECRET_FIELD = Pattern.compile(
+            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key|token|password|client_secret)\"\\s*:\\s*\")[^\"]+(\")");
     private static final Pattern GOOGLE_API_KEY_QUERY = Pattern.compile("(?i)([?&]key=)AIza[A-Za-z0-9_-]+");
     private static final Pattern GOOGLE_API_KEY = Pattern.compile("\\bAIza[0-9A-Za-z_-]{35}\\b");
     private static final Pattern JWT =
@@ -260,7 +260,7 @@ public final class LocketLogger {
                     logFile = file;
                     if (CLEAR_GENERATION.get() == initGeneration) {
                         trimFileLocked(file);
-                        loadRecentLinesLocked(file);
+                        loadRecentLinesLocked(file, initGeneration);
                     }
                 }
             } catch (Throwable error) {
@@ -544,8 +544,8 @@ public final class LocketLogger {
         report.append(saved).append('\n');
         report.append("\n=== RECENT PROCESS LOGCAT ===\n");
         String logcat = captureRecentLogcat(VIEWER_LOGCAT_LINES);
-        report.append(logcat.isEmpty() ? "(unavailable)" : logcat).append('\n');
-        return sanitize(report.toString());
+        report.append(logcat.isEmpty() ? "(unavailable)" : sanitize(logcat)).append('\n');
+        return report.toString();
     }
 
     private static void log(char level, String tag, String message, Throwable error) {
@@ -712,7 +712,15 @@ public final class LocketLogger {
         }
     }
 
-    private static void loadRecentLinesLocked(File target) {
+    static long clearGenerationForTest() {
+        return CLEAR_GENERATION.get();
+    }
+
+    static void loadRecentLinesForTest(File target, long initGeneration) {
+        loadRecentLinesLocked(target, initGeneration);
+    }
+
+    private static void loadRecentLinesLocked(File target, long initGeneration) {
         if (target == null || !target.isFile()) {
             return;
         }
@@ -731,6 +739,9 @@ public final class LocketLogger {
             return;
         }
         synchronized (LINES) {
+            if (CLEAR_GENERATION.get() != initGeneration) {
+                return;
+            }
             if (LINES.isEmpty()) {
                 LINES.addAll(tail);
             } else {
@@ -945,12 +956,14 @@ public final class LocketLogger {
                 return null;
             }
             boolean committed = false;
-            try (OutputStream output = resolver.openOutputStream(uri)) {
-                if (output == null) {
-                    return null;
+            try {
+                try (OutputStream output = resolver.openOutputStream(uri)) {
+                    if (output == null) {
+                        return null;
+                    }
+                    output.write(content.getBytes(StandardCharsets.UTF_8));
+                    output.flush();
                 }
-                output.write(content.getBytes(StandardCharsets.UTF_8));
-                output.flush();
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 resolver.update(uri, done, null, null);

@@ -455,7 +455,11 @@ final class LocketHsvColorPickerView extends LinearLayout {
                     out.append(Character.toUpperCase(c));
                 }
             }
-            return out.toString();
+            String filtered = out.toString();
+            if (source.subSequence(start, end).toString().equals(filtered)) {
+                return null;
+            }
+            return filtered;
         }
     }
 
@@ -550,7 +554,6 @@ final class LocketHsvColorPickerView extends LinearLayout {
         }
 
         void onHueOrSvChanged() {
-            lastShaderHue = -1f;
             invalidate();
         }
 

@@ -842,17 +842,29 @@ public final class LocketDraftStore {
         if (atomicRename(tmp, target)) {
             return true;
         }
-        try (FileOutputStream fos = new FileOutputStream(target, false)) {
-            fos.write(data);
-            fos.flush();
-            fos.getFD().sync();
-            return true;
-        } catch (IOException ex) {
-            logWarn("Failed replacing store file " + target.getName() + ": " + ex.getMessage());
-            return false;
-        } finally {
-            deleteFileQuietly(tmp);
+        File backup = new File(parent, target.getName() + ".bak");
+        boolean backedUp = false;
+        if (target.exists()) {
+            deleteFileQuietly(backup);
+            if (!target.renameTo(backup)) {
+                logWarn("Failed creating backup before replacing " + target.getName());
+                deleteFileQuietly(tmp);
+                return false;
+            }
+            backedUp = true;
         }
+        if (tmp.renameTo(target)) {
+            if (backedUp) {
+                deleteFileQuietly(backup);
+            }
+            return true;
+        }
+        if (backedUp && !backup.renameTo(target)) {
+            logWarn("Failed restoring backup for " + target.getName());
+        }
+        logWarn("Failed replacing store file " + target.getName());
+        deleteFileQuietly(tmp);
+        return false;
     }
 
     private static String readUtf8Bounded(File file, long maxBytes) {

@@ -196,6 +196,10 @@ public final class LocketHistoryBridge {
         }
 
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+        boolean vipActive = LocketSettings.VIP_AUTO_SAVE.isActive();
+        if (!searchActive && !vipActive) {
+            return rawPhotos;
+        }
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
         boolean filtering = filter.isActive();
         Set<String> bookmarkedUids;

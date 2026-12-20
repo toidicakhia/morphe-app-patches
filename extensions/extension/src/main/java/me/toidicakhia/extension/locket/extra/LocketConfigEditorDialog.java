@@ -231,7 +231,9 @@ final class LocketConfigEditorDialog {
         footer.setLayoutParams(footerLp);
 
         TextView copyBtn = LocketUiKit.buildModalButton(activity, "Copy", LocketUiKit.BUTTON_OUTLINED, () -> {
-            String toCopy = currentText[0];
+            String query = search.getText() == null ? "" : search.getText().toString();
+            String toCopy = (snapshot == null || snapshot.isEmpty()) ? "" : formatRemoteSnapshotText(snapshot, query);
+            currentText[0] = toCopy;
             if (toCopy == null || toCopy.isEmpty()) {
                 Toast.makeText(activity, "Nothing to copy", Toast.LENGTH_SHORT).show();
                 return;
@@ -779,6 +781,34 @@ final class LocketConfigEditorDialog {
                 new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        TextView errorView = new TextView(activity);
+        errorView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        errorView.setTextColor(LocketUiKit.COLOR_DANGER);
+        errorView.setTypeface(LocketFonts.brandRegular(activity));
+        errorView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        errorView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        errorView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams errorLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        errorLp.topMargin = LocketUiKit.dp(activity, 6);
+        body.addView(errorView, errorLp);
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (errorView.getVisibility() == View.VISIBLE) {
+                    errorView.setText("");
+                    errorView.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
         final Dialog[] dialogRef = new Dialog[1];
         int gapPx = LocketUiKit.dp(activity, LocketUiKit.BUTTON_GAP_DP);
 
@@ -844,7 +874,14 @@ final class LocketConfigEditorDialog {
         actionBar.addView(cancelBtn, cancelLp);
 
         TextView saveBtn = LocketUiKit.buildModalButton(activity, "Save override", LocketUiKit.BUTTON_PRIMARY, () -> {
-            LocketSettings.setConfigOverride(activity, key, input.getText() == null ? "" : input.getText().toString());
+            String rawValue = input.getText() == null ? "" : input.getText().toString();
+            String validationError = validateConfigOverrideValue(rawValue);
+            if (validationError != null) {
+                errorView.setText(validationError);
+                errorView.setVisibility(View.VISIBLE);
+                return;
+            }
+            LocketSettings.setConfigOverride(activity, key, rawValue);
             LocketPreferences.flush(activity);
             onChanged.run();
             if (dialogRef[0] != null) {
@@ -859,5 +896,20 @@ final class LocketConfigEditorDialog {
         Dialog editorDialog = LocketUiKit.createDarkDialog(activity, body, true);
         dialogRef[0] = editorDialog;
         return LocketUiKit.showIfAlive(activity, editorDialog) ? editorDialog : null;
+    }
+
+    static final int MAX_CONFIG_OVERRIDE_LENGTH = 8192;
+
+    static String validateConfigOverrideValue(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw.indexOf('\n') >= 0 || raw.indexOf('\r') >= 0) {
+            return "Config overrides cannot contain line breaks. Remove newlines before saving.";
+        }
+        if (raw.length() > MAX_CONFIG_OVERRIDE_LENGTH) {
+            return "Config override exceeds " + MAX_CONFIG_OVERRIDE_LENGTH + " characters (" + raw.length() + ").";
+        }
+        return null;
     }
 }

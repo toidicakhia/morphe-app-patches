@@ -22,6 +22,8 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -180,11 +182,36 @@ public final class LocketVipStore {
         return clean != null && VIP_FAST_SET.contains(clean);
     }
 
+    /** Lock-free UI-thread count against already-loaded VIP set (never blocks on LOCK or disk). */
+    public static int getVipCountFast() {
+        return VIP_FAST_SET.size();
+    }
+
     /** Runs a task on the dedicated VIP store IO executor. */
     public static void executeIo(Runnable task) {
         if (task != null) {
             IO_EXECUTOR.execute(task);
         }
+    }
+
+    /** Updates VIP membership off the UI thread and invokes {@code onDone} on the main thread. */
+    public static void setVipAsync(Context context, String uid, String displayName, boolean vip, Runnable onDone) {
+        final Context appCtx =
+                context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        IO_EXECUTOR.execute(() -> {
+            setVip(appCtx, uid, displayName, vip);
+            if (onDone != null) {
+                try {
+                    Looper main = Looper.getMainLooper();
+                    if (main != null) {
+                        new Handler(main).post(onDone);
+                        return;
+                    }
+                } catch (Throwable ignored) {
+                }
+                onDone.run();
+            }
+        });
     }
 
     public static void setVip(Context context, String uid, String displayName, boolean vip) {
@@ -509,7 +536,13 @@ public final class LocketVipStore {
             conn.setConnectTimeout(connectTimeoutMs);
             conn.setReadTimeout(readTimeoutMs);
             conn.setRequestMethod("GET");
-            int code = conn.getResponseCode();
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (IOException | RuntimeException ex) {
+                conn.disconnect();
+                throw ex;
+            }
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 String location = conn.getHeaderField("Location");
                 conn.disconnect();
@@ -561,7 +594,13 @@ public final class LocketVipStore {
             return false;
         }
         try {
-            int code = conn.getResponseCode();
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (IOException | RuntimeException ex) {
+                conn.disconnect();
+                throw ex;
+            }
             if (code < 200 || code >= 300) {
                 return false;
             }

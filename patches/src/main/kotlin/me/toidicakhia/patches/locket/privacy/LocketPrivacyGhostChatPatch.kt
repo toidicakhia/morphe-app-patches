@@ -39,6 +39,8 @@ import me.toidicakhia.patches.locket.LocketGroupMarkAsReadFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.history.writesRegister
+import me.toidicakhia.patches.locket.lastReturnVoidIndex
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -68,19 +70,13 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
         // Install the floating Chat header Mark-as-Read eye button in MainActivity.onCreate.
         // MainActivity.onCreate has .locals 16 (p0=v16), so range-form invoke is required.
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            val retIdx = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            if (retIdx < 0) {
-                throw PatchException("Could not locate return-void in MainActivity.onCreate.")
-            }
+            val retIdx = lastReturnVoidIndex(this, "MainActivity.onCreate")
             addInstruction(retIdx, "invoke-static/range {p0 .. p0}, $GHOST_MODE->install(Landroid/app/Activity;)V")
         }
 
         // Capture active Ld87 ChatViewModel on construction and clear it on ViewModel.onCleared (Ld87.d).
         val chatInit = LocketChatViewModelInitFingerprint.matchSingle().method
-        val chatInitRet = chatInit.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (chatInitRet < 0) {
-            throw PatchException("Could not locate return-void in Ld87.<init>.")
-        }
+        val chatInitRet = lastReturnVoidIndex(chatInit, "Ld87.<init>")
         chatInit.addInstruction(chatInitRet,
             "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureActiveChat(Ljava/lang/Object;)V")
 
@@ -100,7 +96,13 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             throw PatchException("Could not locate Ly77.<init> in Lug0.invokeSuspend.")
         }
         val lm77Range = autoBody[lm77InitIdx] as RegisterRangeInstruction
+        if (lm77Range.registerCount < 4) {
+            throw PatchException(
+                "Expected at least 4 range registers for Ly77.<init> in Lug0.invokeSuspend, found ${lm77Range.registerCount}.",
+            )
+        }
         val vmReg = lm77Range.startRegister + 1
+        val tsLoReg = vmReg + 1
         val tsHiReg = vmReg + 2
 
         val scopeIdx = (lm77InitIdx - 1 downTo 0).firstOrNull { idx ->
@@ -111,6 +113,14 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
         if (scopeVmReg != vmReg) {
             throw PatchException(
                 "Register mismatch in Lug0.invokeSuspend: Llz3.W uses v$scopeVmReg, Ly77.<init> uses v$vmReg.",
+            )
+        }
+        val tsModifiedBetween = (scopeIdx until lm77InitIdx).any { idx ->
+            writesRegister(autoBody[idx], tsLoReg) || writesRegister(autoBody[idx], tsHiReg)
+        }
+        if (tsModifiedBetween) {
+            throw PatchException(
+                "Timestamp registers v$tsLoReg..v$tsHiReg are written between Llz3.W ($scopeIdx) and Ly77.<init> ($lm77InitIdx) in Lug0.invokeSuspend.",
             )
         }
         autoReadMethod.addInstruction(scopeIdx,

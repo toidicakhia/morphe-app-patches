@@ -59,7 +59,21 @@ final class LocketDraftReflect {
             }
         }
         Object unit = unitField != null ? unitField.get(null) : null;
-        InvocationHandler ignoreProgress = (proxy, method, args) -> unit;
+        InvocationHandler ignoreProgress = (proxy, method, args) -> {
+            String name = method.getName();
+            if (method.getDeclaringClass() == Object.class) {
+                if ("toString".equals(name)) {
+                    return "LocketDraftReflectProgress";
+                }
+                if ("hashCode".equals(name)) {
+                    return System.identityHashCode(proxy);
+                }
+                if ("equals".equals(name)) {
+                    return proxy == (args != null && args.length > 0 ? args[0] : null);
+                }
+            }
+            return unit;
+        };
         Object callback = Proxy.newProxyInstance(
                 LocketDraftReflect.class.getClassLoader(), new Class<?>[] {functionClass}, ignoreProgress);
         Method finalize = draftStore.getClass().getMethod("c", captureClass, functionClass);
@@ -134,9 +148,9 @@ final class LocketDraftReflect {
     }
 
     static Object[] findStateFlow(Object captureVm, Class<?> captureStateClass) throws Exception {
-        // 2.5.2: the VM's fm2 CaptureState flow is field "m" (exposed read-only
+        // 2.6.2: the VM's um2 CaptureState flow is field "m" (exposed read-only
         // as "n"); field "p" is an unrelated holder flow (null in photo mode).
-        // Pick the first candidate flow whose value is an fm2.
+        // Pick the first candidate flow whose value is an um2.
         Object stateFlow = null;
         Object current = null;
         for (String fieldName : new String[] {"m", "p"}) {

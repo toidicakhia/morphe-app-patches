@@ -19,19 +19,22 @@ public final class LocketSpoofs {
      * PastMomentStreak.count deserialization hook (m1b.c).
      */
     public static double spoofStreakCount(double original) {
-        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
-        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive() || days <= 0) {
+        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive()) {
             return original;
         }
-        return days;
+        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
+        return days > 0 ? days : original;
     }
 
     /**
      * Clock-reference hook: every System.currentTimeMillis callable ref.
      */
     public static long nowMillis() {
-        if (LocketSettings.TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
-            return LocketSettings.TIME_SPOOF_MILLIS.get();
+        if (LocketSettings.TIME_SPOOF_ENABLED.isActive()) {
+            long spoofed = LocketSettings.TIME_SPOOF_MILLIS.get();
+            if (spoofed > 0L) {
+                return spoofed;
+            }
         }
         return System.currentTimeMillis();
     }

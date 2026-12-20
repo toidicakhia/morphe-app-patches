@@ -245,6 +245,7 @@ public final class LocketBiometricLock {
         return addedByLock;
     }
 
+    /** Requires Android 9 (API 28+); device credential fallback requires Android 11 (API 30+). */
     public static void apply(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < 28) {
             return;
@@ -504,7 +505,10 @@ public final class LocketBiometricLock {
 
             TextView hint = new TextView(activity);
             hint.setTag(HINT_TAG);
-            hint.setText("Unlock with fingerprint, face, or your device PIN.");
+            hint.setText(
+                    Build.VERSION.SDK_INT >= 30
+                            ? "Unlock with fingerprint, face, or your device PIN."
+                            : "Unlock with fingerprint or face.");
             hint.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             hint.setTypeface(LocketFonts.brandRegular(activity));
@@ -675,7 +679,10 @@ public final class LocketBiometricLock {
         cancelActivePrompt();
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                 .setTitle("Unlock Locket")
-                .setSubtitle("Use fingerprint, face, or device PIN");
+                .setSubtitle(
+                        Build.VERSION.SDK_INT >= 30
+                                ? "Use fingerprint, face, or device PIN"
+                                : "Use fingerprint or face");
         boolean hasStrongBiometric = true;
         if (Build.VERSION.SDK_INT >= 30) {
             BiometricManager biometricManager = activity.getSystemService(BiometricManager.class);

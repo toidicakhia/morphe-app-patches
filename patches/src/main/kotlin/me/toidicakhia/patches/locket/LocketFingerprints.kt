@@ -169,9 +169,9 @@ internal object LocketWidgetAlarmScheduleFingerprint : Fingerprint(name = "invok
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), filters = listOf(string("widget_refresh_periodic")))
 
 /**
- * Home-screen widget renderer entry in 2.5.1 (`erg.j`, `qjg.j` in 2.4.1).
+ * Home-screen widget renderer entry (`Lkug.j`).
  * Takes `(Bundle, WidgetPresentation, WidgetImages, PendingIntent)` and returns
- * the built `RemoteViews`; `erg.a` holds the `Context`.
+ * the built `RemoteViews`; `Lkug.a` holds the `Context`.
  */
 internal object LocketWidgetRenderFingerprint : Fingerprint(
     definingClass = "Lkug;",
@@ -561,8 +561,8 @@ internal object LocketDraftMediaWriteFingerprint : Fingerprint(definingClass = "
     parameters = listOf("Lsb9;", "Lzib;"), returnType = "Lu3e;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), filters = listOf(string(".pending")))
 
-// 2.5.1 CameraX preview surface-provider delegation: Lp92.b(Lvcf;)V fetches
-// Lutb.getSurfaceProvider() (field e holds the PreviewView).
+// CameraX preview surface-provider delegation: Lga2.b(Lvcf;)V fetches
+// PreviewView.getSurfaceProvider() (field e holds the PreviewView).
 internal object LocketPreviewProviderFetchFingerprint : Fingerprint(definingClass = "Lga2;", name = "b",
     parameters = listOf("Lvcf;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
@@ -582,7 +582,7 @@ internal object LocketWidgetPushHandlerFingerprint : Fingerprint(
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
- * Camera screen layout calculation in 2.5.1 (`gk2.a`, the BoxWithConstraints
+ * Camera screen layout calculation (`Lxk2.a`, the BoxWithConstraints
  * content lambda): derives the preview side and the leftover spacing from
  * the maximum width/height budget. The Compact camera layout patch shrinks
  * the preview side when the budget goes negative on short cover displays.
@@ -592,7 +592,7 @@ internal object LocketCameraLayoutFingerprint : Fingerprint(definingClass = "Lxk
     returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
- * Stock right-controls content in 2.5.1 (`qk2.a`): the flip /
+ * Stock right-controls content (`Lhl2.a`): the flip /
  * captions / close column rendered inside the capture footer. The
  * Compact camera layout patch skips its compose body on cover screens
  * so the stock flip camera button (the duplicated rotate control at
@@ -604,7 +604,7 @@ internal object LocketRightControlsContentFingerprint : Fingerprint(definingClas
     returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
- * Camera viewfinder composable in 2.5.1 (`xg7.a`, the synthetic
+ * Camera viewfinder composable (`Lph7.a`, the synthetic
  * lambda invoked by the preview Box): its `AndroidView` modifier
  * clips the preview with a 60% `RoundedCornerShape`, which renders
  * as a circle on the square cover viewfinder. The Compact camera
@@ -618,7 +618,7 @@ internal object LocketPreviewShapeFingerprint : Fingerprint(definingClass = "Lph
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), filters = listOf(literal(0x42700000)))
 
 /**
- * Capture footer content in 2.5.1 (`mk2.f`, the capture footer
+ * Capture footer content (`Ldl2.f`, the capture footer
  * AnimatedVisibility content): its root Column policy is created here.
  * The Compact camera layout patch flips the footer alignment to the
  * end edge on cover screens.
@@ -637,7 +637,7 @@ internal object LocketCaptureFooterFingerprint : Fingerprint(
 )
 
 /**
- * Right-controls button construction in 2.5.1 (`qk2.<init>` with the
+ * Right-controls button construction (`Lhl2.<init>` with the
  * flip/captions callbacks). The Compact camera layout patch captures
  * the flip callback from here for its cover rail overlay.
  */
@@ -659,7 +659,7 @@ internal object LocketFlipButtonInitFingerprint : Fingerprint(
 )
 
 /**
- * Host activity result callback in 2.5.1 (`z83.onActivityResult`, the
+ * Host activity result callback (`Lp93.onActivityResult`, the
  * obfuscated ComponentActivity base of MainActivity). The Compact
  * camera layout patch intercepts the cover rail picker's request code
  * here and forwards the picked Uri to the captured stock callbacks.
@@ -677,7 +677,7 @@ internal object LocketActivityResultFingerprint : Fingerprint(
 )
 
 /**
- * Preview-side controls construction in 2.5.1 (`fpg.<init>` carrying
+ * Preview-side controls construction (`Ljsg.<init>` carrying
  * the flash/retake/gallery callbacks). The Compact camera layout
  * patch captures those callbacks for its cover rail overlay.
  */
@@ -700,7 +700,7 @@ internal object LocketPreviewControlsInitFingerprint : Fingerprint(
 )
 
 /**
- * Picker result dispatcher constructions in 2.5.1 (`sm.<init>` merged
+ * Picker result dispatcher constructions (`Lhn.<init>` merged
  * synthetic callbacks). The Compact camera layout patch captures the
  * mode 6 (camera library import) instance from these constructors so
  * its cover rail picker can deliver picks to the stock handler.
@@ -730,7 +730,7 @@ internal object LocketGmZuInitFingerprint : Fingerprint(
 
 /**
  * Root screen composables carrying an inlined copy of the bottom
- * navigation dock in 2.5.1 (`ct7.c` and `s94.t`, each sizing the dock
+ * navigation dock (`Ldu7.c` and `Lla4.l`, each sizing the dock
  * pill with a 203dp width constant). The Compact camera layout patch
  * zeroes that width on cover screens, hiding the dock.
  */
@@ -779,7 +779,7 @@ internal object LocketDockLg2Fingerprint : Fingerprint(
 )
 
 /**
- * Capture footer construction in 2.5.1 (`rk2.<init>` carrying the
+ * Capture footer construction (`Lil2.<init>` carrying the
  * compose slot). The Compact camera layout patch captures that slot
  * for its compose rail overlay.
  */
@@ -803,7 +803,7 @@ internal object LocketSendFooterInitFingerprint : Fingerprint(
 )
 
 /**
- * Send-action lambda construction in 2.5.1 (`b17.<init>` synthetic
+ * Send-action lambda construction (`Lv17.<init>` synthetic
  * five-arg constructor). Byte kind 22 is the stock send action whose
  * handler marks the send state and launches the upload pipeline.
  * The Compact camera layout patch captures that instance for its
@@ -824,8 +824,8 @@ internal object LocketSendActionInitFingerprint : Fingerprint(
 )
 
 /**
- * Prepared-media state read in 2.5.1 (`xs7.h` casts the holder value
- * to `s79`). The Compact camera layout patch captures that holder so
+ * Prepared-media state read (`Lyt7.h` casts the holder value
+ * to `Lsb9`). The Compact camera layout patch captures that holder so
  * its compose rail overlay can read the live prepared media.
  */
 internal object LocketPreparedMediaReadFingerprint : Fingerprint(definingClass = "Lyt7;", name = "h",
@@ -833,7 +833,7 @@ internal object LocketPreparedMediaReadFingerprint : Fingerprint(definingClass =
     returnType = "Lsb9;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL))
 
 /**
- * Send reactor lambda construction in 2.5.1 (`qf.<init>` synthetic
+ * Send reactor lambda construction (`Lig.<init>` synthetic
  * six-arg constructor). Byte kind 3 is the stock send reactor: it
  * marks the pending media, then invokes the send action with its
  * completion callback. The Compact camera layout patch captures
@@ -855,7 +855,7 @@ internal object LocketSendReactorInitFingerprint : Fingerprint(
 )
 
 /**
- * Video-mode sync effect construction in 2.5.1 (`yi2.<init>`
+ * Video-mode sync effect construction (`Loj2.<init>`
  * carrying the capture-mode state holders). Its mode holder is
  * synced into the capture controller by a stock effect; the
  * Compact camera layout patch captures the instance so the cover
@@ -882,7 +882,7 @@ internal object LocketVideoModeEffectInitFingerprint : Fingerprint(
 )
 
 /**
- * Flash/retake button emit in 2.5.1 (`fpg.a`). On cover screens
+ * Flash/retake button emit (`Ljsg.a`). On cover screens
  * the Compact camera layout patch skips it: the stock footer
  * column alignment leaves it peeking at the bottom-right corner
  * while the rail overlay already provides the flash toggle.
@@ -911,7 +911,7 @@ internal object LocketShutterRowFingerprint : Fingerprint(
 )
 
 /**
- * Stock Photo/Video mode pill (`ug8.b`, tagged `"camera-mode-selector"` /
+ * Stock Photo/Video mode pill (tagged `"camera-mode-selector"` /
  * `"camera-mode-knob"`). Skipped on cover screens because the cover rail
  * overlay draws its own Photo/Video pill synced with tap-to-record.
  */
@@ -925,7 +925,7 @@ internal object LocketCameraModeSelectorFingerprint : Fingerprint(
 )
 
 /**
- * History viewer BoxWithConstraints body (`sn7.a`). Computes the card side
+ * History viewer BoxWithConstraints body (`Lno7.a`). Computes the card side
  * length (`cardSize`) from width only and places the reply/activity bar at
  * `navBar + 102dp`. On cover screens the Compact camera layout patch clamps
  * `cardSize` to the available height and tightens the reply bar offset.
@@ -941,7 +941,7 @@ internal object LocketHistoryViewerLayoutFingerprint : Fingerprint(
 )
 
 /**
- * History card composable (`ok7.c`, tagged `"history-card-photo"` and
+ * History card composable (`Lgl7.c`, tagged `"history-card-photo"` and
  * `"history-card-byline"`). Reserves `navBar + 158dp` at the bottom of its
  * Column; on cover screens the Compact camera layout patch tightens this to
  * match the lowered reply bar.
@@ -956,7 +956,7 @@ internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
 )
 
 /**
- * History bottom accessories row (`rs7.a`, tagged `"home-history-accessories"`).
+ * History bottom accessories row (`Lst7.a`, tagged `"home-history-accessories"`).
  * Renders the Gallery (view all lockets) and Share buttons at the bottom of the
  * History viewer. On Z Flip cover screens, the Compact camera layout patch moves
  * Share next to Gallery and adds a Move-to-top button on the right.
@@ -970,7 +970,7 @@ internal object LocketHistoryAccessoriesFingerprint : Fingerprint(
 )
 
 /**
- * Primary shared Compose Avatar composable in 2.5.1 (`ud7.k`, `ux7.c` in 2.4.1, with callers
+ * Primary shared Compose Avatar composable (`Lne7.k`, with callers
  * across history, activity, chats, friends, and profile). `p0` is the avatar URL `String`,
  * `p4` is the Compose `Modifier` (`La5a;`, defaulted when `p14 & 8 != 0`).
  */
@@ -997,7 +997,7 @@ internal object LocketAvatarComposableFingerprint : Fingerprint(
 )
 
 /**
- * Secondary remote image composable in 2.5.1 (`xu9.e`, `gr9.e` in 2.4.1), used by group avatar
+ * Secondary remote image composable (`Ldw9.e`), used by group avatar
  * call sites (`group-byline-avatar`, `group-avatar-upload`). `p0` is the URL `String`, `p1` is
  * the key/tag `String`, and `p2` is the required Compose `Modifier` (`La5a;`).
  */
@@ -1027,9 +1027,8 @@ internal object LocketRemoteImageComposableFingerprint : Fingerprint(
 )
 
 /**
- * CaptureViewModel constructor in 2.5.1 (`pm2.<init>`, `ql2.<init>` in 2.4.1).
- * Holds draft store (`b:Lpo4;`), session (`l:UUID;`), and `MutableStateFlow<Lem2>` (`m:Lrve;`).
- * Verified register layout in 2.5.1 `base.apk`: regs=17, locals=11, paramRegs=6, p0=v11.
+ * CaptureViewModel constructor (`Lfn2.<init>`).
+ * Holds draft store (`b:Lpo4;`), session (`l:UUID;`), and `MutableStateFlow<Lum2>` (`m:Lrve;`).
  */
 internal object LocketCaptureViewModelInitFingerprint : Fingerprint(
     definingClass = "Lfn2;",

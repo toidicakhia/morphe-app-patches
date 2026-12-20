@@ -28,6 +28,7 @@ import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val LOOKUP =
@@ -55,6 +56,7 @@ val locketUsernameLookupPatch = bytecodePatch(
         }
 
         LocketCallableInvokeFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lwr5;.a")
             addInstructions(
                 0,
                 """

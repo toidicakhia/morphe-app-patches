@@ -199,7 +199,7 @@ val locketRecordVideoPatch = bytecodePatch(
         val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             returnIndex,
-            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16).
             "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
         )
     }

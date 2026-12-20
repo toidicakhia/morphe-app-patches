@@ -47,6 +47,9 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.lang.ref.WeakReference;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.toidicakhia.extension.locket.LocketFonts;
@@ -59,6 +62,11 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 final class LocketToolsDialogs {
 
     private static final int COLOR_LOG_WELL = 0xFF0E0E10;
+    private static final ExecutorService FRIEND_INFO_EXECUTOR = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "LocketFriendInfo");
+        t.setDaemon(true);
+        return t;
+    });
 
     private LocketToolsDialogs() {}
 
@@ -146,8 +154,8 @@ final class LocketToolsDialogs {
                 () -> copyTextToClipboard(
                         activity,
                         "Locket Extra logs",
-                        LocketUiKit.truncateForClipboard(LocketLogger.sanitize(
-                                logText.getText() != null ? logText.getText().toString() : "")),
+                        LocketLogger.sanitize(
+                                logText.getText() != null ? logText.getText().toString() : ""),
                         "Logs copied"));
 
         TextView closeBtn = LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_PRIMARY, () -> {
@@ -177,21 +185,37 @@ final class LocketToolsDialogs {
             }
         });
 
+        final WeakReference<Activity> logActivityRef = new WeakReference<>(activity);
+        final WeakReference<Dialog> logDialogWeak = new WeakReference<>(logsDialog);
+        final WeakReference<TextView> logTextWeak = new WeakReference<>(logText);
+        final WeakReference<ScrollView> logScrollWeak = new WeakReference<>(logScroll);
         Thread logcatThread = new Thread(
                 () -> {
                     String nativeLog = LocketLogger.captureRecentLogcat(500);
-                    activity.runOnUiThread(() -> {
-                        if (cleared[0] || !LocketUiKit.isActivityAlive(activity) || !logsDialog.isShowing()) {
+                    Activity a = logActivityRef.get();
+                    if (a == null || !LocketUiKit.isActivityAlive(a)) {
+                        return;
+                    }
+                    a.runOnUiThread(() -> {
+                        Activity uiActivity = logActivityRef.get();
+                        Dialog d = logDialogWeak.get();
+                        TextView tv = logTextWeak.get();
+                        ScrollView sv = logScrollWeak.get();
+                        if (cleared[0]
+                                || uiActivity == null
+                                || d == null
+                                || tv == null
+                                || !LocketUiKit.isActivityAlive(uiActivity)
+                                || !d.isShowing()) {
                             return;
                         }
                         boolean shouldScrollToBottom = followTail[0];
                         String sanitizedNativeLog = LocketLogger.sanitize(nativeLog);
-                        String current =
-                                logText.getText() != null ? logText.getText().toString() : "";
-                        logText.setText(current + "\n\n=== Recent process logcat (native included) ===\n"
+                        String current = tv.getText() != null ? tv.getText().toString() : "";
+                        tv.setText(current + "\n\n=== Recent process logcat (native included) ===\n"
                                 + (sanitizedNativeLog.isEmpty() ? "No logcat output." : sanitizedNativeLog));
-                        if (shouldScrollToBottom) {
-                            logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+                        if (shouldScrollToBottom && sv != null) {
+                            sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
                         }
                     });
                 },
@@ -246,11 +270,18 @@ final class LocketToolsDialogs {
                 return;
             }
             try {
-                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(inviteUrl[0])));
+                Uri uri = Uri.parse(inviteUrl[0]);
+                String scheme = uri.getScheme();
+                if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
+                    status.setTextColor(LocketUiKit.COLOR_DANGER);
+                    status.setText("Invalid invite link.");
+                    return;
+                }
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 if (dialogRef[0] != null) {
                     dialogRef[0].dismiss();
                 }
-            } catch (ActivityNotFoundException ignored) {
+            } catch (ActivityNotFoundException | SecurityException ignored) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
                 status.setText("Couldn't open Locket's invite screen.");
             }
@@ -524,7 +555,7 @@ final class LocketToolsDialogs {
 
         final Dialog[] dialogRef = new Dialog[1];
         final AtomicInteger requestSeq = new AtomicInteger(0);
-        final Thread[] activeThread = new Thread[1];
+        final Future<?>[] activeLookup = new Future<?>[1];
         final Handler mainHandler = new Handler(Looper.getMainLooper());
         final Runnable[] activeTimeout = new Runnable[1];
         final boolean[] loading = {false};
@@ -538,10 +569,10 @@ final class LocketToolsDialogs {
                 mainHandler.removeCallbacks(activeTimeout[0]);
                 activeTimeout[0] = null;
             }
-            Thread worker = activeThread[0];
-            activeThread[0] = null;
+            Future<?> worker = activeLookup[0];
+            activeLookup[0] = null;
             if (worker != null) {
-                worker.interrupt();
+                worker.cancel(true);
             }
         };
 
@@ -593,71 +624,109 @@ final class LocketToolsDialogs {
             activeTimeout[0] = timeoutTask;
             mainHandler.postDelayed(timeoutTask, LocketUsernameLookup.FRIEND_INFO_DEADLINE_MS);
 
-            Thread worker = new Thread(
-                    () -> {
-                        LocketUsernameLookup.FriendProfile profile = LocketUsernameLookup.lookupUserBlocking(query);
-                        mainHandler.post(() -> {
-                            if (seq != requestSeq.get()
-                                    || !LocketUiKit.isActivityAlive(activity)
-                                    || dialogRef[0] == null
-                                    || !dialogRef[0].isShowing()) {
-                                return;
-                            }
-                            if (activeTimeout[0] != null) {
-                                mainHandler.removeCallbacks(activeTimeout[0]);
-                                activeTimeout[0] = null;
-                            }
-                            activeThread[0] = null;
-                            resetToIdle.run();
+            final WeakReference<Activity> activityWeak = new WeakReference<>(activity);
+            final WeakReference<Dialog> dialogWeak = new WeakReference<>(dialogRef[0]);
+            final WeakReference<TextView> statusWeak = new WeakReference<>(status);
+            final WeakReference<ProgressBar> spinnerWeak = new WeakReference<>(spinner);
+            final WeakReference<TextView> lookupBtnWeak = new WeakReference<>(lookupBtnRef[0]);
+            final WeakReference<TextView> closeBtnWeak = new WeakReference<>(closeOrCancelRef[0]);
+            final WeakReference<View> resultCardWeak = new WeakReference<>(resultCard);
+            final WeakReference<TextView> nameWeak = new WeakReference<>(nameView);
+            final WeakReference<TextView> handleWeak = new WeakReference<>(handleView);
+            final WeakReference<TextView> copyHandleWeak = new WeakReference<>(copyHandleBtn);
+            final WeakReference<TextView> uidWeak = new WeakReference<>(uidView);
+            final WeakReference<TextView> detailsWeak = new WeakReference<>(detailsView);
+            final WeakReference<View> viewAvatarWeak = new WeakReference<>(viewAvatarBtn);
 
-                            if (!profile.ok) {
-                                status.setTextColor(LocketUiKit.COLOR_DANGER);
-                                status.setText(profile.error != null ? profile.error : "Couldn't look up this user.");
-                                return;
-                            }
+            activeLookup[0] = FRIEND_INFO_EXECUTOR.submit(() -> {
+                LocketUsernameLookup.FriendProfile profile = LocketUsernameLookup.lookupUserBlocking(query);
+                mainHandler.post(() -> {
+                    Activity a = activityWeak.get();
+                    Dialog d = dialogWeak.get();
+                    if (seq != requestSeq.get()
+                            || a == null
+                            || !LocketUiKit.isActivityAlive(a)
+                            || d == null
+                            || !d.isShowing()) {
+                        return;
+                    }
+                    if (activeTimeout[0] != null) {
+                        mainHandler.removeCallbacks(activeTimeout[0]);
+                        activeTimeout[0] = null;
+                    }
+                    activeLookup[0] = null;
+                    loading[0] = false;
+                    ProgressBar sp = spinnerWeak.get();
+                    TextView lb = lookupBtnWeak.get();
+                    TextView cb = closeBtnWeak.get();
+                    TextView st = statusWeak.get();
+                    if (sp != null) sp.setVisibility(View.GONE);
+                    if (lb != null) {
+                        lb.setEnabled(true);
+                        lb.setAlpha(1f);
+                        lb.setText("Look up");
+                    }
+                    if (cb != null) cb.setText("Close");
 
-                            currentProfile[0] = profile;
-                            status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                            status.setText("Profile found.");
+                    if (!profile.ok) {
+                        if (st != null) {
+                            st.setTextColor(LocketUiKit.COLOR_DANGER);
+                            st.setText(profile.error != null ? profile.error : "Couldn't look up this user.");
+                        }
+                        return;
+                    }
 
-                            nameView.setText(profile.displayName.isEmpty() ? "(No display name)" : profile.displayName);
-                            if (profile.username.isEmpty()) {
-                                handleView.setVisibility(View.GONE);
-                                copyHandleBtn.setVisibility(View.GONE);
-                            } else {
-                                handleView.setVisibility(View.VISIBLE);
-                                handleView.setText("@" + profile.username);
-                                copyHandleBtn.setVisibility(View.VISIBLE);
-                            }
-                            uidView.setText("UID: " + profile.uid);
+                    currentProfile[0] = profile;
+                    if (st != null) {
+                        st.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
+                        st.setText("Profile found.");
+                    }
 
-                            StringBuilder details = new StringBuilder();
-                            details.append("Locket Gold: ").append(profile.goldStatus);
-                            if (!profile.friendshipStatus.isEmpty()) {
-                                details.append("\nFriendship: ").append(profile.friendshipStatus);
-                            }
-                            if (profile.temporaryAccount != null) {
-                                details.append("\nTemporary account: ").append(profile.temporaryAccount ? "Yes" : "No");
-                            }
-                            String safeAvatar = LocketAvatarDialog.sanitizeAvatarUrl(profile.profilePictureUrl);
-                            details.append("\nProfile picture: ").append(safeAvatar != null ? "Available" : "None");
-                            detailsView.setText(details.toString());
+                    TextView nv = nameWeak.get();
+                    if (nv != null) {
+                        nv.setText(profile.displayName.isEmpty() ? "(No display name)" : profile.displayName);
+                    }
+                    TextView hv = handleWeak.get();
+                    TextView chb = copyHandleWeak.get();
+                    if (profile.username.isEmpty()) {
+                        if (hv != null) hv.setVisibility(View.GONE);
+                        if (chb != null) chb.setVisibility(View.GONE);
+                    } else {
+                        if (hv != null) {
+                            hv.setVisibility(View.VISIBLE);
+                            hv.setText("@" + profile.username);
+                        }
+                        if (chb != null) chb.setVisibility(View.VISIBLE);
+                    }
+                    TextView uv = uidWeak.get();
+                    if (uv != null) uv.setText("UID: " + profile.uid);
 
-                            currentAvatarUrl[0] = safeAvatar;
-                            if (safeAvatar != null) {
-                                viewAvatarBtn.setVisibility(View.VISIBLE);
-                                LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_OUTLINED);
-                            } else {
-                                viewAvatarBtn.setVisibility(View.GONE);
-                                LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
-                            }
-                            resultCard.setVisibility(View.VISIBLE);
-                        });
-                    },
-                    "LocketFriendInfo");
-            worker.setDaemon(true);
-            activeThread[0] = worker;
-            worker.start();
+                    StringBuilder details = new StringBuilder();
+                    details.append("Locket Gold: ").append(profile.goldStatus);
+                    if (!profile.friendshipStatus.isEmpty()) {
+                        details.append("\nFriendship: ").append(profile.friendshipStatus);
+                    }
+                    if (profile.temporaryAccount != null) {
+                        details.append("\nTemporary account: ").append(profile.temporaryAccount ? "Yes" : "No");
+                    }
+                    String safeAvatar = LocketAvatarDialog.sanitizeAvatarUrl(profile.profilePictureUrl);
+                    details.append("\nProfile picture: ").append(safeAvatar != null ? "Available" : "None");
+                    TextView dv = detailsWeak.get();
+                    if (dv != null) dv.setText(details.toString());
+
+                    currentAvatarUrl[0] = safeAvatar;
+                    View vab = viewAvatarWeak.get();
+                    if (safeAvatar != null) {
+                        if (vab != null) vab.setVisibility(View.VISIBLE);
+                        if (lb != null) LocketUiKit.applyButtonVariant(a, lb, LocketUiKit.BUTTON_OUTLINED);
+                    } else {
+                        if (vab != null) vab.setVisibility(View.GONE);
+                        if (lb != null) LocketUiKit.applyButtonVariant(a, lb, LocketUiKit.BUTTON_PRIMARY);
+                    }
+                    View rc = resultCardWeak.get();
+                    if (rc != null) rc.setVisibility(View.VISIBLE);
+                });
+            });
         };
 
         TextView closeOrCancelBtn =

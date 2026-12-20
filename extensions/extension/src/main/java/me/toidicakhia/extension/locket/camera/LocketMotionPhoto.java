@@ -266,15 +266,6 @@ public final class LocketMotionPhoto {
         return -1;
     }
 
-    private static void copyRange(Context context, Uri uri, long start, long total, File target) throws Exception {
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            if (in == null) {
-                throw new IllegalStateException("Could not open photo");
-            }
-            copyRange(in, start, total, target);
-        }
-    }
-
     static void copyRange(InputStream in, long start, long total, File target) throws Exception {
         try (OutputStream out = new FileOutputStream(target)) {
             long skipped = 0;
@@ -326,14 +317,6 @@ public final class LocketMotionPhoto {
         }
     }
 
-    // Fallback when XMP declares no length: scan for the first MP4 box
-    // header whose type follows a plausible box size.
-    private static long scanForVideoStart(Context context, Uri uri, long total) throws Exception {
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            return in == null ? -1 : scanForVideoStart(in);
-        }
-    }
-
     private static boolean isFtypBox(byte[] buf, int offset) {
         return offset + 4 <= buf.length
                 && buf[offset] == 'f'
@@ -354,23 +337,23 @@ public final class LocketMotionPhoto {
     }
 
     static long scanForVideoStart(InputStream in) throws Exception {
-        byte[] buffer = new byte[1024 * 1024];
-        byte[] tail = new byte[0];
+        final int chunkSize = 1024 * 1024;
+        final int maxTail = 9;
+        byte[] window = new byte[maxTail + chunkSize];
+        int tailLen = 0;
         long consumed = 0;
         long fallbackStart = -1;
         int read;
-        while ((read = in.read(buffer)) != -1) {
+        while ((read = in.read(window, tailLen, chunkSize)) != -1) {
             if (read == 0) {
                 continue;
             }
-            byte[] window = new byte[tail.length + read];
-            System.arraycopy(tail, 0, window, 0, tail.length);
-            System.arraycopy(buffer, 0, window, tail.length, read);
-            long windowStart = consumed - tail.length;
-            for (int i = 0; i + 8 <= window.length; i++) {
+            int windowLen = tailLen + read;
+            long windowStart = consumed - tailLen;
+            for (int i = 0; i + 8 <= windowLen; i++) {
                 if ((window[i] & 0xff) == 0xff
                         && (window[i + 1] & 0xff) == 0xd9
-                        && i + 10 <= window.length
+                        && i + 10 <= windowLen
                         && isFtypBox(window, i + 6)
                         && isPlausibleBoxSize(readUint32(window, i + 2))) {
                     return windowStart + i + 2;
@@ -380,9 +363,10 @@ public final class LocketMotionPhoto {
                     fallbackStart = windowStart + i;
                 }
             }
-            int keep = Math.min(9, window.length);
-            tail = new byte[keep];
-            System.arraycopy(window, window.length - keep, tail, 0, keep);
+            tailLen = Math.min(maxTail, windowLen);
+            if (tailLen > 0) {
+                System.arraycopy(window, windowLen - tailLen, window, 0, tailLen);
+            }
             consumed += read;
         }
         return fallbackStart;
