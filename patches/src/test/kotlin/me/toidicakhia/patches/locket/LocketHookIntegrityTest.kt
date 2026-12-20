@@ -33,25 +33,6 @@ class LocketHookIntegrityTest {
     }
 
     @Test
-    fun `microphone toggle restores reused pending-recording register`() {
-        // Issue #125: the audio flag register is reused as the byte
-        // selector for the pending-recording runnable, so the patch must
-        // restore its false constant right after the flag write.
-        val microphoneToggle = File(patchesRoot,
-            "locket/camera/LocketMicrophoneTogglePatch.kt").readText().replace("\r\n", "\n")
-        assertTrue(microphoneToggle.contains("addInstruction(setIndex + 1, \"const/4 v\$audioRegister, 0x0\")"),
-            "Expected microphone toggle to restore the audio flag register after the write")
-        assertTrue(microphoneToggle.contains("Opcode.CONST_4"),
-            "Expected microphone toggle to verify the audio flag register constant")
-        val restoreIndex = microphoneToggle.indexOf("addInstruction(setIndex + 1")
-        val invokeIndex = microphoneToggle.indexOf("addInstructions(\n            setIndex,")
-        assertTrue(
-            restoreIndex >= 0 && invokeIndex > restoreIndex,
-            "Expected the restore insertion to be emitted before the invoke insertion",
-        )
-    }
-
-    @Test
     fun `MainActivity onCreate hooks use range invokes for p0`() {
         // MainActivity.onCreate has .locals 16 in Locket 2.5.2, so p0 is v16 and
         // cannot be encoded in the 4-bit invoke-static {p0} form. Strict smali
@@ -66,7 +47,6 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
-            "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
@@ -243,8 +223,6 @@ class LocketHookIntegrityTest {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(fps.contains("definingClass = \"Ldq0;\", name = \"z0\","),
             "Expected LocketConfigSnapshotFingerprint to target Ldq0;.z0 in 2.6.2")
-        assertTrue(fps.contains("definingClass = \"Lds;\",\n    name = \"G\","),
-            "Expected LocketPendingRecordingStartFingerprint to target Lds;.G in 2.6.2")
         assertTrue(fps.contains("definingClass = \"Lkgc;\"") && fps.contains("\"Lhzg;\""),
             "Expected LocketReactToMomentRequestFingerprint to target Lkgc; with Lhzg; in 2.6.2")
     }
@@ -389,6 +367,16 @@ class LocketHookIntegrityTest {
             proModeFiles.isEmpty(),
             "LocketProModePatch.kt must not exist, found: ${proModeFiles.map { it.relativeTo(patchesRoot).path }}",
         )
+
+        for (removedName in listOf("LocketMicrophoneTogglePatch.kt", "LocketUnmuteVideoPatch.kt")) {
+            val matches = patchesRoot.walkTopDown()
+                .filter { it.isFile && it.name == removedName }
+                .toList()
+            assertTrue(
+                matches.isEmpty(),
+                "$removedName must not exist, found: ${matches.map { it.relativeTo(patchesRoot).path }}"
+            )
+        }
 
         val customFont = File(patchesRoot, "locket/ui/LocketCustomFontPatch.kt").readText()
         assertTrue(customFont.contains("default = false"), "Expected LocketCustomFontPatch.kt to keep default = false")
