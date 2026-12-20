@@ -70,6 +70,15 @@ class AzotaSettingsTest {
         assertFalse(AzotaSettings.isClearExamLogsOnStartupActive());
         assertTrue(AzotaSettings.KEEP_APP_RESUMED.get());
         assertEquals("0/1", AzotaSettings.getActiveBadgeText());
+
+        // Screenshot master toggle disables both children without mutating child prefs
+        AzotaSettings.markAllowScreenshotsPatchApplied();
+        AzotaSettings.ALLOW_SCREENSHOTS_MASTER.set(prefs, false);
+        assertFalse(AzotaSettings.isBypassFlagSecureActive());
+        assertFalse(AzotaSettings.isSuppressCaptureCallbacksActive());
+        assertTrue(AzotaSettings.BYPASS_FLAG_SECURE.get());
+        assertTrue(AzotaSettings.SUPPRESS_CAPTURE_CALLBACKS.get());
+        assertEquals("0/2", AzotaSettings.getActiveBadgeText());
     }
 
     @Test
@@ -89,7 +98,12 @@ class AzotaSettingsTest {
         flutter.edit().putString("flutter.APP_LANGUAGE_CODE", "en_US").apply();
         assertEquals("en", AzotaSettings.resolveEffectiveLanguage());
 
-        // 3) Falls back to flutter.LANG_CODE_AZT_STUDENT when APP_LANGUAGE_CODE is absent
+        // 3) Blank APP_LANGUAGE_CODE falls back to flutter.LANG_CODE_AZT_STUDENT
+        flutter.edit().putString("flutter.APP_LANGUAGE_CODE", "   ")
+                .putString("flutter.LANG_CODE_AZT_STUDENT", "en").apply();
+        assertEquals("en", AzotaSettings.resolveEffectiveLanguage());
+
+        // 4) Falls back to flutter.LANG_CODE_AZT_STUDENT when APP_LANGUAGE_CODE is absent
         flutter.edit().remove("flutter.APP_LANGUAGE_CODE").putString("flutter.LANG_CODE_AZT_STUDENT", "vi").apply();
         assertEquals("vi", AzotaSettings.resolveEffectiveLanguage());
 
@@ -141,6 +155,14 @@ class AzotaSettingsTest {
         AzotaSettings.SUPPRESS_CAPTURE_CALLBACKS.set(prefs, false);
         assertEquals(1, AzotaSettings.getEnabledRuntimePatchCount());
         assertEquals("1/2", AzotaSettings.getActiveBadgeText());
+
+        // Disabling all 4 app-leave sub-toggles with master ON yields 0 enabled patches
+        AzotaSettings.KEEP_APP_RESUMED.set(prefs, false);
+        AzotaSettings.KEEP_WEBVIEW_VISIBLE.set(prefs, false);
+        AzotaSettings.WEB_ANTI_WATCHER_JS.set(prefs, false);
+        AzotaSettings.CLEAR_EXAM_LOGS_STARTUP.set(prefs, false);
+        assertEquals(0, AzotaSettings.getEnabledRuntimePatchCount());
+        assertEquals("0/2", AzotaSettings.getActiveBadgeText());
     }
 
     private static final class DirectPrefsContext extends ContextWrapper {

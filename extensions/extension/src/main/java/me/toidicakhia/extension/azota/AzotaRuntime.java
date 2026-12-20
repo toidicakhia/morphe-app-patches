@@ -153,7 +153,11 @@ public final class AzotaRuntime {
             return false;
         }
         Uri data = intent.getData();
-        if (data == null || !isPatchesSettingsUri(
+        if (data == null
+                || !data.isHierarchical()
+                || !DEEP_LINK_SCHEME.equalsIgnoreCase(data.getScheme())
+                || !DEEP_LINK_HOST.equalsIgnoreCase(data.getHost())
+                || !isPatchesSettingsUri(
                 data.getScheme(),
                 data.getHost(),
                 data.getQueryParameter(DEEP_LINK_PARAM))) {
@@ -169,10 +173,6 @@ public final class AzotaRuntime {
         }
         openSettings();
         return true;
-    }
-
-    public static Activity getCurrentActivity() {
-        return currentActivityRef.get();
     }
 
     public static void openSettings() {

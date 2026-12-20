@@ -23,6 +23,8 @@ import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.lang.ref.WeakReference;
+import java.net.URI;
+import java.util.Locale;
 
 /**
  * Pure Android WebView JS bridge and ES5 Settings-row DOM injector for Azota Patches Settings.
@@ -37,18 +39,22 @@ public final class AzotaWebViewBridge {
 
     private static final String SETTINGS_INJECTOR_JS =
             "(function(){"
+            + "var HOST_RE=/(^|\\.)azota\\.vn$/i;"
+            + "try{if(!HOST_RE.test(window.location.hostname||'')){return;}}catch(e){return;}"
             + "if(window.__aztPatchesUiInit){"
             + "if(window.__aztRefreshPatchesRow){window.__aztRefreshPatchesRow();}"
             + "return;"
             + "}"
             + "window.__aztPatchesUiInit=true;"
-            + "var ROUTE_RE=/(setting|account|profile|tai-khoan|cai-dat|ca-nhan|user)/i;"
+            + "var ROUTE_RE=/(^|[\\/#?&=])(setting|settings|account|profile|tai-khoan|cai-dat|ca-nhan|user)([\\/#?&=]|$)/i;"
             + "var ANCHORS=['\u0110\u0103ng xu\u1ea5t','Log out','Ng\u00f4n ng\u1eef','Language',"
             + "'\u0110\u1ed5i m\u1eadt kh\u1ea9u','Change password','Sinh tr\u1eafc h\u1ecdc','V\u00e2n tay','Biometric'];"
             + "var ROW_ATTR='data-azota-patches-row';"
+            + "var FALLBACK_ATTR='data-azota-patches-fallback';"
             + "var LABEL_ATTR='data-azota-patches-label';"
             + "var BADGE_ATTR='data-azota-patches-badge';"
             + "var debounceTimer=null;"
+            + "var lastScheduleAt=0;"
             + "var fallbackTimer=null;"
             + "function getTitle(){"
             + "try{"
@@ -133,7 +139,7 @@ public final class AzotaWebViewBridge {
             + "var norm=raw.replace(/\\s+/g,' ').trim().toLowerCase();"
             + "if(!norm||norm.length>48){return false;}"
             + "for(var i=0;i<ANCHORS.length;i++){"
-            + "if(norm.indexOf(ANCHORS[i].toLowerCase())!==-1){return true;}"
+            + "if(norm===ANCHORS[i].toLowerCase()){return true;}"
             + "}"
             + "return false;"
             + "}"
@@ -161,12 +167,12 @@ public final class AzotaWebViewBridge {
             + "var nodes=document.querySelectorAll('a,button,[role=\"button\"],li,div,span,p');"
             + "for(var i=nodes.length-1;i>=0;i--){"
             + "var el=nodes[i];"
-            + "if(isInsideInjectedRow(el)||!isVisible(el)){continue;}"
+            + "if(isInsideInjectedRow(el)){continue;}"
             + "if(el.children&&el.children.length>3){continue;}"
-            + "if(matchesAnchorText(el.textContent)){"
+            + "if(!matchesAnchorText(el.textContent)){continue;}"
+            + "if(!isVisible(el)){continue;}"
             + "var row=findRowContainer(el);"
             + "if(row&&row.parentNode&&!isInsideInjectedRow(row)){return row;}"
-            + "}"
             + "}"
             + "return null;"
             + "}"
@@ -185,28 +191,26 @@ public final class AzotaWebViewBridge {
             + "if(root.removeAttribute){root.removeAttribute(attrs[a]);}"
             + "}"
             + "stripInlineHandlers(root);"
-            + "if(!root.querySelectorAll){return;}"
-            + "var desc=root.querySelectorAll('*');"
-            + "for(var i=0;i<desc.length;i++){"
-            + "for(var j=0;j<attrs.length;j++){"
-            + "if(desc[i].removeAttribute){desc[i].removeAttribute(attrs[j]);}"
-            + "}"
-            + "stripInlineHandlers(desc[i]);"
-            + "}"
             + "}"
             + "function clearFallback(){"
             + "if(fallbackTimer!==null){clearTimeout(fallbackTimer);fallbackTimer=null;}"
             + "}"
+            + "function removeFallbackCard(){"
+            + "var cards=document.querySelectorAll('['+FALLBACK_ATTR+'=\"1\"]');"
+            + "for(var i=0;i<cards.length;i++){"
+            + "if(cards[i].parentNode){cards[i].parentNode.removeChild(cards[i]);}"
+            + "}"
+            + "}"
             + "function injectClonedRow(anchor){"
             + "var clone=anchor.cloneNode(true);"
             + "clone.setAttribute(ROW_ATTR,'1');"
+            + "if(clone.tagName&&clone.tagName.toUpperCase()==='BUTTON'){clone.type='button';}"
             + "stripAttributes(clone);"
             + "clone.textContent='';"
             + "clone.style.display='flex';"
             + "clone.style.alignItems='center';"
             + "clone.style.justifyContent='space-between';"
             + "clone.style.cursor='pointer';"
-            + "clone.style.color='#1F2937';"
             + "clone.appendChild(createLabel(getTitle()));"
             + "clone.appendChild(createBadge(getBadge()));"
             + "bindOpen(clone);"
@@ -221,6 +225,7 @@ public final class AzotaWebViewBridge {
             + "var card=document.createElement('button');"
             + "card.type='button';"
             + "card.setAttribute(ROW_ATTR,'1');"
+            + "card.setAttribute(FALLBACK_ATTR,'1');"
             + "card.style.display='flex';"
             + "card.style.alignItems='center';"
             + "card.style.justifyContent='space-between';"
@@ -230,7 +235,6 @@ public final class AzotaWebViewBridge {
             + "card.style.padding='12px 16px';"
             + "card.style.borderRadius='12px';"
             + "card.style.border='1px solid #2262AE';"
-            + "card.style.borderLeft='4px solid #2262AE';"
             + "card.style.background='#FFFFFF';"
             + "card.style.color='#2262AE';"
             + "card.style.boxSizing='border-box';"
@@ -258,25 +262,39 @@ public final class AzotaWebViewBridge {
             + "};"
             + "function tryInject(){"
             + "try{"
-            + "if(document.querySelector('['+ROW_ATTR+'=\"1\"]')){"
+            + "var onRoute=isSettingsRoute();"
+            + "if(!onRoute){"
             + "clearFallback();"
-            + "window.__aztRefreshPatchesRow();"
+            + "removeFallbackCard();"
             + "return;"
             + "}"
-            + "var onRoute=isSettingsRoute();"
+            + "if(document.querySelector('['+ROW_ATTR+'=\"1\"]')){"
+            + "clearFallback();"
+            + "return;"
+            + "}"
             + "var anchor=findAnchorRow();"
             + "if(anchor){"
             + "injectClonedRow(anchor);"
             + "return;"
             + "}"
-            + "if(onRoute&&fallbackTimer===null){"
+            + "if(fallbackTimer===null){"
             + "fallbackTimer=setTimeout(injectFallbackCard,1500);"
             + "}"
             + "}catch(e){}"
             + "}"
             + "function scheduleCheck(){"
-            + "if(debounceTimer!==null){clearTimeout(debounceTimer);}"
-            + "debounceTimer=setTimeout(tryInject,120);"
+            + "var now=Date.now?Date.now():0;"
+            + "if(debounceTimer!==null){"
+            + "if(now&&lastScheduleAt&&(now-lastScheduleAt)>=600){return;}"
+            + "clearTimeout(debounceTimer);"
+            + "}else{"
+            + "lastScheduleAt=now;"
+            + "}"
+            + "debounceTimer=setTimeout(function(){"
+            + "debounceTimer=null;"
+            + "lastScheduleAt=0;"
+            + "tryInject();"
+            + "},120);"
             + "}"
             + "function onRouteChange(){"
             + "clearFallback();"
@@ -335,6 +353,33 @@ public final class AzotaWebViewBridge {
 
     public static String getSettingsInjectorJs() {
         return SETTINGS_INJECTOR_JS;
+    }
+
+    static boolean isAllowedUrl(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(url.trim());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (!"https".equalsIgnoreCase(scheme) || host == null) {
+                return false;
+            }
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            return "azota.vn".equals(lowerHost)
+                    || (lowerHost.endsWith(".azota.vn") && !lowerHost.startsWith("."));
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
+    }
+
+    static boolean openSettingsIfAllowed(String url) {
+        if (!isAllowedUrl(url)) {
+            return false;
+        }
+        AzotaRuntime.openSettings();
+        return true;
     }
 
     public static void reloadActiveWebView() {
@@ -409,7 +454,20 @@ public final class AzotaWebViewBridge {
 
         @JavascriptInterface
         public void openSettings() {
-            AzotaRuntime.openSettings();
+            final WeakReference<WebView> ref = activeWebViewRef;
+            runOnMainThread(() -> {
+                WebView webView = ref.get();
+                if (webView == null) {
+                    return;
+                }
+                String url;
+                try {
+                    url = webView.getUrl();
+                } catch (RuntimeException ignored) {
+                    return;
+                }
+                openSettingsIfAllowed(url);
+            });
         }
     }
 }

@@ -36,12 +36,20 @@ class AzotaScreenshotControllerTest {
 
     @Test
     void secureRequestedPreservedWhenDelegatedToScreenshotOn() {
+        assertFalse(AzotaScreenshotController.wasSecureRequested());
         // Simulate screenshotOff(): onSecureRequested(true) -> delegates to screenshotOn()
         // which calls onSecureRequested(false) -> screenshotOff() restores onSecureRequested(true).
         AzotaScreenshotController.onSecureRequested(true);
+        assertTrue(AzotaScreenshotController.wasSecureRequested());
         AzotaScreenshotController.onSecureRequested(false);
+        assertFalse(AzotaScreenshotController.wasSecureRequested());
         AzotaScreenshotController.onSecureRequested(true);
         assertTrue(AzotaScreenshotController.wasSecureRequested());
+    }
+
+    @Test
+    void applyFlagSecureStateHandlesNullSafely() {
+        AzotaScreenshotController.applyFlagSecureState(null);
     }
 
     @Test

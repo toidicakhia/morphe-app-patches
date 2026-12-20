@@ -18,16 +18,37 @@
  */
 package me.toidicakhia.extension.azota;
 
+import android.app.Activity;
+import android.content.Intent;
+import android.net.AzotaTestUri;
+import android.net.Uri;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AzotaRuntimeTest {
+
+    @BeforeEach
+    void setUp() {
+        AzotaRuntime.resetForTest();
+    }
+
+    @AfterEach
+    void tearDown() {
+        AzotaRuntime.resetForTest();
+    }
 
     @Test
     void defaultBuildPatchFlagsOnlySetPairIp() {
@@ -64,5 +85,66 @@ class AzotaRuntimeTest {
         assertEquals("GPL-3.0", AzotaStrings.LICENSE);
         assertTrue(en.disclaimer.contains("official repository"));
         assertFalse(vi.disclaimer.isBlank());
+    }
+
+    @Test
+    void handleIntentOpensSettingsForValidDeepLinkAndDedupsSameIntent() throws Exception {
+        Activity activity = allocate(Activity.class);
+        List<Activity> opened = new ArrayList<>();
+        AzotaRuntime.setSettingsOpener(opened::add);
+
+        Intent valid = new StubIntent(new AzotaTestUri(true, "azotastudent", "open", Map.of("patches_settings", "1")));
+        assertTrue(AzotaRuntime.handleIntent(activity, valid));
+        assertEquals(1, opened.size());
+        assertSame(activity, opened.get(0));
+
+        // Same Intent instance must be ignored on replay
+        assertFalse(AzotaRuntime.handleIntent(activity, valid));
+        assertEquals(1, opened.size());
+    }
+
+    @Test
+    void handleIntentRejectsWrongSchemeHostAndOpaqueUrisWithoutThrowing() throws Exception {
+        Activity activity = allocate(Activity.class);
+        List<Activity> opened = new ArrayList<>();
+        AzotaRuntime.setSettingsOpener(opened::add);
+
+        assertFalse(AzotaRuntime.handleIntent(activity, null));
+        assertFalse(AzotaRuntime.handleIntent(activity, new StubIntent(null)));
+        assertFalse(AzotaRuntime.handleIntent(activity,
+                new StubIntent(new AzotaTestUri(true, "https", "open", Map.of("patches_settings", "1")))));
+        assertFalse(AzotaRuntime.handleIntent(activity,
+                new StubIntent(new AzotaTestUri(true, "azotastudent", "other", Map.of("patches_settings", "1")))));
+        assertFalse(AzotaRuntime.handleIntent(activity,
+                new StubIntent(new AzotaTestUri(true, "azotastudent", "open", Map.of("patches_settings", "0")))));
+
+        // Opaque URIs throw UnsupportedOperationException if getQueryParameter() is called before guards
+        assertFalse(AzotaRuntime.handleIntent(activity, new StubIntent(new AzotaTestUri(false, "mailto", null, null))));
+        assertFalse(AzotaRuntime.handleIntent(activity, new StubIntent(new AzotaTestUri(false, "tel", null, null))));
+        assertFalse(AzotaRuntime.handleIntent(activity, new StubIntent(new AzotaTestUri(false, "azotastudent", null, null))));
+        assertEquals(0, opened.size());
+    }
+
+    private static final class StubIntent extends Intent {
+        private final Uri data;
+
+        StubIntent(Uri data) {
+            this.data = data;
+        }
+
+        @Override
+        public Uri getData() {
+            return data;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T allocate(Class<T> type) throws Exception {
+        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        Object unsafe = theUnsafe.get(null);
+        Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
+        return (T) allocate.invoke(unsafe, type);
     }
 }

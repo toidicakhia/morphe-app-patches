@@ -126,11 +126,8 @@ public final class AzotaToggleView extends View implements Checkable {
             thumbProgress = target;
             invalidate();
         }
-        if (changed) {
-            sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
-            if (listener != null) {
-                listener.onCheckedChanged(this, checked);
-            }
+        if (changed && listener != null) {
+            listener.onCheckedChanged(this, checked);
         }
     }
 

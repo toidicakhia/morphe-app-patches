@@ -241,23 +241,42 @@ public final class AzotaSettingsDialog {
                 window.setBackgroundDrawableResource(android.R.color.transparent);
             }
 
-            if (areAnimatorsEnabled()) {
+            final Runnable enterAnim = areAnimatorsEnabled()
+                    ? () -> sheet.animate()
+                            .alpha(1f)
+                            .translationY(0f)
+                            .setDuration(AzotaTheme.MOTION_MS)
+                            .setInterpolator(new DecelerateInterpolator(2f))
+                            .start()
+                    : null;
+            if (enterAnim != null) {
                 sheet.setAlpha(0f);
                 sheet.setTranslationY(AzotaTheme.dpF(activity, 56f));
-                sheet.post(() -> sheet.animate()
-                        .alpha(1f)
-                        .translationY(0f)
-                        .setDuration(AzotaTheme.MOTION_MS)
-                        .setInterpolator(new DecelerateInterpolator(2f))
-                        .start());
             }
+            dialog.setOnDismissListener(d -> {
+                if (enterAnim != null) {
+                    sheet.removeCallbacks(enterAnim);
+                }
+                sheet.animate().cancel();
+            });
 
             try {
                 dialog.show();
                 AzotaRuntime.registerActiveDialog(activity, dialog);
+                if (enterAnim != null) {
+                    sheet.post(enterAnim);
+                }
             } catch (WindowManager.BadTokenException ignored) {
+                if (enterAnim != null) {
+                    sheet.removeCallbacks(enterAnim);
+                }
+                sheet.animate().cancel();
                 // Guard stale window token when the Activity closes mid-open.
             } catch (RuntimeException ignored) {
+                if (enterAnim != null) {
+                    sheet.removeCallbacks(enterAnim);
+                }
+                sheet.animate().cancel();
                 // Guard any remaining WindowManager/surface races during teardown.
             }
         }

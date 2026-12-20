@@ -29,6 +29,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,7 +106,7 @@ class AzotaWebViewBridgeTest {
         AzotaSettings.ALLOW_SCREENSHOTS_MASTER.set(prefs, false);
         assertEquals("1/2", bridge.getActiveBadge());
 
-        // openSettings() triggers AzotaRuntime's test opener
+        // openSettingsIfAllowed() gates on HTTPS *.azota.vn / azota.vn origins
         Activity fakeActivity = allocateInstance(Activity.class);
         Field activityRefField = AzotaRuntime.class.getDeclaredField("currentActivityRef");
         activityRefField.setAccessible(true);
@@ -113,9 +115,38 @@ class AzotaWebViewBridgeTest {
         List<Activity> opened = new ArrayList<>();
         AzotaRuntime.setSettingsOpener(opened::add);
 
+        // No WebView attached -> bridge.openSettings() fails closed
         bridge.openSettings();
+        assertEquals(0, opened.size());
+
+        // Disallowed origin -> blocked
+        assertFalse(AzotaWebViewBridge.openSettingsIfAllowed("https://evil.example/settings"));
+        assertEquals(0, opened.size());
+
+        // Allowed origin -> opens settings
+        assertTrue(AzotaWebViewBridge.openSettingsIfAllowed("https://student2.azota.vn/settings"));
         assertEquals(1, opened.size());
         assertSame(fakeActivity, opened.get(0));
+    }
+
+    @Test
+    void isAllowedUrlRestrictsToHttpsAzotaOrigins() {
+        assertTrue(AzotaWebViewBridge.isAllowedUrl("https://student2.azota.vn/settings"));
+        assertTrue(AzotaWebViewBridge.isAllowedUrl("https://azota.vn/"));
+        assertTrue(AzotaWebViewBridge.isAllowedUrl("HTTPS://SUB.DOMAIN.AZOTA.VN/path?a=1"));
+        assertTrue(AzotaWebViewBridge.isAllowedUrl("https://azota.vn:443/"));
+
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("http://student2.azota.vn/"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("https://evil-azota.vn/"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("https://azota.vn.evil.com/"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("https://.azota.vn/"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("https://azota.vn@evil.com/"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("javascript:alert(1)"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("about:blank"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("https://"));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl(null));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl(""));
+        assertFalse(AzotaWebViewBridge.isAllowedUrl("   "));
     }
 
     @Test
@@ -176,6 +207,54 @@ class AzotaWebViewBridgeTest {
         assertFalse(js.contains("const "), "ES5 script must not contain const");
         assertFalse(js.contains("let "), "ES5 script must not contain let");
 
+        // Regression guards: origin gate, route gate before findAnchorRow, fallback removal, styling, observer
+        assertTrue(js.contains("var HOST_RE=/(^|\\.)azota\\.vn$/i;"));
+        int hostCheckIdx = js.indexOf("if(!HOST_RE.test(window.location.hostname||'')){return;}");
+        int initFlagIdx = js.indexOf("window.__aztPatchesUiInit=true;");
+        assertTrue(hostCheckIdx > 0 && hostCheckIdx < initFlagIdx, "HOST_RE check must run before __aztPatchesUiInit");
+
+        int onRouteAssignIdx = js.indexOf("var onRoute=isSettingsRoute();");
+        int onRouteGuardIdx = js.indexOf("if(!onRoute){clearFallback();removeFallbackCard();return;}");
+        int findAnchorCallIdx = js.indexOf("var anchor=findAnchorRow();");
+        assertTrue(onRouteAssignIdx > 0 && onRouteGuardIdx > onRouteAssignIdx && findAnchorCallIdx > onRouteGuardIdx,
+                "findAnchorRow() must be gated behind onRoute with fallback cleanup");
+
+        assertTrue(js.contains("if(norm===ANCHORS[i].toLowerCase()){return true;}"),
+                "matchesAnchorText must use exact normalized match");
+        assertFalse(js.contains("borderLeft"), "fallback card must not apply asymmetric borderLeft");
+        assertFalse(js.contains("#1F2937"), "injectClonedRow must not hardcode dark text color");
+        assertTrue(js.contains("clone.type='button'"), "cloned button must set type='button'");
+        assertTrue(js.contains("FALLBACK_ATTR='data-azota-patches-fallback'"));
+
+        // Verify HOST_RE and ROUTE_RE patterns directly
+        Pattern hostPattern = extractJsRegex(js, "HOST_RE");
+        assertTrue(hostPattern.matcher("azota.vn").find());
+        assertTrue(hostPattern.matcher("student2.azota.vn").find());
+        assertFalse(hostPattern.matcher("evil-azota.vn").find());
+        assertFalse(hostPattern.matcher("azota.vn.evil.com").find());
+
+        Pattern routePattern = extractJsRegex(js, "ROUTE_RE");
+        assertTrue(routePattern.matcher("/settings").find());
+        assertTrue(routePattern.matcher("/student/account").find());
+        assertTrue(routePattern.matcher("/cai-dat").find());
+        assertTrue(routePattern.matcher("#/profile").find());
+        assertTrue(routePattern.matcher("#/user").find());
+        assertFalse(routePattern.matcher("/superuser").find());
+        assertFalse(routePattern.matcher("/browser").find());
+        assertFalse(routePattern.matcher("#userId=1").find());
+
+        // FindAnchorRow cheap checks precede getBoundingClientRect/isVisible
+        String findFn = js.substring(js.indexOf("function findAnchorRow(){"), js.indexOf("function stripInlineHandlers("));
+        int childrenIdx = findFn.indexOf("children.length>3");
+        int matchesIdx = findFn.indexOf("matchesAnchorText(el.textContent)");
+        int visibleIdx = findFn.indexOf("isVisible(el)");
+        assertTrue(childrenIdx > 0 && matchesIdx > childrenIdx && visibleIdx > matchesIdx,
+                "cheap checks must precede isVisible(el) in findAnchorRow()");
+
+        // stripAttributes skips descendant traversal since clone.textContent='' clears descendants
+        String stripFn = js.substring(js.indexOf("function stripAttributes("), js.indexOf("function clearFallback("));
+        assertFalse(stripFn.contains("querySelectorAll"), "stripAttributes should not traverse descendants");
+
         // Regression guards: avoid MutationObserver loops, match innermost anchor, strip on* handlers
         assertTrue(js.contains("if(el.textContent!==text){el.textContent=text;}"));
         assertTrue(js.contains("if(el.style.display!==nextDisplay){el.style.display=nextDisplay;}"));
@@ -184,6 +263,15 @@ class AzotaWebViewBridgeTest {
         assertTrue(js.contains("stripInlineHandlers(root)"));
         assertTrue(js.contains("indexOf('on')===0"));
         assertTrue(js.contains("node.removeAttribute(attr.name)"));
+        String tryInjectFn = js.substring(js.indexOf("function tryInject(){"), js.indexOf("function scheduleCheck("));
+        assertFalse(tryInjectFn.contains("__aztRefreshPatchesRow"),
+                "tryInject must not call __aztRefreshPatchesRow on arbitrary mutations");
+    }
+
+    private static Pattern extractJsRegex(String js, String varName) {
+        Matcher m = Pattern.compile("var " + Pattern.quote(varName) + "=/(.+?)/i;").matcher(js);
+        assertTrue(m.find(), "Missing regex variable: " + varName);
+        return Pattern.compile(m.group(1), Pattern.CASE_INSENSITIVE);
     }
 
     @Test
