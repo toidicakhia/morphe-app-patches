@@ -1,15 +1,16 @@
 name: Dev build
 
-# Builds an installable bundle and refreshes the rolling `dev` prerelease.
+# Builds an installable bundle and publishes it as a versioned prerelease
+# tagged `v<next patch>-dev.<N>` (for example `v1.15.8-dev.1`).
 # CI calls it automatically after a push to `dev` passes every job; it can
 # also be dispatched manually from any branch to test a change on a device
 # before it is merged and released from main.
 #
-# Stable source URL for testers (add once, always serves the newest build):
-#   https://github.com/toidicakhia/morphe-app-patches/releases/download/dev/patches-bundle-dev.json
+# Every build gets its own tag and prerelease, so notes and assets stay tied to
+# the exact commit and older dev builds remain downloadable.
 #
 # The stable release is untouched: this workflow never writes gradle.properties,
-# patches-bundle.json, or the changelog, and the dev release stays a prerelease
+# patches-bundle.json, or the changelog, and the dev releases stay prereleases
 # so releases/latest keeps pointing at the last stable bundle.
 on:
   workflow_dispatch:
@@ -59,12 +60,17 @@ jobs:
             patch=$((patch + 1))
           fi
           # A prerelease of the next patch sorts above the last stable release
-          # and below the next one, so Morphe Manager offers the update.
-          # The run id grows across CI-called and manual runs alike, keeping
-          # automatic builds and manual dispatches in chronological order.
-          version="$major.$minor.$patch-dev.$GITHUB_RUN_ID"
+          # and below the next one. Tail the highest existing dev build for this
+          # target version so the suffix restarts at .1 after a stable release.
+          base_version="$major.$minor.$patch"
+          latest=$(git ls-remote --tags --refs origin "refs/tags/v$base_version-dev.*" \
+            | awk -F. '$NF ~ /^[0-9]+$/ {print $NF}' | sort -n | tail -n1)
+          next=$(( ${latest:-0} + 1 ))
+          version="$base_version-dev.$next"
+          tag="v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Building $version from $GITHUB_REF_NAME ($GITHUB_SHA)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $version (tag $tag) from $GITHUB_REF_NAME ($GITHUB_SHA)"
 
       # Build first, then generate the list: generatePatchesList runs "jar" and
       # would overwrite the bundle buildAndroid has already merged classes.dex
@@ -89,9 +95,10 @@ jobs:
       - name: Write bundle metadata
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          asset_url="https://github.com/$GITHUB_REPOSITORY/releases/download/dev/patches-$VERSION.mpp"
-          source_url="https://github.com/$GITHUB_REPOSITORY/releases/download/dev/patches-bundle-dev.json"
+          asset_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-$VERSION.mpp"
+          source_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-bundle-dev.json"
           short_sha="${GITHUB_SHA:0:7}"
           created=$(date -u +%Y-%m-%dT%H:%M:%S)
           jq -n \
@@ -120,19 +127,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if gh release view dev >/dev/null 2>&1; then
-            gh release edit dev --prerelease --notes-file dev-notes.md
-            # Drop the previous build so the release only ever carries one bundle.
-            gh release view dev --json assets --jq '.assets[].name' | while read -r name; do
-              if [ -n "$name" ]; then gh release delete-asset dev "$name" --yes; fi
-            done
-          else
-            gh release create dev --target "$GITHUB_SHA" --prerelease \
-              --title "Dev build" --notes-file dev-notes.md
-          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease \
+            --title "$TAG" --notes-file dev-notes.md
           # Metadata last: a manager fetching it never sees a dead bundle URL.
-          gh release upload dev \
+          gh release upload "$TAG" \
             "patches/build/libs/patches-$VERSION.mpp" \
             patches-list.json \
             patches-bundle-dev.json \
@@ -141,11 +141,13 @@ jobs:
       - name: Summary
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           {
             echo "### Dev build $VERSION"
             echo
+            echo "- tag: \`$TAG\`"
             echo "- commit: \`$GITHUB_SHA\` (\`$GITHUB_REF_NAME\`)"
-            echo "- source: https://github.com/$GITHUB_REPOSITORY/releases/download/dev/patches-bundle-dev.json"
-            echo "- release: https://github.com/$GITHUB_REPOSITORY/releases/tag/dev"
+            echo "- source: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-bundle-dev.json"
+            echo "- release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           } >> "$GITHUB_STEP_SUMMARY"

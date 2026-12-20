@@ -6,8 +6,8 @@ name: CI
 # and therefore scans both dev pushes and dev pull requests.
 #
 # When a push to `dev` passes every job, the publish-dev job calls
-# dev-build.yml to refresh the rolling `dev` prerelease, so merged commits are
-# testable from Morphe Manager without cutting a stable release.
+# dev-build.yml to publish a versioned `v<next patch>-dev.<N>` prerelease, so
+# merged commits are testable without cutting a stable release.
 on:
   push:
     branches: [dev]
@@ -127,8 +127,8 @@ jobs:
         with:
           category: '/language:java-kotlin'
 
-  # Only merged commits on dev are published as the rolling dev prerelease,
-  # and only after tests and both CodeQL scans pass.
+  # Only merged commits on dev are published as dev prereleases, and only
+  # after tests and both CodeQL scans pass.
   publish-dev:
     name: Publish dev prerelease
     needs: [test, analyze-actions, analyze-java-kotlin]
