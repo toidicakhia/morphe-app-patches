@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -29,8 +28,8 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  * gallery and flip controls off the bottom).
  *
  * <p>On tall screens nothing changes. When the stock short-screen flag
- * (maxHeight/maxWidth below 1.8, computed by `bj2` and carried into
- * `gk2.a` in register v45) is set, the layout becomes a side-rail
+ * (maxHeight/maxWidth below 1.8, computed and carried into
+ * `Lxk2.a` in register v45) is set, the layout becomes a side-rail
  * design:
  *
  * <ul>
@@ -45,13 +44,13 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *       height (upstream FloatingNavBar auto-hide, 6dp reserved);</li>
  *   <li>the capture footer column aligns its content to the end edge,
  *       moving the controls under the right side of the preview;</li>
- *   <li>the capture footer row in `mk2.f` switches from its Row policy
- *       to a Column policy, stacking gallery, shutter and flip
- *       vertically (the shutter button's own box in `cm2.a` likewise
- *       switches from Box to Column policy), and the stock
- *       flash/retake footer button (`fpg.a`) is silenced so it does
- *       not peek out at the bottom-right corner (the rail overlay
- *       provides its own flash toggle);</li>
+ *   <li>the native shutter row in `Lsm2.a` is skipped on cover screens
+ *       (replaced by the cover rail overlay), the capture footer row in
+ *       `Ldl2.f` switches from its Row policy to a Column policy, stacking
+ *       gallery, shutter and flip vertically, and the stock flash/retake
+ *       footer button (`Ljsg.a`) is silenced so it does not peek out at
+ *       the bottom-right corner (the rail overlay provides its own flash
+ *       toggle);</li>
  *   <li>the layout budget shrink keeps preview + controls inside the
  *       available height: when the remaining budget goes negative the
  *       preview side loses the deficit plus a 48dp allowance (floored
@@ -59,7 +58,7 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  *       below the preview (shrinking it by the same amount so the
  *       History row sits 16dp lower instead of touching the preview),
  *       the footer horizontal padding is zeroed, and the shutter
- *       button size is clamped to at least 56dp like upstream.</li>
+ *       button size is clamped to at least 60dp like upstream.</li>
  * </ul>
  *
  * <p>The companion extension hook lowers the resource density to 80%
@@ -105,19 +104,16 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             return found.single()
         }
 
-        // Capture row: Box policy -> Column policy on cover screens so the
-        // gallery/shutter/flip stack vertically in the side rail. The
-        // row callbacks are also captured for the cover rail overlay,
-        // whose gallery/flip buttons invoke the stock actions.
+        // The native shutter row is silenced on cover screens; the rail
+        // overlay provides gallery/shutter/flip beside the preview.
         val shutterMethod = LocketShutterRowFingerprint.matchSingle().method
+        requireLocalRegisters(shutterMethod, 1, "Lsm2;->a")
         shutterMethod.addInstruction(
             0,
             "invoke-static/range {p0 .. p9}, $COVER_RAIL->captureShutterRow(FLjava/lang/Object;" +
                     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
                     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)V"
         )
-        // The native shutter row is silenced on cover screens; the rail
-        // overlay provides gallery/shutter/flip beside the preview.
         shutterMethod.addInstructions(
             1,
             """
@@ -134,6 +130,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // at the bottom-right corner, and the rail overlay already
         // provides the flash toggle inside the preview.
         val flashButtonMethod = LocketFlashButtonFingerprint.matchSingle().method
+        requireLocalRegisters(flashButtonMethod, 1, "Ljsg;->a")
         flashButtonMethod.addInstructions(
             0,
             """
@@ -189,7 +186,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
-        // Capture the stock send-action lambda (`sy6` kind 22) at
+        // Capture the stock send-action lambda (`Lv17` kind 22) at
         // construction so the cover rail Send button can invoke the
         // exact stock send handler.
         val sendActionInitMethod = LocketSendActionInitFingerprint.matchSingle().method
@@ -205,7 +202,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;B)V"
         )
 
-        // Capture the stock send reactor (`jf` kind 3) at
+        // Capture the stock send reactor (`Lig` kind 3) at
         // construction so the cover rail Send button can invoke the
         // exact stock send sequence.
         val sendReactorInitMethod = LocketSendReactorInitFingerprint.matchSingle().method
@@ -222,7 +219,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     "Ljava/lang/Object;B)V"
         )
 
-        // Capture the video-mode sync effect (`yh2`) at construction
+        // Capture the video-mode sync effect (`Loj2`) at construction
         // so the cover rail long-press can set its mode holder.
         val videoModeEffectInitMethod =
             LocketVideoModeEffectInitFingerprint.matchSingle().method
@@ -239,13 +236,13 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
-        // Capture the prepared-media state holder (`oq7.i` argument)
-        // so the cover rail can read the live `s79` media at send time.
+        // Capture the prepared-media state holder (`Lyt7.h` argument)
+        // so the cover rail can read the live `Lsb9` media at send time.
         val preparedMediaReadMethod =
             LocketPreparedMediaReadFingerprint.matchSingle().method
         preparedMediaReadMethod.addInstruction(
             0,
-            "invoke-static {p0}, $COVER_RAIL->captureS79Holder(Ljava/lang/Object;)V"
+            "invoke-static/range {p0 .. p0}, $COVER_RAIL->captureS79Holder(Ljava/lang/Object;)V"
         )
 
         // Capture the mode 6 picker dispatcher at construction (the
@@ -264,27 +261,33 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             } ?: throw PatchException("Could not find the super call in a Lhn;-><init>.")
             initMethod.addInstruction(
                 superCall + 1,
-                "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
+                "invoke-static/range {p0 .. p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
             )
         }
 
         // Capture the stock picker result dispatcher so the cover rail
         // picker can hand its Uri to the stock cropper flow.
+        // Ordering note: LocketVideoUploadPatch also hooks Lhn;->e(Object;)V and
+        // checks for captureDispatcher at index 0 so captureDispatcher always runs
+        // before onPickResult can return early regardless of patch execution order.
         LocketLibraryPickResultFingerprint.matchSingle().method.addInstruction(
             0,
-            "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
+            "invoke-static/range {p0 .. p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
         )
 
         // Route the cover rail picker's result (launched with the
         // deprecated startActivityForResult because the activity
         // result library classes are obfuscated) into the captured
         // stock pick callbacks.
-        LocketActivityResultFingerprint.matchSingle().method.addInstructions(
+        val activityResultMethod = LocketActivityResultFingerprint.matchSingle().method
+        requireLocalRegisters(activityResultMethod, 2, "Lp93;->onActivityResult")
+        activityResultMethod.addInstructions(
             0,
             """
                 const v0, 0xc0de
-                if-ne p1, v0, :cover_picker_stock
-                invoke-static {p1, p2, p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
+                move/from16 v1, p1
+                if-ne v1, v0, :cover_picker_stock
+                invoke-static/range {p1 .. p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
                 move-result v0
                 if-eqz v0, :cover_picker_stock
                 return-void
@@ -292,43 +295,12 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 nop
             """.trimIndent()
         )
-        val shutterInstructions = shutterMethod.instructions.toList()
-        val shutterInvoke = findInvoke(shutterInstructions, "Lqp1;->c(Lpi1;Z)Ldt9;")
-        val shutterStart = shutterInvoke - 2
-        if (shutterStart < 0 ||
-            shutterInstructions.getOrNull(shutterStart + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT
-        ) {
-            throw PatchException("Unexpected shutter row policy site shape in Lsm2;->a.")
-        }
-        // The stock block defines v12 = 0 (const/4) and that int flows to a later
-        // plain `move v3, v12` in cm2.a, so both replacement branches must also
-        // define v12 as int 0; leaving v12 untouched would merge a reference into
-        // it and fail verification at that copy.
-        replaceRange(
-            shutterMethod,
-            shutterStart,
-            4,
-            """
-                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v6
-                if-eqz v6, :shutter_stock_box
-                sget-object v2, Ls63;->a:Lt63;
-                const/4 v12, 0x0
-                goto :shutter_policy_ready
-                :shutter_stock_box
-                sget-object v2, Ldu;->f:Lpi1;
-                const/4 v12, 0x0
-                invoke-static {v2, v12}, Lqp1;->c(Lpi1;Z)Ldt9;
-                move-result-object v2
-                :shutter_policy_ready
-                nop
-            """.trimIndent()
-        )
 
         // Capture footer alignment: start -> end on cover screens. The
         // sget loading the Start alignment sits right before the footer
-        // Column policy call in lj2.f.
+        // Column policy call in Ldl2.f.
         val footerMethod = LocketCaptureFooterFingerprint.matchSingle().method
+        requireLocalRegisters(footerMethod, 22, "Ldl2;->f")
         val footerInstructions = footerMethod.instructions.toList()
         val footerPolicyInvoke = findInvoke(
             footerInstructions,
@@ -338,9 +310,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             (footerInstructions[index] as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Ldu;->A0:Lni1;") == true
         } ?: throw PatchException("Could not find the footer alignment load in Ldl2;->f.")
-        val footerAlignRegister = (
-                footerInstructions[footerAlignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-                ).registerA
+        val footerAlignRegister = (footerInstructions[footerAlignSget] as OneRegisterInstruction).registerA
         replaceRange(
             footerMethod,
             footerAlignSget,
@@ -369,9 +339,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         if (footerRowInstructions.getOrNull(footerRowInvoke + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected footer row policy site shape in Ldl2;->f.")
         }
-        // Argument registers differ per build (2.4.1: scope=v14, align=v15, composer=v12,
-        // changed=v11; 2.5.1: scope=v13, align=v14, composer=v12, changed=v15, with v11
-        // holding the Modifier.Companion reference). Take them from the stock invoke
+        // Argument registers differ across builds; extract them from the stock invoke
         // itself instead of hard-coding, and deliver the result to the same register
         // the stock move-result-object uses in this build.
         val footerRowInstruction = footerRowInstructions[footerRowInvoke]
@@ -424,10 +392,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             instruction.opcode == Opcode.CONST_HIGH16 &&
                     (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42480000
         } ?: throw PatchException("Could not find the footer top padding in Ldl2;->f.")
-        // The 50dp destination register differs per build (v14 in 2.4.1, v13 in 2.5.1,
-        // where v13 previously held the Lm3a from the preceding hke call and v14 holds
-        // the changed-int copied to p3 right after). Write the replacement float into
-        // the removed const's own destination register, whatever it is in this build.
+        // The 50dp destination register differs across builds. Write the replacement
+        // float into the removed const's own destination register.
         val footerPadRegister = (
                 footerPadInstructions[footerPadConstant] as OneRegisterInstruction
                 ).registerA
@@ -502,6 +468,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         }
 
         val layoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
+        requireLocalRegisters(layoutMethod, 46, "Lxk2;->a")
 
         fun layoutInstructions() = layoutMethod.instructions.toList()
 
@@ -511,7 +478,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // register at the top of the lambda and never rewritten).
         val paddingInvoke = findInvoke(layoutInstructions(), "Lpme;->m(La5a;F)La5a;")
         val paddingResult = layoutInstructions()[paddingInvoke + 1]
-        val previewModifierRegister = (paddingResult as BuilderInstruction11x).registerA
+        val previewModifierRegister = (paddingResult as OneRegisterInstruction).registerA
         if (previewModifierRegister != 4) {
             throw PatchException("Unexpected preview modifier register v$previewModifierRegister in Lxk2;->a.")
         }
@@ -532,14 +499,12 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
 
         // Preview alignment: centre -> start on cover screens. The
         // CentreHorizontally sget sits right before the single
-        // align-element construction in fj2.a.
+        // align-element construction in Lxk2.a.
         val alignSget = layoutInstructions().indices.firstOrNull { index ->
             (layoutInstructions()[index] as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Ldu;->B0:Lni1;") == true
         } ?: throw PatchException("Could not find the preview alignment load in Lxk2;->a.")
-        val alignRegister = (
-                layoutInstructions()[alignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-                ).registerA
+        val alignRegister = (layoutInstructions()[alignSget] as OneRegisterInstruction).registerA
         replaceRange(
             layoutMethod,
             alignSget,
@@ -625,30 +590,34 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sub-float v17, v17, v19
                 const/high16 v4, 0x41800000
                 :cover_budget_done
+                nop
             """.trimIndent()
         )
 
-        // Stock right-controls content (`rk2.a`, case `a == 0`): the end-aligned
+        // Stock right-controls content (`Lhl2.a`, case `a == 0`): the end-aligned
         // column renders a duplicated flip camera button at the
         // bottom-right (beside History). The rail overlay provides the
         // flip control, so skip the stock emit on cover while leaving
         // R8-merged sibling lambda case `a == 1` untouched. Its
         // constructor still runs, keeping the rail's callbacks bound.
-        LocketRightControlsContentFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p0
-                iget-byte v0, v0, Lhl2;->a:B
-                if-nez v0, :cover_stock_right_controls_visible
-                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v0
-                if-eqz v0, :cover_stock_right_controls_visible
-                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
-                return-object v0
-                :cover_stock_right_controls_visible
-                nop
-            """.trimIndent()
-        )
+        LocketRightControlsContentFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lhl2;->a")
+            addInstructions(
+                0,
+                """
+                    move-object/from16 v0, p0
+                    iget-byte v0, v0, Lhl2;->a:B
+                    if-nez v0, :cover_stock_right_controls_visible
+                    invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                    move-result v0
+                    if-eqz v0, :cover_stock_right_controls_visible
+                    sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                    return-object v0
+                    :cover_stock_right_controls_visible
+                    nop
+                """.trimIndent()
+            )
+        }
 
         // Preview shape: stock clips the square viewfinder with a 60%
         // rounded-corner shape, which renders as a circle on cover
@@ -680,33 +649,36 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // Stock Photo/Video mode selector (`yz1.b`): skipped on cover
-        // screens because LocketCoverRail renders its own ModePillView
-        // synced with cover tap-to-record. Without this, two Photo/Video
-        // pills stack on top of each other inside the preview.
-        LocketCameraModeSelectorFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
-                move-result v0
-                if-eqz v0, :cover_mode_selector_stock
-                return-void
-                :cover_mode_selector_stock
-                nop
-            """.trimIndent()
-        )
+        // Stock Photo/Video mode selector: skipped on cover screens
+        // because LocketCoverRail renders its own ModePillView synced
+        // with cover tap-to-record. Without this, two Photo/Video pills
+        // stack on top of each other inside the preview.
+        LocketCameraModeSelectorFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "LocketCameraModeSelector")
+            addInstructions(
+                0,
+                """
+                    invoke-static {}, $COMPACT_SCALE->isCoverLayout()Z
+                    move-result v0
+                    if-eqz v0, :cover_mode_selector_stock
+                    return-void
+                    :cover_mode_selector_stock
+                    nop
+                """.trimIndent()
+            )
+        }
 
-        // History viewer (`il7.a`): on cover screens, tighten the bottom
+        // History viewer (`Lno7.a`): on cover screens, tighten the bottom
         // offset of the reply/activity bar (102dp -> 76dp) and clamp the
-        // photo card side length (`v25`) to fit the remaining vertical
+        // photo card side length (`v26`) to fit the remaining vertical
         // height so the photo stays a 1:1 square and the sender byline
         // below it is never crushed to 0px.
         patchHistoryViewerLayout(LocketHistoryViewerLayoutFingerprint.matchSingle().method)
 
-        // History card (`ci7.c`): tighten the card Column's bottom reserve
+        // History card (`Lgl7.c`): tighten the card Column's bottom reserve
         // (158dp -> 136dp) on cover screens to match the lowered reply bar.
         patchHistoryCardBottom(LocketHistoryCardLayoutFingerprint.matchSingle().method)
-        // Capture the stock floating dock's Home/Camera return callback (`oq7.c`
+        // Capture the stock floating dock's Home/Camera return callback (`Ldu7.c`
         // arg 2) so the Z Flip cover History bar's Move-to-top button can jump
         // back to the Camera while the dock itself is collapsed.
         LocketDockOq7Fingerprint.matchSingle().method.addInstruction(
@@ -714,12 +686,13 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             "invoke-static/range {p2 .. p2}, $COMPACT_SCALE->captureReturnToCamera(Ljava/lang/Object;)V"
         )
 
-        // History bottom accessories (`fq7.a`): on Z Flip cover screens ONLY,
+        // History bottom accessories (`Lst7.a`): on Z Flip cover screens ONLY,
         // place Gallery (`start = 20dp`), Share (`start = 86dp`), and a native
         // circular Move-to-top button (`start = 152dp`, `ic_history_chevron`
         // rotated 180deg) side-by-side on the bottom-left so all three stay
         // clear of the Z Flip cover camera cutout. Tall screens are untouched.
         val historyAccessoriesMethod = LocketHistoryAccessoriesFingerprint.matchSingle().method
+        requireLocalRegisters(historyAccessoriesMethod, 24, "Lst7;->a")
         val accessoriesInstructions = historyAccessoriesMethod.instructions.toList()
         val lg2KCalls = accessoriesInstructions.indices.filter { index ->
             val instruction = accessoriesInstructions[index]
@@ -745,12 +718,11 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             throw PatchException("Unexpected Share button padding sequence in Lst7;->a.")
         }
         // Patch the higher-index Share placement site first so galleryCallIndex stays valid.
-        // Register note (2.5.1): the stock alignment register is v2 here (it was v3 in
-        // 2.4.1), and v3 holds a live int (copied from v29 before Gallery, compared at
-        // `if-ne v3, v11` after Share) across this whole sequence. Writing the alignment
-        // reference or the isCoverLayout() result into v3 therefore fails verification
-        // (xh1 reference vs int at that if-ne). Use v2 for alignment and v18 (dead on
-        // entry: stock overwrites it with the lp1.a result) for the boolean scratch.
+        // Register note: the stock alignment register is v2 here, and v3 holds a live int
+        // (copied from v29 before Gallery, compared at `if-ne v3, v11` after Share) across
+        // this whole sequence. Writing the alignment reference or the isCoverLayout() result
+        // into v3 would fail verification. Use v2 for alignment and v18 (dead on entry: stock
+        // overwrites it with the Ldq1.a result) for the boolean scratch.
         replaceRange(
             historyAccessoriesMethod,
             shareAlignIndex,
@@ -786,15 +758,16 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent()
         )
         // Insert the Z Flip cover Move-to-top button right after Gallery (`galleryCallIndex + 2`,
-        // right after `move-object/from16 v9, v21`). In 2.5.1 v3 is LIVE here (the changed-int
-        // copied from v29 before Gallery, compared after Share), so this block must not write
-        // v3: use v14 for the restart-group id / 4-bit invoke/const scratch, v18 for 8-bit
+        // right after `move-object/from16 v9, v21`). v3 is LIVE here (the changed-int copied
+        // from v29 before Gallery, compared after Share), so this block must not write v3:
+        // use v14 for the restart-group id / 4-bit invoke/const scratch, v18 for 8-bit
         // boolean/modifier scratch, and v2 for alignment (all dead at this point; v14..v23 were
         // just consumed by the Gallery call except v17, which stays live for Share's Lla4;->i
         // call and is preserved across this block in dead register v13).
         // v0/v1/v4/v5/v9/v10/v17 stay live for the stock Share sequence that follows.
-        // The 2.5.1 build has no graphicsLayer helper left to rotate the icon
-        // 180 degrees, so the chevron is drawn unrotated.
+        // No graphicsLayer helper is available to rotate the icon 180 degrees, so the chevron
+        // is drawn unrotated.
+        // ponytail: Locket 2.6.2-688 R.drawable.ic_history_chevron (0x7f070172)
         historyAccessoriesMethod.addInstructions(
             galleryCallIndex + 2,
             """
@@ -837,7 +810,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
 }
 
 internal fun hookMainActivityOnCreate(method: MutableMethod) {
-    // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1,
+    // Range form: p0 is v16 in MainActivity.onCreate (.locals 16),
     // which the 4-bit {p0} invoke form cannot encode.
     method.addInstructions(
         1,
@@ -858,6 +831,7 @@ internal fun replaceRange(method: MutableMethod, start: Int, count: Int, smali: 
 }
 
 internal fun patchHistoryViewerLayout(historyViewerMethod: MutableMethod) {
+    requireLocalRegisters(historyViewerMethod, 30, "Lno7;->a")
     val historyViewerInstructions = historyViewerMethod.instructions.toList()
     val replyOffsetIndex = historyViewerInstructions.indices.singleOrNull { index ->
         val instruction = historyViewerInstructions[index]
@@ -873,7 +847,7 @@ internal fun patchHistoryViewerLayout(historyViewerMethod: MutableMethod) {
     } ?: throw PatchException("Could not find the Lro7;-><init> call in Lno7;->a.")
 
     if (replyOffsetIndex + 1 == nl7InitIndex) {
-        throw PatchException("Reply offset and Leo7.<init> insertion indices coincide at $nl7InitIndex.")
+        throw PatchException("Reply offset and Lro7.<init> insertion indices coincide at $nl7InitIndex.")
     }
 
     val replyBlock = """

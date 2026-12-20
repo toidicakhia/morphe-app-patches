@@ -67,7 +67,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
         CropResultFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                invoke-static {p0, p1}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->replaceCropResult(Landroid/app/Activity;Landroid/net/Uri;)Landroid/net/Uri;
+                invoke-static/range {p0 .. p1}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->replaceCropResult(Landroid/app/Activity;Landroid/net/Uri;)Landroid/net/Uri;
                 move-result-object p1
             """.trimIndent()
         )
@@ -79,7 +79,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
                 ?.contains("Lsb9;->c:Ljava/io/File;") == true
         }
         if (draftFileRead < 0) {
-            throw PatchException("Could not locate the draft photo file read in i2e.c.")
+            throw PatchException("Could not locate the draft photo file read in Lv3e;->c.")
         }
         val draftFileRegister =
             (momentBody[draftFileRead] as OneRegisterInstruction).registerA

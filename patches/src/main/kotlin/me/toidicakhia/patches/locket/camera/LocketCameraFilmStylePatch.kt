@@ -61,7 +61,7 @@ val locketCameraFilmStylePatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16).
             addInstruction(1, "invoke-static/range {p0 .. p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
         }
 

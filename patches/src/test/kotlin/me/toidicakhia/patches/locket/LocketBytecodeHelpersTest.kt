@@ -800,4 +800,112 @@ class LocketBytecodeHelpersTest {
         }
         assertTrue(ex.message?.contains("v16") == true, "Exception should identify offending register v16")
     }
+
+    // =========================================================================
+    // 8. LocketSharedPatches: isRegisterClobbered, isBooleanSettingWrite,
+    //    isLocalRegisterDeadAfter, findDeadLowLocalRegister
+    // =========================================================================
+
+    @Test
+    fun `isRegisterClobbered rejects direct writes and wide writes to targetReg minus 1`() {
+        val method = buildMutableMethod(
+            registerCount = 8,
+            smaliBody = """
+                const-wide/16 v2, 0x1
+                const/4 v5, 0x0
+                return-void
+            """.trimIndent(),
+        )
+        val insns = method.instructions.toList()
+
+        assertTrue(isRegisterClobbered(insns, 0, 1, 2), "Wide write to v2 clobbers v2")
+        assertTrue(isRegisterClobbered(insns, 0, 1, 3), "Wide write to v2 clobbers high half v3")
+        assertFalse(isRegisterClobbered(insns, 0, 1, 4), "Wide write to v2 does not clobber v4")
+        assertTrue(isRegisterClobbered(insns, 1, 2, 5), "Narrow write to v5 clobbers v5")
+    }
+
+    @Test
+    fun `isBooleanSettingWrite accepts boolean writes and rejects object or non-boolean constants`() {
+        val method = buildMutableMethod(
+            registerCount = 8,
+            smaliBody = """
+                const/4 v1, 0x1
+                const/4 v1, 0x2
+                iget-boolean v1, v0, LHolder;->flag:Z
+                iget-object v1, v0, LHolder;->obj:Ljava/lang/Object;
+                move-result v1
+                return-void
+            """.trimIndent(),
+        )
+        val insns = method.instructions.toList()
+
+        assertTrue(isBooleanSettingWrite(insns[0], 1))
+        assertFalse(isBooleanSettingWrite(insns[1], 1))
+        assertTrue(isBooleanSettingWrite(insns[2], 1))
+        assertFalse(isBooleanSettingWrite(insns[3], 1))
+        assertTrue(isBooleanSettingWrite(insns[4], 1))
+    }
+
+    @Test
+    fun `findDeadLowLocalRegister prefers v2 when dead and skips live or parameter registers`() {
+        val deadV2 = buildMutableMethod(
+            registerCount = 6,
+            parameters = listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "arg")),
+            smaliBody = """
+                const/4 v2, 0x0
+                return-void
+            """.trimIndent(),
+        )
+        assertEquals(2, findDeadLowLocalRegister(deadV2, deadV2.instructions.toList(), 0, preferred = 2))
+
+        val liveV2 = buildMutableMethod(
+            returnType = "I",
+            registerCount = 6,
+            parameters = listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "arg")),
+            smaliBody = """
+                if-eqz v0, :use_v2
+                const/4 v2, 0x0
+                return v2
+                :use_v2
+                return v2
+            """.trimIndent(),
+        )
+        assertFalse(isLocalRegisterDeadAfter(liveV2, liveV2.instructions.toList(), 0, 2))
+        assertEquals(
+            1,
+            findDeadLowLocalRegister(liveV2, liveV2.instructions.toList(), 0, preferred = 2, excluded = setOf(0)),
+        )
+    }
+
+    @Test
+    fun `isLocalRegisterDeadAfter rejects wide reads and registers overwritten only on one branch`() {
+        val wideRead = buildMutableMethod(
+            registerCount = 6,
+            smaliBody = """
+                iput-wide v2, v0, LHolder;->ts:J
+                return-void
+            """.trimIndent(),
+        )
+        assertFalse(
+            isLocalRegisterDeadAfter(wideRead, wideRead.instructions.toList(), 0, 3),
+            "iput-wide v2 reads high half v3",
+        )
+
+        val partialOverwrite = buildMutableMethod(
+            returnType = "I",
+            registerCount = 6,
+            smaliBody = """
+                const/4 v1, 0x0
+                const/4 v2, 0x1
+                if-eqz v1, :keep
+                const/4 v2, 0x0
+                :keep
+                return v2
+            """.trimIndent(),
+        )
+        assertFalse(
+            isLocalRegisterDeadAfter(partialOverwrite, partialOverwrite.instructions.toList(), 2, 2),
+            "v2 is still read on the :keep branch",
+        )
+    }
 }

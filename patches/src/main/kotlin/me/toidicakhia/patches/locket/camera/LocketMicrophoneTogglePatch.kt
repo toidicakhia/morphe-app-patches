@@ -39,7 +39,7 @@ import me.toidicakhia.patches.util.addPermission
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
-// Locket 2.5.1 does not declare RECORD_AUDIO, so the runtime request in
+// Locket does not declare RECORD_AUDIO, so the runtime request in
 // LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
 // recordings fail to start on real devices (issue #125).
 internal val locketMicrophonePermissionPatch = resourcePatch {
@@ -87,9 +87,8 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val setInvoke = startBody[setIndex] as? FiveRegisterInstruction
             ?: throw PatchException("The recording audio flag write is not a 35c invoke.")
         val audioRegister = setInvoke.registerD
-        // The boolean argument register is reused after the flag write:
-        // in 2.5.1 it is the byte selector (0) for the runnable that
-        // services the pending recording. Writing audioEnabled() into
+        // The boolean argument register is reused after the flag write as
+        // the byte selector (0) for the runnable that services the pending recording. Writing audioEnabled() into
         // it without restoring it makes mic-on recordings never start
         // (issue #125). Verify it holds the constant false here, then
         // restore that constant right after the write (higher index

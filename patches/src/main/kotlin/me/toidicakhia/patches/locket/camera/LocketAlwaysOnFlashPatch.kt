@@ -28,15 +28,16 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.lastReturnVoidIndex
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS =
@@ -45,8 +46,8 @@ private const val ALWAYS_ON_FLASH =
     "Lme/toidicakhia/extension/locket/camera/LocketAlwaysOnFlash;"
 
 /**
- * CameraX bind/rebind torch-off helper in Locket 2.5.2 (`Lza2;->h1()V`), which checks
- * `hasFlashUnit` on `Lja2.P0` (`Lk49`) and invokes `Lls;->i(Z)Lg99;` with `false`.
+ * CameraX bind/rebind torch-off helper (`Lza2;->h1()V`), which checks
+ * `hasFlashUnit` on `Lza2.P0` and invokes `Lls;->i(Z)Lg99;` with `false`.
  */
 private object LocketCameraRebindTorchOffFingerprint : Fingerprint(
     definingClass = "Lza2;",
@@ -83,8 +84,7 @@ val locketAlwaysOnFlashPatch = bytecodePatch(
         }
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val returnIndex = onCreate.implementation!!.instructions
-            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             returnIndex,
             // Range form required: MainActivity.onCreate has .locals 16 (p0 == v16).
@@ -102,10 +102,10 @@ val locketAlwaysOnFlashPatch = bytecodePatch(
             } == true
             if (!hasTorchOffCall) {
                 throw PatchException(
-                    "Lza2;->h1()V does not invoke Lls;->i(Z)Lg99; as expected in Locket 2.5.2."
+                    "Lza2;->h1()V does not invoke Lls;->i(Z)Lg99; as expected."
                 )
             }
-            // Lja2.h1()V has registers=2, ins=1 (v0 is dead local, v1 == p0).
+            requireLocalRegisters(this, 1, "Lza2;->h1()V")
             addInstructions(
                 0,
                 """
