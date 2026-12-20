@@ -23,7 +23,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * or backslashes so it embeds safely into a smali `const-string` instruction.
  */
 internal const val ANTI_WATCHER_JS =
-    "(function(){if(window.__aztNoLeaveWatch)return;window.__aztNoLeaveWatch=true;" +
+    "(function(){if(window.__azotaPatches&&!window.__azotaPatches.isWebAntiWatcherEnabled()){" +
+        "window.addEventListener('blur',function(e){window.flutter_inappwebview.callHandler('onWindowBlur');});return;}" +
+        "if(window.__aztNoLeaveWatch)return;window.__aztNoLeaveWatch=true;" +
         "var d=function(o,p,g){try{Object.defineProperty(o,p,{get:g,set:function(){},configurable:true});}catch(_){}};" +
         "var lockNull=function(o,ks){for(var i=0;i<ks.length;i++)d(o,ks[i],function(){return null;});};" +
         "var evHandlers=['onvisibilitychange','onwebkitvisibilitychange','onblur','onfocusout','onpagehide','onfreeze'];" +
@@ -49,7 +51,9 @@ internal const val ANTI_WATCHER_JS =
         "if(blocked[k])return;if((k==='blur'||k==='focusout')&&(this===window||this===document))return;" +
         "return origAdd.call(this,t,l,o);};})();"
 
-internal const val NOOP_WINDOW_FOCUS_JS = "(function(){})();"
+internal const val WINDOW_FOCUS_JS =
+    "(function(){if(window.__azotaPatches&&!window.__azotaPatches.isWebAntiWatcherEnabled()){" +
+        "window.addEventListener('focus',function(e){window.flutter_inappwebview.callHandler('onWindowFocus');});return;}})();"
 
 internal const val EXAM_PREFS_PREFIX = "flutter.exam_"
 
@@ -68,36 +72,55 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(AzotaConstants.COMPATIBILITY)
-    dependsOn(azotaPairIpBypassPatch)
+    dependsOn(azotaPairIpBypassPatch, azotaSettingsInitPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        // 0. Record that this patch is applied at build time so Patches Settings reflects live status.
+        val appAttachMethod = PairIpApplicationAttachBaseContextFingerprint.match().method
+        val appAttachReturnIdx = appAttachMethod.indexOfFirstInstructionOrThrow(Opcode.RETURN_VOID)
+        appAttachMethod.addInstructions(
+            appAttachReturnIdx,
+            "invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->markAppLeaveWatcherPatchApplied()V"
+        )
+
         // 1. Neutralize Flutter LifecycleChannel.sendState(AppLifecycleState, boolean):
-        //    only deliver RESUMED (with hasFocus forced true).
+        //    only deliver RESUMED (with hasFocus forced true) when enabled.
         val sendStateMethod = LifecycleChannelSendStateFingerprint.match().method
         val stateEnum = sendStateMethod.parameterTypes[0]
         sendStateMethod.addInstructions(
             0,
             """
+                invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isKeepAppResumedActive()Z
+                move-result v0
+                if-eqz v0, :azota_send_state_orig
                 sget-object v0, $stateEnum->RESUMED:$stateEnum
                 if-eq p1, v0, :azota_keep_resumed
                 return-void
                 :azota_keep_resumed
                 const/4 p2, 0x1
+                :azota_send_state_orig
+                nop
             """.trimIndent()
         )
 
         // 2. Keep InAppWebView window visibility reported as VISIBLE (0), skip GONE (8),
-        //    and suppress onWindowFocusChanged(false) while keeping focus-gain intact.
+        //    and suppress onWindowFocusChanged(false) while keeping focus-gain intact when enabled.
         val onWindowVisibilityMethod = InAppWebViewOnWindowVisibilityChangedFingerprint.match().method
         onWindowVisibilityMethod.addInstructions(
             0,
             """
+                invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isKeepWebViewVisibleActive()Z
+                move-result v0
+                if-eqz v0, :azota_vis_orig
                 const/16 v0, 0x8
                 if-eq p1, v0, :azota_skip_gone
                 const/4 p1, 0x0
                 invoke-super {p0, p1}, Landroid/webkit/WebView;->onWindowVisibilityChanged(I)V
                 :azota_skip_gone
                 return-void
+                :azota_vis_orig
+                nop
             """.trimIndent()
         )
 
@@ -116,12 +139,16 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
                 AccessFlags.PUBLIC.value,
                 null,
                 null,
-                MutableMethodImplementation(2)
+                MutableMethodImplementation(3)
             ).toMutable()
             focusOverride.addInstructions(
                 0,
                 """
+                    invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isKeepWebViewVisibleActive()Z
+                    move-result v0
+                    if-eqz v0, :azota_focus_orig
                     if-eqz p1, :azota_skip_unfocus
+                    :azota_focus_orig
                     invoke-super {p0, p1}, $INPUT_AWARE_WEBVIEW_CLASS->onWindowFocusChanged(Z)V
                     :azota_skip_unfocus
                     return-void
@@ -132,7 +159,7 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             injectIgnoreWindowFocusLoss(existingFocusMethod)
         }
 
-        // 3. Replace OnWindowBlurEventJS with anti-watcher JS shim and silence OnWindowFocusEventJS.
+        // 3. Replace OnWindowBlurEventJS with gated anti-watcher JS shim and OnWindowFocusEventJS with gated wrapper.
         replacePluginScriptConstString(
             OnWindowBlurEventJsClinitFingerprint.match().method,
             "onWindowBlur",
@@ -141,7 +168,7 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
         replacePluginScriptConstString(
             OnWindowFocusEventJsClinitFingerprint.match().method,
             "onWindowFocus",
-            NOOP_WINDOW_FOCUS_JS
+            WINDOW_FOCUS_JS
         )
 
         // 4. Clear stale exam recovery/log keys on cold start in LegacySharedPreferencesPlugin.onAttachedToEngine.
@@ -166,6 +193,9 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
         prefsAttach.addInstructions(
             iputIdx + 1,
             """
+                invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isClearExamLogsOnStartupActive()Z
+                move-result v1
+                if-eqz v1, :azota_skip_clear_exam_logs
                 invoke-interface {$prefsRegRef}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
                 move-result-object v1
                 $removeExtraKeysSmali
@@ -173,6 +203,8 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
                 const-string v1, "$EXAM_PREFS_PREFIX"
                 const/4 v2, 0x0
                 invoke-virtual {p0, v1, v2}, ${clearMethod.definingClass}->${clearMethod.name}(Ljava/lang/String;Ljava/util/List;)Z
+                :azota_skip_clear_exam_logs
+                nop
             """.trimIndent()
         )
     }
@@ -182,6 +214,9 @@ internal fun injectIgnoreWindowFocusLoss(method: MutableMethod) {
     method.addInstructions(
         0,
         """
+            invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isKeepWebViewVisibleActive()Z
+            move-result v0
+            if-eqz v0, :azota_has_focus
             if-nez p1, :azota_has_focus
             return-void
             :azota_has_focus

@@ -147,3 +147,87 @@ private fun MutableMethod.invokesMethod(
         (parameterTypes == null || reference.parameterTypes.map { it.toString() } == parameterTypes) &&
         (returnType == null || reference.returnType == returnType)
 } == true
+
+/**
+ * Matches PairIP's wrapper `Application.attachBaseContext(Context)`.
+ */
+internal object PairIpApplicationAttachBaseContextFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/application/Application;",
+    name = "attachBaseContext",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;")
+)
+
+/**
+ * Matches `InAppWebView.prepare()`.
+ */
+internal object InAppWebViewPrepareFingerprint : Fingerprint(
+    definingClass = "Lcom/pichillilorenzo/flutter_inappwebview_android/webview/in_app_webview/InAppWebView;",
+    name = "prepare",
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf("flutter_inappwebview")
+)
+
+/**
+ * Matches `InAppWebView.prepareAndAddUserScripts()`.
+ */
+internal object InAppWebViewPrepareAndAddUserScriptsFingerprint : Fingerprint(
+    definingClass = "Lcom/pichillilorenzo/flutter_inappwebview_android/webview/in_app_webview/InAppWebView;",
+    name = "prepareAndAddUserScripts",
+    returnType = "V",
+    parameters = emptyList()
+)
+
+/**
+ * Matches `FlutterFragmentActivity.onNewIntent(Intent)`.
+ */
+internal object FlutterFragmentActivityOnNewIntentFingerprint : Fingerprint(
+    name = "onNewIntent",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Intent;"),
+    strings = listOf("FlutterEngineConnectionRegistry#onNewIntent", "pushRouteInformation")
+)
+
+/**
+ * Matches `AzotaRuntime.getBuildPatchFlags()` inside the injected extension DEX.
+ */
+internal object AzotaRuntimeGetBuildPatchFlagsFingerprint : Fingerprint(
+    definingClass = "Lme/toidicakhia/extension/azota/AzotaRuntime;",
+    name = "getBuildPatchFlags",
+    returnType = "I",
+    parameters = emptyList()
+)
+
+/**
+ * Resolves the `NoScreenshotPlugin` method that unregisters Android 14+/15+ screenshot and
+ * screen-recording callbacks.
+ */
+internal fun MutableClass.findNoScreenshotUnregisterCallbacksMethod(): MutableMethod =
+    findSingleMethod("NoScreenshot unregisterScreenCapture/Recording callbacks") { method ->
+        method.returnType == "V" &&
+            method.parameterTypes.isEmpty() &&
+            method.invokesMethod(
+                names = setOf("unregisterScreenCaptureCallback", "removeScreenRecordingCallback")
+            )
+    }
+
+/**
+ * Resolves `NoScreenshotPlugin.onAttachedToActivity(ActivityPluginBinding)`.
+ */
+internal fun MutableClass.findNoScreenshotOnAttachedToActivityMethod(): MutableMethod =
+    findSingleMethod("NoScreenshot onAttachedToActivity(ActivityPluginBinding)") { method ->
+        method.name == "onAttachedToActivity" &&
+            method.returnType == "V" &&
+            method.parameterTypes.size == 1
+    }
+
+/**
+ * Resolves `NoScreenshotPlugin.onDetachedFromActivity()`.
+ */
+internal fun MutableClass.findNoScreenshotOnDetachedFromActivityMethod(): MutableMethod =
+    findSingleMethod("NoScreenshot onDetachedFromActivity()") { method ->
+        method.name == "onDetachedFromActivity" &&
+            method.returnType == "V" &&
+            method.parameterTypes.isEmpty()
+    }
