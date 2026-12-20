@@ -4,6 +4,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.azota.allowScreenshotsPatch
+import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
+import me.toidicakhia.patches.azota.azotaPairIpBypassPatch
+import me.toidicakhia.patches.azota.azotaSpoofFirebaseCertPatch
+import me.toidicakhia.patches.azota.removeAppLeaveWatcherPatch
 import me.toidicakhia.patches.calc991.disableAppLovinCrashReporterPatch
 import me.toidicakhia.patches.calc991.pairIpBypassPatch
 import me.toidicakhia.patches.ezviz.ezvizRemoveAdsPatch
@@ -157,5 +162,21 @@ class PatchDependenciesTest {
         assertTrue(gnavBypassIntegrityPatch in gnavDisableTelemetryPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavDisableForcedSignOutPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavNavigationUxTweaksPatch.dependencies)
+    }
+
+    @Test
+    fun `azota user-facing patches depend on azotaPairIpBypassPatch and shared MicroG resource patch`() {
+        listOf(
+            removeAppLeaveWatcherPatch,
+            allowScreenshotsPatch,
+            azotaSpoofFirebaseCertPatch,
+            azotaMicroGSupportPatch,
+        ).forEach { patch ->
+            assertTrue(
+                azotaPairIpBypassPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on azotaPairIpBypassPatch",
+            )
+        }
+        assertTrue(microGResourcePatch in azotaMicroGSupportPatch.dependencies)
     }
 }
