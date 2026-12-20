@@ -59,10 +59,32 @@ class TdtuSkillsLogicTest {
             "skills_rules_title",
             "skills_intro_title",
             "skills_open_web",
-            "skills_open_classic",
             "skills_open_file",
             "skills_watch_video",
-            "skills_moodle_academic"
+            "skills_moodle_academic",
+            "skills_course_active",
+            "skills_course_upcoming",
+            "skills_course_ended",
+            "skills_course_starts_fmt",
+            "skills_report_not_submitted",
+            "skills_report_overdue",
+            "skills_report_submitted",
+            "skills_report_upcoming",
+            "skills_report_due_fmt",
+            "skills_report_days_left_fmt",
+            "skills_report_due_today",
+            "skills_report_late_allowed",
+            "skills_report_not_submitted_msg",
+            "skills_result_why_title",
+            "skills_result_reason_practice_unsubmitted",
+            "skills_result_reason_practice_generic",
+            "skills_result_reason_online",
+            "skills_result_reason_attendance",
+            "skills_result_go_reports",
+            "skills_result_go_online",
+            "skills_portals_section",
+            "skills_web_sub",
+            "skills_academic_sub"
     };
 
     private String previousLang;
@@ -386,7 +408,12 @@ class TdtuSkillsLogicTest {
     @Test
     @SuppressWarnings("unchecked")
     void skillsStringsAreSymmetricAndNonEmptyInViAndEn() throws Exception {
-        assertEquals(41, EXPECTED_SKILLS_STRING_KEYS.length);
+        assertEquals(63, EXPECTED_SKILLS_STRING_KEYS.length);
+
+        TdtuM3eStrings.setLanguage("en");
+        assertEquals("Showing cached data", TdtuM3eStrings.get("cached_offline_hint"));
+        TdtuM3eStrings.setLanguage("vi");
+        assertEquals("Đang xem dữ liệu bộ nhớ đệm", TdtuM3eStrings.get("cached_offline_hint"));
 
         Field viField = TdtuM3eStrings.class.getDeclaredField("VI");
         Field enField = TdtuM3eStrings.class.getDeclaredField("EN");
@@ -419,6 +446,140 @@ class TdtuSkillsLogicTest {
                 assertTrue(viMap.containsKey(key), "EN skills_* key missing from VI: " + key);
             }
         }
+    }
+
+    @Test
+    void formatDisplayDateConvertsIsoDatesToDdMmYyyyAndPreservesNonMidnightTime() {
+        assertEquals("08/12/2026", TdtuSkillsModels.formatDisplayDate("2026-12-08 00:00"));
+        assertEquals("08/01/2027 23:59", TdtuSkillsModels.formatDisplayDate("2027-01-08 23:59"));
+        assertEquals("17/11/2026", TdtuSkillsModels.formatDisplayDate("2026-11-17T00:00:00"));
+        assertEquals("08/12/2026 07:36", TdtuSkillsModels.formatDisplayDate("2026-12-08T07:36:12"));
+        assertEquals("08/12/2026", TdtuSkillsModels.formatDisplayDate("2026-12-08"));
+        assertEquals("08/12/2026", TdtuSkillsModels.formatDisplayDate("08/12/2026"));
+        assertEquals("08/12/2026 09:15", TdtuSkillsModels.formatDisplayDate("08/12/2026 09:15"));
+        assertEquals("", TdtuSkillsModels.formatDisplayDate(""));
+        assertEquals("", TdtuSkillsModels.formatDisplayDate(null));
+    }
+
+    @Test
+    void classifyCoursePhaseSeparatesActiveAndUpcomingWithSentinelEndDate() {
+        long nowMs = TdtuSkillsModels.parseDateMillis("2026-12-21 12:00");
+        assertTrue(nowMs > 0L);
+
+        TdtuSkillsModels.SkillsCourse active = new TdtuSkillsModels.SkillsCourse(
+                "L00019370001", "Thai do song 1", "L00019", "Thai do song 1",
+                "37", "261", "26", "1",
+                "2026-11-17 00:00", "2030-12-31 23:59", "2026-11-30 23:59", "", "");
+        TdtuSkillsModels.SkillsCourse upcoming = new TdtuSkillsModels.SkillsCourse(
+                "L00052130002", "Ky nang Tu hoc", "L00052", "Ky nang Tu hoc",
+                "13", "262", "26", "2",
+                "2027-03-16 00:00", "2030-12-31 23:59", "2027-03-22 23:59", "", "");
+        TdtuSkillsModels.SkillsCourse ended = new TdtuSkillsModels.SkillsCourse(
+                "L00001010001", "Past course", "L00001", "Past course",
+                "01", "251", "25", "1",
+                "2025-09-01 00:00", "2025-12-01 23:59", "2025-09-15 23:59", "", "");
+        TdtuSkillsModels.SkillsCourse empty = new TdtuSkillsModels.SkillsCourse(
+                "", "", "", "", "", "", "", "", "", "", "", "", "");
+
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_ACTIVE, TdtuSkillsModels.classifyCoursePhase(active, nowMs));
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_UPCOMING, TdtuSkillsModels.classifyCoursePhase(upcoming, nowMs));
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_ENDED, TdtuSkillsModels.classifyCoursePhase(ended, nowMs));
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_UNKNOWN, TdtuSkillsModels.classifyCoursePhase(empty, nowMs));
+    }
+
+    @Test
+    void parseSubmissionsMergesRootStudentUploadsAndClassifiesDeadlineStates() {
+        long nowMs = TdtuSkillsModels.parseDateMillis("2026-12-21 12:00");
+
+        String emptyUploadsJson = "{\"courseSubmission\":[{\"ID\":100126,\"CourseID\":\"L00019370001\","
+                + "\"SubmissionName\":\"Bao cao\",\"Description\":\"<p>Info</p>\","
+                + "\"StartTimeSubmission\":\"2026-12-08 00:00\",\"EndTimeSubmission\":\"2027-01-08 23:59\","
+                + "\"IsShow\":true,\"IsAllowSubmitLate\":false,\"ListFileUpload\":null,\"SubmissionType\":\"Result\"}],"
+                + "\"lstCourseStudentFileUpload\":[]}";
+        List<TdtuSkillsModels.SkillsSubmission> pending = TdtuSkillsModels.parseSubmissions(emptyUploadsJson);
+        assertEquals(1, pending.size());
+        assertFalse(pending.get(0).isSubmitted());
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_OPEN_PENDING,
+                TdtuSkillsModels.classifySubmissionState(pending.get(0), nowMs));
+        assertEquals(18, TdtuSkillsModels.daysRemaining(pending.get(0).endTime, nowMs));
+
+        String rootUploadedJson = "{\"courseSubmission\":[{\"ID\":100126,\"CourseID\":\"L00019370001\","
+                + "\"SubmissionName\":\"Bao cao\",\"StartTimeSubmission\":\"2026-12-08 00:00\","
+                + "\"EndTimeSubmission\":\"2027-01-08 23:59\",\"IsShow\":true,\"ListFileUpload\":null}],"
+                + "\"lstCourseStudentFileUpload\":[{\"FileName\":\"report_520H0001.pdf\"}]}";
+        List<TdtuSkillsModels.SkillsSubmission> submitted = TdtuSkillsModels.parseSubmissions(rootUploadedJson);
+        assertEquals(1, submitted.size());
+        assertTrue(submitted.get(0).isSubmitted());
+        assertTrue(submitted.get(0).uploadedFiles.contains("report_520H0001.pdf"));
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_SUBMITTED,
+                TdtuSkillsModels.classifySubmissionState(submitted.get(0), nowMs));
+
+        String multiMatchedJson = "{\"courseSubmission\":["
+                + "{\"ID\":1,\"SubmissionName\":\"A\",\"StartTimeSubmission\":\"2026-12-01 00:00\",\"EndTimeSubmission\":\"2026-12-10 23:59\"},"
+                + "{\"ID\":2,\"SubmissionName\":\"B\",\"StartTimeSubmission\":\"2027-01-01 00:00\",\"EndTimeSubmission\":\"2027-01-10 23:59\"}"
+                + "],\"lstCourseStudentFileUpload\":[{\"CourseSubmissionID\":2,\"FileName\":\"b_file.pptx\"}]}";
+        List<TdtuSkillsModels.SkillsSubmission> multi = TdtuSkillsModels.parseSubmissions(multiMatchedJson);
+        assertEquals(2, multi.size());
+        assertFalse(multi.get(0).isSubmitted());
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_OVERDUE,
+                TdtuSkillsModels.classifySubmissionState(multi.get(0), nowMs));
+        assertTrue(multi.get(1).isSubmitted());
+
+        TdtuSkillsModels.SkillsSubmission upcomingSub = new TdtuSkillsModels.SkillsSubmission(
+                3L, "L00019370001", "Future", "", "2027-01-01 00:00", "2027-01-10 23:59",
+                true, false, "", "");
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_UPCOMING,
+                TdtuSkillsModels.classifySubmissionState(upcomingSub, nowMs));
+        assertEquals(0, TdtuSkillsModels.daysRemaining("2026-12-21 23:59", nowMs));
+    }
+
+    @Test
+    void formatCourseTermLabelFormatsHocKyAndSemesterCleanly() {
+        TdtuSkillsModels.SkillsCourse hk1 = new TdtuSkillsModels.SkillsCourse(
+                "C1", "Course 1", "S1", "Course 1", "01", "261", "26", "1", "", "", "", "", "");
+        TdtuSkillsModels.SkillsCourse semOnly = new TdtuSkillsModels.SkillsCourse(
+                "C2", "Course 2", "S2", "Course 2", "02", "262", "", "", "", "", "", "", "");
+        TdtuSkillsModels.SkillsCourse summer = new TdtuSkillsModels.SkillsCourse(
+                "C3", "Course 3", "S3", "Course 3", "03", "263", "26", "3", "", "", "", "", "");
+
+        assertEquals("HK1/2026-2027", TdtuSkillsModels.formatCourseTermLabel(hk1, true));
+        assertEquals("HK1/2026-2027", TdtuSkillsModels.formatCourseTermLabel(hk1, false));
+        assertEquals("HK2/2026-2027", TdtuSkillsModels.formatCourseTermLabel(semOnly, true));
+        assertEquals("HK Hè/2026-2027", TdtuSkillsModels.formatCourseTermLabel(summer, true));
+        assertEquals("Summer/2026-2027", TdtuSkillsModels.formatCourseTermLabel(summer, false));
+    }
+
+    @Test
+    void remapHtmlColorForSurfaceFixesBlackRedAndBlueForDarkAndLightModes() {
+        int darkBg = 0xFF1A1C20;
+        int lightBg = 0xFFF3F4F9;
+        int primaryDark = 0xFF8AB4F8;
+        int positiveDark = 0xFF9DE6C0;
+        int errorDark = 0xFFFF8A80;
+
+        assertEquals(0, TdtuSkillsModels.remapHtmlColorForSurface(0x000000, darkBg, true, primaryDark, positiveDark, errorDark));
+        assertEquals(0, TdtuSkillsModels.remapHtmlColorForSurface(0xFF333333, darkBg, true, primaryDark, positiveDark, errorDark));
+        assertEquals(0, TdtuSkillsModels.remapHtmlColorForSurface(0xFFFFFFFF, lightBg, false, 0xFF005BB5, 0xFF0A3D28, 0xFFB3261E));
+        assertEquals(errorDark, TdtuSkillsModels.remapHtmlColorForSurface(0xFFEE0000, darkBg, true, primaryDark, positiveDark, errorDark));
+        assertEquals(primaryDark, TdtuSkillsModels.remapHtmlColorForSurface(0xFF0000FF, darkBg, true, primaryDark, positiveDark, errorDark));
+        assertEquals(positiveDark, TdtuSkillsModels.remapHtmlColorForSurface(0xFF008000, darkBg, true, primaryDark, positiveDark, errorDark));
+        // Contrast gate: when mapped semantic color is below 4.5:1 on dark primaryContainer, fall back to 0.
+        assertEquals(0, TdtuSkillsModels.remapHtmlColorForSurface(0xFFEE0000, 0xFF0E4499, true, primaryDark, positiveDark, errorDark));
+    }
+
+    @Test
+    void sentinelEndDateAndUtcTimezoneOffsetsAreHandledCorrectly() {
+        assertTrue(TdtuSkillsModels.isSentinelEndDate("2030-12-31 23:59"));
+        assertTrue(TdtuSkillsModels.isSentinelEndDate("31/12/2030"));
+        assertFalse(TdtuSkillsModels.isSentinelEndDate("2027-01-08 23:59"));
+        assertFalse(TdtuSkillsModels.isSentinelEndDate(""));
+
+        long utcMs = TdtuSkillsModels.parseDateMillis("2026-12-21T00:00:00Z");
+        long plus7Ms = TdtuSkillsModels.parseDateMillis("2026-12-21T07:00:00+07:00");
+        assertTrue(utcMs > 0L);
+        assertEquals(utcMs, plus7Ms);
+        assertEquals(-1L, TdtuSkillsModels.parseDateMillis("2026-02-31 10:00"));
+        assertEquals("2026-02-31 10:00", TdtuSkillsModels.formatDisplayDate("2026-02-31 10:00"));
     }
 
     private static void assertNoEmoji(String value, String label) {

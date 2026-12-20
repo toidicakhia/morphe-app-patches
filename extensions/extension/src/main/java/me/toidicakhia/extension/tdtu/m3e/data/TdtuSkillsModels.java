@@ -5,12 +5,18 @@ import org.json.JSONObject;
 
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Pure-Java immutable models, defensive JSON parsers, asset URL normalizer, and Base64 payload
@@ -20,6 +26,25 @@ import java.util.Set;
 public final class TdtuSkillsModels {
 
     public static final String SKILLS_BASE_URL = "https://elearning-ability.tdtu.edu.vn";
+
+    public static final int COURSE_PHASE_UNKNOWN = 0;
+    public static final int COURSE_PHASE_ACTIVE = 1;
+    public static final int COURSE_PHASE_UPCOMING = 2;
+    public static final int COURSE_PHASE_ENDED = 3;
+
+    public static final int SUBMISSION_STATE_SUBMITTED = 0;
+    public static final int SUBMISSION_STATE_OPEN_PENDING = 1;
+    public static final int SUBMISSION_STATE_UPCOMING = 2;
+    public static final int SUBMISSION_STATE_OVERDUE = 3;
+
+    private static final int SENTINEL_END_YEAR = 2030;
+    private static final long MILLIS_PER_DAY = 86_400_000L;
+    private static final Pattern ISO_DATE_PATTERN = Pattern.compile(
+            "^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T ](\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?(?:\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?$"
+    );
+    private static final Pattern DMY_DATE_PATTERN = Pattern.compile(
+            "^(\\d{1,2})/(\\d{1,2})/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?$"
+    );
 
     private static final int BASE64_STRIP_MAX_DEPTH = 4;
     private static final Set<String> BASE64_IMAGE_KEYS;
@@ -316,6 +341,10 @@ public final class TdtuSkillsModels {
             this.allowLate = allowLate;
             this.submissionType = safe(submissionType);
             this.uploadedFiles = safe(uploadedFiles);
+        }
+
+        public boolean isSubmitted() {
+            return !uploadedFiles.isEmpty();
         }
     }
 
@@ -839,18 +868,57 @@ public final class TdtuSkillsModels {
     }
 
     public static List<SkillsSubmission> parseSubmissions(String rawJson) {
-        JSONArray arr = optRootArray(rawJson, "courseSubmission");
+        JSONObject root = optRootObject(rawJson);
+        if (root == null) {
+            return Collections.emptyList();
+        }
+        JSONArray arr = root.optJSONArray("courseSubmission");
         if (arr == null || arr.length() == 0) {
             return Collections.emptyList();
         }
+        JSONArray rootUploads = root.optJSONArray("lstCourseStudentFileUpload");
+        Map<Long, List<String>> uploadsBySubId = new HashMap<>();
+        List<String> unassignedUploads = new ArrayList<>();
+        if (rootUploads != null) {
+            for (int i = 0; i < rootUploads.length(); i++) {
+                JSONObject u = rootUploads.optJSONObject(i);
+                String name = u != null
+                        ? firstOptStr(u, "FileName", "Name", "FilePath")
+                        : (rootUploads.isNull(i) ? "" : safe(String.valueOf(rootUploads.opt(i))));
+                if (name.isEmpty() || "null".equalsIgnoreCase(name)) {
+                    continue;
+                }
+                long subId = u != null ? optLong(u, "CourseSubmissionID") : 0L;
+                if (subId <= 0L && u != null) {
+                    subId = optLong(u, "SubmissionID");
+                }
+                if (subId > 0L) {
+                    List<String> bucket = uploadsBySubId.get(subId);
+                    if (bucket == null) {
+                        bucket = new ArrayList<>();
+                        uploadsBySubId.put(subId, bucket);
+                    }
+                    bucket.add(name);
+                } else {
+                    unassignedUploads.add(name);
+                }
+            }
+        }
+        boolean singleSubmission = arr.length() == 1;
         List<SkillsSubmission> out = new ArrayList<>(arr.length());
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) {
                 continue;
             }
+            long id = optLong(o, "ID");
+            String uploaded = formatUploadedFiles(o, "ListFileUpload");
+            uploaded = mergeUploadNames(uploaded, uploadsBySubId.get(id));
+            if (singleSubmission && !unassignedUploads.isEmpty()) {
+                uploaded = mergeUploadNames(uploaded, unassignedUploads);
+            }
             out.add(new SkillsSubmission(
-                    optLong(o, "ID"),
+                    id,
                     optStr(o, "CourseID"),
                     optStr(o, "SubmissionName"),
                     optStr(o, "Description"),
@@ -859,7 +927,7 @@ public final class TdtuSkillsModels {
                     optBool(o, "IsShow"),
                     optBool(o, "IsAllowSubmitLate"),
                     optStr(o, "SubmissionType"),
-                    formatUploadedFiles(o, "ListFileUpload")
+                    uploaded
             ));
         }
         return out.isEmpty() ? Collections.<SkillsSubmission>emptyList() : Collections.unmodifiableList(out);
@@ -1136,6 +1204,351 @@ public final class TdtuSkillsModels {
             return "true".equals(s) || "1".equals(s) || "yes".equals(s);
         }
         return false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pure Display / Phase / Deadline / Contrast Helpers
+    // -------------------------------------------------------------------------
+
+    private static final class DateParts {
+        final int year;
+        final int month;
+        final int day;
+        final int hour;
+        final int minute;
+        final int second;
+        final boolean hasTime;
+        final Integer tzOffsetMinutes;
+
+        DateParts(int year, int month, int day, int hour, int minute, int second, boolean hasTime, Integer tzOffsetMinutes) {
+            this.year = year;
+            this.month = month;
+            this.day = day;
+            this.hour = hour;
+            this.minute = minute;
+            this.second = second;
+            this.hasTime = hasTime;
+            this.tzOffsetMinutes = tzOffsetMinutes;
+        }
+    }
+
+    private static DateParts parseDateParts(String raw) {
+        String s = safe(raw);
+        if (s.isEmpty()) {
+            return null;
+        }
+        Matcher iso = ISO_DATE_PATTERN.matcher(s);
+        if (iso.matches()) {
+            int y = safeParseInt(iso.group(1), -1);
+            int mo = safeParseInt(iso.group(2), -1);
+            int d = safeParseInt(iso.group(3), -1);
+            boolean hasTime = iso.group(4) != null && iso.group(5) != null;
+            int h = hasTime ? safeParseInt(iso.group(4), 0) : 0;
+            int mi = hasTime ? safeParseInt(iso.group(5), 0) : 0;
+            int sec = iso.group(6) != null ? safeParseInt(iso.group(6), 0) : 0;
+            Integer tzOffset = parseTzOffsetMinutes(iso.group(7));
+            return isValidDate(y, mo, d, h, mi, sec)
+                    ? new DateParts(y, mo, d, h, mi, sec, hasTime, tzOffset) : null;
+        }
+        Matcher dmy = DMY_DATE_PATTERN.matcher(s);
+        if (dmy.matches()) {
+            int d = safeParseInt(dmy.group(1), -1);
+            int mo = safeParseInt(dmy.group(2), -1);
+            int y = safeParseInt(dmy.group(3), -1);
+            boolean hasTime = dmy.group(4) != null && dmy.group(5) != null;
+            int h = hasTime ? safeParseInt(dmy.group(4), 0) : 0;
+            int mi = hasTime ? safeParseInt(dmy.group(5), 0) : 0;
+            int sec = dmy.group(6) != null ? safeParseInt(dmy.group(6), 0) : 0;
+            return isValidDate(y, mo, d, h, mi, sec)
+                    ? new DateParts(y, mo, d, h, mi, sec, hasTime, null) : null;
+        }
+        return null;
+    }
+
+    private static Integer parseTzOffsetMinutes(String tz) {
+        if (tz == null || tz.isEmpty()) {
+            return null;
+        }
+        if ("Z".equalsIgnoreCase(tz)) {
+            return 0;
+        }
+        String clean = tz.replace(":", "");
+        if (clean.length() != 5) {
+            return null;
+        }
+        int sign = clean.charAt(0) == '-' ? -1 : 1;
+        int hh = safeParseInt(clean.substring(1, 3), -1);
+        int mm = safeParseInt(clean.substring(3, 5), -1);
+        if (hh < 0 || hh > 18 || mm < 0 || mm > 59) {
+            return null;
+        }
+        return sign * (hh * 60 + mm);
+    }
+
+    private static boolean isValidDate(int y, int mo, int d, int h, int mi, int sec) {
+        if (y < 1970 || y > 2200 || mo < 1 || mo > 12 || d < 1 || h < 0 || h > 23
+                || mi < 0 || mi > 59 || sec < 0 || sec > 59) {
+            return false;
+        }
+        int maxDay;
+        switch (mo) {
+            case 2:
+                boolean leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+                maxDay = leap ? 29 : 28;
+                break;
+            case 4:
+            case 6:
+            case 9:
+            case 11:
+                maxDay = 30;
+                break;
+            default:
+                maxDay = 31;
+                break;
+        }
+        return d <= maxDay;
+    }
+
+    public static boolean isSentinelEndDate(String raw) {
+        DateParts p = parseDateParts(raw);
+        return p != null && p.year >= SENTINEL_END_YEAR;
+    }
+
+    private static int safeParseInt(String s, int fallback) {
+        if (s == null) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public static String formatDisplayDate(String raw) {
+        String s = safe(raw);
+        if (s.isEmpty()) {
+            return "";
+        }
+        DateParts p = parseDateParts(s);
+        if (p == null) {
+            return s;
+        }
+        int y = p.year;
+        int mo = p.month;
+        int d = p.day;
+        int h = p.hour;
+        int mi = p.minute;
+        int sec = p.second;
+        if (p.tzOffsetMinutes != null) {
+            Calendar local = Calendar.getInstance();
+            local.setTimeInMillis(partsToMillis(p));
+            y = local.get(Calendar.YEAR);
+            mo = local.get(Calendar.MONTH) + 1;
+            d = local.get(Calendar.DAY_OF_MONTH);
+            h = local.get(Calendar.HOUR_OF_DAY);
+            mi = local.get(Calendar.MINUTE);
+            sec = local.get(Calendar.SECOND);
+        }
+        if (!p.hasTime || (h == 0 && mi == 0 && sec == 0)) {
+            return String.format(Locale.US, "%02d/%02d/%04d", d, mo, y);
+        }
+        return String.format(Locale.US, "%02d/%02d/%04d %02d:%02d", d, mo, y, h, mi);
+    }
+
+    public static long parseDateMillis(String raw) {
+        DateParts p = parseDateParts(raw);
+        if (p == null) {
+            return -1L;
+        }
+        return partsToMillis(p);
+    }
+
+    private static long partsToMillis(DateParts p) {
+        if (p.tzOffsetMinutes != null) {
+            Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            utc.clear();
+            utc.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+            return utc.getTimeInMillis() - (p.tzOffsetMinutes * 60_000L);
+        }
+        Calendar cal = Calendar.getInstance();
+        cal.clear();
+        cal.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        return cal.getTimeInMillis();
+    }
+
+    private static long startOfDayMillis(long ms) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(ms);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    public static int classifyCoursePhase(SkillsCourse course, long nowMs) {
+        if (course == null) {
+            return COURSE_PHASE_UNKNOWN;
+        }
+        DateParts start = parseDateParts(course.startDate);
+        DateParts end = parseDateParts(course.endDate);
+        long startMs = start != null ? parseDateMillis(course.startDate) : -1L;
+        // Server uses 2030-12-31 as an open-ended sentinel; ignore year >= 2030 as a hard end date.
+        boolean hasRealEnd = end != null && end.year < SENTINEL_END_YEAR;
+        long endMs = hasRealEnd ? parseDateMillis(course.endDate) : -1L;
+
+        if (startMs < 0L && endMs < 0L) {
+            return COURSE_PHASE_UNKNOWN;
+        }
+        if (startMs > 0L && nowMs < startMs) {
+            return COURSE_PHASE_UPCOMING;
+        }
+        if (endMs > 0L && nowMs > endMs) {
+            return COURSE_PHASE_ENDED;
+        }
+        return COURSE_PHASE_ACTIVE;
+    }
+
+    public static int classifySubmissionState(SkillsSubmission sub, long nowMs) {
+        if (sub == null) {
+            return SUBMISSION_STATE_OPEN_PENDING;
+        }
+        if (sub.isSubmitted()) {
+            return SUBMISSION_STATE_SUBMITTED;
+        }
+        long startMs = parseDateMillis(sub.startTime);
+        long endMs = parseDateMillis(sub.endTime);
+        if (startMs > 0L && nowMs < startMs) {
+            return SUBMISSION_STATE_UPCOMING;
+        }
+        if (endMs > 0L && nowMs > endMs) {
+            return SUBMISSION_STATE_OVERDUE;
+        }
+        return SUBMISSION_STATE_OPEN_PENDING;
+    }
+
+    public static int daysRemaining(String endRaw, long nowMs) {
+        long endMs = parseDateMillis(endRaw);
+        if (endMs < 0L) {
+            return Integer.MIN_VALUE;
+        }
+        long diff = startOfDayMillis(endMs) - startOfDayMillis(nowMs);
+        return (int) Math.round((double) diff / (double) MILLIS_PER_DAY);
+    }
+
+    public static String formatCourseTermLabel(SkillsCourse course, boolean vi) {
+        if (course == null) {
+            return "";
+        }
+        int hk = safeParseInt(course.term, -1);
+        int yearShort = safeParseInt(course.academicYear, -1);
+        String sem = safe(course.semester);
+        if (sem.length() == 3 && (hk < 1 || hk > 3 || yearShort < 0)) {
+            int parsedYr = safeParseInt(sem.substring(0, 2), -1);
+            int parsedHk = safeParseInt(sem.substring(2, 3), -1);
+            if (yearShort < 0 && parsedYr >= 0) {
+                yearShort = parsedYr;
+            }
+            if ((hk < 1 || hk > 3) && parsedHk >= 1 && parsedHk <= 3) {
+                hk = parsedHk;
+            }
+        }
+        if (hk >= 1 && hk <= 3 && yearShort >= 0) {
+            int startYear = yearShort < 100 ? (2000 + yearShort) : yearShort;
+            int endYear = startYear + 1;
+            String termPrefix;
+            if (hk == 3) {
+                termPrefix = vi ? "HK H\u00E8" : "Summer";
+            } else {
+                termPrefix = "HK" + hk;
+            }
+            return termPrefix + "/" + startYear + "-" + endYear;
+        }
+        if (hk >= 1 && hk <= 3) {
+            return hk == 3 ? (vi ? "HK H\u00E8" : "Summer") : ("HK" + hk);
+        }
+        return sem;
+    }
+
+    public static int remapHtmlColorForSurface(
+            int fgColor,
+            int surfaceBg,
+            boolean isDark,
+            int primaryColor,
+            int positiveFg,
+            int errorFg
+    ) {
+        int rgb = fgColor | 0xFF000000;
+        int opaqueBg = surfaceBg | 0xFF000000;
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+
+        if (r > 160 && r > g + 60 && r > b + 60) {
+            return contrastRatio(errorFg | 0xFF000000, opaqueBg) >= 4.5d ? errorFg : 0;
+        }
+        if (b > 140 && b > r + 45) {
+            return contrastRatio(primaryColor | 0xFF000000, opaqueBg) >= 4.5d ? primaryColor : 0;
+        }
+        if (g >= 120 && g > r + 40 && g > b + 40) {
+            return contrastRatio(positiveFg | 0xFF000000, opaqueBg) >= 4.5d ? positiveFg : 0;
+        }
+        if (isDark && r < 110 && g < 110 && b < 110) {
+            return 0;
+        }
+        if (!isDark && r > 180 && g > 180 && b > 180) {
+            return 0;
+        }
+        return contrastRatio(rgb, opaqueBg) >= 4.5d ? rgb : 0;
+    }
+
+    private static double contrastRatio(int c1, int c2) {
+        double l1 = relativeLuminance(c1);
+        double l2 = relativeLuminance(c2);
+        double bright = Math.max(l1, l2);
+        double dark = Math.min(l1, l2);
+        return (bright + 0.05d) / (dark + 0.05d);
+    }
+
+    private static double relativeLuminance(int argb) {
+        double r = linearize(((argb >> 16) & 0xFF) / 255.0d);
+        double g = linearize(((argb >> 8) & 0xFF) / 255.0d);
+        double b = linearize((argb & 0xFF) / 255.0d);
+        return 0.2126d * r + 0.7152d * g + 0.0722d * b;
+    }
+
+    private static double linearize(double s) {
+        return s <= 0.03928d ? (s / 12.92d) : Math.pow((s + 0.055d) / 1.055d, 2.4d);
+    }
+
+    private static String mergeUploadNames(String existing, List<String> extra) {
+        if (extra == null || extra.isEmpty()) {
+            return safe(existing);
+        }
+        Set<String> seen = new HashSet<>();
+        StringBuilder sb = new StringBuilder();
+        if (!safe(existing).isEmpty()) {
+            for (String part : existing.split(",")) {
+                String p = part.trim();
+                if (!p.isEmpty() && seen.add(p.toLowerCase(Locale.ROOT))) {
+                    if (sb.length() > 0) {
+                        sb.append(", ");
+                    }
+                    sb.append(p);
+                }
+            }
+        }
+        for (String item : extra) {
+            String p = safe(item);
+            if (!p.isEmpty() && seen.add(p.toLowerCase(Locale.ROOT))) {
+                if (sb.length() > 0) {
+                    sb.append(", ");
+                }
+                sb.append(p);
+            }
+        }
+        return sb.toString();
     }
 
     private static String safe(String s) {

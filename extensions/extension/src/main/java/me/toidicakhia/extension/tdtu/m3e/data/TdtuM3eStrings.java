@@ -372,7 +372,7 @@ public final class TdtuM3eStrings {
         put("major_2", "CN2", "M2");
         put("floor_prefix", "T", "F");
         put("none_label", "Không có", "None");
-        put("cached_offline_hint", "Đang xem dữ liệu đã lưu", "Showing saved data");
+        put("cached_offline_hint", "Đang xem dữ liệu bộ nhớ đệm", "Showing cached data");
         put("search_no_results", "Không tìm thấy kết quả phù hợp", "No matching results");
         put("qr_perm_settings_cta", "Mở cài đặt", "Open settings");
         put("qr_perm_permanent_msg", "Quyền camera đã bị từ chối. Mở Cài đặt ứng dụng để cấp lại quyền quét mã QR.", "Camera permission was denied. Open App Settings to enable QR scanning.");
@@ -451,10 +451,32 @@ public final class TdtuM3eStrings {
         put("skills_rules_title", "Quy định môn học", "Course rules");
         put("skills_intro_title", "Giới thiệu khóa học", "Course overview");
         put("skills_open_web", "Mở trên web Elearning kỹ năng", "Open ELearning - Skills web");
-        put("skills_open_classic", "Mở giao diện cổ điển", "Open Classic UI");
         put("skills_open_file", "Mở tệp", "Open file");
         put("skills_watch_video", "Xem video", "Watch video");
         put("skills_moodle_academic", "ELearning học vụ", "Academic ELearning");
+        put("skills_course_active", "Đang học", "Active now");
+        put("skills_course_upcoming", "Sắp tới", "Upcoming");
+        put("skills_course_ended", "Đã kết thúc", "Completed");
+        put("skills_course_starts_fmt", "Bắt đầu %s", "Starts %s");
+        put("skills_report_not_submitted", "Chưa nộp báo cáo", "Report not submitted");
+        put("skills_report_overdue", "Quá hạn nộp báo cáo", "Report overdue");
+        put("skills_report_submitted", "Đã nộp báo cáo", "Report submitted");
+        put("skills_report_upcoming", "Chưa mở nộp báo cáo", "Submission not open yet");
+        put("skills_report_due_fmt", "Hạn nộp: %s", "Due: %s");
+        put("skills_report_days_left_fmt", "Còn %d ngày", "%d days left");
+        put("skills_report_due_today", "Hạn chót hôm nay", "Due today");
+        put("skills_report_late_allowed", "Cho phép nộp trễ", "Late submission allowed");
+        put("skills_report_not_submitted_msg", "Bạn chưa tải lên tệp báo cáo thực hành. Hãy mở web Elearning kỹ năng để nộp trước hạn.", "You haven't uploaded your practice report file yet. Open ELearning - Skills web to submit before the deadline.");
+        put("skills_result_why_title", "Lý do chưa đạt", "Why it's not passed yet");
+        put("skills_result_reason_practice_unsubmitted", "Thực hành: Bạn chưa nộp tệp báo cáo thực hành.", "Practice: You haven't submitted your practice report file yet.");
+        put("skills_result_reason_practice_generic", "Thực hành: Chưa đạt hoặc đang chờ giảng viên chấm báo cáo.", "Practice: Not passed yet or awaiting grading.");
+        put("skills_result_reason_online", "Học online: Chưa hoàn thành 100% tiến độ bài học trực tuyến.", "Online study: Online lessons are not 100% completed yet.");
+        put("skills_result_reason_attendance", "Điểm danh: Chưa đủ điều kiện điểm danh buổi học tại hội trường.", "Attendance: Hall attendance requirement not met yet.");
+        put("skills_result_go_reports", "Xem mục Báo cáo", "Open Reports tab");
+        put("skills_result_go_online", "Xem bài học online", "Open Online lessons");
+        put("skills_portals_section", "Cổng truy cập web", "Web portals");
+        put("skills_web_sub", "Nộp báo cáo, làm bài kiểm tra & khảo sát", "Submit reports, quizzes & surveys");
+        put("skills_academic_sub", "Khóa học học vụ E-Learning", "Academic E-Learning courses");
     }
 
     private TdtuM3eStrings() {

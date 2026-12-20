@@ -17,6 +17,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.method.LinkMovementMethod;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.URLSpan;
@@ -118,9 +119,6 @@ public final class M3eSkillsRenderer {
     );
     private static final Pattern LEADING_STUDENT_ID_PREFIX = Pattern.compile(
             "^[A-Za-z0-9]{6,14}\\s*[-\\u2013\\u2014:|\\u00B7]\\s+"
-    );
-    private static final Pattern ISO_DATE_TIME_PREFIX = Pattern.compile(
-            "^(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?$"
     );
 
     private final Activity activity;
@@ -800,8 +798,9 @@ public final class M3eSkillsRenderer {
     private LinearLayout buildTopBar(int barHeightPx) {
         LinearLayout bar = M3eComponents.hRow(activity);
         bar.setElevation(M3eComponents.dpF(activity, 6f));
-        bar.setBackground(M3eBlur.createGlassBackground(
-                activity, scheme, scheme.surfaceContainerLow, 28f, true));
+        bar.setBackground(M3eShapes.roundedRectWithStroke(
+                activity, M3eColorScheme.withAlpha(scheme.surfaceContainerHigh, 245), 28f,
+                M3eColorScheme.withAlpha(scheme.outlineVariant, 110), 0.75f));
         int padH = M3eComponents.dp(activity, 6);
         bar.setPadding(padH, 0, padH, 0);
 
@@ -1323,63 +1322,87 @@ public final class M3eSkillsRenderer {
 
     private View buildFooterLinks(boolean stacked) {
         LinearLayout wrap = M3eComponents.col(activity);
-        wrap.addView(buildSecondaryLinkPill(
+        wrap.addView(buildSectionHeader(
+                M3eIcons.Icon.EXTERNAL,
+                TdtuM3eStrings.get("skills_portals_section"),
+                null
+        ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 8)));
+
+        M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
+        list.addRow(buildPortalRow(
+                M3eShapes.ShapeType.SOFT_BURST,
+                scheme.primaryContainer,
+                scheme.onPrimaryContainer,
                 M3eIcons.Icon.EXTERNAL,
                 TdtuM3eStrings.get("skills_open_web"),
-                v -> openPortal(TdtuM3eStrings.get("skills_title"), TdtuSkillsModels.SKILLS_BASE_URL + "/")
-        ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 8)));
+                TdtuM3eStrings.get("skills_web_sub")
+        ), v -> openPortal(TdtuM3eStrings.get("skills_title"), TdtuSkillsModels.SKILLS_BASE_URL + "/"));
 
-        wrap.addView(buildSecondaryLinkPill(
+        list.addRow(buildPortalRow(
+                M3eShapes.ShapeType.COOKIE_4,
+                scheme.secondaryContainer,
+                scheme.onSecondaryContainer,
                 M3eIcons.Icon.BOOK,
                 TdtuM3eStrings.get("skills_moodle_academic"),
-                v -> openPortal(TdtuM3eStrings.get("skills_moodle_academic"), MOODLE_ACADEMIC_URL)
-        ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 8)));
+                TdtuM3eStrings.get("skills_academic_sub")
+        ), v -> openPortal(TdtuM3eStrings.get("skills_moodle_academic"), MOODLE_ACADEMIC_URL));
 
-        wrap.addView(buildSecondaryLinkPill(
-                M3eIcons.Icon.CLASSIC_APP,
-                TdtuM3eStrings.get("skills_open_classic"),
-                v -> {
-                    if (hostActions != null) {
-                        hostActions.openClassicFlutter();
-                    }
-                }
-        ), M3eComponents.matchWrap());
+        wrap.addView(list, M3eComponents.matchWrap());
         return wrap;
     }
 
-    private View buildSecondaryLinkPill(M3eIcons.Icon icon, String label, View.OnClickListener onClick) {
-        LinearLayout pill = M3eComponents.hRow(activity);
-        pill.setGravity(Gravity.CENTER);
-        pill.setMinimumHeight(M3eComponents.dp(activity, 48));
-        pill.setPadding(
-                M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 10),
-                M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 10));
-        pill.setClickable(true);
-        pill.setFocusable(true);
-        pill.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.onSurface, 26)),
-                M3eShapes.roundedRectWithStroke(
-                        activity, scheme.surfaceContainerLow, 24f, scheme.outlineVariant, 0.75f),
-                M3eShapes.roundedRect(activity, Color.WHITE, 24f)
-        ));
-        applyButtonAccessibility(pill);
+    private View buildPortalRow(
+            M3eShapes.ShapeType shape,
+            int badgeBg,
+            int badgeFg,
+            M3eIcons.Icon icon,
+            String title,
+            String subtitle
+    ) {
+        LinearLayout row = M3eComponents.hRow(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(M3eComponents.dp(activity, 64));
+        row.setPadding(
+                M3eComponents.dp(activity, 14), M3eComponents.dp(activity, 12),
+                M3eComponents.dp(activity, 14), M3eComponents.dp(activity, 12));
 
-        ImageView iv = new ImageView(activity);
-        iv.setImageDrawable(M3eIcons.get(activity, icon, 17f, scheme.primary));
-        iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        pill.addView(iv, M3eComponents.marginLp(
-                M3eComponents.dp(activity, 17), M3eComponents.dp(activity, 17),
-                0, 0, M3eComponents.dp(activity, 8), 0));
+        FrameLayout medallion = new FrameLayout(activity);
+        int mSz = M3eComponents.dp(activity, 44);
+        M3eShapes.ExpressiveShapeView shapeView = new M3eShapes.ExpressiveShapeView(activity, shape, badgeBg);
+        shapeView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        medallion.addView(shapeView, new FrameLayout.LayoutParams(MATCH, MATCH));
+        ImageView iconIv = new ImageView(activity);
+        iconIv.setImageDrawable(M3eIcons.get(activity, icon, 20f, badgeFg));
+        iconIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        medallion.addView(iconIv, new FrameLayout.LayoutParams(
+                M3eComponents.dp(activity, 20), M3eComponents.dp(activity, 20), Gravity.CENTER));
+        row.addView(medallion, M3eComponents.marginLp(
+                mSz, mSz, 0, 0, M3eComponents.dp(activity, 14), 0));
 
-        TextView tv = M3eTypography.text(activity, label, M3eTypography.Role.LABEL_MEDIUM, scheme.onSurface);
-        tv.setMaxLines(2);
-        tv.setGravity(Gravity.CENTER_VERTICAL);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        pill.addView(tv, M3eComponents.wrapWrap());
+        LinearLayout textCol = M3eComponents.col(activity);
+        TextView titleTv = M3eTypography.text(activity, title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
+        titleTv.setTypeface(M3eTypography.typeface(800));
+        textCol.addView(titleTv, M3eComponents.matchWrap());
+        if (!isBlank(subtitle)) {
+            TextView subTv = M3eTypography.text(activity, subtitle, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
+            subTv.setMaxLines(2);
+            subTv.setEllipsize(TextUtils.TruncateAt.END);
+            textCol.addView(subTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 2), 0, 0));
+        }
+        row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        M3eMotion.attachSpringPress(pill, 0.96f);
-        pill.setOnClickListener(onClick);
-        return pill;
+        FrameLayout arrowWrap = new FrameLayout(activity);
+        int aSz = M3eComponents.dp(activity, 32);
+        arrowWrap.setBackground(M3eShapes.roundedRect(activity, scheme.surfaceContainerHighest, 16f));
+        ImageView arrowIv = new ImageView(activity);
+        arrowIv.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_RIGHT, 16f, scheme.onSurfaceVariant));
+        arrowIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrowWrap.addView(arrowIv, new FrameLayout.LayoutParams(
+                M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 16), Gravity.CENTER));
+        row.addView(arrowWrap, M3eComponents.marginLp(
+                aSz, aSz, M3eComponents.dp(activity, 10), 0, 0, 0));
+        return row;
     }
 
     // -------------------------------------------------------------------------
@@ -1761,7 +1784,9 @@ public final class M3eSkillsRenderer {
                                             box.addView(M3eTypography.text(
                                                     activity, TdtuM3eStrings.get("skills_rules_title"),
                                                     M3eTypography.Role.LABEL_LARGE, scheme.tertiary));
-                                            box.addView(buildSafeHtmlTextView(rulesRes.data, M3eTypography.Role.BODY_MEDIUM),
+                                            box.addView(buildSafeHtmlTextView(
+                                                    rulesRes.data, M3eTypography.Role.BODY_MEDIUM,
+                                                    scheme.primary, scheme.surfaceContainerHigh),
                                                     M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
                                             rulesSlot.addView(box, M3eComponents.matchWrap());
                                         }
@@ -1851,85 +1876,198 @@ public final class M3eSkillsRenderer {
             return;
         }
 
-        List<View> cards = new ArrayList<>();
+        long nowMs = System.currentTimeMillis();
+        List<SkillsCourse> activeCourses = new ArrayList<>();
+        List<SkillsCourse> upcomingCourses = new ArrayList<>();
+        List<SkillsCourse> endedCourses = new ArrayList<>();
+        List<SkillsCourse> unknownCourses = new ArrayList<>();
         for (int i = 0; i < myCourses.size(); i++) {
-            final SkillsCourse course = myCourses.get(i);
-            LinearLayout card = M3eComponents.hRow(activity);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            int pad = M3eComponents.dp(activity, 14);
-            card.setPadding(pad, pad, pad, pad);
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.onSurface, 26)),
-                    M3eShapes.roundedRectWithStroke(
-                            activity, scheme.surfaceContainer, 28f,
-                            M3eColorScheme.withAlpha(scheme.outlineVariant, 90), 0.75f),
-                    M3eShapes.roundedRect(activity, Color.WHITE, 28f)
-            ));
-            applyButtonAccessibility(card);
-
-            View thumb = buildThumbnailView(
-                    course.imageUrl, 74, 18f, M3eShapes.ShapeType.GEM,
-                    scheme.secondaryContainer, scheme.onSecondaryContainer, M3eIcons.Icon.STAR);
-            card.addView(thumb, M3eComponents.marginLp(
-                    M3eComponents.dp(activity, 74), M3eComponents.dp(activity, 74),
-                    0, 0, M3eComponents.dp(activity, 14), 0));
-
-            LinearLayout col = M3eComponents.col(activity);
-            TextView title = M3eTypography.text(
-                    activity, safeStr(course.courseName), M3eTypography.Role.TITLE_MEDIUM, scheme.onSurface);
-            title.setTypeface(M3eTypography.typeface(800));
-            title.setMaxLines(2);
-            title.setEllipsize(TextUtils.TruncateAt.END);
-            col.addView(title, M3eComponents.matchWrap());
-
-            String subMeta = joinNonEmpty(
-                    MIDDLE_DOT,
-                    course.subjectId,
-                    formatGroupLabel(course.groupId),
-                    !isBlank(course.term) ? course.term : joinNonEmpty(" ", course.semester, course.academicYear)
-            );
-            if (!isBlank(subMeta)) {
-                TextView metaTv = M3eTypography.text(
-                        activity, subMeta, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
-                metaTv.setMaxLines(1);
-                metaTv.setEllipsize(TextUtils.TruncateAt.END);
-                col.addView(metaTv, M3eComponents.marginLp(
-                        MATCH, WRAP, 0, M3eComponents.dp(activity, 4), 0, 0));
+            SkillsCourse c = myCourses.get(i);
+            int phase = TdtuSkillsModels.classifyCoursePhase(c, nowMs);
+            if (phase == TdtuSkillsModels.COURSE_PHASE_ACTIVE) {
+                activeCourses.add(c);
+            } else if (phase == TdtuSkillsModels.COURSE_PHASE_UPCOMING) {
+                upcomingCourses.add(c);
+            } else if (phase == TdtuSkillsModels.COURSE_PHASE_ENDED) {
+                endedCourses.add(c);
+            } else {
+                unknownCourses.add(c);
             }
+        }
 
-            if (!isBlank(course.endOnlineTime) || !isBlank(course.startDate)) {
-                String cleanEndOnline = formatSkillsDate(course.endOnlineTime);
-                String cleanStart = formatSkillsDate(course.startDate);
-                String cleanEnd = formatSkillsDate(course.endDate);
-                String dateText = !isBlank(cleanEndOnline)
-                        ? formatWithFallback("skills_online_until_fmt", cleanEndOnline, cleanEndOnline)
-                        : joinNonEmpty(EN_DASH, cleanStart, cleanEnd);
-                col.addView(buildWrappingPill(
-                        M3eIcons.Icon.CLOCK, dateText,
-                        scheme.tertiaryContainer, scheme.onTertiaryContainer, true
-                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+        List<View> cards = new ArrayList<>();
+        if (!activeCourses.isEmpty()) {
+            root.addView(buildSectionHeader(
+                    M3eIcons.Icon.STAR,
+                    TdtuM3eStrings.get("skills_course_active"),
+                    String.valueOf(activeCourses.size())
+            ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 10)));
+            for (int i = 0; i < activeCourses.size(); i++) {
+                View card = buildCourseListCard(activeCourses.get(i), TdtuSkillsModels.COURSE_PHASE_ACTIVE);
+                root.addView(card, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
+                cards.add(card);
             }
-            card.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        }
 
-            ImageView chev = new ImageView(activity);
-            chev.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_RIGHT, 18f, scheme.onSurfaceVariant));
-            chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            card.addView(chev, M3eComponents.marginLp(
-                    M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
-                    M3eComponents.dp(activity, 8), 0, 0, 0));
+        if (!upcomingCourses.isEmpty()) {
+            root.addView(buildSectionHeader(
+                    M3eIcons.Icon.CALENDAR,
+                    TdtuM3eStrings.get("skills_course_upcoming"),
+                    String.valueOf(upcomingCourses.size())
+            ), M3eComponents.marginLp(
+                    MATCH, WRAP, 0,
+                    activeCourses.isEmpty() ? 0 : M3eComponents.dp(activity, 8),
+                    0, M3eComponents.dp(activity, 10)));
+            for (int i = 0; i < upcomingCourses.size(); i++) {
+                View card = buildCourseListCard(upcomingCourses.get(i), TdtuSkillsModels.COURSE_PHASE_UPCOMING);
+                root.addView(card, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
+                cards.add(card);
+            }
+        }
 
-            M3eMotion.attachSpringPress(card, 0.96f);
-            card.setOnClickListener(v -> openCourseDetail(course, VIEW_MY_COURSES));
-            root.addView(card, M3eComponents.marginLp(
-                    MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
-            cards.add(card);
+        if (!endedCourses.isEmpty()) {
+            root.addView(buildSectionHeader(
+                    M3eIcons.Icon.CHECK,
+                    TdtuM3eStrings.get("skills_course_ended"),
+                    String.valueOf(endedCourses.size())
+            ), M3eComponents.marginLp(
+                    MATCH, WRAP, 0,
+                    (activeCourses.isEmpty() && upcomingCourses.isEmpty()) ? 0 : M3eComponents.dp(activity, 8),
+                    0, M3eComponents.dp(activity, 10)));
+            for (int i = 0; i < endedCourses.size(); i++) {
+                View card = buildCourseListCard(endedCourses.get(i), TdtuSkillsModels.COURSE_PHASE_ENDED);
+                root.addView(card, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
+                cards.add(card);
+            }
+        }
+
+        if (!unknownCourses.isEmpty()) {
+            for (int i = 0; i < unknownCourses.size(); i++) {
+                View card = buildCourseListCard(unknownCourses.get(i), TdtuSkillsModels.COURSE_PHASE_UNKNOWN);
+                root.addView(card, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
+                cards.add(card);
+            }
         }
 
         if (stagger) {
             M3eMotion.staggerEntrance(cards, 0L, 38L);
         }
+    }
+
+    private View buildCourseListCard(final SkillsCourse course, int phase) {
+        boolean isActive = (phase == TdtuSkillsModels.COURSE_PHASE_ACTIVE);
+        boolean isUpcoming = (phase == TdtuSkillsModels.COURSE_PHASE_UPCOMING);
+        boolean isEnded = (phase == TdtuSkillsModels.COURSE_PHASE_ENDED);
+
+        LinearLayout card = M3eComponents.hRow(activity);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = M3eComponents.dp(activity, 14);
+        card.setPadding(pad, pad, pad, pad);
+        card.setClickable(true);
+        card.setFocusable(true);
+        int cardBg = isActive
+                ? M3eColorScheme.blendArgb(scheme.surfaceContainer, scheme.primaryContainer, 0.28f)
+                : scheme.surfaceContainerLow;
+        int strokeColor = isActive
+                ? scheme.primary
+                : M3eColorScheme.withAlpha(scheme.outlineVariant, 90);
+        float strokeWidth = isActive ? 1.5f : 0.75f;
+        card.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.onSurface, 26)),
+                M3eShapes.roundedRectWithStroke(activity, cardBg, 28f, strokeColor, strokeWidth),
+                M3eShapes.roundedRect(activity, Color.WHITE, 28f)
+        ));
+        applyButtonAccessibility(card);
+
+        View thumb = buildThumbnailView(
+                course.imageUrl, 74, 18f, M3eShapes.ShapeType.GEM,
+                isActive ? scheme.primaryContainer : scheme.secondaryContainer,
+                isActive ? scheme.onPrimaryContainer : scheme.onSecondaryContainer,
+                M3eIcons.Icon.STAR);
+        card.addView(thumb, M3eComponents.marginLp(
+                M3eComponents.dp(activity, 74), M3eComponents.dp(activity, 74),
+                0, 0, M3eComponents.dp(activity, 14), 0));
+
+        LinearLayout col = M3eComponents.col(activity);
+        if (isActive) {
+            col.addView(M3eScreenKit.buildSmallPill(
+                    activity, M3eIcons.Icon.STAR, TdtuM3eStrings.get("skills_course_active"),
+                    scheme.primary, scheme.onPrimary, false
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, 0, 0, M3eComponents.dp(activity, 6)));
+        }
+
+        TextView title = M3eTypography.text(
+                activity, safeStr(course.courseName), M3eTypography.Role.TITLE_MEDIUM,
+                isActive ? scheme.onSurface : M3eColorScheme.withAlpha(scheme.onSurface, 225));
+        title.setTypeface(M3eTypography.typeface(800));
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(title, M3eComponents.matchWrap());
+
+        String termLabel = TdtuSkillsModels.formatCourseTermLabel(course, TdtuM3eStrings.isVietnamese());
+        String subMeta = joinNonEmpty(
+                MIDDLE_DOT,
+                course.subjectId,
+                formatGroupLabel(course.groupId),
+                termLabel
+        );
+        if (!isBlank(subMeta)) {
+            TextView metaTv = M3eTypography.text(
+                    activity, subMeta, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
+            metaTv.setMaxLines(2);
+            metaTv.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(metaTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 4), 0, 0));
+        }
+
+        if (isUpcoming && !isBlank(course.startDate)) {
+            String startFmt = formatSkillsDate(course.startDate);
+            col.addView(buildWrappingPill(
+                    M3eIcons.Icon.CALENDAR,
+                    formatWithFallback("skills_course_starts_fmt", startFmt, startFmt),
+                    scheme.surfaceContainerHigh, scheme.onSurfaceVariant, true
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+        } else if (isEnded) {
+            col.addView(buildWrappingPill(
+                    M3eIcons.Icon.CHECK,
+                    TdtuM3eStrings.get("skills_course_ended"),
+                    scheme.surfaceContainerHigh, scheme.onSurfaceVariant, false
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+        } else if (!isBlank(course.endOnlineTime) || !isBlank(course.startDate)) {
+            String cleanEndOnline = formatSkillsDate(course.endOnlineTime);
+            String cleanStart = formatSkillsDate(course.startDate);
+            String cleanEnd = TdtuSkillsModels.isSentinelEndDate(course.endDate)
+                    ? "" : formatSkillsDate(course.endDate);
+            String dateText = !isBlank(cleanEndOnline)
+                    ? formatWithFallback("skills_online_until_fmt", cleanEndOnline, cleanEndOnline)
+                    : joinNonEmpty(EN_DASH, cleanStart, cleanEnd);
+            if (!isBlank(dateText)) {
+                col.addView(buildWrappingPill(
+                        M3eIcons.Icon.CLOCK, dateText,
+                        isActive ? scheme.tertiaryContainer : scheme.surfaceContainerHigh,
+                        isActive ? scheme.onTertiaryContainer : scheme.onSurfaceVariant,
+                        true
+                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+            }
+        }
+        card.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        ImageView chev = new ImageView(activity);
+        chev.setImageDrawable(M3eIcons.get(
+                activity, M3eIcons.Icon.CHEVRON_RIGHT, 18f,
+                isActive ? scheme.primary : scheme.onSurfaceVariant));
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(chev, M3eComponents.marginLp(
+                M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
+                M3eComponents.dp(activity, 8), 0, 0, 0));
+
+        M3eMotion.attachSpringPress(card, 0.96f);
+        card.setOnClickListener(v -> openCourseDetail(course, VIEW_MY_COURSES));
+        return card;
     }
 
     private void openCourseDetail(SkillsCourse course, int originView) {
@@ -2174,10 +2312,11 @@ public final class M3eSkillsRenderer {
         row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
         card.addView(row, M3eComponents.matchWrap());
 
-        String termText = !isBlank(course.term)
-                ? course.term : joinNonEmpty(" ", course.semester, course.academicYear);
-        String endText = formatSkillsDate(
-                !isBlank(course.endOnlineTime) ? course.endOnlineTime : course.endDate);
+        String termText = TdtuSkillsModels.formatCourseTermLabel(course, TdtuM3eStrings.isVietnamese());
+        String rawEnd = !isBlank(course.endOnlineTime)
+                ? course.endOnlineTime
+                : (TdtuSkillsModels.isSentinelEndDate(course.endDate) ? "" : course.endDate);
+        String endText = formatSkillsDate(rawEnd);
         String dateRange = joinNonEmpty(EN_DASH, formatSkillsDate(course.startDate), endText);
         String termAndDates = joinNonEmpty(MIDDLE_DOT, termText, dateRange);
 
@@ -2201,6 +2340,8 @@ public final class M3eSkillsRenderer {
     private View buildCourseTabStrip() {
         final HorizontalScrollView hsv = new HorizontalScrollView(activity);
         hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setHorizontalFadingEdgeEnabled(true);
+        hsv.setFadingEdgeLength(M3eComponents.dp(activity, 28));
         hsv.setClipToPadding(false);
         this.activeCourseTabScroll = hsv;
 
@@ -2436,50 +2577,89 @@ public final class M3eSkillsRenderer {
             return;
         }
 
-        // Hero overall banner
+        // Calm MD3EX status hero
         int overallTone = classifyStatusTone(courseResult.overallResult);
         int heroBg = overallTone > 0 ? positiveBg()
-                : (overallTone < 0 ? scheme.errorContainer : scheme.primaryContainer);
+                : (overallTone < 0 ? mutedErrorBg() : scheme.primaryContainer);
         int heroFg = overallTone > 0 ? positiveFg()
-                : (overallTone < 0 ? scheme.onErrorContainer : scheme.onPrimaryContainer);
+                : (overallTone < 0 ? mutedErrorFg() : scheme.onPrimaryContainer);
+        int heroStroke = overallTone < 0 ? mutedErrorStroke() : M3eColorScheme.withAlpha(heroFg, 38);
 
-        LinearLayout hero = M3eComponents.col(activity);
-        hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        int hPad = M3eComponents.dp(activity, 20);
+        LinearLayout hero = M3eComponents.hRow(activity);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        int hPad = M3eComponents.dp(activity, 18);
         hero.setPadding(hPad, hPad, hPad, hPad);
-        hero.setBackground(M3eShapes.roundedRect(activity, heroBg, 28f));
+        hero.setBackground(M3eShapes.roundedRectWithStroke(activity, heroBg, 28f, heroStroke, 1f));
 
-        hero.addView(M3eTypography.text(
+        FrameLayout medal = new FrameLayout(activity);
+        int mSz = M3eComponents.dp(activity, 52);
+        M3eShapes.ShapeType mShape = overallTone > 0 ? M3eShapes.ShapeType.CLOVER_4 : M3eShapes.ShapeType.COOKIE_7;
+        M3eShapes.ExpressiveShapeView mShapeView = new M3eShapes.ExpressiveShapeView(
+                activity, mShape, M3eColorScheme.withAlpha(heroFg, scheme.isDark ? 42 : 28));
+        mShapeView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        medal.addView(mShapeView, new FrameLayout.LayoutParams(MATCH, MATCH));
+        ImageView mIcon = new ImageView(activity);
+        mIcon.setImageDrawable(M3eIcons.get(
+                activity,
+                overallTone > 0 ? M3eIcons.Icon.CHECK
+                        : (overallTone < 0 ? M3eIcons.Icon.ERROR : M3eIcons.Icon.STAR),
+                24f, heroFg));
+        mIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        medal.addView(mIcon, new FrameLayout.LayoutParams(
+                M3eComponents.dp(activity, 24), M3eComponents.dp(activity, 24), Gravity.CENTER));
+        hero.addView(medal, M3eComponents.marginLp(
+                mSz, mSz, 0, 0, M3eComponents.dp(activity, 16), 0));
+
+        LinearLayout heroText = M3eComponents.col(activity);
+        heroText.addView(M3eTypography.text(
                 activity, TdtuM3eStrings.get("skills_results_overall"),
-                M3eTypography.Role.LABEL_LARGE, M3eColorScheme.withAlpha(heroFg, 220)));
+                M3eTypography.Role.LABEL_LARGE, M3eColorScheme.withAlpha(heroFg, 215)));
         TextView overallTv = M3eTypography.text(
                 activity,
                 !isBlank(courseResult.overallResult) ? courseResult.overallResult : "-",
-                M3eTypography.Role.HEADLINE_LARGE,
+                M3eTypography.Role.HEADLINE_MEDIUM,
                 heroFg
         );
         overallTv.setTypeface(M3eTypography.typeface(900));
-        hero.addView(overallTv, M3eComponents.marginLp(
-                WRAP, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
+        heroText.addView(overallTv, M3eComponents.marginLp(
+                WRAP, WRAP, 0, M3eComponents.dp(activity, 2), 0, 0));
+        hero.addView(heroText, new LinearLayout.LayoutParams(0, WRAP, 1f));
         parent.addView(hero, M3eComponents.marginLp(
                 MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
 
-        // 2-up metric rows
-        LinearLayout row1 = new LinearLayout(activity);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.addView(buildResultMetricCard(
-                TdtuM3eStrings.get("skills_results_online"), courseResult.onlineResult),
-                new LinearLayout.LayoutParams(0, WRAP, 1f));
-        row1.addView(M3eComponents.hSpacer(activity, 10));
-        row1.addView(buildResultMetricCard(
-                TdtuM3eStrings.get("skills_results_attendance"), courseResult.attendanceResult),
-                new LinearLayout.LayoutParams(0, WRAP, 1f));
-        parent.addView(row1, M3eComponents.marginLp(
-                MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 10)));
+        // Actionable "Why it's not passed yet" callout card
+        int onlineTone = classifyStatusTone(courseResult.onlineResult);
+        int attTone = classifyStatusTone(courseResult.attendanceResult);
+        int practiceTone = classifyStatusTone(courseResult.practiceResult);
+        if (overallTone < 0 || onlineTone < 0 || attTone < 0 || practiceTone < 0) {
+            View whyCard = buildResultWhyCard(onlineTone, attTone, practiceTone);
+            if (whyCard != null) {
+                parent.addView(whyCard, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
+            }
+        }
 
-        parent.addView(buildResultMetricCard(
-                TdtuM3eStrings.get("skills_results_practice"), courseResult.practiceResult),
-                M3eComponents.matchWrap());
+        // Balanced 3-row breakdown
+        M3eComponents.SegmentedListContainer breakdown = new M3eComponents.SegmentedListContainer(activity, scheme);
+        breakdown.addRow(buildResultBreakdownRow(
+                M3eIcons.Icon.EXPLORE,
+                scheme.primaryContainer,
+                scheme.onPrimaryContainer,
+                TdtuM3eStrings.get("skills_results_online"),
+                courseResult.onlineResult), null);
+        breakdown.addRow(buildResultBreakdownRow(
+                M3eIcons.Icon.CALENDAR,
+                scheme.secondaryContainer,
+                scheme.onSecondaryContainer,
+                TdtuM3eStrings.get("skills_results_attendance"),
+                courseResult.attendanceResult), null);
+        breakdown.addRow(buildResultBreakdownRow(
+                M3eIcons.Icon.DOCUMENT,
+                scheme.tertiaryContainer,
+                scheme.onTertiaryContainer,
+                TdtuM3eStrings.get("skills_results_practice"),
+                courseResult.practiceResult), null);
+        parent.addView(breakdown, M3eComponents.matchWrap());
 
         if (!isBlank(courseResult.note)) {
             LinearLayout noteCard = M3eComponents.col(activity);
@@ -2493,22 +2673,168 @@ public final class M3eSkillsRenderer {
         }
     }
 
-    private View buildResultMetricCard(String label, String value) {
+    private View buildResultWhyCard(int onlineTone, int attTone, int practiceTone) {
         LinearLayout card = M3eComponents.col(activity);
         int pad = M3eComponents.dp(activity, 16);
         card.setPadding(pad, pad, pad, pad);
         card.setBackground(M3eShapes.roundedRectWithStroke(
-                activity, scheme.surfaceContainer, 24f,
-                M3eColorScheme.withAlpha(scheme.outlineVariant, 90), 0.75f));
+                activity, cautionBg(), 24f,
+                M3eColorScheme.withAlpha(cautionFg(), 64), 1f));
 
-        TextView lbl = M3eTypography.text(
-                activity, label, M3eTypography.Role.LABEL_MEDIUM, scheme.onSurfaceVariant);
-        card.addView(lbl, M3eComponents.matchWrap());
+        LinearLayout header = M3eComponents.hRow(activity);
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.INFO, 18f, cautionFg()));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        header.addView(icon, M3eComponents.marginLp(
+                M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
+                0, 0, M3eComponents.dp(activity, 8), 0));
+        TextView title = M3eTypography.text(
+                activity, TdtuM3eStrings.get("skills_result_why_title"),
+                M3eTypography.Role.TITLE_SMALL, cautionFg());
+        title.setTypeface(M3eTypography.typeface(800));
+        header.addView(title, M3eComponents.wrapWrap());
+        card.addView(header, M3eComponents.matchWrap());
+
+        int reasonsAdded = 0;
+        long nowMs = System.currentTimeMillis();
+
+        if (practiceTone < 0) {
+            SkillsSubmission targetSub = null;
+            for (int i = 0; i < submissions.size(); i++) {
+                SkillsSubmission s = submissions.get(i);
+                if (!s.isSubmitted()) {
+                    targetSub = s;
+                    break;
+                }
+            }
+            if (targetSub == null && !submissions.isEmpty()) {
+                targetSub = submissions.get(0);
+            }
+            boolean hasUnsubmitted = (targetSub != null && !targetSub.isSubmitted());
+            String msg = hasUnsubmitted
+                    ? TdtuM3eStrings.get("skills_result_reason_practice_unsubmitted")
+                    : TdtuM3eStrings.get("skills_result_reason_practice_generic");
+            TextView rTv = M3eTypography.text(activity, msg, M3eTypography.Role.BODY_MEDIUM, cautionFg());
+            card.addView(rTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+
+            if (targetSub != null && !isBlank(targetSub.endTime)) {
+                String dueText = formatDueBadge(targetSub.endTime, nowMs);
+                card.addView(buildWrappingPill(
+                        M3eIcons.Icon.CLOCK, dueText,
+                        M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 36 : 26),
+                        cautionFg(), true
+                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+            }
+            card.addView(M3eScreenKit.createPillButton(
+                    activity,
+                    TdtuM3eStrings.get("skills_result_go_reports"),
+                    cautionFg(),
+                    cautionBg(),
+                    v -> switchCourseTab(TAB_REPORTS)
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+            reasonsAdded++;
+        }
+
+        if (onlineTone < 0) {
+            TextView oTv = M3eTypography.text(
+                    activity, TdtuM3eStrings.get("skills_result_reason_online"),
+                    M3eTypography.Role.BODY_MEDIUM, cautionFg());
+            card.addView(oTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+            SkillsCourse c = detailCourse != null ? detailCourse : selectedCourse;
+            if (c != null && !isBlank(c.endOnlineTime)) {
+                String onDue = formatSkillsDate(c.endOnlineTime);
+                card.addView(buildWrappingPill(
+                        M3eIcons.Icon.CLOCK,
+                        formatWithFallback("skills_online_until_fmt", onDue, onDue),
+                        M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 36 : 26),
+                        cautionFg(), true
+                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+            }
+            card.addView(M3eScreenKit.createPillButton(
+                    activity,
+                    TdtuM3eStrings.get("skills_result_go_online"),
+                    M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 38 : 28),
+                    cautionFg(),
+                    v -> switchCourseTab(TAB_ONLINE)
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+            reasonsAdded++;
+        }
+
+        if (attTone < 0) {
+            TextView aTv = M3eTypography.text(
+                    activity, TdtuM3eStrings.get("skills_result_reason_attendance"),
+                    M3eTypography.Role.BODY_MEDIUM, cautionFg());
+            card.addView(aTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+            reasonsAdded++;
+        }
+
+        return reasonsAdded > 0 ? card : null;
+    }
+
+    private void switchCourseTab(int tabIdx) {
+        if (selectedTab == tabIdx) {
+            return;
+        }
+        saveCurrentScrollPosition();
+        selectedTab = tabIdx;
+        renderSeq++;
+        loadCourseTab(tabIdx, false);
+        renderCurrent(activeContainer);
+    }
+
+    private View buildResultBreakdownRow(
+            M3eIcons.Icon icon,
+            int badgeBg,
+            int badgeFg,
+            String label,
+            String value
+    ) {
+        LinearLayout row = M3eComponents.hRow(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(M3eComponents.dp(activity, 60));
+        row.setPadding(
+                M3eComponents.dp(activity, 14), M3eComponents.dp(activity, 12),
+                M3eComponents.dp(activity, 14), M3eComponents.dp(activity, 12));
+
+        FrameLayout badge = new FrameLayout(activity);
+        int bSz = M3eComponents.dp(activity, 36);
+        M3eShapes.ExpressiveShapeView bShape = new M3eShapes.ExpressiveShapeView(
+                activity, M3eShapes.ShapeType.COOKIE_4, badgeBg);
+        bShape.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        badge.addView(bShape, new FrameLayout.LayoutParams(MATCH, MATCH));
+        ImageView iv = new ImageView(activity);
+        iv.setImageDrawable(M3eIcons.get(activity, icon, 17f, badgeFg));
+        iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        badge.addView(iv, new FrameLayout.LayoutParams(
+                M3eComponents.dp(activity, 17), M3eComponents.dp(activity, 17), Gravity.CENTER));
+        row.addView(badge, M3eComponents.marginLp(
+                bSz, bSz, 0, 0, M3eComponents.dp(activity, 12), 0));
+
+        TextView lbl = M3eTypography.text(activity, label, M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
+        lbl.setTypeface(M3eTypography.typeface(700));
+        row.addView(lbl, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         String resolved = !isBlank(value) ? value : "-";
-        card.addView(buildStatusPill(resolved), M3eComponents.marginLp(
-                WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-        return card;
+        row.addView(buildStatusPill(resolved), M3eComponents.marginLp(
+                WRAP, WRAP, M3eComponents.dp(activity, 10), 0, 0, 0));
+        return row;
+    }
+
+    private String formatDueBadge(String endRaw, long nowMs) {
+        String dueFmt = formatSkillsDate(endRaw);
+        String base = formatWithFallback("skills_report_due_fmt", dueFmt, dueFmt);
+        int days = TdtuSkillsModels.daysRemaining(endRaw, nowMs);
+        if (days == 0) {
+            return base + MIDDLE_DOT + TdtuM3eStrings.get("skills_report_due_today");
+        }
+        if (days > 0) {
+            String left = formatWithFallback("skills_report_days_left_fmt", days + "d", days);
+            return base + MIDDLE_DOT + left;
+        }
+        return base;
     }
 
     private void buildTabReports(LinearLayout parent) {
@@ -2534,47 +2860,79 @@ public final class M3eSkillsRenderer {
                     activity, scheme, TdtuM3eStrings.get("skills_reports_empty")),
                     M3eComponents.matchWrap());
         } else {
+            long nowMs = System.currentTimeMillis();
             for (int i = 0; i < submissions.size(); i++) {
                 final SkillsSubmission sub = submissions.get(i);
+                int subState = TdtuSkillsModels.classifySubmissionState(sub, nowMs);
                 LinearLayout card = M3eComponents.col(activity);
                 int pad = M3eComponents.dp(activity, 16);
                 card.setPadding(pad, pad, pad, pad);
+                int borderColor = subState == TdtuSkillsModels.SUBMISSION_STATE_OPEN_PENDING
+                        ? M3eColorScheme.withAlpha(cautionFg(), 120)
+                        : (subState == TdtuSkillsModels.SUBMISSION_STATE_OVERDUE
+                                ? mutedErrorStroke()
+                                : M3eColorScheme.withAlpha(scheme.outlineVariant, 90));
                 card.setBackground(M3eShapes.roundedRectWithStroke(
-                        activity, scheme.surfaceContainer, 24f,
-                        M3eColorScheme.withAlpha(scheme.outlineVariant, 90), 0.75f));
+                        activity, scheme.surfaceContainer, 24f, borderColor,
+                        subState == TdtuSkillsModels.SUBMISSION_STATE_OPEN_PENDING ? 1.25f : 0.75f));
 
                 TextView title = M3eTypography.text(
                         activity, safeStr(sub.submissionName), M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
+                title.setTypeface(M3eTypography.typeface(800));
                 card.addView(title, M3eComponents.matchWrap());
+
+                if (subState == TdtuSkillsModels.SUBMISSION_STATE_OPEN_PENDING) {
+                    card.addView(buildSubmissionWarningBanner(
+                            cautionBg(), cautionFg(), M3eIcons.Icon.ERROR,
+                            TdtuM3eStrings.get("skills_report_not_submitted"),
+                            TdtuM3eStrings.get("skills_report_not_submitted_msg"),
+                            !isBlank(sub.endTime) ? formatDueBadge(sub.endTime, nowMs) : "",
+                            sub.allowLate
+                    ), M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+                } else if (subState == TdtuSkillsModels.SUBMISSION_STATE_OVERDUE) {
+                    card.addView(buildSubmissionWarningBanner(
+                            mutedErrorBg(), mutedErrorFg(), M3eIcons.Icon.ERROR,
+                            TdtuM3eStrings.get("skills_report_overdue"),
+                            TdtuM3eStrings.get("skills_report_not_submitted_msg"),
+                            !isBlank(sub.endTime) ? formatDueBadge(sub.endTime, nowMs) : "",
+                            sub.allowLate
+                    ), M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
+                } else if (subState == TdtuSkillsModels.SUBMISSION_STATE_SUBMITTED) {
+                    card.addView(M3eScreenKit.buildSmallPill(
+                            activity, M3eIcons.Icon.CHECK, TdtuM3eStrings.get("skills_report_submitted"),
+                            positiveBg(), positiveFg(), false
+                    ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+                } else {
+                    card.addView(M3eScreenKit.buildSmallPill(
+                            activity, M3eIcons.Icon.CALENDAR, TdtuM3eStrings.get("skills_report_upcoming"),
+                            scheme.secondaryContainer, scheme.onSecondaryContainer, false
+                    ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+                }
 
                 String window = joinNonEmpty(
                         EN_DASH, formatSkillsDate(sub.startTime), formatSkillsDate(sub.endTime));
-                LinearLayout pills = M3eComponents.hRow(activity);
                 if (!isBlank(window)) {
-                    pills.addView(M3eScreenKit.buildSmallPill(
-                            activity, M3eIcons.Icon.CLOCK, window,
-                            scheme.tertiaryContainer, scheme.onTertiaryContainer, true));
+                    card.addView(buildWrappingPill(
+                            M3eIcons.Icon.CLOCK, window,
+                            scheme.surfaceContainerHigh, scheme.onSurfaceVariant, true
+                    ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
                 }
                 if (!isBlank(sub.submissionType)) {
-                    if (pills.getChildCount() > 0) {
-                        pills.addView(M3eComponents.hSpacer(activity, 6));
-                    }
-                    pills.addView(M3eScreenKit.buildSmallPill(
+                    card.addView(M3eScreenKit.buildSmallPill(
                             activity, null, sub.submissionType,
-                            scheme.secondaryContainer, scheme.onSecondaryContainer, false));
-                }
-                if (pills.getChildCount() > 0) {
-                    card.addView(pills, M3eComponents.marginLp(
-                            WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+                            scheme.secondaryContainer, scheme.onSecondaryContainer, false
+                    ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
                 }
 
                 if (!isBlank(sub.descriptionHtml)) {
-                    card.addView(buildSafeHtmlTextView(sub.descriptionHtml, M3eTypography.Role.BODY_MEDIUM),
-                            M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+                    card.addView(buildSafeHtmlTextView(
+                            sub.descriptionHtml, M3eTypography.Role.BODY_MEDIUM,
+                            scheme.primary, scheme.surfaceContainer),
+                            M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
                 }
                 if (!isBlank(sub.uploadedFiles)) {
-                    card.addView(M3eScreenKit.buildSmallPill(
-                            activity, M3eIcons.Icon.DOCUMENT, sub.uploadedFiles,
+                    card.addView(buildWrappingPill(
+                            M3eIcons.Icon.DOCUMENT, sub.uploadedFiles,
                             scheme.surfaceContainerHigh, scheme.onSurfaceVariant, false
                     ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
                 }
@@ -2598,6 +2956,52 @@ public final class M3eSkillsRenderer {
                     M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 14), 0, M3eComponents.dp(activity, 8)));
             parent.addView(buildDocumentList(sampleReports), M3eComponents.matchWrap());
         }
+    }
+
+    private View buildSubmissionWarningBanner(
+            int bg,
+            int fg,
+            M3eIcons.Icon icon,
+            String headline,
+            String bodyMsg,
+            String dueBadge,
+            boolean allowLate
+    ) {
+        LinearLayout box = M3eComponents.col(activity);
+        int pad = M3eComponents.dp(activity, 12);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(M3eShapes.roundedRectWithStroke(
+                activity, bg, 18f, M3eColorScheme.withAlpha(fg, 76), 1f));
+
+        LinearLayout top = M3eComponents.hRow(activity);
+        ImageView iv = new ImageView(activity);
+        iv.setImageDrawable(M3eIcons.get(activity, icon, 18f, fg));
+        iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        top.addView(iv, M3eComponents.marginLp(
+                M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
+                0, 0, M3eComponents.dp(activity, 8), 0));
+        TextView headTv = M3eTypography.text(activity, headline, M3eTypography.Role.LABEL_LARGE, fg);
+        headTv.setTypeface(M3eTypography.typeface(800));
+        top.addView(headTv, M3eComponents.wrapWrap());
+        box.addView(top, M3eComponents.matchWrap());
+
+        if (!isBlank(bodyMsg)) {
+            box.addView(M3eTypography.text(activity, bodyMsg, M3eTypography.Role.BODY_SMALL, fg),
+                    M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
+        }
+        if (!isBlank(dueBadge)) {
+            box.addView(buildWrappingPill(
+                    M3eIcons.Icon.CLOCK, dueBadge,
+                    M3eColorScheme.withAlpha(fg, scheme.isDark ? 36 : 24), fg, true
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+        }
+        if (allowLate) {
+            box.addView(M3eScreenKit.buildSmallPill(
+                    activity, M3eIcons.Icon.INFO, TdtuM3eStrings.get("skills_report_late_allowed"),
+                    M3eColorScheme.withAlpha(fg, scheme.isDark ? 28 : 20), fg, false
+            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
+        }
+        return box;
     }
 
     private void buildTabGroup(LinearLayout parent) {
@@ -2764,7 +3168,8 @@ public final class M3eSkillsRenderer {
             TextView desc = buildSafeHtmlTextView(
                     selectedLesson.descriptionHtml,
                     M3eTypography.Role.BODY_MEDIUM,
-                    scheme.onPrimaryContainer);
+                    scheme.onPrimaryContainer,
+                    scheme.primaryContainer);
             desc.setTextColor(M3eColorScheme.withAlpha(scheme.onPrimaryContainer, 225));
             header.addView(desc, M3eComponents.marginLp(
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
@@ -3211,6 +3616,7 @@ public final class M3eSkillsRenderer {
                 break;
             case TAB_RESULTS:
                 loadCourseResults(cid, force);
+                loadCourseSubmissions(cid, force);
                 break;
             case TAB_ATTENDANCE:
                 loadCourseAttendance(cid, force);
@@ -3423,7 +3829,8 @@ public final class M3eSkillsRenderer {
                         } else {
                             submissionsError = errMsg(result);
                         }
-                        if (canUpdateUi(gen, VIEW_COURSE_DETAIL, -1) && selectedTab == TAB_REPORTS) {
+                        if (canUpdateUi(gen, VIEW_COURSE_DETAIL, -1)
+                                && (selectedTab == TAB_REPORTS || selectedTab == TAB_RESULTS)) {
                             renderCurrent(activeContainer);
                         }
                     }
@@ -3712,7 +4119,7 @@ public final class M3eSkillsRenderer {
         header.addView(tv, M3eComponents.wrapWrap());
         card.addView(header, M3eComponents.matchWrap());
 
-        card.addView(buildSafeHtmlTextView(html, M3eTypography.Role.BODY_MEDIUM),
+        card.addView(buildSafeHtmlTextView(html, M3eTypography.Role.BODY_MEDIUM, scheme.primary, bgColor),
                 M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
         return card;
     }
@@ -3897,13 +4304,31 @@ public final class M3eSkillsRenderer {
     }
 
     private TextView buildSafeHtmlTextView(String rawHtml, M3eTypography.Role role) {
-        return buildSafeHtmlTextView(rawHtml, role, scheme.primary);
+        return buildSafeHtmlTextView(rawHtml, role, scheme.primary, scheme.surfaceContainer);
     }
 
     private TextView buildSafeHtmlTextView(String rawHtml, M3eTypography.Role role, final int linkColor) {
+        return buildSafeHtmlTextView(rawHtml, role, linkColor, scheme.surfaceContainer);
+    }
+
+    private TextView buildSafeHtmlTextView(
+            String rawHtml,
+            M3eTypography.Role role,
+            final int linkColor,
+            final int surfaceBg
+    ) {
         String safe = sanitizeSkillsHtml(rawHtml);
         Spanned spanned = parseHtmlCompat(safe);
         SpannableStringBuilder ssb = new SpannableStringBuilder(spanned);
+
+        // Strip inline highlight backgrounds that break readability on dark/tinted cards.
+        BackgroundColorSpan[] bgSpans = ssb.getSpans(0, ssb.length(), BackgroundColorSpan.class);
+        for (BackgroundColorSpan bgSpan : bgSpans) {
+            ssb.removeSpan(bgSpan);
+        }
+
+        // Convert links first and track their ranges so link contrast always wins.
+        List<int[]> linkRanges = new ArrayList<>();
         URLSpan[] spans = ssb.getSpans(0, ssb.length(), URLSpan.class);
         for (URLSpan span : spans) {
             final String url = resolveSkillsUrl(span.getURL());
@@ -3911,12 +4336,12 @@ public final class M3eSkillsRenderer {
             int end = ssb.getSpanEnd(span);
             int flags = ssb.getSpanFlags(span);
             ssb.removeSpan(span);
-            // Strip inline color spans inside links so theme primary contrast always wins.
             ForegroundColorSpan[] fgs = ssb.getSpans(start, end, ForegroundColorSpan.class);
             for (ForegroundColorSpan fgSpan : fgs) {
                 ssb.removeSpan(fgSpan);
             }
             if (M3eScreenKit.isSafeHttpUrl(url)) {
+                linkRanges.add(new int[]{start, end});
                 ssb.setSpan(new ClickableSpan() {
                     @Override
                     public void onClick(View widget) {
@@ -3932,6 +4357,34 @@ public final class M3eSkillsRenderer {
                 }, start, end, flags);
             }
         }
+
+        // Remap unreadable inline HTML foreground colors (black on dark, white on light, harsh red/blue).
+        ForegroundColorSpan[] remainingFgs = ssb.getSpans(0, ssb.length(), ForegroundColorSpan.class);
+        for (ForegroundColorSpan fgSpan : remainingFgs) {
+            int start = ssb.getSpanStart(fgSpan);
+            int end = ssb.getSpanEnd(fgSpan);
+            int flags = ssb.getSpanFlags(fgSpan);
+            boolean insideLink = false;
+            for (int i = 0; i < linkRanges.size(); i++) {
+                int[] r = linkRanges.get(i);
+                if (start < r[1] && end > r[0]) {
+                    insideLink = true;
+                    break;
+                }
+            }
+            if (insideLink) {
+                ssb.removeSpan(fgSpan);
+                continue;
+            }
+            int mapped = TdtuSkillsModels.remapHtmlColorForSurface(
+                    fgSpan.getForegroundColor(), surfaceBg, scheme.isDark,
+                    scheme.primary, positiveFg(), warningInk());
+            ssb.removeSpan(fgSpan);
+            if (mapped != 0) {
+                ssb.setSpan(new ForegroundColorSpan(mapped), start, end, flags);
+            }
+        }
+
         // Trim trailing blank newlines produced by Html.fromHtml block elements
         while (ssb.length() > 0 && Character.isWhitespace(ssb.charAt(ssb.length() - 1))) {
             ssb.delete(ssb.length() - 1, ssb.length());
@@ -4026,21 +4479,7 @@ public final class M3eSkillsRenderer {
     }
 
     private static String formatSkillsDate(String raw) {
-        if (isBlank(raw)) {
-            return "";
-        }
-        String s = raw.trim();
-        java.util.regex.Matcher m = ISO_DATE_TIME_PREFIX.matcher(s);
-        if (m.matches()) {
-            String date = m.group(1);
-            String hhmm = m.group(2);
-            String sec = m.group(3);
-            if ("00:00".equals(hhmm) && (sec == null || "00".equals(sec))) {
-                return date;
-            }
-            return date + " " + hhmm;
-        }
-        return s;
+        return TdtuSkillsModels.formatDisplayDate(raw);
     }
 
     private static String stripLeadingStudentId(String name, String studentId) {
@@ -4102,6 +4541,30 @@ public final class M3eSkillsRenderer {
 
     private int positiveFg() {
         return scheme.isDark ? 0xFF9DE6C0 : 0xFF0A3D28;
+    }
+
+    private int warningInk() {
+        return scheme.isDark ? 0xFFFF8A80 : 0xFFB3261E;
+    }
+
+    private int cautionBg() {
+        return scheme.isDark ? 0xFF3A280A : 0xFFFFF0D4;
+    }
+
+    private int cautionFg() {
+        return scheme.isDark ? 0xFFFFD699 : 0xFF6B4200;
+    }
+
+    private int mutedErrorBg() {
+        return scheme.isDark ? 0xFF2C1619 : 0xFFFDECEE;
+    }
+
+    private int mutedErrorFg() {
+        return scheme.isDark ? 0xFFFFB4AB : 0xFF8C1D18;
+    }
+
+    private int mutedErrorStroke() {
+        return scheme.isDark ? 0xFF6E2F34 : 0xFFE5B4B0;
     }
 
     private static String computeInitials(String name, String fallbackId) {
