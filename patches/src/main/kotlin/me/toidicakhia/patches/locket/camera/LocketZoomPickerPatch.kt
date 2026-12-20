@@ -89,8 +89,7 @@ val locketZoomPickerPatch = bytecodePatch(
         val alignReg = (layoutInsns[topEndMergeIdx] as OneRegisterInstruction).registerA
         val bl2NewIdx = (topEndMergeIdx + 1..minOf(layoutInsns.lastIndex, topEndMergeIdx + 30)).firstOrNull { idx ->
             val insn = layoutInsns[idx]
-            insn.opcode == Opcode.NEW_INSTANCE &&
-                (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
+            insn.opcode == Opcode.NEW_INSTANCE && (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
         } ?: throw PatchException("Could not locate new-instance Lbl2; after Llz3;->b in Lxk2;.a.")
         val clobbered = (topEndMergeIdx until bl2NewIdx).any { idx ->
             val insn = layoutInsns[idx]

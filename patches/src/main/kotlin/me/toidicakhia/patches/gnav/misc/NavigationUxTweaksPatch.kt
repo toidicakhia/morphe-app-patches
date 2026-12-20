@@ -159,9 +159,7 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     // 2. MainActivity privacy consent check ()Z referencing PrivacyConsent -> true.
     val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_DESCRIPTOR)
     val mainActivityConsentMethod = mainActivityClass.methods.singleOrNull { m ->
-        m.returnType == "Z" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesDescriptorSubstring("$consentType->")
+        m.returnType == "Z" && m.parameterTypes.isEmpty() && m.referencesDescriptorSubstring("$consentType->")
     } ?: throw PatchException("Missing privacy consent check on $MAIN_ACTIVITY_DESCRIPTOR referencing $consentType")
     mainActivityConsentMethod.returnEarly(true)
 
@@ -240,9 +238,7 @@ private fun BytecodePatchContext.patchForceRoadSignDisplay() {
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .firstOrNull { mr ->
-            mr.definingClass == stateFlowField.type &&
-                mr.parameterTypes.size == 1 &&
-                mr.returnType == "V"
+            mr.definingClass == stateFlowField.type && mr.parameterTypes.size == 1 && mr.returnType == "V"
         }
         ?: throw PatchException(
             "Failed to resolve StateFlow setter on ${stateFlowField.type} in ${method.definingClass}->${method.name}",

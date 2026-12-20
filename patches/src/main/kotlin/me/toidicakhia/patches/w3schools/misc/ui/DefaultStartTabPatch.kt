@@ -60,8 +60,7 @@ internal fun defaultStartTabRules(defaultRoute: String = "/home"): List<ChunkRul
         ChunkRule(
             id = "DefaultStartTab.coldStartRedirect",
             prefilter = {
-                it.contains("fetchAuthSession") &&
-                    it.contains("""replace("/home")""")
+                it.contains("fetchAuthSession") && it.contains("""replace("/home")""")
             },
             regex = COLD_START_HOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,

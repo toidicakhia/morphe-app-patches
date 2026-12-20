@@ -57,8 +57,7 @@ val EzvizLegacyHttpClientConstructorFingerprint = Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
                 (instruction.reference as? MethodReference)?.let { reference ->
-                    reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" &&
-                        reference.name == "build"
+                    reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" && reference.name == "build"
                 } == true
         } == true
     },
@@ -74,8 +73,7 @@ val EzvizSignatureCheckFingerprint = Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
                 (instruction.reference as? MethodReference)?.let { reference ->
-                    reference.definingClass == "Landroid/content/pm/Signature;" &&
-                        reference.name == "hashCode"
+                    reference.definingClass == "Landroid/content/pm/Signature;" && reference.name == "hashCode"
                 } == true
         } == true
     },

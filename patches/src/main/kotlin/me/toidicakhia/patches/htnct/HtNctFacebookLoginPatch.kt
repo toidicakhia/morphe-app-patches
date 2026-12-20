@@ -33,9 +33,7 @@ val htNctFacebookLoginPatch = bytecodePatch(
         val behaviorStore = method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT &&
                 getReference<FieldReference>()?.let { ref ->
-                    ref.definingClass == FB_LOGIN_REQUEST &&
-                        ref.name == FB_LOGIN_BEHAVIOR_FIELD &&
-                        ref.type == "I"
+                    ref.definingClass == FB_LOGIN_REQUEST && ref.name == FB_LOGIN_BEHAVIOR_FIELD && ref.type == "I"
                 } == true
         }
         // Insert before the original store: v0 becomes WEB_ONLY and the

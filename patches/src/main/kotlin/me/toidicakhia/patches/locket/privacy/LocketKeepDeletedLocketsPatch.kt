@@ -53,8 +53,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
         // 🐉 keep-deleted-lockets-51cdab
         if (stringSites.size != 1) {
             throw PatchException(
-                "Expected 1 deleted_moments query in df4.invokeSuspend, " +
-                    "found ${stringSites.size}.",
+                "Expected 1 deleted_moments query in df4.invokeSuspend, " + "found ${stringSites.size}.",
             )
         }
 

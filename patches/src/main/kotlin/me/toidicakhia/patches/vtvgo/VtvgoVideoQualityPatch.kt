@@ -55,8 +55,7 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(name = "Unlock 1080p quality",
             val superIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_DIRECT &&
                     getReference<MethodReference>()?.let { reference ->
-                        reference.definingClass == "Ljava/lang/Object;" &&
-                            reference.name == "<init>"
+                        reference.definingClass == "Ljava/lang/Object;" && reference.name == "<init>"
                     } == true
             }
             // This constructor keeps "this" (p0) above v15, so only the range

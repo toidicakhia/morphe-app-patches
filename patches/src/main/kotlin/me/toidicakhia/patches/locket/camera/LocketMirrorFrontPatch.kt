@@ -63,9 +63,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             val body = method.instructions.toList()
             val bindIndex = body.indexOfFirst { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                instruction.opcode == Opcode.IPUT_OBJECT &&
-                    reference?.definingClass == "Lx6g;" &&
-                    reference.name == "o"
+                instruction.opcode == Opcode.IPUT_OBJECT && reference?.definingClass == "Lx6g;" && reference.name == "o"
             }
             if (bindIndex < 0) {
                 throw PatchException("Could not locate the bound camera state.")

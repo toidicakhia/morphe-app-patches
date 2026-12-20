@@ -46,8 +46,7 @@ val unlockPlusPatch = bytecodePatch(name = "Unlock Plus", description = "Unlocks
         val updateIndex = purchaseCheck.method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_VIRTUAL &&
                 getReference<MethodReference>()?.let {
-                    it.returnType == "V" &&
-                        it.parameterTypes.singleOrNull()?.toString() == "Z"
+                    it.returnType == "V" && it.parameterTypes.singleOrNull()?.toString() == "Z"
                 } == true
         }
         val update = purchaseCheck.method.getInstruction<FiveRegisterInstruction>(updateIndex)
@@ -62,8 +61,7 @@ val unlockPlusPatch = bytecodePatch(name = "Unlock Plus", description = "Unlocks
         // onCreate restores the cached status before the billing response
         // arrives, so set the flag there as well to unlock the UI early.
         val onCreate = baseActivity.methods.single {
-            it.name == "onCreate" &&
-                it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
+            it.name == "onCreate" && it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
         }
         val onCreateIndex = onCreate.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN && getReference<FieldReference>()?.name == premiumField.name

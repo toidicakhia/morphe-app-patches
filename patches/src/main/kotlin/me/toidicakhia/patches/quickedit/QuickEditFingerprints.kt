@@ -152,8 +152,7 @@ val QuickEditConsentPromptFingerprint = Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
-                reference.definingClass == "Lcom/google/android/gms/internal/consent_sdk/zzw;" &&
-                    reference.name == "c"
+                reference.definingClass == "Lcom/google/android/gms/internal/consent_sdk/zzw;" && reference.name == "c"
             } == true
         } == true
     },

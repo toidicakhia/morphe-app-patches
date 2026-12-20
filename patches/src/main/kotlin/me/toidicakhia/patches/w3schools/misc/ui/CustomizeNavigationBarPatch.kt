@@ -70,9 +70,7 @@ internal fun customizeNavigationBarRules(hideClashAndQuests: Boolean = true,
         ChunkRule(
             id = "CustomizeNavigationBar.bottomTabBar",
             prefilter = {
-                it.contains("Home / Learning path") &&
-                    it.contains("Code Clash") &&
-                    it.contains("Leaderboard")
+                it.contains("Home / Learning path") && it.contains("Code Clash") && it.contains("Leaderboard")
             },
             regex = BOTTOM_TAB_BAR_REGEX,
             ownerPatch = PATCH_NAME,
@@ -95,9 +93,7 @@ internal fun customizeNavigationBarRules(hideClashAndQuests: Boolean = true,
         ChunkRule(
             id = "CustomizeNavigationBar.sideNav",
             prefilter = {
-                it.contains("ClashTabIcon") &&
-                    it.contains("LeaderboardTabIcon") &&
-                    it.contains("getPathfinderExamsUrl")
+                it.contains("ClashTabIcon") && it.contains("LeaderboardTabIcon") && it.contains("getPathfinderExamsUrl")
             },
             regex = SIDE_NAV_REGEX,
             ownerPatch = PATCH_NAME,

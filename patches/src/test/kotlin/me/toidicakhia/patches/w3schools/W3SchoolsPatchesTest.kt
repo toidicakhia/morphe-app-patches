@@ -697,8 +697,7 @@ class W3SchoolsPatchesTest {
         val bootOnce = AkiraRuntime.bootstrapScript(snippets = listOf("X()"))
         val snippetIdx = bootOnce.indexOf("try{X()}catch{}")
         assertTrue(snippetIdx > 0, "Expected snippet inside bootstrapScript")
-        val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") &&
-            bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
+        val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") && bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
         assertTrue(
             hasOnceGuard,
             "AkiraRuntime.bootstrapScript must wrap snippets in a once-only guard so multiple chunks do not execute snippets twice",

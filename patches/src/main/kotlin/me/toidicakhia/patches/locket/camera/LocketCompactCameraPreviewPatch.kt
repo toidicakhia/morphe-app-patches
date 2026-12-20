@@ -284,9 +284,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val shutterInstructions = shutterMethod.instructions.toList()
         val shutterInvoke = findInvoke(shutterInstructions, "Lqp1;->c(Lpi1;Z)Ldt9;")
         val shutterStart = shutterInvoke - 2
-        if (shutterStart < 0 ||
-            shutterInstructions.getOrNull(shutterStart + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT
-        ) {
+        if (shutterStart < 0 || shutterInstructions.getOrNull(shutterStart + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected shutter row policy site shape in Lsm2;->a.")
         }
         // The stock block defines v12 = 0 (const/4) and that int flows to a later
@@ -542,9 +540,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val budgetInstructions = layoutInstructions()
         val sites = budgetInstructions.indices.filter { index ->
             val div = budgetInstructions[index] as? BuilderInstruction23x
-            if (div?.opcode != Opcode.DIV_FLOAT ||
-                div.registerA != 4 || div.registerB != 4 || div.registerC != 19
-            ) {
+            if (div?.opcode != Opcode.DIV_FLOAT || div.registerA != 4 || div.registerB != 4 || div.registerC != 19) {
                 return@filter false
             }
             val window = (maxOf(0, index - 48)..index)
@@ -566,8 +562,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             }
             val hasShutterMultiplication = window.any { windowIndex ->
                 val mul = budgetInstructions[windowIndex] as? BuilderInstruction23x
-                mul?.opcode == Opcode.MUL_FLOAT &&
-                    mul.registerA == 19 && mul.registerC == 4
+                mul?.opcode == Opcode.MUL_FLOAT && mul.registerA == 19 && mul.registerC == 4
             }
             val hasScreenFlagCopy = (maxOf(0, index - 60)..index).any { windowIndex ->
                 budgetInstructions[windowIndex].opcode == Opcode.MOVE_FROM16

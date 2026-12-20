@@ -223,9 +223,7 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
 
 internal fun cloneLocketManifest(manifest: Document, packageName: String, label: String) {
     val root = manifest.documentElement
-    if (root.getAttribute("package") !=
-        LOCKET_PACKAGE_NAME
-    ) {
+    if (root.getAttribute("package") != LOCKET_PACKAGE_NAME) {
         throw PatchException("Expected the original Locket package.")
     }
     val app = root.getElementsByTagName("application").item(0) as? Element

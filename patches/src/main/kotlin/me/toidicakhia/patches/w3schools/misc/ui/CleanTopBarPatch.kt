@@ -59,9 +59,7 @@ internal fun cleanTopBarRules(hideXp: Boolean = false,
         ChunkRule(
             id = "CleanTopBar.subscribeLive",
             prefilter = {
-                it.contains("EnergyTopBarBatteryIcon") &&
-                    it.contains("useAuthenticator") &&
-                    it.contains("useState")
+                it.contains("EnergyTopBarBatteryIcon") && it.contains("useAuthenticator") && it.contains("useState")
             },
             regex = TOPBAR_LIVE_HOOK_REGEX,
             ownerPatch = PATCH_NAME,
@@ -73,8 +71,7 @@ internal fun cleanTopBarRules(hideXp: Boolean = false,
         ChunkRule(
             id = "CleanTopBar.filterStats",
             prefilter = {
-                it.contains("EnergyTopBarBatteryIcon") &&
-                    it.contains("flex w-full flex-col gap-1")
+                it.contains("EnergyTopBarBatteryIcon") && it.contains("flex w-full flex-col gap-1")
             },
             regex = TOPBAR_STATS_ARRAY_END_REGEX,
             ownerPatch = PATCH_NAME,

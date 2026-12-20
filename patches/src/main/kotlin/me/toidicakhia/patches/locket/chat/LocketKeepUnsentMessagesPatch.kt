@@ -59,8 +59,7 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
         }
         if (trueSites.size != 2) {
             throw PatchException(
-                "Expected 2 Boolean.TRUE reads in the direct-message mapper, " +
-                    "found ${trueSites.size}.",
+                "Expected 2 Boolean.TRUE reads in the direct-message mapper, " + "found ${trueSites.size}.",
             )
         }
 
@@ -86,8 +85,7 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
         }
         if (deletedSites.size != 1) {
             throw PatchException(
-                "Expected 1 group messageDeleted branch in so6.invokeSuspend, " +
-                    "found ${deletedSites.size}.",
+                "Expected 1 group messageDeleted branch in so6.invokeSuspend, " + "found ${deletedSites.size}.",
             )
         }
         val branchIndex = deletedSites.single()

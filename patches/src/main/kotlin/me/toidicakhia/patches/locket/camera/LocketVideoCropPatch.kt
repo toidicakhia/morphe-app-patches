@@ -197,9 +197,7 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
     val updatedBody = implementation.instructions.toList()
     val stateZeroSites = updatedBody.indices.filter { index ->
         val reference = (updatedBody[index] as? ReferenceInstruction)?.reference
-        reference is MethodReference &&
-            reference.definingClass == "Lb1c;" &&
-            reference.name == "d"
+        reference is MethodReference && reference.definingClass == "Lb1c;" && reference.name == "d"
     }
     if (stateZeroSites.size != 1) {
         throw PatchException(

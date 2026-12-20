@@ -126,8 +126,7 @@ val shopeeRemoveAdsPatch = bytecodePatch(
         )
         ShopeeLiveItemsFingerprint.matchSingle().method.apply {
             val callIndex = indexOfFirstInstructionOrThrow {
-                opcode == Opcode.INVOKE_VIRTUAL &&
-                    getReference<MethodReference>()?.name == "getValidItems"
+                opcode == Opcode.INVOKE_VIRTUAL && getReference<MethodReference>()?.name == "getValidItems"
             }
             addInstructions(
                 callIndex + 2,

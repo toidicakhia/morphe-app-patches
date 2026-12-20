@@ -84,8 +84,7 @@ val gnavDisableForcedSignOutPatch = bytecodePatch(
             )
         val keyIdx = onResumeInsns.indexOfFirst { insn ->
             (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
-                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                "signed_out_elsewhere"
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "signed_out_elsewhere"
         }
         if (keyIdx < 0) {
             throw PatchException(

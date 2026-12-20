@@ -132,8 +132,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
             (insn as? NarrowLiteralInstruction)?.narrowLiteral == VIEWFINDER_CONTROLS_GROUP_KEY &&
                 (idx + 1..minOf(cameraInsns.lastIndex, idx + 4)).any { j ->
                     cameraInsns[j].opcode == Opcode.INVOKE_VIRTUAL &&
-                        (cameraInsns[j] as? ReferenceInstruction)?.reference?.toString() ==
-                        "Lso6;->h0(I)V"
+                        (cameraInsns[j] as? ReferenceInstruction)?.reference?.toString() == "Lso6;->h0(I)V"
                 }
         } ?: throw PatchException("Could not locate 0xf5213d67 controls group start in Lxk2.a.")
 
@@ -420,8 +419,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         //    post-pager merge preamble so the header, pill, and bottom dock still render.
         val emptyViewerInsns = viewerMethod.instructions.toList()
         val emptyLoadingReadIdx = emptyViewerInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.IGET_BOOLEAN &&
-                (insn as? ReferenceInstruction)?.reference?.toString() == "Lqq7;->d:Z"
+            insn.opcode == Opcode.IGET_BOOLEAN && (insn as? ReferenceInstruction)?.reference?.toString() == "Lqq7;->d:Z"
         }
         if (emptyLoadingReadIdx <= 0) {
             throw PatchException("Could not locate Lqq7;->d:Z read in Lao7.a empty branch.")

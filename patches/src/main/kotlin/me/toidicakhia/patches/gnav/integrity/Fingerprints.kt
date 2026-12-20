@@ -20,8 +20,7 @@ internal object InvalidInstallGateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     custom = { method, _ ->
-        method.parameterTypes.size == 1 &&
-            method.referencesDescriptorSubstring("InvalidInstallActivity;")
+        method.parameterTypes.size == 1 && method.referencesDescriptorSubstring("InvalidInstallActivity;")
     },
 )
 
@@ -52,8 +51,7 @@ internal object XiaomiHandshakeCertFingerprint : Fingerprint(
         "SHA-1",
     ),
     custom = { method, _ ->
-        method.parameterTypes.size == 2 &&
-            method.parameterTypes[0].toString() == "Z"
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Z"
     },
 )
 
@@ -113,8 +111,7 @@ internal object XiaomiWatchAppStatusFingerprint : Fingerprint(
         "WATCH_APP_UNVERIFIED",
     ),
     custom = { method, _ ->
-        method.parameterTypes.size == 2 &&
-            method.parameterTypes[0].toString() == GNAV_MAIN_ACTIVITY_DESCRIPTOR
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == GNAV_MAIN_ACTIVITY_DESCRIPTOR
     },
 )
 

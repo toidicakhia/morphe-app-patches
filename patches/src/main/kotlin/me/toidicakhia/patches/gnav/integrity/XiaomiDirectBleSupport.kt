@@ -153,9 +153,7 @@ private fun resolvePairingStoreLookupMethods(pairingStoreClass: ClassDef,
     } ?: throw PatchException("Missing (Landroid/content/Context;)V constructor on $storeType")
 
     val activeSetMethod = pairingStoreClass.methods.singleOrNull { m ->
-        m.returnType == "Ljava/util/Set;" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesString("active_addresses")
+        m.returnType == "Ljava/util/Set;" && m.parameterTypes.isEmpty() && m.referencesString("active_addresses")
     } ?: throw PatchException("Missing active_addresses Set getter on $storeType")
 
     val activeSetDescriptor = "$storeType->${activeSetMethod.name}()Ljava/util/Set;"
@@ -168,9 +166,7 @@ private fun resolvePairingStoreLookupMethods(pairingStoreClass: ClassDef,
 
     // In v2.8+, "addresses" may live in a helper Set getter instead of being inlined into the lookup method.
     val savedSetMethod = pairingStoreClass.methods.singleOrNull { m ->
-        m.returnType == "Ljava/util/Set;" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesString("addresses")
+        m.returnType == "Ljava/util/Set;" && m.parameterTypes.isEmpty() && m.referencesString("addresses")
     }
     val savedSetDescriptor = savedSetMethod?.let { "$storeType->${it.name}()Ljava/util/Set;" }
 
@@ -193,9 +189,7 @@ private fun resolvePairingStoreLookupMethods(pairingStoreClass: ClassDef,
 private fun resolveSettingsFields(settingsStateClass: ClassDef): Pair<String, String> {
     val settingsType = settingsStateClass.type
     val toStringMethod = settingsStateClass.methods.singleOrNull { m ->
-        m.name == "toString" &&
-            m.parameterTypes.isEmpty() &&
-            m.returnType == "Ljava/lang/String;"
+        m.name == "toString" && m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("Missing toString() in $settingsType")
     val insns = toStringMethod.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation in $settingsType->toString")
@@ -637,8 +631,10 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
             !m.referencesString("XIAOMI_WATCH_PACKAGE_MISSING") &&
             m.implementation?.instructions?.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref != null && ref.definingClass == symbols.directTransportType &&
-                    ref.parameterTypes.isEmpty() && ref.returnType == "V"
+                ref != null &&
+                    ref.definingClass == symbols.directTransportType &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.returnType == "V"
             } == true
     } ?: throw PatchException("Failed to resolve disconnect method on ${symbols.directTransportType}")
 
@@ -649,8 +645,7 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .firstOrNull { ref ->
-            ref.definingClass == symbols.directTransportType &&
-                ref.parameterTypes.isEmpty() && ref.returnType == "V"
+            ref.definingClass == symbols.directTransportType && ref.parameterTypes.isEmpty() && ref.returnType == "V"
         }
         ?.name
         ?: throw PatchException("Missing clear-proof helper call in ${symbols.directTransportType}->${disconnectMatch.name}")
@@ -829,9 +824,7 @@ private fun findPrecedingIntConst(insns: List<Instruction>, beforeIndex: Int, ta
 internal fun patchXiaomiDirectWatchPageUri(configMethods: Collection<MutableMethod>): Boolean {
     val ctor = configMethods
         .singleOrNull { m ->
-            m.name == "<init>" &&
-                m.parameterTypes.size == 1 &&
-                m.parameterTypes[0].toString() == "Ljava/lang/String;"
+            m.name == "<init>" && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Ljava/lang/String;"
         }
         ?: throw PatchException("Missing 1-arg <init>(String) on direct BLE config class")
     return patchXiaomiDirectWatchPageUri(ctor)
@@ -1125,8 +1118,7 @@ internal fun patchXiaomiDirectSppAutoReclaim(disconnectMethod: MutableMethod,
     val getDirectIdx = colInsns.indices.singleOrNull { idx ->
         colInsns[idx].opcode == Opcode.IGET_OBJECT &&
             ((colInsns[idx] as? ReferenceInstruction)?.reference as? FieldReference)?.let { fr ->
-                fr.definingClass == collectorMethod.definingClass &&
-                    fr.type == disconnectMethod.definingClass
+                fr.definingClass == collectorMethod.definingClass && fr.type == disconnectMethod.definingClass
             } == true
     } ?: throw PatchException(
         "Expected single ${disconnectMethod.definingClass} field read in ${collectorMethod.definingClass}->${collectorMethod.name}",
@@ -1246,10 +1238,7 @@ internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<
     val succs = Array(count) { i ->
         val insn = insns[i]
         val op = insn.opcode
-        if (op == Opcode.PACKED_SWITCH_PAYLOAD ||
-            op == Opcode.SPARSE_SWITCH_PAYLOAD ||
-            op == Opcode.ARRAY_PAYLOAD
-        ) {
+        if (op == Opcode.PACKED_SWITCH_PAYLOAD || op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD) {
             return@Array emptyList<Int>()
         }
         buildList {

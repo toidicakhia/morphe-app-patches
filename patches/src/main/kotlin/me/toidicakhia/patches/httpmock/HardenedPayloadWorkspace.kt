@@ -158,16 +158,17 @@ private fun replacementMethod(classDef: ClassDef, method: Method,
     val implementation = method.implementation ?: return null
 
     if (enableVip && classDef.type == VIP_CONFIG_CLASS && method.parameterTypes.isEmpty()) {
-        val isPublicFinal = AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-            AccessFlags.FINAL.isSet(method.accessFlags)
+        val isPublicFinal = AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.FINAL.isSet(method.accessFlags)
         if (isPublicFinal && method.returnType == "Z") {
             val fields = fieldNames(method)
             val noMethodCall = !hasMethodCall(method)
             val vipKind = when {
                 fields == listOf("isVipUser") && noMethodCall -> PayloadReplacement.VIP_IS_USER
                 noMethodCall &&
-                    "isVipUser" in fields && "vipType" in fields &&
-                    "PERMANENT" in fields && "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
+                    "isVipUser" in fields &&
+                    "vipType" in fields &&
+                    "PERMANENT" in fields &&
+                    "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
 
                 "isVipUser" in fields && "vipType" in fields && "vipExpireTime" in fields -> PayloadReplacement.VIP_IS_VALID
                 else -> null
@@ -181,7 +182,8 @@ private fun replacementMethod(classDef: ClassDef, method: Method,
         }
     }
 
-    val isSecurityCheck = enableSecurityCheck && method.returnType == "Z" &&
+    val isSecurityCheck = enableSecurityCheck &&
+        method.returnType == "Z" &&
         AccessFlags.PUBLIC.isSet(method.accessFlags) &&
         AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.parameterTypes.firstOrNull() == "Landroid/app/Activity;" &&

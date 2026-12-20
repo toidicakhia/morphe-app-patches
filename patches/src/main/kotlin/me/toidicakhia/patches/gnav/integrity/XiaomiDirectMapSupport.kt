@@ -216,7 +216,9 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiD
             m.returnType.startsWith("L") &&
             singleGetterField(m) != null &&
             directClass.methods.any { dm ->
-                dm.name == m.name && dm.parameterTypes.isEmpty() && dm.returnType == m.returnType &&
+                dm.name == m.name &&
+                    dm.parameterTypes.isEmpty() &&
+                    dm.returnType == m.returnType &&
                     singleGetterField(dm) != null
             }
     } ?: throw PatchException("Missing shared 0-arg ReadonlyStateFlow getter on $velaType and $directType")
@@ -319,9 +321,7 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiD
         ?.filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         ?.lastOrNull { ref ->
-            ref.definingClass == velaType &&
-                ref.parameterTypes.size == 2 &&
-                ref.returnType == "Ljava/lang/Object;"
+            ref.definingClass == velaType && ref.parameterTypes.size == 2 && ref.returnType == "Ljava/lang/Object;"
         } ?: throw PatchException("Missing internal 2-arg launch method called from $velaType->${velaLaunchPublicMethod.name}")
 
     // 7. Resolve directTransport fields: Context, send mutex, profile & deviceId, connect method.
@@ -728,9 +728,7 @@ internal fun patchXiaomiDirectTransportMapHooks(directClass: MutableClass,
 
     val connectSetIdx = connInsns.indices.singleOrNull { idx ->
         val insn = connInsns[idx]
-        if (insn.opcode != Opcode.INVOKE_VIRTUAL &&
-            insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE
-        ) {
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
             return@singleOrNull false
         }
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false

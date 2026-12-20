@@ -92,8 +92,7 @@ internal fun skipOnboardingToursRules(skipLeagueWelcomeDefault: Boolean = true):
         ChunkRule(
             id = "SkipOnboardingTours.leagueWelcomeRedirect",
             prefilter = {
-                it.contains("/curriculum/league-welcome") &&
-                    it.contains("returningFromCurriculumAutoWalk")
+                it.contains("/curriculum/league-welcome") && it.contains("returningFromCurriculumAutoWalk")
             },
             regex = LEAGUE_WELCOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,

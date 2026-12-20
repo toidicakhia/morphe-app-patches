@@ -37,8 +37,7 @@ internal object PhoneNavStatusGateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf("Lcom/gnavigation/mobile/MainActivity;"),
     custom = { method, _ ->
-        method.referencesDescriptorSubstring("->ENDED:") &&
-            method.referencesDescriptorSubstring("->PAUSED:")
+        method.referencesDescriptorSubstring("->ENDED:") && method.referencesDescriptorSubstring("->PAUSED:")
     },
 )
 
@@ -85,9 +84,7 @@ internal object SyncRevokeFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
         val params = method.parameterTypes
-        params.size == 2 &&
-            params[1].toString() == "Z" &&
-            method.referencesDescriptorSubstring("->PREMIUM_REQUIRED:")
+        params.size == 2 && params[1].toString() == "Z" && method.referencesDescriptorSubstring("->PREMIUM_REQUIRED:")
     },
 )
 
@@ -127,10 +124,7 @@ internal object ZeppTicketNeedsRefreshFingerprint : Fingerprint(
     returnType = "Z",
     custom = { method, _ ->
         val params = method.parameterTypes
-        if (params.size == 3 &&
-            params[1].toString() == "Ljava/lang/String;" &&
-            params[2].toString() == "J"
-        ) {
+        if (params.size == 3 && params[1].toString() == "Ljava/lang/String;" && params[2].toString() == "J") {
             val wideLiterals = (method.implementation?.instructions ?: emptyList())
                 .mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }
                 .toSet()

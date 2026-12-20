@@ -224,9 +224,7 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
         ChunkRule(
             id = "QuizStudyHelper.activityPlayerAutofill",
             prefilter = {
-                it.contains("onRetryBeforeChange:") &&
-                    it.contains("activitySelector:") &&
-                    it.contains("canSkipTask:")
+                it.contains("onRetryBeforeChange:") && it.contains("activitySelector:") && it.contains("canSkipTask:")
             },
             regex = ACTIVITY_PLAYER_FOOTER_REGEX,
             transform = { match ->

@@ -505,9 +505,7 @@ val gnavUnlockPremiumPatch = bytecodePatch(
         val of6Type = hg1Ctor.parameterTypes[1].toString()
 
         val il8Ctor = parserMethods.firstOrNull { mr ->
-            mr.name == "<init>" &&
-                mr.parameterTypes.size == 2 &&
-                mr.parameterTypes[1].toString() == "Ljava/lang/Long;"
+            mr.name == "<init>" && mr.parameterTypes.size == 2 && mr.parameterTypes[1].toString() == "Ljava/lang/Long;"
         } ?: throw PatchException("Failed to locate VoiceReplyAccess constructor in $si3Type")
         val il8Type = il8Ctor.definingClass
         val rl8Type = il8Ctor.parameterTypes[0].toString()

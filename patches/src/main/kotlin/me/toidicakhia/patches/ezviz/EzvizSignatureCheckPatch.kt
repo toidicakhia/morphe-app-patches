@@ -28,8 +28,7 @@ val ezvizSignatureCheckPatch = bytecodePatch(name = "Bypass signature check",
             val hashCodeCallIndex = instructions.indexOfFirst { instruction ->
                 instruction is ReferenceInstruction &&
                     (instruction.reference as? MethodReference)?.let { reference ->
-                        reference.definingClass == "Landroid/content/pm/Signature;" &&
-                            reference.name == "hashCode"
+                        reference.definingClass == "Landroid/content/pm/Signature;" && reference.name == "hashCode"
                     } == true
             }
             if (hashCodeCallIndex == -1) {

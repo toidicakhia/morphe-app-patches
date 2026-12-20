@@ -216,9 +216,7 @@ internal fun reduceMotionRules(instantMapSnapDefault: Boolean = true): List<Chun
         ChunkRule(
             id = "ReduceMotion.instantMapSnap",
             prefilter = {
-                it.contains("sceneBridge") &&
-                    it.contains("autoMoveToLesson") &&
-                    it.contains("snapLynxToLesson")
+                it.contains("sceneBridge") && it.contains("autoMoveToLesson") && it.contains("snapLynxToLesson")
             },
             regex = MAP_AUTO_MOVE_REGEX,
             ownerPatch = PATCH_NAME,

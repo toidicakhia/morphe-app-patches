@@ -193,15 +193,16 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(session: 
                 when (ins.opcode) {
                     Opcode.IGET -> {
                         val f = (ins as? ReferenceInstruction)?.reference as? FieldReference
-                        f != null && f.definingClass == PACKAGE_INFO_TYPE &&
-                            f.name == "versionCode" && f.type == "I"
+                        f != null && f.definingClass == PACKAGE_INFO_TYPE && f.name == "versionCode" && f.type == "I"
                     }
 
                     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> {
                         val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                        mr != null && mr.definingClass == PACKAGE_INFO_TYPE &&
+                        mr != null &&
+                            mr.definingClass == PACKAGE_INFO_TYPE &&
                             mr.name == "getLongVersionCode" &&
-                            mr.parameterTypes.isEmpty() && mr.returnType == "J"
+                            mr.parameterTypes.isEmpty() &&
+                            mr.returnType == "J"
                     }
 
                     else -> false

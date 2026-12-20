@@ -40,8 +40,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 @Suppress("unused")
 val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
-    description = "Adds the from_memory flag to reactions sent from History so they " +
-        "register for the recipient.",
+    description = "Adds the from_memory flag to reactions sent from History so they " + "register for the recipient.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

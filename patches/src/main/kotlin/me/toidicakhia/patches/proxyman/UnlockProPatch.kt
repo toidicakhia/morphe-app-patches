@@ -25,9 +25,7 @@ val proxymanUnlockProPatch = bytecodePatch(name = "Unlock Pro",
         // all feature gates and the Pro screen see an active subscription.
         val entitlementClass = LicenseEntitlementToStringFingerprint.match().classDef
         val constructor = entitlementClass.methods.singleOrNull {
-            it.name == "<init>" &&
-                it.returnType == "V" &&
-                it.parameterTypes.size == 6
+            it.name == "<init>" && it.returnType == "V" && it.parameterTypes.size == 6
         } ?: throw PatchException("LicenseEntitlement primary constructor not found")
 
         constructor.addInstructions(

@@ -42,8 +42,7 @@ val disableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry"
                     method.implementation?.instructions?.any { instruction ->
                         instruction is ReferenceInstruction &&
                             (instruction.reference as? MethodReference)?.let { reference ->
-                                reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) &&
-                                    reference.name == "n"
+                                reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) && reference.name == "n"
                             } == true
                     } == true
                 if (matches) {

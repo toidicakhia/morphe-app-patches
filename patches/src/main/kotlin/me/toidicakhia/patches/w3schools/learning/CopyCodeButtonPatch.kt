@@ -31,8 +31,7 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
         ChunkRule(
             id = "CopyCodeButton.codePanelAndBlock",
             prefilter = {
-                it.contains("QUESTION_CODE_BLOCK_CSS") &&
-                    it.contains("question-code-theme question-code-block")
+                it.contains("QUESTION_CODE_BLOCK_CSS") && it.contains("question-code-theme question-code-block")
             },
             regex = CODE_PANEL_AND_BLOCK_REGEX,
             transform = { match ->

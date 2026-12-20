@@ -306,8 +306,7 @@ class LocketHookIntegrityTest {
     fun `wave 1 to 3 parity hooks and patch invariants are pinned`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(
-            fps.contains("object LocketCaptionPickerSheetFingerprint") &&
-                fps.contains("string(\"caption-picker\")"),
+            fps.contains("object LocketCaptionPickerSheetFingerprint") && fps.contains("string(\"caption-picker\")"),
             "Expected LocketCaptionPickerSheetFingerprint to anchor on string(\"caption-picker\")",
         )
         assertTrue(
@@ -460,8 +459,7 @@ class LocketHookIntegrityTest {
             "Expected LocketHistoryScreenFingerprint to target Lpaa;.d",
         )
         assertTrue(
-            fps.contains("object LocketHistoryGridHostFingerprint") &&
-                fps.contains("string(\"history-grid\")"),
+            fps.contains("object LocketHistoryGridHostFingerprint") && fps.contains("string(\"history-grid\")"),
             "Expected LocketHistoryGridHostFingerprint to anchor on string(\"history-grid\")",
         )
         assertTrue(

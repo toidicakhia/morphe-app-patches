@@ -102,8 +102,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
                     ref is MethodReference &&
                         ref.definingClass == CERT_HEX_ENCODER_CLASS &&
                         ref.name == "B" &&
-                        ref.parameterTypes.map { it.toString() } ==
-                        listOf("[B", "Z") &&
+                        ref.parameterTypes.map { it.toString() } == listOf("[B", "Z") &&
                         ref.returnType == "Ljava/lang/String;"
                 }
         }

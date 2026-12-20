@@ -400,8 +400,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
 
         val oneConstIdx = (0 until pagerStateLoadIdx).lastOrNull { idx ->
             val insn = preFlingInsns[idx]
-            insn.opcode == Opcode.CONST_4 &&
-                (insn as NarrowLiteralInstruction).narrowLiteral == 1
+            insn.opcode == Opcode.CONST_4 && (insn as NarrowLiteralInstruction).narrowLiteral == 1
         } ?: throw PatchException("Could not locate const/4 0x1 register before $HOME_PAGER_STATE_FIELD_REF in Lxu7;->T.")
         val oneConstReg = (preFlingInsns[oneConstIdx] as OneRegisterInstruction).registerA
         val oneConstOverwritten = (oneConstIdx + 1..pagerStateLoadIdx).any { idx ->
@@ -426,13 +425,22 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             thisReg > 15 ||
             offsetScratchReg > 15 ||
             deadzoneReg > 15 ||
-            oneConstReg > 15 || availableLoReg > 15 || availableHiReg > 15 ||
-            availableHiReg != availableLoReg + 1 || thisReg + 1 != availableLoReg ||
-            offsetScratchReg == deadzoneReg || offsetScratchReg == oneConstReg ||
-            offsetScratchReg == pagerStateReg || offsetScratchReg == thisReg ||
-            offsetScratchReg == availableLoReg || offsetScratchReg == availableHiReg ||
-            deadzoneReg == oneConstReg || deadzoneReg == pagerStateReg || deadzoneReg == thisReg ||
-            deadzoneReg == availableLoReg || deadzoneReg == availableHiReg
+            oneConstReg > 15 ||
+            availableLoReg > 15 ||
+            availableHiReg > 15 ||
+            availableHiReg != availableLoReg + 1 ||
+            thisReg + 1 != availableLoReg ||
+            offsetScratchReg == deadzoneReg ||
+            offsetScratchReg == oneConstReg ||
+            offsetScratchReg == pagerStateReg ||
+            offsetScratchReg == thisReg ||
+            offsetScratchReg == availableLoReg ||
+            offsetScratchReg == availableHiReg ||
+            deadzoneReg == oneConstReg ||
+            deadzoneReg == pagerStateReg ||
+            deadzoneReg == thisReg ||
+            deadzoneReg == availableLoReg ||
+            deadzoneReg == availableHiReg
         ) {
             throw PatchException(
                 "Unexpected register layout for Hook 5 in Lxu7;->T: " +

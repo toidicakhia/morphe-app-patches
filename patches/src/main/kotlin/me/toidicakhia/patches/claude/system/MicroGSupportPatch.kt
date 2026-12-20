@@ -134,10 +134,7 @@ private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
         }
         if (!ctorReadsCredentialService) return@classDefForEach
         classDef.methods.forEach { method ->
-            if (method.name == "isAvailableOnDevice" &&
-                method.returnType == "Z" &&
-                method.parameterTypes.isEmpty()
-            ) {
+            if (method.name == "isAvailableOnDevice" && method.returnType == "Z" && method.parameterTypes.isEmpty()) {
                 mutableClassDefBy(classDef).findMutableMethodOf(method).returnEarly(false)
                 patched++
             }

@@ -124,9 +124,7 @@ class SourceSyncTest {
     private fun locateRepoRoot(): File? {
         var dir: File? = File(System.getProperty("user.dir")).canonicalFile
         repeat(4) {
-            if (dir != null &&
-                File(dir, "patches/src/main/kotlin/me/toidicakhia/patches/w3schools").isDirectory
-            ) {
+            if (dir != null && File(dir, "patches/src/main/kotlin/me/toidicakhia/patches/w3schools").isDirectory) {
                 return dir
             }
             dir = dir?.parentFile

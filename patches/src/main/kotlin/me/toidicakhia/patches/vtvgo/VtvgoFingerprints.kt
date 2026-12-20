@@ -74,9 +74,7 @@ internal object FirebaseCollectionToggleFingerprint : Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
                 (instruction.reference as? FieldReference)?.let { reference ->
-                    reference.definingClass == "Las1;" &&
-                        reference.name == "I" &&
-                        reference.type == "Z"
+                    reference.definingClass == "Las1;" && reference.name == "I" && reference.type == "Z"
                 } == true
         } == true
     },
@@ -175,8 +173,7 @@ internal object FirebaseCertDigestFingerprint : Fingerprint(
         } == true
         val readsSignatures = instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
-                    reference.name == "signatures"
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" && reference.name == "signatures"
             } == true
         } == true
         hasSha1Literal && readsSignatures
@@ -229,8 +226,7 @@ internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/os/Build\$VERSION;" &&
-                    reference.name == "SDK_INT"
+                reference.definingClass == "Landroid/os/Build\$VERSION;" && reference.name == "SDK_INT"
             } == true
         } == true
     },

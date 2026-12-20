@@ -51,8 +51,7 @@ private fun reviewFailureSmali(): String =
 @Suppress("unused")
 val claudeDisablePlayPromptsPatch = bytecodePatch(
     name = "Disable Play prompts",
-    description = "Stops the flexible in-app update prompt and the Play in-app " +
-        "review prompt from appearing.",
+    description = "Stops the flexible in-app update prompt and the Play in-app " + "review prompt from appearing.",
     default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)

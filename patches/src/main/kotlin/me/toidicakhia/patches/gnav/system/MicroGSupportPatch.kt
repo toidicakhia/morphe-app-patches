@@ -330,8 +330,7 @@ private fun BytecodePatchContext.patchCredentialResponseFromIntent() {
         ?.filter { it.opcode == Opcode.INVOKE_STATIC }
         ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         ?.firstOrNull {
-            it.parameterTypes.map { type -> type.toString() } ==
-                listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
+            it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
         }
         ?: throw PatchException("Failed to resolve Credential parser helper in getCredentialResponse")
 

@@ -117,9 +117,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
 
         val closeEndLimit = minOf(insns.lastIndex - 2, dh8Index + 80)
         val closeMatches = (dh8Index + 1..closeEndLimit).filter { idx ->
-            isComposerEndGroup(insns[idx]) &&
-                isComposerEndGroup(insns[idx + 1]) &&
-                isGoto(insns[idx + 2].opcode)
+            isComposerEndGroup(insns[idx]) && isComposerEndGroup(insns[idx + 1]) && isGoto(insns[idx + 2].opcode)
         }
         if (closeMatches.size != 1) {
             throw PatchException(

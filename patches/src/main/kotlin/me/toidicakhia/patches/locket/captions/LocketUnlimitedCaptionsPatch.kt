@@ -55,8 +55,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val validatorBody = validatorImplementation.instructions.toList()
 
         val charLimitSites = validatorBody.indices.filter { index ->
-            (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_CHAR_LIMIT
+            (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_CHAR_LIMIT
         }
         if (charLimitSites.size != 1) {
             throw PatchException(
@@ -71,8 +70,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
 
         val lineLimitSites = validatorBody.indices.filter { index ->
             validatorBody[index].opcode == Opcode.CONST_4 &&
-                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_LINE_LIMIT
+                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_LINE_LIMIT
         }
         // 🐉 unlimited-captions-patch-679360
         if (lineLimitSites.size != 1) {
@@ -84,9 +82,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
             (validatorBody[lineLimitSites.single()] as OneRegisterInstruction).registerA
         val moveSites = validatorBody.indices.filter { index ->
             val instruction = validatorBody[index] as? BuilderInstruction12x
-            instruction != null &&
-                instruction.opcode == Opcode.MOVE &&
-                instruction.registerB == lineLimitRegister
+            instruction != null && instruction.opcode == Opcode.MOVE && instruction.registerB == lineLimitRegister
         }
         if (moveSites.size != 2) {
             throw PatchException(
@@ -105,8 +101,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val filterBody = filterImplementation.instructions.toList()
 
         val filterSites = filterBody.indices.filter { index ->
-            (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_CHAR_LIMIT
+            (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_CHAR_LIMIT
         }
         if (filterSites.size != 1) {
             throw PatchException(

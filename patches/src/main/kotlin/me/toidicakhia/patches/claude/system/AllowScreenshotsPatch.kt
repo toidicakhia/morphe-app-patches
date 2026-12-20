@@ -79,10 +79,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
         val storeIndex = initMethod.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN &&
                 (this as? ReferenceInstruction)?.reference.let { ref ->
-                    ref is FieldReference &&
-                        ref.definingClass == owner &&
-                        ref.name == "C" &&
-                        ref.type == "Z"
+                    ref is FieldReference && ref.definingClass == owner && ref.name == "C" && ref.type == "Z"
                 }
         }
         val storeInstruction = initMethod.getInstruction<TwoRegisterInstruction>(storeIndex)

@@ -99,9 +99,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             instruction is OneRegisterInstruction && instruction.registerA == audioRegister
         } ?: throw PatchException("Could not locate the recording audio flag initialisation.")
         val lastWrite = startBody[lastWriteIndex]
-        if (lastWrite.opcode != Opcode.CONST_4 ||
-            (lastWrite as? NarrowLiteralInstruction)?.narrowLiteral != 0
-        ) {
+        if (lastWrite.opcode != Opcode.CONST_4 || (lastWrite as? NarrowLiteralInstruction)?.narrowLiteral != 0) {
             throw PatchException(
                 "Recording audio flag register v$audioRegister is not the expected " +
                     "false constant; refusing to clobber a reused register.",
