@@ -2,6 +2,7 @@ package me.toidicakhia.patches.locket
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LocketHookIntegrityTest {
@@ -219,10 +220,32 @@ class LocketHookIntegrityTest {
     }
 
     @Test
-    fun `mirror front window accommodates two-instruction photo quality insertion`() {
+    fun `mirror front patch scopes preview and image capture configs without EXIF edits`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
-        assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
-        assertTrue(mirror.contains("Lcea;->x(Ls41"), "Expected 2.6.2 MutableOptionsBundle key Ls41 in LocketMirrorFrontPatch")
+        assertTrue(
+            mirror.contains("listOf(\"Lbvb;\", \"Lj18;\")"),
+            "Expected mirror front patch to target Preview (Lbvb;) and ImageCapture (Lj18;) configs"
+        )
+        assertTrue(
+            mirror.contains("->applyToConfig(Ljava/lang/Object;)V"),
+            "Expected mirror front patch to apply the mirror option through applyToConfig"
+        )
+        assertFalse(
+            mirror.contains("LocketCaptureFinalizeFingerprint"),
+            "Expected mirror front patch not to hook captured JPEG finalization"
+        )
+        assertFalse(
+            mirror.contains("CapturedImage("),
+            "Expected mirror front patch not to edit captured JPEG EXIF orientation"
+        )
+        assertFalse(
+            mirror.contains("LocketCameraJpegQualityFingerprint"),
+            "Expected mirror front patch not to inject the mirror option into capture configs"
+        )
+        assertFalse(
+            mirror.contains("Lcea;->x(Ls41"),
+            "Expected mirror front patch not to rewrite capture-config mirrorMode options"
+        )
     }
 
     @Test

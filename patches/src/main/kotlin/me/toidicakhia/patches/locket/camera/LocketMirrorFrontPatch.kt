@@ -26,18 +26,13 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.LocketCameraConfigBuilderFingerprint
-import me.toidicakhia.patches.locket.LocketCameraJpegQualityFingerprint
-import me.toidicakhia.patches.locket.LocketCaptureFinalizeFingerprint
 import me.toidicakhia.patches.locket.LocketUseCaseCameraBindFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -83,82 +78,34 @@ val locketMirrorFrontPatch = bytecodePatch(
             )
         }
 
-        var patchedSites = 0
         LocketCameraConfigBuilderFingerprint.matchSingle().method.apply {
-            val returnIndices = instructions.toList().mapIndexedNotNull { index, instruction ->
-                if (instruction.opcode == Opcode.RETURN_VOID) index else null
-            }
-            if (returnIndices.isEmpty()) {
-                throw PatchException("Could not locate the camera config builder constructor returns.")
-            }
-            for (index in returnIndices.sortedDescending()) {
-                addInstruction(index, "invoke-static {p1}, $MIRROR->applyToConfig(Ljava/lang/Object;)V")
-            }
-        }
-        for (match in LocketCameraJpegQualityFingerprint.matchAll()) {
-            // 🐉 mirror-front-patch-81260e
-            val method = match.method
-            val body = method.instructions.toList()
+            val body = instructions.toList()
             val insertions = mutableListOf<Pair<Int, Int>>()
-            for (index in body.indices) {
-                val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lk18;->X")) {
-                    continue
+            for (configType in listOf("Lbvb;", "Lj18;")) {
+                val configClassIndex = body.indexOfFirst { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                    reference?.toString() == configType
                 }
-
-                val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 8)).firstOrNull { candidate ->
-                    val ref = (body[candidate] as? ReferenceInstruction)?.reference
-                    ref?.toString()?.contains("Lcea;->x(Ls41") == true
-                } ?: throw PatchException(
-                    "Could not find the capture-config store in ${method.definingClass}->${method.name}."
-                )
-                val builderRegister = extractArgRegister(
-                    body[storeIndex],
-                    0,
-                    "capture-config store in ${method.definingClass}->${method.name}"
-                )
-                insertions += (storeIndex + 1) to builderRegister
+                if (configClassIndex < 0) {
+                    throw PatchException("Could not locate the $configType camera config.")
+                }
+                val builderIndex = (configClassIndex downTo 1).firstOrNull { index ->
+                    val instruction = body[index]
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                            as? FieldReference
+                    instruction.opcode == Opcode.IPUT_OBJECT
+                            && reference?.definingClass == "Lq08;"
+                            && reference.name == "b"
+                } ?: throw PatchException("Could not locate the $configType config builder.")
+                val configRegister = (body[builderIndex] as TwoRegisterInstruction).registerA
+                insertions += (builderIndex + 1) to configRegister
             }
-            for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
-                method.addInstruction(
+            for ((insertIndex, configRegister) in insertions.sortedByDescending { it.first }) {
+                addInstruction(
                     insertIndex,
-                    "invoke-static/range {v$register .. v$register}, $MIRROR->applyToConfig(Ljava/lang/Object;)V"
+                    "invoke-static/range {v$configRegister .. v$configRegister}, $MIRROR->applyToConfig(Ljava/lang/Object;)V"
                 )
-                patchedSites++
             }
-        }
-        if (patchedSites == 0) {
-            throw PatchException("Could not locate the capture-config builders.")
-        }
-
-        LocketCaptureFinalizeFingerprint.matchSingle().method.apply {
-            val method = this
-            val body = method.instructions.toList()
-            val imageIndex = body.indices.firstOrNull { index ->
-                val reference = (body[index] as? ReferenceInstruction)?.reference
-                reference is StringReference && reference.string == "image.jpg"
-            }
-            if (imageIndex == null) {
-                throw PatchException("Could not locate the captured photo name.")
-            }
-            val fileIndex = (imageIndex downTo 0).firstOrNull { index ->
-                body[index].opcode == Opcode.NEW_INSTANCE
-            } ?: throw PatchException("Could not locate the captured photo file.")
-            val imageRegister = (body[fileIndex] as OneRegisterInstruction).registerA
-            val moveIndex = (imageIndex until body.size).firstOrNull { index ->
-                val reference = (body[index] as? ReferenceInstruction)?.reference
-                reference?.toString()?.contains("Ljava/nio/file/Files;->move") == true
-            } ?: throw PatchException("Could not locate the captured photo move.")
-            val next = moveIndex + 1
-            val insertIndex = if (next < body.size && body[next].opcode == Opcode.MOVE_RESULT_OBJECT) {
-                next + 1
-            } else {
-                next
-            }
-            addInstruction(
-                insertIndex,
-                "invoke-static/range {v$imageRegister .. v$imageRegister}, $MIRROR->mirrorCapturedImage(Ljava/io/File;)V"
-            )
         }
     }
 }
