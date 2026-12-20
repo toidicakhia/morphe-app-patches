@@ -3457,8 +3457,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         int count = result.totalDeletedFiles();
                         String toastText = count > 0
                                 ? "Cleaned " + count + (count == 1 ? " file (" : " files (")
-                                        + LocketStorageCleaner.formatBytes(result.totalFreedBytes())
-                                        + " freed)"
+                                        + LocketStorageCleaner.formatBytes(result.totalFreedBytes()) + " freed)"
                                 : "Nothing to clean";
                         Toast.makeText(live, toastText, Toast.LENGTH_SHORT).show();
                         refreshStorageUsageSubtitle();

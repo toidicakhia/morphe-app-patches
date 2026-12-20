@@ -99,8 +99,7 @@ public final class LocketVideoCrop {
         pendingPlan = new BitratePlan(bitrateBps, rates.audioBps, elapsedRealtimeMs());
         LocketLogger.i(
                 TAG,
-                "Video plan: " + (bitrateBps / 1000)
-                        + " kbps video, " + (rates.audioBps / 1000)
+                "Video plan: " + (bitrateBps / 1000) + " kbps video, " + (rates.audioBps / 1000)
                         + " kbps audio for " + durationMs + " ms");
     }
 

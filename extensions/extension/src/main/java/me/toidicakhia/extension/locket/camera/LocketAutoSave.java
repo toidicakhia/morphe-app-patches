@@ -62,8 +62,7 @@ public final class LocketAutoSave {
             Uri saved = saveToGallery(context, source);
             LocketLogger.d(
                     "LocketAutoSave",
-                    "Saved sent moment "
-                            + name + " size=" + source.length()
+                    "Saved sent moment " + name + " size=" + source.length()
                             + (saved != null ? " to " + saved : " (already present)"));
         } catch (Throwable error) {
             LocketLogger.e("LocketAutoSave", "Failed to auto-save sent moment", error);

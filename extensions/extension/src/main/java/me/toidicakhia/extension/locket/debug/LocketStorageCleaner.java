@@ -223,8 +223,7 @@ public final class LocketStorageCleaner {
                                 TAG,
                                 "Auto-cleanup removed " + result.totalDeletedFiles()
                                         + " item(s), freed " + formatBytes(result.totalFreedBytes())
-                                        + " (logs=" + result.deletedLogFiles
-                                        + ", cache=" + result.deletedCacheFiles
+                                        + " (logs=" + result.deletedLogFiles + ", cache=" + result.deletedCacheFiles
                                         + ", appCache=" + result.deletedAppCacheFiles
                                         + ", drafts=" + result.deletedDrafts + ")");
                     } else {

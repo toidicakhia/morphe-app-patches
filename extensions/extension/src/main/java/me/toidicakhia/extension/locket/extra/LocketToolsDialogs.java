@@ -188,8 +188,7 @@ final class LocketToolsDialogs {
                         String sanitizedNativeLog = LocketLogger.sanitize(nativeLog);
                         String current =
                                 logText.getText() != null ? logText.getText().toString() : "";
-                        logText.setText(current
-                                + "\n\n=== Recent process logcat (native included) ===\n"
+                        logText.setText(current + "\n\n=== Recent process logcat (native included) ===\n"
                                 + (sanitizedNativeLog.isEmpty() ? "No logcat output." : sanitizedNativeLog));
                         if (shouldScrollToBottom) {
                             logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));

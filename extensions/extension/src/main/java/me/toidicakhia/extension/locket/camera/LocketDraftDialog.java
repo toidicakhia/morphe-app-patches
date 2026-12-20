@@ -858,8 +858,7 @@ public final class LocketDraftDialog extends Dialog {
         if (!LocketUiKit.isActivityAlive(hostActivity)) {
             return;
         }
-        String message = "This permanently deletes all " + count
-                + (count == 1 ? " saved draft" : " saved drafts")
+        String message = "This permanently deletes all " + count + (count == 1 ? " saved draft" : " saved drafts")
                 + " and their local media files.";
         LocketUiKit.showConfirmDialog(
                 hostActivity,

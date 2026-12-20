@@ -994,8 +994,7 @@ public final class LocketLogger {
                     if (!isInteresting(info.getReason())) {
                         continue;
                     }
-                    lastExitSummary = reasonName(info.getReason())
-                            + " · " + formatReportTime(info.getTimestamp())
+                    lastExitSummary = reasonName(info.getReason()) + " · " + formatReportTime(info.getTimestamp())
                             + (info.getStatus() != 0 ? " · status " + info.getStatus() : "");
                     recordRaw("=== PREVIOUS RUN EXIT ===\n" + describe(info));
                     if (currentLevel >= RANK_NORMAL) {

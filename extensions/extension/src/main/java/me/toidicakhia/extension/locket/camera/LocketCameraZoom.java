@@ -233,8 +233,7 @@ public final class LocketCameraZoom {
             if (Boolean.TRUE.equals(accepted)) {
                 LocketLogger.d(
                         TAG,
-                        "Zoom " + ratio + " applied to "
-                                + lensName(controller.facing) + " lens "
+                        "Zoom " + ratio + " applied to " + lensName(controller.facing) + " lens "
                                 + controller.minZoom + "-" + controller.maxZoom
                                 + (hasOpenSession(controller) ? " live" : " idle"));
                 activeController = controller;
@@ -258,8 +257,7 @@ public final class LocketCameraZoom {
         LocketLogger.d(
                 TAG,
                 "Zoom " + ratio + " rejected by all controllers (front="
-                        + frontFacing + ", candidates=" + candidates.length
-                        + (detail.length() > 0 ? ": " + detail : "")
+                        + frontFacing + ", candidates=" + candidates.length + (detail.length() > 0 ? ": " + detail : "")
                         + (failures.length() > 0 ? "; " + failures : "") + ")");
         return false;
     }

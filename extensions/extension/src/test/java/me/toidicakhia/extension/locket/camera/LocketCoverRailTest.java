@@ -206,8 +206,7 @@ class LocketCoverRailTest {
                 }
                 assertFalse(
                         holdsActivityOrView(field.getType(), new HashSet<>()),
-                        overlayClass.getSimpleName() + "." + field.getName()
-                                + " (" + field.getType().getSimpleName()
+                        overlayClass.getSimpleName() + "." + field.getName() + " (" + field.getType().getSimpleName()
                                 + ") must not strongly hold an Activity, View, Window, Dialog, or View-holder");
             }
         }

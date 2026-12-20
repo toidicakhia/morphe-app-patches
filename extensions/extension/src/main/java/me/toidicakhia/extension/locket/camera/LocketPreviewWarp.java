@@ -1031,8 +1031,7 @@ public final class LocketPreviewWarp {
             Object preview = session.previewView();
             LocketLogger.d(
                     TAG,
-                    "Ending preview warp session (stream "
-                            + session.streamWidth + "x" + session.streamHeight
+                    "Ending preview warp session (stream " + session.streamWidth + "x" + session.streamHeight
                             + ", provided=" + session.isProvided() + ")");
             if (displaySurfaceOwner == session || current == session) {
                 destroyDisplaySurface();

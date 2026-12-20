@@ -308,8 +308,7 @@ public final class LocketVideoUpload {
             LocketLogger.w(
                     TAG,
                     "Transcode output: " + output.length() + " bytes, "
-                            + width + "x" + height + ", " + resultMs + " ms, poster="
-                            + poster.length() + " bytes");
+                            + width + "x" + height + ", " + resultMs + " ms, poster=" + poster.length() + " bytes");
             if (square && durationMatches) {
                 LocketLogger.w(TAG, "Using completed transcode despite teardown error");
                 return true;

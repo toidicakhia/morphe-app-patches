@@ -801,8 +801,7 @@ public final class LocketBiometricLock {
     }
 
     private static Cipher createAuthCipher() throws Exception {
-        Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
-                + KeyProperties.BLOCK_MODE_GCM + "/"
+        Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/" + KeyProperties.BLOCK_MODE_GCM + "/"
                 + KeyProperties.ENCRYPTION_PADDING_NONE);
         try {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());

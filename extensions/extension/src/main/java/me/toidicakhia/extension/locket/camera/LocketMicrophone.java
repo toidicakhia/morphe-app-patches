@@ -132,10 +132,8 @@ public final class LocketMicrophone {
             boolean result = resolveAudioEnabled(recordVideoActive, microphoneEnabled, permissionGranted);
             LocketLogger.i(
                     "LocketMicrophone",
-                    "audioEnabled=" + result
-                            + " recordVideoActive=" + recordVideoActive
-                            + " microphoneEnabled=" + microphoneEnabled
-                            + " micPermissionGranted=" + permissionGranted
+                    "audioEnabled=" + result + " recordVideoActive=" + recordVideoActive
+                            + " microphoneEnabled=" + microphoneEnabled + " micPermissionGranted=" + permissionGranted
                             + " contextKnown=" + (context != null));
             return result;
         } catch (Throwable error) {

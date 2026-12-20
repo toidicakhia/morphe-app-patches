@@ -643,8 +643,7 @@ public final class LocketVipDialog {
             }
             friendsListContainer.removeAllViews();
             int vipCount = vipSet.size();
-            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends")
-                    + "  \u2022  "
+            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends") + "  \u2022  "
                     + savedCount + (savedCount == 1 ? " moment archived" : " moments archived"));
 
             // Merge observed History friends + persisted VIP friends.
