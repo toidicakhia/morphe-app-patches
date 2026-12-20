@@ -26,7 +26,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -38,6 +37,7 @@ import me.toidicakhia.patches.locket.LocketCaptureFinalizeFingerprint
 import me.toidicakhia.patches.locket.LocketUseCaseCameraBindFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -79,7 +79,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             // 🐉 mirror-front-patch-facing-a91c
             addInstruction(
                 bindIndex + 1,
-                "invoke-static {v$cameraRegister}, $CAMERA_CONTROLS->onCameraBound(Ljava/lang/Object;)V"
+                "invoke-static/range {v$cameraRegister .. v$cameraRegister}, $CAMERA_CONTROLS->onCameraBound(Ljava/lang/Object;)V"
             )
         }
 
@@ -112,7 +112,11 @@ val locketMirrorFrontPatch = bytecodePatch(
                 } ?: throw PatchException(
                     "Could not find the capture-config store in ${method.definingClass}->${method.name}."
                 )
-                val builderRegister = (body[storeIndex] as FiveRegisterInstruction).registerC
+                val builderRegister = extractArgRegister(
+                    body[storeIndex],
+                    0,
+                    "capture-config store in ${method.definingClass}->${method.name}"
+                )
                 insertions += (storeIndex + 1) to builderRegister
             }
             for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
@@ -153,7 +157,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             }
             addInstruction(
                 insertIndex,
-                "invoke-static {v$imageRegister}, $MIRROR->mirrorCapturedImage(Ljava/io/File;)V"
+                "invoke-static/range {v$imageRegister .. v$imageRegister}, $MIRROR->mirrorCapturedImage(Ljava/io/File;)V"
             )
         }
     }

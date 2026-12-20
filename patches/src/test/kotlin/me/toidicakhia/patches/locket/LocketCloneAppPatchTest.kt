@@ -45,6 +45,10 @@ class LocketCloneAppPatchTest {
                 "com..app",
                 "com.2",
                 "bad.id!",
+                "com.locket.class",
+                "com.new.app",
+                "com.locket.true",
+                "com.locket.null",
                 "a." + "x".repeat(222)
             )) {
                 assertFailsWith<OptionException.ValueValidationException> { id.value = invalid }

@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -128,10 +129,15 @@ public final class LocketUsernameLookup {
         if (TextUtils.isEmpty(userId)) {
             return null;
         }
+        Future<String> future = EXECUTOR.submit(() -> lookupFriendshipJsonBlocking(userId));
         try {
-            return EXECUTOR.submit(() -> lookupFriendshipJsonBlocking(userId)).get(
-                    30, java.util.concurrent.TimeUnit.SECONDS);
+            return future.get(30, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception ignored) {
+            future.cancel(true);
             return null;
         }
     }
@@ -183,10 +189,15 @@ public final class LocketUsernameLookup {
             return null;
         }
 
+        Future<String> future = EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username));
         try {
-            return EXECUTOR.submit(() -> lookupUsernameJsonBlocking(username)).get(
-                    45, java.util.concurrent.TimeUnit.SECONDS);
+            return future.get(45, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception ignored) {
+            future.cancel(true);
             return null;
         }
     }
@@ -205,12 +216,16 @@ public final class LocketUsernameLookup {
             }
             JSONObject lastResult = null;
             long deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(20_000L);
+            int candidateIndex = 0;
             for (String uid : candidates) {
+                candidateIndex++;
                 if (System.nanoTime() - deadlineNs > 0L) {
-                    LocketLogger.w(TAG, "Username fallback deadline exceeded for @" + username);
+                    LocketLogger.w(TAG, "Username fallback deadline exceeded after "
+                            + (candidateIndex - 1) + " candidate(s)");
                     return null;
                 }
-                LocketLogger.d(TAG, "fetchUserV2 try " + uid + " via " + functionsHost());
+                LocketLogger.d(TAG, "fetchUserV2 trying candidate " + candidateIndex
+                        + "/" + candidates.size() + " via " + functionsHost());
                 JSONObject response = fetchUserV2("{\"data\":{\"user_uid\":\"" + uid + "\"}}");
                 if (response == null) {
                     return null;
@@ -221,7 +236,8 @@ public final class LocketUsernameLookup {
                 }
                 lastResult = result;
                 int status = result.optInt("status", 0);
-                LocketLogger.d(TAG, "fetchUserV2 candidate " + uid + " -> status " + status);
+                LocketLogger.d(TAG, "fetchUserV2 candidate " + candidateIndex
+                        + "/" + candidates.size() + " -> status " + status);
                 JSONObject user = result.optJSONObject("data");
                 if (status == 200 && user != null) {
                     JSONObject out = new JSONObject();
@@ -238,7 +254,7 @@ public final class LocketUsernameLookup {
             }
             return errorJson("Locket returned an invalid user response.", 502);
         } catch (Exception error) {
-            LocketLogger.w(TAG, "Username fallback failed for @" + username, error);
+            LocketLogger.w(TAG, "Username fallback failed", error);
             return errorJson(message(error), 502);
         }
     }
@@ -804,7 +820,7 @@ public final class LocketUsernameLookup {
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
-                LocketLogger.d(TAG, "Public page for @" + username + " returned HTTP " + status);
+                LocketLogger.d(TAG, "Public profile page returned HTTP " + status);
                 return candidates;
             }
             String page = read(connection.getInputStream());
@@ -823,7 +839,13 @@ public final class LocketUsernameLookup {
                     addCandidate(candidates, token.substring(0, 26));
                 }
             }
-            LocketLogger.d(TAG, "Public page for @" + username + " yielded candidates " + candidates);
+            if (LocketLogger.isDetailedEnabled()) {
+                LocketLogger.d(TAG, "Public profile page yielded "
+                        + candidates.size() + " candidate(s) (HTTP " + status + ")");
+            } else {
+                LocketLogger.i(TAG, "Public profile lookup resolved "
+                        + candidates.size() + " candidate(s)");
+            }
             return candidates;
         } finally {
             connection.disconnect();

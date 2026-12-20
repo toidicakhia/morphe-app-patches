@@ -73,6 +73,12 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
             throw PatchException("Unexpected deleted-moment id loop shape.")
         }
 
+        if (body.getOrNull(addIndex + 1)?.opcode == Opcode.MOVE_RESULT) {
+            throw PatchException(
+                "Unexpected move-result after deleted-moment Collection.add; refusing to leave orphaned move-result."
+            )
+        }
+
         implementation.removeInstruction(addIndex)
         implementation.removeInstruction(addIndex - 1)
         implementation.removeInstruction(addIndex - 2)

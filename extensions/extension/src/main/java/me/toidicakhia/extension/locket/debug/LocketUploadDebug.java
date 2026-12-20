@@ -44,22 +44,36 @@ public final class LocketUploadDebug {
     private LocketUploadDebug() {
     }
 
-    public static void onPutFilePath(String storageUrl, String localPath) {
-        if (!LocketSettings.UPLOAD_DEBUG.isActive()) {
-            return;
+    public static void onPutFile(Object storageRef, Uri uri) {
+        try {
+            if (uri == null || !LocketSettings.UPLOAD_DEBUG.isActive()) {
+                return;
+            }
+            String storageUrl = storageRef == null ? "" : String.valueOf(storageRef);
+            onPutFilePath(storageUrl, uri.toString());
+        } catch (Throwable ignored) {
         }
-        long size = sizeOf(localPath);
-        String toastMessage = formatToastMessage(size);
-        lastUpload = formatLastUploadSummary(size);
-        LocketLogger.i(TAG, toastMessage + " -> " + storageUrl);
+    }
 
-        Context context = LocketPreferences.getAppContext();
-        if (context == null) {
-            return;
+    private static void onPutFilePath(String storageUrl, String localPath) {
+        try {
+            if (!LocketSettings.UPLOAD_DEBUG.isActive()) {
+                return;
+            }
+            long size = sizeOf(localPath);
+            String toastMessage = formatToastMessage(size);
+            lastUpload = formatLastUploadSummary(size);
+            LocketLogger.i(TAG, toastMessage + " -> " + storageUrl);
+
+            Context context = LocketPreferences.getAppContext();
+            if (context == null) {
+                return;
+            }
+            new Handler(Looper.getMainLooper()).post(
+                    () -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+            );
+        } catch (Throwable ignored) {
         }
-        new Handler(Looper.getMainLooper()).post(
-                () -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
-        );
     }
 
     public static String getLastUpload() {

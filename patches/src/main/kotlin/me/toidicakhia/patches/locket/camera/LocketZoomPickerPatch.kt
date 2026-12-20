@@ -24,11 +24,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.LocketCameraStateInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketZoomButtonFingerprint
+import me.toidicakhia.patches.locket.lastReturnVoidIndex
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -54,9 +54,8 @@ val locketZoomPickerPatch = bytecodePatch(
     execute {
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val returnIndex = onCreate.implementation!!.instructions
-            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
         // 🐉 zoom-picker-patch-24eb15
+        val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.

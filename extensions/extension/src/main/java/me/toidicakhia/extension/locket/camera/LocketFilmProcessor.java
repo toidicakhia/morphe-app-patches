@@ -625,14 +625,29 @@ final class LocketFilmProcessor {
         int height = bitmap.getHeight();
         int smallW = Math.max(1, width / 6);
         int smallH = Math.max(1, height / 6);
-        Bitmap small = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true);
-        Bitmap blurred = Bitmap.createScaledBitmap(small, width, height, true);
-        small.recycle();
-        int[] orig = new int[width * height];
-        int[] blur = new int[width * height];
-        bitmap.getPixels(orig, 0, width, 0, 0, width, height);
-        blurred.getPixels(blur, 0, width, 0, 0, width, height);
-        blurred.recycle();
+        Bitmap small = null;
+        Bitmap blurred = null;
+        int[] orig;
+        int[] blur;
+        try {
+            small = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true);
+            blurred = Bitmap.createScaledBitmap(small, width, height, true);
+            if (small != bitmap && !small.isRecycled()) {
+                small.recycle();
+            }
+            small = null;
+            orig = new int[width * height];
+            blur = new int[width * height];
+            bitmap.getPixels(orig, 0, width, 0, 0, width, height);
+            blurred.getPixels(blur, 0, width, 0, 0, width, height);
+        } finally {
+            if (blurred != null && blurred != small && blurred != bitmap && !blurred.isRecycled()) {
+                blurred.recycle();
+            }
+            if (small != null && small != bitmap && !small.isRecycled()) {
+                small.recycle();
+            }
+        }
         blurMixPixelsInPlace(orig, blur, width, height, preset);
         bitmap.setPixels(orig, 0, width, 0, 0, width, height);
     }

@@ -50,6 +50,7 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import javax.crypto.Cipher;
@@ -72,7 +73,8 @@ public final class LocketBiometricLock {
     private static final int ERROR_NO_DEVICE_CREDENTIAL = 14;
     private static final LockState lockState = new LockState();
     private static boolean callbacksRegistered;
-    private static volatile WeakReference<Activity> lockedActivity;
+    private static volatile WeakReference<Object> lockedActivity;
+    private static volatile Runnable activePromptCancel;
     private static volatile WeakReference<Dialog> activeLockDialog;
     private static volatile WeakReference<Activity> lockDialogOwnerRef;
     private static volatile WeakReference<Activity> secureFlagOwnerRef;
@@ -97,26 +99,87 @@ public final class LocketBiometricLock {
     }
 
     static final class LockState {
-        private int startedCount;
+        private final List<WeakReference<Object>> startedActivities = new ArrayList<>();
+        private int anonymousStartedCount;
         private boolean unlocked;
         private boolean locked;
         private long lastBackgroundAtMs;
 
         synchronized void onActivityStarted() {
-            startedCount++;
+            anonymousStartedCount++;
         }
 
         synchronized void onActivityStopped(long nowElapsedMs) {
-            if (startedCount > 0) {
-                startedCount--;
+            if (anonymousStartedCount > 0) {
+                anonymousStartedCount--;
             }
-            if (startedCount == 0 && unlocked && !locked) {
+            recordBackgroundIfEmpty(nowElapsedMs);
+        }
+
+        synchronized void onActivityStarted(Object activity) {
+            if (activity == null) {
+                return;
+            }
+            pruneAndCheckPresent(activity, true);
+        }
+
+        synchronized void onActivityStopped(Object activity, long nowElapsedMs) {
+            if (activity != null) {
+                removeActivity(activity);
+            }
+            recordBackgroundIfEmpty(nowElapsedMs);
+        }
+
+        synchronized void onActivityDestroyed(Object activity) {
+            if (activity != null) {
+                removeActivity(activity);
+            }
+        }
+
+        private void pruneAndCheckPresent(Object activity, boolean addIfMissing) {
+            boolean found = false;
+            Iterator<WeakReference<Object>> it = startedActivities.iterator();
+            while (it.hasNext()) {
+                Object existing = it.next().get();
+                if (existing == null) {
+                    it.remove();
+                } else if (existing == activity) {
+                    found = true;
+                }
+            }
+            if (addIfMissing && !found) {
+                startedActivities.add(new WeakReference<>(activity));
+            }
+        }
+
+        private void removeActivity(Object activity) {
+            Iterator<WeakReference<Object>> it = startedActivities.iterator();
+            while (it.hasNext()) {
+                Object existing = it.next().get();
+                if (existing == null || existing == activity) {
+                    it.remove();
+                }
+            }
+        }
+
+        private void recordBackgroundIfEmpty(long nowElapsedMs) {
+            Iterator<WeakReference<Object>> it = startedActivities.iterator();
+            while (it.hasNext()) {
+                if (it.next().get() == null) {
+                    it.remove();
+                }
+            }
+            if (startedActivities.isEmpty() && anonymousStartedCount == 0 && unlocked && !locked) {
                 lastBackgroundAtMs = nowElapsedMs;
             }
         }
 
         synchronized void onLockShown() {
             locked = true;
+        }
+
+        synchronized void onLockAborted() {
+            locked = false;
         }
 
         synchronized void onUnlocked(long nowElapsedMs) {
@@ -196,10 +259,12 @@ public final class LocketBiometricLock {
                 Application application = activity.getApplication();
                 if (application != null) {
                     callbacksRegistered = true;
+                    lockState.onActivityStarted(activity);
                     application.registerActivityLifecycleCallbacks(
                             new Application.ActivityLifecycleCallbacks() {
                                 @Override
                                 public void onActivityResumed(Activity resumed) {
+                                    lockState.onActivityStarted(resumed);
                                     lockIfTimedOut(resumed);
                                 }
 
@@ -209,16 +274,17 @@ public final class LocketBiometricLock {
 
                                 @Override
                                 public void onActivityStarted(Activity a) {
-                                    lockState.onActivityStarted();
+                                    lockState.onActivityStarted(a);
                                 }
 
                                 @Override
                                 public void onActivityPaused(Activity a) {
+                                    handleActivityPaused(a);
                                 }
 
                                 @Override
                                 public void onActivityStopped(Activity a) {
-                                    lockState.onActivityStopped(SystemClock.elapsedRealtime());
+                                    lockState.onActivityStopped(a, SystemClock.elapsedRealtime());
                                 }
 
                                 @Override
@@ -235,16 +301,13 @@ public final class LocketBiometricLock {
                                     if (shouldCleanupDialogOnDestroy(dialogOwner, a)) {
                                         clearActiveLockWindow();
                                     }
-                                    Activity currentLocked = lockedActivity != null
-                                            ? lockedActivity.get() : null;
-                                    if (shouldClearLockedActivityOnDestroy(currentLocked, a)) {
-                                        lockedActivity = null;
-                                    }
+                                    handleActivityDestroyed(a);
                                 }
                             });
                 }
             }
         }
+        lockState.onActivityStarted(activity);
         lockIfTimedOut(activity);
     }
 
@@ -368,13 +431,17 @@ public final class LocketBiometricLock {
         ViewGroup decor = (ViewGroup) decorView;
         lockedActivity = new WeakReference<>(activity);
         lockState.onLockShown();
-        decor.post(() -> {
-            if (!LocketUiKit.isActivityAlive(activity)
-                    || !lockState.isLocked()
-                    || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
+        boolean posted = decor.post(() -> {
+            if (!LocketSettings.BIOMETRIC_LOCK.isActive()) {
+                lockState.onLockAborted();
+                clearLockedActivityIfMatches(activity);
                 return;
             }
-            Activity currentTarget = lockedActivity != null ? lockedActivity.get() : null;
+            if (!LocketUiKit.isActivityAlive(activity) || !lockState.isLocked()) {
+                // Keep lockState.locked = true if activity is recreating (e.g. rotation).
+                return;
+            }
+            Object currentTarget = lockedActivity != null ? lockedActivity.get() : null;
             if (currentTarget != null && currentTarget != activity) {
                 return;
             }
@@ -389,7 +456,21 @@ public final class LocketBiometricLock {
             lockDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             lockDialog.setCancelable(false);
             lockDialog.setCanceledOnTouchOutside(false);
-            lockDialog.setOnKeyListener((d, keyCode, event) -> shouldConsumeLockKey(keyCode));
+            lockDialog.setOnKeyListener((d, keyCode, event) -> {
+                if (shouldConsumeLockKey(keyCode)) {
+                    if (keyCode == KeyEvent.KEYCODE_BACK
+                            && event != null
+                            && event.getAction() == KeyEvent.ACTION_UP
+                            && LocketUiKit.isActivityAlive(activity)) {
+                        try {
+                            activity.moveTaskToBack(true);
+                        } catch (RuntimeException ignored) {
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            });
             lockDialog.setOnDismissListener(dismissed -> {
                 Dialog current = activeLockDialog != null ? activeLockDialog.get() : null;
                 if (shouldHandleUnexpectedDismiss(current, dismissed)) {
@@ -466,8 +547,59 @@ public final class LocketBiometricLock {
             } else {
                 restoreAccessibilityShield();
                 restoreSecureFlag();
+                if (LocketUiKit.isActivityAlive(activity)) {
+                    lockState.onLockAborted();
+                    clearLockedActivityIfMatches(activity);
+                }
             }
         });
+        if (!posted) {
+            lockState.onLockAborted();
+            clearLockedActivityIfMatches(activity);
+        }
+    }
+
+    static void handleActivityPaused(Object activity) {
+        // Intentionally do NOT cancel the active prompt here: launching the system
+        // DEVICE_CREDENTIAL (PIN/pattern) screen or OEM biometric dialog pauses the
+        // host Activity while authentication is in progress.
+    }
+
+    static void handleActivityDestroyed(Object activity) {
+        lockState.onActivityDestroyed(activity);
+        Object currentLocked = lockedActivity != null ? lockedActivity.get() : null;
+        if (shouldClearLockedActivityOnDestroy(currentLocked, activity)) {
+            cancelActivePrompt();
+            lockedActivity = null;
+        }
+    }
+
+    private static void clearLockedActivityIfMatches(Object activity) {
+        WeakReference<Object> ref = lockedActivity;
+        if (ref != null && ref.get() == activity) {
+            lockedActivity = null;
+        }
+    }
+
+    static void setActiveLockForTest(Object activity, Runnable cancelAction) {
+        lockedActivity = activity == null ? null : new WeakReference<>(activity);
+        activePromptCancel = cancelAction;
+    }
+
+    static void resetActiveLockForTest() {
+        lockedActivity = null;
+        activePromptCancel = null;
+    }
+
+    private static void cancelActivePrompt() {
+        Runnable cancel = activePromptCancel;
+        activePromptCancel = null;
+        if (cancel != null) {
+            try {
+                cancel.run();
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     private static void applyLockWindowInsets(
@@ -539,6 +671,7 @@ public final class LocketBiometricLock {
     }
 
     private static void unlock(Activity activity) {
+        cancelActivePrompt();
         lockState.onUnlocked(SystemClock.elapsedRealtime());
         lockedActivity = null;
         clearActiveLockWindow();
@@ -550,6 +683,7 @@ public final class LocketBiometricLock {
                 || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        cancelActivePrompt();
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                 .setTitle("Unlock Locket")
                 .setSubtitle("Use fingerprint, face, or device PIN");
@@ -597,8 +731,10 @@ public final class LocketBiometricLock {
 
         if (Build.VERSION.SDK_INT >= 30 && !hasStrongBiometric) {
             try {
+                CancellationSignal signal = new CancellationSignal();
+                activePromptCancel = signal::cancel;
                 builder.build().authenticate(
-                        new CancellationSignal(),
+                        signal,
                         activity.getMainExecutor(),
                         createAuthCallback(activity, false));
             } catch (Throwable error) {
@@ -618,8 +754,10 @@ public final class LocketBiometricLock {
         }
 
         try {
+            CancellationSignal signal = new CancellationSignal();
+            activePromptCancel = signal::cancel;
             builder.build().authenticate(new BiometricPrompt.CryptoObject(cipher),
-                    new CancellationSignal(),
+                    signal,
                     activity.getMainExecutor(),
                     createAuthCallback(activity, true));
         } catch (Throwable error) {

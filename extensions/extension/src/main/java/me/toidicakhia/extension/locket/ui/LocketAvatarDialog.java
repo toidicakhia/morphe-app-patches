@@ -614,10 +614,17 @@ public final class LocketAvatarDialog extends Dialog {
                     postError(generation, "Unsupported image format.");
                     return;
                 }
+                if (cancelled || generation != fetchGeneration.get()) {
+                    bitmap.recycle();
+                    return;
+                }
                 downloadedBytes = bytes;
                 final int kb = Math.max(1, bytes.length / 1024);
                 mainHandler.post(() -> {
                     if (cancelled || generation != fetchGeneration.get() || !isShowing()) {
+                        if (generation == fetchGeneration.get()) {
+                            downloadedBytes = null;
+                        }
                         bitmap.recycle();
                         return;
                     }

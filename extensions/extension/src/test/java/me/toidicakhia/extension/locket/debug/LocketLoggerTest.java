@@ -37,14 +37,18 @@ class LocketLoggerTest {
     void setUp() {
         LocketLogger.endExportForTest();
         LocketLogger.setLogFileForTest(null);
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
         LocketLogger.clear();
-        LocketLogger.flushQuietly(2_000L);
+        assertTrue(LocketLogger.flushQuietly(2_000L));
     }
 
     @AfterEach
     void tearDown() {
         LocketLogger.endExportForTest();
         LocketLogger.setLogFileForTest(null);
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
+        LocketLogger.clear();
+        LocketLogger.flushQuietly(2_000L);
     }
 
     @Test
@@ -240,5 +244,183 @@ class LocketLoggerTest {
         assertFalse(payload.contains("sig999"), "Throwable signature must be redacted");
         assertFalse(payload.contains("c2VjcmV0"), "Throwable auth header must be redacted");
         assertTrue(payload.contains("RuntimeException"), "Exception class name should remain readable");
+    }
+
+    @Test
+    void sanitizeRedactsGsUrisSignedUrlsApiKeysAppCheckAndPreservesEmptyCookieNextLine() {
+        String raw = "Uploading 1.5 MB -> gs://my-locket-bucket/users/uid_abc123/moments/pic.jpg\n"
+                + "https://storage.googleapis.com/bucket/obj?X-Goog-Algorithm=GOOG4-RSA-SHA256"
+                + "&X-Goog-Signature=deadbeefcafebabe0123456789&alt=media\n"
+                + "https://example.com/signed?X-Goog-Signature=feedface00112233&alt=media\n"
+                + "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSySecretKey_12345-abc&foo=bar\n"
+                + "X-Firebase-AppCheck: appcheck_secret_token_999\n"
+                + "{\"token\":\"plain_tok_secret\"}\n"
+                + "Cookie:\n"
+                + "Safe-Next-Line: preserved_value\n"
+                + "Set-Cookie:   \r\n"
+                + "Another-Safe-Line: also_preserved";
+
+        String clean = LocketLogger.sanitize(raw);
+
+        assertFalse(clean.contains("my-locket-bucket"), "gs:// bucket must be redacted");
+        assertFalse(clean.contains("uid_abc123"), "gs:// user UID/path must be redacted");
+        assertTrue(clean.contains("gs://<redacted>"));
+
+        assertFalse(clean.contains("deadbeefcafebabe0123456789"), "GCS X-Goog-Signature must be redacted");
+        assertFalse(clean.contains("feedface00112233"), "Query X-Goog-Signature must be redacted");
+        assertTrue(clean.contains("X-Goog-Signature=<redacted>"));
+
+        assertFalse(clean.contains("AIzaSySecretKey_12345-abc"), "Query AIza API key must be redacted");
+        assertTrue(clean.contains("?key=<redacted>&foo=bar"));
+
+        assertFalse(clean.contains("appcheck_secret_token_999"), "X-Firebase-AppCheck value must be redacted");
+        assertTrue(clean.contains("X-Firebase-AppCheck: <redacted>"));
+
+        assertFalse(clean.contains("plain_tok_secret"), "JSON token field must be redacted");
+
+        assertTrue(clean.contains("Safe-Next-Line: preserved_value"),
+                "Empty Cookie: header must not eat the following line");
+        assertTrue(clean.contains("Another-Safe-Line: also_preserved"),
+                "Empty Set-Cookie: header must not eat the following line");
+    }
+
+    @Test
+    void formatLogcatMessageSanitizesThrowableMessages() {
+        Throwable error = new IllegalStateException(
+                "failed with sig=errsig42 Bearer raw_secret_tok {\"idToken\":\"tok_in_throwable\"}");
+        String formatted = LocketLogger.formatLogcatMessage("Request failed token=msg_tok", error);
+        assertFalse(formatted.contains("errsig42"));
+        assertFalse(formatted.contains("raw_secret_tok"));
+        assertFalse(formatted.contains("tok_in_throwable"));
+        assertFalse(formatted.contains("msg_tok"));
+        assertTrue(formatted.contains("IllegalStateException"));
+    }
+
+    @Test
+    void levelFilteringRespectsMinimalNormalAndDetailed() {
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.normalizeLevel(null));
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.normalizeLevel("unknown"));
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketLogger.normalizeLevel(" MINIMAL "));
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketLogger.normalizeLevel("Detailed"));
+
+        // Minimal: only E
+        LocketLogger.setLevel(LocketLogger.LEVEL_MINIMAL);
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketLogger.getLevel());
+        assertFalse(LocketLogger.isDetailedEnabled());
+        assertEquals(200, LocketLogger.maxLines());
+        assertEquals(128L * 1024L, LocketLogger.maxFileBytes());
+        LocketLogger.d("Lvl", "min-d");
+        LocketLogger.i("Lvl", "min-i");
+        LocketLogger.w("Lvl", "min-w");
+        LocketLogger.e("Lvl", "min-e");
+        String minText = LocketLogger.recentText();
+        assertFalse(minText.contains("min-d"));
+        assertFalse(minText.contains("min-i"));
+        assertFalse(minText.contains("min-w"));
+        assertTrue(minText.contains("min-e"));
+
+        // Normal: I, W, E (drops D)
+        LocketLogger.clear();
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.getLevel());
+        assertFalse(LocketLogger.isDetailedEnabled());
+        assertEquals(500, LocketLogger.maxLines());
+        assertEquals(512L * 1024L, LocketLogger.maxFileBytes());
+        LocketLogger.d("Lvl", "norm-d");
+        LocketLogger.i("Lvl", "norm-i");
+        LocketLogger.w("Lvl", "norm-w");
+        LocketLogger.e("Lvl", "norm-e");
+        String normText = LocketLogger.recentText();
+        assertFalse(normText.contains("norm-d"));
+        assertTrue(normText.contains("norm-i"));
+        assertTrue(normText.contains("norm-w"));
+        assertTrue(normText.contains("norm-e"));
+
+        // Detailed: D, I, W, E
+        LocketLogger.clear();
+        LocketLogger.setLevel(LocketLogger.LEVEL_DETAILED);
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketLogger.getLevel());
+        assertTrue(LocketLogger.isDetailedEnabled());
+        assertEquals(1000, LocketLogger.maxLines());
+        assertEquals(1024L * 1024L, LocketLogger.maxFileBytes());
+        LocketLogger.d("Lvl", "det-d");
+        LocketLogger.i("Lvl", "det-i");
+        LocketLogger.w("Lvl", "det-w");
+        LocketLogger.e("Lvl", "det-e");
+        String detText = LocketLogger.recentText();
+        assertTrue(detText.contains("det-d"));
+        assertTrue(detText.contains("det-i"));
+        assertTrue(detText.contains("det-w"));
+        assertTrue(detText.contains("det-e"));
+    }
+
+    @Test
+    void clearPreventsQueuedStaleWritesFromRecreatingLogFile(@TempDir java.nio.file.Path tempDir) throws Exception {
+        File file = tempDir.resolve("locket-extra.log").toFile();
+        LocketLogger.setLogFileForTest(file);
+
+        for (int i = 0; i < 40; i++) {
+            LocketLogger.i("RaceTest", "before-clear-" + i);
+        }
+        LocketLogger.clear();
+        assertTrue(LocketLogger.flushQuietly(3_000L));
+        assertEquals("", LocketLogger.recentText());
+        assertFalse(file.exists(), "Stale queued writes must not recreate deleted log file");
+
+        LocketLogger.i("RaceTest", "after-clear-entry");
+        assertTrue(LocketLogger.flushQuietly(3_000L));
+        assertTrue(file.exists());
+        String persisted = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        assertFalse(persisted.contains("before-clear-"));
+        assertTrue(persisted.contains("after-clear-entry"));
+    }
+
+    @Test
+    void trimFilePreservesTailWhenSingleLineExceedsHalfCap(@TempDir java.nio.file.Path tempDir) throws Exception {
+        LocketLogger.setLevel(LocketLogger.LEVEL_MINIMAL); // cap = 128 KiB, half = 64 KiB
+        File file = tempDir.resolve("huge-line.log").toFile();
+
+        StringBuilder huge = new StringBuilder(140 * 1024);
+        for (int i = 0; i < 140 * 1024; i++) {
+            huge.append('A');
+        }
+        huge.append("TAIL_MARKER\n");
+        Files.write(file.toPath(), huge.toString().getBytes(StandardCharsets.UTF_8));
+
+        LocketLogger.trimFileForTest(file);
+        assertTrue(file.length() > 0L, "Trim must not empty file when single line exceeds half-cap");
+        assertTrue(file.length() <= 64L * 1024L);
+        String trimmed = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        assertTrue(trimmed.endsWith("TAIL_MARKER\n"));
+    }
+
+    @Test
+    void trimFileAlignsToLineBoundaryForNormalMultiLineLog(@TempDir java.nio.file.Path tempDir) throws Exception {
+        LocketLogger.setLevel(LocketLogger.LEVEL_MINIMAL); // cap = 128 KiB, half = 64 KiB
+        File file = tempDir.resolve("multi-line.log").toFile();
+
+        StringBuilder content = new StringBuilder(150 * 1024);
+        for (int i = 0; i < 2000; i++) {
+            content.append("LINE-").append(i).append("-012345678901234567890123456789012345678901234567890123456789012345\n");
+        }
+        Files.write(file.toPath(), content.toString().getBytes(StandardCharsets.UTF_8));
+
+        LocketLogger.trimFileForTest(file);
+        assertTrue(file.length() > 0L && file.length() <= 64L * 1024L);
+        String trimmed = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        assertTrue(trimmed.startsWith("LINE-"), "Trimmed multi-line log should begin on a clean line boundary");
+        assertTrue(trimmed.contains("LINE-1999-"));
+    }
+
+    @Test
+    void truncateForShareCapsAtMaxShareChars() {
+        StringBuilder large = new StringBuilder(LocketLogger.MAX_SHARE_CHARS + 500);
+        for (int i = 0; i < LocketLogger.MAX_SHARE_CHARS + 500; i++) {
+            large.append('x');
+        }
+        large.append("END");
+        String truncated = LocketLogger.truncateForShare(large.toString());
+        assertEquals(LocketLogger.MAX_SHARE_CHARS, truncated.length());
+        assertTrue(truncated.endsWith("END"));
     }
 }

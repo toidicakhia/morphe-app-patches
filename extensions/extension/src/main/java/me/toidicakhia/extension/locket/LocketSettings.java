@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.camera.LocketAutoSave;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureChoiceSetting;
 import me.toidicakhia.extension.locket.settings.FeatureHandle;
@@ -58,6 +59,17 @@ public final class LocketSettings {
 
     public static final String KEY_EXIF_SCRUBBER = "locket_extra_exif_scrubber";
     private static final String LEGACY_KEY_EXIF_SCRUBBER = "exif_scrubber";
+
+    public static final String KEY_LOG_LEVEL = "locket_extra_log_level";
+    public static final String KEY_LOG_AUTO_DELETE_HOURS = "locket_extra_log_auto_delete_hours";
+    public static final String KEY_CACHE_AUTO_DELETE_HOURS = "locket_extra_cache_auto_delete_hours";
+    public static final String KEY_DRAFT_AUTO_DELETE_HOURS = "locket_extra_draft_auto_delete_hours";
+    public static final String KEY_AUTO_CLEAN_APP_CACHE = "locket_extra_auto_clean_app_cache";
+    public static final String KEY_LAST_AUTO_CLEANUP_MS = "locket_extra_last_auto_cleanup_ms";
+
+    public static final int DEFAULT_LOG_AUTO_DELETE_HOURS = 168;
+    public static final int DEFAULT_CACHE_AUTO_DELETE_HOURS = 168;
+    public static final int DEFAULT_DRAFT_AUTO_DELETE_HOURS = 0;
 
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
 
@@ -356,6 +368,19 @@ public final class LocketSettings {
     public static final FeatureBoolSetting TORCH_FRONT_BRIGHTNESS_BOOST = new FeatureBoolSetting("locket_extra_torch_front_brightness_boost", true, LocketPreferences.PROVIDER, "alwaysOnFlash")
             .desc("Raises screen brightness to 100% when holding flash on the front camera. Takes effect immediately.");
 
+    public static final StringSetting LOG_LEVEL = new StringSetting(
+            KEY_LOG_LEVEL, LocketLogger.LEVEL_NORMAL, LocketPreferences.PROVIDER);
+    public static final IntSetting LOG_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_LOG_AUTO_DELETE_HOURS, DEFAULT_LOG_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final IntSetting CACHE_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_CACHE_AUTO_DELETE_HOURS, DEFAULT_CACHE_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final IntSetting DRAFT_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_DRAFT_AUTO_DELETE_HOURS, DEFAULT_DRAFT_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final BoolSetting AUTO_CLEAN_APP_CACHE = new BoolSetting(
+            KEY_AUTO_CLEAN_APP_CACHE, false, LocketPreferences.PROVIDER);
+    public static final LongSetting LAST_AUTO_CLEANUP_MS = new LongSetting(
+            KEY_LAST_AUTO_CLEANUP_MS, 0L, LocketPreferences.PROVIDER);
+
     private static volatile Map<String, String> lastSnapshot;
     static volatile Boolean pausedOverrideForTest;
 
@@ -415,6 +440,7 @@ public final class LocketSettings {
      */
     public static void init(Context context) {
         LocketPreferences.init(context);
+        LocketLogger.setLevel(getLogLevel());
     }
 
     // ------------------------------------------------------------------
@@ -1300,6 +1326,103 @@ public final class LocketSettings {
 
     public static void setWidgetLowBatteryPct(Context context, int pct) {
         WIDGET_LOW_BATTERY_PCT.set(context, pct);
+    }
+
+    // ------------------------------------------------------------------
+    // Logging & auto-delete storage settings
+    // ------------------------------------------------------------------
+
+    public static String getLogLevel() {
+        return LocketLogger.normalizeLevel(LOG_LEVEL.get());
+    }
+
+    public static void setLogLevel(Context context, String level) {
+        String normalized = LocketLogger.normalizeLevel(level);
+        LOG_LEVEL.set(context, normalized);
+        LocketLogger.setLevel(normalized);
+    }
+
+    public static int getLogAutoDeleteHours() {
+        int value = LOG_AUTO_DELETE_HOURS.get();
+        return isAllowedLogOrCacheAutoDeleteHours(value) ? value : DEFAULT_LOG_AUTO_DELETE_HOURS;
+    }
+
+    public static void setLogAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedLogOrCacheAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_LOG_AUTO_DELETE_HOURS;
+        LOG_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static int getCacheAutoDeleteHours() {
+        int value = CACHE_AUTO_DELETE_HOURS.get();
+        return isAllowedLogOrCacheAutoDeleteHours(value) ? value : DEFAULT_CACHE_AUTO_DELETE_HOURS;
+    }
+
+    public static void setCacheAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedLogOrCacheAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_CACHE_AUTO_DELETE_HOURS;
+        CACHE_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static int getDraftAutoDeleteHours() {
+        int value = DRAFT_AUTO_DELETE_HOURS.get();
+        return isAllowedDraftAutoDeleteHours(value) ? value : DEFAULT_DRAFT_AUTO_DELETE_HOURS;
+    }
+
+    public static void setDraftAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedDraftAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_DRAFT_AUTO_DELETE_HOURS;
+        DRAFT_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static boolean isAutoCleanAppCacheEnabled() {
+        return AUTO_CLEAN_APP_CACHE.get();
+    }
+
+    public static void setAutoCleanAppCacheEnabled(Context context, boolean enabled) {
+        AUTO_CLEAN_APP_CACHE.set(context, enabled);
+    }
+
+    public static long getLastAutoCleanupMs() {
+        long value = LAST_AUTO_CLEANUP_MS.get();
+        return Math.max(0L, value);
+    }
+
+    public static void setLastAutoCleanupMs(Context context, long timestampMs) {
+        LAST_AUTO_CLEANUP_MS.set(context, Math.max(0L, timestampMs));
+    }
+
+    public static void resetToDefaults(Context context) {
+        LocketPreferences.resetToDefaults(context);
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
+    }
+
+    private static boolean isAllowedLogOrCacheAutoDeleteHours(int hours) {
+        switch (hours) {
+            case 0:
+            case 24:
+            case 72:
+            case 168:
+            case 720:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isAllowedDraftAutoDeleteHours(int hours) {
+        switch (hours) {
+            case 0:
+            case 168:
+            case 336:
+            case 720:
+                return true;
+            default:
+                return false;
+        }
     }
 
 }

@@ -47,6 +47,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.io.RandomAccessFile;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -61,25 +62,44 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.BuildConfig;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 @SuppressWarnings("unused")
 public final class LocketLogger {
+
+    public static final String LEVEL_MINIMAL = "minimal";
+    public static final String LEVEL_NORMAL = "normal";
+    public static final String LEVEL_DETAILED = "detailed";
+
+    public static final int MAX_SHARE_CHARS = 64 * 1024;
+
+    private static final int RANK_MINIMAL = 0;
+    private static final int RANK_NORMAL = 1;
+    private static final int RANK_DETAILED = 2;
 
     private static final String FALLBACK_TAG = "LocketExtra";
     private static final String CRASH_TAG = "LocketCrash";
     private static final String LOG_FILE_NAME = "locket-extra.log";
     private static final String PREFS_NAME = "morphe_locket_logs";
     private static final String KEY_LAST_EXIT = "last_exit_timestamp";
-    private static final int MAX_LINES = 500;
+    private static final int MAX_LINES_MINIMAL = 200;
+    private static final int MAX_LINES_NORMAL = 500;
+    private static final int MAX_LINES_DETAILED = 1000;
     private static final int STARTUP_LOGCAT_LINES = 300;
     private static final int VIEWER_LOGCAT_LINES = 500;
+    private static final int MAX_LOGCAT_CHARS = 256 * 1024;
+    private static final long LOGCAT_TIMEOUT_MS = 3_000L;
     private static final int MAX_TRACE_BYTES = 32 * 1024;
-    private static final long MAX_FILE_BYTES = 512L * 1024L;
-    private static final int MAX_SHARE_CHARS = 64 * 1024;
+    private static final long MAX_FILE_BYTES_MINIMAL = 128L * 1024L;
+    private static final long MAX_FILE_BYTES_NORMAL = 512L * 1024L;
+    private static final long MAX_FILE_BYTES_DETAILED = 1024L * 1024L;
+    private static final int MAX_PERSISTENT_READ_BYTES = 2 * 1024 * 1024;
     private static final String SAVED_LOG_SECTION = "\n=== SAVED LOG ===\n";
     private static final String TRUNCATION_MARKER = "\n...[earlier logs truncated]...\n";
 
@@ -90,13 +110,16 @@ public final class LocketLogger {
             "(?i)(\\bAuthorization\\s*:\\s*(?:[A-Za-z0-9._-]+\\s+)?)[^\\s,\"'<>\\r\\n]+"
     );
     private static final Pattern COOKIE_HEADER = Pattern.compile(
-            "(?i)(\\b(?:Set-)?Cookie\\s*:\\s*)[^\\r\\n]+"
+            "(?i)(\\b(?:Set-)?Cookie[ \\t]*:[ \\t]*)[^\\r\\n]+"
     );
     private static final Pattern SENSITIVE_HEADER = Pattern.compile(
-            "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)\\s*:\\s*)[^\\s,\"'<>\\r\\n]+"
+            "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)[ \\t]*[:=][ \\t]*)[^\\s,\"'<>\\r\\n;}\\]]+"
     );
     private static final Pattern JSON_SECRET_FIELD = Pattern.compile(
-            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key)\"\\s*:\\s*\")[^\"]+(\")"
+            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key|token)\"\\s*:\\s*\")[^\"]+(\")"
+    );
+    private static final Pattern GOOGLE_API_KEY_QUERY = Pattern.compile(
+            "(?i)([?&]key=)AIza[A-Za-z0-9_-]+"
     );
     private static final Pattern GOOGLE_API_KEY = Pattern.compile(
             "\\bAIza[0-9A-Za-z_-]{35}\\b"
@@ -116,6 +139,9 @@ public final class LocketLogger {
     private static final Pattern GCS_STORAGE_URL = Pattern.compile(
             "(?i)https?://storage\\.googleapis\\.com[^\\s\"',}\\]]*"
     );
+    private static final Pattern GS_STORAGE_URI = Pattern.compile(
+            "(?i)gs://[^\\s\"'<>,}\\]]+"
+    );
     private static final Pattern TOKEN_QUERY = Pattern.compile(
             "(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
                     + "|sig|signature|x-goog-signature)=)[^&\\s\"'<>]+"
@@ -124,6 +150,7 @@ public final class LocketLogger {
     private static final Deque<String> LINES = new ArrayDeque<>();
     private static final Object FILE_LOCK = new Object();
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
+    private static final AtomicLong CLEAR_GENERATION = new AtomicLong();
     private static final AtomicBoolean EXPORT_IN_FLIGHT = new AtomicBoolean();
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "LocketLogIO");
@@ -137,10 +164,95 @@ public final class LocketLogger {
     private static final SimpleDateFormat REPORT_TIME =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
 
+    private static volatile int currentLevel = RANK_NORMAL;
     private static volatile File logFile;
     private static volatile String lastExitSummary;
 
     private LocketLogger() {
+    }
+
+    public static String normalizeLevel(String level) {
+        if (level == null) {
+            return LEVEL_NORMAL;
+        }
+        String trimmed = level.trim().toLowerCase(Locale.US);
+        if (LEVEL_MINIMAL.equals(trimmed)) {
+            return LEVEL_MINIMAL;
+        }
+        if (LEVEL_DETAILED.equals(trimmed)) {
+            return LEVEL_DETAILED;
+        }
+        return LEVEL_NORMAL;
+    }
+
+    public static void setLevel(String level) {
+        String normalized = normalizeLevel(level);
+        int rank;
+        if (LEVEL_MINIMAL.equals(normalized)) {
+            rank = RANK_MINIMAL;
+        } else if (LEVEL_DETAILED.equals(normalized)) {
+            rank = RANK_DETAILED;
+        } else {
+            rank = RANK_NORMAL;
+        }
+        currentLevel = rank;
+        int cap = maxLines();
+        synchronized (LINES) {
+            while (LINES.size() > cap) {
+                LINES.removeFirst();
+            }
+        }
+    }
+
+    public static String getLevel() {
+        switch (currentLevel) {
+            case RANK_MINIMAL:
+                return LEVEL_MINIMAL;
+            case RANK_DETAILED:
+                return LEVEL_DETAILED;
+            default:
+                return LEVEL_NORMAL;
+        }
+    }
+
+    public static boolean isDetailedEnabled() {
+        return currentLevel >= RANK_DETAILED;
+    }
+
+    static int maxLines() {
+        switch (currentLevel) {
+            case RANK_MINIMAL:
+                return MAX_LINES_MINIMAL;
+            case RANK_DETAILED:
+                return MAX_LINES_DETAILED;
+            default:
+                return MAX_LINES_NORMAL;
+        }
+    }
+
+    static long maxFileBytes() {
+        switch (currentLevel) {
+            case RANK_MINIMAL:
+                return MAX_FILE_BYTES_MINIMAL;
+            case RANK_DETAILED:
+                return MAX_FILE_BYTES_DETAILED;
+            default:
+                return MAX_FILE_BYTES_NORMAL;
+        }
+    }
+
+    private static boolean shouldLog(char level) {
+        int rank = currentLevel;
+        switch (level) {
+            case 'E':
+                return true;
+            case 'W':
+            case 'I':
+                return rank >= RANK_NORMAL;
+            case 'D':
+            default:
+                return rank >= RANK_DETAILED;
+        }
     }
 
     public static void init(Context context) {
@@ -152,9 +264,17 @@ public final class LocketLogger {
             app = context;
         }
 
+        try {
+            if (LocketPreferences.get() != null) {
+                setLevel(LocketSettings.getLogLevel());
+            }
+        } catch (Throwable ignored) {
+        }
+
         installCrashHandler();
 
         final Context appContext = app;
+        final long initGeneration = CLEAR_GENERATION.get();
         IO_EXECUTOR.execute(() -> {
             try {
                 File directory = new File(appContext.getFilesDir(), "logs");
@@ -163,9 +283,11 @@ public final class LocketLogger {
                 }
                 File file = new File(directory, LOG_FILE_NAME);
                 synchronized (FILE_LOCK) {
-                    trimFileLocked(file);
                     logFile = file;
-                    loadRecentLinesLocked(file);
+                    if (CLEAR_GENERATION.get() == initGeneration) {
+                        trimFileLocked(file);
+                        loadRecentLinesLocked(file);
+                    }
                 }
             } catch (Throwable error) {
                 Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
@@ -173,12 +295,16 @@ public final class LocketLogger {
             }
         });
 
-        record("=== Locket Extra session started ===");
+        if (currentLevel >= RANK_NORMAL) {
+            record("=== Locket Extra session started (level=" + getLevel() + ") ===");
+        }
 
         IO_EXECUTOR.execute(() -> {
-            String logcat = captureRecentLogcat(STARTUP_LOGCAT_LINES);
-            if (!logcat.isEmpty()) {
-                recordRaw("=== Recent process logcat at startup ===\n" + logcat);
+            if (isDetailedEnabled()) {
+                String logcat = captureRecentLogcat(STARTUP_LOGCAT_LINES);
+                if (!logcat.isEmpty()) {
+                    recordRaw("=== Recent process logcat at startup ===\n" + logcat);
+                }
             }
             reportPreviousExit(appContext);
         });
@@ -242,14 +368,18 @@ public final class LocketLogger {
     }
 
     public static void clear() {
+        final long generation = CLEAR_GENERATION.incrementAndGet();
         lastExitSummary = null;
         synchronized (LINES) {
             LINES.clear();
         }
         IO_EXECUTOR.execute(() -> {
+            if (CLEAR_GENERATION.get() != generation) {
+                return;
+            }
             synchronized (FILE_LOCK) {
                 File target = logFile;
-                if (target != null) {
+                if (target != null && target.exists()) {
                     target.delete();
                 }
             }
@@ -259,6 +389,9 @@ public final class LocketLogger {
     public static String captureRecentLogcat(int maxLines) {
         int limit = Math.max(1, maxLines);
         Process process = null;
+        final AtomicBoolean timedOut = new AtomicBoolean(false);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        Thread watchdog = null;
         try {
             process = new ProcessBuilder(
                     "/system/bin/logcat",
@@ -269,24 +402,66 @@ public final class LocketLogger {
                     Integer.toString(limit)
             ).redirectErrorStream(true).start();
 
+            final Process started = process;
+            watchdog = new Thread(() -> {
+                try {
+                    Thread.sleep(LOGCAT_TIMEOUT_MS);
+                    if (!finished.get()) {
+                        timedOut.set(true);
+                        try {
+                            started.getInputStream().close();
+                        } catch (IOException ignored) {
+                        }
+                        started.destroyForcibly();
+                    }
+                } catch (InterruptedException ignored) {
+                }
+            }, "LocketLogcatWatchdog");
+            watchdog.setDaemon(true);
+            watchdog.start();
+
             StringBuilder output = new StringBuilder();
+            boolean truncated = false;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    process.getInputStream(),
+                    started.getInputStream(),
                     StandardCharsets.UTF_8
             ))) {
                 String line;
-                while ((line = reader.readLine()) != null) {
+                while (!timedOut.get() && (line = reader.readLine()) != null) {
+                    if (output.length() + line.length() + 1 > MAX_LOGCAT_CHARS) {
+                        truncated = true;
+                        break;
+                    }
                     output.append(line).append('\n');
                 }
+            } catch (IOException readError) {
+                if (!timedOut.get()) {
+                    throw readError;
+                }
             }
-            if (!process.waitFor(3, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                return "logcat timed out after 3 seconds.";
+            if (truncated) {
+                started.destroyForcibly();
+            }
+            if (timedOut.get() || !started.waitFor(500L, TimeUnit.MILLISECONDS)) {
+                started.destroyForcibly();
+                if (output.length() == 0) {
+                    return "logcat timed out after 3 seconds.";
+                }
+                output.append("... (logcat timed out after 3 seconds)");
+            } else if (truncated) {
+                output.append("... (logcat truncated)");
             }
             return output.toString().trim();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            return "Could not read logcat: " + error;
         } catch (Exception error) {
             return "Could not read logcat: " + error;
         } finally {
+            finished.set(true);
+            if (watchdog != null) {
+                watchdog.interrupt();
+            }
             if (process != null) {
                 process.destroy();
             }
@@ -383,6 +558,7 @@ public final class LocketLogger {
         report.append("Device: ").append(Build.MANUFACTURER).append(' ')
                 .append(Build.MODEL).append(" / Android ")
                 .append(Build.VERSION.RELEASE).append('\n');
+        report.append("Log level: ").append(getLevel()).append('\n');
         report.append("\n=== SAVED LOG ===\n");
         String saved = readPersistentLog();
         if (saved.isEmpty()) {
@@ -396,23 +572,16 @@ public final class LocketLogger {
     }
 
     private static void log(char level, String tag, String message, Throwable error) {
+        if (!shouldLog(level)) {
+            return;
+        }
         String safeTag = tag == null || tag.isEmpty() ? FALLBACK_TAG : tag;
         String safeMessage = message == null ? "" : message;
         String trace = error != null ? stackTraceString(error) : "";
-        StringBuilder line = new StringBuilder(128)
-                .append(now())
-                .append(' ')
-                .append(level)
-                .append('/')
-                .append(safeTag)
-                .append(": ")
-                .append(safeMessage);
-        if (!trace.isEmpty()) {
-            line.append('\n').append(trace);
-        }
-        record(line.toString());
-
         String sanitizedPayload = formatSanitizedLogcatPayload(safeMessage, trace);
+        String line = now() + ' ' + level + '/' + safeTag + ": " + sanitizedPayload;
+        appendSanitized(line);
+
         try {
             switch (level) {
                 case 'D':
@@ -431,6 +600,10 @@ public final class LocketLogger {
         } catch (Throwable ignored) {
             // Plain JVM unit tests use unmocked android.util.Log stubs.
         }
+    }
+
+    static String formatLogcatMessage(String message, Throwable error) {
+        return formatSanitizedLogcatPayload(message, error);
     }
 
     static String formatSanitizedLogcatPayload(String message, Throwable error) {
@@ -474,20 +647,31 @@ public final class LocketLogger {
     }
 
     private static void appendSanitized(String clean) {
+        final long generation = CLEAR_GENERATION.get();
+        int cap = maxLines();
         synchronized (LINES) {
-            if (LINES.size() >= MAX_LINES) {
+            if (CLEAR_GENERATION.get() != generation) {
+                return;
+            }
+            while (LINES.size() >= cap) {
                 LINES.removeFirst();
             }
             LINES.addLast(clean);
         }
         IO_EXECUTOR.execute(() -> {
+            if (CLEAR_GENERATION.get() != generation) {
+                return;
+            }
             synchronized (FILE_LOCK) {
+                if (CLEAR_GENERATION.get() != generation) {
+                    return;
+                }
                 appendToFileLocked(clean);
             }
         });
     }
 
-    static boolean flushQuietly(long timeoutMs) {
+    public static boolean flushQuietly(long timeoutMs) {
         try {
             IO_EXECUTOR.submit(() -> {
             }).get(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS);
@@ -522,22 +706,32 @@ public final class LocketLogger {
         }
     }
 
+    static void trimFileForTest(File target) {
+        synchronized (FILE_LOCK) {
+            trimFileLocked(target);
+        }
+    }
+
     private static void trimFileLocked(File target) {
-        if (target == null || !target.exists() || target.length() <= MAX_FILE_BYTES) {
+        long maxBytes = maxFileBytes();
+        if (target == null || !target.exists() || target.length() <= maxBytes) {
             return;
         }
         try {
-            byte[] all = readAll(target);
-            int keep = (int) (MAX_FILE_BYTES / 2);
-            int start = Math.max(0, all.length - keep);
-            while (start < all.length && all[start] != '\n') {
+            int keep = (int) Math.max(1L, maxBytes / 2L);
+            byte[] tail = readTailBytes(target, keep);
+            int start = 0;
+            while (start < tail.length && tail[start] != '\n') {
                 start++;
             }
-            if (start < all.length) {
+            if (start + 1 < tail.length) {
                 start++;
+            } else {
+                // Single entry exceeds half-cap: keep the bounded tail instead of emptying the file.
+                start = 0;
             }
             try (FileOutputStream output = new FileOutputStream(target, false)) {
-                output.write(all, start, all.length - start);
+                output.write(tail, start, tail.length - start);
             }
         } catch (IOException | RuntimeException ignored) {
 
@@ -548,6 +742,7 @@ public final class LocketLogger {
         if (target == null || !target.isFile()) {
             return;
         }
+        int cap = maxLines();
         Deque<String> tail = new ArrayDeque<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new FileInputStream(target),
@@ -555,7 +750,7 @@ public final class LocketLogger {
         ))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (tail.size() >= MAX_LINES) {
+                if (tail.size() >= cap) {
                     tail.removeFirst();
                 }
                 tail.addLast(sanitize(line));
@@ -569,7 +764,7 @@ public final class LocketLogger {
             } else {
                 Deque<String> merged = new ArrayDeque<>(tail);
                 for (String existing : LINES) {
-                    if (merged.size() >= MAX_LINES) {
+                    if (merged.size() >= cap) {
                         merged.removeFirst();
                     }
                     merged.addLast(existing);
@@ -587,22 +782,27 @@ public final class LocketLogger {
                 return "";
             }
             try {
-                return new String(readAll(target), StandardCharsets.UTF_8);
+                return new String(
+                        readTailBytes(target, MAX_PERSISTENT_READ_BYTES),
+                        StandardCharsets.UTF_8
+                );
             } catch (IOException | RuntimeException ignored) {
                 return "";
             }
         }
     }
 
-    private static byte[] readAll(File file) throws IOException {
-        try (InputStream input = new FileInputStream(file);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) > 0) {
-                output.write(buffer, 0, read);
+    private static byte[] readTailBytes(File file, int maxBytes) throws IOException {
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            long len = raf.length();
+            if (len <= 0L) {
+                return new byte[0];
             }
-            return output.toByteArray();
+            int toRead = (int) Math.min(len, maxBytes);
+            raf.seek(len - toRead);
+            byte[] data = new byte[toRead];
+            raf.readFully(data);
+            return data;
         }
     }
 
@@ -644,6 +844,10 @@ public final class LocketLogger {
         } catch (RuntimeException ignored) {
 
         }
+    }
+
+    public static String truncateForShare(String report) {
+        return truncate(report, MAX_SHARE_CHARS);
     }
 
     static String truncate(String report) {
@@ -708,11 +912,13 @@ public final class LocketLogger {
         output = STORAGE_URL_KV.matcher(output).replaceAll("$1<redacted>");
         output = FIREBASE_STORAGE_URL.matcher(output).replaceAll("<redacted>");
         output = GCS_STORAGE_URL.matcher(output).replaceAll("<redacted>");
+        output = GS_STORAGE_URI.matcher(output).replaceAll("gs://<redacted>");
         output = COOKIE_HEADER.matcher(output).replaceAll("$1<redacted>");
         output = AUTH_HEADER.matcher(output).replaceAll("$1<redacted>");
         output = SENSITIVE_HEADER.matcher(output).replaceAll("$1<redacted>");
         output = BEARER_TOKEN.matcher(output).replaceAll("$1<redacted>");
         output = JSON_SECRET_FIELD.matcher(output).replaceAll("$1<redacted>$2");
+        output = GOOGLE_API_KEY_QUERY.matcher(output).replaceAll("$1<redacted>");
         output = TOKEN_QUERY.matcher(output).replaceAll("$1<redacted>");
         output = GOOGLE_API_KEY.matcher(output).replaceAll("<redacted-api-key>");
         output = JWT.matcher(output).replaceAll("<redacted-jwt>");
@@ -834,9 +1040,11 @@ public final class LocketLogger {
                             + " · " + formatReportTime(info.getTimestamp())
                             + (info.getStatus() != 0 ? " · status " + info.getStatus() : "");
                     recordRaw("=== PREVIOUS RUN EXIT ===\n" + describe(info));
-                    String trace = readTrace(info);
-                    if (!trace.isEmpty()) {
-                        recordRaw("=== PREVIOUS RUN TRACE ===\n" + trace);
+                    if (currentLevel >= RANK_NORMAL) {
+                        String trace = readTrace(info);
+                        if (!trace.isEmpty()) {
+                            recordRaw("=== PREVIOUS RUN TRACE ===\n" + trace);
+                        }
                     }
                 }
                 if (newest > last) {

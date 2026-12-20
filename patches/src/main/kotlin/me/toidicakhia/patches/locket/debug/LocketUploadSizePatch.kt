@@ -21,7 +21,6 @@
 package me.toidicakhia.patches.locket.debug
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
@@ -55,15 +54,9 @@ val locketUploadSizePatch = bytecodePatch(
         }
 
         LocketStoragePutFileFingerprint.matchSingle().method.apply {
-            addInstructions(
+            addInstruction(
                 0,
-                """
-                    invoke-virtual {p0}, Ljava/lang/Object;->toString()Ljava/lang/String;
-                    move-result-object v0
-                    invoke-virtual {p1}, Landroid/net/Uri;->toString()Ljava/lang/String;
-                    move-result-object v1
-                    invoke-static {v0, v1}, $UPLOAD_DEBUG->onPutFilePath(Ljava/lang/String;Ljava/lang/String;)V
-                """.trimIndent()
+                "invoke-static/range {p0 .. p1}, $UPLOAD_DEBUG->onPutFile(Ljava/lang/Object;Landroid/net/Uri;)V"
             )
         }
     }

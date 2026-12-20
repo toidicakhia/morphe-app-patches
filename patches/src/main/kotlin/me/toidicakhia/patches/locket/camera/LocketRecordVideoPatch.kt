@@ -207,8 +207,7 @@ val locketRecordVideoPatch = bytecodePatch(
         }
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val returnIndex = onCreate.implementation!!.instructions
-            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.

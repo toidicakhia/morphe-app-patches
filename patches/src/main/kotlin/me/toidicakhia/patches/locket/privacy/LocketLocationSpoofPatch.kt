@@ -3,8 +3,10 @@ package me.toidicakhia.patches.locket.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.captions.locketCaptionSheetShortcutsPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -22,7 +24,8 @@ private object CurrentLocationFingerprint : Fingerprint(
         "Ljava/util/concurrent/Executor;",
         "Lix;"
     ),
-    returnType = "V"
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
 )
 
 private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;"
@@ -47,11 +50,14 @@ val locketLocationSpoofPatch = bytecodePatch(
         }
 
         CurrentLocationFingerprint.matchSingle().method.apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("CurrentLocation target method must be static.")
+            }
             val consumerType = parameters[4].type
             addInstructions(
                 0,
                 """
-                    invoke-static {p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {p4 .. p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p4
                     check-cast p4, $consumerType
                 """.trimIndent()

@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.matchSingle
@@ -50,27 +51,31 @@ val locketTimeSpoofPatch = bytecodePatch(
 
         var hooked = 0
         for (match in CurrentTimeMillisReferenceFingerprint.matchAll()) {
-            val method = match.classDef.methods.firstOrNull { candidate ->
+            val candidates = match.classDef.methods.filter { candidate ->
                 candidate.name == "invoke" && candidate.parameterTypes.isEmpty()
-            } ?: continue
-            val body = method.instructions.toList()
-            val millisIndex = body.indices.firstOrNull { index ->
-                (body[index] as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ljava/lang/System;->currentTimeMillis()J") == true
-            } ?: continue
-            val moveIndex = (millisIndex + 1..minOf(body.lastIndex, millisIndex + 3))
-                .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_WIDE }
-                ?: continue
-            val register = (body[moveIndex] as OneRegisterInstruction).registerA
-            method.addInstructions(
-                moveIndex + 1,
-                """
-                    invoke-static {}, $SPOOFS->nowMillis()J
-                    move-result-wide v$register
-                """.trimIndent()
-            )
-            hooked++
+            }
+            for (method in candidates) {
+                val body = method.instructions.toList()
+                val millisIndex = body.indices.firstOrNull { index ->
+                    (body[index] as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("Ljava/lang/System;->currentTimeMillis()J") == true
+                } ?: continue
+                val moveIndex = (millisIndex + 1..minOf(body.lastIndex, millisIndex + 3))
+                    .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_WIDE }
+                    ?: continue
+                val register = (body[moveIndex] as OneRegisterInstruction).registerA
+                method.addInstructions(
+                    moveIndex + 1,
+                    """
+                        invoke-static {}, $SPOOFS->nowMillis()J
+                        move-result-wide v$register
+                    """.trimIndent()
+                )
+                hooked++
+            }
         }
-        check(hooked > 0) { "No currentTimeMillis clock references found." }
+        if (hooked == 0) {
+            throw PatchException("No currentTimeMillis clock references found.")
+        }
     }
 }

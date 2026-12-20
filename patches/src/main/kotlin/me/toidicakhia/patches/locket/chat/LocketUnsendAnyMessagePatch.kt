@@ -27,6 +27,7 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketUnsendWindowFingerprint
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -51,17 +52,17 @@ val locketUnsendAnyMessagePatch = bytecodePatch(
         }
 
         val method = LocketUnsendWindowFingerprint.matchSingle().method
+        requireLocalRegisters(method, 1, "unsend window")
 
-        val scratch = 0
         method.addInstructions(
             0,
             """
                 invoke-static/range {p0 .. p1}, $SETTINGS->unsendAnyOwnOnly(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Boolean;
-                move-result-object v$scratch
-                if-eqz v$scratch, :stock
-                invoke-virtual {v$scratch}, Ljava/lang/Boolean;->booleanValue()Z
-                move-result v$scratch
-                return v$scratch
+                move-result-object v0
+                if-eqz v0, :stock
+                invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                move-result v0
+                return v0
                 :stock
                 nop
             """.trimIndent()

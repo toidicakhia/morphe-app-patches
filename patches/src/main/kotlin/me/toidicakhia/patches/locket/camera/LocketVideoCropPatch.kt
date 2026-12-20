@@ -138,7 +138,7 @@ val locketVideoCropPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    invoke-static {p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {p1 .. p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p1
                     check-cast p1, Ll86;
                 """.trimIndent()
@@ -148,6 +148,7 @@ val locketVideoCropPatch = bytecodePatch(
 }
 
 internal fun patchVideoTransformBody(method: MutableMethod) {
+    requireLocalRegisters(method, 15, "video transformer entry")
     val implementation = method.implementation
         ?: throw PatchException("Video transformer entry has no mutable implementation.")
     val slotWidths = method.parameters.map { if (it.type == "J" || it.type == "D") 2 else 1 }
@@ -215,7 +216,7 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
     }
 
     val insertIndex = stateZeroSites.single() + 2
-    if (updatedBody[insertIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+    if (updatedBody.getOrNull(insertIndex - 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
         throw PatchException("Unexpected instruction after the first-entry invoke.")
     }
     val copyReference = ImmutableMethodReference(
@@ -302,14 +303,15 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
         )
     }
     val (presentationIndex, presentationInstruction) = presentationSites.single()
-    val presentationInvoke =
-        presentationInstruction as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-            ?: throw PatchException("Presentation creation is not a five-register invoke.")
-    val layoutRegister = presentationInvoke.registerE
+    val layoutRegister = extractArgRegister(
+        presentationInstruction,
+        2,
+        "Presentation creation in video transformer"
+    )
     method.addInstructions(
         presentationIndex,
         """
-            invoke-static {v$layoutRegister}, $VIDEO_CROP->noCropLayout(I)I
+            invoke-static/range {v$layoutRegister .. v$layoutRegister}, $VIDEO_CROP->noCropLayout(I)I
             move-result v$layoutRegister
         """.trimIndent()
     )
