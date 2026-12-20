@@ -10,7 +10,7 @@ import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
 val shopeeDisableUpdatePromptPatch = bytecodePatch(
     name = "Disable app update prompt",
     description = "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
-    default = true
+    default = true,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
 
@@ -20,7 +20,7 @@ val shopeeDisableUpdatePromptPatch = bytecodePatch(
             """
                 sget-object v0, Lcom/shopee/inappupdate/store/model/UpdateType;->SKIP:Lcom/shopee/inappupdate/store/model/UpdateType;
                 return-object v0
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         ShopeeLegacyInAppUpdateFingerprint.matchSingle().method.returnEarly(false)

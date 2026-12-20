@@ -1,13 +1,13 @@
 package me.toidicakhia.patches.shared.gms
 
-import org.w3c.dom.Document
-import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 class MicroGSupportTest {
     private fun parseXml(xml: String): Document =
@@ -52,16 +52,11 @@ class MicroGSupportTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(
-            manifest,
-            "org.microg",
-            permReplacements,
-            "com.example.app",
-            sampleSha1,
-        )
+        applyMicroGManifestEdits(manifest, "org.microg", permReplacements, "com.example.app", sampleSha1)
 
         val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
@@ -102,10 +97,8 @@ class MicroGSupportTest {
 
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
         val replacements = microGExactStringReplacements("app.revanced", permReplacements)
-        assertEquals(
-            "app.revanced.android.gms.credential.manager.service.firstparty.START",
-            replacements["com.google.android.gms.credential.manager.service.firstparty.START"],
-        )
+        assertEquals("app.revanced.android.gms.credential.manager.service.firstparty.START",
+            replacements["com.google.android.gms.credential.manager.service.firstparty.START"])
     }
 
     @Test
@@ -113,10 +106,8 @@ class MicroGSupportTest {
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.revanced") }
         val replacements = microGExactStringReplacements("app.revanced", permReplacements)
 
-        assertEquals(
-            "app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
-            replacements["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
-        )
+        assertEquals("app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+            replacements["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"])
         assertEquals(
             "org.microg.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
             microGExactStringReplacements("org.microg", permReplacements)["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
@@ -138,14 +129,10 @@ class MicroGSupportTest {
         val auths = GmsConstants.AUTHORITIES.associateWith { it.replaceFirst("com.google", vendor) }
 
         assertEquals("$vendor.android.gms", rewriteGmsString("com.google.android.gms", exact, auths))
-        assertEquals(
-            "$vendor.android.gms.auth.api.signin.service.START",
-            rewriteGmsString("com.google.android.gms.auth.api.signin.service.START", exact, auths),
-        )
-        assertEquals(
-            "content://app.revanced.android.gms.phenotype/foo?x=1",
-            rewriteGmsString("content://com.google.android.gms.phenotype/foo?x=1", exact, auths),
-        )
+        assertEquals("$vendor.android.gms.auth.api.signin.service.START",
+            rewriteGmsString("com.google.android.gms.auth.api.signin.service.START", exact, auths))
+        assertEquals("content://app.revanced.android.gms.phenotype/foo?x=1",
+            rewriteGmsString("content://com.google.android.gms.phenotype/foo?x=1", exact, auths))
         assertNull(rewriteGmsString("content://com.example/bar", exact, auths))
         assertNull(rewriteGmsString("content://app.revanced.android.gms.phenotype/foo", exact, auths))
         assertNull(rewriteGmsString("com.example.app", exact, auths))

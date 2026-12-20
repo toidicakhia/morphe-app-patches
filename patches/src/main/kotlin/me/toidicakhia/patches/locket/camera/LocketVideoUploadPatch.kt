@@ -42,8 +42,8 @@ private const val VIDEO_UPLOAD =
 val locketVideoUploadPatch = bytecodePatch(
     name = "Upload videos from camera roll",
     description = "Lets Locket's gallery button pick videos and sends them through the " +
-            "recorded-video crop, preview and upload pipeline.",
-    default = true
+        "recorded-video crop, preview and upload pipeline.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -64,8 +64,7 @@ val locketVideoUploadPatch = bytecodePatch(
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
             throw PatchException(
-                "Expected 1 library import launch in Lw7;->invokeSuspend, " +
-                        "found ${launchSites.size}."
+                "Expected 1 library import launch in Lw7;->invokeSuspend, " + "found ${launchSites.size}.",
             )
         }
         val callIndex = launchSites.single()
@@ -78,25 +77,20 @@ val locketVideoUploadPatch = bytecodePatch(
         val localRegisters = requireLocalRegisters(launchMethod, 1, "Lw7;->invokeSuspend")
         if (requestRegister >= 16) {
             throw PatchException(
-                "Library import request register v$requestRegister is unsupported (must be < 16)."
+                "Library import request register v$requestRegister is unsupported (must be < 16).",
             )
         }
-        val scratchRegister = findDeadLowLocalRegister(
-            launchMethod,
-            launchBody,
-            callIndex + 2,
-            preferred = 2,
-            excluded = setOf(requestRegister),
-        ) ?: throw PatchException(
+        val scratchRegister = findDeadLowLocalRegister(launchMethod, launchBody, callIndex + 2,
+            preferred = 2, excluded = setOf(requestRegister)) ?: throw PatchException(
             "No verified dead low local scratch register available after Lar9;->e() " +
-                "in Lw7;->invokeSuspend (request=v$requestRegister, locals=$localRegisters)."
+                "in Lw7;->invokeSuspend (request=v$requestRegister, locals=$localRegisters).",
         )
         launchMethod.addInstructions(
             callIndex + 2,
             """
                 sget-object v$scratchRegister, Lzp;->a:Lzp;
                 iput-object v$scratchRegister, v$requestRegister, Lnjb;->a:Lbq;
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Ensure LocketCoverRail.captureDispatcher(p0) (inserted at index 0 by
@@ -107,7 +101,11 @@ val locketVideoUploadPatch = bytecodePatch(
         val insertAt = if (
             firstInsn is ReferenceInstruction &&
             firstInsn.reference.toString().contains("LocketCoverRail;->captureDispatcher(")
-        ) 1 else 0
+        ) {
+            1
+        } else {
+            0
+        }
         pickMethod.addInstructions(
             insertAt,
             """
@@ -117,7 +115,7 @@ val locketVideoUploadPatch = bytecodePatch(
                 return-void
                 :stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

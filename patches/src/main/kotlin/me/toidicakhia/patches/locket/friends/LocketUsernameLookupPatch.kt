@@ -38,10 +38,10 @@ private const val LOOKUP =
 val locketUsernameLookupPatch = bytecodePatch(
     name = "Bypass Play Integrity for username search",
     description = "When App Check is unavailable, resolves username search through " +
-            "Locket's public profile page and fetchUserV2 instead of the gated search " +
-            "callable. Search results still appear on modified builds; adding the friend " +
-            "still uses the normal App Check protected endpoint.",
-    default = true
+        "Locket's public profile page and fetchUserV2 instead of the gated search " +
+        "callable. Search results still appear on modified builds; adding the friend " +
+        "still uses the normal App Check protected endpoint.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
@@ -66,7 +66,7 @@ val locketUsernameLookupPatch = bytecodePatch(
                     return-object v0
                     :stock
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

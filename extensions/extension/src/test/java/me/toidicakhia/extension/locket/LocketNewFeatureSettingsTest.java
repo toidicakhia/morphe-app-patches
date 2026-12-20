@@ -5,18 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
-
 import java.lang.reflect.Field;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
-import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketNewFeatureSettingsTest {
 

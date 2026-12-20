@@ -20,13 +20,9 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * before any transport is installed; the current-hub options object
  * stays valid for the callers that tweak it afterwards.
  */
-private object SentryOptionsCallbackFingerprint : Fingerprint(
-    definingClass = "Lj38/c1;",
-    name = "J",
+private object SentryOptionsCallbackFingerprint : Fingerprint(definingClass = "Lj38/c1;", name = "J",
     parameters = listOf("Lio/sentry/SentryOptions;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * Datadog RUM enable entry point (relocated `Rum.enable`). It builds the
@@ -44,7 +40,7 @@ private object DatadogRumEnableFingerprint : Fingerprint(
         "Ljava/lang/String;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
@@ -62,7 +58,7 @@ private object EventQueueInitFingerprint : Fingerprint(
         "Lg79/c;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
 )
 
 /**
@@ -74,8 +70,8 @@ private object EventQueueInitFingerprint : Fingerprint(
 val claudeDisableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
     description = "Disables Sentry crash reporting, Datadog RUM and Anthropic's " +
-            "internal event queue (analytics and feature-flag exposure logging).",
-    default = false
+        "internal event queue (analytics and feature-flag exposure logging).",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -86,7 +82,7 @@ val claudeDisableTelemetryPatch = bytecodePatch(
                 const/4 v0, 0x0
                 invoke-virtual {p1, v0}, Lio/sentry/SentryOptions;->setEnabled(Z)V
                 return-void
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         DatadogRumEnableFingerprint.match().method.returnEarly()
@@ -96,7 +92,7 @@ val claudeDisableTelemetryPatch = bytecodePatch(
             """
                 invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
                 move-result-object p0
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

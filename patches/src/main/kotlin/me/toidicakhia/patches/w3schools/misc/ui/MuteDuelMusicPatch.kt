@@ -14,20 +14,12 @@ private val DUEL_MUSIC_DEFAULT_REGEX = Regex(
     """(\.storage\.getItem\($IDENT\.STORAGE_KEYS\.duelMusicMuted\)\.then\(($IDENT)=>($IDENT)\()"true"===\2(\),\(\)=>\3\()!1(\)\))""",
 )
 
-internal val MUTE_DUEL_MUSIC_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_MUTE_DUEL_MUSIC,
-    title = "Mute Code Duel music",
-    description = "Start Code Duel background music muted by default",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = false,
-    requiresReload = true,
-)
+internal val MUTE_DUEL_MUSIC_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_MUTE_DUEL_MUSIC,
+    title = "Mute Code Duel music", description = "Start Code Duel background music muted by default",
+    category = CATEGORY_INTERFACE, defaultEnabled = false, requiresReload = true)
 
 internal fun muteDuelMusicRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        MUTE_DUEL_MUSIC_TOGGLE.key,
-        MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(MUTE_DUEL_MUSIC_TOGGLE.key, MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "MuteDuelMusic.defaultMuted",

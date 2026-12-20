@@ -3771,6 +3771,40 @@
       "options": []
     },
     {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Google Maps",
       "description": "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
       "default": true,
@@ -5333,6 +5367,63 @@
           "required": true,
           "type": "kotlin.String",
           "default": "fe810b09d43113f8a5265c4a47efae26e9ad0dfe",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Shopee's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "5c85fff9bcfe8d2da4700256f45abd2be210a31e",
           "values": null
         }
       ]

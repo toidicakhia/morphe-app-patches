@@ -27,6 +27,9 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import me.toidicakhia.patches.gnav.misc.clearBooleanParamAndReturn
 import me.toidicakhia.patches.gnav.misc.injectForceRoadSignDisplay
 import me.toidicakhia.patches.gnav.misc.resolveConsentGeneration
@@ -38,44 +41,18 @@ import me.toidicakhia.patches.gnav.premium.requireFirstInsnHoldsThisInV0
 import me.toidicakhia.patches.gnav.premium.requireParamRegisterBelow16
 import me.toidicakhia.patches.gnav.premium.requireRegisterCount
 import me.toidicakhia.patches.gnav.premium.validateStampCtorParameters
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class GNavPremiumAndMiscPatchTest {
-    private val fileDeleteRef = ImmutableMethodReference(
-        "Ljava/io/File;",
-        "delete",
-        emptyList(),
-        "Z",
-    )
-    private val getPrefsRef = ImmutableMethodReference(
-        "Landroid/content/Context;",
-        "getSharedPreferences",
-        listOf("Ljava/lang/String;", "I"),
-        "Landroid/content/SharedPreferences;",
-    )
-    private val l86CacheField = ImmutableFieldReference(
-        "Ll86;",
-        "b",
-        "Lk86;",
-    )
+    private val fileDeleteRef = ImmutableMethodReference("Ljava/io/File;", "delete", emptyList(), "Z")
+    private val getPrefsRef = ImmutableMethodReference("Landroid/content/Context;", "getSharedPreferences",
+        listOf("Ljava/lang/String;", "I"), "Landroid/content/SharedPreferences;")
+    private val l86CacheField = ImmutableFieldReference("Ll86;", "b", "Lk86;")
 
-    private fun mutableMethod(
-        instructions: List<Instruction>,
-        registerCount: Int = 8,
-        paramTypes: List<String> = emptyList(),
-        returnType: String = "V",
-        isStatic: Boolean = true,
-        tryBlocks: List<TryBlock<out ExceptionHandler>> = emptyList(),
-    ): MutableMethod {
+    private fun mutableMethod(instructions: List<Instruction>, registerCount: Int = 8,
+        paramTypes: List<String> = emptyList(), returnType: String = "V",
+        isStatic: Boolean = true, tryBlocks: List<TryBlock<out ExceptionHandler>> = emptyList()): MutableMethod {
         val flags = AccessFlags.PUBLIC.value or if (isStatic) AccessFlags.STATIC.value else 0
-        val impl = ImmutableMethodImplementation(
-            registerCount,
-            instructions,
-            tryBlocks,
-            emptyList(),
-        )
+        val impl = ImmutableMethodImplementation(registerCount, instructions, tryBlocks, emptyList())
         return MutableMethod(
             ImmutableMethod(
                 "LTestClass;",
@@ -267,22 +244,15 @@ class GNavPremiumAndMiscPatchTest {
         val smallMethod = mutableMethod(registerCount = 4, instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         assertFailsWith<PatchException> { requireRegisterCount(smallMethod, 5) }
 
-        val highP1 = mutableMethod(
-            registerCount = 19,
+        val highP1 = mutableMethod(registerCount = 19,
             paramTypes = listOf("Lcom/gnavigation/mobile/MainActivity;", "Lng1;", "I"),
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         assertFailsWith<PatchException> { requireParamRegisterBelow16(highP1, 1) }
 
-        validateStampCtorParameters(
-            listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "J", "I"),
-            "Lk86;-><init>",
-        )
+        validateStampCtorParameters(listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "J", "I"), "Lk86;-><init>")
         assertFailsWith<PatchException> {
-            validateStampCtorParameters(
-                listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "J", "J"),
-                "Lk86;-><init>",
-            )
+            validateStampCtorParameters(listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "J", "J"),
+                "Lk86;-><init>")
         }
 
         val validPrologue = mutableMethod(
@@ -308,32 +278,21 @@ class GNavPremiumAndMiscPatchTest {
 
     @Test
     fun `DisableUpdatePromptsPatch handles high p1 and adds trailing nop`() {
-        val lowP1 = mutableMethod(
-            registerCount = 4,
-            paramTypes = listOf("Ljava/lang/Object;"),
-            isStatic = false,
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
+        val lowP1 = mutableMethod(registerCount = 4, paramTypes = listOf("Ljava/lang/Object;"),
+            isStatic = false, instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         clearBooleanParamAndReturn(lowP1)
         assertEquals(Opcode.CONST_4, lowP1.implementation!!.instructions[0].opcode)
         assertEquals(3, (lowP1.implementation!!.instructions[0] as OneRegisterInstruction).registerA)
 
-        val highP1 = mutableMethod(
-            registerCount = 18,
-            paramTypes = listOf("Ljava/lang/Object;"),
-            isStatic = false,
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
+        val highP1 = mutableMethod(registerCount = 18, paramTypes = listOf("Ljava/lang/Object;"),
+            isStatic = false, instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         clearBooleanParamAndReturn(highP1)
         assertEquals(Opcode.CONST_16, highP1.implementation!!.instructions[0].opcode)
         assertEquals(17, (highP1.implementation!!.instructions[0] as OneRegisterInstruction).registerA)
 
-        val autoCheck = mutableMethod(
-            registerCount = 4,
+        val autoCheck = mutableMethod(registerCount = 4,
             paramTypes = listOf("Lcom/gnavigation/mobile/MainActivity;", "Z", "Z"),
-            isStatic = true,
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
+            isStatic = true, instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         skipAutoWatchUpdateCheck(autoCheck)
         val insns = autoCheck.implementation!!.instructions
         assertEquals(Opcode.IF_NEZ, insns[0].opcode)
@@ -361,29 +320,17 @@ class GNavPremiumAndMiscPatchTest {
         )
         assertEquals("7", resolveConsentGeneration(withLiteral))
 
-        val oneReg = mutableMethod(
-            registerCount = 1,
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
+        val oneReg = mutableMethod(registerCount = 1,
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
         assertFailsWith<PatchException> {
-            injectForceRoadSignDisplay(
-                oneReg,
-                "LState;->flow:LFlow;",
-                "LMode;->BOTH:LMode;",
-                "LFlow;->set(Ljava/lang/Object;)V",
-            )
+            injectForceRoadSignDisplay(oneReg, "LState;->flow:LFlow;",
+                "LMode;->BOTH:LMode;", "LFlow;->set(Ljava/lang/Object;)V")
         }
 
-        val twoReg = mutableMethod(
-            registerCount = 2,
-            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-        )
-        injectForceRoadSignDisplay(
-            twoReg,
-            "LState;->flow:LFlow;",
-            "LMode;->BOTH:LMode;",
-            "LFlow;->set(Ljava/lang/Object;)V",
-        )
+        val twoReg = mutableMethod(registerCount = 2,
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
+        injectForceRoadSignDisplay(twoReg, "LState;->flow:LFlow;",
+            "LMode;->BOTH:LMode;", "LFlow;->set(Ljava/lang/Object;)V")
         assertEquals(Opcode.SGET_OBJECT, twoReg.implementation!!.instructions[0].opcode)
         assertEquals(Opcode.SGET_OBJECT, twoReg.implementation!!.instructions[1].opcode)
         assertEquals(Opcode.INVOKE_VIRTUAL, twoReg.implementation!!.instructions[2].opcode)

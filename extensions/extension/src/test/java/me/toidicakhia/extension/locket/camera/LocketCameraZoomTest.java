@@ -27,13 +27,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-
 import org.junit.jupiter.api.Test;
 
 class LocketCameraZoomTest {
 
-    public static final class StateWithoutZ {
-    }
+    public static final class StateWithoutZ {}
 
     public static final class StateWithZ {
         public final Object Z;

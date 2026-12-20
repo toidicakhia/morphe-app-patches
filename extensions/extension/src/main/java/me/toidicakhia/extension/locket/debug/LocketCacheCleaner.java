@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.debug;
 
 import android.content.Context;
-
 import java.io.File;
 
 /**
@@ -10,8 +9,7 @@ import java.io.File;
  */
 @SuppressWarnings("unused")
 public final class LocketCacheCleaner {
-    private LocketCacheCleaner() {
-    }
+    private LocketCacheCleaner() {}
 
     public static long getCacheSizeBytes(Context context) {
         if (context == null) return 0L;
@@ -34,8 +32,10 @@ public final class LocketCacheCleaner {
     }
 
     private static long dirSize(File dir, int depth) {
-        if (dir == null || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
-                || LocketStorageCleaner.isSymlink(dir) || !dir.exists()) {
+        if (dir == null
+                || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
+                || LocketStorageCleaner.isSymlink(dir)
+                || !dir.exists()) {
             return 0L;
         }
         if (dir.isFile()) return dir.length();
@@ -58,8 +58,10 @@ public final class LocketCacheCleaner {
     }
 
     private static void deleteRecursively(File file, int depth) {
-        if (file == null || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
-                || LocketStorageCleaner.isSymlink(file) || !file.exists()) {
+        if (file == null
+                || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
+                || LocketStorageCleaner.isSymlink(file)
+                || !file.exists()) {
             return;
         }
         if (file.isDirectory()) {

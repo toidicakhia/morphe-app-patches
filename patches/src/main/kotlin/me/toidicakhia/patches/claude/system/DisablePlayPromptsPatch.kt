@@ -25,7 +25,7 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
         "Z",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
@@ -34,14 +34,9 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * failed task when Play services are unavailable, which callers handle;
  * the patch makes every request take that path.
  */
-private object PlayReviewRequestFingerprint : Fingerprint(
-    definingClass = "Lo91/p;",
-    name = "B",
-    parameters = emptyList(),
-    returnType = "Lo54/m;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("requestInAppReview (%s)")
-)
+private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lo91/p;", name = "B",
+    parameters = emptyList(), returnType = "Lo54/m;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("requestInAppReview (%s)"))
 
 private fun reviewFailureSmali(): String =
     """
@@ -56,9 +51,8 @@ private fun reviewFailureSmali(): String =
 @Suppress("unused")
 val claudeDisablePlayPromptsPatch = bytecodePatch(
     name = "Disable Play prompts",
-    description = "Stops the flexible in-app update prompt and the Play in-app " +
-            "review prompt from appearing.",
-    default = false
+    description = "Stops the flexible in-app update prompt and the Play in-app " + "review prompt from appearing.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 

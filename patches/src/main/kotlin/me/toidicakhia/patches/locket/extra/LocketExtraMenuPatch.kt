@@ -40,8 +40,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
 private const val SETTINGS_ROW_METHOD =
-    "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
-            "Ljava/lang/String;JZZLso6;II)V"
+    "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" + "Ljava/lang/String;JZZLso6;II)V"
 
 /**
  * Injects the Locket Extra settings entrypoints into Locket:
@@ -52,7 +51,7 @@ private const val SETTINGS_ROW_METHOD =
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
     description = "Adds the Locket Extra settings screen to the Support section of the profile " +
-        "menu with live search, category filters, runtime controls, sub-settings, and tools."
+        "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketSettingsInitPatch)
@@ -60,14 +59,12 @@ internal val locketExtraMenuPatch = bytecodePatch(
 
     execute {
 
-        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static/range {p0 .. p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V"
-        )
+        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static/range {p0 .. p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V")
 
         LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(
             0,
-            "invoke-static/range {p0 .. p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
+            "invoke-static/range {p0 .. p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
         )
 
         val supportMethod = LocketProfileSupportSectionFingerprint.matchSingle().method
@@ -76,9 +73,9 @@ internal val locketExtraMenuPatch = bytecodePatch(
         val supportInsns = supportMethod.instructions.toList()
         val rowCall = supportInsns.indexOfLast { instruction ->
             instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                    (instruction as? ReferenceInstruction)
-                        ?.reference
-                        ?.toString() == SETTINGS_ROW_METHOD
+                (instruction as? ReferenceInstruction)
+                    ?.reference
+                    ?.toString() == SETTINGS_ROW_METHOD
         }
         // 🐉 extra-menu-patch-da8bfb
         if (rowCall < 0) {
@@ -88,14 +85,14 @@ internal val locketExtraMenuPatch = bytecodePatch(
         val rowRange = supportInsns[rowCall] as RegisterRangeInstruction
         if (rowRange.registerCount < 14) {
             throw PatchException(
-                "Expected at least 14 range registers for Support row composable in Lnj6.invoke, found ${rowRange.registerCount}."
+                "Expected at least 14 range registers for Support row composable in Lnj6.invoke, found ${rowRange.registerCount}.",
             )
         }
         val baseReg = rowRange.startRegister
         val endReg = baseReg + 13
         if (endReg >= supportImpl.registerCount) {
             throw PatchException(
-                "Support row range v$baseReg..v$endReg exceeds registerCount ${supportImpl.registerCount} in Lnj6.invoke."
+                "Support row range v$baseReg..v$endReg exceeds registerCount ${supportImpl.registerCount} in Lnj6.invoke.",
             )
         }
         val composerReg = baseReg + 11
@@ -107,7 +104,9 @@ internal val locketExtraMenuPatch = bytecodePatch(
         }
         if (liveOverwritten.isNotEmpty()) {
             throw PatchException(
-                "Refusing to clobber live register(s) ${liveOverwritten.joinToString { "v$it" }} after Support row composable in Lnj6.invoke (composer=v$composerReg)."
+                "Refusing to clobber live register(s) ${liveOverwritten.joinToString {
+                    "v$it"
+                }} after Support row composable in Lnj6.invoke (composer=v$composerReg).",
             )
         }
 
@@ -129,7 +128,7 @@ internal val locketExtraMenuPatch = bytecodePatch(
                 const/16 v${baseReg + 12}, 0xd86
                 const/16 v${baseReg + 13}, 0x3a0
                 invoke-static/range {v$baseReg .. v$endReg}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
-            """
+            """,
         )
     }
 }

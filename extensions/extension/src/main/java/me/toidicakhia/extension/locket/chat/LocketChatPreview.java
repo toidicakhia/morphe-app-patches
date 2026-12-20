@@ -13,7 +13,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -28,7 +27,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
@@ -46,8 +44,7 @@ public final class LocketChatPreview {
     private static final float MAX_ROW_HEIGHT_DP = 180f;
     private static volatile Handler cachedMainHandler;
     private static final AtomicBoolean LIFECYCLE_REGISTERED = new AtomicBoolean(false);
-    private static final WeakHashMap<Activity, ChatPreviewCallbackHandler> HANDLERS =
-            new WeakHashMap<>();
+    private static final WeakHashMap<Activity, ChatPreviewCallbackHandler> HANDLERS = new WeakHashMap<>();
 
     public static final class ConvoSnapshot {
         public final String id;
@@ -57,8 +54,7 @@ public final class LocketChatPreview {
         public final long timestampMs;
         public final boolean unread;
 
-        ConvoSnapshot(String id, String peerUid, String peerName,
-                      String latestBody, long timestampMs, boolean unread) {
+        ConvoSnapshot(String id, String peerUid, String peerName, String latestBody, long timestampMs, boolean unread) {
             this.id = id == null ? "" : id;
             this.peerUid = peerUid == null ? "" : peerUid;
             this.peerName = peerName == null ? "" : peerName;
@@ -70,8 +66,7 @@ public final class LocketChatPreview {
 
     private static volatile List<ConvoSnapshot> latestConversations = Collections.emptyList();
 
-    private LocketChatPreview() {
-    }
+    private LocketChatPreview() {}
 
     /** Hooked on Lkg4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
     public static void onInboxConversations(Object listObj) {
@@ -124,9 +119,7 @@ public final class LocketChatPreview {
         float slop = 24f * activity.getResources().getDisplayMetrics().density;
         ChatPreviewCallbackHandler handler = new ChatPreviewCallbackHandler(activity, original, slop);
         Window.Callback wrapped = (Window.Callback) Proxy.newProxyInstance(
-                Window.Callback.class.getClassLoader(),
-                new Class<?>[]{Window.Callback.class},
-                handler);
+                Window.Callback.class.getClassLoader(), new Class<?>[] {Window.Callback.class}, handler);
         synchronized (HANDLERS) {
             ChatPreviewCallbackHandler prev = HANDLERS.put(activity, handler);
             if (prev != null) {
@@ -154,16 +147,13 @@ public final class LocketChatPreview {
         }
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
-            public void onActivityCreated(Activity a, Bundle savedInstanceState) {
-            }
+            public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
 
             @Override
-            public void onActivityStarted(Activity a) {
-            }
+            public void onActivityStarted(Activity a) {}
 
             @Override
-            public void onActivityResumed(Activity a) {
-            }
+            public void onActivityResumed(Activity a) {}
 
             @Override
             public void onActivityPaused(Activity a) {
@@ -171,12 +161,10 @@ public final class LocketChatPreview {
             }
 
             @Override
-            public void onActivityStopped(Activity a) {
-            }
+            public void onActivityStopped(Activity a) {}
 
             @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle outState) {
-            }
+            public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
 
             @Override
             public void onActivityDestroyed(Activity a) {
@@ -239,8 +227,11 @@ public final class LocketChatPreview {
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             if ("dispatchTouchEvent".equals(method.getName())
-                    && args != null && args.length == 1 && args[0] instanceof MotionEvent
-                    && !LocketSettings.isPaused() && !latestConversations.isEmpty()) {
+                    && args != null
+                    && args.length == 1
+                    && args[0] instanceof MotionEvent
+                    && !LocketSettings.isPaused()
+                    && !latestConversations.isEmpty()) {
                 MotionEvent ev = (MotionEvent) args[0];
                 int action = ev.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) {
@@ -266,8 +257,8 @@ public final class LocketChatPreview {
                             if (hit != null) {
                                 triggered = true;
                                 long now = SystemClock.uptimeMillis();
-                                MotionEvent cancel = MotionEvent.obtain(
-                                        now, now, MotionEvent.ACTION_CANCEL, holdX, holdY, 0);
+                                MotionEvent cancel =
+                                        MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, holdX, holdY, 0);
                                 try {
                                     original.dispatchTouchEvent(cancel);
                                 } finally {
@@ -338,13 +329,9 @@ public final class LocketChatPreview {
         return null;
     }
 
-    static ConvoSnapshot matchConversation(
-            List<String> textsAtRow,
-            List<ConvoSnapshot> conversations,
-            boolean sawInboxMarker
-    ) {
-        if (textsAtRow == null || textsAtRow.isEmpty()
-                || conversations == null || conversations.isEmpty()) {
+    static ConvoSnapshot matchConversation(List<String> textsAtRow,
+            List<ConvoSnapshot> conversations, boolean sawInboxMarker) {
+        if (textsAtRow == null || textsAtRow.isEmpty() || conversations == null || conversations.isEmpty()) {
             return null;
         }
         for (ConvoSnapshot c : conversations) {
@@ -396,14 +383,8 @@ public final class LocketChatPreview {
                 || lower.startsWith("chats");
     }
 
-    private static void collectRowTexts(
-            AccessibilityNodeInfo node,
-            int x,
-            int y,
-            int maxRowHeightPx,
-            List<String> out,
-            boolean[] flags
-    ) {
+    private static void collectRowTexts(AccessibilityNodeInfo node, int x, int y, int maxRowHeightPx,
+            List<String> out, boolean[] flags) {
         if (node == null) return;
         try {
             CharSequence text = node.getText();
@@ -413,9 +394,7 @@ public final class LocketChatPreview {
             }
             Rect r = new Rect();
             node.getBoundsInScreen(r);
-            boolean inside = !r.isEmpty()
-                    && r.left <= x && x <= r.right
-                    && y >= r.top && y <= r.bottom;
+            boolean inside = !r.isEmpty() && r.left <= x && x <= r.right && y >= r.top && y <= r.bottom;
             if (inside && isShutterControl(desc)) {
                 flags[0] = true;
                 return;
@@ -444,11 +423,7 @@ public final class LocketChatPreview {
         }
     }
 
-    private static void collectSubtreeTexts(
-            AccessibilityNodeInfo node,
-            List<String> out,
-            boolean[] flags
-    ) {
+    private static void collectSubtreeTexts(AccessibilityNodeInfo node, List<String> out, boolean[] flags) {
         if (node == null) return;
         int childCount = node.getChildCount();
         for (int i = 0; i < childCount; i++) {
@@ -485,8 +460,7 @@ public final class LocketChatPreview {
         }
         msg.append(convo.latestBody.isEmpty() ? "(Media / attachment message)" : convo.latestBody);
         if (convo.timestampMs > 0) {
-            String time = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
-                    .format(new Date(convo.timestampMs));
+            String time = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(new Date(convo.timestampMs));
             msg.append("\n\n").append(time);
         }
         msg.append(convo.unread ? "\nStatus: Unread (not marked as seen)" : "\nStatus: Read");
@@ -506,7 +480,7 @@ public final class LocketChatPreview {
         if (mf4 == null) return "";
         // DirectMessage (Lig4) string fields: pick the first non-ID human message body.
         // Exclude fallback field "b" which can hold message IDs or sender UIDs.
-        for (String name : new String[]{"c", "e", "f", "g"}) {
+        for (String name : new String[] {"c", "e", "f", "g"}) {
             String s = readString(mf4, name);
             if (s != null) {
                 String trimmed = s.trim();

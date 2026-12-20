@@ -134,9 +134,7 @@ private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
         }
         if (!ctorReadsCredentialService) return@classDefForEach
         classDef.methods.forEach { method ->
-            if (method.name == "isAvailableOnDevice" && method.returnType == "Z" &&
-                method.parameterTypes.isEmpty()
-            ) {
+            if (method.name == "isAvailableOnDevice" && method.returnType == "Z" && method.parameterTypes.isEmpty()) {
                 mutableClassDefBy(classDef).findMutableMethodOf(method).returnEarly(false)
                 patched++
             }
@@ -175,7 +173,8 @@ private fun BytecodePatchContext.patchPlayIntegrityGate() {
                     return@firstNotNullOfOrNull null
                 }
                 val reference = ctor.getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
-                if (reference.name != "<init>" || reference.definingClass != type ||
+                if (reference.name != "<init>" ||
+                    reference.definingClass != type ||
                     reference.parameterTypes.map { it.toString() } != listOf("Ljava/lang/String;")
                 ) {
                     return@firstNotNullOfOrNull null
@@ -378,16 +377,16 @@ private fun BytecodePatchContext.patchCredentialExceptionConversion() {
 val claudeMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = CLAUDE_ORIGINAL_CERT_SHA1,
         certDescription = "SHA-1 of Claude's original signing certificate, presented by MicroG for Google Sign-In. " +
-                "Keep in sync with the Spoof Firebase signing certificate patch.",
+            "Keep in sync with the Spoof Firebase signing certificate patch.",
         certValidator = { isValidSha1Hex(it) },
     )
     val gmsCoreVendorGroupId by microG.vendorGroupId

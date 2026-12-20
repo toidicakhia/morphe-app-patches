@@ -31,9 +31,7 @@ private val LEAGUE_WELCOME_REDIRECT_REGEX = Regex(
     """(await $IDENT\()($IDENT)(\?"/home":"/curriculum/league-welcome"\))""",
 )
 
-internal fun skipOnboardingToursToggle(
-    skipLeagueWelcomeDefault: Boolean = true,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun skipOnboardingToursToggle(skipLeagueWelcomeDefault: Boolean = true): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS,
     title = "Skip onboarding tours",
     description = "Suppress Home, Advent, chest, Code Duel, and League-welcome prompts",
@@ -50,17 +48,10 @@ internal fun skipOnboardingToursToggle(
 
 internal val SKIP_ONBOARDING_TOURS_TOGGLE: AkiraToggleSpec = skipOnboardingToursToggle()
 
-internal fun skipOnboardingToursRules(
-    skipLeagueWelcomeDefault: Boolean = true,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS,
-        defaultEnabled = true,
-    )
-    val skipLeagueCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_SKIP_ONBOARDING_LEAGUE,
-        defaultEnabled = skipLeagueWelcomeDefault,
-    )
+internal fun skipOnboardingToursRules(skipLeagueWelcomeDefault: Boolean = true): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS, defaultEnabled = true)
+    val skipLeagueCheck = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_SKIP_ONBOARDING_LEAGUE,
+        defaultEnabled = skipLeagueWelcomeDefault)
     return listOf(
         ChunkRule(
             id = "SkipOnboardingTours.homeTour",
@@ -101,8 +92,7 @@ internal fun skipOnboardingToursRules(
         ChunkRule(
             id = "SkipOnboardingTours.leagueWelcomeRedirect",
             prefilter = {
-                it.contains("/curriculum/league-welcome") &&
-                        it.contains("returningFromCurriculumAutoWalk")
+                it.contains("/curriculum/league-welcome") && it.contains("returningFromCurriculumAutoWalk")
             },
             regex = LEAGUE_WELCOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,

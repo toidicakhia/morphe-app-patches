@@ -35,8 +35,8 @@ private const val AVATAR_HOOK = "Lme/toidicakhia/extension/locket/ui/LocketAvata
 val locketFullResAvatarPatch = bytecodePatch(
     name = "Full-res avatar viewer & save",
     description = "Long-press any profile avatar to preview it in full resolution, save it to " +
-            "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
-    default = true
+        "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -48,10 +48,8 @@ val locketFullResAvatarPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markFullResAvatarPatchApplied()V")
         }
 
-        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static/range {p0 .. p0}, $AVATAR_HOOK->onActivityResumed(Landroid/app/Activity;)V"
-        )
+        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static/range {p0 .. p0}, $AVATAR_HOOK->onActivityResumed(Landroid/app/Activity;)V")
 
         // Lne7;->k: regCount=94, paramRegs=15 (p0=r79 url, p4=r83 Modifier, p14=r93 $default), locals=79.
         // Because p0/p4/p14 are >= 16, copy into low locals v0..v2 before 4-bit invoke-static.
@@ -77,7 +75,7 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move/16 p14, v0
                 :locket_avatar_done
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Ldw9;->e: regCount=48, paramRegs=16 (p0=r32 url, p1=r33 tag, p2=r34 required Modifier), locals=32.
@@ -93,7 +91,7 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move-result-object v2
                 check-cast v2, La5a;
                 move-object/16 p2, v2
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

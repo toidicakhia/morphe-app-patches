@@ -3,14 +3,14 @@ package me.toidicakhia.patches.util
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
-import org.w3c.dom.Document
-import org.w3c.dom.Element
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 class DocumentExtensionsTest {
     private fun parse(xml: String): Document =
@@ -25,7 +25,8 @@ class DocumentExtensionsTest {
                         <meta-data android:name="shared_key" android:value="activity_val"/>
                     </activity>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         doc.addMetaData("shared_key", "app_val")
 
@@ -48,7 +49,8 @@ class DocumentExtensionsTest {
                 <application>
                     <meta-data android:name="shared_key" android:resource="@xml/old_res"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         doc.addMetaData("shared_key", "new_val")
 
@@ -74,7 +76,8 @@ class DocumentExtensionsTest {
         val doc = parse(
             """<network-security-config>
                 <base-config cleartextTrafficPermitted="false"/>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = true)
 
@@ -105,7 +108,8 @@ class DocumentExtensionsTest {
                         </trust-anchors>
                     </domain-config>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = true)
 
@@ -170,7 +174,8 @@ class DocumentExtensionsTest {
                         <certificates src="system"/>
                     </trust-anchors>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         partialDoc.addUserTrustAnchors(createIfMissing = false)
 
@@ -195,7 +200,8 @@ class DocumentExtensionsTest {
                     <domain includeSubdomains="true">example.com</domain>
                     <trust-anchors/>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = false)
 
@@ -226,7 +232,8 @@ class DocumentExtensionsTest {
                         <certificates src="user"/>
                     </trust-anchors>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = false)
         // Re-running must remain idempotent and still omit system CAs.
@@ -293,10 +300,7 @@ class DocumentExtensionsTest {
                 zip.closeEntry()
             }
 
-            val config = PatcherConfig(
-                apkFile = apkFile,
-                temporaryFilesPath = workDir,
-            )
+            val config = PatcherConfig(apkFile = apkFile, temporaryFilesPath = workDir)
             PatcherConfig::class.java
                 .getMethod("initializeTemporaryFilesDirectories\$morphe_patcher")
                 .invoke(config)
@@ -376,7 +380,8 @@ class DocumentExtensionsTest {
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/custom_nsc"/></manifest>""",
             extraFiles = mapOf(
-                "res/xml/custom_nsc.xml" to """<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>""",
+                "res/xml/custom_nsc.xml" to
+                    """<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>""",
             ),
         ) { ctx ->
             ctx.trustUserCertificatesConfig("network_security_config")

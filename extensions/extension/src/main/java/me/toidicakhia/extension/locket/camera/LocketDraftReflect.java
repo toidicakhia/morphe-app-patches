@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
-
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -31,23 +30,16 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 final class LocketDraftReflect {
 
     static final long MAX_DRAFT_DURATION_MS = 60_000L;
 
-    private LocketDraftReflect() {
-    }
+    private LocketDraftReflect() {}
 
-    static Object finalizeDraft(
-            Object draftStore,
-            UUID draftId,
-            UUID session,
-            File pendingImage,
-            File pendingVideo
-    ) throws Exception {
+    static Object finalizeDraft(Object draftStore, UUID draftId, UUID session, File pendingImage, File pendingVideo)
+            throws Exception {
         // 🐉 video-upload-826f9f
         Class<?> captureClass = Class.forName("mdb");
         Class<?> sourceClass = Class.forName("oo4");
@@ -59,7 +51,7 @@ final class LocketDraftReflect {
         Class<?> functionClass = Class.forName("kotlin.jvm.functions.Function1");
         Class<?> unitClass = Class.forName("kotlin.Unit");
         Field unitField = null;
-        for (String name : new String[]{"INSTANCE", "a"}) {
+        for (String name : new String[] {"INSTANCE", "a"}) {
             try {
                 unitField = unitClass.getField(name);
                 break;
@@ -83,26 +75,16 @@ final class LocketDraftReflect {
             return unit;
         };
         Object callback = Proxy.newProxyInstance(
-                LocketDraftReflect.class.getClassLoader(),
-                new Class<?>[]{functionClass},
-                ignoreProgress);
+                LocketDraftReflect.class.getClassLoader(), new Class<?>[] {functionClass}, ignoreProgress);
         Method finalize = draftStore.getClass().getMethod("c", captureClass, functionClass);
         return finalize.invoke(draftStore, capture, callback);
     }
 
-    static Object ensureDraftMetadata(
-            Object draft,
-            long durationMs,
-            String sourceTag,
-            String logTag
-    ) {
-        long draftDurationMs = durationMs > 0L
-                ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
-                : 0L;
+    static Object ensureDraftMetadata(Object draft, long durationMs, String sourceTag, String logTag) {
+        long draftDurationMs = durationMs > 0L ? Math.min(durationMs, MAX_DRAFT_DURATION_MS) : 0L;
         try {
             Class<?> cropClass = Class.forName("jib");
-            Constructor<?> cropCtor =
-                    cropClass.getConstructor(float.class, float.class, float.class);
+            Constructor<?> cropCtor = cropClass.getConstructor(float.class, float.class, float.class);
             Object crop = cropCtor.newInstance(0.5f, 0.5f, 1.0f);
 
             Class<?> factsClass = Class.forName("fh2");
@@ -141,8 +123,7 @@ final class LocketDraftReflect {
                             draftDurationMs > 0L ? Long.valueOf(draftDurationMs) : null,
                             sourceTag,
                             Boolean.FALSE,
-                            543
-                    );
+                            543);
                     break;
                 }
             }
@@ -172,7 +153,7 @@ final class LocketDraftReflect {
         // Pick the first candidate flow whose value is an um2.
         Object stateFlow = null;
         Object current = null;
-        for (String fieldName : new String[]{"m", "p"}) {
+        for (String fieldName : new String[] {"m", "p"}) {
             Object candidate;
             try {
                 candidate = readField(captureVm, fieldName);
@@ -200,15 +181,10 @@ final class LocketDraftReflect {
                 break;
             }
         }
-        return new Object[]{stateFlow, current};
+        return new Object[] {stateFlow, current};
     }
 
-    static void installDraft(
-            Object captureVm,
-            Object draft,
-            Bitmap preview,
-            long durationMs
-    ) throws Exception {
+    static void installDraft(Object captureVm, Object draft, Bitmap preview, long durationMs) throws Exception {
         Class<?> captureStateClass = Class.forName("um2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
@@ -220,17 +196,8 @@ final class LocketDraftReflect {
         Class<?> draftClass = Class.forName("sb9");
         Class<?> provisionalClass = Class.forName("w4c");
         Class<?> phaseClass = Class.forName("gkg");
-        Method copy = captureStateClass.getMethod(
-                "a",
-                captureStateClass,
-                boolean.class,
-                draftClass,
-                Long.class,
-                Bitmap.class,
-                provisionalClass,
-                phaseClass,
-                boolean.class,
-                int.class);
+        Method copy = captureStateClass.getMethod("a", captureStateClass, boolean.class, draftClass, Long.class,
+                Bitmap.class, provisionalClass, phaseClass, boolean.class, int.class);
 
         int keepMask = 2 | 4 | 16 | 32 | 4096 | 32768 | 131072;
         Object next = copy.invoke(
@@ -243,8 +210,7 @@ final class LocketDraftReflect {
                 null,
                 null,
                 false,
-                keepMask
-        );
+                keepMask);
         Method set = stateFlow.getClass().getMethod("m", Object.class, Object.class);
         set.invoke(stateFlow, null, next);
     }
@@ -253,8 +219,7 @@ final class LocketDraftReflect {
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         try {
             metadata.setDataSource(video.getAbsolutePath());
-            String value = metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION);
+            String value = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             return value == null ? 0L : Math.max(0L, Long.parseLong(value));
         } catch (Throwable ignored) {
             return 0L;

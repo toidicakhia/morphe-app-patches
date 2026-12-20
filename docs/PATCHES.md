@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.8** (`main`) · **226 patches** across **18 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.8** (`main`) · **228 patches** across **18 apps** · back to [README](../README.md)
 
 ---
 
@@ -300,6 +300,8 @@
 | **Disable analytics / telemetry** | Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest. |
 | **Disable app update prompt** | Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear. |
 | **Disable root detection** | Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges. |
+| **Fix Facebook login** | Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
 
 ---

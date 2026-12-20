@@ -25,10 +25,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
-
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -57,10 +53,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Manages the user's VIP friend list and automatically archives incoming Moments from those
@@ -111,8 +108,7 @@ public final class LocketVipStore {
     private static volatile boolean loaded;
     private static boolean ledgerClearedBeforeLoad;
 
-    private LocketVipStore() {
-    }
+    private LocketVipStore() {}
 
     public static void init(Context context) {
         if (context == null || isIsolatedProcessSafe()) {
@@ -164,7 +160,7 @@ public final class LocketVipStore {
 
     static void flushIoForTest() {
         try {
-            IO_EXECUTOR.submit(() -> { }).get(5L, TimeUnit.SECONDS);
+            IO_EXECUTOR.submit(() -> {}).get(5L, TimeUnit.SECONDS);
         } catch (Exception ignored) {
         }
     }
@@ -199,11 +195,9 @@ public final class LocketVipStore {
     }
 
     /** Updates VIP membership off the UI thread and invokes {@code onDone} on the main thread. */
-    public static void setVipAsync(
-            Context context, String uid, String displayName, boolean vip, Runnable onDone
-    ) {
-        final Context appCtx = context != null && context.getApplicationContext() != null
-                ? context.getApplicationContext() : context;
+    public static void setVipAsync(Context context, String uid, String displayName, boolean vip, Runnable onDone) {
+        final Context appCtx =
+                context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
         IO_EXECUTOR.execute(() -> {
             setVip(appCtx, uid, displayName, vip);
             if (onDone != null) {
@@ -336,12 +330,8 @@ public final class LocketVipStore {
     /**
      * Computes the MediaStore relative folder for a VIP friend (honoring custom nicknames).
      */
-    public static String resolveSaveFolderForFriend(
-            String baseDir,
-            String uid,
-            String senderDisplayName,
-            boolean perPersonSubfolder
-    ) {
+    public static String resolveSaveFolderForFriend(String baseDir, String uid,
+            String senderDisplayName, boolean perPersonSubfolder) {
         String effectiveName = resolveFriendDisplayName(uid, senderDisplayName);
         return resolveSaveFolder(baseDir, effectiveName, perPersonSubfolder);
     }
@@ -359,11 +349,7 @@ public final class LocketVipStore {
      *   <li>{@code ("Pictures/image", "../Bad/Name", true)} -> {@code "Pictures/image/Bad_Name"}</li>
      * </ul>
      */
-    public static String resolveSaveFolder(
-            String baseDir,
-            String friendName,
-            boolean perPersonSubfolder
-    ) {
+    public static String resolveSaveFolder(String baseDir, String friendName, boolean perPersonSubfolder) {
         if (!perPersonSubfolder) {
             return LocketGallerySaver.normalizeRelativeDir(baseDir, "VIP");
         }
@@ -470,8 +456,7 @@ public final class LocketVipStore {
             return false;
         }
         String trimmed = url.trim();
-        if (trimmed.length() <= 8 || trimmed.length() > 4096
-                || !trimmed.regionMatches(true, 0, "https://", 0, 8)) {
+        if (trimmed.length() <= 8 || trimmed.length() > 4096 || !trimmed.regionMatches(true, 0, "https://", 0, 8)) {
             return false;
         }
         for (int i = 0; i < trimmed.length(); i++) {
@@ -539,11 +524,8 @@ public final class LocketVipStore {
     }
 
     /** Opens a redirect-validated HTTPS connection to an allowed media CDN URL. */
-    public static HttpURLConnection openValidatedMediaConnection(
-            String initialUrl,
-            int connectTimeoutMs,
-            int readTimeoutMs
-    ) throws IOException {
+    public static HttpURLConnection openValidatedMediaConnection(String initialUrl,
+            int connectTimeoutMs, int readTimeoutMs) throws IOException {
         String current = initialUrl;
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
             if (!isAllowedMediaUrl(current)) {
@@ -584,12 +566,8 @@ public final class LocketVipStore {
         return item != null && item.isVideo && !item.videoUrl.isEmpty();
     }
 
-    private static boolean downloadAndSaveVipMoment(
-            Context ctx,
-            LocketHistoryMoment item,
-            String baseDir,
-            boolean perPersonSubfolder
-    ) throws IOException {
+    private static boolean downloadAndSaveVipMoment(Context ctx, LocketHistoryMoment item,
+            String baseDir, boolean perPersonSubfolder) throws IOException {
         if (ctx == null) {
             return false;
         }
@@ -631,20 +609,9 @@ public final class LocketVipStore {
             String[] extAndMime = resolveExtensionAndMime(effectiveVideo, finalUrl, contentType);
             String fileName = "Locket_VIP_" + authorTag + "_" + ts + "_" + shortHash(item.uid) + extAndMime[0];
             try (InputStream in = conn.getInputStream()) {
-                boolean saved = LocketGallerySaver.saveStreamToRelativePath(
-                        ctx,
-                        in,
-                        relativeFolder,
-                        fileName,
-                        extAndMime[1],
-                        effectiveVideo,
-                        dateMs,
-                        MAX_MEDIA_BYTES,
-                        false,
-                        false,
-                        out -> LocketGallerySaver.copyBoundedNonEmpty(in, out, MAX_MEDIA_BYTES, true),
-                        TAG
-                );
+                boolean saved = LocketGallerySaver.saveStreamToRelativePath(ctx, in, relativeFolder, fileName,
+                        extAndMime[1], effectiveVideo, dateMs, MAX_MEDIA_BYTES, false, false,
+                        out -> LocketGallerySaver.copyBoundedNonEmpty(in, out, MAX_MEDIA_BYTES, true), TAG);
                 if (saved) {
                     LocketLogger.d(TAG, "Archived VIP moment -> " + relativeFolder + "/" + fileName);
                 }
@@ -657,17 +624,17 @@ public final class LocketVipStore {
 
     public static String[] resolveExtensionAndMime(boolean isVideo, String url, String contentType) {
         if (isVideo) {
-            return new String[]{".mp4", "video/mp4"};
+            return new String[] {".mp4", "video/mp4"};
         }
         String ct = contentType != null ? contentType.toLowerCase(Locale.US) : "";
         String lowerUrl = url != null ? url.toLowerCase(Locale.US) : "";
         if (ct.contains("webp") || lowerUrl.contains(".webp")) {
-            return new String[]{".webp", "image/webp"};
+            return new String[] {".webp", "image/webp"};
         }
         if (ct.contains("png") || lowerUrl.contains(".png")) {
-            return new String[]{".png", "image/png"};
+            return new String[] {".png", "image/png"};
         }
-        return new String[]{".jpg", "image/jpeg"};
+        return new String[] {".jpg", "image/jpeg"};
     }
 
     public static String sanitizeFileTag(String name) {
@@ -1028,7 +995,7 @@ public final class LocketVipStore {
             return null;
         }
         try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
             long total = 0L;
             int n;

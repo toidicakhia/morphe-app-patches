@@ -37,9 +37,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketNotificationShieldPatch = bytecodePatch(
     name = "Notification privacy shield",
     description = "Silences push notifications (no sender or message previews) " +
-            "while on; widget updates pause too. Controlled by a Locket Extra " +
-            "switch (off by default).",
-    default = false
+        "while on; widget updates pause too. Controlled by a Locket Extra " +
+        "switch (off by default).",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -63,7 +63,7 @@ val locketNotificationShieldPatch = bytecodePatch(
                     return-void
                     :shield_off
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

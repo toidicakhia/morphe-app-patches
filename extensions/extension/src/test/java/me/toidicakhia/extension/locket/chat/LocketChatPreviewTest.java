@@ -7,12 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.view.Window;
-
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -97,35 +95,33 @@ class LocketChatPreviewTest {
 
     @Test
     void matchConversationPreventsShortSubstringAndNonInboxHits() {
-        LocketChatPreview.ConvoSnapshot shortMsg = new LocketChatPreview.ConvoSnapshot(
-                "c1", "u1", "Alice", "ok", 1000L, false);
-        LocketChatPreview.ConvoSnapshot normalMsg = new LocketChatPreview.ConvoSnapshot(
-                "c2", "u2", "Bob", "coffee later", 2000L, true);
+        LocketChatPreview.ConvoSnapshot shortMsg =
+                new LocketChatPreview.ConvoSnapshot("c1", "u1", "Alice", "ok", 1000L, false);
+        LocketChatPreview.ConvoSnapshot normalMsg =
+                new LocketChatPreview.ConvoSnapshot("c2", "u2", "Bob", "coffee later", 2000L, true);
         List<LocketChatPreview.ConvoSnapshot> convos = Arrays.asList(shortMsg, normalMsg);
 
         // Short message "ok" must NOT substring-match "Locket" even on inbox screen.
-        assertNull(LocketChatPreview.matchConversation(
-                Collections.singletonList("Locket"), convos, true));
+        assertNull(LocketChatPreview.matchConversation(Collections.singletonList("Locket"), convos, true));
 
         // Exact match for short message works on inbox screen.
-        LocketChatPreview.ConvoSnapshot exactHit = LocketChatPreview.matchConversation(
-                Collections.singletonList("ok"), convos, true);
+        LocketChatPreview.ConvoSnapshot exactHit =
+                LocketChatPreview.matchConversation(Collections.singletonList("ok"), convos, true);
         assertNotNull(exactHit);
         assertEquals("c1", exactHit.id);
 
         // Substring match >= 3 chars works on inbox screen.
-        LocketChatPreview.ConvoSnapshot subHit = LocketChatPreview.matchConversation(
-                Collections.singletonList("Bob: coffee later?"), convos, true);
+        LocketChatPreview.ConvoSnapshot subHit =
+                LocketChatPreview.matchConversation(Collections.singletonList("Bob: coffee later?"), convos, true);
         assertNotNull(subHit);
         assertEquals("c2", subHit.id);
 
         // Without inbox marker, peer name alone must NOT trigger (prevents camera/shutter hijacks).
-        assertNull(LocketChatPreview.matchConversation(
-                Collections.singletonList("Alice"), convos, false));
+        assertNull(LocketChatPreview.matchConversation(Collections.singletonList("Alice"), convos, false));
 
         // Without inbox marker, matching BOTH peer name and body succeeds.
-        LocketChatPreview.ConvoSnapshot bothHit = LocketChatPreview.matchConversation(
-                Arrays.asList("Bob", "coffee later"), convos, false);
+        LocketChatPreview.ConvoSnapshot bothHit =
+                LocketChatPreview.matchConversation(Arrays.asList("Bob", "coffee later"), convos, false);
         assertNotNull(bothHit);
         assertEquals("c2", bothHit.id);
     }
@@ -135,7 +131,7 @@ class LocketChatPreviewTest {
         assertFalse(LocketChatPreview.isAlreadyWrapped(null));
         Window.Callback plain = (Window.Callback) Proxy.newProxyInstance(
                 Window.Callback.class.getClassLoader(),
-                new Class<?>[]{Window.Callback.class},
+                new Class<?>[] {Window.Callback.class},
                 (proxy, method, args) -> null);
         assertFalse(LocketChatPreview.isAlreadyWrapped(plain));
     }

@@ -17,7 +17,7 @@ import me.toidicakhia.patches.w3schools.shared.Constants.W3S_SIGNATURE_SHA1
 val microGRESupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+        "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
@@ -38,14 +38,20 @@ val microGRESupportPatch = bytecodePatch(
         val vendorGroupId = gmsCoreVendorGroupId
 
         // Resolve and stub methods before rewriting "com.google.android.gms" strings in bytecode.
-        (GooglePlayUtilityFingerprint.methodOrNull
-            ?: throw PatchException("Could not find GooglePlayUtilityFingerprint.")).returnEarly(0)
-        (ServiceCheckFingerprint.methodOrNull
-            ?: throw PatchException("Could not find ServiceCheckFingerprint.")).returnEarly()
+        (
+            GooglePlayUtilityFingerprint.methodOrNull
+                ?: throw PatchException("Could not find GooglePlayUtilityFingerprint.")
+            ).returnEarly(0)
+        (
+            ServiceCheckFingerprint.methodOrNull
+                ?: throw PatchException("Could not find ServiceCheckFingerprint.")
+            ).returnEarly()
 
         // Force Android 14+ CredentialManager through CredentialProviderPlayServicesImpl -> MicroG.
-        (TryCreatePostUProviderFingerprint.methodOrNull
-            ?: throw PatchException("Could not find TryCreatePostUProviderFingerprint.")).returnEarly(null)
+        (
+            TryCreatePostUProviderFingerprint.methodOrNull
+                ?: throw PatchException("Could not find TryCreatePostUProviderFingerprint.")
+            ).returnEarly(null)
 
         // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
         // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when

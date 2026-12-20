@@ -2,9 +2,9 @@ package me.toidicakhia.patches.wifikey
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
+import kotlin.test.*
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import kotlin.test.*
 
 class WiFiKeyMicroGPatchTest {
 

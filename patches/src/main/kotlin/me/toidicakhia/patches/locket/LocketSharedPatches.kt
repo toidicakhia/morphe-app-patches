@@ -21,16 +21,17 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31t
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ExceptionHandler
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.TryBlock
@@ -43,7 +44,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -60,41 +60,40 @@ internal fun requireLocalRegisters(method: Method, minLocals: Int, label: String
     val localRegisters = implementation.registerCount - paramRegisters
     if (localRegisters < minLocals) {
         throw PatchException(
-            "Expected at least $minLocals local registers in $label, found $localRegisters."
+            "Expected at least $minLocals local registers in $label, found $localRegisters.",
         )
     }
     return localRegisters
 }
 
-internal fun extractArgRegister(instruction: Instruction, argSlot: Int, label: String): Int =
-    when (instruction) {
-        is FiveRegisterInstruction -> {
-            if (argSlot < 0 || argSlot >= instruction.registerCount) {
-                throw PatchException(
-                    "Invalid argument slot $argSlot for 35c invoke in $label (registerCount=${instruction.registerCount})."
-                )
-            }
-            when (argSlot) {
-                0 -> instruction.registerC
-                1 -> instruction.registerD
-                2 -> instruction.registerE
-                3 -> instruction.registerF
-                4 -> instruction.registerG
-                else -> throw PatchException("Invalid argument slot $argSlot for 35c invoke in $label.")
-            }
+internal fun extractArgRegister(instruction: Instruction, argSlot: Int, label: String): Int = when (instruction) {
+    is FiveRegisterInstruction -> {
+        if (argSlot < 0 || argSlot >= instruction.registerCount) {
+            throw PatchException(
+                "Invalid argument slot $argSlot for 35c invoke in $label (registerCount=${instruction.registerCount}).",
+            )
         }
-        is RegisterRangeInstruction -> {
-            if (argSlot < 0 || argSlot >= instruction.registerCount) {
-                throw PatchException(
-                    "Invalid argument slot $argSlot for 3rc invoke in $label (registerCount=${instruction.registerCount})."
-                )
-            }
-            instruction.startRegister + argSlot
+        when (argSlot) {
+            0 -> instruction.registerC
+            1 -> instruction.registerD
+            2 -> instruction.registerE
+            3 -> instruction.registerF
+            4 -> instruction.registerG
+            else -> throw PatchException("Invalid argument slot $argSlot for 35c invoke in $label.")
         }
-        else -> throw PatchException(
-            "Unexpected instruction type ${instruction.javaClass.simpleName} (${instruction.opcode}) in $label."
-        )
     }
+    is RegisterRangeInstruction -> {
+        if (argSlot < 0 || argSlot >= instruction.registerCount) {
+            throw PatchException(
+                "Invalid argument slot $argSlot for 3rc invoke in $label (registerCount=${instruction.registerCount}).",
+            )
+        }
+        instruction.startRegister + argSlot
+    }
+    else -> throw PatchException(
+        "Unexpected instruction type ${instruction.javaClass.simpleName} (${instruction.opcode}) in $label.",
+    )
+}
 
 internal fun lastReturnVoidIndex(method: MutableMethod, label: String): Int {
     val implementation = method.implementation
@@ -106,45 +105,19 @@ internal fun lastReturnVoidIndex(method: MutableMethod, label: String): Int {
     return returnIndex
 }
 
-internal fun isRegisterClobbered(
-    instructions: List<Instruction>,
-    startIndex: Int,
-    endExclusive: Int,
-    targetReg: Int,
-): Boolean = (startIndex until endExclusive).any { idx ->
+internal fun isRegisterClobbered(instructions: List<Instruction>, startIndex: Int,
+    endExclusive: Int, targetReg: Int): Boolean = (startIndex until endExclusive).any { idx ->
     val insn = instructions[idx]
     val regA = (insn as? OneRegisterInstruction)?.registerA
     (insn.opcode.setsRegister() && regA == targetReg) ||
         (insn.opcode.setsWideRegister() && regA == targetReg - 1)
 }
 
-private val BOOLEAN_SETTING_OPCODES = setOf(
-    Opcode.IGET_BOOLEAN,
-    Opcode.SGET_BOOLEAN,
-    Opcode.AGET_BOOLEAN,
-    Opcode.MOVE,
-    Opcode.MOVE_FROM16,
-    Opcode.MOVE_16,
-    Opcode.MOVE_RESULT,
-    Opcode.XOR_INT,
-    Opcode.XOR_INT_2ADDR,
-    Opcode.XOR_INT_LIT8,
-    Opcode.XOR_INT_LIT16,
-    Opcode.OR_INT,
-    Opcode.OR_INT_2ADDR,
-    Opcode.OR_INT_LIT8,
-    Opcode.OR_INT_LIT16,
-    Opcode.AND_INT,
-    Opcode.AND_INT_2ADDR,
-    Opcode.AND_INT_LIT8,
-    Opcode.AND_INT_LIT16,
-    Opcode.INSTANCE_OF,
-    Opcode.CMPL_FLOAT,
-    Opcode.CMPG_FLOAT,
-    Opcode.CMPL_DOUBLE,
-    Opcode.CMPG_DOUBLE,
-    Opcode.CMP_LONG,
-)
+private val BOOLEAN_SETTING_OPCODES = setOf(Opcode.IGET_BOOLEAN, Opcode.SGET_BOOLEAN, Opcode.AGET_BOOLEAN, Opcode.MOVE,
+    Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_RESULT, Opcode.XOR_INT, Opcode.XOR_INT_2ADDR, Opcode.XOR_INT_LIT8,
+    Opcode.XOR_INT_LIT16, Opcode.OR_INT, Opcode.OR_INT_2ADDR, Opcode.OR_INT_LIT8, Opcode.OR_INT_LIT16, Opcode.AND_INT,
+    Opcode.AND_INT_2ADDR, Opcode.AND_INT_LIT8, Opcode.AND_INT_LIT16, Opcode.INSTANCE_OF, Opcode.CMPL_FLOAT,
+    Opcode.CMPG_FLOAT, Opcode.CMPL_DOUBLE, Opcode.CMPG_DOUBLE, Opcode.CMP_LONG)
 
 internal fun isBooleanSettingWrite(instruction: Instruction, targetReg: Int): Boolean {
     if ((instruction as? OneRegisterInstruction)?.registerA != targetReg) return false
@@ -202,35 +175,14 @@ private fun overwritesRegister(insn: Instruction, reg: Int): Boolean {
     }
 }
 
-private val RETURN_OR_THROW_OPCODES = setOf(
-    Opcode.RETURN_VOID,
-    Opcode.RETURN,
-    Opcode.RETURN_WIDE,
-    Opcode.RETURN_OBJECT,
-    Opcode.THROW,
-)
+private val RETURN_OR_THROW_OPCODES = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE,
+    Opcode.RETURN_OBJECT, Opcode.THROW)
 
-private val CONDITIONAL_BRANCH_OPCODES = setOf(
-    Opcode.IF_EQ,
-    Opcode.IF_NE,
-    Opcode.IF_LT,
-    Opcode.IF_GE,
-    Opcode.IF_GT,
-    Opcode.IF_LE,
-    Opcode.IF_EQZ,
-    Opcode.IF_NEZ,
-    Opcode.IF_LTZ,
-    Opcode.IF_GEZ,
-    Opcode.IF_GTZ,
-    Opcode.IF_LEZ,
-)
+private val CONDITIONAL_BRANCH_OPCODES = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT,
+    Opcode.IF_LE, Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
 
-internal fun isLocalRegisterDeadAfter(
-    method: Method,
-    instructions: List<Instruction>,
-    startIndex: Int,
-    candidateReg: Int,
-): Boolean {
+internal fun isLocalRegisterDeadAfter(method: Method, instructions: List<Instruction>,
+    startIndex: Int, candidateReg: Int): Boolean {
     val locals = localRegisterCount(method) ?: return false
     if (candidateReg !in 0 until locals || startIndex !in instructions.indices) return false
     val implementation = method.implementation ?: return false
@@ -244,12 +196,11 @@ internal fun isLocalRegisterDeadAfter(
         offset += instructions[i].codeUnits
     }
 
-    fun resolveBranchTarget(idx: Int, insn: OffsetInstruction): Int? =
-        if (insn is BuilderOffsetInstruction) {
-            insn.target.location.index.takeIf { it in instructions.indices }
-        } else {
-            offsetToIndex[offsets[idx] + insn.codeOffset]
-        }
+    fun resolveBranchTarget(idx: Int, insn: OffsetInstruction): Int? = if (insn is BuilderOffsetInstruction) {
+        insn.target.location.index.takeIf { it in instructions.indices }
+    } else {
+        offsetToIndex[offsets[idx] + insn.codeOffset]
+    }
 
     fun resolveTryHandlers(tryBlock: TryBlock<out ExceptionHandler>, idx: Int): List<Int>? {
         if (tryBlock is BuilderTryBlock) {
@@ -333,13 +284,8 @@ internal fun isLocalRegisterDeadAfter(
     return true
 }
 
-internal fun findDeadLowLocalRegister(
-    method: Method,
-    instructions: List<Instruction>,
-    startIndex: Int,
-    preferred: Int = 2,
-    excluded: Set<Int> = emptySet(),
-): Int? {
+internal fun findDeadLowLocalRegister(method: Method, instructions: List<Instruction>, startIndex: Int,
+    preferred: Int = 2, excluded: Set<Int> = emptySet()): Int? {
     val locals = localRegisterCount(method) ?: return null
     val candidates = (listOf(preferred) + (0 until minOf(16, locals))).distinct()
     return candidates.firstOrNull { reg ->
@@ -350,7 +296,7 @@ internal fun findDeadLowLocalRegister(
 }
 
 internal val locketSettingsInitPatch = bytecodePatch(
-    description = "Initializes LocketSettings when LocketApplication starts."
+    description = "Initializes LocketSettings when LocketApplication starts.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
@@ -363,7 +309,7 @@ internal val locketSettingsInitPatch = bytecodePatch(
 }
 
 internal val locketCameraControlsPatch = bytecodePatch(
-    description = "Forwards camera control visibility updates to LocketCameraControls."
+    description = "Forwards camera control visibility updates to LocketCameraControls.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
@@ -377,7 +323,7 @@ internal val locketCameraControlsPatch = bytecodePatch(
                     move/from16 v0, p0
                     move-object/from16 v1, p3
                     invoke-static {v0, v1}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

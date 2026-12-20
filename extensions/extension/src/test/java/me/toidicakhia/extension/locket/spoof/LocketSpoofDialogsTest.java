@@ -38,7 +38,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
 import org.junit.jupiter.api.Test;
 
 class LocketSpoofDialogsTest {
@@ -118,8 +117,8 @@ class LocketSpoofDialogsTest {
         jan31.set(2026, Calendar.JANUARY, 31, 14, 25, 0);
         jan31.set(Calendar.MILLISECOND, 0);
 
-        long updatedMillis = LocketSpoofDialogs.applyDatePickerSelection(
-                jan31.getTimeInMillis(), 2026, Calendar.FEBRUARY, 15);
+        long updatedMillis =
+                LocketSpoofDialogs.applyDatePickerSelection(jan31.getTimeInMillis(), 2026, Calendar.FEBRUARY, 15);
         Calendar updated = Calendar.getInstance();
         updated.setTimeInMillis(updatedMillis);
 
@@ -256,12 +255,7 @@ class LocketSpoofDialogsTest {
         }
     }
 
-    private static Set<String> scanInvokedMethods(
-            byte[] code,
-            String[] utf8,
-            int[] refNameAndType,
-            int[] natName
-    ) {
+    private static Set<String> scanInvokedMethods(byte[] code, String[] utf8, int[] refNameAndType, int[] natName) {
         Set<String> invoked = new HashSet<>();
         int pc = 0;
         while (pc < code.length) {
@@ -302,25 +296,33 @@ class LocketSpoofDialogsTest {
         if (op == 0xC5) { // multianewarray
             return 4;
         }
-        if (op == 0x11 || op == 0x13 || op == 0x14 || op == 0x84
+        if (op == 0x11
+                || op == 0x13
+                || op == 0x14
+                || op == 0x84
                 || (op >= 0x99 && op <= 0xA8)
                 || (op >= 0xB2 && op <= 0xB8)
-                || op == 0xBB || op == 0xBD || op == 0xC0 || op == 0xC1
-                || op == 0xC6 || op == 0xC7) {
+                || op == 0xBB
+                || op == 0xBD
+                || op == 0xC0
+                || op == 0xC1
+                || op == 0xC6
+                || op == 0xC7) {
             return 3;
         }
-        if (op == 0x10 || op == 0x12 || (op >= 0x15 && op <= 0x19)
-                || (op >= 0x36 && op <= 0x3A) || op == 0xA9 || op == 0xBC) {
+        if (op == 0x10
+                || op == 0x12
+                || (op >= 0x15 && op <= 0x19)
+                || (op >= 0x36 && op <= 0x3A)
+                || op == 0xA9
+                || op == 0xBC) {
             return 2;
         }
         return 1;
     }
 
     private static int readInt(byte[] b, int off) {
-        return ((b[off] & 0xFF) << 24)
-                | ((b[off + 1] & 0xFF) << 16)
-                | ((b[off + 2] & 0xFF) << 8)
-                | (b[off + 3] & 0xFF);
+        return ((b[off] & 0xFF) << 24) | ((b[off + 1] & 0xFF) << 16) | ((b[off + 2] & 0xFF) << 8) | (b[off + 3] & 0xFF);
     }
 
     private static void skipAttributes(DataInputStream in) throws IOException {

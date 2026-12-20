@@ -6,15 +6,15 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction51l
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.locket.ui.findOledDarkLiteralIndices
 import me.toidicakhia.patches.locket.ui.isDarkSurfaceLiteral
 import me.toidicakhia.patches.locket.ui.isEligibleOledClass
 import me.toidicakhia.patches.locket.ui.isLocketUiPackage
 import me.toidicakhia.patches.locket.ui.locketOledBlackPatch
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class LocketOledBlackPatchTest {
     private val composeColorRef = ImmutableMethodReference("Lzs2;", "d", listOf("J"), "J")
@@ -41,22 +41,12 @@ class LocketOledBlackPatchTest {
 
     @Test
     fun `package scoping excludes third-party and platform libraries`() {
-        val rejected = listOf(
-            "Lcom/google/android/gms/internal/Foo;",
-            "Lcom/google/protobuf/WireFormat;",
-            "Lokhttp3/internal/http2/Http2;",
-            "Lio/sentry/SentryOptions;",
-            "Lorg/bouncycastle/crypto/Foo;",
-            "Landroidx/compose/ui/graphics/Color;",
-            "Lkotlin/text/StringsKt;",
-            "Lkotlinx/coroutines/Job;",
-            "Landroid/graphics/Color;",
-            "Lme/toidicakhia/extension/locket/ui/LocketOledTheme;",
-            "Lcom/appsflyer/internal/AFa1ySDK;",
-            "Lcom/amplitude/android/Configuration;",
-            "Ljava/lang/Long;",
-            "Ljavax/crypto/Cipher;",
-        )
+        val rejected = listOf("Lcom/google/android/gms/internal/Foo;", "Lcom/google/protobuf/WireFormat;",
+            "Lokhttp3/internal/http2/Http2;", "Lio/sentry/SentryOptions;", "Lorg/bouncycastle/crypto/Foo;",
+            "Landroidx/compose/ui/graphics/Color;", "Lkotlin/text/StringsKt;", "Lkotlinx/coroutines/Job;",
+            "Landroid/graphics/Color;", "Lme/toidicakhia/extension/locket/ui/LocketOledTheme;",
+            "Lcom/appsflyer/internal/AFa1ySDK;", "Lcom/amplitude/android/Configuration;",
+            "Ljava/lang/Long;", "Ljavax/crypto/Cipher;")
         for (classType in rejected) {
             assertFalse(isEligibleOledClass(classType), "Expected third-party/platform class to be excluded: $classType")
         }
@@ -79,45 +69,25 @@ class LocketOledBlackPatchTest {
         val callOther = ImmutableInstruction35c(Opcode.INVOKE_STATIC, 4, 0, 1, 2, 3, 0, unrelatedCallRef)
 
         // Third-party class ignored even if it calls Compose Color(J)
-        assertEquals(
-            emptyList(),
-            findOledDarkLiteralIndices("Lcom/google/android/material/Colors;", listOf(constDark, callCompose)),
-        )
-        assertEquals(
-            emptyList(),
-            findOledDarkLiteralIndices("Lokhttp3/internal/Frame;", listOf(constDark, callCompose)),
-        )
-        assertEquals(
-            emptyList(),
-            findOledDarkLiteralIndices("Lio/sentry/Sentry;", listOf(constDark, callCompose)),
-        )
+        assertEquals(emptyList(),
+            findOledDarkLiteralIndices("Lcom/google/android/material/Colors;", listOf(constDark, callCompose)))
+        assertEquals(emptyList(),
+            findOledDarkLiteralIndices("Lokhttp3/internal/Frame;", listOf(constDark, callCompose)))
+        assertEquals(emptyList(), findOledDarkLiteralIndices("Lio/sentry/Sentry;", listOf(constDark, callCompose)))
 
         // Obfuscated non-color method without Lzs2;->d(J)J must NOT be rewritten
-        assertEquals(
-            emptyList(),
-            findOledDarkLiteralIndices("Labc;", listOf(constDark, callOther)),
-        )
+        assertEquals(emptyList(), findOledDarkLiteralIndices("Labc;", listOf(constDark, callOther)))
 
         // Obfuscated method calling Lzs2;->d(J)J IS rewritten (only dark CONST_WIDE)
-        assertEquals(
-            listOf(0),
-            findOledDarkLiteralIndices("Labc;", listOf(constDark, constBright, constNarrow, callCompose)),
-        )
-        assertEquals(
-            listOf(1),
-            findOledDarkLiteralIndices("Labc;", listOf(constBright, constDark, callComposeRange)),
-        )
+        assertEquals(listOf(0),
+            findOledDarkLiteralIndices("Labc;", listOf(constDark, constBright, constNarrow, callCompose)))
+        assertEquals(listOf(1), findOledDarkLiteralIndices("Labc;", listOf(constBright, constDark, callComposeRange)))
 
         // Locket UI package IS eligible directly
-        assertEquals(
-            listOf(0),
-            findOledDarkLiteralIndices("Lcom/locket/ui/Palette;", listOf(constDark, constBright)),
-        )
+        assertEquals(listOf(0), findOledDarkLiteralIndices("Lcom/locket/ui/Palette;", listOf(constDark, constBright)))
         // Locket data/firebase package without Lzs2;->d(J)J is NOT rewritten
-        assertEquals(
-            emptyList(),
-            findOledDarkLiteralIndices("Lcom/locket/data/firebase/WidgetPushService;", listOf(constDark, callOther)),
-        )
+        assertEquals(emptyList(),
+            findOledDarkLiteralIndices("Lcom/locket/data/firebase/WidgetPushService;", listOf(constDark, callOther)))
 
         // Patch metadata sanity
         assertEquals("Pure black for OLED screens", locketOledBlackPatch.name)

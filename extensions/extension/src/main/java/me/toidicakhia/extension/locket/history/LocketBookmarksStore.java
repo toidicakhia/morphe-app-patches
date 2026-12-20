@@ -34,11 +34,6 @@ import android.os.Looper;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -69,9 +64,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Atomic Bookmarks Vault store persisting bookmarked moments in
@@ -125,8 +122,7 @@ public final class LocketBookmarksStore {
     private static volatile File rootFilesDir;
     private static volatile boolean loaded;
 
-    private LocketBookmarksStore() {
-    }
+    private LocketBookmarksStore() {}
 
     public interface SaveCallback {
         void onComplete(boolean success, String message);
@@ -144,18 +140,9 @@ public final class LocketBookmarksStore {
         public final String localImagePath;
         public final String localVideoPath;
 
-        public BookmarkEntry(
-                String canonicalUid,
-                String userUid,
-                String senderName,
-                String thumbnailUrl,
-                String videoUrl,
-                String caption,
-                long dateSeconds,
-                long bookmarkedAtMs,
-                String localImagePath,
-                String localVideoPath
-        ) {
+        public BookmarkEntry(String canonicalUid, String userUid, String senderName, String thumbnailUrl,
+                String videoUrl, String caption, long dateSeconds, long bookmarkedAtMs,
+                String localImagePath, String localVideoPath) {
             this.canonicalUid = cleanUid(canonicalUid);
             this.userUid = safeTrim(userUid);
             this.senderName = safeTrim(senderName);
@@ -173,18 +160,9 @@ public final class LocketBookmarksStore {
         }
 
         public BookmarkEntry withLocalPaths(String newImagePath, String newVideoPath) {
-            return new BookmarkEntry(
-                    canonicalUid,
-                    userUid,
-                    senderName,
-                    thumbnailUrl,
-                    videoUrl,
-                    caption,
-                    dateSeconds,
-                    bookmarkedAtMs,
-                    newImagePath != null ? newImagePath : localImagePath,
-                    newVideoPath != null ? newVideoPath : localVideoPath
-            );
+            return new BookmarkEntry(canonicalUid, userUid, senderName, thumbnailUrl, videoUrl, caption, dateSeconds,
+                    bookmarkedAtMs, newImagePath != null ? newImagePath : localImagePath,
+                    newVideoPath != null ? newVideoPath : localVideoPath);
         }
     }
 
@@ -208,8 +186,8 @@ public final class LocketBookmarksStore {
     }
 
     public static void toggleBookmarkAsync(Context context, LocketHistoryMoment moment, ToggleCallback cb) {
-        final Context appCtx = context != null && context.getApplicationContext() != null
-                ? context.getApplicationContext() : context;
+        final Context appCtx =
+                context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
         IO_EXECUTOR.execute(() -> {
             boolean added = toggleBookmark(appCtx, moment);
             if (cb != null) {
@@ -219,8 +197,8 @@ public final class LocketBookmarksStore {
     }
 
     public static void removeBookmarkAsync(Context context, String uid, Runnable onDone) {
-        final Context appCtx = context != null && context.getApplicationContext() != null
-                ? context.getApplicationContext() : context;
+        final Context appCtx =
+                context != null && context.getApplicationContext() != null ? context.getApplicationContext() : context;
         IO_EXECUTOR.execute(() -> {
             removeBookmark(appCtx, uid);
             if (onDone != null) {
@@ -299,7 +277,7 @@ public final class LocketBookmarksStore {
 
     static void flushIoForTest() {
         try {
-            IO_EXECUTOR.submit(() -> { }).get(5L, TimeUnit.SECONDS);
+            IO_EXECUTOR.submit(() -> {}).get(5L, TimeUnit.SECONDS);
         } catch (Exception ignored) {
         }
     }
@@ -316,18 +294,8 @@ public final class LocketBookmarksStore {
         ensureInitialized(context);
         ensureLoaded();
         String displayName = moment.resolvedDisplayName();
-        BookmarkEntry entry = new BookmarkEntry(
-                moment.uid,
-                moment.authorUid,
-                displayName,
-                moment.thumbnailUrl,
-                moment.videoUrl,
-                moment.caption,
-                moment.dateSeconds,
-                System.currentTimeMillis(),
-                "",
-                ""
-        );
+        BookmarkEntry entry = new BookmarkEntry(moment.uid, moment.authorUid, displayName, moment.thumbnailUrl,
+                moment.videoUrl, moment.caption, moment.dateSeconds, System.currentTimeMillis(), "", "");
         final boolean added;
         final BookmarkEntry removedEntry;
         final long uidGen;
@@ -461,11 +429,7 @@ public final class LocketBookmarksStore {
      * Exports a bookmarked moment to {@value #BOOKMARKS_GALLERY_DIR} using cached offline media
      * when available (with caption-pill rendering for photos) or HTTPS fallback.
      */
-    public static void saveBookmarkToGallery(
-            Context context,
-            BookmarkEntry entry,
-            SaveCallback callback
-    ) {
+    public static void saveBookmarkToGallery(Context context, BookmarkEntry entry, SaveCallback callback) {
         if (context == null || entry == null) {
             deliverSaveCallback(callback, false, "Nothing to save");
             return;
@@ -475,10 +439,10 @@ public final class LocketBookmarksStore {
                     != PackageManager.PERMISSION_GRANTED) {
                 if (context instanceof Activity) {
                     try {
-                        ((Activity) context).requestPermissions(
-                                new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
-                                PERMISSION_REQUEST_WRITE_STORAGE
-                        );
+                        ((Activity) context)
+                                .requestPermissions(
+                                        new String[] {Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                                        PERMISSION_REQUEST_WRITE_STORAGE);
                     } catch (RuntimeException ignored) {
                     }
                 }
@@ -486,8 +450,7 @@ public final class LocketBookmarksStore {
                 return;
             }
         }
-        final Context appCtx = context.getApplicationContext() != null
-                ? context.getApplicationContext() : context;
+        final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         MEDIA_EXECUTOR.execute(() -> {
             try {
                 ensureInitialized(appCtx);
@@ -498,8 +461,8 @@ public final class LocketBookmarksStore {
                 boolean isVideo = entry.isVideo();
                 long tsMs = entry.dateSeconds > 0L ? entry.dateSeconds * 1000L : System.currentTimeMillis();
 
-                File localFile = resolveExistingLocalFile(
-                        isVideo ? entry.localVideoPath : entry.localImagePath, mediaDir);
+                File localFile =
+                        resolveExistingLocalFile(isVideo ? entry.localVideoPath : entry.localImagePath, mediaDir);
                 if (localFile == null && isVideo && entry.videoUrl.isEmpty()) {
                     // Video entry with missing local video & empty videoUrl -> fall back to photo/thumbnail.
                     isVideo = false;
@@ -516,15 +479,13 @@ public final class LocketBookmarksStore {
                             : null;
                     if (rendered != null && rendered.length > 0) {
                         try (ByteArrayInputStream bais = new ByteArrayInputStream(rendered)) {
-                            saved = LocketGallerySaver.saveStreamToRelativePath(
-                                    appCtx, bais, BOOKMARKS_GALLERY_DIR, fileName, mime, false, tsMs,
-                                    MAX_IMAGE_BYTES, TAG);
+                            saved = LocketGallerySaver.saveStreamToRelativePath(appCtx, bais, BOOKMARKS_GALLERY_DIR,
+                                    fileName, mime, false, tsMs, MAX_IMAGE_BYTES, TAG);
                         }
                     } else {
                         try (FileInputStream fis = new FileInputStream(localFile)) {
-                            saved = LocketGallerySaver.saveStreamToRelativePath(
-                                    appCtx, fis, BOOKMARKS_GALLERY_DIR, fileName, mime, isVideo, tsMs,
-                                    isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES, TAG);
+                            saved = LocketGallerySaver.saveStreamToRelativePath(appCtx, fis, BOOKMARKS_GALLERY_DIR,
+                                    fileName, mime, isVideo, tsMs, isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES, TAG);
                         }
                     }
                 } else {
@@ -533,11 +494,11 @@ public final class LocketBookmarksStore {
                         deliverSaveCallback(callback, false, "Media not available offline");
                         return;
                     }
-                    saved = downloadHttpsToGallery(appCtx, remoteUrl, entry.canonicalUid, isVideo, tsMs,
-                            isVideo ? "" : entry.caption);
+                    saved = downloadHttpsToGallery(appCtx, remoteUrl, entry.canonicalUid, isVideo,
+                            tsMs, isVideo ? "" : entry.caption);
                 }
-                deliverSaveCallback(callback, saved,
-                        saved ? "Saved to " + BOOKMARKS_GALLERY_DIR : "Failed to save bookmark");
+                deliverSaveCallback(callback,
+                        saved, saved ? "Saved to " + BOOKMARKS_GALLERY_DIR : "Failed to save bookmark");
             } catch (IOException | RuntimeException ex) {
                 LocketLogger.w(TAG, "Bookmark export failed", ex);
                 deliverSaveCallback(callback, false, "Save failed");
@@ -555,8 +516,7 @@ public final class LocketBookmarksStore {
         try {
             String rootCanon = rootDir.getCanonicalPath();
             String fileCanon = candidate.getCanonicalPath();
-            String prefix = rootCanon.endsWith(File.separator)
-                    ? rootCanon : (rootCanon + File.separator);
+            String prefix = rootCanon.endsWith(File.separator) ? rootCanon : (rootCanon + File.separator);
             return fileCanon.startsWith(prefix) && fileCanon.length() > prefix.length();
         } catch (IOException | SecurityException ex) {
             return false;
@@ -570,8 +530,7 @@ public final class LocketBookmarksStore {
         StringBuilder sb = new StringBuilder(Math.min(48, uid.length()));
         for (int i = 0; i < uid.length() && sb.length() < 48; i++) {
             char c = uid.charAt(i);
-            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-                    || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
                 sb.append(c);
             } else {
                 sb.append('_');
@@ -774,18 +733,9 @@ public final class LocketBookmarksStore {
         }
         String localImg = confinePathOrEmpty(obj.optString("localImagePath", ""), mediaDir);
         String localVid = confinePathOrEmpty(obj.optString("localVideoPath", ""), mediaDir);
-        return new BookmarkEntry(
-                uid,
-                obj.optString("userUid", ""),
-                obj.optString("senderName", ""),
-                obj.optString("thumbnailUrl", ""),
-                obj.optString("videoUrl", ""),
-                obj.optString("caption", ""),
-                obj.optLong("dateSeconds", 0L),
-                obj.optLong("bookmarkedAtMs", 0L),
-                localImg,
-                localVid
-        );
+        return new BookmarkEntry(uid, obj.optString("userUid", ""), obj.optString("senderName", ""),
+                obj.optString("thumbnailUrl", ""), obj.optString("videoUrl", ""), obj.optString("caption", ""),
+                obj.optLong("dateSeconds", 0L), obj.optLong("bookmarkedAtMs", 0L), localImg, localVid);
     }
 
     private static String confinePathOrEmpty(String path, File mediaDir) {
@@ -810,7 +760,7 @@ public final class LocketBookmarksStore {
                     File imgDest = new File(mediaDir, stem + ".jpg");
                     if (isPathConfinedToDir(imgDest, mediaDir)
                             && downloadToFile(entry.thumbnailUrl, imgDest, MAX_IMAGE_BYTES,
-                            entry.canonicalUid, expectedGen)) {
+                                    entry.canonicalUid, expectedGen)) {
                         localImg = imgDest.getAbsolutePath();
                     }
                 }
@@ -818,7 +768,7 @@ public final class LocketBookmarksStore {
                     File vidDest = new File(mediaDir, stem + ".mp4");
                     if (isPathConfinedToDir(vidDest, mediaDir)
                             && downloadToFile(entry.videoUrl, vidDest, MAX_VIDEO_BYTES,
-                            entry.canonicalUid, expectedGen)) {
+                                    entry.canonicalUid, expectedGen)) {
                         localVid = vidDest.getAbsolutePath();
                     }
                 }
@@ -847,14 +797,10 @@ public final class LocketBookmarksStore {
         });
     }
 
-    private static boolean downloadToFile(
-            String url, File dest, long maxBytes, String canonicalUid, long expectedGen
-    ) {
+    private static boolean downloadToFile(String url, File dest, long maxBytes, String canonicalUid, long expectedGen) {
         HttpURLConnection conn = null;
-        File tmp = new File(
-                dest.getParentFile(),
-                dest.getName() + ".part." + Thread.currentThread().getId() + "." + PART_SEQ.incrementAndGet()
-        );
+        File tmp = new File(dest.getParentFile(),
+                dest.getName() + ".part." + Thread.currentThread().getId() + "." + PART_SEQ.incrementAndGet());
         boolean committed = false;
         try {
             conn = LocketVipStore.openValidatedMediaConnection(url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
@@ -866,7 +812,7 @@ public final class LocketBookmarksStore {
                 return false;
             }
             try (InputStream in = conn.getInputStream();
-                 FileOutputStream fos = new FileOutputStream(tmp, false)) {
+                    FileOutputStream fos = new FileOutputStream(tmp, false)) {
                 if (!LocketGallerySaver.copyBoundedNonEmpty(in, fos, maxBytes, false)) {
                     return false;
                 }
@@ -904,16 +850,10 @@ public final class LocketBookmarksStore {
         }
     }
 
-    private static boolean downloadHttpsToGallery(
-            Context appCtx,
-            String url,
-            String canonicalUid,
-            boolean isVideo,
-            long tsMs,
-            String caption
-    ) throws IOException {
-        HttpURLConnection conn = LocketVipStore.openValidatedMediaConnection(
-                url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+    private static boolean downloadHttpsToGallery(Context appCtx, String url, String canonicalUid, boolean isVideo,
+            long tsMs, String caption)
+            throws IOException {
+        HttpURLConnection conn = LocketVipStore.openValidatedMediaConnection(url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
         if (conn == null) {
             return false;
         }
@@ -941,14 +881,14 @@ public final class LocketBookmarksStore {
                 String outMime = useRendered ? "image/jpeg" : extAndMime[1];
                 String fileName = buildGalleryFileName(tsMs, canonicalUid, outExt);
                 try (ByteArrayInputStream bais = new ByteArrayInputStream(payload)) {
-                    return LocketGallerySaver.saveStreamToRelativePath(
-                            appCtx, bais, BOOKMARKS_GALLERY_DIR, fileName, outMime, false, tsMs, cap, TAG);
+                    return LocketGallerySaver.saveStreamToRelativePath(appCtx, bais, BOOKMARKS_GALLERY_DIR, fileName,
+                            outMime, false, tsMs, cap, TAG);
                 }
             }
             String fileName = buildGalleryFileName(tsMs, canonicalUid, extAndMime[0]);
             try (InputStream in = conn.getInputStream()) {
-                return LocketGallerySaver.saveStreamToRelativePath(
-                        appCtx, in, BOOKMARKS_GALLERY_DIR, fileName, extAndMime[1], isVideo, tsMs, cap, TAG);
+                return LocketGallerySaver.saveStreamToRelativePath(appCtx, in, BOOKMARKS_GALLERY_DIR, fileName,
+                        extAndMime[1], isVideo, tsMs, cap, TAG);
             }
         } finally {
             conn.disconnect();
@@ -1043,8 +983,8 @@ public final class LocketBookmarksStore {
             tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
             int maxTextWidth = Math.max(120, Math.round(w * 0.78f));
-            StaticLayout layout = StaticLayout.Builder
-                    .obtain(caption.trim(), 0, caption.trim().length(), tp, maxTextWidth)
+            StaticLayout layout = StaticLayout.Builder.obtain(caption.trim(), 0, caption.trim().length(),
+                            tp, maxTextWidth)
                     .setAlignment(Layout.Alignment.ALIGN_CENTER)
                     .setMaxLines(3)
                     .build();
@@ -1089,8 +1029,7 @@ public final class LocketBookmarksStore {
         IO_EXECUTOR.execute(() -> {
             synchronized (MEDIA_FILE_LOCK) {
                 synchronized (LOCK) {
-                    if (ENTRIES.containsKey(entry.canonicalUid)
-                            || getUidGenLocked(entry.canonicalUid) != expectedGen) {
+                    if (ENTRIES.containsKey(entry.canonicalUid) || getUidGenLocked(entry.canonicalUid) != expectedGen) {
                         return;
                     }
                     UID_GENERATIONS.remove(entry.canonicalUid);

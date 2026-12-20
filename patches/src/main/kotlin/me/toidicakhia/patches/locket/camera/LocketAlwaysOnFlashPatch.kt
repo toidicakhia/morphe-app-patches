@@ -49,38 +49,25 @@ private const val ALWAYS_ON_FLASH =
  * CameraX bind/rebind torch-off helper (`Lza2;->h1()V`), which checks
  * `hasFlashUnit` on `Lza2.P0` and invokes `Lls;->i(Z)Lg99;` with `false`.
  */
-private object LocketCameraRebindTorchOffFingerprint : Fingerprint(
-    definingClass = "Lza2;",
-    name = "h1",
-    parameters = emptyList(),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+private object LocketCameraRebindTorchOffFingerprint : Fingerprint(definingClass = "Lza2;", name = "h1",
+    parameters = emptyList(), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 @Suppress("unused")
 val locketAlwaysOnFlashPatch = bytecodePatch(
     name = "Always-on flash (hold icon)",
     description = "Hold the viewfinder flash icon to latch continuous rear CameraX LED torch " +
-            "or front-camera 100% screen brightness boost, with 1-tap off and automatic " +
-            "safety cleanup on review, camera flip, leaving camera, or backgrounding.",
-    default = true
+        "or front-camera 100% screen brightness boost, with 1-tap off and automatic " +
+        "safety cleanup on review, camera flip, leaving camera, or backgrounding.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(
-        locketSettingsInitPatch,
-        locketExtraMenuPatch,
-        locketCameraControlsPatch,
-        locketCameraZoomClampPatch
-    )
+    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch, locketCameraControlsPatch, locketCameraZoomClampPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, $SETTINGS->markAlwaysOnFlashPatchApplied()V"
-            )
+            addInstruction(1, "invoke-static {}, $SETTINGS->markAlwaysOnFlashPatchApplied()V")
         }
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
@@ -88,21 +75,21 @@ val locketAlwaysOnFlashPatch = bytecodePatch(
         onCreate.addInstruction(
             returnIndex,
             // Range form required: MainActivity.onCreate has .locals 16 (p0 == v16).
-            "invoke-static/range {p0 .. p0}, $ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V",
         )
 
         LocketCameraRebindTorchOffFingerprint.matchSingle().method.apply {
             val hasTorchOffCall = implementation?.instructions?.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 ref != null &&
-                        ref.definingClass == "Lls;" &&
-                        ref.name == "i" &&
-                        ref.parameterTypes == listOf("Z") &&
-                        ref.returnType == "Lg99;"
+                    ref.definingClass == "Lls;" &&
+                    ref.name == "i" &&
+                    ref.parameterTypes == listOf("Z") &&
+                    ref.returnType == "Lg99;"
             } == true
             if (!hasTorchOffCall) {
                 throw PatchException(
-                    "Lza2;->h1()V does not invoke Lls;->i(Z)Lg99; as expected."
+                    "Lza2;->h1()V does not invoke Lls;->i(Z)Lg99; as expected.",
                 )
             }
             requireLocalRegisters(this, 1, "Lza2;->h1()V")
@@ -114,7 +101,7 @@ val locketAlwaysOnFlashPatch = bytecodePatch(
                     if-eqz v0, :proceed_torch_off
                     return-void
                     :proceed_torch_off
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

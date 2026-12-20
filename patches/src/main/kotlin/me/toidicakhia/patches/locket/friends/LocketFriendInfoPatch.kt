@@ -13,26 +13,14 @@ import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private object UserDeserializerFingerprint : Fingerprint(
-    definingClass = "Lyc5;",
-    name = "c",
-    parameters = listOf("Lwz3;"),
-    returnType = "Ljava/lang/Object;"
-)
+private object UserDeserializerFingerprint : Fingerprint(definingClass = "Lyc5;", name = "c",
+    parameters = listOf("Lwz3;"), returnType = "Ljava/lang/Object;")
 
-private object FirestoreProfileParserFingerprint : Fingerprint(
-    definingClass = "Llz3;",
-    name = "D",
-    parameters = listOf("Ljava/lang/String;"),
-    returnType = "Lmm0;"
-)
+private object FirestoreProfileParserFingerprint : Fingerprint(definingClass = "Llz3;", name = "D",
+    parameters = listOf("Ljava/lang/String;"), returnType = "Lmm0;")
 
-private object CachedProfileParserFingerprint : Fingerprint(
-    definingClass = "Lq5c;",
-    name = "a",
-    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-    returnType = "Lad5;"
-)
+private object CachedProfileParserFingerprint : Fingerprint(definingClass = "Lq5c;", name = "a",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"), returnType = "Lad5;")
 
 private const val FRIEND_INFO =
     "Lme/toidicakhia/extension/locket/friends/LocketFriendInfo;"
@@ -41,7 +29,7 @@ private const val FRIEND_INFO =
 val locketFriendInfoPatch = bytecodePatch(
     name = "Friend list username, UID & user info",
     description = "Shows each friend's @username and UID in the Friends list; tap to view full user info and copy UID/username.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
@@ -66,7 +54,7 @@ val locketFriendInfoPatch = bytecodePatch(
                 index,
                 """
                     invoke-static/range {v$retReg .. v$retReg}, $FRIEND_INFO->recordUser(Ljava/lang/Object;)V
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -87,7 +75,7 @@ val locketFriendInfoPatch = bytecodePatch(
                 index,
                 """
                     invoke-static/range {v$parsedReg .. v$parsedReg}, $FRIEND_INFO->recordParsedUser(Ljava/lang/Object;)V
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -108,15 +96,13 @@ val locketFriendInfoPatch = bytecodePatch(
                 index,
                 """
                     invoke-static/range {v$register .. v$register}, $FRIEND_INFO->recordUser(Ljava/lang/Object;)V
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val onCreateRet = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
-        onCreate.addInstruction(
-            onCreateRet,
-            "invoke-static/range {p0 .. p0}, $FRIEND_INFO->install(Landroid/app/Activity;)V"
-        )
+        onCreate.addInstruction(onCreateRet,
+            "invoke-static/range {p0 .. p0}, $FRIEND_INFO->install(Landroid/app/Activity;)V")
     }
 }

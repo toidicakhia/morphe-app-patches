@@ -332,8 +332,7 @@ class LocketQuickActionPillTest {
                     // Touch target fits cleanly inside capsule width
                     float halfCap = capsuleW * 0.5f;
                     assertTrue(Math.abs(dx) + touchSize * 0.5f <= halfCap + 0.0001f,
-                            "Button " + i + " overflows capsule for isHistory=" + isHistory
-                                    + " count=" + count);
+                            "Button " + i + " overflows capsule for isHistory=" + isHistory + " count=" + count);
 
                     // Zero overlap with next button (strict positive clearance between touch targets)
                     if (i + 1 < count) {

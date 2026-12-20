@@ -43,8 +43,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketGoldColorPatch = bytecodePatch(
     name = "Gold colour",
     description = "Changes the Gold theme accent to another colour from Locket's own palette. " +
-            "Choose the colour in Locket Extra. Applies after restart.",
-    default = false
+        "Choose the colour in Locket Extra. Applies after restart.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -62,7 +62,7 @@ val locketGoldColorPatch = bytecodePatch(
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_WIDE &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lej9;->b:J"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lej9;->b:J"
         }
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
@@ -72,7 +72,7 @@ val locketGoldColorPatch = bytecodePatch(
         for (reg in 0..1) {
             if (!isRegisterDeadFrom(body, codeUnits, index + 1, reg, tryBlocks)) {
                 throw PatchException(
-                    "Register v$reg is still live after Lej9;->b:J initialization in Lej9;.<clinit>."
+                    "Register v$reg is still live after Lej9;->b:J initialization in Lej9;.<clinit>.",
                 )
             }
         }
@@ -85,7 +85,7 @@ val locketGoldColorPatch = bytecodePatch(
                 invoke-static {v0, v1}, Lzs2;->d(J)J
                 move-result-wide v0
                 sput-wide v0, Lej9;->b:J
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

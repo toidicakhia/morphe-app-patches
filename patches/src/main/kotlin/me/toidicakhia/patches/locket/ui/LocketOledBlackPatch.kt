@@ -17,27 +17,14 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val OLED_THEME = "Lme/toidicakhia/extension/locket/ui/LocketOledTheme;"
 internal const val COMPOSE_COLOR_FACTORY_REF = "Lzs2;->d(J)J"
 
-private val EXCLUDED_OLED_PACKAGES = listOf(
-    "Lme/toidicakhia/",
-    "Landroidx/",
-    "Lkotlin/",
-    "Lkotlinx/",
-    "Landroid/",
-    "Ljava/",
-    "Ljavax/",
-    "Lcom/google/",
-    "Lokhttp3/",
-    "Lio/sentry/",
-    "Lorg/",
-    "Lcom/appsflyer/",
-    "Lcom/amplitude/",
-)
+private val EXCLUDED_OLED_PACKAGES = listOf("Lme/toidicakhia/", "Landroidx/", "Lkotlin/", "Lkotlinx/", "Landroid/",
+    "Ljava/", "Ljavax/", "Lcom/google/", "Lokhttp3/", "Lio/sentry/", "Lorg/", "Lcom/appsflyer/", "Lcom/amplitude/")
 
 @Suppress("unused")
 val locketOledBlackPatch = bytecodePatch(
     name = "Pure black for OLED screens",
     description = "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
-    default = false
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -50,10 +37,8 @@ val locketOledBlackPatch = bytecodePatch(
         }
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
-        onCreate.addInstruction(
-            returnIndex,
-            "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V"
-        )
+        onCreate.addInstruction(returnIndex,
+            "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V")
 
         // Locket builds its Compose UI with hard-coded near-black Color literals
         // (0xFF242424, 0xFF060505, ...). Scope rewrites strictly to Locket UI
@@ -85,7 +70,7 @@ val locketOledBlackPatch = bytecodePatch(
                     method.addInstructions(
                         index + 1,
                         "invoke-static/range {v$register .. v$nextRegister}, $OLED_THEME->darken(J)J\n" +
-                            "move-result-wide v$register"
+                            "move-result-wide v$register",
                     )
                 }
             }
@@ -100,15 +85,11 @@ internal fun isEligibleOledClass(classType: String): Boolean {
     return classType.startsWith("L") && classType.endsWith(";") && '/' !in classType
 }
 
-internal fun isLocketUiPackage(classType: String): Boolean =
-    classType.startsWith("Lcom/locket/app/") ||
-        classType.startsWith("Lcom/locket/ui/") ||
-        classType.startsWith("Lcom/locket/theme/")
+internal fun isLocketUiPackage(classType: String): Boolean = classType.startsWith("Lcom/locket/app/") ||
+    classType.startsWith("Lcom/locket/ui/") ||
+    classType.startsWith("Lcom/locket/theme/")
 
-internal fun findOledDarkLiteralIndices(
-    classType: String,
-    instructions: List<Instruction>,
-): List<Int> {
+internal fun findOledDarkLiteralIndices(classType: String, instructions: List<Instruction>): List<Int> {
     if (!isEligibleOledClass(classType)) return emptyList()
     val inUiPackage = isLocketUiPackage(classType)
     val callsComposeColor = instructions.any { instruction ->

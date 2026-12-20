@@ -1,8 +1,5 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -43,85 +40,44 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
+import org.junit.jupiter.api.Test
 
 class XiaomiDirectBleSupportTest {
     @Test
     fun `xiaomi direct ble fingerprints configure expected constraints and custom predicates`() {
-        val dummyClass = ImmutableClassDef(
-            "Lfoo/Dummy;",
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptySet(),
-            emptyList(),
-        )
-        val factoryReturnObjMethod = ImmutableMethod(
-            "Lfoo/Factory;",
-            "create",
-            listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)),
-            "Lfoo/Handle;",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            emptySet(),
-            emptySet(),
-            null,
-        )
-        val factoryReturnBoolMethod = ImmutableMethod(
-            "Lfoo/Factory;",
-            "check",
-            listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)),
-            "Z",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            emptySet(),
-            emptySet(),
-            null,
-        )
+        val dummyClass = ImmutableClassDef("Lfoo/Dummy;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", emptyList(),
+            null, emptySet(), emptySet(), emptyList())
+        val factoryReturnObjMethod = ImmutableMethod("Lfoo/Factory;", "create",
+            listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)), "Lfoo/Handle;",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, emptySet(), emptySet(), null)
+        val factoryReturnBoolMethod = ImmutableMethod("Lfoo/Factory;", "check",
+            listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)), "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, emptySet(), emptySet(), null)
         assertTrue(XiaomiTransportFactoryFingerprint.strings?.contains("broker:") == true)
         assertTrue(XiaomiTransportFactoryFingerprint.custom?.invoke(factoryReturnObjMethod, dummyClass) == true)
         assertFalse(XiaomiTransportFactoryFingerprint.custom?.invoke(factoryReturnBoolMethod, dummyClass) == true)
 
-        assertEquals(
-            listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="),
-            XiaomiVelaConfigFingerprint.strings,
-        )
-        assertEquals(
-            listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="),
-            XiaomiDirectBleConfigFingerprint.strings,
-        )
-        assertEquals(
-            listOf("XIAOMI_COMMS_OWNER_REQUIRED"),
-            XiaomiDirectTransportFingerprint.strings,
-        )
-        assertEquals(
-            listOf("xiaomi_direct_pairing", "log_only_v3_migration_done"),
-            XiaomiDirectPairingStoreFingerprint.strings,
-        )
-        assertEquals(
-            listOf("XiaomiPairingProfile(address="),
-            XiaomiPairingProfileFingerprint.strings,
-        )
-        assertEquals(
-            listOf(", nearbyWatchDeviceAddress=", ", xiaomiWatchDeviceId="),
-            DeviceSettingsStateFingerprint.strings,
-        )
+        assertEquals(listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="),
+            XiaomiVelaConfigFingerprint.strings)
+        assertEquals(listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="),
+            XiaomiDirectBleConfigFingerprint.strings)
+        assertEquals(listOf("XIAOMI_COMMS_OWNER_REQUIRED"), XiaomiDirectTransportFingerprint.strings)
+        assertEquals(listOf("xiaomi_direct_pairing", "log_only_v3_migration_done"),
+            XiaomiDirectPairingStoreFingerprint.strings)
+        assertEquals(listOf("XiaomiPairingProfile(address="), XiaomiPairingProfileFingerprint.strings)
+        assertEquals(listOf(", nearbyWatchDeviceAddress=", ", xiaomiWatchDeviceId="),
+            DeviceSettingsStateFingerprint.strings)
 
-        val directConnect1Arg = ImmutableMethod(
-            "Lfoo/Direct;",
-            "connect",
-            listOf(ImmutableMethodParameter("Lfoo/Cont;", emptySet(), null)),
-            "Ljava/lang/Object;",
-            AccessFlags.PUBLIC.value,
-            emptySet(),
-            emptySet(),
-            null,
-        )
+        val directConnect1Arg = ImmutableMethod("Lfoo/Direct;", "connect",
+            listOf(ImmutableMethodParameter("Lfoo/Cont;", emptySet(), null)), "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value, emptySet(), emptySet(), null)
         val directConnect2Args = ImmutableMethod(
             "Lfoo/Direct;",
             "connect2",
@@ -207,14 +163,10 @@ class XiaomiDirectBleSupportTest {
     @Test
     fun `resolveXiaomiDirectBleSymbolsFromClasses resolves obfuscated descriptors dynamically`() {
         val fixtures = buildSymbolFixtureClasses(savedAddressesViaHelper = false)
-        val resolved = resolveXiaomiDirectBleSymbolsFromClasses(
-            directTransportClass = fixtures.directTransportClass,
-            directBleConfigClass = fixtures.directBleConfigClass,
-            velaConfigClass = fixtures.velaConfigClass,
+        val resolved = resolveXiaomiDirectBleSymbolsFromClasses(directTransportClass = fixtures.directTransportClass,
+            directBleConfigClass = fixtures.directBleConfigClass, velaConfigClass = fixtures.velaConfigClass,
             pairingStoreClass = fixtures.pairingStoreClass,
-            pairingProfileClass = fixtures.pairingProfileClass,
-            settingsStateClass = fixtures.settingsStateClass,
-        )
+            pairingProfileClass = fixtures.pairingProfileClass, settingsStateClass = fixtures.settingsStateClass)
 
         assertEquals("Lx/BleTr;", resolved.directTransportType)
         assertEquals("Lx/BleCfg;", resolved.directBleConfigType)
@@ -232,14 +184,10 @@ class XiaomiDirectBleSupportTest {
     @Test
     fun `resolveXiaomiDirectBleSymbolsFromClasses resolves v2_8 helper addresses Set getter`() {
         val fixtures = buildSymbolFixtureClasses(savedAddressesViaHelper = true)
-        val resolved = resolveXiaomiDirectBleSymbolsFromClasses(
-            directTransportClass = fixtures.directTransportClass,
-            directBleConfigClass = fixtures.directBleConfigClass,
-            velaConfigClass = fixtures.velaConfigClass,
+        val resolved = resolveXiaomiDirectBleSymbolsFromClasses(directTransportClass = fixtures.directTransportClass,
+            directBleConfigClass = fixtures.directBleConfigClass, velaConfigClass = fixtures.velaConfigClass,
             pairingStoreClass = fixtures.pairingStoreClass,
-            pairingProfileClass = fixtures.pairingProfileClass,
-            settingsStateClass = fixtures.settingsStateClass,
-        )
+            pairingProfileClass = fixtures.pairingProfileClass, settingsStateClass = fixtures.settingsStateClass)
 
         assertEquals("findAny", resolved.lookupProfileMethodName)
         assertEquals("findActive", resolved.activeLookupMethodName)
@@ -249,12 +197,8 @@ class XiaomiDirectBleSupportTest {
     fun `patchXiaomiDirectBleTransport injects direct ble branch, keeps fallback, and preserves switch target`() {
         val symbols = testSymbols()
         val xmsType = "Lx/XmsTr;"
-        val method = buildTransportFactoryMethod(
-            registerCount = 20,
-            touchedBeforeBroker = 0..11,
-            symbols = symbols,
-            xmsType = xmsType,
-        )
+        val method = buildTransportFactoryMethod(registerCount = 20, touchedBeforeBroker = 0..11,
+            symbols = symbols, xmsType = xmsType)
 
         assertTrue(patchXiaomiDirectBleTransport(method, symbols))
 
@@ -332,10 +276,8 @@ class XiaomiDirectBleSupportTest {
         val fallbackStartIdx = gotoDoneIdx + 1
         assertEquals(fallbackTargetOffset, codeOffsetAt(insns, fallbackStartIdx))
         assertEquals(xmsType, ((insns[fallbackStartIdx] as ReferenceInstruction).reference as TypeReference).type)
-        assertEquals(
-            symbols.velaConfigType,
-            ((insns[fallbackStartIdx + 1] as ReferenceInstruction).reference as TypeReference).type,
-        )
+        assertEquals(symbols.velaConfigType,
+            ((insns[fallbackStartIdx + 1] as ReferenceInstruction).reference as TypeReference).type)
 
         val doneNopIdx = fallbackStartIdx + 4
         assertEquals(Opcode.NOP, insns[doneNopIdx].opcode)
@@ -346,18 +288,9 @@ class XiaomiDirectBleSupportTest {
     @Test
     fun `patchXiaomiDirectTransportPairStoreLookups rewrites direct transport active lookups to saved lookup`() {
         val symbols = testSymbols()
-        val activeLookupRef = ImmutableMethodReference(
-            symbols.pairingStoreType,
-            symbols.activeLookupMethodName,
-            listOf("Ljava/lang/String;"),
-            symbols.pairingProfileType,
-        )
-        val otherRef = ImmutableMethodReference(
-            symbols.pairingStoreType,
-            "unrelated",
-            emptyList(),
-            "Ljava/util/Set;",
-        )
+        val activeLookupRef = ImmutableMethodReference(symbols.pairingStoreType, symbols.activeLookupMethodName,
+            listOf("Ljava/lang/String;"), symbols.pairingProfileType)
+        val otherRef = ImmutableMethodReference(symbols.pairingStoreType, "unrelated", emptyList(), "Ljava/util/Set;")
         val methodF = ImmutableMethod(
             symbols.directTransportType,
             "f",
@@ -413,12 +346,8 @@ class XiaomiDirectBleSupportTest {
     fun `patchXiaomiDirectBleTransport fails fast when no local register below 16 is free`() {
         val symbols = testSymbols()
         // registerCount = 13 -> localRegLimit = 12 (v0..v11), all touched before "broker:".
-        val method = buildTransportFactoryMethod(
-            registerCount = 13,
-            touchedBeforeBroker = 0..11,
-            symbols = symbols,
-            xmsType = "Lx/XmsTr;",
-        )
+        val method = buildTransportFactoryMethod(registerCount = 13, touchedBeforeBroker = 0..11,
+            symbols = symbols, xmsType = "Lx/XmsTr;")
 
         assertFailsWith<PatchException> {
             patchXiaomiDirectBleTransport(method, symbols)
@@ -587,13 +516,8 @@ class XiaomiDirectBleSupportTest {
         )
 
         assertTrue(patchXiaomiDirectLaunchOnTestConnection(method, symbols, lifecycle))
-        assertInjectedLaunchBeforeHello(
-            method = method,
-            symbols = symbols,
-            lifecycle = lifecycle,
-            liveRegs = setOf(1, 2, 4, 5, 6),
-            mainActivityReg = 2,
-        )
+        assertInjectedLaunchBeforeHello(method = method, symbols = symbols, lifecycle = lifecycle,
+            liveRegs = setOf(1, 2, 4, 5, 6), mainActivityReg = 2)
     }
 
     @Test
@@ -614,13 +538,8 @@ class XiaomiDirectBleSupportTest {
         )
 
         assertTrue(patchXiaomiDirectLaunchOnTestConnection(method, symbols, lifecycle))
-        assertInjectedLaunchBeforeHello(
-            method = method,
-            symbols = symbols,
-            lifecycle = lifecycle,
-            liveRegs = setOf(1, 2, 4, 5, 6),
-            mainActivityReg = 2,
-        )
+        assertInjectedLaunchBeforeHello(method = method, symbols = symbols, lifecycle = lifecycle,
+            liveRegs = setOf(1, 2, 4, 5, 6), mainActivityReg = 2)
     }
 
     @Test
@@ -664,18 +583,10 @@ class XiaomiDirectBleSupportTest {
 
     @Test
     fun `patchXiaomiDirectLaunchOnTestConnection throws when MainActivity register is 16 or higher`() {
-        val getTransportRef = ImmutableMethodReference(
-            GNAV_MAIN_ACTIVITY_DESCRIPTOR,
-            "getTransport",
-            emptyList(),
-            "Lx/Transport;",
-        )
-        val helloRef = ImmutableMethodReference(
-            "Lx/TestConn;",
-            "d",
-            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"),
-            "Ljava/lang/Object;",
-        )
+        val getTransportRef = ImmutableMethodReference(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "getTransport",
+            emptyList(), "Lx/Transport;")
+        val helloRef = ImmutableMethodReference("Lx/TestConn;", "d",
+            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"), "Ljava/lang/Object;")
         val method = MutableMethod(
             ImmutableMethod(
                 "Lx/TestConn;",
@@ -714,18 +625,10 @@ class XiaomiDirectBleSupportTest {
 
     @Test
     fun `patchXiaomiDirectLaunchOnTestConnection avoids resumed local read far after HELLO call`() {
-        val getTransportRef = ImmutableMethodReference(
-            GNAV_MAIN_ACTIVITY_DESCRIPTOR,
-            "getTransport",
-            emptyList(),
-            "Lx/Transport;",
-        )
-        val helloRef = ImmutableMethodReference(
-            "Lx/TestConn;",
-            "d",
-            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"),
-            "Ljava/lang/Object;",
-        )
+        val getTransportRef = ImmutableMethodReference(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "getTransport",
+            emptyList(), "Lx/Transport;")
+        val helloRef = ImmutableMethodReference("Lx/TestConn;", "d",
+            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"), "Ljava/lang/Object;")
         val insns = mutableListOf<Instruction>(
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, getTransportRef),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
@@ -766,13 +669,8 @@ class XiaomiDirectBleSupportTest {
         val symbols = testSymbols()
         val lifecycle = testLifecycle()
         assertTrue(patchXiaomiDirectLaunchOnTestConnection(method, symbols, lifecycle))
-        assertInjectedLaunchBeforeHello(
-            method = method,
-            symbols = symbols,
-            lifecycle = lifecycle,
-            liveRegs = setOf(1, 2, 3, 4, 5, 6),
-            mainActivityReg = 2,
-        )
+        assertInjectedLaunchBeforeHello(method = method, symbols = symbols, lifecycle = lifecycle,
+            liveRegs = setOf(1, 2, 3, 4, 5, 6), mainActivityReg = 2)
     }
 
     @Test
@@ -1039,11 +937,7 @@ class XiaomiDirectBleSupportTest {
         val innerCase0Offset = insns.take(innerCase0Idx).sumOf { it.codeUnits }
         val outerPayloadOffset = insns.take(outerPayloadIdx).sumOf { it.codeUnits }
 
-        insns[outerSwitchIdx] = ImmutableInstruction31t(
-            Opcode.SPARSE_SWITCH,
-            0,
-            outerPayloadOffset - outerSwitchOffset,
-        )
+        insns[outerSwitchIdx] = ImmutableInstruction31t(Opcode.SPARSE_SWITCH, 0, outerPayloadOffset - outerSwitchOffset)
         insns.add(
             ImmutableSparseSwitchPayload(
                 listOf(
@@ -1053,11 +947,7 @@ class XiaomiDirectBleSupportTest {
             ),
         )
         val innerPayloadOffset = insns.sumOf { it.codeUnits }
-        insns[innerSwitchIdx] = ImmutableInstruction31t(
-            Opcode.PACKED_SWITCH,
-            1,
-            innerPayloadOffset - innerSwitchOffset,
-        )
+        insns[innerSwitchIdx] = ImmutableInstruction31t(Opcode.PACKED_SWITCH, 1, innerPayloadOffset - innerSwitchOffset)
         insns.add(
             ImmutablePackedSwitchPayload(
                 listOf(ImmutableSwitchElement(0, innerCase0Offset - innerSwitchOffset)),
@@ -1111,20 +1001,13 @@ class XiaomiDirectBleSupportTest {
         )
 
         val matched = matchMainActivityLaunchCoroutine(coroClass, transportType, "launchWear")
-        assertEquals(
-            Triple(coroType, "$coroType-><init>(${GNAV_MAIN_ACTIVITY_DESCRIPTOR}Lx/Cont;B)V", 14),
-            matched,
-        )
+        assertEquals(Triple(coroType, "$coroType-><init>(${GNAV_MAIN_ACTIVITY_DESCRIPTOR}Lx/Cont;B)V", 14), matched)
     }
 
-    private data class SymbolFixtureClasses(
-        val directTransportClass: ImmutableClassDef,
-        val directBleConfigClass: ImmutableClassDef,
-        val velaConfigClass: ImmutableClassDef,
+    private data class SymbolFixtureClasses(val directTransportClass: ImmutableClassDef,
+        val directBleConfigClass: ImmutableClassDef, val velaConfigClass: ImmutableClassDef,
         val pairingStoreClass: ImmutableClassDef,
-        val pairingProfileClass: ImmutableClassDef,
-        val settingsStateClass: ImmutableClassDef,
-    )
+        val pairingProfileClass: ImmutableClassDef, val settingsStateClass: ImmutableClassDef)
 
     private fun buildSymbolFixtureClasses(savedAddressesViaHelper: Boolean): SymbolFixtureClasses {
         val velaType = "Lx/VelaCfg;"
@@ -1253,16 +1136,8 @@ class XiaomiDirectBleSupportTest {
                 emptyList(),
             ),
         )
-        val profileClass = ImmutableClassDef(
-            profileType,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptySet(),
-            listOf(profileCtor),
-        )
+        val profileClass = ImmutableClassDef(profileType, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", emptyList(),
+            null, emptySet(), emptySet(), listOf(profileCtor))
 
         val storeMethods = mutableListOf(
             ImmutableMethod(
@@ -1406,16 +1281,8 @@ class XiaomiDirectBleSupportTest {
             )
         }
 
-        val storeClass = ImmutableClassDef(
-            storeType,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptySet(),
-            storeMethods,
-        )
+        val storeClass = ImmutableClassDef(storeType, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", emptyList(), null,
+            emptySet(), emptySet(), storeMethods)
         val settingsClass = ImmutableClassDef(
             settingsType,
             AccessFlags.PUBLIC.value,
@@ -1478,66 +1345,35 @@ class XiaomiDirectBleSupportTest {
             ),
         )
 
-        return SymbolFixtureClasses(
-            directTransportClass = bleTrClass,
-            directBleConfigClass = bleCfgClass,
-            velaConfigClass = velaClass,
-            pairingStoreClass = storeClass,
-            pairingProfileClass = profileClass,
-            settingsStateClass = settingsClass,
-        )
+        return SymbolFixtureClasses(directTransportClass = bleTrClass, directBleConfigClass = bleCfgClass,
+            velaConfigClass = velaClass, pairingStoreClass = storeClass,
+            pairingProfileClass = profileClass, settingsStateClass = settingsClass)
     }
 
-    private fun testSymbols() = XiaomiDirectBleSymbols(
-        directTransportType = "Lx/BleTr;",
-        directBleConfigType = "Lx/BleCfg;",
-        velaConfigType = "Lx/VelaCfg;",
-        pairingStoreType = "Lx/PairStore;",
-        lookupProfileMethodName = "findAny",
-        activeLookupMethodName = "findActive",
-        pairingProfileType = "Lx/Profile;",
-        pairingProfileAddressFieldName = "normMac",
-        settingsStateType = "Lx/Settings;",
-        settingsDeviceAddressFieldName = "macField",
-        settingsDeviceIdFieldName = "didField",
-    )
+    private fun testSymbols() = XiaomiDirectBleSymbols(directTransportType = "Lx/BleTr;",
+        directBleConfigType = "Lx/BleCfg;", velaConfigType = "Lx/VelaCfg;", pairingStoreType = "Lx/PairStore;",
+        lookupProfileMethodName = "findAny", activeLookupMethodName = "findActive", pairingProfileType = "Lx/Profile;",
+        pairingProfileAddressFieldName = "normMac", settingsStateType = "Lx/Settings;",
+        settingsDeviceAddressFieldName = "macField", settingsDeviceIdFieldName = "didField")
 
-    private fun testLifecycle() = XiaomiDirectLifecycleSymbols(
-        transportInterfaceType = "Lx/Transport;",
+    private fun testLifecycle() = XiaomiDirectLifecycleSymbols(transportInterfaceType = "Lx/Transport;",
         directScopeFieldRef = "Lx/Direct;->f:Lx/Scope;",
         coroutineLaunchMethodRef = "Lx/Launch;->t(Lx/Scope;Lx/Ctx;Lx/Start;Lx/Block;I)Lx/Job;",
-        directCoroutineType = "Lx/DirectCoro;",
-        directCoroutineInitRef = "Lx/DirectCoro;-><init>(Lx/Direct;Lx/Cont;B)V",
-        directConnectCaseByte = 2,
-        directDisconnectMethodName = "a",
-        clearProofMethodName = "E",
+        directCoroutineType = "Lx/DirectCoro;", directCoroutineInitRef = "Lx/DirectCoro;-><init>(Lx/Direct;Lx/Cont;B)V",
+        directConnectCaseByte = 2, directDisconnectMethodName = "a", clearProofMethodName = "E",
         stateFlowFieldRef = "Lx/Direct;->h:Lx/Flow;",
         stateFlowSetMethodRef = "Lx/Flow;->k(Ljava/lang/Object;Ljava/lang/Object;)Z",
-        unavailableStateFieldRef = "Lx/Unavailable;->a:Lx/Unavailable;",
-        sessionCollectorType = "Lx/Collector;",
+        unavailableStateFieldRef = "Lx/Unavailable;->a:Lx/Unavailable;", sessionCollectorType = "Lx/Collector;",
         launchWatchCoroutineType = "Lx/MainCoro;",
         launchWatchCoroutineInitRef = "Lx/MainCoro;-><init>(${GNAV_MAIN_ACTIVITY_DESCRIPTOR}Lx/Cont;B)V",
-        launchWatchCoroutineCaseByte = 14,
-    )
+        launchWatchCoroutineCaseByte = 14)
 
-    private fun buildTestConnectionMethod(
-        paramTypes: List<String>,
-        registerCount: Int,
-        extraPreHelloInsn: Boolean,
-        includeIfNe: Boolean,
-    ): MutableMethod {
-        val getTransportRef = ImmutableMethodReference(
-            GNAV_MAIN_ACTIVITY_DESCRIPTOR,
-            "getTransport",
-            emptyList(),
-            "Lx/Transport;",
-        )
-        val helloRef = ImmutableMethodReference(
-            "Lx/TestConn;",
-            "d",
-            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"),
-            "Ljava/lang/Object;",
-        )
+    private fun buildTestConnectionMethod(paramTypes: List<String>, registerCount: Int,
+        extraPreHelloInsn: Boolean, includeIfNe: Boolean): MutableMethod {
+        val getTransportRef = ImmutableMethodReference(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "getTransport",
+            emptyList(), "Lx/Transport;")
+        val helloRef = ImmutableMethodReference("Lx/TestConn;", "d",
+            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"), "Ljava/lang/Object;")
         val insns = mutableListOf<Instruction>(
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, getTransportRef),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
@@ -1585,13 +1421,8 @@ class XiaomiDirectBleSupportTest {
         )
     }
 
-    private fun assertInjectedLaunchBeforeHello(
-        method: MutableMethod,
-        symbols: XiaomiDirectBleSymbols,
-        lifecycle: XiaomiDirectLifecycleSymbols,
-        liveRegs: Set<Int>,
-        mainActivityReg: Int,
-    ) {
+    private fun assertInjectedLaunchBeforeHello(method: MutableMethod, symbols: XiaomiDirectBleSymbols,
+        lifecycle: XiaomiDirectLifecycleSymbols, liveRegs: Set<Int>, mainActivityReg: Int) {
         val insns = method.implementation!!.instructions
         val helloIdx = insns.indexOfLast { insn ->
             val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -1624,10 +1455,8 @@ class XiaomiDirectBleSupportTest {
 
         assertEquals(Opcode.NEW_INSTANCE, insns[base + 6].opcode)
         val rCoroutine = (insns[base + 6] as OneRegisterInstruction).registerA
-        assertEquals(
-            lifecycle.launchWatchCoroutineType,
-            ((insns[base + 6] as ReferenceInstruction).reference as TypeReference).type,
-        )
+        assertEquals(lifecycle.launchWatchCoroutineType,
+            ((insns[base + 6] as ReferenceInstruction).reference as TypeReference).type)
 
         // rFlag is zeroed inside the branch and passed as the null Continuation/Context/Start argument.
         assertEquals(Opcode.CONST_4, insns[base + 7].opcode)
@@ -1659,10 +1488,7 @@ class XiaomiDirectBleSupportTest {
         assertTrue(scratchRegs.intersect(liveRegs).isEmpty(), "Scratch registers $scratchRegs must not clobber live regs $liveRegs")
     }
 
-    private fun buildDisconnectMethod(
-        clobberNullBetween: Boolean,
-        returnSwitchReg: Boolean = false,
-    ): MutableMethod {
+    private fun buildDisconnectMethod(clobberNullBetween: Boolean, returnSwitchReg: Boolean = false): MutableMethod {
         val insns = mutableListOf<Instruction>(
             ImmutableInstruction11n(Opcode.CONST_4, 3, 0),
             ImmutableInstruction11n(Opcode.CONST_4, 4, 1),
@@ -1735,10 +1561,7 @@ class XiaomiDirectBleSupportTest {
         )
     }
 
-    private fun buildCollectorMethod(
-        colNullInitLiteral: Int,
-        returnStateReg: Boolean,
-    ): MutableMethod {
+    private fun buildCollectorMethod(colNullInitLiteral: Int, returnStateReg: Boolean): MutableMethod {
         val insns = mutableListOf<Instruction>(
             ImmutableInstruction22c(
                 Opcode.IGET_OBJECT,
@@ -1809,12 +1632,8 @@ class XiaomiDirectBleSupportTest {
         return offset
     }
 
-    private fun buildTransportFactoryMethod(
-        registerCount: Int,
-        touchedBeforeBroker: IntRange,
-        symbols: XiaomiDirectBleSymbols,
-        xmsType: String,
-    ): MutableMethod {
+    private fun buildTransportFactoryMethod(registerCount: Int, touchedBeforeBroker: IntRange,
+        symbols: XiaomiDirectBleSymbols, xmsType: String): MutableMethod {
         val insns = mutableListOf<Instruction>()
         val paramReg = registerCount - 1
         insns.add(ImmutableInstruction32x(Opcode.MOVE_OBJECT_16, 0, paramReg))

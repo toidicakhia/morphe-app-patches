@@ -46,9 +46,9 @@ private const val GHOST_MODE = "Lme/toidicakhia/extension/locket/privacy/LocketG
 val locketPrivacyGhostLocketsPatch = bytecodePatch(
     name = "Ghost mode for Lockets",
     description = "Stops Locket from reporting that you viewed a friend's Locket, with a live " +
-            "manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in " +
-            "Locket Extra. Takes effect immediately.",
-    default = true
+        "manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in " +
+        "Locket Extra. Takes effect immediately.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -69,10 +69,8 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
         if (historyRetIdx < 0) {
             throw PatchException("Could not locate return-void in Lje.<init>.")
         }
-        historyInit.addInstruction(
-            historyRetIdx,
-            "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureHistoryViewModel(Ljava/lang/Object;)V"
-        )
+        historyInit.addInstruction(historyRetIdx,
+            "invoke-static/range {p0 .. p0}, $GHOST_MODE->captureHistoryViewModel(Ljava/lang/Object;)V")
 
         // Skip stock auto-view entry in Lje.v(String) while Ghost Lockets is active and no manual
         // one-shot token is armed, preventing Lie from writing "view:<momentId>" into Room DB.
@@ -88,7 +86,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
                 return-void
                 :proceed
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Guard Let5.invokeSuspend using Let5.e (momentId) and atomic one-shot token consumption.
@@ -118,7 +116,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
                 return-object v$scratch
                 :send
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

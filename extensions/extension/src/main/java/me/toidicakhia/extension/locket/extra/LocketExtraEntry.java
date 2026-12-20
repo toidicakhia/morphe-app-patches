@@ -29,11 +29,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketStorageCleaner;
@@ -47,10 +45,8 @@ public final class LocketExtraEntry {
 
     private static final Function1<Object, Object> MENU_ACTION = new MenuAction();
 
-    private static final WeakReference<Activity> NO_ACTIVITY =
-            new WeakReference<>(null);
-    private static final WeakReference<LocketExtraDialog> NO_DIALOG =
-            new WeakReference<>(null);
+    private static final WeakReference<Activity> NO_ACTIVITY = new WeakReference<>(null);
+    private static final WeakReference<LocketExtraDialog> NO_DIALOG = new WeakReference<>(null);
 
     private static final AtomicBoolean lifecycleRegistered = new AtomicBoolean(false);
     private static volatile boolean legacyShortcutRemovalAttempted;
@@ -60,8 +56,7 @@ public final class LocketExtraEntry {
     private static volatile WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
     private static volatile WeakReference<Activity> dialogOwnerRef = NO_ACTIVITY;
 
-    private LocketExtraEntry() {
-    }
+    private LocketExtraEntry() {}
 
     public static void install(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) {
@@ -193,12 +188,10 @@ public final class LocketExtraEntry {
         }
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
-            public void onActivityCreated(Activity a, Bundle savedInstanceState) {
-            }
+            public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
 
             @Override
-            public void onActivityStarted(Activity a) {
-            }
+            public void onActivityStarted(Activity a) {}
 
             @Override
             public void onActivityResumed(Activity a) {
@@ -216,12 +209,10 @@ public final class LocketExtraEntry {
             }
 
             @Override
-            public void onActivityStopped(Activity a) {
-            }
+            public void onActivityStopped(Activity a) {}
 
             @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle outState) {
-            }
+            public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
 
             @Override
             public void onActivityDestroyed(Activity destroyed) {

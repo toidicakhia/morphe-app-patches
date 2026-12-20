@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -98,7 +97,8 @@ class LocketFontsTest {
         assertFalse(dest.exists());
 
         // Accepts valid font and writes atomically
-        byte[] goodFontV1 = new byte[]{0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, (byte) 0x80, 0x00, 0x03, 0x00, 0x40, 0x11, 0x22};
+        byte[] goodFontV1 =
+                new byte[] {0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, (byte) 0x80, 0x00, 0x03, 0x00, 0x40, 0x11, 0x22};
         assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(goodFontV1), dest, f -> true));
         assertTrue(LocketFonts.hasValidFontFile(dest));
         assertArrayEquals(goodFontV1, Files.readAllBytes(dest.toPath()));
@@ -137,7 +137,8 @@ class LocketFontsTest {
         assertArrayEquals(goodFontV1, Files.readAllBytes(dest.toPath()));
 
         // Atomically overwrites with newer valid font
-        byte[] goodFontV2 = new byte[]{0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0a, 0x00, (byte) 0x80, 0x00, 0x03, 0x00, 0x20, 0x55, 0x66};
+        byte[] goodFontV2 =
+                new byte[] {0x4f, 0x54, 0x54, 0x4f, 0x00, 0x0a, 0x00, (byte) 0x80, 0x00, 0x03, 0x00, 0x20, 0x55, 0x66};
         assertTrue(LocketFonts.importFontStream(new ByteArrayInputStream(goodFontV2), dest, f -> true));
         assertArrayEquals(goodFontV2, Files.readAllBytes(dest.toPath()));
     }
@@ -145,11 +146,11 @@ class LocketFontsTest {
     @Test
     void importFontStreamValidatesMagicHeadersAndRejectsNonFontsImmediately(@TempDir File tempDir) {
         byte[][] validHeaders = {
-                {0x00, 0x01, 0x00, 0x00}, // TrueType
-                {'O', 'T', 'T', 'O'},     // OpenType CFF
-                {'t', 'r', 'u', 'e'},     // Apple TrueType
-                {'t', 'y', 'p', '1'},     // PostScript Type 1 SFNT
-                {'t', 't', 'c', 'f'},     // TrueType Collection
+            {0x00, 0x01, 0x00, 0x00}, // TrueType
+            {'O', 'T', 'T', 'O'}, // OpenType CFF
+            {'t', 'r', 'u', 'e'}, // Apple TrueType
+            {'t', 'y', 'p', '1'}, // PostScript Type 1 SFNT
+            {'t', 't', 'c', 'f'}, // TrueType Collection
         };
         for (int i = 0; i < validHeaders.length; i++) {
             assertTrue(LocketFonts.isValidFontHeader(validHeaders[i], 4));
@@ -160,9 +161,9 @@ class LocketFontsTest {
         }
 
         assertFalse(LocketFonts.isValidFontHeader(null, 4));
-        assertFalse(LocketFonts.isValidFontHeader(new byte[]{0x00, 0x01, 0x00}, 3));
-        assertFalse(LocketFonts.isValidFontHeader(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, 4));
-        assertFalse(LocketFonts.isValidFontHeader(new byte[]{'P', 'K', 0x03, 0x04}, 4));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[] {0x00, 0x01, 0x00}, 3));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[] {(byte) 0x89, 'P', 'N', 'G'}, 4));
+        assertFalse(LocketFonts.isValidFontHeader(new byte[] {'P', 'K', 0x03, 0x04}, 4));
 
         // Large non-font stream must abort on the first read without scanning 16 MiB or invoking validator
         AtomicLong bytesRead = new AtomicLong(0L);
@@ -252,7 +253,7 @@ class LocketFontsTest {
             // Version bump invalidates negative cache so a valid-header corrupt file is tried once
             LocketFonts.bumpCustomFontVersionForTest();
             File corrupt = new File(tempDir, "corrupt.ttf");
-            Files.write(corrupt.toPath(), new byte[]{0x00, 0x01, 0x00, 0x00, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
+            Files.write(corrupt.toPath(), new byte[] {0x00, 0x01, 0x00, 0x00, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
             assertNull(LocketFonts.loadCustomImportedCache(corrupt, f -> {
                 loaderCalls.incrementAndGet();
                 throw new RuntimeException("bad font");
@@ -290,39 +291,51 @@ class LocketFontsTest {
 
         // 1. Cloned package resolves directly without querying fallback package.
         List<String> queriedDirect = new ArrayList<>();
-        int directId = LocketFonts.resolveFontResId((name, type, pkg) -> {
-            assertEquals("proxima_soft_bold", name);
-            assertEquals("font", type);
-            queriedDirect.add(pkg);
-            return "com.locket.Locket.morphe".equals(pkg) ? 0x7f080001 : 0;
-        }, "proxima_soft_bold", "com.locket.Locket.morphe");
+        int directId = LocketFonts.resolveFontResId(
+                (name, type, pkg) -> {
+                    assertEquals("proxima_soft_bold", name);
+                    assertEquals("font", type);
+                    queriedDirect.add(pkg);
+                    return "com.locket.Locket.morphe".equals(pkg) ? 0x7f080001 : 0;
+                },
+                "proxima_soft_bold",
+                "com.locket.Locket.morphe");
         assertEquals(0x7f080001, directId);
         assertEquals(Arrays.asList("com.locket.Locket.morphe"), queriedDirect);
 
         // 2. Cloned package returning 0 falls back to com.locket.Locket.
         List<String> queriedFallback = new ArrayList<>();
-        int fallbackId = LocketFonts.resolveFontResId((name, type, pkg) -> {
-            queriedFallback.add(pkg);
-            return "com.locket.Locket".equals(pkg) ? 0x7f080001 : 0;
-        }, "proxima_soft_bold", "com.locket.Locket.morphe");
+        int fallbackId = LocketFonts.resolveFontResId(
+                (name, type, pkg) -> {
+                    queriedFallback.add(pkg);
+                    return "com.locket.Locket".equals(pkg) ? 0x7f080001 : 0;
+                },
+                "proxima_soft_bold",
+                "com.locket.Locket.morphe");
         assertEquals(0x7f080001, fallbackId);
         assertEquals(Arrays.asList("com.locket.Locket.morphe", "com.locket.Locket"), queriedFallback);
 
         // 3. Stock package returning 0 does not query com.locket.Locket twice.
         List<String> queriedStockMiss = new ArrayList<>();
-        int missId = LocketFonts.resolveFontResId((name, type, pkg) -> {
-            queriedStockMiss.add(pkg);
-            return 0;
-        }, "proxima_soft_bold", "com.locket.Locket");
+        int missId = LocketFonts.resolveFontResId(
+                (name, type, pkg) -> {
+                    queriedStockMiss.add(pkg);
+                    return 0;
+                },
+                "proxima_soft_bold",
+                "com.locket.Locket");
         assertEquals(0, missId);
         assertEquals(Arrays.asList("com.locket.Locket"), queriedStockMiss);
 
         // 4. Null/empty package falls back to com.locket.Locket; null lookup returns 0.
         List<String> queriedEmptyPkg = new ArrayList<>();
-        int emptyPkgId = LocketFonts.resolveFontResId((name, type, pkg) -> {
-            queriedEmptyPkg.add(pkg);
-            return 0x7f080002;
-        }, "proxima_soft_medium", "");
+        int emptyPkgId = LocketFonts.resolveFontResId(
+                (name, type, pkg) -> {
+                    queriedEmptyPkg.add(pkg);
+                    return 0x7f080002;
+                },
+                "proxima_soft_medium",
+                "");
         assertEquals(0x7f080002, emptyPkgId);
         assertEquals(Arrays.asList("com.locket.Locket"), queriedEmptyPkg);
         assertEquals(0, LocketFonts.resolveFontResId(null, "proxima_soft_bold", "com.locket.Locket"));

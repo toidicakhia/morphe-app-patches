@@ -107,8 +107,7 @@ val locketZoomPickerPatch = bytecodePatch(
         }
         val bl2NewIdx = (topEndMergeIdx + 1..minOf(layoutInsns.lastIndex, topEndMergeIdx + 30)).firstOrNull { idx ->
             val insn = layoutInsns[idx]
-            insn.opcode == Opcode.NEW_INSTANCE &&
-                (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
+            insn.opcode == Opcode.NEW_INSTANCE && (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
         } ?: throw PatchException("Could not locate new-instance Lbl2; after Llz3;->b in Lxk2;.a.")
         val clobbered = isRegisterClobbered(layoutInsns, topEndMergeIdx, bl2NewIdx, zoomShowReg) ||
             isRegisterClobbered(layoutInsns, topEndMergeIdx, bl2NewIdx, captureUiReg)
@@ -120,10 +119,7 @@ val locketZoomPickerPatch = bytecodePatch(
         // Mirror stock Zoom alignment in RTL: replace AbsoluteAlignment.TopRight (Llz3;.b) with
         // Alignment.TopEnd (Ldu;.d) so LTR stays top-right while RTL mirrors Zoom to top-left
         // instead of colliding with Flash (Ldu;.b Alignment.TopStart -> top-right in RTL).
-        layoutMethod.replaceInstruction(
-            topEndMergeIdx,
-            "sget-object v$alignReg, Ldu;->d:Lpi1;",
-        )
+        layoutMethod.replaceInstruction(topEndMergeIdx, "sget-object v$alignReg, Ldu;->d:Lpi1;")
         layoutMethod.addInstructions(
             bl2NewIdx,
             """
@@ -152,10 +148,7 @@ val locketZoomPickerPatch = bytecodePatch(
         }
         val rowAlignIdx = rowAlignMatches.single()
         val rowAlignReg = (labelInsns[rowAlignIdx] as OneRegisterInstruction).registerA
-        labelMethod.replaceInstruction(
-            rowAlignIdx,
-            "sget-object v$rowAlignReg, Ldu;->Z:Loi1;",
-        )
+        labelMethod.replaceInstruction(rowAlignIdx, "sget-object v$rowAlignReg, Ldu;->Z:Loi1;")
 
         // 2. Drive Locket's stock Compose zoom button (Lhb2;.a, regs=25, p0..p5 = v17..v22,
         //    v0..v16 dead at index 0) natively in-place rather than suppressing it.

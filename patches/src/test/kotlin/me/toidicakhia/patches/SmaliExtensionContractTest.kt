@@ -29,13 +29,8 @@ class SmaliExtensionContractTest {
         "synchronized", "native", "abstract", "default", "strictfp",
     )
 
-    private data class JavaMethodDecl(
-        val isPublicStatic: Boolean,
-        val paramCount: Int,
-        val isVarargs: Boolean,
-    ) {
-        fun matchesArity(expected: Int): Boolean =
-            if (isVarargs) expected >= paramCount - 1 else expected == paramCount
+    private data class JavaMethodDecl(val isPublicStatic: Boolean, val paramCount: Int, val isVarargs: Boolean) {
+        fun matchesArity(expected: Int): Boolean = if (isVarargs) expected >= paramCount - 1 else expected == paramCount
     }
 
     @Test
@@ -62,18 +57,15 @@ class SmaliExtensionContractTest {
             checkedClasses.add(topLevelPath)
             val javaFile = File(extRoot, "$topLevelPath.java")
             if (!javaFile.isFile) {
-                failures.add("$relPatchPath: missing Java class for Lme/toidicakhia/extension/$classPath; (expected ${javaFile.path})")
+                failures.add(
+                    "$relPatchPath: missing Java class for Lme/toidicakhia/extension/$classPath; (expected ${javaFile.path})",
+                )
                 return null
             }
             return javaFile
         }
 
-        fun verifyMethod(
-            relPatchPath: String,
-            classPath: String,
-            methodName: String,
-            expectedArity: Int?,
-        ) {
+        fun verifyMethod(relPatchPath: String, classPath: String, methodName: String, expectedArity: Int?) {
             checkedCalls.add("$classPath->$methodName/${expectedArity ?: "?"}")
             val javaFile = verifyClass(relPatchPath, classPath) ?: return
             val javaSrc = readStrippedJava(javaFile)
@@ -178,7 +170,7 @@ class SmaliExtensionContractTest {
                     text.contains("locketActivityHookPatch(")
                 if (definesBytecodePatch && !extendsExtension) {
                     failures.add(
-                        "$relPath: references Lme/toidicakhia/extension/... without extendWith(\"extensions/extension.mpe\")"
+                        "$relPath: references Lme/toidicakhia/extension/... without extendWith(\"extensions/extension.mpe\")",
                     )
                 }
             }

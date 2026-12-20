@@ -32,8 +32,7 @@ public final class LocketTelemetry {
     private static final String TAG = "LocketTelemetry";
     private static final AtomicBoolean PERF_REFLECTION_WARNED = new AtomicBoolean(false);
 
-    private LocketTelemetry() {
-    }
+    private LocketTelemetry() {}
 
     public static void apply(Context context) {
         LocketPreferences.init(context);
@@ -55,8 +54,7 @@ public final class LocketTelemetry {
             try {
                 clazz.getMethod("e", boolean.class).invoke(instance, enabled);
             } catch (NoSuchMethodException ignored) {
-                clazz.getMethod("setAnalyticsCollectionEnabled", boolean.class)
-                        .invoke(instance, enabled);
+                clazz.getMethod("setAnalyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
             }
         } catch (Throwable ignored) {
 
@@ -67,8 +65,7 @@ public final class LocketTelemetry {
         try {
             Class<?> clazz = Class.forName("com.google.firebase.crashlytics.FirebaseCrashlytics");
             Object instance = clazz.getMethod("getInstance").invoke(null);
-            clazz.getMethod("setCrashlyticsCollectionEnabled", boolean.class)
-                    .invoke(instance, enabled);
+            clazz.getMethod("setCrashlyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
         } catch (Throwable ignored) {
 
         }
