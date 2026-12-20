@@ -762,8 +762,7 @@ public final class LocketAlwaysOnFlash {
         if (method == null) {
             LocketLogger.d(
                     TAG,
-                    "CameraX controller has no enableTorch(boolean) method: "
-                            + controller.getClass().getName());
+                    "CameraX controller has no enableTorch(boolean) method: " + controller.getClass().getName());
             return false;
         }
         try {

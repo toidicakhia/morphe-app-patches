@@ -430,8 +430,7 @@ public final class LocketVideoUpload {
             if (isCaptureViewModel(node)) {
                 LocketLogger.d(
                         TAG,
-                        "Capture view-model located structurally: "
-                                + node.getClass().getSimpleName());
+                        "Capture view-model located structurally: " + node.getClass().getSimpleName());
                 return node;
             }
             if (depth == 5) {

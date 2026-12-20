@@ -122,8 +122,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
             onShowFailed(error);
             LocketLogger.w(
                     "LocketSheet",
-                    getClass().getSimpleName() + " show failed: "
-                            + error.getClass().getSimpleName(),
+                    getClass().getSimpleName() + " show failed: " + error.getClass().getSimpleName(),
                     error);
         }
     }

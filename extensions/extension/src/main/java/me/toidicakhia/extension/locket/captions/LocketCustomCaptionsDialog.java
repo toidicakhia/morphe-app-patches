@@ -368,9 +368,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private boolean hasUnsavedEdits() {
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         return hasUnsavedCaptionInput(editingIndex, rawText);
     }
 
@@ -386,9 +384,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (dismissingAnimated || !isShowing()) {
             return false;
         }
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         if (resolveSwipeDismissAction(editingIndex, rawText) == SWIPE_ACTION_RESTORE_AND_PROMPT) {
             restoreSheetAfterCancelledSwipe();
             requestDismiss();
@@ -1976,12 +1972,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void updateLiveDelimiterValidation() {
-        String rawEmoji = emojiInput != null && emojiInput.getText() != null
-                ? emojiInput.getText().toString()
-                : "";
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawEmoji = emojiInput != null && emojiInput.getText() != null ? emojiInput.getText().toString() : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         boolean badEmoji = containsForbiddenDelimiter(rawEmoji);
         boolean badText = containsForbiddenDelimiter(rawText);
         if (badEmoji || badText) {

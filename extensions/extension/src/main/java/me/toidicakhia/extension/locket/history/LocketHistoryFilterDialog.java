@@ -406,9 +406,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         TextView applyBtn = buildActionButton(activity, "Apply", true);
         applyBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 46), 1.4f));
         applyBtn.setOnClickListener(v -> {
-            String q = queryInput.getText() != null
-                    ? queryInput.getText().toString().trim()
-                    : "";
+            String q = queryInput.getText() != null ? queryInput.getText().toString().trim() : "";
             boolean empty =
                     q.isEmpty() && MEDIA_ALL.equals(draftMedia) && RANGE_ANY.equals(draftRange) && !draftBookmarkedOnly;
             applyAndDismiss(q, draftMedia, draftRange,

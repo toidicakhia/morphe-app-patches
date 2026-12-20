@@ -179,10 +179,7 @@ public final class LocketCoverRail {
      * Called from the send-action lambda construction (`sy6` kind 22).
      */
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4, byte kind) {
-        if (kind == 22
-                && thiz != null
-                && arg1 != null
-                && "fh6".equals(arg1.getClass().getSimpleName())) {
+        if (kind == 22 && thiz != null && arg1 != null && "fh6".equals(arg1.getClass().getSimpleName())) {
             sendSy6 = thiz;
         }
     }
@@ -886,10 +883,7 @@ public final class LocketCoverRail {
                 boolean wasSending = sending;
                 sending = false;
                 swapped = false;
-                if (!wasSending
-                        && getDrawable() != null
-                        && planeRes != 0
-                        && getDrawable().getConstantState() != null) {
+                if (!wasSending && getDrawable() != null && planeRes != 0 && getDrawable().getConstantState() != null) {
                     // Already in send state; keep poll calls cheap.
                     return;
                 }

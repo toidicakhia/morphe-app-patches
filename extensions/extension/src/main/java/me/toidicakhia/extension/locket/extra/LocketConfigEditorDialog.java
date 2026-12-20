@@ -797,9 +797,7 @@ final class LocketConfigEditorDialog {
                 TextView toggleBtn =
                         LocketUiKit.buildModalButton(activity, "Toggle", LocketUiKit.BUTTON_OUTLINED, () -> {
                             String flipped = flipBooleanConfigValue(
-                                    input.getText() == null
-                                            ? ""
-                                            : input.getText().toString());
+                                    input.getText() == null ? "" : input.getText().toString());
                             if (flipped != null) {
                                 input.setText(flipped);
                                 input.setSelection(flipped.length());
