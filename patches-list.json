@@ -1143,7 +1143,7 @@
     },
     {
       "name": "Camera timer",
-      "description": "Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
+      "description": "Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default).",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1177,7 +1177,7 @@
     },
     {
       "name": "Camera zoom picker",
-      "description": "Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
+      "description": "Shows Locket's native Compose camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -3446,6 +3446,40 @@
       "options": []
     },
     {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Google Maps",
       "description": "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
       "default": true,
@@ -4101,7 +4135,7 @@
     },
     {
       "name": "Hide email & phone in settings",
-      "description": "Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
+      "description": "Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -4951,6 +4985,63 @@
           "required": true,
           "type": "kotlin.String",
           "default": "177dee4a9790e7bf529b45c16c11c68065445f70",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of NCT's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "fe810b09d43113f8a5265c4a47efae26e9ad0dfe",
           "values": null
         }
       ]

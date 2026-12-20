@@ -225,3 +225,57 @@ val HtNctUserVipExpireEffectiveFingerprint = Fingerprint(
     returnType = "Ljava/lang/String;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Google Play Services availability check (y06.b in 8.5.04). Returns
+ * SUCCESS (0) so callers talk to the MicroG vendor package after GMS
+ * string rewriting instead of failing without stock Google Play services.
+ * Pinned by the log tag and both GMS package/version literals.
+ */
+val HtNctGooglePlayServicesCheckFingerprint = Fingerprint(
+    returnType = "I",
+    parameters = listOf("I", "Landroid/content/Context;"),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms",
+        "com.google.android.gms.version"
+    )
+)
+
+/**
+ * GooglePlayServicesUtil service check (y06.c in 8.5.04): runs the
+ * availability check above and throws when it reports an error. No-oping
+ * it keeps a path that bypasses the availability check from crashing.
+ */
+val HtNctServiceCheckFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf(
+        "GooglePlayServices not available due to error ",
+        "GooglePlayServicesUtil",
+        "Google Play Services not available"
+    )
+)
+
+/**
+ * Facebook LoginRequest constructor (com.facebook.login.q in 8.5.04).
+ * Sets the login behavior field "a" to NATIVE_WITH_FALLBACK (1) and the
+ * request state field "n" to 1; patched so field "a" becomes WEB_ONLY (4).
+ */
+val HtNctFacebookLoginBehaviorFingerprint = Fingerprint(
+    definingClass = "Lcom/facebook/login/q;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/util/Set;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "I",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
