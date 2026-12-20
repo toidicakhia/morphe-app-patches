@@ -58,7 +58,7 @@ internal fun fastStartupRules(): List<ChunkRule> {
 val fastStartupPatch = rawResourcePatch(
     name = "Fast startup",
     description = "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_SYSTEM)

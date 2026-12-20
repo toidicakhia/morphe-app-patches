@@ -514,6 +514,63 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
+    fun `patchXiaomiDirectWatchAppStatus throws when fallback instruction is not WATCH_APP_UNVERIFIED`() {
+        val wrongStringMethod = MutableMethod(
+            ImmutableMethod(
+                "Lx/Status;",
+                "t",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Lx/ConnState;", emptySet(), null),
+                ),
+                "Ljava/lang/String;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_MISSING")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("OTHER_STATUS")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+        assertFailsWith<PatchException> { patchXiaomiDirectWatchAppStatus(wrongStringMethod) }
+
+        val nonStringMethod = MutableMethod(
+            ImmutableMethod(
+                "Lx/Status;",
+                "t",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Lx/ConnState;", emptySet(), null),
+                ),
+                "Ljava/lang/String;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_MISSING")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction11n(Opcode.CONST_4, 1, 0),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+        assertFailsWith<PatchException> { patchXiaomiDirectWatchAppStatus(nonStringMethod) }
+    }
+
+    @Test
     fun `patchXiaomiDirectLaunchOnTestConnection injects async launch on v2_7 4-param layout without clobbering live registers`() {
         val symbols = testSymbols()
         val lifecycle = testLifecycle()
@@ -656,6 +713,69 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
+    fun `patchXiaomiDirectLaunchOnTestConnection avoids resumed local read far after HELLO call`() {
+        val getTransportRef = ImmutableMethodReference(
+            GNAV_MAIN_ACTIVITY_DESCRIPTOR,
+            "getTransport",
+            emptyList(),
+            "Lx/Transport;",
+        )
+        val helloRef = ImmutableMethodReference(
+            "Lx/TestConn;",
+            "d",
+            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"),
+            "Ljava/lang/Object;",
+        )
+        val insns = mutableListOf<Instruction>(
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, getTransportRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction11n(Opcode.CONST_4, 3, 1),
+            ImmutableInstruction22c(
+                Opcode.IPUT,
+                6,
+                5,
+                ImmutableFieldReference("Lx/Cont;", "label", "I"),
+            ),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 2, 4, 5, 0, 0, helloRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction22t(Opcode.IF_NE, 0, 1, 3),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+        )
+        // Push the resumed-local read > 10 instructions past callHelloIdx.
+        repeat(10) { insns.add(ImmutableInstruction10x(Opcode.NOP)) }
+        insns.add(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 3))
+
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/TestConn;",
+                "test",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Z", emptySet(), null),
+                    ImmutableMethodParameter("Z", emptySet(), null),
+                    ImmutableMethodParameter("Lx/Cont;", emptySet(), null),
+                ),
+                "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(16, insns, emptyList(), emptyList()),
+            ),
+        )
+
+        val symbols = testSymbols()
+        val lifecycle = testLifecycle()
+        assertTrue(patchXiaomiDirectLaunchOnTestConnection(method, symbols, lifecycle))
+        assertInjectedLaunchBeforeHello(
+            method = method,
+            symbols = symbols,
+            lifecycle = lifecycle,
+            liveRegs = setOf(1, 2, 3, 4, 5, 6),
+            mainActivityReg = 2,
+        )
+    }
+
+    @Test
     fun `patchXiaomiDirectSppAutoReclaim guards intentional disconnect and adds collector auto-reclaim`() {
         val lifecycle = testLifecycle()
         val disconnectMethod = buildDisconnectMethod(clobberNullBetween = false)
@@ -706,6 +826,11 @@ class XiaomiDirectBleSupportTest {
                                 listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
                                 "Z",
                             ),
+                        ),
+                        ImmutableInstruction21c(
+                            Opcode.SGET_OBJECT,
+                            1,
+                            ImmutableFieldReference("Lkotlin/Unit;", "INSTANCE", "Lkotlin/Unit;"),
                         ),
                         ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
                     ),
@@ -791,6 +916,11 @@ class XiaomiDirectBleSupportTest {
                                 "Z",
                             ),
                         ),
+                        ImmutableInstruction21c(
+                            Opcode.SGET_OBJECT,
+                            2,
+                            ImmutableFieldReference("Lkotlin/Unit;", "INSTANCE", "Lkotlin/Unit;"),
+                        ),
                         ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
                     ),
                     emptyList(),
@@ -832,6 +962,33 @@ class XiaomiDirectBleSupportTest {
             ),
         )
 
+        assertFailsWith<PatchException> {
+            patchXiaomiDirectSppAutoReclaim(disconnectMethod, collectorMethod, testLifecycle())
+        }
+    }
+
+    @Test
+    fun `patchXiaomiDirectSppAutoReclaim throws when disconnect switchReg is live after clearProof`() {
+        val disconnectMethod = buildDisconnectMethod(clobberNullBetween = false, returnSwitchReg = true)
+        val collectorMethod = buildCollectorMethod(colNullInitLiteral = 0, returnStateReg = false)
+        assertFailsWith<PatchException> {
+            patchXiaomiDirectSppAutoReclaim(disconnectMethod, collectorMethod, testLifecycle())
+        }
+    }
+
+    @Test
+    fun `patchXiaomiDirectSppAutoReclaim throws when collector stateReg is returned after stateFlowSet`() {
+        val disconnectMethod = buildDisconnectMethod(clobberNullBetween = false)
+        val collectorMethod = buildCollectorMethod(colNullInitLiteral = 0, returnStateReg = true)
+        assertFailsWith<PatchException> {
+            patchXiaomiDirectSppAutoReclaim(disconnectMethod, collectorMethod, testLifecycle())
+        }
+    }
+
+    @Test
+    fun `patchXiaomiDirectSppAutoReclaim throws when colNullReg is not initialized to zero`() {
+        val disconnectMethod = buildDisconnectMethod(clobberNullBetween = false)
+        val collectorMethod = buildCollectorMethod(colNullInitLiteral = 1, returnStateReg = false)
         assertFailsWith<PatchException> {
             patchXiaomiDirectSppAutoReclaim(disconnectMethod, collectorMethod, testLifecycle())
         }
@@ -1502,7 +1659,10 @@ class XiaomiDirectBleSupportTest {
         assertTrue(scratchRegs.intersect(liveRegs).isEmpty(), "Scratch registers $scratchRegs must not clobber live regs $liveRegs")
     }
 
-    private fun buildDisconnectMethod(clobberNullBetween: Boolean): MutableMethod {
+    private fun buildDisconnectMethod(
+        clobberNullBetween: Boolean,
+        returnSwitchReg: Boolean = false,
+    ): MutableMethod {
         val insns = mutableListOf<Instruction>(
             ImmutableInstruction11n(Opcode.CONST_4, 3, 0),
             ImmutableInstruction11n(Opcode.CONST_4, 4, 1),
@@ -1559,7 +1719,7 @@ class XiaomiDirectBleSupportTest {
                 ),
             ),
         )
-        insns.add(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 5))
+        insns.add(ImmutableInstruction11x(Opcode.RETURN_OBJECT, if (returnSwitchReg) 2 else 5))
 
         return MutableMethod(
             ImmutableMethod(
@@ -1571,6 +1731,72 @@ class XiaomiDirectBleSupportTest {
                 emptySet(),
                 emptySet(),
                 ImmutableMethodImplementation(7, insns, emptyList(), emptyList()),
+            ),
+        )
+    }
+
+    private fun buildCollectorMethod(
+        colNullInitLiteral: Int,
+        returnStateReg: Boolean,
+    ): MutableMethod {
+        val insns = mutableListOf<Instruction>(
+            ImmutableInstruction22c(
+                Opcode.IGET_OBJECT,
+                1,
+                1,
+                ImmutableFieldReference("Lx/Collector;", "b", "Lx/Direct;"),
+            ),
+            ImmutableInstruction22c(
+                Opcode.IGET_OBJECT,
+                3,
+                1,
+                ImmutableFieldReference("Lx/Direct;", "h", "Lx/Flow;"),
+            ),
+            ImmutableInstruction21c(
+                Opcode.SGET_OBJECT,
+                1,
+                ImmutableFieldReference("Lx/Unavailable;", "a", "Lx/Unavailable;"),
+            ),
+            ImmutableInstruction11n(Opcode.CONST_4, 2, colNullInitLiteral),
+            ImmutableInstruction35c(
+                Opcode.INVOKE_VIRTUAL,
+                3,
+                3,
+                2,
+                1,
+                0,
+                0,
+                ImmutableMethodReference(
+                    "Lx/Flow;",
+                    "k",
+                    listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+                    "Z",
+                ),
+            ),
+        )
+        if (!returnStateReg) {
+            insns.add(
+                ImmutableInstruction21c(
+                    Opcode.SGET_OBJECT,
+                    1,
+                    ImmutableFieldReference("Lkotlin/Unit;", "INSTANCE", "Lkotlin/Unit;"),
+                ),
+            )
+        }
+        insns.add(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1))
+        return MutableMethod(
+            ImmutableMethod(
+                "Lx/Collector;",
+                "d",
+                listOf(
+                    ImmutableMethodParameter("Ljava/lang/Object;", emptySet(), null),
+                    ImmutableMethodParameter("Lx/Cont;", emptySet(), null),
+                ),
+                "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(4, insns, emptyList(), emptyList()),
             ),
         )
     }

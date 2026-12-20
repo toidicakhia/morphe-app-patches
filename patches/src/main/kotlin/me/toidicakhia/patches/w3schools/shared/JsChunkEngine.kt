@@ -171,7 +171,14 @@ internal object JsChunkEngine {
 
         for (rule in rules) {
             val count = hitsByRule.getValue(rule.id).size
-            if (count < rule.minHits || count > rule.maxHits) {
+            if (count > rule.maxHits) {
+                val candidates = prefilterHitsByRule.getValue(rule.id)
+                throw PatchException(
+                    "${ownerPrefix(rule.ownerPatch)}JS rule '${rule.id}' matched $count time(s) across $candidates " +
+                            "(expected <= ${rule.maxHits}).",
+                )
+            }
+            if (count < rule.minHits) {
                 val candidates = prefilterHitsByRule.getValue(rule.id)
                 val hint = if (candidates.isEmpty()) {
                     "prefilter matched 0 chunks"
@@ -330,10 +337,6 @@ internal object JsChunkWorkspace {
 
     fun snapshotBootstrapSnippets(): List<String> = synchronized(lock) {
         currentLocked().bootstrapSnippets.values.toList()
-    }
-
-    fun snapshotPreservedStorageKeys(): Set<String> = synchronized(lock) {
-        currentLocked().preservedStorageKeys.toSet()
     }
 
     fun shouldInjectBootstrap(): Boolean = synchronized(lock) {

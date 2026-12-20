@@ -12,10 +12,6 @@ import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 private const val CAPACITOR_CONFIG_PATH = "assets/capacitor.config.json"
 internal val VALID_MAX_ZOOM_SCALES = setOf("3", "5", "8", "10")
 
-private object CapacitorZoomJson {
-    val existingKeyRegex = Regex(""""zoomEnabled"\s*:\s*(true|false)""")
-}
-
 internal fun isValidMaxZoomScale(value: String?): Boolean =
     value?.trim() in VALID_MAX_ZOOM_SCALES
 
@@ -27,8 +23,6 @@ internal fun pinchZoomBootstrapSnippet(defaultMaxScale: String = "5"): String {
         )
     },a?.sub(u)"""
 }
-
-internal val PINCH_ZOOM_BOOTSTRAP_SNIPPET: String = pinchZoomBootstrapSnippet("5")
 
 internal fun enablePinchZoomToggle(defaultMaxScale: String = "5"): AkiraToggleSpec {
     val safeScale = if (defaultMaxScale in VALID_MAX_ZOOM_SCALES) defaultMaxScale else "5"
@@ -56,14 +50,92 @@ internal fun enablePinchZoomToggle(defaultMaxScale: String = "5"): AkiraToggleSp
 
 internal val ENABLE_PINCH_ZOOM_TOGGLE: AkiraToggleSpec = enablePinchZoomToggle("5")
 
+private fun findTopLevelZoomEnabledValueRange(rawJson: String): IntRange? {
+    var depth = 0
+    var i = 0
+    val n = rawJson.length
+    var expectingKey = false
+    while (i < n) {
+        when (rawJson[i]) {
+            '"' -> {
+                val strStart = i
+                i++
+                var escaped = false
+                while (i < n) {
+                    val c = rawJson[i]
+                    if (escaped) {
+                        escaped = false
+                    } else if (c == '\\') {
+                        escaped = true
+                    } else if (c == '"') {
+                        break
+                    }
+                    i++
+                }
+                if (i >= n) return null
+                val strEnd = i
+                i++
+                if (depth == 1 && expectingKey) {
+                    if (rawJson.substring(strStart + 1, strEnd) == "zoomEnabled") {
+                        var j = i
+                        while (j < n && rawJson[j].isWhitespace()) j++
+                        if (j < n && rawJson[j] == ':') {
+                            j++
+                            while (j < n && rawJson[j].isWhitespace()) j++
+                            val valueRange = when {
+                                rawJson.startsWith("true", j) -> j until (j + 4)
+                                rawJson.startsWith("false", j) -> j until (j + 5)
+                                else -> null
+                            }
+                            if (valueRange != null) {
+                                val after = valueRange.last + 1
+                                if (after >= n || rawJson[after].isWhitespace() || rawJson[after] == ',' || rawJson[after] == '}') {
+                                    return valueRange
+                                }
+                            }
+                        }
+                    }
+                    expectingKey = false
+                }
+            }
+
+            '{' -> {
+                depth++
+                if (depth == 1) expectingKey = true
+                i++
+            }
+
+            '[' -> {
+                depth++
+                if (depth == 1) expectingKey = false
+                i++
+            }
+
+            '}', ']' -> {
+                depth--
+                if (depth == 1) expectingKey = false
+                i++
+            }
+
+            ',' -> {
+                if (depth == 1) expectingKey = true
+                i++
+            }
+
+            else -> i++
+        }
+    }
+    return null
+}
+
 internal fun enableCapacitorZoomJson(rawJson: String): String {
     val trimmed = rawJson.trim()
     if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
         throw PatchException("Malformed JSON object in $CAPACITOR_CONFIG_PATH.")
     }
-    val existingMatch = CapacitorZoomJson.existingKeyRegex.find(rawJson)
-    if (existingMatch != null) {
-        return rawJson.replaceRange(existingMatch.range, "\"zoomEnabled\": true")
+    val existingValueRange = findTopLevelZoomEnabledValueRange(rawJson)
+    if (existingValueRange != null) {
+        return rawJson.replaceRange(existingValueRange, "true")
     }
     val openBraceIdx = rawJson.indexOf('{')
     val separator = if (trimmed.substring(1, trimmed.length - 1).isBlank()) "" else ","
@@ -79,7 +151,7 @@ internal fun enableCapacitorZoomJson(rawJson: String): String {
 val enablePinchToZoomPatch = rawResourcePatch(
     name = "Enable pinch-to-zoom",
     description = "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

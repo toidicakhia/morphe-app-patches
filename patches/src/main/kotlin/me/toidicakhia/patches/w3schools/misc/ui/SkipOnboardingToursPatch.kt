@@ -117,7 +117,7 @@ internal fun skipOnboardingToursRules(
 val skipOnboardingToursPatch = rawResourcePatch(
     name = PATCH_NAME,
     description = "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

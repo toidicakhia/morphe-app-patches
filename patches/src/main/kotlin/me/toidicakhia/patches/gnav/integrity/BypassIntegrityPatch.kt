@@ -4,13 +4,13 @@ import me.toidicakhia.patches.gnav.*
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import me.toidicakhia.patches.gnav.requireMinMatches
-import me.toidicakhia.patches.gnav.stubReturnBoolean
-import me.toidicakhia.patches.gnav.stubVoid
+import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -34,24 +34,26 @@ val gnavBypassIntegrityPatch = bytecodePatch(
     )
 
     execute {
+        val sigCheckMatched = SignatureCertCheckFingerprint.methodOrNull?.let {
+            it.returnEarly(true)
+            true
+        } == true
         requireMinMatches(
             "App signature check",
-            if (stubReturnBoolean(SignatureCertCheckFingerprint, true)) 1 else 0,
+            if (sigCheckMatched) 1 else 0,
             minRequired = 1,
         )
+        val invalidInstallMatched = InvalidInstallGateFingerprint.methodOrNull?.let {
+            it.returnEarly(false)
+            true
+        } == true
         requireMinMatches(
             "Invalid install gate",
-            if (stubReturnBoolean(InvalidInstallGateFingerprint, false)) 1 else 0,
+            if (invalidInstallMatched) 1 else 0,
             minRequired = 1,
         )
 
-        var pairipMatched = 0
-        if (stubVoid(PairipCheckLicenseFingerprint)) pairipMatched++
-        if (stubVoid(PairipInitializeLicenseCheckFingerprint)) pairipMatched++
-        if (stubReturnBoolean(PairipIsLocalCheckPassedFingerprint, true)) pairipMatched++
-        if (stubReturnBoolean(PairipPerformLocalInstallerCheckFingerprint, true)) pairipMatched++
-
-        requireMinMatches("PairIP license client", pairipMatched, minRequired = 2)
+        bypassPairIpLicenseClient(includeLocalChecks = true, minRequired = 2)
 
         val certProviderMatched = PhoneSigningCertDerFingerprint.methodOrNull
             ?.let { patchReleaseCertDer(it) } == true
@@ -210,8 +212,9 @@ internal fun patchReleaseCertDer(method: MutableMethod): Boolean {
  * in Xiaomi watch communication methods with the release certificate's 20-byte SHA-1 digest.
  */
 internal fun patchInlineXiaomiCertSha1(method: MutableMethod): Boolean {
-    val insns = method.implementation?.instructions
+    val impl = method.implementation
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    val insns = impl.instructions.toList()
 
     val toByteArrayIdx = insns.indexOfFirst { insn ->
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -281,12 +284,25 @@ internal fun patchInlineXiaomiCertSha1(method: MutableMethod): Boolean {
         )
     }
 
+    val liveness = computeLiveness(insns, impl.tryBlocks)
+    val liveAfterMoveResult = liveness.liveOut[moveResultIdx]
+    val scratchReg = if (mdReg !in liveAfterMoveResult) {
+        mdReg
+    } else {
+        val localLimit = minOf(16, impl.registerCount)
+        (0 until localLimit).firstOrNull { r ->
+            r != destReg && r !in liveAfterMoveResult
+        } ?: throw PatchException(
+            "MessageDigest register v$mdReg is live after digest() and no dead scratch register < 16 is available in ${method.definingClass}->${method.name}",
+        )
+    }
+
     method.addInstructions(
         moveResultIdx + 1,
         """
             const-string v$destReg, "${GNAV_SIGNATURE_SHA1_BASE64}"
-            const/4 v$mdReg, 0x0
-            invoke-static {v$destReg, v$mdReg}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+            const/4 v$scratchReg, 0x0
+            invoke-static {v$destReg, v$scratchReg}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
             move-result-object v$destReg
         """.trimIndent(),
     )

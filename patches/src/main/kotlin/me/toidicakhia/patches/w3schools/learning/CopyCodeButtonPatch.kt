@@ -44,9 +44,6 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
             regex = CODE_PANEL_AND_BLOCK_REGEX,
             transform = { match ->
                 val panelFn = match.groupValues[1]
-                val childrenArg = match.groupValues[2]
-                val classNameArg = match.groupValues[4]
-                val bodyClassArg = match.groupValues[5]
                 val jsxMod = match.groupValues[6]
                 val cnMod = match.groupValues[7]
                 val panelClasses = match.groupValues[8]
@@ -64,8 +61,8 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
                 val reactMod = match.groupValues[20]
                 val hlFn = match.groupValues[21]
 
-                // Rename destructured label param to __lbl so it cannot shadow the module-level React import.
-                "function $panelFn({children:$childrenArg,label:__lbl=\"CODE\",className:$classNameArg,bodyClassName:$bodyClassArg,copyText:__cp}){" +
+                // Rename destructured params so they cannot shadow module-level React/JSX/cn imports.
+                "function $panelFn({children:__ch,label:__lbl=\"CODE\",className:__cls,bodyClassName:__bcls,copyText:__cp}){" +
                         "let __ref=(0,$reactMod.useRef)(null),__tmRef=(0,$reactMod.useRef)(null),__lastMsgRef=(0,$reactMod.useRef)(\"\"),__aliveRef=(0,$reactMod.useRef)(!0),[__st,__setSt]=(0,$reactMod.useState)(0),[__ann,__setAnn]=(0,$reactMod.useState)(\"\");" +
                         "(0,$reactMod.useEffect)(()=>{__aliveRef.current=!0;return()=>{__aliveRef.current=!1,clearTimeout(__tmRef.current)}},[]);" +
                         "let __copy=()=>{let __t=\"string\"==typeof __cp?__cp:(__ref.current?.querySelector(\"pre,code\")?.innerText||\"\").trim();if(!__t)return;let __done=(__ok)=>{if(!__aliveRef.current)return;clearTimeout(__tmRef.current);let __msg=__ok?\"Copied\":\"Copy failed\";__msg===__lastMsgRef.current&&(__msg+=\"\\u00A0\");__lastMsgRef.current=__msg,__setSt(__ok?1:2),__setAnn(__msg),__tmRef.current=setTimeout(()=>{__aliveRef.current&&(__setSt(0),__setAnn(\"\"))},1600)};${
@@ -74,7 +71,7 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
                             )
                         }.then(__ok=>__done(!!__ok),()=>__done(!1))}," +
                         "__vis=1===__st?\"COPIED\":2===__st?\"FAILED\":\"COPY\",__ariaLabel=__vis+(__lbl&&\"CODE\"!==__lbl?\" \"+__lbl:\" code\");" +
-                        "return(0,$jsxMod.jsxs)(\"div\",{ref:__ref,className:(0,$cnMod.cn)(\"question-code-theme question-code-block $panelClasses\",$classNameArg)," +
+                        "return(0,$jsxMod.jsxs)(\"div\",{ref:__ref,className:(0,$cnMod.cn)(\"question-code-theme question-code-block $panelClasses\",__cls)," +
                         "children:[(0,$jsxMod.jsx)(\"style\",{dangerouslySetInnerHTML:{__html:$cssVar}})," +
                         "(0,$jsxMod.jsxs)(\"div\",{className:\"flex items-center gap-2.5 bg-[color:var(--browser-chrome-bg)] px-2.5 py-1\"," +
                         "children:[(0,$jsxMod.jsx)(\"div\",{className:\"flex-1\"})," +
@@ -84,7 +81,7 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
                         "className:\"akira-target akira-focus akira-px-lbl rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px] font-mono text-[color:var(--browser-chrome-url-text)] active:opacity-70\"," +
                         "children:__vis})," +
                         "$enabledCheck&&(0,$jsxMod.jsx)(\"span\",{role:\"status\",\"aria-live\":\"polite\",className:\"akira-sr-only\",children:__ann})]})," +
-                        "(0,$jsxMod.jsx)(\"div\",{className:(0,$cnMod.cn)(\"overflow-auto p-3 font-mono text-sm leading-6 text-[color:var(--code-viewer-text)]\",$bodyClassArg),children:$childrenArg})]})}" +
+                        "(0,$jsxMod.jsx)(\"div\",{className:(0,$cnMod.cn)(\"overflow-auto p-3 font-mono text-sm leading-6 text-[color:var(--code-viewer-text)]\",__bcls),children:__ch})]})}" +
                         "function $blockFn({code:$codeArg,label:$blockLabelArg=\"CODE\",className:$blockClassArg,pretty:$prettyArg=!0,language:$langArg,wrap:$wrapArg=!0}){" +
                         "let $normLangVar=$normLangFn($langArg),$hlVar=(0,$reactMod.useMemo)(()=>$hlFn($codeArg,$prettyArg,$normLangVar),[$codeArg,$prettyArg,$normLangVar]);" +
                         "return(0,$jsxMod.jsx)($panelFn,{label:$blockLabelArg,className:$blockClassArg,bodyClassName:\"p-0\",copyText:$codeArg,"

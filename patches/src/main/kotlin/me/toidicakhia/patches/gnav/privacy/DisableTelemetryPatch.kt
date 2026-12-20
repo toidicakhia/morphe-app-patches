@@ -3,11 +3,10 @@ package me.toidicakhia.patches.gnav.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
 import me.toidicakhia.patches.gnav.requireMinMatches
-import me.toidicakhia.patches.gnav.stubReturnBoolean
-import me.toidicakhia.patches.gnav.stubVoid
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 internal object TrafficTraceEnabledFingerprint : Fingerprint(
@@ -39,7 +38,7 @@ internal object TrafficTraceUploadFingerprint : Fingerprint(
 val gnavDisableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry & traffic traces",
     description = "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 
@@ -47,9 +46,9 @@ val gnavDisableTelemetryPatch = bytecodePatch(
 
     execute {
         var collectionMatched = 0
-        if (stubReturnBoolean(TrafficTraceEnabledFingerprint, false)) collectionMatched++
-        if (stubVoid(TrafficTraceCollectorFingerprint)) collectionMatched++
+        if (TrafficTraceEnabledFingerprint.methodOrNull?.apply { returnEarly(false) } != null) collectionMatched++
+        if (TrafficTraceCollectorFingerprint.methodOrNull?.apply { returnEarly() } != null) collectionMatched++
         requireMinMatches("Traffic trace collection", collectionMatched, minRequired = 1)
-        TrafficTraceUploadFingerprint.method.stubReturnBoolean(false)
+        TrafficTraceUploadFingerprint.method.returnEarly(false)
     }
 }

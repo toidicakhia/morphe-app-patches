@@ -22,7 +22,7 @@ internal val SKIP_COMPLETION_SCREENS_TOGGLE = AkiraToggleSpec(
     title = "Skip completion screens",
     description = "Auto-collect XP and return straight to the map after lessons",
     category = CATEGORY_LEARNING,
-    defaultEnabled = true,
+    defaultEnabled = false,
 )
 
 internal fun skipCompletionScreensRules(): List<ChunkRule> {
@@ -68,8 +68,8 @@ internal fun skipCompletionScreensRules(): List<ChunkRule> {
 @Suppress("unused")
 val skipCompletionScreensPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    description = "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_LEARNING)

@@ -165,10 +165,8 @@ internal fun codeThemeBootstrapSnippet(
     val safeSize = if (defaultSize in VALID_CODE_FONT_SIZES) defaultSize else "13"
     val palListJs = CODE_THEME_PALETTES.joinToString(prefix = "[", postfix = "]") { "\"${it.id}\"" }
     val sizeListJs = VALID_CODE_FONT_SIZES.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!0),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!1),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
-
-internal val CODE_THEME_BOOTSTRAP_SNIPPET: String = codeThemeBootstrapSnippet()
 
 internal fun codeThemeToggle(
     defaultPalette: String = "dracula",
@@ -181,7 +179,7 @@ internal fun codeThemeToggle(
         title = "Code syntax theme",
         description = "Apply a custom syntax highlighting palette and font size to code blocks",
         category = CATEGORY_INTERFACE,
-        defaultEnabled = true,
+        defaultEnabled = false,
         requiresReload = false,
         subOptions = listOf(
             AkiraSubOptionSpec(
@@ -205,8 +203,8 @@ internal val CODE_THEME_TOGGLE: AkiraToggleSpec = codeThemeToggle()
 @Suppress("unused")
 val codeThemePatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> W3Schools patches.",
-    default = false,
+    description = "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

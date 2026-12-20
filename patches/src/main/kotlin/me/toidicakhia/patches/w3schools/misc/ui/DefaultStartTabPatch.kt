@@ -34,7 +34,7 @@ internal fun defaultStartTabToggle(defaultRoute: String = "/home"): AkiraToggleS
         title = "Default start tab",
         description = "Open a chosen tab directly on cold app launch when signed in",
         category = CATEGORY_INTERFACE,
-        defaultEnabled = true,
+        defaultEnabled = false,
         requiresReload = true,
         subOptions = listOf(
             AkiraSubOptionSpec(
@@ -60,7 +60,7 @@ internal fun defaultStartTabRules(defaultRoute: String = "/home"): List<ChunkRul
     val safeRoute = if (defaultRoute in VALID_START_TABS) defaultRoute else "/home"
     val enabledCheck = AkiraRuntime.enabledExpr(
         AkiraRuntime.KEY_DEFAULT_START_TAB,
-        defaultEnabled = true,
+        defaultEnabled = false,
     )
     val routeExpr = AkiraRuntime.stringExpr(
         AkiraRuntime.SUBKEY_DEFAULT_START_TAB_ROUTE,
@@ -91,8 +91,8 @@ internal fun defaultStartTabRules(defaultRoute: String = "/home"): List<ChunkRul
 @Suppress("unused")
 val defaultStartTabPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Can be changed in Settings -> W3Schools patches.",
-    default = false,
+    description = "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
