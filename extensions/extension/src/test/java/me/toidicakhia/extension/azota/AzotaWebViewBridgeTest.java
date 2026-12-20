@@ -175,6 +175,15 @@ class AzotaWebViewBridgeTest {
         assertFalse(js.contains("=>"), "ES5 script must not contain arrow functions");
         assertFalse(js.contains("const "), "ES5 script must not contain const");
         assertFalse(js.contains("let "), "ES5 script must not contain let");
+
+        // Regression guards: avoid MutationObserver loops, match innermost anchor, strip on* handlers
+        assertTrue(js.contains("if(el.textContent!==text){el.textContent=text;}"));
+        assertTrue(js.contains("if(el.style.display!==nextDisplay){el.style.display=nextDisplay;}"));
+        assertTrue(js.contains("if(lbl&&lbl.textContent!==title){lbl.textContent=title;}"));
+        assertTrue(js.contains("for(var i=nodes.length-1;i>=0;i--)"));
+        assertTrue(js.contains("stripInlineHandlers(root)"));
+        assertTrue(js.contains("indexOf('on')===0"));
+        assertTrue(js.contains("node.removeAttribute(attr.name)"));
     }
 
     @Test
