@@ -1,0 +1,444 @@
+package me.toidicakhia.extension.tdtu;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
+
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels;
+
+class TdtuSkillsLogicTest {
+
+    private static final String[] EXPECTED_SKILLS_STRING_KEYS = {
+            "skills_title",
+            "skills_sub",
+            "skills_qr_cd",
+            "skills_catalog",
+            "skills_my_courses",
+            "skills_attendance",
+            "skills_announcements",
+            "skills_announcements_empty",
+            "skills_catalog_empty",
+            "skills_courses_empty",
+            "skills_attendance_empty",
+            "skills_search_hint",
+            "skills_periods_fmt",
+            "skills_enrolled",
+            "skills_group_fmt",
+            "skills_online_until_fmt",
+            "skills_tab_online",
+            "skills_tab_results",
+            "skills_tab_attendance",
+            "skills_tab_reports",
+            "skills_tab_group",
+            "skills_tab_info",
+            "skills_lessons_empty",
+            "skills_units_empty",
+            "skills_results_online",
+            "skills_results_attendance",
+            "skills_results_practice",
+            "skills_results_overall",
+            "skills_results_empty",
+            "skills_reports_empty",
+            "skills_sample_reports",
+            "skills_ref_docs",
+            "skills_group_empty",
+            "skills_group_leader",
+            "skills_rules_title",
+            "skills_intro_title",
+            "skills_open_web",
+            "skills_open_classic",
+            "skills_open_file",
+            "skills_watch_video",
+            "skills_moodle_academic"
+    };
+
+    private String previousLang;
+
+    @BeforeEach
+    void setUp() {
+        previousLang = TdtuM3eStrings.getLanguage();
+    }
+
+    @AfterEach
+    void tearDown() {
+        TdtuM3eStrings.setLanguage(previousLang);
+    }
+
+    @Test
+    void resolveSkillsAssetUrlNormalizesSlashesStripsWwwrootAndRejectsUnsafePaths() {
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/images/homepage/L00019.png",
+                TdtuSkillsModels.resolveSkillsAssetUrl("images\\homepage\\L00019.png")
+        );
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/Uploads/Sample/a%20b.pptx",
+                TdtuSkillsModels.resolveSkillsAssetUrl("wwwroot\\Uploads\\Sample\\a b.pptx")
+        );
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/Uploads/x/y.jpg",
+                TdtuSkillsModels.resolveSkillsAssetUrl("\\\\Uploads\\\\x\\\\y.jpg")
+        );
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/Uploads/Sample/hello%20world.pdf",
+                TdtuSkillsModels.resolveSkillsAssetUrl("Uploads/Sample/hello%20world.pdf")
+        );
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/Uploads/Course/cover%20img.png?v=1",
+                TdtuSkillsModels.resolveSkillsAssetUrl(
+                        "https://elearning-ability.tdtu.edu.vn/Uploads/Course/cover%20img.png?v=1"
+                )
+        );
+        assertEquals(
+                "https://elearning-ability.tdtu.edu.vn/images/banner.jpg",
+                TdtuSkillsModels.resolveSkillsAssetUrl("https://elearning-ability.tdtu.edu.vn/images/banner.jpg")
+        );
+
+        // Unsafe or invalid paths must be rejected
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl(null));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl(""));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("   "));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("null"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("../etc/passwd"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("Uploads/../../etc/passwd"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("%2e%2e/x"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("%2E%2E\\x"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("javascript:alert(1)"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("http://example.com/a.png"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("file:///etc/passwd"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("data:image/png;base64,AAAA"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("content://media/external/images/1"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("images/bad\nname.png"));
+        assertEquals("", TdtuSkillsModels.resolveSkillsAssetUrl("https://user@elearning-ability.tdtu.edu.vn/a.png"));
+    }
+
+    @Test
+    void stripEmbeddedCourseBase64RemovesGiantImageFieldsWhilePreservingMetadata() throws Exception {
+        String hugePayload = "data:image/png;base64," + repeat('A', 256);
+
+        // Root + nested course object + listCourse[] array
+        String rawJson = "{"
+                + "\"ImageCourse\":\"" + hugePayload + "\","
+                + "\"ImageCourseJson\":\"" + hugePayload + "\","
+                + "\"Base64Image\":\"" + hugePayload + "\","
+                + "\"course\":{"
+                + "  \"CourseID\":\"C-101\","
+                + "  \"CourseName\":\"Thai do song 1\","
+                + "  \"LinkImage\":\"images\\\\homepage\\\\L00019.png\","
+                + "  \"ImageCourse\":\"" + hugePayload + "\","
+                + "  \"ImageCourseJson\":\"" + hugePayload + "\","
+                + "  \"Base64Image\":\"" + hugePayload + "\""
+                + "},"
+                + "\"listCourse\":[{"
+                + "  \"CourseID\":\"C-102\","
+                + "  \"CourseName\":\"Ky nang lam viec nhom\","
+                + "  \"LinkImage\":\"wwwroot\\\\Uploads\\\\Courses\\\\team.jpg\","
+                + "  \"imageCourse\":\"" + hugePayload + "\","
+                + "  \"imageCourseJson\":\"" + hugePayload + "\","
+                + "  \"base64image\":\"" + hugePayload + "\""
+                + "}]"
+                + "}";
+
+        String stripped = TdtuSkillsModels.stripEmbeddedCourseBase64(rawJson);
+        assertFalse(stripped.contains(hugePayload));
+
+        JSONObject root = new JSONObject(stripped);
+        assertEquals("", root.getString("ImageCourse"));
+        assertEquals("", root.getString("ImageCourseJson"));
+        assertEquals("", root.getString("Base64Image"));
+
+        JSONObject course = root.getJSONObject("course");
+        assertEquals("C-101", course.getString("CourseID"));
+        assertEquals("Thai do song 1", course.getString("CourseName"));
+        assertEquals("images\\homepage\\L00019.png", course.getString("LinkImage"));
+        assertEquals("", course.getString("ImageCourse"));
+        assertEquals("", course.getString("ImageCourseJson"));
+        assertEquals("", course.getString("Base64Image"));
+
+        JSONArray list = root.getJSONArray("listCourse");
+        assertEquals(1, list.length());
+        JSONObject item = list.getJSONObject(0);
+        assertEquals("C-102", item.getString("CourseID"));
+        assertEquals("Ky nang lam viec nhom", item.getString("CourseName"));
+        assertEquals("wwwroot\\Uploads\\Courses\\team.jpg", item.getString("LinkImage"));
+        assertEquals("", item.getString("imageCourse"));
+        assertEquals("", item.getString("imageCourseJson"));
+        assertEquals("", item.getString("base64image"));
+
+        // Edge cases: null, empty, malformed JSON handled gracefully without throwing
+        assertEquals("", TdtuSkillsModels.stripEmbeddedCourseBase64(null));
+        assertEquals("", TdtuSkillsModels.stripEmbeddedCourseBase64(""));
+        assertEquals("{not valid json", TdtuSkillsModels.stripEmbeddedCourseBase64("{not valid json"));
+        assertEquals("<html>captive</html>", TdtuSkillsModels.stripEmbeddedCourseBase64("<html>captive</html>"));
+    }
+
+    @Test
+    void parsersDecodeVerifiedLiveSchemasGracefully() {
+        // 1. parseAnnouncements (lstNew)
+        List<TdtuSkillsModels.SkillsAnnouncement> news = TdtuSkillsModels.parseAnnouncements(
+                "{\"lstNew\":[{\"ID\":101,\"Title\":\"Thong bao khai giang\",\"ContentPost\":\"<p>Xin chao</p>\","
+                        + "\"strPostDateTime\":\"20/12/2026 08:30\",\"CourseIDs\":\"C-101,C-102\","
+                        + "\"Semester\":\"20261\",\"AcademicYear\":\"2026-2027\",\"Term\":\"HK1\"}]}"
+        );
+        assertEquals(1, news.size());
+        assertEquals(101L, news.get(0).id);
+        assertEquals("Thong bao khai giang", news.get(0).title);
+        assertEquals("<p>Xin chao</p>", news.get(0).contentHtml);
+        assertEquals("20/12/2026 08:30", news.get(0).postDateStr);
+        assertEquals("C-101,C-102", news.get(0).courseIds);
+        assertEquals("20261", news.get(0).semester);
+        assertEquals("2026-2027", news.get(0).academicYear);
+        assertEquals("HK1", news.get(0).term);
+
+        // 2. parseSubjects (lstSubject)
+        List<TdtuSkillsModels.SkillsSubject> subjects = TdtuSkillsModels.parseSubjects(
+                "{\"lstSubject\":[{\"SubjectID\":\"SK001\",\"SubjectName\":\"Thai do song 1\","
+                        + "\"SubjectNameEN\":\"Attitude for Life 1\",\"PeriodCount\":15,"
+                        + "\"Target\":\"<p>Muc tieu</p>\",\"LinkImageUrl\":\"images\\\\homepage\\\\L00019.png\","
+                        + "\"IsEnroll\":true}]}"
+        );
+        assertEquals(1, subjects.size());
+        TdtuSkillsModels.SkillsSubject subj = subjects.get(0);
+        assertEquals("SK001", subj.subjectId);
+        assertEquals("Thai do song 1", subj.displayName(true));
+        assertEquals("Attitude for Life 1", subj.displayName(false));
+        assertEquals(15, subj.periodCount);
+        assertEquals("<p>Muc tieu</p>", subj.targetHtml);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/images/homepage/L00019.png", subj.imageUrl);
+        assertTrue(subj.enrolled);
+
+        // 3. parseMyCourses (listCourse)
+        List<TdtuSkillsModels.SkillsCourse> courses = TdtuSkillsModels.parseMyCourses(
+                "{\"listCourse\":[{\"CourseID\":\"C-101\",\"CourseName\":\"Thai do song 1\","
+                        + "\"SubjectID\":\"SK001\",\"SubjectName\":\"Thai do song 1\",\"GroupID\":\"G01\","
+                        + "\"Semester\":\"20261\",\"NamHoc\":\"2026-2027\",\"HocKy\":\"HK1\","
+                        + "\"StartDate\":\"01/09/2026\",\"EndDate\":\"30/12/2026\",\"EndOnlineTime\":\"25/12/2026\","
+                        + "\"Description\":\"<p>Mo ta</p>\",\"LinkImage\":\"wwwroot\\\\Uploads\\\\c101.png\"}]}"
+        );
+        assertEquals(1, courses.size());
+        assertEquals("C-101", courses.get(0).courseId);
+        assertEquals("G01", courses.get(0).groupId);
+        assertEquals("2026-2027", courses.get(0).academicYear);
+        assertEquals("HK1", courses.get(0).term);
+        assertEquals("25/12/2026", courses.get(0).endOnlineTime);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/Uploads/c101.png", courses.get(0).imageUrl);
+
+        // 4. parseCourseDetail (course)
+        TdtuSkillsModels.SkillsCourse detail = TdtuSkillsModels.parseCourseDetail(
+                "{\"course\":{\"CourseID\":\"C-101\",\"CourseName\":\"Thai do song 1\",\"SubjectID\":\"SK001\","
+                        + "\"GroupID\":\"G01\",\"LinkImage\":\"images\\\\detail.jpg\"}}"
+        );
+        assertNotNull(detail);
+        assertEquals("C-101", detail.courseId);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/images/detail.jpg", detail.imageUrl);
+        assertNull(TdtuSkillsModels.parseCourseDetail("{\"course\":{}}"));
+
+        // 5. parseCourseRulesHtml (quyDinh)
+        assertEquals("<p>Quy dinh</p>", TdtuSkillsModels.parseCourseRulesHtml("{\"quyDinh\":\"<p>Quy dinh</p>\"}"));
+
+        // 6. parseResults (listKetQuaHocTap)
+        List<TdtuSkillsModels.SkillsResult> results = TdtuSkillsModels.parseResults(
+                "{\"listKetQuaHocTap\":[{\"KetQuaThucHanh\":\"Dat\",\"KetQuaHocOnline\":\"Dat\","
+                        + "\"KetQuaDiemDanh\":\"Dat\",\"KetQuaMonHoc\":\"Dat\",\"GhiChu\":\"Hoan thanh\"}]}"
+        );
+        assertEquals(1, results.size());
+        assertEquals("Dat", results.get(0).practiceResult);
+        assertEquals("Dat", results.get(0).onlineResult);
+        assertEquals("Dat", results.get(0).attendanceResult);
+        assertEquals("Dat", results.get(0).overallResult);
+        assertEquals("Hoan thanh", results.get(0).note);
+
+        // 7. parseAttendance (lstAttendance) including strAttendentDate fallback
+        List<TdtuSkillsModels.SkillsAttendance> attendance = TdtuSkillsModels.parseAttendance(
+                "{\"lstAttendance\":["
+                        + "{\"ID\":1,\"CourseID\":\"C-101\",\"CourseName\":\"Thai do song 1\",\"GroupID\":\"G01\","
+                        + "\"Semester\":\"20261\",\"AttendentDateStr\":\"15/12/2026 07:30\",\"LearningStatus\":\"Co mat\"},"
+                        + "{\"ID\":2,\"CourseID\":\"C-101\",\"strAttendentDate\":\"18/12/2026 09:00\",\"LearningStatus\":\"Co mat\"}"
+                        + "]}"
+        );
+        assertEquals(2, attendance.size());
+        assertEquals("15/12/2026 07:30", attendance.get(0).dateStr);
+        assertEquals("18/12/2026 09:00", attendance.get(1).dateStr);
+        assertEquals("Co mat", attendance.get(1).status);
+
+        // 8. parseSubmissions (courseSubmission)
+        List<TdtuSkillsModels.SkillsSubmission> submissions = TdtuSkillsModels.parseSubmissions(
+                "{\"courseSubmission\":[{\"ID\":55,\"CourseID\":\"C-101\",\"SubmissionName\":\"Bao cao 1\","
+                        + "\"Description\":\"<p>Nop PDF</p>\",\"StartTimeSubmission\":\"01/12/2026\","
+                        + "\"EndTimeSubmission\":\"28/12/2026\",\"IsShow\":true,\"IsAllowSubmitLate\":false,"
+                        + "\"SubmissionType\":\"Group\",\"ListFileUpload\":[{\"FileName\":\"report_team1.pdf\"},\"notes.txt\"]}]}"
+        );
+        assertEquals(1, submissions.size());
+        assertEquals(55L, submissions.get(0).id);
+        assertTrue(submissions.get(0).visible);
+        assertFalse(submissions.get(0).allowLate);
+        assertEquals("Group", submissions.get(0).submissionType);
+        assertEquals("report_team1.pdf, notes.txt", submissions.get(0).uploadedFiles);
+
+        // 9. parseSampleReports (lstSampleReportDocument)
+        List<TdtuSkillsModels.SkillsDocument> samples = TdtuSkillsModels.parseSampleReports(
+                "{\"lstSampleReportDocument\":[{\"ID\":7,\"DocumentName\":\"Mau bao cao\","
+                        + "\"FileName\":\"mau.pptx\",\"FilePath\":\"wwwroot\\\\Uploads\\\\Sample\\\\a b.pptx\"}]}"
+        );
+        assertEquals(1, samples.size());
+        assertEquals("sample", samples.get(0).category);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/Uploads/Sample/a%20b.pptx", samples.get(0).fileUrl);
+
+        // 10. parseReferenceDocs (lstReferenceDocument)
+        List<TdtuSkillsModels.SkillsDocument> refs = TdtuSkillsModels.parseReferenceDocs(
+                "{\"lstReferenceDocument\":[{\"ID\":8,\"Title\":\"Tai lieu tham khao\","
+                        + "\"FileName\":\"ref.pdf\",\"FileUrl\":\"Uploads/Ref/ref.pdf\"}]}"
+        );
+        assertEquals(1, refs.size());
+        assertEquals("ref", refs.get(0).category);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/Uploads/Ref/ref.pdf", refs.get(0).fileUrl);
+
+        // 11. parseGroupRoster (lstCourseStudentGroupDetail) with synthetic zero-PII fixtures
+        List<TdtuSkillsModels.SkillsGroupMember> roster = TdtuSkillsModels.parseGroupRoster(
+                "{\"lstCourseStudentGroupDetail\":["
+                        + "{\"ID\":1,\"StudentID\":\"520H0001\",\"StudentName\":\"Nguyen Van An\","
+                        + "\"GroupName\":\"Nhom 01\",\"GroupLeader\":true},"
+                        + "{\"ID\":2,\"StudentID\":\"520H0002\",\"StudentName\":\"Tran Thi Binh\","
+                        + "\"GroupName\":\"Nhom 01\",\"GroupLeader\":false}"
+                        + "]}"
+        );
+        assertEquals(2, roster.size());
+        assertEquals("520H0001", roster.get(0).studentId);
+        assertEquals("Nguyen Van An", roster.get(0).studentName);
+        assertTrue(roster.get(0).leader);
+        assertFalse(roster.get(1).leader);
+
+        // 12. parseLessons (lstLesson)
+        List<TdtuSkillsModels.SkillsLesson> lessons = TdtuSkillsModels.parseLessons(
+                "{\"lstLesson\":[{\"ID\":201,\"CourseID\":\"C-101\",\"LessonName\":\"Bai 1: Gioi thieu\","
+                        + "\"Description\":\"<p>Mo dau</p>\",\"StartDate\":\"01/09/2026\",\"EndDate\":\"30/09/2026\"}]}"
+        );
+        assertEquals(1, lessons.size());
+        assertEquals(201L, lessons.get(0).id);
+        assertEquals("Bai 1: Gioi thieu", lessons.get(0).lessonName);
+
+        // 13. parseUnits (lstUnit)
+        List<TdtuSkillsModels.SkillsUnit> units = TdtuSkillsModels.parseUnits(
+                "{\"lstUnit\":[{\"ID\":301,\"LessonID\":201,\"UnitName\":\"Slide 1\","
+                        + "\"Content\":\"<p>Noi dung</p>\",\"URLImage\":\"images\\\\slide1.png\","
+                        + "\"FileType\":\"image\",\"FilePath\":\"Uploads/Unit/slide1.png\",\"FileName\":\"slide1.png\","
+                        + "\"FileUrl\":\"\",\"LinkVideo\":\"https://youtu.be/example123\","
+                        + "\"Link\":\"http://insecure.example.com/bad\",\"TimeOut\":15,"
+                        + "\"StudyStatus\":\"Da hoc\",\"SurveyID\":9}]}"
+        );
+        assertEquals(1, units.size());
+        TdtuSkillsModels.SkillsUnit unit = units.get(0);
+        assertEquals(301L, unit.id);
+        assertEquals(201L, unit.lessonId);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/images/slide1.png", unit.imageUrl);
+        assertEquals("https://elearning-ability.tdtu.edu.vn/Uploads/Unit/slide1.png", unit.fileUrl);
+        assertEquals("https://youtu.be/example123", unit.linkVideo);
+        assertEquals("", unit.externalLink); // http:// rejected
+        assertEquals(15, unit.timeOut);
+        assertEquals("Da hoc", unit.studyStatus);
+        assertEquals(9L, unit.surveyId);
+
+        // 14. parseLessonFiles (lstFileHocLieu + lstFileTaiLieuThamKhao)
+        List<TdtuSkillsModels.SkillsDocument> lessonFiles = TdtuSkillsModels.parseLessonFiles(
+                "{\"lstFileHocLieu\":[{\"ID\":11,\"Name\":\"Slide bai 1\",\"FileName\":\"b1.pdf\",\"FilePath\":\"Uploads/b1.pdf\"}],"
+                        + "\"lstFileTaiLieuThamKhao\":[{\"ID\":12,\"Name\":\"Doc them\",\"FileName\":\"doc.pdf\",\"Link\":\"Uploads/doc.pdf\"}]}"
+        );
+        assertEquals(2, lessonFiles.size());
+        assertEquals("hoclieu", lessonFiles.get(0).category);
+        assertEquals("ref", lessonFiles.get(1).category);
+
+        // 15. parseOpenCourseId (courseID)
+        assertEquals("C-OPEN-99", TdtuSkillsModels.parseOpenCourseId("{\"courseID\":\"C-OPEN-99\"}"));
+
+        // Empty / null / malformed JSON must never throw
+        String[] badInputs = {null, "", "   ", "{bad", "[]", "{}"};
+        for (String bad : badInputs) {
+            assertTrue(TdtuSkillsModels.parseAnnouncements(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseSubjects(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseMyCourses(bad).isEmpty());
+            assertNull(TdtuSkillsModels.parseCourseDetail(bad));
+            assertEquals("", TdtuSkillsModels.parseCourseRulesHtml(bad));
+            assertTrue(TdtuSkillsModels.parseResults(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseAttendance(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseSubmissions(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseSampleReports(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseReferenceDocs(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseGroupRoster(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseLessons(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseUnits(bad).isEmpty());
+            assertTrue(TdtuSkillsModels.parseLessonFiles(bad).isEmpty());
+            assertEquals("", TdtuSkillsModels.parseOpenCourseId(bad));
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void skillsStringsAreSymmetricAndNonEmptyInViAndEn() throws Exception {
+        assertEquals(41, EXPECTED_SKILLS_STRING_KEYS.length);
+
+        Field viField = TdtuM3eStrings.class.getDeclaredField("VI");
+        Field enField = TdtuM3eStrings.class.getDeclaredField("EN");
+        viField.setAccessible(true);
+        enField.setAccessible(true);
+        Map<String, String> viMap = (Map<String, String>) viField.get(null);
+        Map<String, String> enMap = (Map<String, String>) enField.get(null);
+
+        for (String key : EXPECTED_SKILLS_STRING_KEYS) {
+            assertTrue(viMap.containsKey(key), "Missing VI key: " + key);
+            assertTrue(enMap.containsKey(key), "Missing EN key: " + key);
+            String vi = viMap.get(key);
+            String en = enMap.get(key);
+            assertNotNull(vi, "Null VI value: " + key);
+            assertNotNull(en, "Null EN value: " + key);
+            assertFalse(vi.trim().isEmpty(), "Empty VI value: " + key);
+            assertFalse(en.trim().isEmpty(), "Empty EN value: " + key);
+            assertNoEmoji(vi, "VI/" + key);
+            assertNoEmoji(en, "EN/" + key);
+        }
+
+        // Verify no extra asymmetric skills_* keys exist in either map
+        for (String key : viMap.keySet()) {
+            if (key.startsWith("skills_")) {
+                assertTrue(enMap.containsKey(key), "VI skills_* key missing from EN: " + key);
+            }
+        }
+        for (String key : enMap.keySet()) {
+            if (key.startsWith("skills_")) {
+                assertTrue(viMap.containsKey(key), "EN skills_* key missing from VI: " + key);
+            }
+        }
+    }
+
+    private static void assertNoEmoji(String value, String label) {
+        int i = 0;
+        while (i < value.length()) {
+            int cp = value.codePointAt(i);
+            i += Character.charCount(cp);
+            boolean isEmoji = (cp >= 0x1F300 && cp <= 0x1FAFF)
+                    || (cp >= 0x2600 && cp <= 0x27BF)
+                    || cp == 0xFE0F
+                    || cp == 0x200D;
+            assertFalse(isEmoji, "Unexpected emoji code point U+" + Integer.toHexString(cp) + " in " + label);
+        }
+    }
+
+    private static String repeat(char c, int count) {
+        StringBuilder sb = new StringBuilder(count);
+        for (int i = 0; i < count; i++) {
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+}

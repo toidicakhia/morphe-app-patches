@@ -412,6 +412,49 @@ public final class TdtuM3eStrings {
         put("credits_open_failed", "Không thể mở liên kết", "Unable to open link");
         put("credits_discord_copied", "Đã sao chép Discord: %s", "Copied Discord: %s");
         put("credits_copy_badge", "Sao chép", "Copy");
+
+        // ELearning - Skills (Môn Kỹ Năng LMS)
+        put("skills_title", "Elearning kỹ năng", "ELearning - Skills");
+        put("skills_sub", "Khóa học, học online & điểm danh kỹ năng", "Courses, online lessons & attendance");
+        put("skills_qr_cd", "Mã QR điểm danh", "Attendance QR code");
+        put("skills_catalog", "Danh sách môn học", "Subject catalog");
+        put("skills_my_courses", "Khóa học của tôi", "My courses");
+        put("skills_attendance", "Lịch sử điểm danh", "Attendance history");
+        put("skills_announcements", "Thông báo", "Announcements");
+        put("skills_announcements_empty", "Chưa có thông báo kỹ năng nào", "No skills announcements yet");
+        put("skills_catalog_empty", "Không tìm thấy môn kỹ năng nào", "No skills subjects found");
+        put("skills_courses_empty", "Bạn chưa đăng ký khóa học kỹ năng nào", "No enrolled skills courses yet");
+        put("skills_attendance_empty", "Chưa có dữ liệu điểm danh kỹ năng", "No attendance records yet");
+        put("skills_search_hint", "Tìm môn học, mã môn...", "Search subject or code...");
+        put("skills_periods_fmt", "%d tiết", "%d periods");
+        put("skills_enrolled", "Đã đăng ký", "Enrolled");
+        put("skills_group_fmt", "Nhóm %s", "Group %s");
+        put("skills_online_until_fmt", "Học online đến %s", "Online until %s");
+        put("skills_tab_online", "Học online", "Online");
+        put("skills_tab_results", "Kết quả", "Results");
+        put("skills_tab_attendance", "Điểm danh", "Attendance");
+        put("skills_tab_reports", "Báo cáo", "Reports");
+        put("skills_tab_group", "Nhóm", "Group");
+        put("skills_tab_info", "Thông tin", "Info");
+        put("skills_lessons_empty", "Chưa có bài học trực tuyến", "No online lessons available");
+        put("skills_units_empty", "Chưa có nội dung trong bài học này", "No units in this lesson");
+        put("skills_results_online", "Học online", "Online study");
+        put("skills_results_attendance", "Điểm danh", "Attendance");
+        put("skills_results_practice", "Thực hành", "Practice");
+        put("skills_results_overall", "Kết quả môn học", "Overall result");
+        put("skills_results_empty", "Chưa có kết quả học tập", "No study results available");
+        put("skills_reports_empty", "Chưa có yêu cầu nộp báo cáo", "No report submissions yet");
+        put("skills_sample_reports", "Báo cáo mẫu", "Sample reports");
+        put("skills_ref_docs", "Tài liệu tham khảo", "Reference documents");
+        put("skills_group_empty", "Chưa có danh sách nhóm", "No group roster available");
+        put("skills_group_leader", "Nhóm trưởng", "Leader");
+        put("skills_rules_title", "Quy định môn học", "Course rules");
+        put("skills_intro_title", "Giới thiệu khóa học", "Course overview");
+        put("skills_open_web", "Mở trên web Elearning kỹ năng", "Open ELearning - Skills web");
+        put("skills_open_classic", "Mở giao diện cổ điển", "Open Classic UI");
+        put("skills_open_file", "Mở tệp", "Open file");
+        put("skills_watch_video", "Xem video", "Watch video");
+        put("skills_moodle_academic", "ELearning học vụ", "Academic ELearning");
     }
 
     private TdtuM3eStrings() {

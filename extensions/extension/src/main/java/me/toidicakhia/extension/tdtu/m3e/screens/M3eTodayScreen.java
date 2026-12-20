@@ -1910,7 +1910,7 @@ public final class M3eTodayScreen implements M3eScreen {
             return new QuickAccessSpec(id, M3eShapes.ShapeType.SLANTED, M3eIcons.Icon.BOOK,
                     title,
                     scheme.secondaryContainer, scheme.onSecondaryContainer,
-                    v -> { if (host != null) host.openPortalWebView(title, "https://elearning.tdtu.edu.vn/"); });
+                    v -> { if (host != null) host.openSkillsLms(); });
         } else if ("profile".equals(id)) {
             return new QuickAccessSpec(id, M3eShapes.ShapeType.OVAL, M3eIcons.Icon.PERSON,
                     vi ? "Hồ sơ" : "Profile",

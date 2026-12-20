@@ -62,7 +62,6 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.DrlBundle;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.DrlTermData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.FamilyData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.HandbookSection;
-import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.MoodleCourseItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.PaymentReceiptItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.QrPayload;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.RegulationItem;
@@ -76,7 +75,7 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 /**
  * Material 3 Expressive Campus Hub and all secondary utility sub-screens:
  * Digital Student ID Wallet Pass (protected pure #FFFFFF physical pass card),
- * Tuition & Account Ledger, DRL Training Score, Full Student Profile, Moodle Courses,
+ * Tuition & Account Ledger, DRL Training Score, Full Student Profile, Elearning Skills LMS,
  * Student Handbook, Regulations, and themed in-app Portal WebView.
  */
 @SuppressWarnings("deprecation")
@@ -140,7 +139,6 @@ public final class M3eCampusScreen implements M3eScreen {
     private int tuitionGen = 0;
     private int drlGen = 0;
     private int qrGen = 0;
-    private int moodleGen = 0;
     private int handbookGen = 0;
     private int regulationsGen = 0;
     private boolean hubRenderPosted = false;
@@ -193,10 +191,9 @@ public final class M3eCampusScreen implements M3eScreen {
     private List<FamilyData> familyList = new ArrayList<>();
     private List<DecisionData> decisionList = new ArrayList<>();
 
-    // Moodle / Handbook / Regulations
-    private List<MoodleCourseItem> moodleCourses = new ArrayList<>();
-    private boolean loadingMoodle = false;
-    private String moodleError = "";
+    // Elearning Skills LMS / Handbook / Regulations
+    private M3eSkillsRenderer skillsRenderer;
+    private M3eColorScheme skillsSyncedScheme;
 
     private List<HandbookSection> handbookSections = new ArrayList<>();
     private final Set<String> expandedHandbookIds = new HashSet<>();
@@ -281,6 +278,8 @@ public final class M3eCampusScreen implements M3eScreen {
                             applyHubPadding();
                             if (mode == MODE_HUB) {
                                 renderHub();
+                            } else if (mode == MODE_MOODLE && subContainer != null) {
+                                ensureSkillsRenderer().onOrientationChanged(subContainer);
                             } else if (mode != MODE_WEBVIEW) {
                                 renderActiveSubScreen();
                             }
@@ -328,7 +327,10 @@ public final class M3eCampusScreen implements M3eScreen {
         root.setBackgroundColor(scheme.background);
         applyHubPadding();
         renderHub();
-        if (mode != MODE_HUB && mode != MODE_WEBVIEW) {
+        if (mode == MODE_MOODLE && subContainer != null && skillsRenderer != null) {
+            skillsSyncedScheme = scheme;
+            skillsRenderer.onThemeChanged(newScheme, subContainer);
+        } else if (mode != MODE_HUB && mode != MODE_WEBVIEW) {
             renderActiveSubScreen();
         } else if (mode == MODE_WEBVIEW) {
             updateWebViewChromeTheme();
@@ -345,8 +347,6 @@ public final class M3eCampusScreen implements M3eScreen {
                 loadDrlData(true);
             } else if (mode == MODE_PROFILE) {
                 loadFullProfileData(true);
-            } else if (mode == MODE_MOODLE) {
-                loadMoodle(true);
             } else if (mode == MODE_HANDBOOK) {
                 loadHandbook(true);
             } else if (mode == MODE_REGULATIONS) {
@@ -372,7 +372,6 @@ public final class M3eCampusScreen implements M3eScreen {
         tuitionGen++;
         drlGen++;
         qrGen++;
-        moodleGen++;
         handbookGen++;
         regulationsGen++;
 
@@ -417,9 +416,9 @@ public final class M3eCampusScreen implements M3eScreen {
         familyList.clear();
         decisionList.clear();
 
-        moodleCourses.clear();
-        loadingMoodle = false;
-        moodleError = "";
+        if (skillsRenderer != null) {
+            skillsRenderer.resetForAccountChange();
+        }
 
         handbookSections.clear();
         expandedHandbookIds.clear();
@@ -466,6 +465,13 @@ public final class M3eCampusScreen implements M3eScreen {
             portalWebView.goBack();
             return true;
         }
+        if (mode == MODE_MOODLE && skillsRenderer != null && subContainer != null) {
+            if (skillsRenderer.onBackPressed(subContainer)) {
+                return true;
+            }
+            closeSubScreen();
+            return true;
+        }
         if (mode != MODE_HUB) {
             closeSubScreen();
             return true;
@@ -481,7 +487,7 @@ public final class M3eCampusScreen implements M3eScreen {
         }
         this.bottomClearancePx = safe;
         applyHubPadding();
-        if (mode != MODE_HUB && mode != MODE_WEBVIEW && subContainer != null) {
+        if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE && subContainer != null) {
             renderActiveSubScreen();
         }
     }
@@ -492,9 +498,13 @@ public final class M3eCampusScreen implements M3eScreen {
             return;
         }
         this.rawBottomInsetPx = safe;
-        if (mode == MODE_ID_PASS || mode == MODE_WEBVIEW) {
+        if (mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE) {
             if (mode == MODE_WEBVIEW) {
                 updateWebViewInsets();
+            } else if (mode == MODE_MOODLE) {
+                if (skillsRenderer != null) {
+                    skillsRenderer.updateInsets(topInsetPx, rawBottomInsetPx);
+                }
             } else if (subContainer != null) {
                 renderActiveSubScreen();
             }
@@ -510,7 +520,7 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     public boolean isFullScreenSubScreen() {
-        return mode == MODE_ID_PASS || mode == MODE_WEBVIEW;
+        return mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE;
     }
 
     private void notifyChromeChanged() {
@@ -530,6 +540,10 @@ public final class M3eCampusScreen implements M3eScreen {
         if (mode != MODE_HUB && subContainer != null) {
             if (mode == MODE_WEBVIEW) {
                 updateWebViewInsets();
+            } else if (mode == MODE_MOODLE) {
+                if (skillsRenderer != null) {
+                    skillsRenderer.updateInsets(topInsetPx, rawBottomInsetPx);
+                }
             } else {
                 renderActiveSubScreen();
             }
@@ -604,6 +618,64 @@ public final class M3eCampusScreen implements M3eScreen {
         switchToSubContainer();
         renderFullProfile();
         loadFullProfileData(false);
+    }
+
+    public void openSkills() {
+        ensureBuilt();
+        if (!TdtuM3eSession.isLoggedIn()) {
+            if (hostActions != null) {
+                hostActions.openLogin();
+            }
+            return;
+        }
+        previousMode = MODE_HUB;
+        mode = MODE_MOODLE;
+        switchToSubContainer();
+        notifyChromeChanged();
+        if (subContainer != null) {
+            subContainer.setBackgroundColor(scheme.background);
+            M3eSkillsRenderer r = ensureSkillsRenderer();
+            if (skillsSyncedScheme != scheme) {
+                skillsSyncedScheme = scheme;
+                r.onThemeChanged(scheme, subContainer);
+            }
+            r.openHome(subContainer);
+        }
+    }
+
+    private M3eSkillsRenderer ensureSkillsRenderer() {
+        if (skillsRenderer == null) {
+            skillsSyncedScheme = scheme;
+            skillsRenderer = new M3eSkillsRenderer(activity, scheme, hostActions, new M3eSkillsRenderer.Host() {
+                @Override
+                public void closeSkillsToHub() {
+                    if (mode == MODE_MOODLE) {
+                        closeSubScreen();
+                    }
+                }
+
+                @Override
+                public void openPortalWeb(String title, String url) {
+                    openPortalWebView(title, url);
+                }
+
+                @Override
+                public void handleUnauthorized() {
+                    M3eCampusScreen.this.handleUnauthorized();
+                }
+
+                @Override
+                public int getTopInsetPx() {
+                    return topInsetPx;
+                }
+
+                @Override
+                public int getBottomClearancePx() {
+                    return isFullScreenSubScreen() ? rawBottomInsetPx : bottomClearancePx;
+                }
+            });
+        }
+        return skillsRenderer;
     }
 
     public void openPortalWebView(String title, String url) {
@@ -701,7 +773,16 @@ public final class M3eCampusScreen implements M3eScreen {
                 renderFullProfile();
                 break;
             case MODE_MOODLE:
-                renderMoodle();
+                if (subContainer != null) {
+                    subContainer.setBackgroundColor(scheme.background);
+                    M3eSkillsRenderer r = ensureSkillsRenderer();
+                    if (skillsSyncedScheme != scheme) {
+                        skillsSyncedScheme = scheme;
+                        r.onThemeChanged(scheme, subContainer);
+                    } else {
+                        r.renderCurrent(subContainer);
+                    }
+                }
                 break;
             case MODE_HANDBOOK:
                 renderHandbook();
@@ -1009,7 +1090,7 @@ public final class M3eCampusScreen implements M3eScreen {
         ), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openMoodle();
+                openSkills();
             }
         });
 
@@ -2743,108 +2824,6 @@ public final class M3eCampusScreen implements M3eScreen {
         v.setGravity(Gravity.END);
         row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.50f));
         list.addRow(row, null);
-    }
-
-    // -------------------------------------------------------------------------
-    // SUB-SCREEN 5: Moodle Courses
-    // -------------------------------------------------------------------------
-
-    private void openMoodle() {
-        ensureBuilt();
-        if (!TdtuM3eSession.isLoggedIn()) {
-            if (hostActions != null) {
-                hostActions.openLogin();
-            }
-            return;
-        }
-        previousMode = MODE_HUB;
-        mode = MODE_MOODLE;
-        switchToSubContainer();
-        renderMoodle();
-        loadMoodle(false);
-    }
-
-    private void renderMoodle() {
-        if (subContainer == null) {
-            return;
-        }
-        subContainer.setBackgroundColor(scheme.background);
-        LinearLayout content = createSubScrollContent(
-                TdtuM3eStrings.get("moodle_title"),
-                createHeaderIconBtn(M3eIcons.Icon.REFRESH, TdtuM3eStrings.get("fab_refresh"),
-                        new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                loadMoodle(true);
-                            }
-                        })
-        );
-        if (loadingMoodle && moodleCourses.isEmpty()) {
-            content.addView(buildLoadingState());
-            return;
-        }
-        if (moodleCourses.isEmpty()) {
-            content.addView(!moodleError.isEmpty()
-                    ? buildErrorState(moodleError, new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    loadMoodle(true);
-                }
-            })
-                    : buildEmptyState(TdtuM3eStrings.get("moodle_empty")));
-            return;
-        }
-        M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-        for (final MoodleCourseItem course : moodleCourses) {
-            list.addRow(buildToolRow(
-                    M3eIcons.Icon.BOOK, course.name,
-                    !course.code.isEmpty() ? course.code : TdtuM3eStrings.get("moodle_open"),
-                    scheme.secondary
-            ), new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (!course.url.isEmpty()) {
-                        openPortalWebView(course.name, course.url);
-                    }
-                }
-            });
-        }
-        content.addView(list, M3eComponents.matchWrap());
-    }
-
-    private void loadMoodle(boolean force) {
-        if (loadingMoodle && !force) {
-            return;
-        }
-        final int acctGen = dataGeneration;
-        final int mGen = ++moodleGen;
-        loadingMoodle = true;
-        moodleError = "";
-        TdtuM3eApiClient.getInstance(activity).getMoodleCourses(force,
-                new TdtuM3eApiClient.Callback<ApiResult<List<MoodleCourseItem>>>() {
-                    @Override
-                    public void onResult(ApiResult<List<MoodleCourseItem>> r) {
-                        if (acctGen != dataGeneration || mGen != moodleGen) {
-                            return;
-                        }
-                        loadingMoodle = false;
-                        if (r != null && r.ok && r.data != null) {
-                            moodleCourses = new ArrayList<>(r.data);
-                        } else if (r != null && r.unauthorized401) {
-                            handleUnauthorized();
-                            moodleError = TdtuM3eStrings.get("error_unauthorized");
-                        } else {
-                            moodleError = (r != null && !r.errorMessage.isEmpty())
-                                    ? r.errorMessage : TdtuM3eStrings.get("moodle_empty");
-                            if (force && !moodleCourses.isEmpty() && mode == MODE_MOODLE && hostActions != null) {
-                                hostActions.showToast(moodleError);
-                            }
-                        }
-                        if (mode == MODE_MOODLE) {
-                            renderMoodle();
-                        }
-                    }
-                });
     }
 
     // -------------------------------------------------------------------------

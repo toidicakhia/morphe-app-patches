@@ -255,6 +255,13 @@ public final class TdtuM3eApiClient {
                 }
             }
         }
+        Context ctx = appContext;
+        if (ctx != null) {
+            try {
+                TdtuSkillsApiClient.getInstance(ctx).clearAllCache();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     void runBackgroundTask(Runnable task) {

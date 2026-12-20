@@ -52,6 +52,9 @@ public interface M3eScreen {
         default void openNewsItem(TdtuM3eModels.NewsItem item) {
             openNoticesTab(3);
         }
+
+        default void openSkillsLms() {
+        }
     }
 
     View buildView();

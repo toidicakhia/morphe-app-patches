@@ -2370,6 +2370,13 @@ public final class TdtuM3eHost {
             updatePredictiveBackRegistration();
         }
 
+        @Override
+        public void openSkillsLms() {
+            navigateToTab(TAB_CAMPUS);
+            campusScreen.openSkills();
+            updatePredictiveBackRegistration();
+        }
+
         private boolean isQrScannerOpen() {
             return qrScannerScreen != null && qrScannerScreen.isOpen();
         }
