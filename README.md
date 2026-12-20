@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**A curated collection of 218 Android app patches across 17 apps, built for [Morphe](https://morphe.software).**
+**A curated collection of 219 Android app patches across 17 apps, built for [Morphe](https://morphe.software).**
 
 [English](README.md) · [Tiếng Việt](docs/README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-218-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-17-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-219-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-17-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,11 +30,11 @@
 
 ## What's Inside
 
-This bundle currently contains **218 patches** across **17 apps**. Only the **exact versions** listed below are supported — newer releases usually require updated fingerprints.
+This bundle currently contains **219 patches** across **17 apps**. Only the **exact versions** listed below are supported — newer releases usually require updated fingerprints.
 
 | \# | App | Patches | Supported Version | Package ID |
 | ---: | --- | :---: | :---: | --- |
-| 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `3` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
+| 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `4` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261217.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 3 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |

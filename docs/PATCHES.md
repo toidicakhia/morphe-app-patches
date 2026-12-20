@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.7** (`main`) · **218 patches** across **17 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.7** (`main`) · **219 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 
 | Patch | Details |
 |---|---|
+| **Bypass SNI censorship** | Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.<br><sub>Options: MASQUE SNI hostname</sub> |
 | **Disable analytics / telemetry** | Disables Cloudflare analytics and Firebase event logging. |
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
 | **Spoof WARP+ unlimited UI** | Shows every account as WARP+ unlimited. |

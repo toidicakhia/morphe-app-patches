@@ -636,6 +636,57 @@
       "options": []
     },
     {
+      "name": "Bypass SNI censorship",
+      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "sniHostname",
+          "title": "MASQUE SNI hostname",
+          "description": "Frontable hostname used as the TLS SNI for MASQUE connections (1-30 ASCII characters). The default keeps working with Cloudflare's pinned MASQUE gateway certificate.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "www.cloudflare.com",
+          "values": {
+            "www.cloudflare.com (default)": "www.cloudflare.com",
+            "cdnjs.cloudflare.com": "cdnjs.cloudflare.com",
+            "imagedelivery.net": "imagedelivery.net",
+            "static.cloudflareinsights.com": "static.cloudflareinsights.com",
+            "developers.cloudflare.com": "developers.cloudflare.com",
+            "blog.cloudflare.com": "blog.cloudflare.com",
+            "speed.cloudflare.com": "speed.cloudflare.com",
+            "dash.cloudflare.com": "dash.cloudflare.com"
+          }
+        }
+      ]
+    },
+    {
       "name": "Bypass SSL pinning",
       "description": "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
       "default": false,
