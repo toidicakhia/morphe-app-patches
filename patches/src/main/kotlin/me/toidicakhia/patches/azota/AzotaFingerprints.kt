@@ -148,33 +148,3 @@ private fun MutableMethod.invokesMethod(
         (parameterTypes == null || reference.parameterTypes.map { it.toString() } == parameterTypes) &&
         (returnType == null || reference.returnType == returnType)
 } == true
-
-private const val PAIRIP_LICENSE_CLIENT = "Lcom/pairip/licensecheck/LicenseClient;"
-
-internal object AzotaPairIpCheckLicenseFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "checkLicense",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;")
-)
-
-internal object AzotaPairIpInitializeLicenseCheckFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "initializeLicenseCheck",
-    returnType = "V",
-    parameters = emptyList()
-)
-
-internal object AzotaPairIpIsLocalCheckPassedFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "isLocalCheckPassed",
-    returnType = "Z",
-    parameters = emptyList()
-)
-
-internal object AzotaPairIpPerformLocalInstallerCheckFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "performLocalInstallerCheck",
-    returnType = "Z",
-    parameters = emptyList()
-)
