@@ -1,8 +1,29 @@
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -12,6 +33,22 @@ import org.w3c.dom.Element
 class MicroGSupportTest {
     private fun parseXml(xml: String): Document =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
+
+    private fun syntheticStaticMethod(
+        params: List<String>,
+        returnType: String,
+        registerCount: Int,
+        body: List<Instruction> = listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
+    ): MutableMethod = ImmutableMethod(
+        "LTestMicroGSupport;",
+        "target",
+        params.map { ImmutableMethodParameter(it, emptySet(), null) },
+        returnType,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        emptySet(),
+        emptySet(),
+        ImmutableMethodImplementation(registerCount, body, emptyList(), emptyList()),
+    ).toMutable()
 
     @Test
     fun `vendor group ID validation accepts MicroG vendors and rejects Google`() {
@@ -151,5 +188,313 @@ class MicroGSupportTest {
         } finally {
             MicroGResourceSession.reset()
         }
+    }
+
+    @Test
+    fun `credential hidden activity classes contain all three expected descriptors`() {
+        assertEquals(
+            setOf(
+                "Landroidx/credentials/playservices/HiddenActivity;",
+                "Landroidx/credentials/playservices/controllers/identityauth/HiddenActivity;",
+                "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;",
+            ),
+            CREDENTIAL_HIDDEN_ACTIVITY_CLASSES.toSet(),
+        )
+    }
+
+    @Test
+    fun `injectGoogleSignatureVerifier accepts MicroG package and guards register bounds`() {
+        val method = syntheticStaticMethod(
+            params = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z",
+            registerCount = 14,
+            body = listOf(ImmutableInstruction11x(Opcode.RETURN, 0)),
+        )
+        injectGoogleSignatureVerifier(method, "app.revanced")
+
+        val insns = method.implementation!!.instructions
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.IGET_OBJECT &&
+                    ((it as ReferenceInstruction).reference as FieldReference).let { ref ->
+                        ref.definingClass == "Landroid/content/pm/PackageInfo;" && ref.name == "packageName"
+                    }
+            },
+        )
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.CONST_STRING &&
+                    ((it as ReferenceInstruction).reference as StringReference).string == "app.revanced.android.gms"
+            },
+        )
+        val returnIdx = insns.indexOfFirst { it.opcode == Opcode.RETURN }
+        assertTrue(returnIdx > 0)
+        assertEquals(0x1, (insns[returnIdx - 1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.NOP, insns[returnIdx + 1].opcode)
+
+        val tooFewRegs = syntheticStaticMethod(
+            params = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z",
+            registerCount = 3,
+        )
+        assertFailsWith<PatchException> { injectGoogleSignatureVerifier(tooFewRegs, "app.revanced") }
+
+        val highParam = syntheticStaticMethod(
+            params = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z",
+            registerCount = 18,
+        )
+        assertFailsWith<PatchException> { injectGoogleSignatureVerifier(highParam, "app.revanced") }
+    }
+
+    @Test
+    fun `resolveAndInjectCredentialResponseFromIntent guards SDK_INT 34, register bounds, and missing parser`() {
+        val parserRef = ImmutableMethodReference(
+            "LParser;",
+            "parse",
+            listOf("Ljava/lang/String;", "Landroid/os/Bundle;"),
+            "LCred;",
+        )
+        val body = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, parserRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        )
+        val method = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LResp;",
+            registerCount = 3,
+            body = body,
+        )
+
+        resolveAndInjectCredentialResponseFromIntent(method)
+
+        val insns = method.implementation!!.instructions
+        val sdkField = (insns[0] as ReferenceInstruction).reference as FieldReference
+        assertEquals(Opcode.SGET, insns[0].opcode)
+        assertEquals("Landroid/os/Build\$VERSION;", sdkField.definingClass)
+        assertEquals("SDK_INT", sdkField.name)
+        assertEquals(Opcode.CONST_16, insns[1].opcode)
+        assertEquals(0x22, (insns[1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.IF_LT, insns[2].opcode)
+        assertTrue((insns[2] as OffsetInstruction).codeOffset > 0)
+
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "Landroid/content/Intent;" &&
+                            ref.name == "getParcelableExtra" &&
+                            ref.parameterTypes.map { t -> t.toString() } ==
+                            listOf("Ljava/lang/String;", "Ljava/lang/Class;")
+                    }
+            },
+        )
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "Landroid/content/Intent;" && ref.name == "getBundleExtra"
+                    }
+            },
+        )
+        val strings = insns.mapNotNull {
+            if (it.opcode == Opcode.CONST_STRING) {
+                ((it as ReferenceInstruction).reference as StringReference).string
+            } else {
+                null
+            }
+        }
+        assertTrue("androidx.credentials.provider.extra.EXTRA_CREDENTIAL_TYPE" in strings)
+        assertTrue("androidx.credentials.provider.extra.EXTRA_CREDENTIAL_DATA" in strings)
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.INVOKE_STATIC &&
+                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "LParser;" && ref.name == "parse"
+                    }
+            },
+        )
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.NEW_INSTANCE &&
+                    ((it as ReferenceInstruction).reference).toString() == "LResp;"
+            },
+        )
+
+        val tooFewRegs = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LResp;",
+            registerCount = 2,
+            body = body,
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialResponseFromIntent(tooFewRegs) }
+
+        val highParam = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LResp;",
+            registerCount = 17,
+            body = body,
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialResponseFromIntent(highParam) }
+
+        val missingParser = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LResp;",
+            registerCount = 3,
+            body = emptyList(),
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialResponseFromIntent(missingParser) }
+    }
+
+    @Test
+    fun `resolveAndInjectCredentialExceptionFromIntent handles swapped and standard orders, bounds, and missing factory`() {
+        val swappedRef = ImmutableMethodReference(
+            "LSwappedFactory;",
+            "create",
+            listOf("Ljava/lang/CharSequence;", "Ljava/lang/String;"),
+            "LExc;",
+        )
+        val swappedBody = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, swappedRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        )
+        val swappedMethod = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LExc;",
+            registerCount = 3,
+            body = swappedBody,
+        )
+
+        resolveAndInjectCredentialExceptionFromIntent(swappedMethod)
+
+        val swappedInsns = swappedMethod.implementation!!.instructions
+        assertEquals(Opcode.SGET, swappedInsns[0].opcode)
+        assertEquals(Opcode.CONST_16, swappedInsns[1].opcode)
+        assertEquals(0x22, (swappedInsns[1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.IF_LT, swappedInsns[2].opcode)
+        val swappedInvoke = swappedInsns.first {
+            it.opcode == Opcode.INVOKE_STATIC &&
+                ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LSwappedFactory;" && ref.name == "create"
+                }
+        } as FiveRegisterInstruction
+        assertEquals(0, swappedInvoke.registerC)
+        assertEquals(1, swappedInvoke.registerD)
+
+        val standardRef = ImmutableMethodReference(
+            "LHelper;",
+            "from",
+            listOf("Ljava/lang/String;", "Ljava/lang/CharSequence;"),
+            "LExc;",
+        )
+        val standardBody = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, standardRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        )
+        val standardMethod = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LExc;",
+            registerCount = 3,
+            body = standardBody,
+        )
+
+        resolveAndInjectCredentialExceptionFromIntent(standardMethod)
+
+        val standardInvoke = standardMethod.implementation!!.instructions.first {
+            it.opcode == Opcode.INVOKE_STATIC &&
+                ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LHelper;" && ref.name == "from"
+                }
+        } as FiveRegisterInstruction
+        assertEquals(1, standardInvoke.registerC)
+        assertEquals(0, standardInvoke.registerD)
+
+        val tooFewRegs = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LExc;",
+            registerCount = 2,
+            body = swappedBody,
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialExceptionFromIntent(tooFewRegs) }
+
+        val highParam = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LExc;",
+            registerCount = 17,
+            body = swappedBody,
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialExceptionFromIntent(highParam) }
+
+        val missingFactory = syntheticStaticMethod(
+            params = listOf("Landroid/content/Intent;"),
+            returnType = "LExc;",
+            registerCount = 3,
+            body = emptyList(),
+        )
+        assertFailsWith<PatchException> { resolveAndInjectCredentialExceptionFromIntent(missingFactory) }
+    }
+
+    @Test
+    fun `injectFirebaseCertSpoof materializes 20-byte SHA-1, preserves fallback, and validates inputs`() {
+        val sampleSha1 = "0227113ec27989fcf07860430d8d7fb2adb5e150"
+        val method = syntheticStaticMethod(
+            params = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+            returnType = "[B",
+            registerCount = 6,
+            body = listOf(
+                ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ),
+        )
+        injectFirebaseCertSpoof(method, "com.example.app", sampleSha1.uppercase())
+
+        val insns = method.implementation!!.instructions
+        val firstString = (insns.first { it.opcode == Opcode.CONST_STRING } as ReferenceInstruction).reference as StringReference
+        assertEquals("com.example.app", firstString.string)
+        assertTrue(
+            insns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((it as ReferenceInstruction).reference as MethodReference).name == "equals"
+            },
+        )
+        assertTrue(insns.any { it.opcode == Opcode.IF_EQZ })
+        assertEquals(20, insns.count { it.opcode == Opcode.APUT_BYTE })
+        val newArrayIdx = insns.indexOfFirst { it.opcode == Opcode.NEW_ARRAY }
+        assertEquals(0x14, (insns[newArrayIdx - 1] as NarrowLiteralInstruction).narrowLiteral)
+        val byteLiterals = insns.mapIndexedNotNull { i, insn ->
+            if (insn.opcode == Opcode.APUT_BYTE) (insns[i - 2] as NarrowLiteralInstruction).narrowLiteral else null
+        }
+        assertEquals(sampleSha1.chunked(2).map { it.toInt(16) }, byteLiterals)
+        val nopIdx = insns.indexOfLast { it.opcode == Opcode.NOP }
+        assertTrue(nopIdx > insns.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT })
+        assertEquals(Opcode.CONST_4, insns[nopIdx + 1].opcode)
+        assertEquals(Opcode.RETURN_OBJECT, insns[nopIdx + 2].opcode)
+
+        val tooFewRegs = syntheticStaticMethod(
+            params = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+            returnType = "[B",
+            registerCount = 2,
+            body = emptyList(),
+        )
+        assertFailsWith<PatchException> { injectFirebaseCertSpoof(tooFewRegs, "com.example.app", sampleSha1) }
+
+        val highParam = syntheticStaticMethod(
+            params = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+            returnType = "[B",
+            registerCount = 17,
+            body = emptyList(),
+        )
+        assertFailsWith<PatchException> { injectFirebaseCertSpoof(highParam, "com.example.app", sampleSha1) }
+
+        val invalidSha1 = syntheticStaticMethod(
+            params = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+            returnType = "[B",
+            registerCount = 6,
+            body = emptyList(),
+        )
+        assertFailsWith<PatchException> { injectFirebaseCertSpoof(invalidSha1, "com.example.app", "not-a-sha1") }
     }
 }

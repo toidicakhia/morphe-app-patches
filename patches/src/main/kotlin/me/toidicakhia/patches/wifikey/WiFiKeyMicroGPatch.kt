@@ -54,12 +54,7 @@ val wifiKeyMicroGSupportPatch = bytecodePatch(
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(wifiKeySignatureCheckPatch)
     dependsOn(microGResourcePatch)

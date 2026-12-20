@@ -3,8 +3,6 @@ package me.toidicakhia.patches.claude.system
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findMutableMethodOf
@@ -392,12 +390,7 @@ val claudeMicroGSupportPatch = bytecodePatch(
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(microGResourcePatch)
 

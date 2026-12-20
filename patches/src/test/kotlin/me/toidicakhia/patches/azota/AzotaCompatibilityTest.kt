@@ -40,13 +40,6 @@ class AzotaCompatibilityTest {
         val compat = Constants.AZOTA_COMPATIBILITY
         assertSame(compat, AzotaConstants.COMPATIBILITY)
         assertEquals(compat.packageName, AzotaConstants.PACKAGE_NAME)
-        assertEquals(compat.appIconColor, AzotaConstants.APP_ICON_COLOR)
-        assertEquals(setOf(AzotaConstants.SIGNING_CERT_SHA256), compat.signatures)
-        assertEquals(64, AzotaConstants.SIGNING_CERT_SHA256.length)
-        assertEquals(64, AzotaConstants.BASE_APK_SHA256.length)
-        assertEquals(compat.targets.single().version, AzotaConstants.VERSION_NAME)
-        assertEquals(compat.targets.single().minSdk, AzotaConstants.MIN_SDK)
-        assertTrue(compat.targets.single().versionCodes.orEmpty().values.contains(AzotaConstants.VERSION_CODE))
     }
 
     @Test

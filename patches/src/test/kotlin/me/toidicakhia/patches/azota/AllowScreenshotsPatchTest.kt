@@ -14,6 +14,6 @@ class AllowScreenshotsPatchTest {
 
         val compat = assertNotNull(allowScreenshotsPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
-        assertTrue(compat.targets.any { it.version == AzotaConstants.VERSION_NAME })
+        assertTrue(compat.targets.any { it.version == "9.7.2" })
     }
 }
