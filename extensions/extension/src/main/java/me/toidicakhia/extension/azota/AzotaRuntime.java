@@ -59,7 +59,7 @@ public final class AzotaRuntime {
     private static final AtomicBoolean initialized = new AtomicBoolean(false);
     private static volatile Context appContext;
     private static volatile WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
-    private static volatile Consumer<Activity> settingsOpener;
+    private static volatile Consumer<Activity> settingsOpener = AzotaSettingsDialog::show;
 
     private static final Set<Intent> consumedIntents =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
@@ -252,7 +252,7 @@ public final class AzotaRuntime {
         initialized.set(false);
         appContext = null;
         currentActivityRef = new WeakReference<>(null);
-        settingsOpener = null;
+        settingsOpener = AzotaSettingsDialog::show;
         consumedIntents.clear();
         trackedDialogs.clear();
     }
