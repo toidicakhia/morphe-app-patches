@@ -129,14 +129,7 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             )
             webViewClass.methods.add(focusOverride)
         } else {
-            existingFocusMethod.addInstructions(
-                0,
-                """
-                    if-nez p1, :azota_has_focus
-                    return-void
-                    :azota_has_focus
-                """.trimIndent()
-            )
+            injectIgnoreWindowFocusLoss(existingFocusMethod)
         }
 
         // 3. Replace OnWindowBlurEventJS with anti-watcher JS shim and silence OnWindowFocusEventJS.
@@ -183,6 +176,18 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             """.trimIndent()
         )
     }
+}
+
+internal fun injectIgnoreWindowFocusLoss(method: MutableMethod) {
+    method.addInstructions(
+        0,
+        """
+            if-nez p1, :azota_has_focus
+            return-void
+            :azota_has_focus
+            nop
+        """.trimIndent()
+    )
 }
 
 private fun replacePluginScriptConstString(
