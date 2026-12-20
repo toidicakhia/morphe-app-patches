@@ -465,7 +465,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             return emojiError;
         }
         String trimmed = input == null ? "" : input.trim();
-        for (String token : trimmed.split("[\\s,|]+")) {
+        for (String token : trimmed.split("[\\s,]+")) {
             if (!token.isEmpty() && token.length() > MAX_REACTION_TOKEN_LENGTH) {
                 return "Each reaction must be " + MAX_REACTION_TOKEN_LENGTH
                         + " characters or fewer.";
@@ -549,7 +549,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 return;
             }
             refreshDynamicSubtitlesAsync();
-            syncLiveSubtitlesImmediate();
+            syncLiveSubtitlesImmediate(false);
         }
     }
 
@@ -1745,7 +1745,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 FilterCategory.TOOLS,
                 null
         );
-        refreshStorageUsageSubtitle();
 
         subGroups.add(new SubGroup(diagHeader, diagRows));
         registerSection(content, "TOOLS", toolsCard);
@@ -3525,8 +3524,15 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
                 body.addView(card);
                 body.addView(buildModalActionRow(a, "Close", "Save", this::dismiss, () -> {
-                    LocketFriendExtras.setNickname(
-                            a, friendInput.getText().toString(), nickInput.getText().toString());
+                    String friendKey = friendInput.getText() == null
+                            ? "" : friendInput.getText().toString().trim();
+                    String nickname = nickInput.getText() == null
+                            ? "" : nickInput.getText().toString().trim();
+                    if (friendKey.isEmpty()) {
+                        friendInput.setError("Enter a friend name or username.");
+                        return;
+                    }
+                    LocketFriendExtras.setNickname(a, friendKey, nickname);
                     LocketPreferences.flush(a);
                     dismiss();
                 }));
@@ -3579,15 +3585,31 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
                 body.addView(card);
                 body.addView(buildModalActionRow(a, "Cancel", "Save", this::dismiss, () -> {
+                    String startRaw = startInput.getText() == null
+                            ? "" : startInput.getText().toString().trim();
+                    String endRaw = endInput.getText() == null
+                            ? "" : endInput.getText().toString().trim();
+                    final int start;
+                    final int end;
                     try {
-                        int start = Integer.parseInt(startInput.getText().toString().trim());
-                        int end = Integer.parseInt(endInput.getText().toString().trim());
-                        LocketSettings.setWidgetNightHours(a, start, end);
-                        LocketPreferences.flush(a);
-                        if (onSaved != null) {
-                            onSaved.run();
-                        }
+                        start = Integer.parseInt(startRaw);
+                        end = Integer.parseInt(endRaw);
                     } catch (NumberFormatException ignored) {
+                        startInput.setError("Enter hours between 0 and 23.");
+                        return;
+                    }
+                    if (start < 0 || start > 23) {
+                        startInput.setError("Start hour must be 0\u201323.");
+                        return;
+                    }
+                    if (end < 0 || end > 23) {
+                        endInput.setError("End hour must be 0\u201323.");
+                        return;
+                    }
+                    LocketSettings.setWidgetNightHours(a, start, end);
+                    LocketPreferences.flush(a);
+                    if (onSaved != null) {
+                        onSaved.run();
                     }
                     dismiss();
                 }));
@@ -4117,9 +4139,13 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     private void syncLiveSubtitlesImmediate() {
+        syncLiveSubtitlesImmediate(true);
+    }
+
+    private void syncLiveSubtitlesImmediate(boolean refreshVipAsync) {
         syncHistoryFilterUi();
         syncSpoofSubtitles();
-        syncVipFolderUi();
+        syncVipFolderUi(refreshVipAsync);
         if (customCaptionsSwitch != null) {
             customCaptionsSwitch.setChecked(LocketSettings.CUSTOM_CAPTIONS_STUDIO.get(), false);
         }
@@ -4157,6 +4183,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     }
 
     private void syncVipFolderUi() {
+        syncVipFolderUi(true);
+    }
+
+    private void syncVipFolderUi(boolean refreshVipAsync) {
         String preview = buildVipFolderPreviewNow();
         if (vipAutoSaveSwitch != null) {
             vipAutoSaveSwitch.setChecked(LocketSettings.VIP_AUTO_SAVE.get(), false);
@@ -4173,7 +4203,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (vipOptionGroup != null) {
             vipOptionGroup.refreshSummary("Folder: " + preview);
         }
-        if (vipToolSubtitle != null) {
+        if (refreshVipAsync && vipToolSubtitle != null) {
             refreshDynamicSubtitlesAsync();
         }
     }

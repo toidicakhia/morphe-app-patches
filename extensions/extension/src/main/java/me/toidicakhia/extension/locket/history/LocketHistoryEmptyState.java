@@ -193,7 +193,12 @@ public final class LocketHistoryEmptyState {
         if (maxChars == 1) {
             return "\u2026";
         }
-        String prefix = trimmed.substring(0, maxChars - 1).trim();
+        int cut = maxChars - 1;
+        if (cut > 0 && cut < trimmed.length()
+                && Character.isHighSurrogate(trimmed.charAt(cut - 1))) {
+            cut--;
+        }
+        String prefix = trimmed.substring(0, cut).trim();
         return prefix + "\u2026";
     }
 
@@ -282,13 +287,19 @@ public final class LocketHistoryEmptyState {
         }
         int end = text.length();
         while (end > 1) {
-            String candidate = text.substring(0, end).trim() + ellipsis;
+            int safeEnd = end;
+            if (safeEnd < text.length()
+                    && Character.isHighSurrogate(text.charAt(safeEnd - 1))) {
+                safeEnd--;
+            }
+            String candidate = text.substring(0, safeEnd).trim() + ellipsis;
             if (measurer.measure(candidate) <= maxWidthPx) {
                 return candidate;
             }
-            end--;
+            end = safeEnd - 1;
         }
-        return text.substring(0, 1) + ellipsis;
+        int firstEnd = Character.isHighSurrogate(text.charAt(0)) && text.length() >= 2 ? 2 : 1;
+        return text.substring(0, firstEnd) + ellipsis;
     }
 
     // -------------------------------------------------------------------------

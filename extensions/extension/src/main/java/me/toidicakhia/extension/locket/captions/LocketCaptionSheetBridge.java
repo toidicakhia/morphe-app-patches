@@ -89,8 +89,8 @@ public final class LocketCaptionSheetBridge {
     private static volatile Method cachedCaptionFactoryMethod;
     private static volatile Constructor<?> cachedSectionCtor;
 
-    private static volatile boolean kotlinUnitResolved;
     private static volatile Object cachedKotlinUnit;
+    private static volatile Handler cachedMainHandler;
 
     static {
         Field sentinel;
@@ -206,7 +206,7 @@ public final class LocketCaptionSheetBridge {
             List<String> bgColors = Arrays.asList(SHORTCUT_BG_TOP, SHORTCUT_BG_BOTTOM);
             List<Object> items = new ArrayList<>(4);
             if (wantCustom) {
-                items.add(buildNativeShortcutItem(
+                addIfNonNull(items, buildNativeShortcutItem(
                         captionFactory,
                         ID_CUSTOM_CAPTIONS,
                         "Custom Captions",
@@ -216,7 +216,7 @@ public final class LocketCaptionSheetBridge {
                 ));
             }
             if (wantLocation) {
-                items.add(buildNativeShortcutItem(
+                addIfNonNull(items, buildNativeShortcutItem(
                         captionFactory,
                         ID_SPOOF_LOCATION,
                         "Location Spoofer",
@@ -226,7 +226,7 @@ public final class LocketCaptionSheetBridge {
                 ));
             }
             if (wantStreak) {
-                items.add(buildNativeShortcutItem(
+                addIfNonNull(items, buildNativeShortcutItem(
                         captionFactory,
                         ID_SPOOF_STREAK,
                         "Streak Spoofer",
@@ -236,7 +236,7 @@ public final class LocketCaptionSheetBridge {
                 ));
             }
             if (wantTime) {
-                items.add(buildNativeShortcutItem(
+                addIfNonNull(items, buildNativeShortcutItem(
                         captionFactory,
                         ID_SPOOF_TIME,
                         "Time Spoofer",
@@ -252,6 +252,12 @@ public final class LocketCaptionSheetBridge {
         } catch (Throwable error) {
             LocketLogger.w(LOG_TAG, "Failed to build native Locket Extra picker section", error);
             return null;
+        }
+    }
+
+    private static void addIfNonNull(List<Object> items, Object item) {
+        if (item != null) {
+            items.add(item);
         }
     }
 
@@ -510,7 +516,19 @@ public final class LocketCaptionSheetBridge {
         try {
             // Post to main looper so Compose finishes dismissing the Captions sheet before the
             // native dark bottom sheet animates in.
-            new Handler(Looper.getMainLooper()).post(openTask);
+            Handler h = cachedMainHandler;
+            if (h == null) {
+                Looper main = Looper.getMainLooper();
+                if (main != null) {
+                    h = new Handler(main);
+                    cachedMainHandler = h;
+                }
+            }
+            if (h != null) {
+                h.post(openTask);
+            } else {
+                openTask.run();
+            }
         } catch (Throwable ignored) {
             openTask.run();
         }
@@ -521,43 +539,51 @@ public final class LocketCaptionSheetBridge {
      * ({@code kotlin.Unit.INSTANCE}) and R8-obfuscated Locket 2.5.2 ({@code Lkotlin/Unit;->a}).
      */
     static Object resolveKotlinUnit() {
-        if (kotlinUnitResolved) {
-            return cachedKotlinUnit;
+        Object cached = cachedKotlinUnit;
+        if (cached != null) {
+            return cached;
         }
-        Object resolved = null;
-        try {
-            Class<?> unitClass = Class.forName("kotlin.Unit");
-            for (String fieldName : new String[]{"INSTANCE", "a"}) {
-                try {
-                    Field f = unitClass.getDeclaredField(fieldName);
-                    if (Modifier.isStatic(f.getModifiers())
-                            && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        resolved = f.get(null);
-                        if (resolved != null) {
-                            break;
-                        }
-                    }
-                } catch (NoSuchFieldException ignored) {
-                }
+        synchronized (LocketCaptionSheetBridge.class) {
+            cached = cachedKotlinUnit;
+            if (cached != null) {
+                return cached;
             }
-            if (resolved == null) {
-                for (Field f : unitClass.getDeclaredFields()) {
-                    if (Modifier.isStatic(f.getModifiers())
-                            && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        resolved = f.get(null);
-                        if (resolved != null) {
-                            break;
+            Object resolved = null;
+            try {
+                Class<?> unitClass = Class.forName("kotlin.Unit");
+                for (String fieldName : new String[]{"INSTANCE", "a"}) {
+                    try {
+                        Field f = unitClass.getDeclaredField(fieldName);
+                        if (Modifier.isStatic(f.getModifiers())
+                                && unitClass.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            resolved = f.get(null);
+                            if (resolved != null) {
+                                break;
+                            }
                         }
+                    } catch (NoSuchFieldException ignored) {
                     }
                 }
+                if (resolved == null) {
+                    for (Field f : unitClass.getDeclaredFields()) {
+                        if (Modifier.isStatic(f.getModifiers())
+                                && unitClass.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            resolved = f.get(null);
+                            if (resolved != null) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
+            if (resolved != null) {
+                cachedKotlinUnit = resolved;
+            }
+            return resolved;
         }
-        cachedKotlinUnit = resolved;
-        kotlinUnitResolved = true;
-        return resolved;
     }
 
     private static final class OnSelectHandler implements InvocationHandler {

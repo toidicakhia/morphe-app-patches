@@ -123,14 +123,14 @@ public final class LocketHistoryFilterDialog extends Dialog {
                 || !RANGE_ANY.equals(activeDateRange);
     }
 
-    public static void setBookmarksFeedMode(Context context, boolean enabled) {
+    public static void setBookmarksFeedMode(boolean enabled) {
         activeBookmarkedOnly = enabled;
         syncToBridge();
     }
 
-    public static boolean toggleBookmarksFeedMode(Context context) {
+    public static boolean toggleBookmarksFeedMode() {
         boolean next = !activeBookmarkedOnly;
-        setBookmarksFeedMode(context, next);
+        setBookmarksFeedMode(next);
         return next;
     }
 
@@ -154,7 +154,6 @@ public final class LocketHistoryFilterDialog extends Dialog {
     }
 
     public static void applyFilter(
-            Context context,
             String query,
             String media,
             String dateRange,
@@ -439,7 +438,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private void applyAndDismiss(String q, String media, String range, boolean bmOnly, String msg) {
         Activity a = hostRef.get();
-        applyFilter(a, q, media, range, bmOnly);
+        applyFilter(q, media, range, bmOnly);
         if (isAlive(a)) {
             try {
                 Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();

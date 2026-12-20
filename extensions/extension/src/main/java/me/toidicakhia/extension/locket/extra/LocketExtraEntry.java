@@ -27,6 +27,8 @@ import android.content.Intent;
 import android.content.pm.ShortcutManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -54,6 +56,7 @@ public final class LocketExtraEntry {
     private static volatile boolean legacyShortcutRemovalAttempted;
 
     private static volatile WeakReference<Activity> activityRef = NO_ACTIVITY;
+    private static volatile boolean activityResumed;
     private static volatile WeakReference<LocketExtraDialog> dialogRef = NO_DIALOG;
     private static volatile WeakReference<Activity> dialogOwnerRef = NO_ACTIVITY;
 
@@ -65,6 +68,7 @@ public final class LocketExtraEntry {
             return;
         }
         activityRef = new WeakReference<>(activity);
+        activityResumed = true;
         registerLifecycleCleanup(activity);
         LocketPreferences.init(activity);
         removeLegacyShortcut(activity);
@@ -82,6 +86,9 @@ public final class LocketExtraEntry {
     }
 
     public static Activity getResumedActivity() {
+        if (!activityResumed) {
+            return null;
+        }
         Activity activity = activityRef.get();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return null;
@@ -123,6 +130,20 @@ public final class LocketExtraEntry {
     public static void show(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) {
             return;
+        }
+        try {
+            Looper mainLooper = Looper.getMainLooper();
+            if (mainLooper != null && Looper.myLooper() != mainLooper) {
+                WeakReference<Activity> targetRef = new WeakReference<>(activity);
+                new Handler(mainLooper).post(() -> {
+                    Activity a = targetRef.get();
+                    if (LocketUiKit.isActivityAlive(a)) {
+                        show(a);
+                    }
+                });
+                return;
+            }
+        } catch (Throwable ignored) {
         }
         activityRef = new WeakReference<>(activity);
         registerLifecycleCleanup(activity);
@@ -181,10 +202,17 @@ public final class LocketExtraEntry {
 
             @Override
             public void onActivityResumed(Activity a) {
+                if (a != null) {
+                    activityRef = new WeakReference<>(a);
+                    activityResumed = true;
+                }
             }
 
             @Override
             public void onActivityPaused(Activity a) {
+                if (a != null && activityRef.get() == a) {
+                    activityResumed = false;
+                }
             }
 
             @Override
@@ -199,6 +227,7 @@ public final class LocketExtraEntry {
             public void onActivityDestroyed(Activity destroyed) {
                 if (activityRef.get() == destroyed) {
                     activityRef = NO_ACTIVITY;
+                    activityResumed = false;
                 }
                 LocketExtraDialog current = dialogRef.get();
                 Activity owner = dialogOwnerRef.get();

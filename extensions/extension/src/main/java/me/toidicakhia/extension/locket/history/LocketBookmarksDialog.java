@@ -265,7 +265,7 @@ public final class LocketBookmarksDialog extends Dialog {
         viewInFeedBtn.setOnClickListener(v -> {
             Activity a = hostRef.get();
             if (!isAlive(a)) return;
-            LocketHistoryFilterDialog.setBookmarksFeedMode(a, true);
+            LocketHistoryFilterDialog.setBookmarksFeedMode(true);
             toast(a, "Bookmarks feed active");
             dismiss();
             notifyChanged();
@@ -530,7 +530,12 @@ public final class LocketBookmarksDialog extends Dialog {
             notifyChanged();
         });
         activeDetailSheet = sheet;
-        sheet.show();
+        try {
+            sheet.show();
+        } catch (RuntimeException ignored) {
+            activeDetailSheet = null;
+            return;
+        }
         LocketUiKit.trackDialogForLifecycle(activity, sheet);
     }
 
@@ -553,8 +558,8 @@ public final class LocketBookmarksDialog extends Dialog {
             if (dismissed || gen != renderGeneration) {
                 return;
             }
-            File file = new File(path);
-            if (!file.isFile() || file.length() <= 0L) {
+            File file = LocketBookmarksStore.resolveLocalMediaFile(hostRef.get(), path);
+            if (file == null) {
                 return;
             }
             Bitmap bmp = decodeSampledBitmap(file, targetPx, targetPx);
@@ -562,6 +567,9 @@ public final class LocketBookmarksDialog extends Dialog {
                 mainHandler.post(() -> {
                     Activity a = hostRef.get();
                     if (dismissed || gen != renderGeneration || !isAlive(a)) {
+                        if (!bmp.isRecycled()) {
+                            bmp.recycle();
+                        }
                         return;
                     }
                     iv.setImageBitmap(bmp);
@@ -671,13 +679,16 @@ public final class LocketBookmarksDialog extends Dialog {
                 this.previewView = preview;
                 THUMB_EXECUTOR.execute(() -> {
                     if (detailDismissed) return;
-                    File f = new File(entry.localImagePath);
-                    if (!f.isFile() || f.length() <= 0L) return;
+                    File f = LocketBookmarksStore.resolveLocalMediaFile(hostRef.get(), entry.localImagePath);
+                    if (f == null) return;
                     Bitmap bmp = decodeSampledBitmap(f, dp(d, 320), h);
                     if (bmp != null) {
                         mainHandler.post(() -> {
                             Activity a = hostRef.get();
                             if (detailDismissed || !isAlive(a)) {
+                                if (!bmp.isRecycled()) {
+                                    bmp.recycle();
+                                }
                                 return;
                             }
                             preview.setImageBitmap(bmp);
@@ -725,12 +736,18 @@ public final class LocketBookmarksDialog extends Dialog {
             addActionRow(activity, actionsCard, "Remove bookmark",
                     "Delete from Bookmarks Vault & offline cache", COLOR_DANGER, true, () -> {
                         Activity a = hostRef.get();
-                        if (isAlive(a)) {
-                            LocketBookmarksStore.removeBookmark(a, entry.canonicalUid);
-                            toast(a, "Removed bookmark");
-                        }
                         dismiss();
-                        if (onRemoved != null) {
+                        if (isAlive(a)) {
+                            LocketBookmarksStore.removeBookmarkAsync(a, entry.canonicalUid, () -> {
+                                Activity cur = hostRef.get();
+                                if (isAlive(cur)) {
+                                    toast(cur, "Removed bookmark");
+                                }
+                                if (onRemoved != null) {
+                                    onRemoved.run();
+                                }
+                            });
+                        } else if (onRemoved != null) {
                             onRemoved.run();
                         }
                     });
@@ -786,9 +803,10 @@ public final class LocketBookmarksDialog extends Dialog {
             if (!isAlive(activity)) {
                 return;
             }
-            File target = entry.isVideo() && !entry.localVideoPath.isEmpty()
-                    ? new File(entry.localVideoPath)
-                    : (!entry.localImagePath.isEmpty() ? new File(entry.localImagePath) : null);
+            String rawTarget = entry.isVideo() && !entry.localVideoPath.isEmpty()
+                    ? entry.localVideoPath
+                    : entry.localImagePath;
+            File target = LocketBookmarksStore.resolveLocalMediaFile(activity, rawTarget);
             String mime = (entry.isVideo() && !entry.localVideoPath.isEmpty()) ? "video/mp4" : "image/jpeg";
             if (target != null && target.isFile()) {
                 Uri contentUri = resolveFileProviderUri(activity, target);

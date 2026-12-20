@@ -52,15 +52,15 @@ class LocketBookmarksStoreTest {
                 "hello", "", 1_700_000_000L, false, false);
 
         assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
-        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertTrue(LocketBookmarksStore.isBookmarkedFast("m1"));
         assertEquals(1, LocketBookmarksStore.getCount(null));
-        Set<String> uids = LocketBookmarksStore.getBookmarkedUidsSnapshot(null);
+        Set<String> uids = LocketBookmarksStore.getBookmarkedUidsFastSnapshot();
         assertTrue(uids.contains("m1"));
 
         // Verify reload from disk persists entry cleanly.
         LocketBookmarksStore.flushIoForTest();
         LocketBookmarksStore.initDir(tmpDir);
-        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertTrue(LocketBookmarksStore.isBookmarkedFast("m1"));
         List<LocketBookmarksStore.BookmarkEntry> list = LocketBookmarksStore.listBookmarks(null);
         assertEquals(1, list.size());
         assertEquals("m1", list.get(0).canonicalUid);
@@ -69,7 +69,7 @@ class LocketBookmarksStoreTest {
 
         // Toggle off removes it.
         assertFalse(LocketBookmarksStore.toggleBookmark(null, m));
-        assertFalse(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertFalse(LocketBookmarksStore.isBookmarkedFast("m1"));
         assertEquals(0, LocketBookmarksStore.getCount(null));
 
         // Path confinement rejects traversal and sibling prefix escapes.
@@ -81,18 +81,18 @@ class LocketBookmarksStoreTest {
     @Test
     void historyFilterDialogModeTogglesAndSummary() {
         assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
-        assertTrue(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertTrue(LocketHistoryFilterDialog.toggleBookmarksFeedMode());
         assertTrue(LocketHistoryBridge.getFilter().bookmarkedOnly);
         assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
 
-        LocketHistoryFilterDialog.applyFilter(null, "coffee", LocketHistoryFilterDialog.MEDIA_PHOTO,
+        LocketHistoryFilterDialog.applyFilter("coffee", LocketHistoryFilterDialog.MEDIA_PHOTO,
                 LocketHistoryFilterDialog.RANGE_7D, true);
         assertEquals("\"coffee\" · Photos · 7 days · Bookmarked",
                 LocketHistoryFilterDialog.getActiveFilterSummary());
 
         LocketHistoryFilterDialog.clearSearchMode();
         assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
-        assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode());
         assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
     }
 
@@ -131,7 +131,6 @@ class LocketBookmarksStoreTest {
         assertTrue(LocketBookmarksStore.removeBookmark(null, "m42"));
         assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
         assertEquals(0, LocketBookmarksStore.getCountFast());
-        assertFalse(LocketBookmarksStore.isBookmarked(null, "m42"));
         assertEquals(0, LocketBookmarksStore.getCount(null));
 
         LocketBookmarksStore.flushIoForTest();
