@@ -1,8 +1,12 @@
 name: CI
 
+# Integration CI only: it runs on `dev` and on pull requests that target
+# `dev`. `main` is release-only and has no push, pull_request, or scheduled
+# CI, so merging there never waits on checks. CodeQL is part of this workflow
+# and therefore scans both dev pushes and dev pull requests.
 on:
   push:
-    branches: [main]
+    branches: [dev]
     # Docs-only changes need no tests or analysis. Workflow files under
     # .github/workflows are intentionally not ignored, so changes to them
     # still run everything (including CodeQL for actions).
@@ -12,15 +16,12 @@ on:
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/assets/**'
   pull_request:
-    branches: [main]
+    branches: [dev]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/assets/**'
-  # Weekly CodeQL scan of main, independent of the test job below.
-  schedule:
-    - cron: '31 4 * * 1'
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -29,7 +30,6 @@ concurrency:
 jobs:
   test:
     name: Unit Tests
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,7 +56,7 @@ jobs:
         run: python3 -m unittest discover -s .github/scripts/tests -v
 
   # build-mode 'none': no build needed, so this is cheap enough to run on
-  # every push, PR, and scheduled scan.
+  # every dev push and dev pull request.
   analyze-actions:
     name: Analyze (actions)
     runs-on: ubuntu-latest
@@ -80,13 +80,11 @@ jobs:
         with:
           category: '/language:actions'
 
-  # The heavy manual build (~2m on a cold cache) only runs on push to main
-  # and on the weekly schedule, not on every PR. Results reach main via the
-  # push run. Split into its own job (instead of a matrix leg) because
-  # `matrix` is not available in a job-level `if`.
+  # The heavy manual build (~2m on a cold cache) runs for every dev push and
+  # every pull request targeting dev, so CodeQL sees a change before it can
+  # reach main. main itself is not scanned by CI.
   analyze-java-kotlin:
     name: Analyze (java-kotlin)
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read

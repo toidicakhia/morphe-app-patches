@@ -48,6 +48,19 @@ python3 .github/scripts/generate_patches_md.py \
 The script rewrites all of `docs/PATCHES.md`, including the per-app anchors used by the
 app table in `README.md`. Keep those anchors stable when changing the generator.
 
+## Continuous integration
+
+CI is scoped to the integration branch:
+
+- Pushes to `dev` and pull requests targeting `dev` run the unit tests plus CodeQL
+  analysis for GitHub Actions and Java/Kotlin.
+- `main` has no CI. It is release-only, so a merge to `main` does not run tests or
+  CodeQL.
+- The stable [release workflow](../.github/workflows/release.yml) is manual only; it
+  runs when dispatched from the Actions tab.
+
+Open pull requests against `dev`, not `main`.
+
 ## Releases
 
 Releases are created manually. Run the [release workflow](../.github/workflows/release.yml)
@@ -80,8 +93,8 @@ pointing at the stable bundle.
 
 ## Upstream version check
 
-The [app version check workflow](../.github/workflows/app-version-check.yml) runs daily. It
-compares the versions declared in `patches-list.json` with the latest published app versions
+The [app version check workflow](../.github/workflows/app-version-check.yml) runs every 6
+hours. It compares the versions declared in `patches-list.json` with the latest published app versions
 from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
 collects apps that published something newer in one issue per app labelled
 `app-version-report`. Each app issue is updated on every run and closed once that app is
@@ -127,7 +140,8 @@ needs the usual fingerprint work described under Tips.
 
 ## Development workflow
 
-- Make changes on the `main` branch.
+- Branch from `dev` and open pull requests against `dev`. `main` is release-only
+  and has no CI.
 - Use [semantic commit](https://kapeli.com/cheat_sheets/Semantic_Commits.docset/Contents/Resources/Documents/index)
   messages:
   - `feat: add a new feature`
