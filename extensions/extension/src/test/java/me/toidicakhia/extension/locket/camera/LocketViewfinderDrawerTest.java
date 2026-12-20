@@ -366,6 +366,91 @@ class LocketViewfinderDrawerTest {
                 "refresh() must increment LocketComposeBridge state tick immediately without Handler/Looper");
     }
 
+    // ------------------------------------------------------------------
+    // 6. Bottom-start active self-timer badge (zero overlap with drawer)
+    // ------------------------------------------------------------------
+
+    @Test
+    void activeTimerBadgeVisibilityGateRespectsTimerPauseReviewAndCountdown() {
+        assertTrue(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, false, true, true, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(false, false, false, true, true, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, true, false, true, true, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, true, true, true, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, false, false, true, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, false, true, false, 3, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, false, true, true, 0, false));
+        assertFalse(LocketViewfinderDrawer.shouldShowTimerBadge(true, false, false, true, true, 3, true));
+    }
+
+    @Test
+    void activeTimerBadgeMirrorsDrawerCornerClearsFilmButtonAndNeverOverlapsDrawer() {
+        float d = 3f;
+        // Normal 390dp viewfinder, LTR, no film button: left=24dp, bottom=17dp, height=34dp, width=58dp (3s) / 64dp (10s)
+        float[] badge3s = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 3, false, false);
+        assertEquals(4, badge3s.length);
+        assertEquals(24f * d, badge3s[0], 0.01f);
+        assertEquals(58f * d, badge3s[2] - badge3s[0], 0.01f);
+        assertEquals(34f * d, badge3s[3] - badge3s[1], 0.01f);
+        assertEquals((390f - 17f) * d, badge3s[3], 0.01f);
+
+        float[] badge10s = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 10, false, false);
+        assertEquals(64f * d, badge10s[2] - badge10s[0], 0.01f);
+
+        // Film button active -> shifts start clear to 68dp
+        float[] withFilm = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 3, true, false);
+        assertEquals(68f * d, withFilm[0], 0.01f);
+
+        // RTL mirrors timer badge to bottom-right AND drawer anchor/capsule to bottom-left (zero overlap!)
+        float[] rtlBadge = LocketViewfinderDrawer.computeTimerBadgeRect(390f * d, 390f * d, d, 3, false, true);
+        float[] rtlAnchor = LocketViewfinderDrawer.computeDrawerAnchorRect(390f * d, 390f * d, d, true);
+        float[] rtlCapsule = LocketViewfinderDrawer.computeDrawerCapsuleRect(390f * d, 390f * d, d, 4, 1f, true);
+        assertEquals((390f - 24f) * d, rtlBadge[2], 0.01f);
+        assertEquals(58f * d, rtlBadge[2] - rtlBadge[0], 0.01f);
+        assertEquals(24f * d, rtlAnchor[0], 0.01f);
+        assertEquals(34f * d, rtlAnchor[2] - rtlAnchor[0], 0.01f);
+        assertTrue(rtlAnchor[2] < rtlBadge[0],
+                "In RTL, bottom-left drawer anchor (" + rtlAnchor[2]
+                        + ") must stay strictly left of bottom-right timer badge (" + rtlBadge[0] + ")");
+        assertTrue(rtlCapsule[0] >= 6f * d && rtlCapsule[2] < rtlBadge[0],
+                "In RTL, expanded drawer capsule must clamp inside left edge and stay clear of timer badge");
+
+        // Across normal, compact, and tight viewfinders: badge NEVER overlaps bottom-end drawer anchor
+        for (float hDp : new float[]{390f, 250f, 210f}) {
+            float[] badge = LocketViewfinderDrawer.computeTimerBadgeRect(hDp * d, hDp * d, d, 10, false, false);
+            float[] anchor = LocketViewfinderDrawer.computeDrawerAnchorRect(hDp * d, hDp * d, d);
+            assertTrue(badge[2] < anchor[0],
+                    "Timer badge right edge (" + badge[2] + ") must stay strictly left of drawer anchor ("
+                            + anchor[0] + ") at hDp=" + hDp);
+
+            // 48dp minimum touch target centered over drawn badge
+            float hitW = LocketViewfinderDrawer.computeTimerBadgeHitWidthDp(hDp, 3);
+            assertTrue(hitW >= 48f, "Timer badge touch target width must be >= 48dp");
+            float badgeCenterFromBottom = hDp - (badge[1] + badge[3]) * 0.5f / d;
+            float hitCenterFromBottom = LocketViewfinderDrawer.computeTimerBadgeHitBottomDp(hDp) + 24f;
+            assertEquals(badgeCenterFromBottom, hitCenterFromBottom, 0.05f);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 7. Unified Compose composition grid gate
+    // ------------------------------------------------------------------
+
+    @Test
+    void shouldDrawComposeGridCoversAllStylesAndIgnoresIconsHidden() {
+        assertTrue(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, false, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, true, false, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, true, true, true));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(true, false, false, true, false));
+        assertFalse(LocketViewfinderDrawer.shouldDrawComposeGrid(false, false, false, true, true));
+    }
+
+    @Test
+    void computeGuideSegmentsProducesRuleOfThirdsFourLines() {
+        float[] segs = LocketViewfinderDrawer.computeGuideSegments(
+                LocketViewfinderDrawer.STYLE_THIRDS, 300f, 300f);
+        assertEquals(16, segs.length); // 2 vertical + 2 horizontal segments * 4 floats
+    }
+
     private static final class FakeCaptureUi {
         @SuppressWarnings("unused") final boolean a;
         @SuppressWarnings("unused") final boolean d;

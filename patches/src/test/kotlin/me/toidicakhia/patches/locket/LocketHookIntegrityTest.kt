@@ -66,13 +66,13 @@ class LocketHookIntegrityTest {
         // so every onCreate helper hook must use invoke-static/range {p0 .. p0}.
         val onCreateHooks = listOf(
             "locket/LocketPatchFactories.kt" to "invoke-static/range {p0 .. p0}, \$helperClass->apply(Landroid/app/Activity;)V",
+            "locket/camera/LocketCameraTimerPatch.kt" to "invoke-static/range {p0 .. p0}, \$TIMER->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketAlwaysOnFlashPatch.kt" to "invoke-static/range {p0 .. p0}, \$ALWAYS_ON_FLASH->install(Landroid/app/Activity;)V",
             "locket/camera/LocketViewfinderDrawerPatch.kt" to "invoke-static/range {p0 .. p0}, \$VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
-            "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
@@ -302,8 +302,8 @@ class LocketHookIntegrityTest {
         assertTrue(searchPatch.contains("markHistorySearchBookmarksPatchApplied"))
 
         val zoomPicker = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
-        assertTrue(zoomPicker.contains("invoke-static/range {p5 .. p5}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
-        assertTrue(zoomPicker.contains("invoke-static/range {p0 .. p0}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static {v1}, \$CAMERA_CONTROLS->captureZoomToggleCallback(Ljava/lang/Object;)V"))
+        assertTrue(zoomPicker.contains("invoke-static {v0}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
         assertTrue(zoomPicker.contains("invoke-static/range {p10 .. p11}, \$CAMERA_CONTROLS->captureUltrawideState(Ljava/lang/Boolean;Z)V"))
         assertTrue(zoomPicker.contains("invoke-static/range {p9 .. p9}, \$CAMERA_CONTROLS->captureZoomFallback(Ljava/lang/Object;)V"))
 
@@ -678,6 +678,100 @@ class LocketHookIntegrityTest {
         assertTrue(
             patch.contains("markHideBirthdayPromptPatchApplied()V"),
             "Expected LocketHideBirthdayPromptPatch to invoke markHideBirthdayPromptPatchApplied()V"
+        )
+    }
+
+    @Test
+    fun `camera timer patch hooks shutter row with 16-bit moves and check-cast`() {
+        val timerPatch = File(patchesRoot, "locket/camera/LocketCameraTimerPatch.kt").readText()
+        assertTrue(
+            timerPatch.contains("LocketShutterRowFingerprint"),
+            "Expected LocketCameraTimerPatch to hook LocketShutterRowFingerprint"
+        )
+        assertTrue(
+            timerPatch.contains("move-object/from16 v0, p1") &&
+                timerPatch.contains("move-object/from16 v1, p2") &&
+                timerPatch.contains("wrapPhotoShutter(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                timerPatch.contains("check-cast v1, Lkotlin/jvm/functions/Function1;") &&
+                timerPatch.contains("move-object/16 p2, v1") &&
+                timerPatch.contains("move-object/from16 v1, p5") &&
+                timerPatch.contains("wrapVideoShutter(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                timerPatch.contains("move-object/16 p5, v1"),
+            "Expected LocketCameraTimerPatch to wrap p2 and p5 with 16-bit moves and check-cast"
+        )
+    }
+
+    @Test
+    fun `hide account details patch hooks settings row with 16-bit moves`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketSettingsRowFingerprint") &&
+                fps.contains("definingClass = \"Liag;\",\n    name = \"c\",") &&
+                fps.contains("\"Lc9g;\""),
+            "Expected LocketSettingsRowFingerprint to target Liag;.c with Lc9g; in 2.6.2"
+        )
+
+        val hidePatch = File(patchesRoot, "locket/privacy/LocketHideAccountDetailsPatch.kt").readText()
+        assertTrue(
+            hidePatch.contains("LocketSettingsRowFingerprint") &&
+                hidePatch.contains("LocketSettingsProfileHeaderFingerprint") &&
+                hidePatch.contains("maskProfileHeaderName(Ljava/lang/String;)Ljava/lang/String;"),
+            "Expected LocketHideAccountDetailsPatch to hook LocketSettingsRowFingerprint and LocketSettingsProfileHeaderFingerprint"
+        )
+        assertTrue(
+            hidePatch.contains("move-object/from16 v0, p0") &&
+                hidePatch.contains("move-object/from16 v1, p5") &&
+                hidePatch.contains("maskSettingsRowValue(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;") &&
+                hidePatch.contains("move-result-object v0") &&
+                hidePatch.contains("move-object/16 p5, v0"),
+            "Expected LocketHideAccountDetailsPatch to use 16-bit moves (move-object/from16 + move-object/16) for Liag;.c's 37-register frame"
+        )
+        assertTrue(
+            !hidePatch.contains("locketActivityHookPatch"),
+            "Expected LocketHideAccountDetailsPatch not to use locketActivityHookPatch"
+        )
+    }
+
+    @Test
+    fun `zoom picker drives native Compose Lhb2 without DecorView overlay or polling`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("object LocketZoomLabelRowFingerprint") &&
+                fps.contains("definingClass = \"Leb2;\",\n    name = \"a\","),
+            "Expected LocketZoomLabelRowFingerprint to target Leb2;.a in 2.6.2"
+        )
+
+        val zoomPatch = File(patchesRoot, "locket/camera/LocketZoomPickerPatch.kt").readText()
+        assertTrue(
+            zoomPatch.contains("LocketCameraLayoutFingerprint") &&
+                zoomPatch.contains("shouldShowNativeZoomButton(ZLjava/lang/Object;)Z") &&
+                zoomPatch.contains("Ldu;->d:Lpi1;") &&
+                zoomPatch.contains("LocketZoomLabelRowFingerprint") &&
+                zoomPatch.contains("Ldu;->Y:Loi1;") &&
+                zoomPatch.contains("Ldu;->Z:Loi1;") &&
+                zoomPatch.contains("LocketZoomButtonFingerprint") &&
+                zoomPatch.contains("resolveNativeZoomState(Ljava/lang/Object;)Ljava/lang/Object;") &&
+                zoomPatch.contains("check-cast v2, Lcb2;") &&
+                zoomPatch.contains("resolveNativeIconMode(Z)Z") &&
+                zoomPatch.contains("wrapNativeZoomClick(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;") &&
+                zoomPatch.contains("check-cast v1, Lkotlin/jvm/functions/Function0;"),
+            "Expected LocketZoomPickerPatch to drive stock Lxk2;.a, Leb2;.a, and Lhb2;.a natively with RTL alignment and check-casts"
+        )
+        assertTrue(
+            !zoomPatch.contains("return-void"),
+            "LocketZoomPickerPatch must not suppress stock Lhb2;.a with return-void"
+        )
+
+        val zoomPickerExt = File(
+            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/camera/LocketZoomPicker.java"
+        ).readText()
+        assertTrue(
+            !zoomPickerExt.contains("POLL_RUNNABLE") &&
+                !zoomPickerExt.contains("POSITION_POLL_MS") &&
+                !zoomPickerExt.contains("findPreviewHost") &&
+                !zoomPickerExt.contains("FrameLayout") &&
+                !zoomPickerExt.contains("LinearLayout"),
+            "LocketZoomPicker.java must not construct DecorView Android Views or run a polling loop"
         )
     }
 }

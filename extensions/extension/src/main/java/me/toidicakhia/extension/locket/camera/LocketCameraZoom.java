@@ -33,6 +33,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
@@ -239,6 +240,7 @@ public final class LocketCameraZoom {
                         + controller.minZoom + "-" + controller.maxZoom
                         + (hasOpenSession(controller) ? " live" : " idle"));
                 activeController = controller;
+                LocketComposeBridge.notifyCameraChanged();
                 return true;
             }
         }

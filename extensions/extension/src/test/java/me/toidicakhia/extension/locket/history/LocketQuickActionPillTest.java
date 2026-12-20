@@ -883,12 +883,12 @@ class LocketQuickActionPillTest {
 
         Constructor<?> targetCtor = null;
         for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {
-            if (ctor.getParameterCount() == 41) {
+            if (ctor.getParameterCount() == 42) {
                 targetCtor = ctor;
                 break;
             }
         }
-        assertNotNull(targetCtor, "Expected 41-arg Handles constructor with graphicsLayer handles");
+        assertNotNull(targetCtor, "Expected 42-arg Handles constructor with graphicsLayer handles");
         targetCtor.setAccessible(true);
 
         Object handles = targetCtor.newInstance(
@@ -910,6 +910,7 @@ class LocketQuickActionPillTest {
                 np1MaxW,
                 "TopCenter",
                 "Center",
+                "BottomStart",
                 "BottomEnd",
                 padding,
                 sizeWh,

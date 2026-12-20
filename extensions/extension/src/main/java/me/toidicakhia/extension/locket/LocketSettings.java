@@ -132,7 +132,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER, "cameraRotation")
             .desc("Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.");
     public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer")
-            .desc("Shows a timer button in the preview's bottom-right corner. Tap to count down (3s, long-press cycles 3/5/10s), then it taps the shutter for you. Takes effect immediately.");
+            .desc("Arms the camera self-timer (3s, 5s, or 10s). Tap the shutter to start a cancellable countdown; tap the bottom-left badge to cycle duration or long-press to turn off. Takes effect immediately.");
     public static final FeatureBoolSetting CATCH_UP_DECK = new FeatureBoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER, "catchUpDeck")
             .desc("Shows the Catch Up swipe deck for moments you missed. Applies after restart.");
     public static final FeatureBoolSetting CONFIG_OVERRIDES_ENABLED = new FeatureBoolSetting("locket_extra_config_overrides_enabled", true, LocketPreferences.PROVIDER, "configEditor")
@@ -173,7 +173,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat")
             .desc("Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds. Applies after restart.");
     public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails")
-            .desc("Covers your email address and phone number on the settings screen. Best effort; may not apply everywhere. Applies immediately.");
+            .desc("Covers your display name, email address, and phone number on the settings screen. Applies immediately.");
     public static final FeatureBoolSetting HIDE_BIRTHDAY_PROMPT = new FeatureBoolSetting("locket_extra_hide_birthday_prompt", true, LocketPreferences.PROVIDER, "hideBirthdayPrompt")
             .desc("Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping Profile birthday editing. Takes effect immediately.");
     public static final FeatureBoolSetting HIDE_FROM_RECENTS = new FeatureBoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER, "hideFromRecents")

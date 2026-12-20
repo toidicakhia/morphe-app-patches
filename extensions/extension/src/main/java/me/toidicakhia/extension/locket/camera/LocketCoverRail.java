@@ -291,6 +291,29 @@ public final class LocketCoverRail {
      * Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP).
      */
     private static boolean invokeShutterToggleStart() {
+        return invokeShutterToggleStart(null);
+    }
+
+    private static boolean invokeShutterToggleStart(Runnable onDeferredStart) {
+        if (railRecording) {
+            return false;
+        }
+        Object trigger = shutterTrigger();
+        if (trigger == null || pickFunctionB == null) {
+            return false;
+        }
+        if (LocketTimer.interceptShutterAction(
+                livePickerActivity(), true, () -> {
+                    if (startShutterToggleRecordingNow() && onDeferredStart != null) {
+                        onDeferredStart.run();
+                    }
+                })) {
+            return false;
+        }
+        return startShutterToggleRecordingNow();
+    }
+
+    private static boolean startShutterToggleRecordingNow() {
         Object trigger = shutterTrigger();
         if (trigger == null || pickFunctionB == null) {
             return false;
@@ -1254,11 +1277,14 @@ public final class LocketCoverRail {
                     if (recording) {
                         stopRecording();
                     } else if (selectedVideoMode) {
-                        if (invokeShutterToggleStart()) {
+                        Runnable enterRecordingUi = () -> {
                             toggleRecording = true;
                             recording = true;
                             animateInnerScale(0.55f);
                             startProgress();
+                        };
+                        if (invokeShutterToggleStart(enterRecordingUi)) {
+                            enterRecordingUi.run();
                         }
                     } else {
                         invokeShutterPress(false);
@@ -1421,9 +1447,15 @@ public final class LocketCoverRail {
             if (trigger == null) {
                 return;
             }
-            if (!invokeFunction1(pickFunctionA, trigger, "shutter")) {
-                invokeFunction1(pickFunctionB, trigger, "shutterFallback");
+            Runnable firePhoto = () -> {
+                if (!invokeFunction1(pickFunctionA, trigger, "shutter")) {
+                    invokeFunction1(pickFunctionB, trigger, "shutterFallback");
+                }
+            };
+            if (LocketTimer.interceptShutterAction(livePickerActivity(), false, firePhoto)) {
+                return;
             }
+            firePhoto.run();
             return;
         }
         // Stock long-press (`oae`): the press-state Function2 fires

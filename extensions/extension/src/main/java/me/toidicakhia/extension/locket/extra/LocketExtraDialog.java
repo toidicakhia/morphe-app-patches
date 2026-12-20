@@ -1027,6 +1027,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     applyPausedVisualState(checked);
                     LocketQuickActionPill.refresh();
                     LocketViewfinderDrawer.refresh();
+                    LocketGridOverlay.apply(host);
+                    LocketTimer.refresh(host);
                     LocketAlwaysOnFlash.refresh();
                     LocketZoomPicker.refresh();
                     LocketMicrophone.refresh();
@@ -2129,7 +2131,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 "Upload motion photos as videos", ToggleMode.LIVE, FilterCategory.CAMERA, "live photo embedded video", null);
         addFeatureToggle(host, card, LocketSettings.CAMERA_TIMER_ENABLED, "ic_timer", false,
                 "Camera timer", ToggleMode.LIVE, FilterCategory.CAMERA, "self timer countdown shutter 3s 5s 10s",
-                enabled -> LocketTimer.refresh(host));
+                enabled -> {
+                    LocketTimer.refresh(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         addFeatureToggle(host, card, LocketSettings.KEEP_SCREEN_AWAKE, "ic_brightness", false,
                 "Keep screen awake", ToggleMode.LIVE, FilterCategory.CAMERA, "screen on sleep timeout",
                 enabled -> LocketKeepAwake.apply(host));
@@ -2138,7 +2143,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 enabled -> LocketBrightnessBoost.apply(host));
         addFeatureToggle(host, card, LocketSettings.CAMERA_GRID_OVERLAY, "ic_grid", false,
                 "Camera grid overlay", ToggleMode.LIVE, FilterCategory.CAMERA, "rule of thirds composition grid",
-                enabled -> LocketGridOverlay.apply(host));
+                enabled -> {
+                    LocketGridOverlay.apply(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true,
                 "Flashlight", ToggleMode.LIVE, FilterCategory.CAMERA, "led torch light",
                 enabled -> LocketFlashlight.apply(host));
@@ -2711,7 +2719,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         }
 
         addFeatureToggle(host, card, LocketSettings.HIDE_ACCOUNT_DETAILS, "ic_shield_locked", false,
-                "Hide email & phone in settings", ToggleMode.LIVE, FilterCategory.PRIVACY, "account privacy cover email phone",
+                "Hide name, email & phone in settings", ToggleMode.LIVE, FilterCategory.PRIVACY, "account privacy cover name email phone",
                 enabled -> LocketAccountPrivacy.invalidate(host));
         addFeatureToggle(host, card, LocketSettings.SCREENSHOT_PRIVACY, "ic_no_photography", false,
                 "Screenshot privacy", ToggleMode.LIVE, FilterCategory.PRIVACY, "screen recording capture secure flag",
@@ -3806,6 +3814,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.resetToDefaults(host);
                     LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
                     LocketPreferences.flush(host);
+                    LocketAccountPrivacy.invalidate(host);
                     showRestartBanner();
                     Toast.makeText(host, "Settings reset to defaults", Toast.LENGTH_SHORT).show();
                     dismiss();
