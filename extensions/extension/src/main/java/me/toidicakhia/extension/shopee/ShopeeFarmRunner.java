@@ -29,6 +29,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -61,7 +62,8 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
     private static final long TICK_INTERVAL_MS = 750L;
     private static final long DAILY_TICK_MS = 30_000L;
     private static final long RESUME_DELAY_MS = 1_600L;
-    private static final int MAX_ACTIONS = 8;
+    private static final int MAX_ACTIONS_BASE = 8;
+    private static final int MAX_ACTIONS_FRIENDS = 16;
     private static final int MAX_WALK_DEPTH = 32;
     private static final int MAX_WALK_NODES = 2_500;
     private static final int COINS_STABLE_TICKS = 3;
@@ -72,7 +74,9 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
             "waiting_for_picker",
             "waiting_for_plant",
             "watering_busy",
-            "waiting_for_water"
+            "waiting_for_water",
+            "waiting_for_rain",
+            "waiting_for_friends"
     );
 
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
@@ -84,6 +88,8 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
     private static boolean running;
     private static boolean busy;
     private static boolean farmOpened;
+    private static boolean checkinTapped;
+    private static boolean checkinConfirmedNoted;
     private static long generation;
     private static long deadline;
     private static long lastAction;
@@ -131,6 +137,10 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         if (appContext != null) {
             ShopeeFarmActivity.prefs(appContext).edit().putString(PREF_STATUS, value).apply();
         }
+        try {
+            Log.i("ShopeeFarm", value);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void begin(Activity activity, boolean openCoinsFirst) {
@@ -148,6 +158,8 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         coinsStable = 0;
         busy = false;
         farmOpened = !openCoinsFirst;
+        checkinTapped = false;
+        checkinConfirmedNoted = false;
         awaySince = 0L;
         lastAction = 0L;
         session = UUID.randomUUID().toString();
@@ -308,7 +320,11 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         if (!running) return;
         try {
             long now = SystemClock.elapsedRealtime();
-            if (now > deadline || actions >= MAX_ACTIONS) {
+            Context limitContext = appContext != null ? appContext : current.get();
+            int maxActions = ShopeeFarmFeatures.isFriendsEnabled(limitContext)
+                    ? MAX_ACTIONS_FRIENDS
+                    : MAX_ACTIONS_BASE;
+            if (now > deadline || actions >= maxActions) {
                 stop("Session limit reached");
                 return;
             }
@@ -377,6 +393,26 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
             }
 
             if (!farmOpened && ShopeeFarmPolicy.isCoinsPage(page)) {
+                if (ShopeeFarmFeatures.isCheckinEnabled(activity) && !checkinTapped) {
+                    if (ShopeeFarmPolicy.isCheckinAlreadyClaimed(page)) {
+                        checkinTapped = true;
+                        note("Daily check-in already claimed today; opening Farm");
+                    } else {
+                        View checkinTarget = findCheckinTarget(nodes);
+                        if (checkinTarget != null && click(activity, checkinTarget)) {
+                            checkinTapped = true;
+                            actions++;
+                            lastAction = now;
+                            note("Pressed daily check-in once; waiting for Shopee state");
+                            next();
+                            return;
+                        }
+                    }
+                }
+                if (checkinTapped && !checkinConfirmedNoted && ShopeeFarmPolicy.isCheckinConfirmed(page)) {
+                    checkinConfirmedNoted = true;
+                    note("Check-in confirmed by Shopee; opening Farm");
+                }
                 if (++coinsStable < COINS_STABLE_TICKS) {
                     next();
                     return;
@@ -405,6 +441,26 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         }
     }
 
+    private static View findCheckinTarget(List<View> nodes) {
+        for (View node : nodes) {
+            if (ShopeeFarmPolicy.isCheckinTestId(node.getTag())
+                    || ShopeeFarmPolicy.isCheckinTestId(node.getContentDescription())) {
+                String label = text(node);
+                if (ShopeeFarmPolicy.isCheckinAlreadyClaimed(label)
+                        || ShopeeFarmPolicy.needsAttention(label)) {
+                    continue;
+                }
+                return node;
+            }
+        }
+        for (View node : nodes) {
+            if (ShopeeFarmPolicy.isCheckinControlText(text(node))) {
+                return node;
+            }
+        }
+        return null;
+    }
+
     private static void runFarmJs(WebView webView, Activity activity) throws Exception {
         if (cachedScript == null) {
             Context assetContext = appContext != null ? appContext : activity.getApplicationContext();
@@ -418,14 +474,21 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
                 cachedScript = out.toString("UTF-8");
             }
         }
+        Context featureContext = appContext != null ? appContext : activity;
         JSONObject options = new JSONObject()
                 .put("session", session)
-                .put("farm", true);
+                .put("farm", true)
+                .put("rain", ShopeeFarmFeatures.isRainEnabled(featureContext))
+                .put("friends", ShopeeFarmFeatures.isFriendsEnabled(featureContext));
         final long token = generation;
         busy = true;
         webView.evaluateJavascript(cachedScript.replace(OPTIONS_PLACEHOLDER, options.toString()), raw -> {
             if (!running || token != generation) return;
             busy = false;
+            try {
+                Log.i("ShopeeFarm", "JS: " + raw);
+            } catch (Throwable ignored) {
+            }
             if (current.get() != activity || !activity.hasWindowFocus()) {
                 next();
                 return;

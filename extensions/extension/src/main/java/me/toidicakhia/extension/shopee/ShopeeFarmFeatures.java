@@ -32,6 +32,9 @@ import java.util.List;
 public final class ShopeeFarmFeatures {
     private static final String ASSET_ENABLED = "shopee-farm/enabled";
     private static final String ASSET_DAILY_ENABLED = "shopee-farm/daily-enabled";
+    private static final String ASSET_CHECKIN_ENABLED = "shopee-farm/checkin-enabled";
+    private static final String ASSET_RAIN_ENABLED = "shopee-farm/rain-enabled";
+    private static final String ASSET_FRIENDS_ENABLED = "shopee-farm/friends-enabled";
 
     private ShopeeFarmFeatures() {
     }
@@ -60,6 +63,26 @@ public final class ShopeeFarmFeatures {
 
     public static boolean isDailyScheduleEnabled(Context context) {
         return isFarmEnabled(context) && readAssetFlag(context, ASSET_DAILY_ENABLED);
+    }
+
+    public static boolean isCheckinEnabled(Context context) {
+        return isFarmEnabled(context) && readAssetFlag(context, ASSET_CHECKIN_ENABLED);
+    }
+
+    public static boolean isRainEnabled(Context context) {
+        return isFarmEnabled(context) && readAssetFlag(context, ASSET_RAIN_ENABLED);
+    }
+
+    public static boolean isFriendsEnabled(Context context) {
+        return isFarmEnabled(context) && readAssetFlag(context, ASSET_FRIENDS_ENABLED);
+    }
+
+    public static String summary(Context context) {
+        return "Core Farm: " + (isFarmEnabled(context) ? "on" : "off")
+                + "\nDaily check-in: " + (isCheckinEnabled(context) ? "on" : "off")
+                + "\nFarm rainwater: " + (isRainEnabled(context) ? "on" : "off")
+                + "\nFarm visible friends: " + (isFriendsEnabled(context) ? "on" : "off")
+                + "\nDaily schedule: " + (isDailyScheduleEnabled(context) ? "on" : "off");
     }
 
     private static String currentProcessName(Context context) {

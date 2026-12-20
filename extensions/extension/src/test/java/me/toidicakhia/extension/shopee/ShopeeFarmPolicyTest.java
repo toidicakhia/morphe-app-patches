@@ -108,7 +108,12 @@ class ShopeeFarmPolicyTest {
                 "Vui lòng nhập mã để tiếp tục",
                 "Phát hiện hoạt động bất thường",
                 "Shopee Captcha",
-                "Trượt để xác minh"
+                "Trượt để xác minh",
+                "Dấu hiệu bất thường",
+                "Mã lỗi (B05)",
+                "Đăng nhập để nhận xu",
+                "Log in to earn coins",
+                "Log in to start earning coins"
         };
         for (String page : attentionPages) {
             assertTrue(ShopeeFarmPolicy.needsAttention(page), "Expected attention for: " + page);
@@ -153,14 +158,110 @@ class ShopeeFarmPolicyTest {
     void isCoinsPageMatchesVnAndEnCoinsHomeScreens() {
         assertTrue(ShopeeFarmPolicy.isCoinsPage("Shopee Xu\nĐiểm danh nhận xu\nNông Trại Shopee"));
         assertTrue(ShopeeFarmPolicy.isCoinsPage("Shopee Xu\nNông Trại Shopee\n5 Xu"));
+        assertTrue(ShopeeFarmPolicy.isCoinsPage("Ưu đãi Shopee Xu\nNhấn để nhận ngay\nNông Trại Shopee"));
+        assertTrue(ShopeeFarmPolicy.isCoinsPage("Ưu đãi Shopee Xu\nPhiên chợ Voucher\nLịch sử"));
         assertTrue(ShopeeFarmPolicy.isCoinsPage("Shopee Coins\nDaily Check-in\nShopee Farm"));
         assertTrue(ShopeeFarmPolicy.isCoinsPage("Shopee Coins\nMy Coins\nEarn Rewards"));
+        assertTrue(ShopeeFarmPolicy.isCoinsPage("Coins Rewards Page\nCheck in today\nRedeem your coins"));
+        assertTrue(ShopeeFarmPolicy.isCoinsPage("Coins Reward Page\nCome back tomorrow\nHistory"));
+        assertTrue(ShopeeFarmPolicy.isCoinsPage("Coins Rewards Page\nCheck-in daily to earn\nPlant & Win"));
 
         assertFalse(ShopeeFarmPolicy.isCoinsPage(null));
         assertFalse(ShopeeFarmPolicy.isCoinsPage(""));
         assertFalse(ShopeeFarmPolicy.isCoinsPage("Trang chủ\nFlash Sale\nShopeePay"));
         assertFalse(ShopeeFarmPolicy.isCoinsPage("Giỏ hàng\nDùng Shopee Xu"));
         assertFalse(ShopeeFarmPolicy.isCoinsPage("Cart\nApply Shopee Coins"));
+        assertFalse(ShopeeFarmPolicy.isCoinsPage("Ưu đãi Shopee Xu"));
+        assertFalse(ShopeeFarmPolicy.isCoinsPage("Coins Rewards Page"));
+    }
+
+    @Test
+    void checkinTestIdsMatchKnownShopeeIdsOnly() {
+        assertTrue(ShopeeFarmPolicy.isCheckinTestId("COINS_HOME.main_checkin_button"));
+        assertTrue(ShopeeFarmPolicy.isCheckinTestId("COINS_HOME.check_in_today"));
+        assertTrue(ShopeeFarmPolicy.isCheckinTestId("COINS_HOME.ObservableComponent.check_in_today"));
+        assertTrue(ShopeeFarmPolicy.isCheckinTestId("buttonCheckIn"));
+
+        assertFalse(ShopeeFarmPolicy.isCheckinTestId(null));
+        assertFalse(ShopeeFarmPolicy.isCheckinTestId(""));
+        assertFalse(ShopeeFarmPolicy.isCheckinTestId("COINS_HOME.other_button"));
+        assertFalse(ShopeeFarmPolicy.isCheckinTestId("buttoncheckin"));
+        assertFalse(ShopeeFarmPolicy.isCheckinTestId(12345));
+    }
+
+    @Test
+    void checkinControlTextMatchesVerifiedUnclaimedPatternsAndExcludesFalsePositives() {
+        String[] validLabels = {
+                "Nhận ngay 100 xu",
+                "Nhận ngay 100 xu!",
+                "Nhận ngay lên tới 1.000 Xu",
+                "Nhận ngay lên tới 2,500 xu!",
+                "Nhấn để nhận ngay",
+                "Nhấn để nhận ngay!",
+                "Nhấn để nhận ngay 100 xu",
+                "Nhấn để nhận ngay 1.000 xu!",
+                "Check in today to get 100 coins",
+                "Check-in today to get up to 100 coins!",
+                "Check in to earn 50 coins",
+                "Check-in to earn up to 1,000 coins",
+                "Check in today to get",
+                "Check in",
+                "Check-in",
+                "Check in now",
+                "Check-in now",
+                "Check in today",
+                "Check-in today"
+        };
+        for (String label : validLabels) {
+            assertTrue(ShopeeFarmPolicy.isCheckinControlText(label), "Expected unclaimed check-in label: " + label);
+        }
+
+        String[] excludedLabels = {
+                null,
+                "",
+                "   ",
+                "Quay lại vào ngày mai để nhận 100 xu",
+                "Come back tomorrow to get 100 coins",
+                "Nhận thêm Xu",
+                "Earn more coins",
+                "Nhận",
+                "ĐỔI",
+                "REDEEM",
+                "Đã nhận",
+                "Đăng nhập để nhận xu",
+                "Log in to earn coins",
+                "Nhận ngay voucher 50%"
+        };
+        for (String label : excludedLabels) {
+            assertFalse(ShopeeFarmPolicy.isCheckinControlText(label), "Expected exclusion for: " + label);
+        }
+    }
+
+    @Test
+    void checkinAlreadyClaimedAndConfirmedDetectBilingualStates() {
+        assertTrue(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Quay lại vào ngày mai để nhận 100 xu"));
+        assertTrue(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Come back tomorrow to get 100 coins"));
+        assertTrue(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Đã điểm danh (B04)"));
+        assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Nhận ngay 100 xu"));
+        assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed(null));
+        assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed(""));
+
+        assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Chúc mừng! Bạn nhận được 100 xu"));
+        assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Congrats! You got 100 Coins"));
+        assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("You got 50 coins today"));
+        assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Congrats! You won a reward"));
+        assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Congrats! You are rewarded"));
+        assertFalse(ShopeeFarmPolicy.isCheckinConfirmed("Chúc mừng! Bạn nhận được voucher"));
+        assertFalse(ShopeeFarmPolicy.isCheckinConfirmed("Check in today to get 100 coins"));
+        assertFalse(ShopeeFarmPolicy.isCheckinConfirmed(null));
+        assertFalse(ShopeeFarmPolicy.isCheckinConfirmed(""));
+    }
+
+    @Test
+    void helpUrlsUseOnlyVerifiedHelpShopeeVnArticles() {
+        assertEquals("https://help.shopee.vn/portal/4/article/79246", ShopeeFarmPolicy.HELP_CHECKIN_URL);
+        assertEquals("https://help.shopee.vn/portal/4/article/79144", ShopeeFarmPolicy.HELP_COINS_FAQ_URL);
+        assertEquals("https://help.shopee.vn/portal/4/article/79252", ShopeeFarmPolicy.HELP_PRIZES_URL);
     }
 
     @Test

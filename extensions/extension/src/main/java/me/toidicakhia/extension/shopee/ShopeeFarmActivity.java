@@ -333,13 +333,18 @@ public class ShopeeFarmActivity extends Activity {
         space(content, 24);
 
         // Card 1: Shopee Farm runner
+        int maxActions = ShopeeFarmFeatures.isFriendsEnabled(this) ? 16 : 8;
         LinearLayout runnerCard = card();
         runnerCard.addView(text("Shopee Farm runner", 18, TEXT, true));
         space(runnerCard, 8);
         runnerCard.addView(text(
-                "Runs harvest, free Xu seed selection, and watering inside Shopee VN. Stops after 90 seconds, 8 actions, captcha, unusual activity, or any unknown dialog.",
+                "Runs harvest, free Xu seed selection, and watering inside Shopee VN. Stops after 90 seconds, "
+                        + maxActions
+                        + " actions, captcha, unusual activity, or any unknown dialog.",
                 13, MUTED, false
         ));
+        space(runnerCard, 10);
+        runnerCard.addView(text(ShopeeFarmFeatures.summary(this), 12, MUTED, false));
         space(runnerCard, 10);
         runnerCard.addView(text(ShopeeFarmRunner.status(this), 13, TEXT, true));
         addButton(runnerCard, "Start Farm runner", () -> ShopeeFarmRunner.begin(this, true), true);
@@ -355,7 +360,39 @@ public class ShopeeFarmActivity extends Activity {
                 12, MUTED, false
         ));
 
-        // Card 2: Daily Farm schedule (Vietnam time)
+        // Card 2: Manual daily check-in record
+        SharedPreferences checkinPrefs = prefs(this);
+        String todayDate = today();
+        String checkedDate = checkinPrefs.getString("checkedDate", "");
+        boolean checkedToday = todayDate.equals(checkedDate);
+        LinearLayout checkinCard = card();
+        checkinCard.addView(text("Manual daily check-in record", 18, TEXT, true));
+        space(checkinCard, 6);
+        checkinCard.addView(text(
+                "Local record only. Separate from your Shopee account check-in status and not overwritten by the runner.",
+                13, MUTED, false
+        ));
+        space(checkinCard, 10);
+        checkinCard.addView(text(
+                checkedToday
+                        ? "Checked today (" + todayDate + " VN)"
+                        : "Not marked checked today (" + todayDate + " VN)",
+                14, TEXT, true
+        ));
+        if (!checkedToday && !checkedDate.isEmpty()) {
+            checkinCard.addView(text("Last marked checked: " + checkedDate, 12, MUTED, false));
+        }
+        addButton(
+                checkinCard,
+                checkedToday ? "Undo today's check-in record" : "Mark as checked",
+                () -> {
+                    prefs(this).edit().putString("checkedDate", checkedToday ? "" : todayDate).apply();
+                    render();
+                },
+                !checkedToday
+        );
+
+        // Card 3: Daily Farm schedule (Vietnam time)
         if (ShopeeFarmFeatures.isDailyScheduleEnabled(this)) {
             SharedPreferences p = prefs(this);
             LinearLayout scheduleCard = card();
@@ -441,13 +478,12 @@ public class ShopeeFarmActivity extends Activity {
             );
         }
 
-        // Card 3: Manual Xu journal
+        // Card 4: Manual Xu journal
         LinearLayout journal = card();
         journal.addView(text("Manual Xu journal", 18, TEXT, true));
         space(journal, 6);
         journal.addView(text("Local records only. Separate from your Shopee account Xu balance.", 13, MUTED, false));
         JSONArray rows = entries(this);
-        String todayDate = today();
         long total = 0L;
         long todayTotal = 0L;
         for (int i = 0; i < rows.length(); i++) {
@@ -494,7 +530,16 @@ public class ShopeeFarmActivity extends Activity {
                     .show(), false);
         }
 
-        // Card 4: About & License (AGPL-3.0 §5(d))
+        // Card 5: Official Shopee VN guides
+        LinearLayout guides = card();
+        guides.addView(text("Official Shopee VN guides", 18, TEXT, true));
+        space(guides, 6);
+        guides.addView(text("Verified help.shopee.vn articles opened in your browser.", 13, MUTED, false));
+        addButton(guides, "Daily check-in guide", () -> openUrl(ShopeeFarmPolicy.HELP_CHECKIN_URL), false);
+        addButton(guides, "Shopee Xu FAQ", () -> openUrl(ShopeeFarmPolicy.HELP_COINS_FAQ_URL), false);
+        addButton(guides, "Shopee Prizes & Farm guide", () -> openUrl(ShopeeFarmPolicy.HELP_PRIZES_URL), false);
+
+        // Card 6: About & License (AGPL-3.0 §5(d))
         LinearLayout about = card();
         about.addView(text("About & License", 18, TEXT, true));
         space(about, 8);
