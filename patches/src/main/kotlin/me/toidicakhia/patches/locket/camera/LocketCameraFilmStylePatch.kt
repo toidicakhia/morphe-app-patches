@@ -28,10 +28,11 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -86,21 +87,52 @@ internal fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
     val moveIndex = (fetchIndex + 1..minOf(body.lastIndex, fetchIndex + 3))
         .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_OBJECT }
         ?: throw PatchException("Could not locate the preview provider result.")
-    val previewRegister = (body[fetchIndex] as? FiveRegisterInstruction)?.registerC
-        ?: throw PatchException("Could not locate the PreviewView register.")
-    val providerRegister = (body[moveIndex] as OneRegisterInstruction).registerA
-    if (providerRegister > 15) {
-        throw PatchException("Preview provider register v$providerRegister exceeds 4-bit invoke limit.")
-    }
+    val previewRegister = extractArgRegister(body[fetchIndex], 0, "preview provider fetch")
+    val providerRegister = (body[moveIndex] as? OneRegisterInstruction)?.registerA
+        ?: throw PatchException("Could not locate the preview provider result register.")
     val providerType = ((body[fetchIndex] as ReferenceInstruction).reference as MethodReference).returnType
-    mutable.addInstructions(
-        moveIndex + 1,
-        """
-            invoke-static {v$previewRegister, v$providerRegister}, $PREVIEW_WARP->wrapPreviewSurfaceProvider(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v$providerRegister
-            check-cast v$providerRegister, $providerType
-        """.trimIndent()
-    )
+    if (providerRegister == previewRegister + 1) {
+        mutable.addInstructions(
+            moveIndex + 1,
+            """
+                invoke-static/range {v$previewRegister .. v$providerRegister}, $PREVIEW_WARP->wrapPreviewSurfaceProvider(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$providerRegister
+                check-cast v$providerRegister, $providerType
+            """.trimIndent()
+        )
+    } else if (previewRegister < 16 && providerRegister < 16) {
+        val impl = mutable.implementation
+            ?: throw PatchException("Preview provider fetch method has no mutable implementation.")
+        mutable.addInstructions(
+            moveIndex + 1,
+            """
+                move-result-object v$providerRegister
+                check-cast v$providerRegister, $providerType
+            """.trimIndent()
+        )
+        impl.addInstruction(
+            moveIndex + 1,
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC,
+                2,
+                previewRegister,
+                providerRegister,
+                0,
+                0,
+                0,
+                ImmutableMethodReference(
+                    PREVIEW_WARP,
+                    "wrapPreviewSurfaceProvider",
+                    listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+                    "Ljava/lang/Object;"
+                )
+            )
+        )
+    } else {
+        throw PatchException(
+            "Cannot encode non-contiguous high registers v$previewRegister, v$providerRegister for preview provider wrap."
+        )
+    }
 }
 
 private fun gradeScaledBitmapResult(

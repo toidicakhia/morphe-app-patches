@@ -95,7 +95,7 @@ val locketHideAccountDetailsPatch = bytecodePatch(
         headerMethod.addInstructions(
             nameReadIdx + 1,
             """
-                invoke-static {v$nameReg}, $ACCOUNT_PRIVACY->maskProfileHeaderName(Ljava/lang/String;)Ljava/lang/String;
+                invoke-static/range {v$nameReg .. v$nameReg}, $ACCOUNT_PRIVACY->maskProfileHeaderName(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v$nameReg
             """.trimIndent(),
         )

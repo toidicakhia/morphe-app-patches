@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.graphics.Rect;
@@ -16,7 +17,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -36,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Right-hand rail overlay for cover screens, mirroring the Split
@@ -152,6 +153,9 @@ public final class LocketCoverRail {
      * Called from the picker result dispatcher entry and constructors.
      */
     public static void captureDispatcher(Object dispatcher) {
+        if (dispatcher == null) {
+            return;
+        }
         try {
             java.lang.reflect.Field modeField = dispatcher.getClass().getField("a");
             Object mode = modeField.get(dispatcher);
@@ -242,7 +246,7 @@ public final class LocketCoverRail {
                 holder.getClass().getMethod("setValue", Object.class)
                         .invoke(holder, mode);
             } catch (Throwable e) {
-                Log.w(TAG, "stock mode holder set failed", e);
+                LocketLogger.w(TAG, "stock mode holder set failed", e);
             }
         }
         Object gate = yh2Field("i");
@@ -251,7 +255,7 @@ public final class LocketCoverRail {
                 gate.getClass().getMethod("setValue", Object.class)
                         .invoke(gate, Boolean.valueOf(video));
             } catch (Throwable e) {
-                Log.w(TAG, "stock mode gate set failed", e);
+                LocketLogger.w(TAG, "stock mode gate set failed", e);
             }
         }
     }
@@ -286,24 +290,36 @@ public final class LocketCoverRail {
     /**
      * Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP).
      */
-    private static void invokeShutterToggleStart() {
-        if (railRecording) {
-            return;
-        }
-        if (LocketTimer.interceptShutterAction(
-                livePickerActivity(), true, LocketCoverRail::startShutterToggleRecordingNow)) {
-            return;
-        }
-        startShutterToggleRecordingNow();
+    private static boolean invokeShutterToggleStart() {
+        return invokeShutterToggleStart(null);
     }
 
-    private static void startShutterToggleRecordingNow() {
+    private static boolean invokeShutterToggleStart(Runnable onDeferredStart) {
+        if (railRecording) {
+            return false;
+        }
+        Object trigger = shutterTrigger();
+        if (trigger == null || pickFunctionB == null) {
+            return false;
+        }
+        if (LocketTimer.interceptShutterAction(
+                livePickerActivity(), true, () -> {
+                    if (startShutterToggleRecordingNow() && onDeferredStart != null) {
+                        onDeferredStart.run();
+                    }
+                })) {
+            return false;
+        }
+        return startShutterToggleRecordingNow();
+    }
+
+    private static boolean startShutterToggleRecordingNow() {
+        Object trigger = shutterTrigger();
+        if (trigger == null || pickFunctionB == null) {
+            return false;
+        }
         videoWanted = true;
         railRecording = true;
-        Object trigger = shutterTrigger();
-        if (trigger == null) {
-            return;
-        }
         setVideoModeHolder(true);
         // The starter duration also becomes the recorder duration
         // limit, so tap-recorded clips use the configured maximum
@@ -311,8 +327,13 @@ public final class LocketCoverRail {
         nudgeVideoGates(Math.min(
                 LocketSettings.effectiveRecordingDurationMs(10_000L), 9999L));
         if (isVideoMode()) {
-            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
-            return;
+            boolean ok = invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            if (!ok) {
+                videoWanted = false;
+                railRecording = false;
+                return false;
+            }
+            return true;
         }
         setCaptureModeViaD1(true);
         View decor = liveDecorView();
@@ -329,8 +350,14 @@ public final class LocketCoverRail {
                 }
             }, 900);
         } else {
-            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            boolean ok = invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            if (!ok) {
+                videoWanted = false;
+                railRecording = false;
+                return false;
+            }
         }
+        return true;
     }
 
     /**
@@ -1032,7 +1059,7 @@ public final class LocketCoverRail {
             activity.getClass().getMethod("onBackPressed").invoke(activity);
             return;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail close via onBackPressed failed", e);
+            LocketLogger.w(TAG, "Cover rail close via onBackPressed failed", e);
         }
         long now = android.os.SystemClock.uptimeMillis();
         activity.dispatchKeyEvent(new android.view.KeyEvent(
@@ -1078,11 +1105,11 @@ public final class LocketCoverRail {
             return;
         }
         // Last resort: the send holder reached via slot.c.d.
-        Log.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
+        LocketLogger.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
         Object holder = findByClassName(sendSlot, "q4e", 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
         if (holder == null) {
-            Log.w(TAG, "Cover rail send: send holder not reachable from slot");
+            LocketLogger.w(TAG, "Cover rail send: send holder not reachable from slot");
             return;
         }
         try {
@@ -1092,7 +1119,7 @@ public final class LocketCoverRail {
             e.setAccessible(true);
             e.invoke(holder, n, false);
         } catch (Throwable e) {
-            Log.w(TAG, "Cover rail send holder invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail send holder invoke failed", e);
         }
     }
 
@@ -1250,11 +1277,15 @@ public final class LocketCoverRail {
                     if (recording) {
                         stopRecording();
                     } else if (selectedVideoMode) {
-                        toggleRecording = true;
-                        recording = true;
-                        invokeShutterToggleStart();
-                        animateInnerScale(0.55f);
-                        startProgress();
+                        Runnable enterRecordingUi = () -> {
+                            toggleRecording = true;
+                            recording = true;
+                            animateInnerScale(0.55f);
+                            startProgress();
+                        };
+                        if (invokeShutterToggleStart(enterRecordingUi)) {
+                            enterRecordingUi.run();
+                        }
                     } else {
                         invokeShutterPress(false);
                     }
@@ -1395,7 +1426,7 @@ public final class LocketCoverRail {
                 trigger = Class.forName("vm2").getField("b").get(null);
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "Cover rail shutter trigger unavailable", e);
+                LocketLogger.w(TAG, "Cover rail shutter trigger unavailable", e);
             }
         }
         return trigger;
@@ -1405,7 +1436,7 @@ public final class LocketCoverRail {
         try {
             return Class.forName("vm2").getField("d").get(null);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail long-press trigger unavailable", e);
+            LocketLogger.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;
         }
     }
@@ -1489,12 +1520,12 @@ public final class LocketCoverRail {
                     nudgeGl2C(starter.getClass().getField("d").get(starter));
                 }
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "video starter nudge failed", e);
+                LocketLogger.w(TAG, "video starter nudge failed", e);
             }
             try {
                 nudgeGl2C(fn.getClass().getField("d").get(fn));
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "videoPressB gl2 nudge failed", e);
+                LocketLogger.w(TAG, "videoPressB gl2 nudge failed", e);
             }
         }
         nudgeGl2C(cameraState);
@@ -1511,7 +1542,7 @@ public final class LocketCoverRail {
                 field.setBoolean(target, true);
             }
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "gate nudge failed " + name, e);
+            LocketLogger.w(TAG, "gate nudge failed " + name, e);
         }
     }
 
@@ -1526,7 +1557,7 @@ public final class LocketCoverRail {
                 c.setBoolean(gl2, true);
             }
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "gl2.c nudge failed", e);
+            LocketLogger.w(TAG, "gl2.c nudge failed", e);
         }
     }
 
@@ -1543,7 +1574,7 @@ public final class LocketCoverRail {
             return starter != null
                     ? starter.getClass().getField("e").get(starter) : null;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture controller unavailable", e);
+            LocketLogger.w(TAG, "capture controller unavailable", e);
             return null;
         }
     }
@@ -1558,7 +1589,7 @@ public final class LocketCoverRail {
             Object line = stateFlow.getClass().getField("a").get(stateFlow);
             return line.getClass().getMethod("getValue").invoke(line);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture state unavailable", e);
+            LocketLogger.w(TAG, "capture state unavailable", e);
             return null;
         }
     }
@@ -1573,7 +1604,7 @@ public final class LocketCoverRail {
             Object video = Class.forName("c42").getField("b").get(null);
             return mode == video;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode read failed", e);
+            LocketLogger.w(TAG, "capture mode read failed", e);
             return false;
         }
     }
@@ -1588,7 +1619,7 @@ public final class LocketCoverRail {
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode switch failed", e);
+            LocketLogger.w(TAG, "capture mode switch failed", e);
         }
     }
 
@@ -1607,7 +1638,7 @@ public final class LocketCoverRail {
             modeField.setAccessible(true);
             modeField.set(state, mode);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode field switch failed", e);
+            LocketLogger.w(TAG, "capture mode field switch failed", e);
         }
     }
 
@@ -1643,13 +1674,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1657,7 +1689,7 @@ public final class LocketCoverRail {
     private static boolean invokeFunction2(Object function, boolean pressed,
                                            Object trigger, String label) {
         if (function == null) {
-            Log.w(TAG, "Cover rail " + label + " has no captured callback yet");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no captured callback yet");
             return false;
         }
         try {
@@ -1668,13 +1700,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1689,14 +1722,14 @@ public final class LocketCoverRail {
                 activity.startActivityForResult(intent, PICKER_REQUEST_CODE);
                 return;
             } catch (RuntimeException e) {
-                Log.w(TAG, "Cover rail gallery picker launch failed", e);
+                LocketLogger.w(TAG, "Cover rail gallery picker launch failed", e);
             }
         }
         if (invokeFunction0(galleryFunctionA, "galleryA")
                 || invokeFunction0(galleryFunctionB, "galleryB")) {
             return;
         }
-        Log.w(TAG, "Cover rail gallery has no captured callback yet");
+        LocketLogger.w(TAG, "Cover rail gallery has no captured callback yet");
     }
 
     /**
@@ -1725,14 +1758,15 @@ public final class LocketCoverRail {
                 dispatch.invoke(dispatcher, uri);
                 return;
             } catch (Throwable e) {
-                Log.w(TAG, "Cover rail pick dispatch failed", e);
+                LocketLogger.w(TAG, "Cover rail pick dispatch failed", e);
             }
         }
         if (invokeFunction1(pickFunctionA, uri, "pickA")
                 || invokeFunction1(pickFunctionB, uri, "pickB")) {
             return;
         }
-        Log.w(TAG, "Cover rail picked " + uri + " but no pick callback accepted it");
+        LocketLogger.w(TAG, "Cover rail picked media but no pick callback accepted it");
+        LocketLogger.d(TAG, "Cover rail unaccepted pick uri=" + uri);
     }
 
     private static boolean invokeFunction1(Object function, Object arg, String label) {
@@ -1747,13 +1781,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no single-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no single-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1766,7 +1801,7 @@ public final class LocketCoverRail {
             function.getClass().getMethod("invoke").invoke(function);
             return true;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1815,6 +1850,9 @@ public final class LocketCoverRail {
         sendReactor = null;
         sendFunctionW = null;
         videoModeEffect = null;
+        selectedVideoMode = false;
+        videoWanted = false;
+        railRecording = false;
     }
 
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
@@ -2117,7 +2155,7 @@ public final class LocketCoverRail {
                         });
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
                 // Picker Uri unreadable: keep the fallback gallery icon.
             }
         });
@@ -2130,6 +2168,9 @@ public final class LocketCoverRail {
                 && !pending.uri.equals(appliedPickedUri)) {
             appliedPickedUri = pending.uri;
             applyGalleryBitmap(galleryButton, pending.bitmap);
+        }
+        if (Build.VERSION.SDK_INT < 29) {
+            return;
         }
         long now = SystemClock.uptimeMillis();
         if (now - lastThumbnailAtMs < 2000) {
@@ -2158,7 +2199,7 @@ public final class LocketCoverRail {
                         // No whole-library access (denied / selected photos only):
                         // picked thumbnail fallback is applied on the UI thread above.
                     }
-                    if (id >= 0 && id != lastThumbnailId) {
+                    if (id >= 0 && id != lastThumbnailId && Build.VERSION.SDK_INT >= 29) {
                         Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                                 String.valueOf(id));
                         android.graphics.Bitmap bitmap = appContext.getContentResolver().loadThumbnail(
@@ -2179,7 +2220,7 @@ public final class LocketCoverRail {
                             }
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     // Keep existing gallery icon or picked thumbnail on load failure.
                 } finally {
                     thumbnailRefreshInFlight.set(false);

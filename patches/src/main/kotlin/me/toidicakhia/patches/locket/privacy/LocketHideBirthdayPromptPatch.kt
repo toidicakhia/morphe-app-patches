@@ -23,7 +23,6 @@ package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketBirthdayPromptPresentFingerprint
@@ -32,6 +31,7 @@ import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -53,25 +53,16 @@ val locketHideBirthdayPromptPatch = bytecodePatch(
         }
 
         val presentMethod = LocketBirthdayPromptPresentFingerprint.matchSingle().method
-        val impl = presentMethod.implementation
-            ?: throw PatchException(
-                "LocketBirthdayPromptPresentFingerprint matched a method without implementation."
-            )
-        val totalRegs = impl.registerCount
-        val paramRegs = presentMethod.parameterTypes.size + 1
-        val localRegs = totalRegs - paramRegs
-        val p1Reg = localRegs + 1
-        if (localRegs < 1 || p1Reg > 15) {
-            throw PatchException(
-                "Unexpected register layout in ${presentMethod.definingClass}.${presentMethod.name}: " +
-                    "totalRegs=$totalRegs, paramRegs=$paramRegs, localRegs=$localRegs, p1Reg=$p1Reg."
-            )
-        }
+        requireLocalRegisters(
+            presentMethod,
+            1,
+            "birthday prompt (${presentMethod.definingClass}.${presentMethod.name})"
+        )
 
         presentMethod.addInstructions(
             0,
             """
-                invoke-static {v$p1Reg}, Lme/toidicakhia/extension/locket/LocketRuntime;->shouldBlockBirthdayPrompt(Ljava/lang/Object;)Z
+                invoke-static/range {p1 .. p1}, Lme/toidicakhia/extension/locket/LocketRuntime;->shouldBlockBirthdayPrompt(Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :allow_birthday_prompt
                 const/4 v0, 0x0

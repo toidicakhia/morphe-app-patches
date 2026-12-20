@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.6",
+  "version": "1.15.7",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -5613,7 +5613,7 @@
     },
     {
       "name": "Quiz study helper",
-      "description": "Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> W3Schools patches.",
+      "description": "Adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. Exams are strictly server-graded and Daily Quests is a preview screen. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
       "category": "Learning",
       "compatiblePackages": [

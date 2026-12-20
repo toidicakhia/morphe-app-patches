@@ -89,6 +89,7 @@ import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.captions.LocketCustomCaptionsDialog;
 import me.toidicakhia.extension.locket.debug.LocketCacheCleaner;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.debug.LocketStorageCleaner;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 import me.toidicakhia.extension.locket.history.LocketBookmarksDialog;
@@ -290,6 +291,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private LocketToggleView timeSpoofSwitch;
     private TextView rcExplorerSubtitle;
     private TextView configOverridesSubtitle;
+    private TextView logLevelSubtitle;
+    private TextView logAutoDeleteSubtitle;
+    private TextView cacheAutoDeleteSubtitle;
+    private TextView draftAutoDeleteSubtitle;
+    private TextView cleanStorageSubtitle;
     private OptionGroupViews viewfinderIconsGroup;
     private OptionGroupViews quickActionPillGroup;
     private OptionGroupViews alwaysOnFlashGroup;
@@ -559,6 +565,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         subGroups.clear();
         categoryChips.clear();
         liveRefreshCallbacks.clear();
+        logLevelSubtitle = null;
+        logAutoDeleteSubtitle = null;
+        cacheAutoDeleteSubtitle = null;
+        draftAutoDeleteSubtitle = null;
+        cleanStorageSubtitle = null;
         activeCategory = FilterCategory.ALL;
 
         FrameLayout backdrop = new FrameLayout(host);
@@ -1575,6 +1586,27 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             registerSearchEntry(cacheRow, null, "tools debug cache cleaner thumbnails clear storage", "", FilterCategory.TOOLS, null);
         }
 
+        logLevelSubtitle = ui.addActionRow(
+                toolsCard,
+                "ic_settings",
+                LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08,
+                "Log level",
+                logLevelDescription(LocketSettings.getLogLevel()),
+                LocketTheme.COLOR_WHITE,
+                () -> showLogLevelPicker(host)
+        );
+        View logLevelRow = rowFromSubtitle(logLevelSubtitle);
+        diagRows.add(logLevelRow);
+        registerSearchEntry(
+                logLevelRow,
+                null,
+                "tools debug log level minimal normal detailed verbose logging",
+                "",
+                FilterCategory.TOOLS,
+                () -> !LocketLogger.LEVEL_NORMAL.equals(LocketSettings.getLogLevel())
+        );
+
         TextView viewLogsSub = ui.addActionRow(
                 toolsCard,
                 "ic_bug",
@@ -1602,6 +1634,118 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         View exportLogsRow = rowFromSubtitle(exportLogsSub);
         diagRows.add(exportLogsRow);
         registerSearchEntry(exportLogsRow, null, "tools debug export logs share report bug", "", FilterCategory.TOOLS, null);
+
+        logAutoDeleteSubtitle = ui.addActionRow(
+                toolsCard,
+                "ic_clock",
+                LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08,
+                "Log auto-delete",
+                logAutoDeleteDescription(LocketSettings.getLogAutoDeleteHours()),
+                LocketTheme.COLOR_WHITE,
+                () -> showLogAutoDeletePicker(host)
+        );
+        View logAutoDeleteRow = rowFromSubtitle(logAutoDeleteSubtitle);
+        diagRows.add(logAutoDeleteRow);
+        registerSearchEntry(
+                logAutoDeleteRow,
+                null,
+                "tools debug log auto-delete retention storage cleanup",
+                "",
+                FilterCategory.TOOLS,
+                () -> LocketSettings.getLogAutoDeleteHours() != LocketSettings.DEFAULT_LOG_AUTO_DELETE_HOURS
+        );
+
+        cacheAutoDeleteSubtitle = ui.addActionRow(
+                toolsCard,
+                "ic_clock",
+                LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08,
+                "Cache auto-delete",
+                cacheAutoDeleteDescription(LocketSettings.getCacheAutoDeleteHours()),
+                LocketTheme.COLOR_WHITE,
+                () -> showCacheAutoDeletePicker(host)
+        );
+        View cacheAutoDeleteRow = rowFromSubtitle(cacheAutoDeleteSubtitle);
+        diagRows.add(cacheAutoDeleteRow);
+        registerSearchEntry(
+                cacheAutoDeleteRow,
+                null,
+                "tools debug cache auto-delete temp storage cleanup",
+                "",
+                FilterCategory.TOOLS,
+                () -> LocketSettings.getCacheAutoDeleteHours() != LocketSettings.DEFAULT_CACHE_AUTO_DELETE_HOURS
+        );
+
+        if (LocketSettings.MOMENT_DRAFTS.isApplied()) {
+            draftAutoDeleteSubtitle = ui.addActionRow(
+                    toolsCard,
+                    "ic_clock",
+                    LocketTheme.COLOR_WHITE_88,
+                    LocketTheme.COLOR_WHITE_08,
+                    "Drafts auto-delete",
+                    draftAutoDeleteDescription(LocketSettings.getDraftAutoDeleteHours()),
+                    LocketTheme.COLOR_WHITE,
+                    () -> showDraftAutoDeletePicker(host)
+            );
+            View draftAutoDeleteRow = rowFromSubtitle(draftAutoDeleteSubtitle);
+            diagRows.add(draftAutoDeleteRow);
+            registerSearchEntry(
+                    draftAutoDeleteRow,
+                    null,
+                    "tools debug drafts auto-delete retention storage cleanup",
+                    "",
+                    FilterCategory.TOOLS,
+                    () -> LocketSettings.getDraftAutoDeleteHours() != LocketSettings.DEFAULT_DRAFT_AUTO_DELETE_HOURS
+            );
+        }
+
+        View includeAppCacheRow = ui.addToggleRow(
+                toolsCard,
+                "ic_delete",
+                LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08,
+                "Include Locket app cache",
+                "Also age-prunes Locket's own cache folders while preserving files modified within the last hour.",
+                ToggleMode.LIVE,
+                LocketSettings.isAutoCleanAppCacheEnabled(),
+                enabled -> {
+                    LocketSettings.setAutoCleanAppCacheEnabled(host, enabled);
+                    refreshStorageUsageSubtitle();
+                },
+                null
+        );
+        diagRows.add(includeAppCacheRow);
+        registerSearchEntry(
+                includeAppCacheRow,
+                null,
+                "tools debug include locket app cache cleanup storage",
+                "",
+                FilterCategory.TOOLS,
+                LocketSettings::isAutoCleanAppCacheEnabled
+        );
+
+        cleanStorageSubtitle = ui.addActionRow(
+                toolsCard,
+                "ic_delete",
+                LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08,
+                "Clean logs & cache now",
+                "Calculating storage usage\u2026",
+                LocketTheme.COLOR_WHITE,
+                () -> confirmCleanStorageNow(host)
+        );
+        View cleanStorageRow = rowFromSubtitle(cleanStorageSubtitle);
+        diagRows.add(cleanStorageRow);
+        registerSearchEntry(
+                cleanStorageRow,
+                null,
+                "tools debug clean logs cache now storage usage free space",
+                "",
+                FilterCategory.TOOLS,
+                null
+        );
+        refreshStorageUsageSubtitle();
 
         subGroups.add(new SubGroup(diagHeader, diagRows));
         registerSection(content, "TOOLS", toolsCard);
@@ -3451,6 +3595,213 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         });
     }
 
+    private static String logLevelDescription(String level) {
+        String normalized = LocketLogger.normalizeLevel(level);
+        if (LocketLogger.LEVEL_MINIMAL.equals(normalized)) {
+            return "Minimal \u2014 Errors and crashes only.";
+        }
+        if (LocketLogger.LEVEL_DETAILED.equals(normalized)) {
+            return "Detailed \u2014 Includes debug traces and startup logcat.";
+        }
+        return "Normal \u2014 Errors, warnings, and key events.";
+    }
+
+    private void showLogLevelPicker(Activity host) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Log level")
+                .subtitle("Controls verbosity and local log retention cap. Takes effect immediately.")
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(LocketSettings.getLogLevel())
+                .defaultValue(LocketLogger.LEVEL_NORMAL)
+                .addPreset("Minimal (errors & crashes)", LocketLogger.LEVEL_MINIMAL)
+                .addPreset("Normal (Default)", LocketLogger.LEVEL_NORMAL)
+                .addPreset("Detailed (debug & startup logcat)", LocketLogger.LEVEL_DETAILED)
+                .onSave(val -> {
+                    LocketSettings.setLogLevel(host, val);
+                    LocketPreferences.flush(host);
+                    if (logLevelSubtitle != null) {
+                        logLevelSubtitle.setText(logLevelDescription(LocketSettings.getLogLevel()));
+                    }
+                })
+                .build();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+    }
+
+    private static String autoDeleteDurationLabel(int hours) {
+        if (hours <= 0) {
+            return "Off";
+        }
+        if (hours == 24) {
+            return "24 hours";
+        }
+        if (hours % 24 == 0) {
+            int days = hours / 24;
+            return days + (days == 1 ? " day" : " days");
+        }
+        return hours + " hours";
+    }
+
+    private static String logAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return "Off \u2014 Saved logs are kept until cleared manually.";
+        }
+        return autoDeleteDurationLabel(hours)
+                + " \u00B7 Auto-deletes older extension and exported logs.";
+    }
+
+    private void showLogAutoDeletePicker(Activity host) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Log auto-delete")
+                .subtitle("Removes saved extension and exported logs older than this interval.")
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(Integer.toString(LocketSettings.getLogAutoDeleteHours()))
+                .defaultValue(Integer.toString(LocketSettings.DEFAULT_LOG_AUTO_DELETE_HOURS))
+                .addPreset("Off", "0")
+                .addPreset("24 hours", "24")
+                .addPreset("3 days", "72")
+                .addPreset("7 days (Default)", "168")
+                .addPreset("30 days", "720")
+                .onSave(val -> {
+                    int hours = Integer.parseInt(val);
+                    LocketSettings.setLogAutoDeleteHours(host, hours);
+                    LocketPreferences.flush(host);
+                    if (logAutoDeleteSubtitle != null) {
+                        logAutoDeleteSubtitle.setText(
+                                logAutoDeleteDescription(LocketSettings.getLogAutoDeleteHours()));
+                    }
+                })
+                .build();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+    }
+
+    private static String cacheAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return "Off \u2014 Temporary extension files are kept until cleared manually.";
+        }
+        return autoDeleteDurationLabel(hours)
+                + " \u00B7 Prunes extension temp files (preserving files < 1h old).";
+    }
+
+    private void showCacheAutoDeletePicker(Activity host) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Cache auto-delete")
+                .subtitle("Prunes temporary extension media files older than this interval.")
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(Integer.toString(LocketSettings.getCacheAutoDeleteHours()))
+                .defaultValue(Integer.toString(LocketSettings.DEFAULT_CACHE_AUTO_DELETE_HOURS))
+                .addPreset("Off", "0")
+                .addPreset("24 hours", "24")
+                .addPreset("3 days", "72")
+                .addPreset("7 days (Default)", "168")
+                .addPreset("30 days", "720")
+                .onSave(val -> {
+                    int hours = Integer.parseInt(val);
+                    LocketSettings.setCacheAutoDeleteHours(host, hours);
+                    LocketPreferences.flush(host);
+                    if (cacheAutoDeleteSubtitle != null) {
+                        cacheAutoDeleteSubtitle.setText(
+                                cacheAutoDeleteDescription(LocketSettings.getCacheAutoDeleteHours()));
+                    }
+                })
+                .build();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+    }
+
+    private static String draftAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return "Off \u2014 Saved drafts are never auto-deleted.";
+        }
+        return autoDeleteDurationLabel(hours)
+                + " \u00B7 Deletes saved drafts older than this interval.";
+    }
+
+    private void showDraftAutoDeletePicker(Activity host) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Drafts auto-delete")
+                .subtitle("Deletes saved drafts older than this interval. Off by default.")
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(Integer.toString(LocketSettings.getDraftAutoDeleteHours()))
+                .defaultValue(Integer.toString(LocketSettings.DEFAULT_DRAFT_AUTO_DELETE_HOURS))
+                .addPreset("Off (Default)", "0")
+                .addPreset("7 days", "168")
+                .addPreset("14 days", "336")
+                .addPreset("30 days", "720")
+                .onSave(val -> {
+                    int hours = Integer.parseInt(val);
+                    LocketSettings.setDraftAutoDeleteHours(host, hours);
+                    LocketPreferences.flush(host);
+                    if (draftAutoDeleteSubtitle != null) {
+                        draftAutoDeleteSubtitle.setText(
+                                draftAutoDeleteDescription(LocketSettings.getDraftAutoDeleteHours()));
+                    }
+                })
+                .build();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+    }
+
+    private void refreshStorageUsageSubtitle() {
+        final TextView targetSub = cleanStorageSubtitle;
+        final Activity host = getHostActivity();
+        if (targetSub == null || host == null) {
+            return;
+        }
+        LocketStorageCleaner.measureUsageAsync(host, stats -> {
+            Activity live = getHostActivity();
+            if (live == null) {
+                return;
+            }
+            live.runOnUiThread(() -> {
+                if (!isHostAlive() || !isShowing() || cleanStorageSubtitle != targetSub) {
+                    return;
+                }
+                boolean includeAppCache = LocketSettings.isAutoCleanAppCacheEnabled();
+                StringBuilder summary = new StringBuilder();
+                summary.append("Logs: ").append(LocketStorageCleaner.formatBytes(stats.logBytes))
+                        .append(" \u00B7 Temp cache: ")
+                        .append(LocketStorageCleaner.formatBytes(stats.extensionCacheBytes));
+                if (includeAppCache) {
+                    summary.append(" \u00B7 App cache: ")
+                            .append(LocketStorageCleaner.formatBytes(stats.appCacheBytes));
+                }
+                targetSub.setText(summary.toString());
+            });
+        });
+    }
+
+    private void confirmCleanStorageNow(Activity host) {
+        boolean includeAppCache = LocketSettings.isAutoCleanAppCacheEnabled();
+        String message = includeAppCache
+                ? "Clear saved extension logs, temporary cache files, and Locket app cache "
+                        + "older than 1 hour? Saved drafts, bookmarks, custom fonts, and gallery "
+                        + "photos are never touched."
+                : "Clear saved extension logs and temporary extension cache files? "
+                        + "Saved drafts, bookmarks, custom fonts, and gallery photos are never touched.";
+        Dialog dialog = LocketUiKit.showConfirmDialog(
+                host,
+                "Clean logs & cache now",
+                message,
+                "Clean now",
+                "Cancel",
+                true,
+                () -> LocketStorageCleaner.cleanNowAsync(host, result -> {
+                    Activity live = getHostActivity();
+                    if (live == null) {
+                        return;
+                    }
+                    live.runOnUiThread(() -> {
+                        if (!isHostAlive()) {
+                            return;
+                        }
+                        int count = result.totalDeletedFiles();
+                        String toastText = count > 0
+                                ? "Cleaned " + count + (count == 1 ? " file (" : " files (")
+                                        + LocketStorageCleaner.formatBytes(result.totalFreedBytes())
+                                        + " freed)"
+                                : "Nothing to clean";
+                        Toast.makeText(live, toastText, Toast.LENGTH_SHORT).show();
+                        refreshStorageUsageSubtitle();
+                    });
+                })
+        );
+        trackChildDialog(dialog);
+    }
+
     private void confirmReset(Activity host) {
         Dialog dialog = LocketUiKit.showConfirmDialog(
                 host,
@@ -3461,6 +3812,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 true,
                 () -> {
                     LocketPreferences.resetToDefaults(host);
+                    LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
                     LocketPreferences.flush(host);
                     LocketAccountPrivacy.invalidate(host);
                     showRestartBanner();
@@ -3726,6 +4078,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 if (!isShowing() || !isHostAlive()) {
                     return;
                 }
+                refreshStorageUsageSubtitle();
                 if (needBookmarks) {
                     String bmSub = bmCount <= 0
                             ? "No bookmarked moments yet \u2014 tap bookmark in History"
@@ -4188,6 +4541,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         pendingRestart = false;
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         dismiss();
+        LocketLogger.flushQuietly(500L);
         host.startActivity(launch);
         host.finishAffinity();
         Process.killProcess(Process.myPid());

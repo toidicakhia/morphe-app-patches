@@ -44,6 +44,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.extra.LocketExtraDialog;
 import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
@@ -337,6 +338,131 @@ class LocketCoverRailTest {
     }
 
     @Test
+    void nullInputsHandledSafelyInCoverRailAndCameraControls() {
+        assertDoesNotThrow(() -> LocketCoverRail.captureDispatcher(null));
+        assertDoesNotThrow(() -> LocketCameraControls.findPreviewHost(null));
+    }
+
+    private enum FakeGateState {
+        ENABLED,
+        DISABLED
+    }
+
+    @SuppressWarnings("unused")
+    private static final class FakeBoxedGoldAccess {
+        public String a = "a";
+        public String b = "b";
+        public String c = "c";
+        public String d = "d";
+        public Long e = 10_000L;
+        public Long f = 10_000L;
+    }
+
+    @Test
+    void recordVideoHandlesImmutableGateMapAndBoxedLongDurations() throws Exception {
+        boolean prevApplied = LocketSettings.isApplied("recordVideo");
+        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        prefsField.setAccessible(true);
+        Object prevPrefs = prefsField.get(null);
+        try {
+            prefsField.set(null, null);
+            LocketSettings.markApplied("recordVideo");
+            java.util.Map<String, FakeGateState> raw = new java.util.LinkedHashMap<>();
+            raw.put("VIDEO", FakeGateState.DISABLED);
+            raw.put("LONGER_VIDEO", FakeGateState.DISABLED);
+            raw.put("OTHER", FakeGateState.DISABLED);
+            java.util.Map<String, FakeGateState> immutable = java.util.Collections.unmodifiableMap(raw);
+
+            Object result = LocketRecordVideo.enableVideoGates(immutable);
+            assertTrue(result instanceof java.util.Map);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, FakeGateState> updated = (java.util.Map<String, FakeGateState>) result;
+            assertTrue(updated.get("VIDEO") == FakeGateState.ENABLED);
+            assertTrue(updated.get("LONGER_VIDEO") == FakeGateState.ENABLED);
+            assertTrue(updated.get("OTHER") == FakeGateState.DISABLED);
+
+            FakeBoxedGoldAccess boxed = new FakeBoxedGoldAccess();
+            Object extended = LocketRecordVideo.extendDurations(boxed);
+            assertTrue(extended == boxed, "Boxed Long fields must mutate in place");
+            assertTrue(boxed.e != null && boxed.e > 10_000L);
+            assertTrue(boxed.f != null && boxed.f > 10_000L);
+
+            FakeBoxedGoldAccess nullBoxed = new FakeBoxedGoldAccess();
+            nullBoxed.e = null;
+            nullBoxed.f = null;
+            Object extendedNull = LocketRecordVideo.extendDurations(nullBoxed);
+            assertTrue(extendedNull == nullBoxed, "Null boxed Long fields must mutate in place");
+            assertTrue(nullBoxed.e != null && nullBoxed.e > 10_000L);
+            assertTrue(nullBoxed.f != null && nullBoxed.f > 10_000L);
+        } finally {
+            if (prevApplied) {
+                LocketSettings.markApplied("recordVideo");
+            } else {
+                LocketSettings.unmarkApplied("recordVideo");
+            }
+            prefsField.set(null, prevPrefs);
+        }
+    }
+
+    @Test
+    void invokeShutterToggleStartReturnsFalseWithoutLockingWhenCallbackMissingOrFails()
+            throws Exception {
+        Field triggerField = LocketCoverRail.class.getDeclaredField("shutterTrigger");
+        Field pickBField = LocketCoverRail.class.getDeclaredField("pickFunctionB");
+        Field videoWantedField = LocketCoverRail.class.getDeclaredField("videoWanted");
+        Field railRecordingField = LocketCoverRail.class.getDeclaredField("railRecording");
+        Field activityRefField = LocketCoverRail.class.getDeclaredField("pickerActivityRef");
+        Field cameraStateField = LocketCoverRail.class.getDeclaredField("cameraState");
+        triggerField.setAccessible(true);
+        pickBField.setAccessible(true);
+        videoWantedField.setAccessible(true);
+        railRecordingField.setAccessible(true);
+        activityRefField.setAccessible(true);
+        cameraStateField.setAccessible(true);
+
+        Method toggleStart = LocketCoverRail.class.getDeclaredMethod("invokeShutterToggleStart");
+        toggleStart.setAccessible(true);
+
+        Object prevTrigger = triggerField.get(null);
+        Object prevPickB = pickBField.get(null);
+        boolean prevVideoWanted = videoWantedField.getBoolean(null);
+        boolean prevRailRecording = railRecordingField.getBoolean(null);
+        Object prevActivityRef = activityRefField.get(null);
+        Object prevCameraState = cameraStateField.get(null);
+        try {
+            triggerField.set(null, new Object());
+            pickBField.set(null, null);
+            videoWantedField.setBoolean(null, false);
+            railRecordingField.setBoolean(null, false);
+            activityRefField.set(null, new java.lang.ref.WeakReference<Activity>(null));
+            cameraStateField.set(null, null);
+
+            assertFalse((Boolean) toggleStart.invoke(null),
+                    "invokeShutterToggleStart must return false when pickFunctionB is null");
+            assertFalse(railRecordingField.getBoolean(null),
+                    "railRecording must not be locked when pickFunctionB is null");
+            assertFalse(videoWantedField.getBoolean(null),
+                    "videoWanted must not be set when pickFunctionB is null");
+
+            // Non-null callback lacking a 1-arg invoke() fails synchronously when decor == null.
+            pickBField.set(null, new Object());
+            assertFalse((Boolean) toggleStart.invoke(null),
+                    "invokeShutterToggleStart must return false when invokeFunction1 fails");
+            assertFalse(railRecordingField.getBoolean(null),
+                    "railRecording must roll back when invokeFunction1 fails");
+            assertFalse(videoWantedField.getBoolean(null),
+                    "videoWanted must roll back when invokeFunction1 fails");
+        } finally {
+            triggerField.set(null, prevTrigger);
+            pickBField.set(null, prevPickB);
+            videoWantedField.setBoolean(null, prevVideoWanted);
+            railRecordingField.setBoolean(null, prevRailRecording);
+            activityRefField.set(null, prevActivityRef);
+            cameraStateField.set(null, prevCameraState);
+        }
+    }
+
+    @Test
     void shutterCancelAnimatorsClearsRecordingAndListenersBeforeCancellingProgress() throws Exception {
         Path sourcePath = Paths.get(
                 "src/main/java/me/toidicakhia/extension/locket/camera/LocketCoverRail.java");
@@ -377,7 +503,7 @@ class LocketCoverRailTest {
                 src.contains("pickedThumbnailUri"),
                 "LocketCoverRail must not keep a separate pickedThumbnailUri volatile field");
 
-        String videoToggleBody = extractMethodBody(src, "private static void invokeShutterToggleStart()");
+        String videoToggleBody = extractMethodBody(src, "private static boolean invokeShutterToggleStart(Runnable onDeferredStart)");
         assertTrue(
                 videoToggleBody.contains("LocketTimer.interceptShutterAction"),
                 "Cover-rail tap-to-record video start must route through LocketTimer.interceptShutterAction");

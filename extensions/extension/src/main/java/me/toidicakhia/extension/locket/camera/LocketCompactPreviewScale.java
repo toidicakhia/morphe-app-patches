@@ -6,7 +6,6 @@ import android.content.ComponentCallbacks2;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -15,6 +14,7 @@ import java.lang.reflect.Modifier;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Shrinks every dp-sized control (dock pill, Friends pill, avatars,
@@ -30,7 +30,6 @@ public final class LocketCompactPreviewScale {
     private static final float DENSITY_FACTOR = 0.8f;
     private static boolean densityApplied;
     private static boolean callbacksRegistered;
-    private static int appliedDensityDpi;
     private static volatile boolean coverLayout;
     private static volatile boolean compactCoverDisplayEligible;
     private static volatile float historyViewportHeightDp;
@@ -71,7 +70,7 @@ public final class LocketCompactPreviewScale {
                     try {
                         return action.invoke();
                     } catch (Throwable t) {
-                        Log.w("LocketExtra", "Failed to invoke return-to-camera action", t);
+                        LocketLogger.w("LocketExtra", "Failed to invoke return-to-camera action", t);
                     }
                 }
                 return resolveKotlinUnit();
@@ -204,7 +203,6 @@ public final class LocketCompactPreviewScale {
     static void resetForTest() {
         densityApplied = false;
         callbacksRegistered = false;
-        appliedDensityDpi = 0;
         coverLayout = false;
         compactCoverDisplayEligible = false;
         historyViewportHeightDp = 0.0f;
@@ -284,19 +282,17 @@ public final class LocketCompactPreviewScale {
                 configuration.densityDpi = systemDensityDpi;
                 resources.updateConfiguration(configuration, metrics);
                 densityApplied = false;
-                appliedDensityDpi = 0;
             }
             return;
         }
-        float aspect = heightPx / (float) widthPx;
         int newDensityDpi = Math.round(systemDensityDpi * DENSITY_FACTOR);
-        if (densityApplied && appliedDensityDpi == newDensityDpi) {
+        if (resources.getConfiguration().densityDpi == newDensityDpi) {
+            densityApplied = true;
             return;
         }
         Configuration configuration = new Configuration(resources.getConfiguration());
         configuration.densityDpi = newDensityDpi;
         resources.updateConfiguration(configuration, metrics);
         densityApplied = true;
-        appliedDensityDpi = newDensityDpi;
     }
 }

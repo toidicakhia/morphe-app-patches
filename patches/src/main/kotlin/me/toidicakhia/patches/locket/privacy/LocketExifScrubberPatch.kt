@@ -29,7 +29,7 @@ val locketExifScrubberPatch = bytecodePatch(
         }
         LocketStoragePutFileFingerprint.matchSingle().method.addInstruction(
             0,
-            "invoke-static {p1}, Lme/toidicakhia/extension/locket/privacy/LocketExifScrubber;->scrubBeforeUpload(Landroid/net/Uri;)V"
+            "invoke-static/range {p1 .. p1}, Lme/toidicakhia/extension/locket/privacy/LocketExifScrubber;->scrubBeforeUpload(Landroid/net/Uri;)V"
         )
     }
 }

@@ -2,6 +2,7 @@ package me.toidicakhia.patches.locket
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LocketHookIntegrityTest {
@@ -155,8 +156,13 @@ class LocketHookIntegrityTest {
     fun `locket smali 4-bit opcodes never reference v16 or higher`() {
         val locketRoot = File(patchesRoot, "locket")
         val fourBitOpcodeWithHighReg = Regex(
-            """^\s*(?:const/4|invoke-(?:virtual|super|direct|static|interface)(?!/range)\b|i(?:get|put)(?:-[a-z]+)?\b|if-(?:eq|ne|lt|ge|gt|le)\b).*?\bv(?:1[6-9]|[2-9]\d+)\b"""
+            """(?<![/\w-])(?:const/4|move(?:-object|-wide)?|invoke-(?:virtual|super|direct|static|interface)|i(?:get|put)(?:-[a-z]+)?|if-(?:eq|ne|lt|ge|gt|le))\s+.*?\bv(?:1[6-9]|[2-9]\d|[1-9]\d{2,})\b"""
         )
+        // Verify guard catches single-line Kotlin string calls and 3-digit v100..v199 registers.
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "invoke-static {v16}, Lfoo;->bar()V")"""))
+        assertTrue(fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "move-object v100, v1")"""))
+        assertTrue(!fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "move-object/from16 v0, v16")"""))
+        assertTrue(!fourBitOpcodeWithHighReg.containsMatchIn("""addInstruction(0, "invoke-static/range {v16 .. v16}, Lfoo;->bar()V")"""))
         val offenders = mutableListOf<String>()
         locketRoot.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
@@ -178,10 +184,68 @@ class LocketHookIntegrityTest {
     }
 
     @Test
-    fun `mirror front window accommodates two-instruction photo quality insertion`() {
+    fun `locket smali 4-bit opcodes never reference high params or single interpolated registers`() {
+        val locketRoot = File(patchesRoot, "locket")
+        val fourBitInvokeHighParamOrSingleDynamic = Regex(
+            """(?<![/\w-])invoke-(?:virtual|super|direct|static|interface)\s+\{(?:[^}]*\bp(?:[4-9]|[1-9]\d+)\b|\s*v\$\{?\w+\}?\s*)\}"""
+        )
+        val fourBitMoveHighParam = Regex(
+            """(?<![/\w-])move(?:-object|-wide)?\s+[^/\r\n]*\bp(?:[4-9]|[1-9]\d+)\b"""
+        )
+        // Verify guards catch single-line Kotlin string calls and braced Kotlin templates.
+        assertTrue(fourBitMoveHighParam.containsMatchIn("""addInstruction(0, "move-object p5, v1")"""))
+        assertTrue(!fourBitMoveHighParam.containsMatchIn("""addInstruction(0, "move-object/from16 v0, p5")"""))
+        assertTrue(fourBitInvokeHighParamOrSingleDynamic.containsMatchIn("""addInstruction(0, "invoke-static {v${'$'}{reg}}, Lfoo;->bar()V")"""))
+        assertTrue(fourBitInvokeHighParamOrSingleDynamic.containsMatchIn("""addInstruction(0, "invoke-static {v${'$'}reg}, Lfoo;->bar()V")"""))
+        val offenders = mutableListOf<String>()
+        locketRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                file.readText().replace("\r\n", "\n").lineSequence().forEachIndexed { idx, rawLine ->
+                    val trimmed = rawLine.trim()
+                    if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+                        return@forEachIndexed
+                    }
+                    if (fourBitInvokeHighParamOrSingleDynamic.containsMatchIn(trimmed) ||
+                        fourBitMoveHighParam.containsMatchIn(trimmed)
+                    ) {
+                        offenders.add("${file.relativeTo(patchesRoot).path}:${idx + 1}: $trimmed")
+                    }
+                }
+            }
+        assertTrue(
+            offenders.isEmpty(),
+            "Found 4-bit Smali opcode(s) referencing p4+ or single dynamic register:\n${offenders.joinToString("\n")}"
+        )
+    }
+
+    @Test
+    fun `mirror front patch scopes preview and image capture configs without EXIF edits`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
-        assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
-        assertTrue(mirror.contains("Lcea;->x(Ls41"), "Expected 2.6.2 MutableOptionsBundle key Ls41 in LocketMirrorFrontPatch")
+        assertTrue(
+            mirror.contains("listOf(\"Lbvb;\", \"Lj18;\")"),
+            "Expected mirror front patch to target Preview (Lbvb;) and ImageCapture (Lj18;) configs"
+        )
+        assertTrue(
+            mirror.contains("->applyToConfig(Ljava/lang/Object;)V"),
+            "Expected mirror front patch to apply the mirror option through applyToConfig"
+        )
+        assertFalse(
+            mirror.contains("LocketCaptureFinalizeFingerprint"),
+            "Expected mirror front patch not to hook captured JPEG finalization"
+        )
+        assertFalse(
+            mirror.contains("CapturedImage("),
+            "Expected mirror front patch not to edit captured JPEG EXIF orientation"
+        )
+        assertFalse(
+            mirror.contains("LocketCameraJpegQualityFingerprint"),
+            "Expected mirror front patch not to inject the mirror option into capture configs"
+        )
+        assertFalse(
+            mirror.contains("Lcea;->x(Ls41"),
+            "Expected mirror front patch not to rewrite capture-config mirrorMode options"
+        )
     }
 
     @Test
@@ -557,11 +621,11 @@ class LocketHookIntegrityTest {
         assertTrue(
             swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$OVERSCROLL_EFFECT_FIELD_REF") &&
                 swipeStall.contains("OVERSCROLL_IS_IN_PROGRESS_REF = \"Ls1b;->c()Z\"") &&
-                swipeStall.contains("invoke-interface {v\$scratchReg}, \$OVERSCROLL_IS_IN_PROGRESS_REF") &&
+                swipeStall.contains("invoke-interface/range {v\$scratchReg .. v\$scratchReg}, \$OVERSCROLL_IS_IN_PROGRESS_REF") &&
                 swipeStall.contains("iget-object v\$scratchReg, v\$qwdReg, \$ORIENTATION_FIELD_REF") &&
                 swipeStall.contains("instance-of v\$scratchReg, v\$qwdReg, \$PAGER_STATE_SUBCLASS_TYPE") &&
                 swipeStall.contains("iget-object v\$qwdReg, v\$qwdReg, \$TARGET_PAGE_FIELD_REF") &&
-                swipeStall.contains("invoke-virtual {v\$qwdReg}, \$INT_STATE_GET_REF") &&
+                swipeStall.contains("invoke-virtual/range {v\$qwdReg .. v\$qwdReg}, \$INT_STATE_GET_REF") &&
                 swipeStall.contains("if-gtz v\$scratchReg, :return_false") &&
                 swipeStall.contains(":stock_not_scrolling"),
             "Expected Hook 4 in Lhwd.F1 to gate startDragImmediately on vertical Lp34 pagers without active overscroll (Ll0b.c()) settling to page > 0 (if-gtz)"

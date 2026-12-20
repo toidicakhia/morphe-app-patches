@@ -26,7 +26,6 @@ package me.toidicakhia.patches.locket.widget
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -34,6 +33,7 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketWidgetRenderFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -61,17 +61,7 @@ val locketCustomWidgetPatch = bytecodePatch(
 }
 
 internal fun patchWidgetRenderMethod(renderMethod: MutableMethod) {
-    val implementation = renderMethod.implementation
-        ?: throw PatchException("Widget render method has no mutable implementation.")
-    val parameterRegisters = 1 + renderMethod.parameters.sumOf {
-        if (it.type == "J" || it.type == "D") 2 else 1
-    }
-    val localRegisters = implementation.registerCount - parameterRegisters
-    if (localRegisters < 2) {
-        throw PatchException(
-            "Expected at least 2 local registers in widget renderer, found $localRegisters."
-        )
-    }
+    requireLocalRegisters(renderMethod, 2, "widget renderer")
 
     renderMethod.addInstructions(
         0,

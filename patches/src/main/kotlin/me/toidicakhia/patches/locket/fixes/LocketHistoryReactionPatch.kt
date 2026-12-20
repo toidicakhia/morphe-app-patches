@@ -32,6 +32,7 @@ import me.toidicakhia.patches.locket.LocketHistoryReactionSenderFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketReactToMomentRequestFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -68,7 +69,9 @@ val locketHistoryReactionPatch = bytecodePatch(
             "invoke-static {}, $SETTINGS->markHistoryReactionContext()V"
         )
 
-        LocketReactToMomentRequestFingerprint.matchSingle().method.addInstructions(
+        val requestMethod = LocketReactToMomentRequestFingerprint.matchSingle().method
+        requireLocalRegisters(requestMethod, 2, "history reaction request (kgc.<init>)")
+        requestMethod.addInstructions(
             0,
             """
                 invoke-static {}, $SETTINGS->consumeHistoryReaction()Z
@@ -78,7 +81,7 @@ val locketHistoryReactionPatch = bytecodePatch(
                 sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
                 new-instance v1, Lgzg;
                 invoke-direct {v1, v0}, Lgzg;-><init>(Ljava/lang/Object;)V
-                move-object p5, v1
+                move-object/16 p5, v1
                 :stock
                 nop
             """.trimIndent()

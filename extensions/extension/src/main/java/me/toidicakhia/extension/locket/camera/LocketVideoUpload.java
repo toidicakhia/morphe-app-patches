@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
@@ -40,6 +39,8 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -56,6 +57,12 @@ public final class LocketVideoUpload {
     private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
 
     private static final byte PICK_RESULT_MODE = 6;
+
+    private static final ExecutorService UPLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "locket-video-upload");
+        t.setDaemon(true);
+        return t;
+    });
 
     private LocketVideoUpload() {
     }
@@ -92,9 +99,7 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from picker result");
                 return false;
             }
-            Thread worker = new Thread(
-                    () -> buildDraft(context, uri, captureVm), "locket-video-upload");
-            worker.start();
+            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Video pick handling failed", error);
@@ -127,10 +132,8 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
                 return false;
             }
-            Thread worker = new Thread(
-                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength),
-                    "locket-motion-photo");
-            worker.start();
+            UPLOAD_EXECUTOR.execute(
+                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo pick handling failed", error);
@@ -196,9 +199,20 @@ public final class LocketVideoUpload {
             }
             draft = LocketDraftReflect.ensureDraftMetadata(
                     draft, durationMs, "gallery_import", TAG);
-            Bitmap preview = BitmapFactory.decodeFile(
-                    ((File) LocketDraftReflect.readField(draft, "c")).getAbsolutePath());
-            LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+            Object finalizedImageObj = LocketDraftReflect.readField(draft, "c");
+            File finalizedImage = finalizedImageObj instanceof File
+                    ? (File) finalizedImageObj
+                    : null;
+            Bitmap preview = LocketDraftController.decodePreviewBitmap(
+                    finalizedImage, LocketDraftController.MAX_PREVIEW_EDGE_PX);
+            try {
+                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+            } catch (Throwable installError) {
+                if (preview != null && !preview.isRecycled()) {
+                    preview.recycle();
+                }
+                throw installError;
+            }
             LocketLogger.i(TAG, "Gallery video installed as draft");
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Gallery video draft failed", error);

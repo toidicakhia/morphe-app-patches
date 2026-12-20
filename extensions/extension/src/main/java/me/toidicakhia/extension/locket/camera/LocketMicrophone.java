@@ -135,8 +135,8 @@ public final class LocketMicrophone {
             boolean recordVideoActive = !LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get();
             boolean microphoneEnabled = LocketSettings.MICROPHONE.get();
             android.content.Context context = LocketPreferences.getAppContext();
-            boolean permissionGranted = context == null
-                    || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            boolean permissionGranted = context != null
+                    && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED;
             boolean result = resolveAudioEnabled(
                     recordVideoActive, microphoneEnabled, permissionGranted);
