@@ -23,6 +23,7 @@ body:
       description: The supported app you want updated.
       options:
         - 1.1.1.1
+        - Azota Student
         - Claude
         - EZVIZ
         - G Navigation

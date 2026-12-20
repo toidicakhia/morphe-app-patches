@@ -217,6 +217,40 @@
     },
     {
       "name": "Allow screenshots",
+      "description": "Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots",
       "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.",
       "default": false,
       "category": null,
@@ -5183,6 +5217,63 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4dd44e7559fee08dbee6be77f2c1348bd0c33c26",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
@@ -5881,6 +5972,40 @@
       "options": []
     },
     {
+      "name": "Patches settings",
+      "description": "Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Privacy Choices setting",
       "description": "Shows the Privacy Choices row in Locket settings. Applies after restart.",
       "default": true,
@@ -6561,6 +6686,40 @@
       "options": []
     },
     {
+      "name": "Remove app-leave watcher",
+      "description": "Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove calendar permissions",
       "description": "Removes calendar permissions. Programme reminders will no longer work.",
       "default": false,
@@ -6943,6 +7102,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, sent as X-Android-Cert. Keep in sync with the MicroG-RE support patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4DD44E7559FEE08DBEE6BE77F2C1348BD0C33C26",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Spoof Firebase signing certificate",
