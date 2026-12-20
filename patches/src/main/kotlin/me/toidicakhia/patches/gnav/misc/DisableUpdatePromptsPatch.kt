@@ -52,7 +52,7 @@ internal object AutoWatchUpdateCheckFingerprint : Fingerprint(
 val gnavDisableUpdatePromptsPatch = bytecodePatch(
     name = "Disable app & watch update prompts",
     description = "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 

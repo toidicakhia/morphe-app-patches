@@ -61,7 +61,7 @@ internal object SettingsLoadFingerprint : Fingerprint(
 val gnavUnlockMiFitnessPatch = bytecodePatch(
     name = "Unlock Mi Fitness host & watch models",
     description = "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 

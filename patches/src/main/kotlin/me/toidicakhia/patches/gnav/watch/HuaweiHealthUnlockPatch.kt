@@ -31,7 +31,7 @@ private val PACKAGE_GUARD_METHODS = setOf(
 val gnavUnlockHuaweiHealthPatch = bytecodePatch(
     name = "Unlock Huawei Health host",
     description = "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 

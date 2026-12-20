@@ -39,7 +39,7 @@ internal object TrafficTraceUploadFingerprint : Fingerprint(
 val gnavDisableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry & traffic traces",
     description = "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 

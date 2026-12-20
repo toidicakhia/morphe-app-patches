@@ -55,9 +55,9 @@ class HuaweiHealthUnlockPatchTest {
     )
 
     @Test
-    fun `patch metadata registers expected name, default off, compatibility, and dependency`() {
+    fun `patch metadata registers expected name, default on, compatibility, and dependency`() {
         assertEquals("Unlock Huawei Health host", gnavUnlockHuaweiHealthPatch.name)
-        assertFalse(gnavUnlockHuaweiHealthPatch.default)
+        assertTrue(gnavUnlockHuaweiHealthPatch.default)
         assertTrue(gnavUnlockHuaweiHealthPatch.compatibility?.contains(GNAV_COMPATIBILITY) == true)
         assertTrue(gnavBypassIntegrityPatch in gnavUnlockHuaweiHealthPatch.dependencies)
     }

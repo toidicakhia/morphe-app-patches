@@ -39,7 +39,7 @@ internal object MainActivityOnResumeForcedSignOutFingerprint : Fingerprint(
 val gnavDisableForcedSignOutPatch = bytecodePatch(
     name = "Ignore single-device forced sign-out",
     description = "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 
