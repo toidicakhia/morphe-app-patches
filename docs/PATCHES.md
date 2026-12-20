@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.7** (`main`) · **221 patches** across **17 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.7** (`main`) · **226 patches** across **18 apps** · back to [README](../README.md)
 
 ---
 
@@ -285,6 +285,22 @@
 | **Bypass PairIP** | Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks. |
 | **Disable AppLovin crash reporter** | Prevents the AppLovin native crash reporter library and its signal handlers from being installed. |
 | **Unlock Premium** | Unlocks all premium features and removes ads. |
+
+---
+
+<a id="shopee-comshopeevn"></a>
+
+## <img src="../.github/assets/apps/com.shopee.vn.png" alt="" width="24" height="24"> Shopee (com.shopee.vn)
+
+**Supported versions:** `3.87.12`
+
+| Patch | Details |
+|---|---|
+| **Bypass SSL pinning** | Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection. |
+| **Disable analytics / telemetry** | Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest. |
+| **Disable app update prompt** | Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear. |
+| **Disable root detection** | Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges. |
+| **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
 
 ---
 

@@ -438,4 +438,26 @@ object Constants {
             )
         )
     )
+
+    // Shopee 3.87.12 (version code 38712), distributed as an APKM bundle with
+    // a base APK plus ABI, density and locale splits (Android 6.0+). All
+    // fingerprints were verified against this exact build (base APK SHA-256
+    // 826d0da418d0c220d6b78fa13f352588d387aba2b2a96c11ed10c0fa2fb331f5).
+    val SHOPEE_COMPATIBILITY = Compatibility(
+        name = "Shopee",
+        packageName = "com.shopee.vn",
+        description = "Shopee Vietnam shopping app.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFC3810,
+        signatures = setOf(
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "3.87.12",
+                versionCode = 38712,
+                minSdk = 23
+            )
+        )
+    )
 }

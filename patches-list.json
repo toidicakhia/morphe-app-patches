@@ -789,6 +789,40 @@
     },
     {
       "name": "Bypass SSL pinning",
+      "description": "Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass SSL pinning",
       "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
       "default": false,
       "category": null,
@@ -2651,6 +2685,40 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase, Sentry and Facebook analytics and telemetry.",
       "default": true,
       "category": null,
@@ -2810,6 +2878,40 @@
       "options": []
     },
     {
+      "name": "Disable app update prompt",
+      "description": "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable daily reminders",
       "description": "Stops Locket's scheduled daily reminder notifications. Applies after restart.",
       "default": true,
@@ -2904,6 +3006,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable root detection",
+      "description": "Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -6292,6 +6428,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
