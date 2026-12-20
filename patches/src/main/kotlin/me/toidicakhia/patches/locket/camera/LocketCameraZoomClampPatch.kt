@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -74,17 +75,45 @@ internal fun patchCameraSetZoomRatio(method: MutableMethod) {
 }
 
 internal fun patchZoomControllerInit(method: MutableMethod) {
-    requireLocalRegisters(method, 3, "zoom controller init (j12.<init>)")
+    val localRegisters = requireLocalRegisters(method, 0, "zoom controller init (j12.<init>)")
     val returnIndex = lastReturnVoidIndex(method, "Zoom controller constructor")
+    if (localRegisters >= 3) {
+        method.addInstructions(
+            returnIndex,
+            """
+                move-object/from16 v0, p8
+                if-eqz v0, :skip_cap
+                iget v1, v0, Lz4h;->d:F
+                iget v2, v0, Lz4h;->e:F
+                move-object/from16 v0, p0
+                invoke-static/range {v0 .. v2}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
+                :skip_cap
+                nop
+            """.trimIndent()
+        )
+        return
+    }
+
+    // Fewer than 3 locals: reuse the final three parameter registers as scratch.
+    // They are dead at return-void, and this range excludes p0 because p8 exists.
+    val implementation = method.implementation
+        ?: throw PatchException("zoom controller init (j12.<init>) has no mutable implementation.")
+    val base = implementation.registerCount - 3
+    if (base < 1 || base + 2 >= 16) {
+        throw PatchException(
+            "Expected scratch registers below v16 in zoom controller init (j12.<init>), " +
+                "registerCount=${implementation.registerCount}."
+        )
+    }
     method.addInstructions(
         returnIndex,
         """
-            move-object/from16 v0, p8
-            if-eqz v0, :skip_cap
-            iget v1, v0, Lz4h;->d:F
-            iget v2, v0, Lz4h;->e:F
-            move-object/from16 v0, p0
-            invoke-static/range {v0 .. v2}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
+            move-object/from16 v$base, p8
+            if-eqz v$base, :skip_cap
+            iget v${base + 1}, v$base, Lz4h;->d:F
+            iget v${base + 2}, v$base, Lz4h;->e:F
+            move-object/from16 v$base, p0
+            invoke-static/range {v$base .. v${base + 2}}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
             :skip_cap
             nop
         """.trimIndent()
