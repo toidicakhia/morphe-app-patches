@@ -210,6 +210,7 @@ public final class LocketPreviewWarp {
             // LocketFilmStyle); engaging the surface warp there would
             // double-warp and churn sessions, so delegate to stock.
             if (android.os.Build.VERSION.SDK_INT >= 33
+                    || !LocketSettings.isCameraFilmStyleActive()
                     || !"fisheye".equals(LocketSettings.getCameraFilmStyle())
                     || GL_UNAVAILABLE.get()
                     || !(previewView instanceof ViewGroup)) {
@@ -885,6 +886,18 @@ public final class LocketPreviewWarp {
                 }
                 Class<?> callbackType = setter.getParameterTypes()[1];
                 InvocationHandler callbackHandler = (proxy, method, args) -> {
+                    String name = method.getName();
+                    if (method.getDeclaringClass() == Object.class) {
+                        if ("toString".equals(name)) {
+                            return "LocketPreviewWarpClosedCallback";
+                        }
+                        if ("hashCode".equals(name)) {
+                            return System.identityHashCode(proxy);
+                        }
+                        if ("equals".equals(name)) {
+                            return proxy == (args != null && args.length > 0 ? args[0] : null);
+                        }
+                    }
                     handler.post(() -> {
                         if (current == session) {
                             cleanupSession(session);
@@ -908,7 +921,21 @@ public final class LocketPreviewWarp {
                 throw new IllegalStateException("provideSurface not found on request");
             }
             Class<?> consumerType = provide.getParameterTypes()[2];
-            InvocationHandler consumerHandler = (proxy, method, args) -> null;
+            InvocationHandler consumerHandler = (proxy, method, args) -> {
+                String name = method.getName();
+                if (method.getDeclaringClass() == Object.class) {
+                    if ("toString".equals(name)) {
+                        return "LocketPreviewWarpSurfaceConsumer";
+                    }
+                    if ("hashCode".equals(name)) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("equals".equals(name)) {
+                        return proxy == (args != null && args.length > 0 ? args[0] : null);
+                    }
+                }
+                return null;
+            };
             Object consumer = Proxy.newProxyInstance(
                     consumerType.getClassLoader(),
                     new Class<?>[]{consumerType}, consumerHandler);
@@ -1121,16 +1148,26 @@ public final class LocketPreviewWarp {
                 session.inputTexture = null;
             }
             if (session.inputTextureId != 0) {
-                int[] delete = {session.inputTextureId};
-                GLES20.glDeleteTextures(1, delete, 0);
+                if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglContext != EGL14.EGL_NO_CONTEXT) {
+                    EGLSurface targetSurface = pbufferSurface != EGL14.EGL_NO_SURFACE
+                            ? pbufferSurface : eglSurface;
+                    if (targetSurface != EGL14.EGL_NO_SURFACE) {
+                        EGL14.eglMakeCurrent(eglDisplay, targetSurface, targetSurface, eglContext);
+                    }
+                    int[] delete = {session.inputTextureId};
+                    GLES20.glDeleteTextures(1, delete, 0);
+                    if (eglSurface != EGL14.EGL_NO_SURFACE && targetSurface != eglSurface) {
+                        EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
+                    }
+                }
                 session.inputTextureId = 0;
             }
         }
 
         private PresetValues currentPresetValues() {
             PresetValues values = new PresetValues();
-            String id = LocketSettings.getCameraFilmStyle();
-            if ("fisheye".equals(id)) {
+            if (LocketSettings.isCameraFilmStyleActive()
+                    && "fisheye".equals(LocketSettings.getCameraFilmStyle())) {
                 LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor("fisheye");
                 values.k = (float) preset.fisheyeK;
                 values.ca = preset.previewChromaticAberration

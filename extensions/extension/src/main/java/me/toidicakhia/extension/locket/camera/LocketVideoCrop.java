@@ -264,11 +264,15 @@ public final class LocketVideoCrop {
                     && (square.getWidth() > maxSize || square.getHeight() > maxSize)
                     ? Bitmap.createScaledBitmap(square, maxSize, maxSize, true)
                     : square;
+            boolean ok;
             try (OutputStream out = new FileOutputStream(poster)) {
-                boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
                 out.flush();
-                return ok;
             }
+            if (!ok) {
+                poster.delete();
+            }
+            return ok;
         } catch (Throwable ignored) {
             return false;
         } finally {

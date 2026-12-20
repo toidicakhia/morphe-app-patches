@@ -235,8 +235,7 @@ public final class LocketCompactPreviewScale {
                 @Override
                 public void onConfigurationChanged(Configuration newConfig) {
                     Activity current = activityRef.get();
-                    if (current != null && !current.isFinishing() && !current.isDestroyed()
-                            && !LocketSettings.isPaused()) {
+                    if (current != null && !current.isFinishing() && !current.isDestroyed()) {
                         applyDensity(current);
                     }
                 }
@@ -276,7 +275,8 @@ public final class LocketCompactPreviewScale {
         if (prevCoverLayout != coverLayout) {
             LocketCoverRail.onCoverLayoutChanged(activity);
         }
-        if (!shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
+        if (LocketSettings.isPaused()
+                || !shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
             if (densityApplied) {
                 Configuration configuration = new Configuration(resources.getConfiguration());
                 configuration.densityDpi = systemDensityDpi;

@@ -74,6 +74,7 @@ public final class LocketDraftOverlay {
     private static final long SAVE_DEBOUNCE_MS = 900L;
     private static final long COLD_START_RESYNC_DELAY_MS = 350L;
     private static final long PREVIEW_SCAN_THROTTLE_MS = 64L;
+    private static final long LAYOUT_CHECK_THROTTLE_MS = 64L;
 
     private static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
     private static final int COLOR_DRAFT_BG = 0xD91A1A1D;
@@ -113,6 +114,7 @@ public final class LocketDraftOverlay {
     private static int lastRenderedDraftCount = -1;
     private static int lastRenderedVisibility = View.GONE;
     private static volatile long lastPreviewScanUptimeMs;
+    private static volatile long lastLayoutCheckUptimeMs;
     private static volatile long lastSaveTapUptimeMs;
     private static volatile boolean lastObservedControlsVisible = true;
     private static volatile boolean lastObservedPreviewMounted;
@@ -229,6 +231,7 @@ public final class LocketDraftOverlay {
                 lastRenderedDraftCount = -1;
                 lastRenderedVisibility = View.GONE;
                 lastPreviewScanUptimeMs = 0L;
+                lastLayoutCheckUptimeMs = 0L;
                 return;
             }
 
@@ -372,6 +375,11 @@ public final class LocketDraftOverlay {
         // without leaking Activity or content ViewGroup.
         final WeakReference<ViewGroup> contentRef = new WeakReference<>(content);
         final ViewTreeObserver.OnGlobalLayoutListener visibilityWatcher = () -> {
+            long now = SystemClock.uptimeMillis();
+            if (lastLayoutCheckUptimeMs != 0L && now - lastLayoutCheckUptimeMs < LAYOUT_CHECK_THROTTLE_MS) {
+                return;
+            }
+            lastLayoutCheckUptimeMs = now;
             if (!LocketSettings.MOMENT_DRAFTS.isActive()
                     || !LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get()) {
                 return;
@@ -464,9 +472,9 @@ public final class LocketDraftOverlay {
             if (isPreviewHostLive(cached)) {
                 return true;
             }
-            // If no cached preview host was mounted, avoid repeating full-tree DFS walks within
-            // the same layout pass (e.g., visibilityWatcher -> scheduleSync -> attachAndSyncOnMain).
-            if (cached == null && now - lastPreviewScanUptimeMs < PREVIEW_SCAN_THROTTLE_MS) {
+            // Avoid repeating full-tree DFS walks within the throttle window even when a
+            // previously cached preview host detached.
+            if (now - lastPreviewScanUptimeMs < PREVIEW_SCAN_THROTTLE_MS) {
                 return false;
             }
         }

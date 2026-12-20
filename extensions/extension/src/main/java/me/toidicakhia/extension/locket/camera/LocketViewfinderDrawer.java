@@ -167,6 +167,8 @@ public final class LocketViewfinderDrawer {
     // Live tool states
     private static volatile String currentGridStyle = STYLE_THIRDS;
     private static volatile boolean gridStyleLoaded;
+    private static volatile boolean micPermissionCached;
+    private static volatile boolean cachedMicPermissionGranted;
 
     // Cached reflection handles for Lhm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
     private static volatile Class<?> cachedCaptureUiClass;
@@ -190,6 +192,7 @@ public final class LocketViewfinderDrawer {
             LocketPreferences.init(activity);
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
+            refreshMicPermissionCache(activity);
             syncDraftOverlaySuppression();
             LocketComposeBridge.trackActivity(activity);
             registerLifecycleCallbacks(activity);
@@ -236,6 +239,7 @@ public final class LocketViewfinderDrawer {
      */
     public static void refresh() {
         loadGridStyleIfNeeded();
+        refreshMicPermissionCache(resolveActiveActivity());
         syncDraftOverlaySuppression();
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
@@ -313,7 +317,8 @@ public final class LocketViewfinderDrawer {
         final boolean gridEnabled = LocketSettings.CAMERA_GRID_OVERLAY.isApplied()
                 && LocketSettings.CAMERA_GRID_OVERLAY.get();
         final String style = normalizeGridStyle(currentGridStyle);
-        final boolean filmButtonVisible = LocketSettings.CAMERA_FILM_STYLE.isApplied()
+        final boolean filmButtonVisible = !paused
+                && LocketSettings.CAMERA_FILM_STYLE.isApplied()
                 && LocketSettings.FILM_BUTTON_ENABLED.get();
 
         LocketComposeBridge.composeGroup(composer, GROUP_VISIBLE, () -> {
@@ -525,6 +530,7 @@ public final class LocketViewfinderDrawer {
             public void onActivityResumed(Activity resumed) {
                 if (resumed != null && resumed == activityRef.get()) {
                     LocketComposeBridge.trackActivity(resumed);
+                    refreshMicPermissionCache(resumed);
                     refresh();
                 }
             }
@@ -1396,7 +1402,7 @@ public final class LocketViewfinderDrawer {
             applyTimerSelection(activity, next, HapticFeedbackConstants.KEYBOARD_TAP);
         } else if (btn == BTN_MIC) {
             boolean currentlyEnabled = LocketSettings.MICROPHONE.get();
-            boolean hasPerm = hasMicPermission(ctx);
+            boolean hasPerm = refreshMicPermissionCache(ctx);
             if (!currentlyEnabled) {
                 LocketSettings.MICROPHONE.set(ctx, true);
                 if (isAlive(activity)) {
@@ -1515,16 +1521,26 @@ public final class LocketViewfinderDrawer {
         return sec > 0 ? sec : 0;
     }
 
-    private static boolean hasMicPermission(Context context) {
+    private static boolean refreshMicPermissionCache(Context context) {
         if (context == null) {
-            return false;
+            return cachedMicPermissionGranted;
         }
+        boolean granted = false;
         try {
-            return context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED;
         } catch (Throwable ignored) {
-            return false;
         }
+        cachedMicPermissionGranted = granted;
+        micPermissionCached = true;
+        return granted;
+    }
+
+    private static boolean hasMicPermission(Context context) {
+        if (micPermissionCached) {
+            return cachedMicPermissionGranted;
+        }
+        return refreshMicPermissionCache(context);
     }
 
     private static boolean isMicEffectivelyOn(Context context) {

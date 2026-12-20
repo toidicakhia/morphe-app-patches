@@ -376,16 +376,19 @@ public final class LocketTimer {
     }
 
     private static Object resolveLongPressTrigger() {
-        if (longPressTriggerResolved) {
-            return cachedLongPressTrigger;
+        Object cached = cachedLongPressTrigger;
+        if (longPressTriggerResolved && cached != null) {
+            return cached;
         }
         Object resolved = null;
         try {
             resolved = Class.forName("vm2").getField("d").get(null);
         } catch (Throwable ignored) {
         }
-        cachedLongPressTrigger = resolved;
-        longPressTriggerResolved = true;
+        if (resolved != null) {
+            cachedLongPressTrigger = resolved;
+            longPressTriggerResolved = true;
+        }
         return resolved;
     }
 
@@ -777,7 +780,9 @@ public final class LocketTimer {
                     activeCountdownActivity.clear();
                     activeCountdownOverlay.clear();
                     LocketComposeBridge.notifyCameraChanged();
-                    onComplete.run();
+                    if (LocketSettings.CAMERA_TIMER_ENABLED.isActive()) {
+                        onComplete.run();
+                    }
                     return;
                 }
                 int secsLeft = (int) ((remaining + 999L) / 1000L);

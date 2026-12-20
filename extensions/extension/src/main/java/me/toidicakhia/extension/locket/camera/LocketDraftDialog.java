@@ -105,6 +105,9 @@ public final class LocketDraftDialog extends Dialog {
         return t;
     });
 
+    private static final class AppMainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
     private static WeakReference<LocketDraftDialog> activeDialogRef = new WeakReference<>(null);
 
     private final Activity hostActivity;
@@ -833,20 +836,20 @@ public final class LocketDraftDialog extends Dialog {
                     }
                     LocketDraftStore.executeIo(() -> {
                         final boolean ok = LocketDraftStore.updateCaption(draft.id, updated);
-                        mainHandler.post(() -> {
-                            if (!LocketUiKit.isActivityAlive(hostActivity)) {
-                                return;
-                            }
+                        AppMainHandlerHolder.INSTANCE.post(() -> {
                             if (!ok) {
-                                Toast.makeText(
-                                        hostActivity.getApplicationContext(),
-                                        "Could not update note",
-                                        Toast.LENGTH_SHORT
-                                ).show();
+                                if (LocketUiKit.isActivityAlive(hostActivity)) {
+                                    Toast.makeText(
+                                            hostActivity.getApplicationContext(),
+                                            "Could not update note",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
                                 return;
                             }
+                            LocketDraftOverlay.refresh();
                             notifyChanged();
-                            if (!dismissed && isShowing()) {
+                            if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
                                 refreshListAsync();
                             }
                         });
@@ -883,7 +886,7 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private void deleteDraftAsync(final LocketDraftStore.DraftRecord draft) {
-        LocketDraftStore.deleteDraftAsync(draft.id, () -> mainHandler.post(() -> {
+        LocketDraftStore.deleteDraftAsync(draft.id, () -> AppMainHandlerHolder.INSTANCE.post(() -> {
             LocketDraftOverlay.refresh();
             notifyChanged();
             if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
@@ -905,7 +908,7 @@ public final class LocketDraftDialog extends Dialog {
                 message,
                 "Clear all",
                 true,
-                () -> LocketDraftStore.clearAllAsync(() -> mainHandler.post(() -> {
+                () -> LocketDraftStore.clearAllAsync(() -> AppMainHandlerHolder.INSTANCE.post(() -> {
                     LocketDraftOverlay.refresh();
                     notifyChanged();
                     if (LocketUiKit.isActivityAlive(hostActivity)) {

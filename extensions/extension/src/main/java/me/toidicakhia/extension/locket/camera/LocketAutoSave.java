@@ -35,7 +35,6 @@ import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.Locale;
 
-import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
