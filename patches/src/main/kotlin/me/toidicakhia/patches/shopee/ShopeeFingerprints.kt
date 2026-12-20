@@ -256,3 +256,68 @@ val ShopeeLiveAdsRefreshFingerprint = Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+/**
+ * Facebook LoginClient.Request primary constructor
+ * (com.facebook.login.LoginClient$Request in 3.87.12). Stores the supplied
+ * LoginBehavior into the request; the Facebook login patch forces the
+ * stored value to WEB_ONLY before the original iput runs.
+ */
+val ShopeeFacebookLoginRequestFingerprint = Fingerprint(
+    definingClass = "Lcom/facebook/login/LoginClient\$Request;",
+    name = "<init>",
+    parameters = listOf(
+        "Lcom/facebook/login/LoginBehavior;",
+        "Ljava/util/Set;",
+        "Lcom/facebook/login/DefaultAudience;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lcom/facebook/login/LoginTargetApp;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lcom/facebook/login/CodeChallengeMethod;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/**
+ * GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)
+ * in 3.87.12. GoogleApiAvailability, GoogleSignInClient and the bundled
+ * AndroidX Credential Manager provider all delegate here, so returning
+ * SUCCESS (0) makes every caller talk to the MicroG vendor package after
+ * the GMS string rewrite instead of requiring stock Google Play services.
+ * Pinned by the "GooglePlayServicesUtil" log tag plus the
+ * "com.google.android.gms" literal.
+ */
+val ShopeeGooglePlayServicesCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
+    name = "isGooglePlayServicesAvailable",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms"
+    )
+)
+
+/**
+ * GoogleSignatureVerifier.zzb(PackageInfo, boolean) in 3.87.12. Validates
+ * the GMS package certificate against Google's known signing certs; the
+ * MicroG patch accepts the configured vendor GmsCore package before the
+ * original check runs.
+ */
+val ShopeeGoogleSignatureVerifierFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/GoogleSignatureVerifier;",
+    name = "zzb",
+    parameters = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    strings = listOf(
+        "com.android.vending",
+        "com.google.android.gms"
+    )
+)
