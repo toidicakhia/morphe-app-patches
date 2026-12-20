@@ -12,7 +12,7 @@
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
-<p> <a href="#-whats-inside">Supported Apps</a> • <a href="#-how-to-use">How to Use</a> • <a href="#-build-from-source">Build</a> • <a href="#-contributing">Contributing</a> • <a href="#-community">Discord</a> • <a href="#-support--donation">Donate</a> • <a href="docs/PATCHES.md">Patch List</a> • <a href="CHANGELOG.md">Changelog</a> </p>
+<p> <a href="#whats-inside">Supported Apps</a> • <a href="#how-to-use">How to Use</a> • <a href="#build-from-source">Build</a> • <a href="#contributing">Contributing</a> • <a href="#community">Discord</a> • <a href="#support--donation">Donate</a> • <a href="docs/PATCHES.md">Patch List</a> • <a href="CHANGELOG.md">Changelog</a> </p>
 
 </div>
 
@@ -78,6 +78,14 @@ The only configuration that keeps sign-in alive is one where the app keeps Anthr
 
 Without root, the patched app cannot be signed in to — use Claude in a browser instead. The gate is enforced upstream, so this is not something this patch bundle can fix.
 
+### Locket Widget — Camera Styles limits
+
+Camera Styles grades still photos, thumbnails and posters, but recorded video frames are not graded — CameraX's recorder writes video directly, bypassing both the bitmap writers and the preview surface. Live preview only runs the full GPU shader for Fisheye (API 33+ via `RenderEffect`, older releases via a GLES surface warp); every other style uses the overlay approximation, so the 13 iOS preset looks are approximate. Preview framing and rotation on front and rear cameras still need on-device verification. See [camera-styles.md](docs/camera-styles.md) for the rendering pipeline details.
+
+### W3Schools — Quiz study helper scope
+
+Quiz study helper adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. It cannot assist in exams, which are strictly server-graded, and Daily Quests is only a preview screen. Toggle it in Settings → W3Schools patches.
+
 ---
 
 ## Build from Source
@@ -137,10 +145,13 @@ These patches are maintained for free during spare time. Supporting the project 
 
 ## Credits
 
-* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit, and Locket patch research (GPL-3.0).
-* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — For some very cool fixes!
-* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — W3Schools patches.
+* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget & Widget Privacy Blur, Monthly Rewind 24/7, No-Crop photo fit, and Locket patch research (GPL-3.0-or-later; upstream copyright, attribution and repository notices are preserved in derived files and in-app About credits).
+* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Adapted Locket patches and extensions (Full-res avatar viewer & save, Moment drafts, EXIF scrubber, No-Crop photo fit, Custom Captions Studio, Custom Home Screen Widget, Compact camera layout, and more), plus some very cool fixes (GPL-3.0).
+* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — W3Schools patches (GPL-3.0).
+* **[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)** — Claude and TeraBox patches, and GmsCore / patches menu design references (GPL-3.0-only).
 * **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Claude GmsCore/MicroG support reference: Play Integrity gate stub, structural hook discovery and signature-spoofing manifest edits.
+
+See [NOTICE](NOTICE) for the full third-party attribution notices.
 
 ---
 

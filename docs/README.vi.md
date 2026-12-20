@@ -78,6 +78,14 @@ Cách duy nhất giữ được đăng nhập là để ứng dụng giữ nguy�
 
 Không có root thì bản patch không đăng nhập được — hãy dùng Claude trên trình duyệt. Cơ chế này do phía Anthropic áp đặt, bộ patch này không thể vượt qua.
 
+### Locket Widget — Giới hạn của Camera Styles
+
+Camera Styles xử lý ảnh tĩnh, ảnh thu nhỏ và poster, nhưng khung hình video ghi lại thì không — CameraX Recorder ghi trực tiếp, bỏ qua cả bộ ghi bitmap lẫn bề mặt xem trước. Phần xem trước trực tiếp chỉ chạy shader GPU đầy đủ cho Fisheye (API 33+ qua `RenderEffect`, bản cũ hơn qua GLES surface warp); các style còn lại dùng lớp phủ xấp xỉ, nên 13 preset iOS chỉ gần đúng. Khung hình và xoay của camera trước/sau vẫn cần kiểm tra thực tế trên thiết bị. Xem [camera-styles.md](camera-styles.md) để biết chi tiết pipeline kết xuất.
+
+### W3Schools — Phạm vi của Quiz study helper
+
+Quiz study helper thêm nút Fill answer và Learn why trong bài học, Weekly Quests, Advent Calendar, checkpoint và milestone, đồng thời ghi nhớ đáp án Code Clash (Battle Area) đã gặp để tự tô đáp án và điền một chạm khi gặp lại. Trợ lý không hoạt động trong bài thi vì bài thi được chấm hoàn toàn phía server, còn Daily Quests chỉ là màn hình xem trước. Bật/tắt trong Settings → W3Schools patches.
+
 ---
 
 ## Tự build từ mã nguồn
@@ -137,10 +145,13 @@ Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong 
 
 ## Ghi nhận đóng góp
 
-* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit và các nghiên cứu về patch Locket (GPL-3.0).
-* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Cảm ơn vì những bản sửa lỗi rất thú vị!
-* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá dành cho W3Schools.
+* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget & Widget Privacy Blur, Monthly Rewind 24/7, No-Crop photo fit và các nghiên cứu về patch Locket (GPL-3.0-or-later; bản quyền, ghi nhận tác giả và thông báo của repo gốc được giữ nguyên trong các file phái sinh và phần About trong ứng dụng).
+* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Các patch và extension Locket được chuyển thể (Full-res avatar viewer & save, Moment drafts, EXIF scrubber, No-Crop photo fit, Custom Captions Studio, Custom Home Screen Widget, Compact camera layout và nhiều hơn nữa), cùng những bản sửa lỗi rất thú vị (GPL-3.0).
+* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá dành cho W3Schools (GPL-3.0).
+* **[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)** — Patch Claude và TeraBox, cùng các tham chiếu thiết kế GmsCore / patches menu (GPL-3.0-only).
 * **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Bản tham chiếu cho patch Claude GmsCore/MicroG: stub cổng Play Integrity, dò hook theo cấu trúc và chỉnh manifest giả mạo chữ ký.
+
+Xem [NOTICE](../NOTICE) để biết đầy đủ thông tin ghi công bên thứ ba.
 
 ---
 
