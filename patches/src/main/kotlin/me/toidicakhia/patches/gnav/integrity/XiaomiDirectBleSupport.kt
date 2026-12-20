@@ -562,10 +562,11 @@ private fun collectTouchedRegisters(insns: List<Instruction>, endInclusive: Int)
     val touched = HashSet<Int>()
     for (idx in 0..endInclusive) {
         val insn = insns[idx]
+        val opcodeName = insn.opcode.name
         val isWide = insn.opcode.setsWideRegister() ||
-            insn.opcode.name.contains("WIDE") ||
-            insn.opcode.name.contains("LONG") ||
-            insn.opcode.name.contains("DOUBLE")
+            opcodeName.contains("wide", ignoreCase = true) ||
+            opcodeName.contains("long", ignoreCase = true) ||
+            opcodeName.contains("double", ignoreCase = true)
 
         fun record(reg: Int) {
             touched.add(reg)
