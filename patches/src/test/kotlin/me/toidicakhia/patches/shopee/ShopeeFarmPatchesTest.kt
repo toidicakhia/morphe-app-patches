@@ -46,6 +46,39 @@ class ShopeeFarmPatchesTest {
             shopeeFarmAssistantPatch in shopeeDailyFarmSchedulePatch.dependencies,
             "Expected Daily Farm schedule to depend on Shopee Farm assistant",
         )
+
+        assertEquals("Daily check-in", shopeeDailyCheckinPatch.name)
+        assertTrue(shopeeDailyCheckinPatch.default)
+        assertTrue(
+            shopeeDailyCheckinPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            "Expected Daily check-in to declare Constants.SHOPEE_COMPATIBILITY",
+        )
+        assertTrue(
+            shopeeFarmAssistantPatch in shopeeDailyCheckinPatch.dependencies,
+            "Expected Daily check-in to depend on Shopee Farm assistant",
+        )
+
+        assertEquals("Farm rainwater", shopeeFarmRainwaterPatch.name)
+        assertTrue(shopeeFarmRainwaterPatch.default)
+        assertTrue(
+            shopeeFarmRainwaterPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            "Expected Farm rainwater to declare Constants.SHOPEE_COMPATIBILITY",
+        )
+        assertTrue(
+            shopeeFarmAssistantPatch in shopeeFarmRainwaterPatch.dependencies,
+            "Expected Farm rainwater to depend on Shopee Farm assistant",
+        )
+
+        assertEquals("Farm visible friends", shopeeFarmFriendsPatch.name)
+        assertFalse(shopeeFarmFriendsPatch.default)
+        assertTrue(
+            shopeeFarmFriendsPatch.compatibility?.contains(Constants.SHOPEE_COMPATIBILITY) == true,
+            "Expected Farm visible friends to declare Constants.SHOPEE_COMPATIBILITY",
+        )
+        assertTrue(
+            shopeeFarmAssistantPatch in shopeeFarmFriendsPatch.dependencies,
+            "Expected Farm visible friends to depend on Shopee Farm assistant",
+        )
     }
 
     @Test
@@ -55,6 +88,9 @@ class ShopeeFarmPatchesTest {
         val script = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         assertTrue(script.isNotBlank(), "Bundled shopee-farm-runner.js must not be empty")
         assertTrue(script.contains("https://games.shopee.vn"), "Runner must target https://games.shopee.vn")
+        assertTrue(script.contains("HeavyRain"), "Runner must handle HeavyRain rainwater flow")
+        assertTrue(script.contains("CollectNowBtn"), "Runner must target CollectNowBtn for rainwater collection")
+        assertTrue(script.contains("Ask4Help"), "Runner must target Ask4Help for visible friends watering")
         assertTrue(script.contains("Copyright (C) 2026 Nityanantan"), "Runner must retain upstream copyright")
         assertFalse(script.contains("games.shopee.com.my"), "Runner must not reference games.shopee.com.my")
     }

@@ -83,6 +83,7 @@ Nity Mods — Nityanantan
 - Derived components: Shopee VN in-app Farm runner, Egret Farm script
   (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), Vietnam daily
   schedule policy (ShopeeFarmDailyPolicy), verification policy
-  (ShopeeFarmPolicy), and Morphe patches (patches/shopee/).
+  (ShopeeFarmPolicy), Daily check-in, Farm rainwater (HeavyRain), Farm visible
+  friends (Ask4WaterScene), and Morphe patches (patches/shopee/).
 - Non-endorsement note: "Nity Mods" is not used as branding for this project
   and implies no affiliation or endorsement.
