@@ -63,7 +63,7 @@ public final class AzotaTheme {
             0xFFDC2626, // dangerFill
             0xFFFEF2F2, // dangerTint
             0xFFFECACA, // dangerBorder
-            0xFFCBD5E1, // switchOffTrack
+            0xFF7B8CA1, // switchOffTrack
             0xFFFFFFFF, // switchThumb
             0x1A2262AE  // ripple
     );
@@ -89,7 +89,7 @@ public final class AzotaTheme {
             0xFFDC2626, // dangerFill
             0xFF2D171A, // dangerTint
             0xFF6D262D, // dangerBorder
-            0xFF475569, // switchOffTrack
+            0xFF64748B, // switchOffTrack
             0xFFF8FAFC, // switchThumb
             0x335B9BF0  // ripple
     );

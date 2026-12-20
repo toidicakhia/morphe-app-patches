@@ -678,6 +678,7 @@ public final class AzotaSettingsDialog {
             status.setTextColor(theme.textSecondary);
             if (lastClearedCount != null) {
                 status.setText(formatClearResult(s, lastClearedCount));
+                status.setTextColor(lastClearedCount > 0 ? theme.success : theme.textSecondary);
                 status.setVisibility(View.VISIBLE);
             } else {
                 status.setVisibility(View.GONE);

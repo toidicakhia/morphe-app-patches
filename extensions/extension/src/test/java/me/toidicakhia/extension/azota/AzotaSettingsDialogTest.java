@@ -83,6 +83,16 @@ class AzotaSettingsDialogTest {
                     "dark=" + dark + " danger/surfaceCard");
             assertTrue(AzotaTheme.contrastRatio(0xFFFFFFFF, t.dangerFill) >= 4.5,
                     "dark=" + dark + " white/dangerFill");
+            assertTrue(AzotaTheme.contrastRatio(t.success, t.successTint) >= 4.5,
+                    "dark=" + dark + " success/successTint");
+            assertTrue(AzotaTheme.contrastRatio(t.warning, t.warningTint) >= 4.5,
+                    "dark=" + dark + " warning/warningTint");
+            assertTrue(AzotaTheme.contrastRatio(t.danger, t.dangerTint) >= 4.5,
+                    "dark=" + dark + " danger/dangerTint");
+            assertTrue(AzotaTheme.contrastRatio(t.switchOffTrack, t.surfaceCard) >= 3.0,
+                    "dark=" + dark + " switchOffTrack/surfaceCard (WCAG 1.4.11)");
+            assertTrue(AzotaTheme.contrastRatio(t.switchThumb, t.switchOffTrack) >= 3.0,
+                    "dark=" + dark + " switchThumb/switchOffTrack (WCAG 1.4.11)");
         }
         assertEquals(21.0, AzotaTheme.contrastRatio(0xFFFFFFFF, 0xFF000000), 0.01);
         assertEquals(1.0, AzotaTheme.contrastRatio(0xFF2262AE, 0xFF2262AE), 0.001);
