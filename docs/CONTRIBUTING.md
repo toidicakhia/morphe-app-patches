@@ -60,6 +60,24 @@ Do not create releases or edit generated files by hand. Do not force-push
 semantic-release commits: if a release is broken, create a new release instead of
 rewriting the old one.
 
+### Dev builds
+
+Run the [dev build workflow](../.github/workflows/dev-build.yml) from any branch (**Run
+workflow**) to publish a bundle for on-device testing without cutting a stable release. It
+refreshes the rolling `dev` prerelease and keeps one source URL that always serves the
+newest build:
+
+```
+https://github.com/toidicakhia/morphe-app-patches/releases/download/dev/patches-bundle-dev.json
+```
+
+Add that URL as a source in Morphe Manager; it is separate from the stable
+`patches-bundle.json`. The version is `<next patch>-dev.<run number>`, so it sorts above
+the last stable release and below the next one, and the manager offers each new dev build
+as an update. Dev builds never write `gradle.properties`, `patches-bundle.json`, or
+`CHANGELOG.md`, and the `dev` release stays a prerelease so `releases/latest` keeps
+pointing at the stable bundle.
+
 ## Upstream version check
 
 The [app version check workflow](../.github/workflows/app-version-check.yml) runs daily. It
