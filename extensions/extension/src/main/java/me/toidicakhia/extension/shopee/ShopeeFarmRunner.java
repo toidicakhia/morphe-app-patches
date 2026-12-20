@@ -66,6 +66,8 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
     private static final int MAX_ACTIONS_FRIENDS = 16;
     private static final int MAX_WALK_DEPTH = 32;
     private static final int MAX_WALK_NODES = 2_500;
+    private static final int MAX_DESC_DEPTH = 8;
+    private static final int MAX_DESC_NODES = 64;
     private static final int COINS_STABLE_TICKS = 3;
 
     private static final List<String> WAITING_STATUSES = Arrays.asList(
@@ -283,6 +285,32 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         return view instanceof TextView ? String.valueOf(((TextView) view).getText()).trim() : "";
     }
 
+    private static String descendantText(View view) {
+        if (view == null) return "";
+        StringBuilder out = new StringBuilder();
+        int[] visited = {0};
+        collectDescendantText(view, out, 0, visited);
+        return out.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    private static void collectDescendantText(View view, StringBuilder out, int depth, int[] visited) {
+        if (view == null || depth > MAX_DESC_DEPTH || visited[0] >= MAX_DESC_NODES || !view.isShown()) {
+            return;
+        }
+        visited[0]++;
+        String value = text(view);
+        if (!value.isEmpty()) {
+            if (out.length() > 0) out.append(' ');
+            out.append(value);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectDescendantText(group.getChildAt(i), out, depth + 1, visited);
+            }
+        }
+    }
+
     private static boolean click(Activity activity, View target) {
         if (!running
                 || current.get() != activity
@@ -394,11 +422,14 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
 
             if (!farmOpened && ShopeeFarmPolicy.isCoinsPage(page)) {
                 if (ShopeeFarmFeatures.isCheckinEnabled(activity) && !checkinTapped) {
-                    if (ShopeeFarmPolicy.isCheckinAlreadyClaimed(page)) {
+                    View testIdButton = findCheckinTestIdNode(nodes);
+                    String testIdLabel = testIdButton != null ? descendantText(testIdButton) : "";
+                    if (ShopeeFarmPolicy.isCheckinAlreadyClaimed(page)
+                            || (!testIdLabel.isEmpty() && ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed(testIdLabel))) {
                         checkinTapped = true;
                         note("Daily check-in already claimed today; opening Farm");
                     } else {
-                        View checkinTarget = findCheckinTarget(nodes);
+                        View checkinTarget = findCheckinTarget(nodes, testIdButton, testIdLabel);
                         if (checkinTarget != null && click(activity, checkinTarget)) {
                             checkinTapped = true;
                             actions++;
@@ -441,17 +472,26 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         }
     }
 
-    private static View findCheckinTarget(List<View> nodes) {
+    private static View findCheckinTestIdNode(List<View> nodes) {
         for (View node : nodes) {
+            if (!node.isShown()) continue;
             if (ShopeeFarmPolicy.isCheckinTestId(node.getTag())
                     || ShopeeFarmPolicy.isCheckinTestId(node.getContentDescription())) {
-                String label = text(node);
-                if (ShopeeFarmPolicy.isCheckinAlreadyClaimed(label)
-                        || ShopeeFarmPolicy.needsAttention(label)) {
-                    continue;
-                }
                 return node;
             }
+        }
+        return null;
+    }
+
+    private static View findCheckinTarget(List<View> nodes, View testIdButton, String testIdLabel) {
+        if (testIdButton != null) {
+            if (!testIdLabel.isEmpty()
+                    && !ShopeeFarmPolicy.needsAttention(testIdLabel)
+                    && !ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed(testIdLabel)
+                    && ShopeeFarmPolicy.isCheckinControlText(testIdLabel)) {
+                return testIdButton;
+            }
+            return null;
         }
         for (View node : nodes) {
             if (ShopeeFarmPolicy.isCheckinControlText(text(node))) {

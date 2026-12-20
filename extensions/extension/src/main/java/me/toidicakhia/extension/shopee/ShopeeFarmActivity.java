@@ -78,6 +78,8 @@ public class ShopeeFarmActivity extends Activity {
     private static final int MUTED = 0xff5d7163;
     private static final int ACCENT = 0xff244a32;
 
+    private ScrollView scrollView;
+    private int savedScrollY;
     private LinearLayout content;
 
     static SharedPreferences prefs(Context context) {
@@ -311,7 +313,13 @@ public class ShopeeFarmActivity extends Activity {
     }
 
     private void render() {
+        if (scrollView != null) {
+            savedScrollY = scrollView.getScrollY();
+        }
+        final int targetY = savedScrollY;
+
         ScrollView scroll = new ScrollView(this);
+        scrollView = scroll;
         scroll.setBackgroundColor(BG);
         scroll.setFillViewport(true);
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -555,6 +563,10 @@ public class ShopeeFarmActivity extends Activity {
                 "Open this dashboard again by long-pressing the Shopee icon and choosing Shopee Farm, or tapping the FARM button inside Shopee. Records stay in this app's private storage.",
                 12, MUTED, false
         ));
+
+        if (targetY > 0) {
+            scroll.post(() -> scroll.scrollTo(0, targetY));
+        }
     }
 
     private AlertDialog showEntryDialog(boolean spent) {

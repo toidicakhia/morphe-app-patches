@@ -92,6 +92,15 @@ public final class ShopeeFarmPolicy {
             "(b04)"
     };
 
+    private static final String[] CHECKIN_BUTTON_CLAIMED_MARKERS = {
+            "nhận thêm",
+            "earn more",
+            "đã nhận",
+            "đã điểm danh",
+            "checked in",
+            "claimed"
+    };
+
     private static final String[] CHECKIN_CONTROL_EXCLUSIONS = {
             "quay lại vào ngày mai",
             "come back tomorrow",
@@ -101,7 +110,11 @@ public final class ShopeeFarmPolicy {
             "đổi",
             "redeem",
             "đăng nhập",
-            "log in"
+            "log in",
+            "nạp",
+            "mua",
+            "thanh toán",
+            "voucher"
     };
 
     private static final String[] CHECKIN_TEST_IDS = {
@@ -121,15 +134,19 @@ public final class ShopeeFarmPolicy {
     };
 
     private static final Pattern CHECKIN_VI_RECEIVE_NOW_PATTERN = Pattern.compile(
-            "^nhận ngay (?:lên tới )?\\d[\\d.,]*\\s*xu!?$"
+            "^nhận ngay (?:lên tới )?\\d[\\d.,]*(?:\\s*(?:xu|hôm nay))?!?$"
     );
 
     private static final Pattern CHECKIN_VI_TAP_PATTERN = Pattern.compile(
-            "^nhấn để nhận ngay(?:\\s+[\\d.,]*\\s*xu)?!?$"
+            "^nhấn để nhận ngay(?:\\s+\\d[\\d.,]*(?:\\s*(?:xu|hôm nay))?)?!?$"
+    );
+
+    private static final Pattern CHECKIN_VI_CHECKIN_PATTERN = Pattern.compile(
+            "^điểm danh(?: ngay| hôm nay)?(?:\\s+nhận(?:\\s+ngay)?(?:\\s+lên tới)?\\s+\\d[\\d.,]*(?:\\s*(?:xu|hôm nay))?)?!?$"
     );
 
     private static final Pattern CHECKIN_EN_PATTERN = Pattern.compile(
-            "^check[\\s-]*in\\s+(?:today\\s+to\\s+get|to\\s+earn)(?:\\s+up\\s+to)?(?:\\s+\\d[\\d.,]*\\s*coins?)?!?$"
+            "^check[\\s-]*in\\s+(?:today\\s+to\\s+get|to\\s+earn)(?:\\s+up\\s+to)?(?:\\s+\\d[\\d.,]*(?:\\s*(?:coins?|today))?)?!?$"
     );
 
     private static final Pattern ALLOWED_AUTHORITY = Pattern.compile(
@@ -138,7 +155,7 @@ public final class ShopeeFarmPolicy {
     );
 
     private static final Pattern FARM_TILE_PATTERN = Pattern.compile(
-            "(?:nông\\s+trại\\s+shopee|shopee\\s+nông\\s+trại|\\bshopee\\s+farm\\b|\\bplant\\s*(?:&|and)\\s*win\\b|trồng\\s+cây\\s+nhận\\s+xu|\\btrồng\\s+cây\\b)",
+            "(?:nông\\s+trại\\s+shopee|shopee\\s+nông\\s+trại|\\bshopee\\s+farm\\b|\\bplant\\s*(?:&|and)\\s*win\\b|trồng\\s+cây\\s+nhận\\s+xu|\\btrồng\\s+cây\\b|giọt\\s+nước)",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
 
@@ -213,6 +230,16 @@ public final class ShopeeFarmPolicy {
         return false;
     }
 
+    public static boolean isCheckinButtonAlreadyClaimed(String buttonLabel) {
+        if (buttonLabel == null || buttonLabel.isEmpty()) return false;
+        if (isCheckinAlreadyClaimed(buttonLabel)) return true;
+        String lower = buttonLabel.toLowerCase(Locale.ROOT);
+        for (String marker : CHECKIN_BUTTON_CLAIMED_MARKERS) {
+            if (lower.contains(marker)) return true;
+        }
+        return false;
+    }
+
     public static boolean isCheckinTestId(Object tagOrDesc) {
         if (tagOrDesc == null) return false;
         String id = String.valueOf(tagOrDesc);
@@ -231,6 +258,7 @@ public final class ShopeeFarmPolicy {
         }
         if (CHECKIN_VI_RECEIVE_NOW_PATTERN.matcher(lower).matches()
                 || CHECKIN_VI_TAP_PATTERN.matcher(lower).matches()
+                || CHECKIN_VI_CHECKIN_PATTERN.matcher(lower).matches()
                 || CHECKIN_EN_PATTERN.matcher(lower).matches()) {
             return true;
         }

@@ -368,9 +368,9 @@
         typeof main.HarvestBtn.label === 'string' &&
         HARVEST_RE.test(main.HarvestBtn.label.trim())) {
         if (state.harvest) return result('waiting_for_reward');
-        var hr = fire(main.HarvestBtn, 'harvest');
-        if (hr.status === 'action') state.harvest = true;
-        return hr;
+        var harv = fire(main.HarvestBtn, 'harvest');
+        if (harv.status === 'action') state.harvest = true;
+        return harv;
     }
     if (state.harvest) return result('harvest_result_unconfirmed');
 

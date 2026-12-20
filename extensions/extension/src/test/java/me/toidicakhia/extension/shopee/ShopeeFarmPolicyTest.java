@@ -196,6 +196,8 @@ class ShopeeFarmPolicyTest {
                 "Nhận ngay 100 xu!",
                 "Nhận ngay lên tới 1.000 Xu",
                 "Nhận ngay lên tới 2,500 xu!",
+                "Nhận ngay 100 hôm nay!",
+                "Điểm danh ngay",
                 "Nhấn để nhận ngay",
                 "Nhấn để nhận ngay!",
                 "Nhấn để nhận ngay 100 xu",
@@ -223,6 +225,9 @@ class ShopeeFarmPolicyTest {
                 "Quay lại vào ngày mai để nhận 100 xu",
                 "Come back tomorrow to get 100 coins",
                 "Nhận thêm Xu",
+                "Nhận thêm 25.300 hôm nay!",
+                "Điểm Danh Nhận Xu",
+                "Nhấn để nhận ngay xu",
                 "Earn more coins",
                 "Nhận",
                 "ĐỔI",
@@ -243,8 +248,20 @@ class ShopeeFarmPolicyTest {
         assertTrue(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Come back tomorrow to get 100 coins"));
         assertTrue(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Đã điểm danh (B04)"));
         assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Nhận ngay 100 xu"));
+        assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed("Nhận thêm 25.300 hôm nay!"));
         assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed(null));
         assertFalse(ShopeeFarmPolicy.isCheckinAlreadyClaimed(""));
+
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Nhận thêm 25.300 hôm nay!"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Earn more 25,300 today!"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Đã nhận"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Đã điểm danh"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Checked in"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Claimed"));
+        assertTrue(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Quay lại vào ngày mai để nhận 100 xu"));
+        assertFalse(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed("Nhận ngay 100 hôm nay!"));
+        assertFalse(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed(null));
+        assertFalse(ShopeeFarmPolicy.isCheckinButtonAlreadyClaimed(""));
 
         assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Chúc mừng! Bạn nhận được 100 xu"));
         assertTrue(ShopeeFarmPolicy.isCheckinConfirmed("Congrats! You got 100 Coins"));
@@ -271,7 +288,15 @@ class ShopeeFarmPolicyTest {
         assertTrue(ShopeeFarmPolicy.isFarmTileText("Shopee Farm"));
         assertTrue(ShopeeFarmPolicy.isFarmTileText("Plant & Win 500 Shopee Coins"));
         assertTrue(ShopeeFarmPolicy.isFarmTileText("Trồng cây nhận xu"));
+        assertTrue(ShopeeFarmPolicy.isFarmTileText("NHẬN 1000 GIỌT NƯỚC NGAY"));
 
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("1 CLICK NHẬN QUÀ NGAY"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("KHO XU 10 TRIỆU"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("QUÀ 15.000 XU"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("TRÚNG 10.000 XU"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("SĂN 50.000 XU"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("SĂN ĐẾN 250.000 XU"));
+        assertFalse(ShopeeFarmPolicy.isFarmTileText("SĂN VOUCHER 500.000Đ NGAY"));
         assertFalse(ShopeeFarmPolicy.isFarmTileText("Shopee Farma Vouchers"));
         assertFalse(ShopeeFarmPolicy.isFarmTileText("ShopeePay"));
         assertFalse(ShopeeFarmPolicy.isFarmTileText(""));
