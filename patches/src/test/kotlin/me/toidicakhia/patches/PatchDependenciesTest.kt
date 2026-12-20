@@ -2,6 +2,9 @@ package me.toidicakhia.patches
 
 import me.toidicakhia.patches.calc991.disableAppLovinCrashReporterPatch
 import me.toidicakhia.patches.calc991.pairIpBypassPatch
+import me.toidicakhia.patches.ezviz.ezvizRemoveAdsPatch
+import me.toidicakhia.patches.ezviz.ezvizSignatureCheckPatch
+import me.toidicakhia.patches.ezviz.ezvizSslUnpinningPatch
 import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
@@ -11,6 +14,7 @@ import me.toidicakhia.patches.gnav.privacy.gnavDisableTelemetryPatch
 import me.toidicakhia.patches.gnav.system.gnavMicroGSupportPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
+import me.toidicakhia.patches.httpmock.httpMockPayloadWorkspacePatch
 import me.toidicakhia.patches.locket.camera.*
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -20,8 +24,18 @@ import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.locket.privacy.locketHideFromRecentsPatch
 import me.toidicakhia.patches.netmonster.netMonsterBypassPairIpPatch
 import me.toidicakhia.patches.netmonster.netMonsterFixGoogleMapsPatch
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import me.toidicakhia.patches.universalcopy.bypassPairIpPatch
 import me.toidicakhia.patches.universalcopy.removeInternetPermissionPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBypassSslPinningPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableAnalyticsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
+import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
+import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
+import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
+import me.toidicakhia.patches.httpmock.unlockVipPatch as httpMockUnlockVipPatch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +64,34 @@ class PatchDependenciesTest {
         assertTrue(locketSettingsInitPatch in locketHideFromRecentsPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketExtraMenuPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketConfigConstantsPatch.dependencies)
+    }
+
+    @Test
+    fun `wifikey user-facing patches depend on wifiKeySignatureCheckPatch and shared MicroG resource patch`() {
+        listOf(
+            wifiKeyBypassSslPinningPatch,
+            wifiKeyDisableAnalyticsPatch,
+            wifiKeyMicroGSupportPatch,
+            wifiKeyRemoveAdsPatch,
+            wifiKeySpoofFirebaseCertPatch,
+            wifiKeySpoofPurchasePatch,
+        ).forEach { patch ->
+            assertTrue(
+                wifiKeySignatureCheckPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch",
+            )
+        }
+        assertTrue(microGResourcePatch in wifiKeyMicroGSupportPatch.dependencies)
+    }
+
+    @Test
+    fun `ezviz and httpmock patches declare required bypass and workspace dependencies`() {
+        assertTrue(ezvizSignatureCheckPatch in ezvizRemoveAdsPatch.dependencies)
+        assertTrue(ezvizSignatureCheckPatch in ezvizSslUnpinningPatch.dependencies)
+
+        assertTrue(httpMockPayloadWorkspacePatch in httpMockBypassPairIpPatch.dependencies)
+        assertTrue(httpMockBypassPairIpPatch in httpMockUnlockVipPatch.dependencies)
+        assertTrue(httpMockPayloadWorkspacePatch in httpMockUnlockVipPatch.dependencies)
     }
 
     @Test

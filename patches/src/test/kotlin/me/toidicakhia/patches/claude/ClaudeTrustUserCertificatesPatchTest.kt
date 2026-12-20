@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.claude
 
-import me.toidicakhia.patches.claude.network.addTrustAnchors
 import me.toidicakhia.patches.claude.network.claudeTrustUserCertificatesPatch
+import me.toidicakhia.patches.util.ensureBlockTrustAnchors
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -48,7 +48,7 @@ class ClaudeTrustUserCertificatesPatchTest {
         val root = config.documentElement
         for (tag in listOf("base-config", "domain-config")) {
             val block = root.getElementsByTagName(tag).item(0) as Element
-            addTrustAnchors(config, block)
+            config.ensureBlockTrustAnchors(block, createIfMissing = true)
 
             val bySrc = certificatesBySrc(block)
             assertEquals(setOf("system", "user"), bySrc.keys)
@@ -73,7 +73,7 @@ class ClaudeTrustUserCertificatesPatchTest {
             """.trimIndent(),
         )
         val block = config.documentElement.getElementsByTagName("base-config").item(0) as Element
-        addTrustAnchors(config, block)
+        config.ensureBlockTrustAnchors(block, createIfMissing = true)
 
         val bySrc = certificatesBySrc(block)
         assertEquals(setOf("system", "user"), bySrc.keys)
@@ -84,8 +84,8 @@ class ClaudeTrustUserCertificatesPatchTest {
     fun `is idempotent`() {
         val config = parseXml(stockConfig)
         val block = config.documentElement.getElementsByTagName("base-config").item(0) as Element
-        addTrustAnchors(config, block)
-        addTrustAnchors(config, block)
+        config.ensureBlockTrustAnchors(block, createIfMissing = true)
+        config.ensureBlockTrustAnchors(block, createIfMissing = true)
 
         val anchors = block.getElementsByTagName("trust-anchors").item(0) as Element
         val certs = anchors.getElementsByTagName("certificates")
@@ -113,8 +113,8 @@ class ClaudeTrustUserCertificatesPatchTest {
         val outerDomain = config.documentElement.getElementsByTagName("domain-config").item(0) as Element
         val innerDomain = config.documentElement.getElementsByTagName("domain-config").item(1) as Element
 
-        addTrustAnchors(config, outerDomain)
-        addTrustAnchors(config, innerDomain)
+        config.ensureBlockTrustAnchors(outerDomain, createIfMissing = true)
+        config.ensureBlockTrustAnchors(innerDomain, createIfMissing = true)
 
         val outerDirectAnchors = (0 until outerDomain.childNodes.length)
             .mapNotNull { outerDomain.childNodes.item(it) as? Element }
