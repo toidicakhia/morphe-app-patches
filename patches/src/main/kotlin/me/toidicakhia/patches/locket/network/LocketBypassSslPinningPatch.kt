@@ -26,7 +26,6 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketCertificatePinnerCheckFingerprint
-import me.toidicakhia.patches.locket.LocketOkHostnameVerifierFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val trustUserCertificatesPatch = resourcePatch(
@@ -40,7 +39,7 @@ private val trustUserCertificatesPatch = resourcePatch(
 @Suppress("unused")
 val locketBypassSslPinningPatch = bytecodePatch(
     name = "Bypass SSL pinning",
-    description = "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
+    description = "Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.",
     default = false
 ) {
 // 🐉 bypass-ssl-pinning-5da34a
@@ -50,6 +49,5 @@ val locketBypassSslPinningPatch = bytecodePatch(
 
     execute {
         LocketCertificatePinnerCheckFingerprint.matchSingle().method.returnEarly()
-        LocketOkHostnameVerifierFingerprint.matchSingle().method.returnEarly(true)
     }
 }

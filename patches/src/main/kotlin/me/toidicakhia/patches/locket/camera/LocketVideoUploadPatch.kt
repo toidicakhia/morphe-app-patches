@@ -73,6 +73,12 @@ val locketVideoUploadPatch = bytecodePatch(
         }
         val requestRegister = (moveResult as? OneRegisterInstruction)?.registerA
             ?: throw PatchException("Unexpected library import move-result instruction in v7.invokeSuspend.")
+        if (requestRegister == 2 || requestRegister >= 16) {
+            throw PatchException(
+                "Library import request register v$requestRegister is unsupported " +
+                    "(must be < 16 and != v2)."
+            )
+        }
         launchMethod.addInstructions(
             callIndex + 2,
             """
