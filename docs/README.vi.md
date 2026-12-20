@@ -36,7 +36,7 @@ Bộ patch này hiện có **218 bản vá** cho **17 ứng dụng**. Lưu ý l�
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `3` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261217.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
-| 3 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
+| 3 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 5 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `2` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 6 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |

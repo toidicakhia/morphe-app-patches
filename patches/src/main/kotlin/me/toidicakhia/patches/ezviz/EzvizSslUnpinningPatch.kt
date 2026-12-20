@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
 
 private const val PATCH = "Bypass SSL pinning"
@@ -92,7 +93,7 @@ val ezvizSslUnpinningPatch = bytecodePatch(
     description = "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
     default = false
 ) {
-    compatibleWith(EZVIZ_COMPATIBILITY)
+    compatibleWith(EZVIZ_COMPATIBILITY, EZVIZ_XAPK_COMPATIBILITY)
     dependsOn(ezvizSignatureCheckPatch)
     dependsOn(trustUserCertificatesPatch)
 
