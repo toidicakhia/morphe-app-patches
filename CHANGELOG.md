@@ -1,3 +1,22 @@
+## [1.15.8](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.7...v1.15.8) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **ci:** publish dev bundle metadata on the dev branch ([#205](https://github.com/toidicakhia/morphe-app-patches/issues/205)) ([d569e57](https://github.com/toidicakhia/morphe-app-patches/commit/d569e5769e8e163a8922c4d708bbba08c79fe3c5))
+* **gnav,w3schools:** resolve review findings and trim Expert mode defaults ([#207](https://github.com/toidicakhia/morphe-app-patches/issues/207)) ([2ff3cfd](https://github.com/toidicakhia/morphe-app-patches/commit/2ff3cfd216734e453d423320e078cba4ef0dfbad))
+* **locket:** rebuild camera timer, unify Compose grid, fix Settings privacy masking, and drive native Compose zoom ([#190](https://github.com/toidicakhia/morphe-app-patches/issues/190)) ([7f9d292](https://github.com/toidicakhia/morphe-app-patches/commit/7f9d29299e135e946a558f0765177c9bec8603bc))
+* resolve 20 repo-wide audit findings across extensions, patches, and tests ([#197](https://github.com/toidicakhia/morphe-app-patches/issues/197)) ([607a0dc](https://github.com/toidicakhia/morphe-app-patches/commit/607a0dc4b0e5909dab9bc084b34ff5b04c8b2f98))
+
+### ✨ New Features
+
+* **ezviz:** restore 7.6.11.1125 support ([#192](https://github.com/toidicakhia/morphe-app-patches/issues/192)) ([942789d](https://github.com/toidicakhia/morphe-app-patches/commit/942789d3eb2bc0c5caab16271291378595c28a60))
+* **nct:** add MicroG-RE support and Facebook login fix ([#191](https://github.com/toidicakhia/morphe-app-patches/issues/191)) ([44ecb60](https://github.com/toidicakhia/morphe-app-patches/commit/44ecb60b5e132ff6f766acc17f9969922101a7d2))
+* **nct:** add save downloads to internal storage patch ([#195](https://github.com/toidicakhia/morphe-app-patches/issues/195)) ([d58e6f9](https://github.com/toidicakhia/morphe-app-patches/commit/d58e6f9925378e894ff78096d10a7c8217114bfa))
+* **nct:** allow downloads without login and title filenames ([#209](https://github.com/toidicakhia/morphe-app-patches/issues/209)) ([f312640](https://github.com/toidicakhia/morphe-app-patches/commit/f3126401a479192f3e3dbe53c8ca9b91d4d750d1))
+* **nct:** source APKPure armeabi-v7a build and support Android 7 ([dd71a56](https://github.com/toidicakhia/morphe-app-patches/commit/dd71a56b9231103feccb3dcb76a942c559226402))
+* **shopee:** support 3.87.12 (38712) ([#208](https://github.com/toidicakhia/morphe-app-patches/issues/208)) ([8090dae](https://github.com/toidicakhia/morphe-app-patches/commit/8090dae69d65134e0e40b6683cf68f643fa8ae32))
+* **warp:** add MASQUE SNI censorship bypass patch ([#193](https://github.com/toidicakhia/morphe-app-patches/issues/193)) ([414bebf](https://github.com/toidicakhia/morphe-app-patches/commit/414bebf15661eb497c6000ccacc788e42ddaf124))
+
 ## [1.15.7](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.6...v1.15.7) (2026-12-20)
 
 ### 🐛 Bug Fixes
