@@ -27,11 +27,12 @@ object Constants {
         )
     )
 
-    // EZVIZ 7.6.12.1208 (version code 2280), distributed as an APKS bundle
-    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
-    // (Android 9+). All fingerprints were verified against this exact build
-    // (base APK SHA-256
-    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18).
+    // EZVIZ 7.6.12.1208 (version code 2280) and 7.6.11.1125 (version code
+    // 2236), distributed as APKS bundles (APKCube) with a base APK plus
+    // arm64-v8a and ezviz_assets splits (Android 9+). All fingerprints were
+    // verified against the 7.6.12.1208 build (base APK SHA-256
+    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18)
+    // and match the 7.6.11.1125 build unchanged.
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
@@ -41,6 +42,28 @@ object Constants {
             AppTarget(
                 version = "7.6.12.1208",
                 versionCode = 2280,
+                minSdk = 28
+            ),
+            AppTarget(
+                version = "7.6.11.1125",
+                versionCode = 2236,
+                minSdk = 28
+            )
+        )
+    )
+
+    // EZVIZ 7.6.11.1125 (version code 2236), also distributed as an XAPK
+    // bundle (Android 9+). Same version and build as the APKS target above,
+    // so it shares every fingerprint and the signature hash.
+    val EZVIZ_XAPK_COMPATIBILITY = Compatibility(
+        name = "EZVIZ",
+        packageName = "com.ezviz",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xFFFFFF,
+        targets = listOf(
+            AppTarget(
+                version = "7.6.11.1125",
+                versionCode = 2236,
                 minSdk = 28
             )
         )
