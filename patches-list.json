@@ -6436,6 +6436,40 @@
       "options": []
     },
     {
+      "name": "Save downloads to internal storage",
+      "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Screenshot privacy",
       "description": "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch.",
       "default": true,

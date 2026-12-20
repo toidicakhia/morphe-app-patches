@@ -279,3 +279,57 @@ val HtNctFacebookLoginBehaviorFingerprint = Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
+
+/**
+ * Shared storage path builder (m03.z in 8.5.04). Returns the absolute path
+ * under the supplied context's files directory; patched to resolve against
+ * shared external storage so songs, videos and lyrics land in
+ * /storage/emulated/0/NhacCuaTui instead of app-private storage.
+ */
+val HtNctStoragePathFingerprint = Fingerprint(
+    definingClass = "Lm03;",
+    name = "z",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/**
+ * Audio storage permission request (z78.q in 8.5.04). Requests
+ * READ_MEDIA_AUDIO through XXPermissions; patched to request
+ * MANAGE_EXTERNAL_STORAGE on Android 11+ and WRITE_EXTERNAL_STORAGE on
+ * Android 10 so shared-storage writes are allowed.
+ */
+val HtNctStoragePermissionRequestFingerprint = Fingerprint(
+    definingClass = "Lz78;",
+    name = "q",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * Storage permission callback (o78.onGranted in 8.5.04). Checks the
+ * STORAGE_PERMISSION_ANDROID_NOTE preference once before deciding whether
+ * to show the Android 11+ storage note dialog or start the scan.
+ */
+val HtNctStorageGrantedFingerprint = Fingerprint(
+    definingClass = "Lo78;",
+    name = "onGranted",
+    parameters = listOf("Ljava/util/List;", "Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/**
+ * Download recovery coroutine (pf2.invokeSuspend in 8.5.04). Looks for a
+ * legacy downloaded song under getFilesDir()/NhacCuaTui/song before
+ * falling back to cache and updating the song path.
+ */
+val HtNctSongRecoveryFingerprint = Fingerprint(
+    definingClass = "Lpf2;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
