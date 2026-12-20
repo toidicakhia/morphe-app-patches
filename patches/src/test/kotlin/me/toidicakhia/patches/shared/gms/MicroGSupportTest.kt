@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -231,6 +232,15 @@ class MicroGSupportTest {
         assertTrue(returnIdx > 0)
         assertEquals(0x1, (insns[returnIdx - 1] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.NOP, insns[returnIdx + 1].opcode)
+        val microgOrig = insns[returnIdx + 1]
+        val ifEqzP0Idx = insns.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        val ifEqzMatchIdx = insns.indexOfLast { it.opcode == Opcode.IF_EQZ }
+        assertEquals(0, ifEqzP0Idx)
+        assertTrue(ifEqzMatchIdx > ifEqzP0Idx)
+        assertTrue((insns[ifEqzP0Idx] as OffsetInstruction).codeOffset > 0)
+        assertTrue((insns[ifEqzMatchIdx] as OffsetInstruction).codeOffset > 0)
+        assertTrue(branchTarget(insns, ifEqzP0Idx) === microgOrig, "null PackageInfo branch must jump to :microg_orig")
+        assertTrue(branchTarget(insns, ifEqzMatchIdx) === microgOrig, "non-matching package branch must jump to :microg_orig")
 
         val tooFewRegs = syntheticStaticMethod(
             params = listOf("Landroid/content/pm/PackageInfo;", "Z"),
@@ -371,9 +381,47 @@ class MicroGSupportTest {
 
         val swappedInsns = swappedMethod.implementation!!.instructions
         assertEquals(Opcode.SGET, swappedInsns[0].opcode)
+        val exSdkField = (swappedInsns[0] as ReferenceInstruction).reference as FieldReference
+        assertEquals("Landroid/os/Build\$VERSION;", exSdkField.definingClass)
+        assertEquals("SDK_INT", exSdkField.name)
         assertEquals(Opcode.CONST_16, swappedInsns[1].opcode)
         assertEquals(0x22, (swappedInsns[1] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.IF_LT, swappedInsns[2].opcode)
+        assertTrue((swappedInsns[2] as OffsetInstruction).codeOffset > 0)
+        val exClassIdx = swappedInsns.indexOfFirst {
+            it.opcode == Opcode.CONST_CLASS &&
+                ((it as ReferenceInstruction).reference as TypeReference).type ==
+                "Landroid/credentials/GetCredentialException;"
+        }
+        assertTrue(exClassIdx > 2, "Expected API 34 const-class after SDK_INT guard")
+        assertTrue(
+            swappedInsns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "Landroid/content/Intent;" &&
+                            ref.name == "getSerializableExtra" &&
+                            ref.parameterTypes.map { t -> t.toString() } ==
+                            listOf("Ljava/lang/String;", "Ljava/lang/Class;")
+                    }
+            },
+        )
+        assertTrue(
+            swappedInsns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "Landroid/content/Intent;" && ref.name == "getBundleExtra"
+                    }
+            },
+        )
+        val exStrings = swappedInsns.mapNotNull {
+            if (it.opcode == Opcode.CONST_STRING) {
+                ((it as ReferenceInstruction).reference as StringReference).string
+            } else {
+                null
+            }
+        }
+        assertTrue("androidx.credentials.provider.extra.CREATE_CREDENTIAL_EXCEPTION_TYPE" in exStrings)
+        assertTrue("androidx.credentials.provider.extra.CREATE_CREDENTIAL_EXCEPTION_MESSAGE" in exStrings)
         val swappedInvoke = swappedInsns.first {
             it.opcode == Opcode.INVOKE_STATIC &&
                 ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
@@ -461,6 +509,8 @@ class MicroGSupportTest {
             },
         )
         assertTrue(insns.any { it.opcode == Opcode.IF_EQZ })
+        val ifEqzIdx = insns.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        assertTrue((insns[ifEqzIdx] as OffsetInstruction).codeOffset > 0)
         assertEquals(20, insns.count { it.opcode == Opcode.APUT_BYTE })
         val newArrayIdx = insns.indexOfFirst { it.opcode == Opcode.NEW_ARRAY }
         assertEquals(0x14, (insns[newArrayIdx - 1] as NarrowLiteralInstruction).narrowLiteral)
@@ -470,6 +520,7 @@ class MicroGSupportTest {
         assertEquals(sampleSha1.chunked(2).map { it.toInt(16) }, byteLiterals)
         val nopIdx = insns.indexOfLast { it.opcode == Opcode.NOP }
         assertTrue(nopIdx > insns.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT })
+        assertTrue(branchTarget(insns, ifEqzIdx) === insns[nopIdx], "non-matching package branch must jump to :cert_original")
         assertEquals(Opcode.CONST_4, insns[nopIdx + 1].opcode)
         assertEquals(Opcode.RETURN_OBJECT, insns[nopIdx + 2].opcode)
 
@@ -496,5 +547,18 @@ class MicroGSupportTest {
             body = emptyList(),
         )
         assertFailsWith<PatchException> { injectFirebaseCertSpoof(invalidSha1, "com.example.app", "not-a-sha1") }
+    }
+
+    private fun branchTarget(insns: List<Instruction>, ifIdx: Int): Instruction {
+        var address = 0
+        val addresses = insns.map { insn ->
+            val current = address
+            address += insn.codeUnits
+            current
+        }
+        val targetAddress = addresses[ifIdx] + (insns[ifIdx] as OffsetInstruction).codeOffset
+        val targetIdx = addresses.indexOf(targetAddress)
+        assertTrue(targetIdx >= 0, "Branch target at code unit $targetAddress not found")
+        return insns[targetIdx]
     }
 }

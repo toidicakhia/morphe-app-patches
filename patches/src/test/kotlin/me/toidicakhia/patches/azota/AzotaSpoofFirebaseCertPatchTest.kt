@@ -30,6 +30,7 @@ class AzotaSpoofFirebaseCertPatchTest {
         assertEquals(AzotaConstants.ORIGINAL_CERT_SHA1.uppercase(), opt.default)
         try {
             opt.value = "  ${AzotaConstants.ORIGINAL_CERT_SHA1}  "
+            assertEquals(AzotaConstants.ORIGINAL_CERT_SHA1, opt.value?.trim())
             assertFailsWith<OptionException.ValueValidationException> { opt.value = "" }
             assertFailsWith<OptionException.ValueValidationException> { opt.value = "4dd44e75" }
             assertFailsWith<OptionException.ValueValidationException> {

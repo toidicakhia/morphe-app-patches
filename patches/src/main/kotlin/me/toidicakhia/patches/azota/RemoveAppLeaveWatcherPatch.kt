@@ -2,13 +2,16 @@ package me.toidicakhia.patches.azota
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -16,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 /**
  * Single-line ASCII JavaScript shim injected at `AT_DOCUMENT_START` across all
@@ -64,6 +68,7 @@ internal val EXTRA_EXAM_PREFS_KEYS = listOf(
 
 private const val INPUT_AWARE_WEBVIEW_CLASS =
     "Lcom/pichillilorenzo/flutter_inappwebview_android/webview/in_app_webview/InputAwareWebView;"
+private const val CLEAR_EXAM_LOGS_HELPER_NAME = "azotaClearExamLogs"
 
 @Suppress("unused")
 val removeAppLeaveWatcherPatch = bytecodePatch(
@@ -171,43 +176,85 @@ val removeAppLeaveWatcherPatch = bytecodePatch(
             WINDOW_FOCUS_JS
         )
 
-        // 4. Clear stale exam recovery/log keys on cold start in LegacySharedPreferencesPlugin.onAttachedToEngine.
+        // 4. Clear stale exam recovery/log keys on cold start via an isolated helper.
         val prefsAttach = SharedPreferencesPluginOnAttachedFingerprint.match().method
-        val clearMethod = mutableClassDefBy(prefsAttach.definingClass).findSharedPreferencesClearMethod()
-        val iputIdx = prefsAttach.indexOfFirstInstructionOrThrow {
-            opcode == Opcode.IPUT_OBJECT &&
-                ((this as? ReferenceInstruction)?.reference as? FieldReference)
-                    ?.type == "Landroid/content/SharedPreferences;"
-        }
-        val prefsReg = (prefsAttach.implementation!!.instructions.elementAt(iputIdx) as TwoRegisterInstruction).registerA
-        val localCount = prefsAttach.implementation!!.registerCount -
-            (if (prefsAttach.accessFlags and AccessFlags.STATIC.value != 0) 0 else 1) -
-            prefsAttach.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
-        val prefsRegRef = if (prefsReg >= localCount) "p${prefsReg - localCount}" else "v$prefsReg"
-        val removeExtraKeysSmali = EXTRA_EXAM_PREFS_KEYS.joinToString("\n") { key ->
-            """
-                const-string v2, "$key"
-                invoke-interface {v1, v2}, Landroid/content/SharedPreferences${'$'}Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
-            """.trimIndent()
-        }
-        prefsAttach.addInstructions(
-            iputIdx + 1,
-            """
-                invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isClearExamLogsOnStartupActive()Z
-                move-result v1
-                if-eqz v1, :azota_skip_clear_exam_logs
-                invoke-interface {$prefsRegRef}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
-                move-result-object v1
-                $removeExtraKeysSmali
-                invoke-interface {v1}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
-                const-string v1, "$EXAM_PREFS_PREFIX"
-                const/4 v2, 0x0
-                invoke-virtual {p0, v1, v2}, ${clearMethod.definingClass}->${clearMethod.name}(Ljava/lang/String;Ljava/util/List;)Z
-                :azota_skip_clear_exam_logs
-                nop
-            """.trimIndent()
+        val prefsClass = mutableClassDefBy(prefsAttach.definingClass)
+        val clearMethod = prefsClass.findSharedPreferencesClearMethod()
+        injectClearExamLogsHelper(prefsClass, prefsAttach, clearMethod)
+    }
+}
+
+internal fun injectClearExamLogsHelper(
+    prefsClass: MutableClass,
+    prefsAttach: MutableMethod,
+    clearMethod: MutableMethod,
+) {
+    val iputIdx = prefsAttach.indexOfFirstInstructionOrThrow {
+        opcode == Opcode.IPUT_OBJECT &&
+            ((this as? ReferenceInstruction)?.reference as? FieldReference)
+                ?.type == "Landroid/content/SharedPreferences;"
+    }
+    val impl = prefsAttach.implementation
+        ?: throw PatchException("Method ${prefsAttach.definingClass}->${prefsAttach.name} has no implementation")
+    val iputInsn = impl.instructions.elementAt(iputIdx) as TwoRegisterInstruction
+    val prefsReg = iputInsn.registerA
+    val thisReg = iputInsn.registerB
+
+    val removeExtraKeysSmali = EXTRA_EXAM_PREFS_KEYS.joinToString("\n") { key ->
+        """
+            const-string v1, "$key"
+            invoke-interface {v0, v1}, Landroid/content/SharedPreferences${'$'}Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+        """.trimIndent()
+    }
+    val helper = ImmutableMethod(
+        prefsClass.type,
+        CLEAR_EXAM_LOGS_HELPER_NAME,
+        listOf(
+            ImmutableMethodParameter(prefsClass.type, null, null),
+            ImmutableMethodParameter("Landroid/content/SharedPreferences;", null, null),
+        ),
+        "V",
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(4),
+    ).toMutable()
+    helper.addInstructions(
+        0,
+        """
+            invoke-static {}, Lme/toidicakhia/extension/azota/AzotaSettings;->isClearExamLogsOnStartupActive()Z
+            move-result v0
+            if-eqz v0, :azota_skip_clear_exam_logs
+            if-eqz p1, :azota_skip_clear_exam_logs
+            invoke-interface {p1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+            move-result-object v0
+            $removeExtraKeysSmali
+            invoke-interface {v0}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+            const-string v0, "$EXAM_PREFS_PREFIX"
+            const/4 v1, 0x0
+            invoke-virtual {p0, v0, v1}, ${clearMethod.definingClass}->${clearMethod.name}(Ljava/lang/String;Ljava/util/List;)Z
+            :azota_skip_clear_exam_logs
+            return-void
+        """.trimIndent(),
+    )
+    prefsClass.methods.add(helper)
+
+    val helperRef = ImmutableMethodReference(
+        prefsClass.type,
+        CLEAR_EXAM_LOGS_HELPER_NAME,
+        listOf(prefsClass.type, "Landroid/content/SharedPreferences;"),
+        "V",
+    )
+    if (thisReg !in 0..15 || prefsReg !in 0..15) {
+        throw PatchException(
+            "Cannot invoke $CLEAR_EXAM_LOGS_HELPER_NAME with registers " +
+                "(this=v$thisReg, prefs=v$prefsReg) in ${prefsAttach.definingClass}->${prefsAttach.name}",
         )
     }
+    impl.addInstruction(
+        iputIdx + 1,
+        BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, thisReg, prefsReg, 0, 0, 0, helperRef),
+    )
 }
 
 internal fun injectIgnoreWindowFocusLoss(method: MutableMethod) {

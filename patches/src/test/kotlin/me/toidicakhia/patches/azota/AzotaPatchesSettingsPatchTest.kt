@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -17,6 +18,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import kotlin.test.Test
@@ -166,6 +168,18 @@ class AzotaPatchesSettingsPatchTest {
         val addCall = helperInsns[addScriptIdx] as FiveRegisterInstruction
         assertEquals(7, addCall.registerC)
         assertEquals(0, addCall.registerD)
+
+        val originStrings = helperInsns
+            .filter { it.opcode == Opcode.CONST_STRING }
+            .map { ((it as ReferenceInstruction).reference as StringReference).string }
+        assertTrue("https://azota.vn" in originStrings, "helper must restrict PluginScript to apex domain")
+        assertTrue("https://*.azota.vn" in originStrings, "helper must restrict PluginScript to azota subdomains")
+        val newSetIdx = helperInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.NEW_INSTANCE &&
+                ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == "Ljava/util/HashSet;"
+        }
+        assertTrue(newSetIdx in (uccLoadIdx + 1) until initRangeIdx, "HashSet origin rules must be created before PluginScript.<init>")
+        assertEquals(6, (helperInsns[newSetIdx] as OneRegisterInstruction).registerA)
     }
 
     @Test
@@ -222,7 +236,27 @@ class AzotaPatchesSettingsPatchTest {
             ),
         )
 
+        val jumboSpoofed = ImmutableMethod(
+            "LTestCertHelper;",
+            "getSha1",
+            emptyList(),
+            "[B",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(
+                2,
+                listOf(
+                    ImmutableInstruction31c(Opcode.CONST_STRING_JUMBO, 0, ImmutableStringReference(AzotaConstants.PACKAGE_NAME)),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                null,
+                null,
+            ),
+        )
+
         assertTrue(isFirebaseCertSpoofPresent(spoofed))
+        assertTrue(isFirebaseCertSpoofPresent(jumboSpoofed))
         assertFalse(isFirebaseCertSpoofPresent(stockSha1))
         assertFalse(isFirebaseCertSpoofPresent(emptyReturn))
     }

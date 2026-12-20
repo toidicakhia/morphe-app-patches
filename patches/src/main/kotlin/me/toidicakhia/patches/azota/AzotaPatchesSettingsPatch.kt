@@ -115,12 +115,17 @@ internal fun injectSettingsUserScriptHelper(
             if-eqz v2, :azota_done
             iget-object p0, p0, ${uccField.definingClass}->${uccField.name}:${uccField.type}
             if-eqz p0, :azota_done
+            new-instance v6, Ljava/util/HashSet;
+            invoke-direct {v6}, Ljava/util/HashSet;-><init>()V
+            const-string v1, "https://azota.vn"
+            invoke-virtual {v6, v1}, Ljava/util/HashSet;->add(Ljava/lang/Object;)Z
+            const-string v1, "https://*.azota.vn"
+            invoke-virtual {v6, v1}, Ljava/util/HashSet;->add(Ljava/lang/Object;)Z
             new-instance v0, $PLUGIN_SCRIPT_TYPE
             const-string v1, "AZOTA_PATCHES_SETTINGS_JS"
             sget-object v3, $USER_SCRIPT_INJECTION_TIME_TYPE->AT_DOCUMENT_START:$USER_SCRIPT_INJECTION_TIME_TYPE
             const/4 v4, 0x0
             const/4 v5, 0x0
-            const/4 v6, 0x0
             invoke-direct/range {v0 .. v6}, $PLUGIN_SCRIPT_TYPE-><init>(Ljava/lang/String;Ljava/lang/String;${USER_SCRIPT_INJECTION_TIME_TYPE}${CONTENT_WORLD_TYPE}ZLjava/util/Set;)V
             invoke-virtual {p0, v0}, $USER_CONTENT_CONTROLLER_TYPE->addPluginScript($PLUGIN_SCRIPT_TYPE)Z
             :azota_done
@@ -137,6 +142,6 @@ internal fun injectSettingsUserScriptHelper(
 
 internal fun isFirebaseCertSpoofPresent(method: Method): Boolean {
     val first = method.implementation?.instructions?.firstOrNull() ?: return false
-    return first.opcode == Opcode.CONST_STRING &&
+    return (first.opcode == Opcode.CONST_STRING || first.opcode == Opcode.CONST_STRING_JUMBO) &&
         ((first as? ReferenceInstruction)?.reference as? StringReference)?.string == AzotaConstants.PACKAGE_NAME
 }
