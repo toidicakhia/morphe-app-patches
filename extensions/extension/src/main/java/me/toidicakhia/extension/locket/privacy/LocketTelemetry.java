@@ -38,14 +38,6 @@ public final class LocketTelemetry {
         setPerformance(enabled);
     }
 
-    public static Boolean disabledSessionEnabled() {
-        return Boolean.FALSE;
-    }
-
-    public static Double disabledSessionSamplingRate() {
-        return 0.0d;
-    }
-
     public static Object nullResult() {
         return null;
     }

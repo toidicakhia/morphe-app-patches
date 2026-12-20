@@ -164,6 +164,7 @@ private object AmoledCssGenerator {
         "-outline",
         "-ring",
         "-thumb",
+        "-code-viewer-",
     )
 
     fun remapNeutralHexIfEligible(raw: String, palette: DarkThemePalette): String? {

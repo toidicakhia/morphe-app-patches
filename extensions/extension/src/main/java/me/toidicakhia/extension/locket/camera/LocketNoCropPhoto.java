@@ -37,8 +37,10 @@ import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
 
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
@@ -54,6 +56,8 @@ public final class LocketNoCropPhoto {
     private static final String SQUARE_CROP_ACTIVITY = "com.locket.media.SquareCropActivity";
     private static final int MAX_EDGE_PX = 1440;
     private static final int MAX_CACHED_FILES = 5;
+    private static final int EXIF_MARK_BYTES = 512 * 1024;
+    private static final int BOUNDS_MARK_BYTES = 64 * 1024;
 
     private LocketNoCropPhoto() {
     }
@@ -180,11 +184,8 @@ public final class LocketNoCropPhoto {
                 return source;
             }
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 1;
-            int longest = Math.max(bounds.outWidth, bounds.outHeight);
-            while (longest / options.inSampleSize > MAX_EDGE_PX * 2) {
-                options.inSampleSize *= 2;
-            }
+            options.inSampleSize = computeInSampleSize(
+                    bounds.outWidth, bounds.outHeight, MAX_EDGE_PX * 2);
             Bitmap decoded = BitmapFactory.decodeFile(source.getAbsolutePath(), options);
             if (decoded == null) {
                 return source;
@@ -200,47 +201,87 @@ public final class LocketNoCropPhoto {
         return source;
     }
 
-    private static Uri composeBlurFit(Activity activity, Uri sourceUri) throws Exception {
-        int orientation = ExifInterface.ORIENTATION_NORMAL;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in != null) {
+    static int computeInSampleSize(int width, int height, int maxEdgePx) {
+        int longest = Math.max(width, height);
+        int sampleSize = 1;
+        if (longest <= 0 || maxEdgePx <= 0) {
+            return sampleSize;
+        }
+        while (longest / sampleSize > maxEdgePx) {
+            sampleSize *= 2;
+        }
+        return sampleSize;
+    }
+
+    private static BufferedInputStream resetOrReopen(
+            Activity activity, Uri sourceUri, BufferedInputStream current) throws IOException {
+        if (current != null) {
+            try {
+                current.reset();
+                return current;
+            } catch (IOException ignored) {
                 try {
-                    orientation = new ExifInterface(in).getAttributeInt(
-                            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-                } catch (Throwable ignored) {
-                    // Stock crop is the fallback when EXIF cannot be read.
+                    current.close();
+                } catch (IOException closeIgnored) {
                 }
             }
         }
+        InputStream reopened = activity.getContentResolver().openInputStream(sourceUri);
+        return reopened != null ? new BufferedInputStream(reopened) : null;
+    }
+
+    private static Uri composeBlurFit(Activity activity, Uri sourceUri) throws Exception {
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in == null) {
+        Bitmap decoded = null;
+        BufferedInputStream bis = null;
+        try {
+            InputStream initial = activity.getContentResolver().openInputStream(sourceUri);
+            if (initial == null) {
                 return null;
             }
-            BitmapFactory.decodeStream(in, null, bounds);
-        }
-        int longest = Math.max(bounds.outWidth, bounds.outHeight);
-        if (longest <= 0) {
-            return null;
-        }
-        boolean rotated = swapsDimensions(orientation);
-        int dispW = rotated ? bounds.outHeight : bounds.outWidth;
-        int dispH = rotated ? bounds.outWidth : bounds.outHeight;
-        if (dispW == dispH) {
-            return null;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 1;
-        while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > MAX_EDGE_PX) {
-            options.inSampleSize *= 2;
-        }
-        Bitmap decoded;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in == null) {
+            bis = new BufferedInputStream(initial);
+            bis.mark(EXIF_MARK_BYTES);
+            try {
+                orientation = new ExifInterface(bis).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            } catch (Throwable ignored) {
+                // Stock crop is the fallback when EXIF cannot be read.
+            }
+
+            bis = resetOrReopen(activity, sourceUri, bis);
+            if (bis == null) {
                 return null;
             }
-            decoded = BitmapFactory.decodeStream(in, null, options);
+            bis.mark(BOUNDS_MARK_BYTES);
+            BitmapFactory.decodeStream(bis, null, bounds);
+            int longest = Math.max(bounds.outWidth, bounds.outHeight);
+            if (longest <= 0) {
+                return null;
+            }
+            boolean rotated = swapsDimensions(orientation);
+            int dispW = rotated ? bounds.outHeight : bounds.outWidth;
+            int dispH = rotated ? bounds.outWidth : bounds.outHeight;
+            if (dispW == dispH) {
+                return null;
+            }
+
+            bis = resetOrReopen(activity, sourceUri, bis);
+            if (bis == null) {
+                return null;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = computeInSampleSize(
+                    bounds.outWidth, bounds.outHeight, MAX_EDGE_PX);
+            decoded = BitmapFactory.decodeStream(bis, null, options);
+        } finally {
+            if (bis != null) {
+                try {
+                    bis.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
         if (decoded == null) {
             return null;

@@ -34,7 +34,7 @@ internal fun ceilingHzForMode(mode: String): Float = when (mode.trim()) {
     else -> Float.MAX_VALUE
 }
 
-private fun buildApplyRefreshRateSmali(ceilingHex: String): String =
+internal fun buildApplyRefreshRateSmali(ceilingHex: String): String =
     """
         if-eqz p0, :done
         invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z

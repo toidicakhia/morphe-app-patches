@@ -143,17 +143,6 @@ val LocketCertificatePinnerCheckFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
-val LocketOkHostnameVerifierFingerprint = Fingerprint(
-    definingClass = "Lokhttp3/internal/tls/OkHostnameVerifier;",
-    name = "verify",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljavax/net/ssl/SSLSession;"
-    ),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
-
 val LocketCertDigestFingerprint = Fingerprint(
     definingClass = "Lo0h;",
     name = "y",
@@ -794,12 +783,6 @@ internal object LocketPreviewShapeFingerprint : Fingerprint(
     filters = listOf(literal(0x42700000))
 )
 
-/**
- * Capture controls row in 2.5.1 (`cm2.a`): the gallery, shutter and flip
- * buttons laid out in a Box. The Compact camera layout patch substitutes
- * a Column policy on cover screens so the buttons stack vertically in
- * the side rail instead.
- */
 /**
  * Capture footer content in 2.5.1 (`mk2.f`, the capture footer
  * AnimatedVisibility content): its root Column policy is created here.

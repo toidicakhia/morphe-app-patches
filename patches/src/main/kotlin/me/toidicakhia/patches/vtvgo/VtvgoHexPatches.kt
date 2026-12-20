@@ -3,6 +3,7 @@ package me.toidicakhia.patches.vtvgo
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patches.all.misc.hex.Replacement
+import java.io.File
 import java.io.RandomAccessFile
 
 /**
@@ -10,7 +11,7 @@ import java.io.RandomAccessFile
  * Both replacements keep the original byte length, so object-pool offsets and
  * the snapshot layout remain unchanged.
  */
-private val ABI_PATHS = listOf(
+internal val ABI_PATHS = listOf(
     "lib/arm64-v8a/libapp.so",
     "lib/armeabi-v7a/libapp.so",
     "lib/x86/libapp.so",
@@ -18,12 +19,42 @@ private val ABI_PATHS = listOf(
 )
 
 // Plain text (21 bytes each): "/advertiser/v21.0/ads" -> "/advertiser/v21.0/zzz".
-private const val PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/ads"
-private const val BLOCKED_PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/zzz"
+internal const val PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/ads"
+internal const val BLOCKED_PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/zzz"
 
 // Plain text (21 bytes each): "sentry.vtvdigital.org" -> "empty.invalid.invalid" (RFC 2606 .invalid).
-private const val SENTRY_HOST = "sentry.vtvdigital.org"
-private const val INVALID_SENTRY_HOST = "empty.invalid.invalid"
+internal const val SENTRY_HOST = "sentry.vtvdigital.org"
+internal const val INVALID_SENTRY_HOST = "empty.invalid.invalid"
+
+internal fun patchLibappHexFiles(
+    abiPaths: List<String>,
+    pattern: String,
+    replacement: String,
+    label: String,
+    resolveFile: (String) -> File,
+): Int {
+    val patternBytes = pattern.toByteArray(Charsets.US_ASCII)
+    val replacementBytes = replacement.toByteArray(Charsets.US_ASCII)
+    require(patternBytes.size == replacementBytes.size) {
+        "Pattern and replacement lengths must match for $label (${patternBytes.size} vs ${replacementBytes.size})."
+    }
+
+    var patchedCount = 0
+    for (path in abiPaths) {
+        val file = resolveFile(path)
+        if (!file.exists()) continue
+        RandomAccessFile(file, "rw").use { raf ->
+            Replacement(patternBytes, replacementBytes, path).replacePattern(raf)
+        }
+        patchedCount++
+    }
+    if (patchedCount == 0) {
+        throw PatchException(
+            "Could not patch $label: none of ${abiPaths.joinToString()} were found in the APK."
+        )
+    }
+    return patchedCount
+}
 
 private fun vtvgoLibappHexPatch(
     pattern: String,
@@ -37,19 +68,8 @@ private fun vtvgoLibappHexPatch(
     }
 
     execute {
-        var patchedCount = 0
-        for (path in ABI_PATHS) {
-            val file = get(path, copy = true)
-            if (!file.exists()) continue
-            RandomAccessFile(file, "rw").use { raf ->
-                Replacement(patternBytes, replacementBytes, path).replacePattern(raf)
-            }
-            patchedCount++
-        }
-        if (patchedCount == 0) {
-            throw PatchException(
-                "Could not patch $label: none of ${ABI_PATHS.joinToString()} were found in the APK."
-            )
+        patchLibappHexFiles(ABI_PATHS, pattern, replacement, label) { path ->
+            get(path, copy = true)
         }
     }
 }

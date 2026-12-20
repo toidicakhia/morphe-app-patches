@@ -2,19 +2,15 @@ package me.toidicakhia.patches.ezviz
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
@@ -28,31 +24,6 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
             config.addUserTrustAnchors(createIfMissing = false)
         }
     }
-}
-
-private fun BytecodePatchContext.replaceMethodBody(
-    classDef: MutableClass,
-    method: MutableMethod,
-    registers: Int,
-    smali: String,
-) {
-    val replacement = ImmutableMethod(
-        method.definingClass,
-        method.name,
-        method.parameters,
-        method.returnType,
-        method.accessFlags,
-        method.annotations,
-        method.hiddenApiRestrictions,
-        MutableMethodImplementation(registers),
-    ).toMutable().apply { addInstructions(0, smali) }
-
-    classDef.methods.remove(method)
-    classDef.methods.add(replacement)
-}
-
-private fun BytecodePatchContext.replaceMethodBody(method: MutableMethod, registers: Int, smali: String) {
-    replaceMethodBody(mutableClassDefBy(method.definingClass), method, registers, smali)
 }
 
 private fun ReferenceInstruction.isCallTo(owner: String, name: String): Boolean {
@@ -98,33 +69,19 @@ val ezvizSslUnpinningPatch = bytecodePatch(
     dependsOn(trustUserCertificatesPatch)
 
     execute {
-        EzvizSslParamsFingerprint.match().method.apply {
-            replaceMethodBody(
-                this,
-                registers = 1,
-                smali = """
-                    invoke-static {}, Lcom/ezplayer/http/core/client/HttpsUtils;->getSslSocketFactory()Lcom/ezplayer/http/core/client/HttpsUtils${'$'}SSLParams;
-                    move-result-object v0
-                    return-object v0
-                """.trimIndent()
-            )
-        }
+        EzvizSslParamsFingerprint.match().method.addInstructions(
+            0,
+            """
+                invoke-static {}, Lcom/ezplayer/http/core/client/HttpsUtils;->getSslSocketFactory()Lcom/ezplayer/http/core/client/HttpsUtils${'$'}SSLParams;
+                move-result-object v0
+                return-object v0
+            """.trimIndent(),
+        )
 
-        EzvizHostnameVerifierFingerprint.match().method.apply {
-            replaceMethodBody(this, registers = 3, smali = "const/4 v0, 0x1\nreturn v0")
-        }
-
-        EzvizStreamTlsVerifierFingerprint.match().method.apply {
-            replaceMethodBody(this, registers = 3, smali = "const/4 v0, 0x0\nreturn v0")
-        }
-
-        EzvizVideoTalkTlsVerifierFingerprint.match().method.apply {
-            replaceMethodBody(this, registers = 3, smali = "const/4 v0, 0x0\nreturn v0")
-        }
-
-        OkHttpCertificatePinnerCheckFingerprint.match().method.apply {
-            replaceMethodBody(this, registers = 3, smali = "return-void")
-        }
+        EzvizHostnameVerifierFingerprint.match().method.returnEarly(true)
+        EzvizStreamTlsVerifierFingerprint.match().method.returnEarly(0)
+        EzvizVideoTalkTlsVerifierFingerprint.match().method.returnEarly(0)
+        OkHttpCertificatePinnerCheckFingerprint.match().method.returnEarly()
 
         EzvizLegacyHttpClientConstructorFingerprint.match().method.injectLegacySslBeforeBuild()
     }

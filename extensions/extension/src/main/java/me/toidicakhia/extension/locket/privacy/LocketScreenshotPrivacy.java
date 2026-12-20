@@ -50,12 +50,6 @@ public final class LocketScreenshotPrivacy {
             return;
         }
         if (!LocketSettings.SCREENSHOT_PRIVACY.isActive()) {
-            if (LocketSettings.SCREENSHOT_PRIVACY.isApplied()) {
-
-                window.setFlags(WindowManager.LayoutParams.FLAG_SECURE,
-                        WindowManager.LayoutParams.FLAG_SECURE);
-                // 🐉 screenshot-privacy-9bcef0
-            }
             return;
         }
         if (shouldSkipClearFlags(LocketBiometricLock.isLocked())) {

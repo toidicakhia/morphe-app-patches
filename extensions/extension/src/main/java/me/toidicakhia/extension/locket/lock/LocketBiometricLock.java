@@ -311,14 +311,25 @@ public final class LocketBiometricLock {
         lockIfTimedOut(activity);
     }
 
+    static boolean shouldClearLockWindowOnResume(boolean lockActive, boolean shouldLock) {
+        return !lockActive || !shouldLock;
+    }
+
     private static void lockIfTimedOut(Activity activity) {
-        if (!LocketUiKit.isActivityAlive(activity)
-                || !LocketSettings.BIOMETRIC_LOCK.isActive()) {
+        if (!LocketUiKit.isActivityAlive(activity)) {
             return;
         }
-        long timeoutMs = Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L;
-        long now = SystemClock.elapsedRealtime();
-        if (!lockState.shouldLockOnResume(now, timeoutMs)) {
+        boolean lockActive = LocketSettings.BIOMETRIC_LOCK.isActive();
+        boolean shouldLock = lockActive && lockState.shouldLockOnResume(
+                SystemClock.elapsedRealtime(),
+                Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L);
+        if (shouldClearLockWindowOnResume(lockActive, shouldLock)) {
+            if (!lockActive) {
+                cancelActivePrompt();
+                lockState.onLockAborted();
+            }
+            lockedActivity = null;
+            clearActiveLockWindow();
             return;
         }
         if (isLockDialogShowingFor(activity)) {
@@ -746,7 +757,7 @@ public final class LocketBiometricLock {
 
         Cipher cipher;
         try {
-            cipher = createAuthCipher(hasStrongBiometric);
+            cipher = createAuthCipher();
         } catch (Exception e) {
             LocketLogger.w("LocketBiometricLock", "Cipher setup failed: " + e);
             updateHint(activity, "Authentication setup failed. Tap Unlock to retry.");
@@ -823,42 +834,38 @@ public final class LocketBiometricLock {
         };
     }
 
-    private static Cipher createAuthCipher(boolean hasStrongBiometric) throws Exception {
+    private static Cipher createAuthCipher() throws Exception {
         Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
                 + KeyProperties.BLOCK_MODE_GCM + "/"
                 + KeyProperties.ENCRYPTION_PADDING_NONE);
         try {
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(hasStrongBiometric));
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
         } catch (KeyPermanentlyInvalidatedException e) {
             deleteKeyQuietly();
-            cipher.init(Cipher.ENCRYPT_MODE, generateKey(hasStrongBiometric));
+            cipher.init(Cipher.ENCRYPT_MODE, generateKey());
         }
         return cipher;
     }
 
-    private static SecretKey getOrCreateKey(boolean hasStrongBiometric) throws Exception {
+    private static SecretKey getOrCreateKey() throws Exception {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
         SecretKey key = (SecretKey) keyStore.getKey(KEY_ALIAS, null);
-        return key != null ? key : generateKey(hasStrongBiometric);
+        return key != null ? key : generateKey();
     }
 
-    private static SecretKey generateKey(boolean hasStrongBiometric) throws Exception {
+    private static SecretKey generateKey() throws Exception {
         KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setUserAuthenticationRequired(true);
-        if (hasStrongBiometric) {
-            spec.setInvalidatedByBiometricEnrollment(true);
-        }
+                .setUserAuthenticationRequired(true)
+                .setInvalidatedByBiometricEnrollment(true);
         if (Build.VERSION.SDK_INT >= 30) {
-            int authType = hasStrongBiometric
-                    ? (KeyProperties.AUTH_BIOMETRIC_STRONG
-                    | KeyProperties.AUTH_DEVICE_CREDENTIAL)
-                    : KeyProperties.AUTH_DEVICE_CREDENTIAL;
-            spec.setUserAuthenticationParameters(0, authType);
+            spec.setUserAuthenticationParameters(0,
+                    KeyProperties.AUTH_BIOMETRIC_STRONG
+                            | KeyProperties.AUTH_DEVICE_CREDENTIAL);
         }
         KeyGenerator generator = KeyGenerator.getInstance(
                 KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");

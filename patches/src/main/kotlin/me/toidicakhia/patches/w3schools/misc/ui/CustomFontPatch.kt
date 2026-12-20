@@ -22,7 +22,7 @@ internal fun isValidCodeFont(value: String?): Boolean =
 
 internal const val CUSTOM_FONT_CSS =
     "html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif);--font-font-pixel:var(--font-geist,system-ui,sans-serif)}" +
-            "html.akira-ui-mono{--font-pixel:var(--font-mono);--font-font-pixel:var(--font-mono)}" +
+            "html.akira-ui-mono{--font-pixel:\"JetBrains Mono\",ui-monospace,monospace;--font-font-pixel:\"JetBrains Mono\",ui-monospace,monospace}" +
             ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
             "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
             "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"

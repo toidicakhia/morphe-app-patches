@@ -56,7 +56,14 @@ final class LocketFilmProcessor {
     static int applyToPixelPacked(Preset preset, int r, int g, int b,
                                   int x, int y, int width, int height,
                                   double[] scratchRgb) {
-        gradePixelInto(preset, r, g, b, scratchRgb);
+        double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
+        return applyToPixelPacked(preset, r, g, b, x, y, width, height, exposure, scratchRgb);
+    }
+
+    static int applyToPixelPacked(Preset preset, int r, int g, int b,
+                                  int x, int y, int width, int height,
+                                  double exposure, double[] scratchRgb) {
+        gradePixelInto(preset, r, g, b, exposure, scratchRgb);
         double red = scratchRgb[0];
         double green = scratchRgb[1];
         double blue = scratchRgb[2];
@@ -156,13 +163,19 @@ final class LocketFilmProcessor {
      */
     static void gradePixelInto(Preset preset, double r255, double g255, double b255,
                                double[] outRgb) {
-        double red = r255 * (1.0 + 0.14 * preset.warmth);
-        double green = g255 * (1.0 + 0.02 * preset.warmth);
-        double blue = b255 * (1.0 - 0.16 * preset.warmth);
         double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
-        red *= exposure;
-        green *= exposure;
-        blue *= exposure;
+        gradePixelInto(preset, r255, g255, b255, exposure, outRgb);
+    }
+
+    /**
+     * Zero-allocation variant of {@link #gradePixel} using a caller-hoisted
+     * {@code exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure)}.
+     */
+    static void gradePixelInto(Preset preset, double r255, double g255, double b255,
+                               double exposure, double[] outRgb) {
+        double red = r255 * (1.0 + 0.14 * preset.warmth) * exposure;
+        double green = g255 * (1.0 + 0.02 * preset.warmth) * exposure;
+        double blue = b255 * (1.0 - 0.16 * preset.warmth) * exposure;
 
         double r = red / 255.0;
         double g = green / 255.0;
@@ -473,7 +486,6 @@ final class LocketFilmProcessor {
         }
         int n = width * height;
         float[] horizontal = new float[n];
-        float[] blurred = new float[n];
         float amountF = (float) amount;
         for (int shift : new int[]{16, 8, 0}) {
             for (int y = 0; y < height; y++) {
@@ -495,13 +507,11 @@ final class LocketFilmProcessor {
                         int sy = Math.min(height - 1, Math.max(0, y + k));
                         acc += weights[k + half] * horizontal[sy * width + x];
                     }
-                    blurred[row + x] = acc;
+                    int i = row + x;
+                    int original = (src[i] >> shift) & 0xFF;
+                    int value = clamp(original + amountF * (original - acc));
+                    dst[i] = (dst[i] & ~(0xFF << shift)) | (value << shift);
                 }
-            }
-            for (int i = 0; i < dst.length; i++) {
-                int original = (src[i] >> shift) & 0xFF;
-                int value = clamp(original + amountF * (original - blurred[i]));
-                dst[i] = (dst[i] & ~(0xFF << shift)) | (value << shift);
             }
         }
         return dst;
@@ -517,6 +527,7 @@ final class LocketFilmProcessor {
     }
 
     static void gradePixelsInPlace(int[] pixels, int width, int height, Preset preset) {
+        double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
         double[] scratchRgb = new double[3];
         for (int y = 0; y < height; y++) {
             int row = y * width;
@@ -524,7 +535,7 @@ final class LocketFilmProcessor {
                 int argb = pixels[row + x];
                 int rgb = applyToPixelPacked(preset,
                         (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF,
-                        x, y, width, height, scratchRgb);
+                        x, y, width, height, exposure, scratchRgb);
                 pixels[row + x] = (argb & 0xFF000000) | rgb;
             }
         }

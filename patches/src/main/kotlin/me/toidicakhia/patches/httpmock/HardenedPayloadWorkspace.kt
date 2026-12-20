@@ -8,6 +8,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.*
 import com.android.tools.smali.dexlib2.immutable.debug.ImmutableDebugItem
@@ -30,6 +32,18 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 private const val HARDENING_DIR = "assets/aiaso_hardening/"
+internal const val VIP_CONFIG_CLASS = "Lcom/mock/sample/respository/model/VipConfigModel;"
+
+private fun fieldNames(method: Method): List<String> =
+    method.implementation?.instructions
+        ?.filterIsInstance<ReferenceInstruction>()
+        ?.mapNotNull { (it.reference as? FieldReference)?.name }
+        .orEmpty()
+
+private fun hasMethodCall(method: Method): Boolean =
+    method.implementation?.instructions
+        ?.filterIsInstance<ReferenceInstruction>()
+        ?.any { it.reference is MethodReference } == true
 
 private fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -148,9 +162,9 @@ internal fun rewriteMetadataJson(
 }
 
 /**
- * Mirrors the VIP and security-check fingerprints in [Fingerprints.kt] against a
- * plain dexlib2 [Method], for entries that only exist inside the encrypted
- * hardening payload and are therefore invisible to the bytecode patcher.
+ * Matches the VIP and security-check methods against a plain dexlib2 [Method],
+ * for entries that only exist inside the encrypted hardening payload and are
+ * therefore invisible to the bytecode patcher.
  * Only the replacements enabled by the selected patches are applied.
  */
 private fun replacementMethod(

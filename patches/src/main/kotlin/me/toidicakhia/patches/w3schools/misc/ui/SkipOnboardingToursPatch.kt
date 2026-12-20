@@ -12,7 +12,11 @@ import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 private const val PATCH_NAME = "Skip onboarding tours"
 
 private val HOME_TOUR_EFFECT_REGEX = Regex(
-    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*(?:HOME_TOUR_SEEN_PREFIX|$IDENT\.storage\.getItem\($IDENT\($IDENT\)\)))""",
+    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*HOME_TOUR_SEEN_PREFIX)""",
+)
+
+private val ADVENT_TOUR_EFFECT_REGEX = Regex(
+    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*$IDENT\.storage\.getItem\($IDENT\($IDENT\)\))""",
 )
 
 private val MAP_CHEST_DIALOG_REGEX = Regex(
@@ -59,9 +63,18 @@ internal fun skipOnboardingToursRules(
     )
     return listOf(
         ChunkRule(
-            id = "SkipOnboardingTours.homeAndAdventTour",
+            id = "SkipOnboardingTours.homeTour",
             prefilter = { it.contains("HOME_TOUR_SEEN_PREFIX") && it.contains("useEffect") },
             regex = HOME_TOUR_EFFECT_REGEX,
+            ownerPatch = PATCH_NAME,
+            transform = { match ->
+                "${match.groupValues[1]}$enabledCheck||${match.groupValues[2]}${match.groupValues[3]}"
+            },
+        ),
+        ChunkRule(
+            id = "SkipOnboardingTours.adventTour",
+            prefilter = { it.contains("useEffect") && it.contains(".storage.getItem(") },
+            regex = ADVENT_TOUR_EFFECT_REGEX,
             ownerPatch = PATCH_NAME,
             transform = { match ->
                 "${match.groupValues[1]}$enabledCheck||${match.groupValues[2]}${match.groupValues[3]}"
