@@ -4,7 +4,7 @@ morphe-patches-library = "2.0.1"
 #noinspection GradleDependency
 smali = "4220ae75f7"
 gson = "2.15.0"
-junit-jupiter = "5.11.4"
+junit-jupiter = "6.1.3"
 junit-platform = "1.11.4"
 
 [libraries]
