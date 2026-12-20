@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -192,9 +193,36 @@ private fun BytecodePatchContext.patchGooglePlayServicesAvailable() {
     )
 }
 
-private fun BytecodePatchContext.patchGoogleSignatureVerifier(vendorGroupId: String) {
+internal fun requireMethodRegistersAndParamBelow16(
+    method: MutableMethod,
+    minRegisters: Int,
+    smaliParamIndex: Int,
+) {
+    val label = "${method.definingClass}->${method.name}"
+    val impl = method.implementation
+        ?: throw PatchException("Missing implementation in $label")
+    if (impl.registerCount < minRegisters) {
+        throw PatchException("Expected at least $minRegisters registers in $label, found ${impl.registerCount}")
+    }
+    val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
+    val totalParamWords = (if (isStatic) 0 else 1) + method.parameterTypes.sumOf {
+        val t = it.toString()
+        if (t == "J" || t == "D") 2 else 1
+    }
+    if (smaliParamIndex < 0 || smaliParamIndex >= totalParamWords) {
+        throw PatchException("Parameter register p$smaliParamIndex out of range in $label (totalParamWords=$totalParamWords)")
+    }
+    val reg = impl.registerCount - totalParamWords + smaliParamIndex
+    if (reg < 0 || reg >= 16) {
+        throw PatchException(
+            "Expected parameter register p$smaliParamIndex (< 16) in $label, got v$reg (registerCount=${impl.registerCount})",
+        )
+    }
+}
+
+internal fun injectGoogleSignatureVerifier(method: MutableMethod, vendorGroupId: String) {
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 4, smaliParamIndex = 0)
     val gmsCorePackageName = "$vendorGroupId.android.gms"
-    val method = GoogleSignatureVerifierVerifyFingerprint.match().method
     method.addInstructions(
         0,
         """
@@ -212,36 +240,20 @@ private fun BytecodePatchContext.patchGoogleSignatureVerifier(vendorGroupId: Str
     )
 }
 
-private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
-    val method = FrameworkCredentialProviderAvailableFingerprint.match().method
-    method.addInstructions(
-        0,
-        """
-            const/4 v0, 0x0
-            return v0
-        """.trimIndent(),
-    )
-}
-
-private fun BytecodePatchContext.patchCredentialResponseFromIntent() {
-    val method = GetCredentialResponseFromIntentFingerprint.match().method
-    val parserRef = method.implementation?.instructions
-        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
-        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        ?.firstOrNull {
-            it.parameterTypes.map { type -> type.toString() } ==
-                listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
-        }
-        ?: throw PatchException("Failed to resolve Credential parser helper in getCredentialResponse")
-
+internal fun injectCredentialResponseFromIntent(
+    method: MutableMethod,
+    parserDefiningClass: String,
+    parserName: String,
+    credentialBaseType: String,
+) {
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 3, smaliParamIndex = 0)
     val responseType = method.returnType
-    val parserDefiningClass = parserRef.definingClass
-    val parserName = parserRef.name
-    val credentialBaseType = parserRef.returnType
-
     method.addInstructions(
         0,
         """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x22
+            if-lt v0, v1, :microg_orig
             const-string v0, "$GET_CREDENTIAL_RESPONSE_EXTRA"
             const-class v1, Landroid/credentials/GetCredentialResponse;
             invoke-virtual {p0, v0, v1}, Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
@@ -273,32 +285,21 @@ private fun BytecodePatchContext.patchCredentialResponseFromIntent() {
     )
 }
 
-private fun BytecodePatchContext.patchCredentialExceptionFromIntent() {
-    val method = GetCredentialExceptionFromIntentFingerprint.match().method
+internal fun injectCredentialExceptionFromIntent(
+    method: MutableMethod,
+    factoryDefiningClass: String,
+    factoryName: String,
+    paramTypesDescriptor: String,
+    invokeArgs: String,
+) {
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 3, smaliParamIndex = 0)
     val returnType = method.returnType
-    val factoryRef = method.implementation?.instructions
-        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
-        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        ?.firstOrNull {
-            val paramTypes = it.parameterTypes.map { type -> type.toString() }
-            it.returnType == returnType &&
-                paramTypes.size == 2 &&
-                paramTypes.toSet() == setOf("Ljava/lang/CharSequence;", "Ljava/lang/String;")
-        }
-        ?: throw PatchException("Failed to resolve Credential exception helper in getCredentialException")
-
-    val factoryDefiningClass = factoryRef.definingClass
-    val factoryName = factoryRef.name
-    val paramTypesDescriptor = factoryRef.parameterTypes.joinToString("")
-    val invokeArgs = if (factoryRef.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;") {
-        "v1, v0"
-    } else {
-        "v0, v1"
-    }
-
     method.addInstructions(
         0,
         """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x22
+            if-lt v0, v1, :microg_orig
             const-string v0, "$GET_CREDENTIAL_EXCEPTION_EXTRA"
             const-class v1, Landroid/credentials/GetCredentialException;
             invoke-virtual {p0, v0, v1}, Landroid/content/Intent;->getSerializableExtra(Ljava/lang/String;Ljava/lang/Class;)Ljava/io/Serializable;
@@ -324,5 +325,68 @@ private fun BytecodePatchContext.patchCredentialExceptionFromIntent() {
             :microg_orig
             nop
         """.trimIndent(),
+    )
+}
+
+private fun BytecodePatchContext.patchGoogleSignatureVerifier(vendorGroupId: String) {
+    val method = GoogleSignatureVerifierVerifyFingerprint.match().method
+    injectGoogleSignatureVerifier(method, vendorGroupId)
+}
+
+private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
+    val method = FrameworkCredentialProviderAvailableFingerprint.match().method
+    method.addInstructions(
+        0,
+        """
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(),
+    )
+}
+
+private fun BytecodePatchContext.patchCredentialResponseFromIntent() {
+    val method = GetCredentialResponseFromIntentFingerprint.match().method
+    val parserRef = method.implementation?.instructions
+        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
+        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.firstOrNull {
+            it.parameterTypes.map { type -> type.toString() } ==
+                listOf("Ljava/lang/String;", "Landroid/os/Bundle;")
+        }
+        ?: throw PatchException("Failed to resolve Credential parser helper in getCredentialResponse")
+
+    injectCredentialResponseFromIntent(
+        method,
+        parserDefiningClass = parserRef.definingClass,
+        parserName = parserRef.name,
+        credentialBaseType = parserRef.returnType,
+    )
+}
+
+private fun BytecodePatchContext.patchCredentialExceptionFromIntent() {
+    val method = GetCredentialExceptionFromIntentFingerprint.match().method
+    val returnType = method.returnType
+    val factoryRef = method.implementation?.instructions
+        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
+        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.firstOrNull {
+            val paramTypes = it.parameterTypes.map { type -> type.toString() }
+            it.returnType == returnType &&
+                paramTypes.size == 2 &&
+                paramTypes.toSet() == setOf("Ljava/lang/CharSequence;", "Ljava/lang/String;")
+        }
+        ?: throw PatchException("Failed to resolve Credential exception helper in getCredentialException")
+
+    val invokeArgs = if (factoryRef.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;") {
+        "v1, v0"
+    } else {
+        "v0, v1"
+    }
+    injectCredentialExceptionFromIntent(
+        method,
+        factoryDefiningClass = factoryRef.definingClass,
+        factoryName = factoryRef.name,
+        paramTypesDescriptor = factoryRef.parameterTypes.joinToString(""),
+        invokeArgs = invokeArgs,
     )
 }
