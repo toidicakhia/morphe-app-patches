@@ -904,7 +904,13 @@ public final class TdtuSkillsModels {
                 }
             }
         }
-        boolean singleSubmission = arr.length() == 1;
+        int validCount = 0;
+        for (int i = 0; i < arr.length(); i++) {
+            if (arr.optJSONObject(i) != null) {
+                validCount++;
+            }
+        }
+        boolean singleSubmission = validCount == 1;
         List<SkillsSubmission> out = new ArrayList<>(arr.length());
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
@@ -1387,16 +1393,27 @@ public final class TdtuSkillsModels {
         return cal.getTimeInMillis();
     }
 
+    private static long parseEndBoundMillis(String raw) {
+        DateParts p = parseDateParts(raw);
+        if (p == null) {
+            return -1L;
+        }
+        if (!p.hasTime) {
+            return partsToMillis(new DateParts(p.year, p.month, p.day, 23, 59, 59, true, p.tzOffsetMinutes)) + 999L;
+        }
+        return partsToMillis(p);
+    }
+
     public static int classifyCoursePhase(SkillsCourse course, long nowMs) {
         if (course == null) {
             return COURSE_PHASE_UNKNOWN;
         }
         DateParts start = parseDateParts(course.startDate);
         DateParts end = parseDateParts(course.endDate);
-        long startMs = start != null ? parseDateMillis(course.startDate) : -1L;
+        long startMs = start != null ? partsToMillis(start) : -1L;
         // Server uses 2030-12-31 as an open-ended sentinel; ignore year >= 2030 as a hard end date.
         boolean hasRealEnd = end != null && end.year < SENTINEL_END_YEAR;
-        long endMs = hasRealEnd ? parseDateMillis(course.endDate) : -1L;
+        long endMs = hasRealEnd ? parseEndBoundMillis(course.endDate) : -1L;
 
         if (startMs < 0L && endMs < 0L) {
             return COURSE_PHASE_UNKNOWN;
@@ -1418,7 +1435,7 @@ public final class TdtuSkillsModels {
             return SUBMISSION_STATE_SUBMITTED;
         }
         long startMs = parseDateMillis(sub.startTime);
-        long endMs = parseDateMillis(sub.endTime);
+        long endMs = parseEndBoundMillis(sub.endTime);
         if (startMs > 0L && nowMs < startMs) {
             return SUBMISSION_STATE_UPCOMING;
         }

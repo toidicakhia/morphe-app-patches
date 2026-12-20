@@ -251,6 +251,9 @@ public final class M3eCampusScreen implements M3eScreen {
                 stopQrTimer();
                 drlRenderer.cancelHeroAnimator();
                 restoreWindowBrightness();
+                if (skillsRenderer != null) {
+                    skillsRenderer.cleanup();
+                }
                 destroyWebView();
             }
         });
@@ -353,10 +356,12 @@ public final class M3eCampusScreen implements M3eScreen {
                 loadRegulations(true);
             } else if (mode == MODE_ID_PASS && idPassCodeMode == 1) {
                 loadDynamicQr();
+            } else if (mode == MODE_MOODLE && skillsRenderer != null) {
+                skillsRenderer.refreshCurrent();
             }
             if (root != null) {
                 renderHub();
-                if (mode != MODE_HUB && mode != MODE_WEBVIEW) {
+                if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE) {
                     renderActiveSubScreen();
                 }
             }

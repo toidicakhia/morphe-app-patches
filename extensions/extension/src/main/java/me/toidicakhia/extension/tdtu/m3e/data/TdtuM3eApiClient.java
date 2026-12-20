@@ -44,7 +44,6 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.ExamItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.FamilyData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.HandbookSection;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.LoginResult;
-import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.MoodleCourseItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NewsItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NoticeItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NoticeTopic;
@@ -2414,54 +2413,6 @@ public final class TdtuM3eApiClient {
                     return;
                 }
                 deliverIfGen(callback, ApiResult.success(TdtuM3eModels.parseRegulations(jsonRes.data), jsonRes.fromCache), expectedGen);
-            }
-        });
-    }
-
-    public void getMoodleCourses(final boolean force, final Callback<ApiResult<List<MoodleCourseItem>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!isCurrentGen(expectedGen)) {
-                    return;
-                }
-                String token = TdtuM3eSession.getToken();
-                if (isBlank(token)) {
-                    deliver(callback, ApiResult.<List<MoodleCourseItem>>unauthorized());
-                    return;
-                }
-                ApiResult<String> jsonRes = fetchCachedPostSwr(
-                        scopedKey("moodle_courses"),
-                        "Elearning/GetMyCourse",
-                        deviceBody(),
-                        token,
-                        getRefreshIntervalMs(),
-                        force,
-                        true,
-                        expectedGen,
-                        new Callback<String>() {
-                            @Override
-                            public void onResult(String staleJson) {
-                                if (isCurrentGen(expectedGen)) {
-                                    deliverIfGen(callback, ApiResult.success(
-                                            TdtuM3eModels.parseMoodleCourses(staleJson), true), expectedGen);
-                                }
-                            }
-                        }
-                );
-                if (jsonRes == null) {
-                    return;
-                }
-                if (!jsonRes.unauthorized401 && !isCurrentGen(expectedGen)) {
-                    return;
-                }
-                if (!jsonRes.ok) {
-                    deliver(callback, copyError(jsonRes));
-                    return;
-                }
-                deliverIfGen(callback, ApiResult.success(
-                        TdtuM3eModels.parseMoodleCourses(jsonRes.data), jsonRes.fromCache), expectedGen);
             }
         });
     }

@@ -1042,20 +1042,6 @@ public final class TdtuM3eModels {
         }
     }
 
-    public static final class MoodleCourseItem {
-        public final String id;
-        public final String name;
-        public final String code;
-        public final String url;
-
-        public MoodleCourseItem(String id, String name, String code, String url) {
-            this.id = safe(id);
-            this.name = safe(name);
-            this.code = safe(code);
-            this.url = safe(url);
-        }
-    }
-
     // =========================================================================
     // Pure-Java Timetable Expansion & Live-Status Helpers
     // =========================================================================
@@ -3606,31 +3592,6 @@ public final class TdtuM3eModels {
             }
             if (!title.isEmpty()) {
                 list.add(new RegulationItem(id, title, dateStr, fileUrl));
-            }
-        }
-        return Collections.unmodifiableList(list);
-    }
-
-    public static List<MoodleCourseItem> parseMoodleCourses(String rawJson) {
-        JSONArray arr = extractArray(rawJson, "data", "lstKhoaHoc", "courses", "items", "result");
-        List<MoodleCourseItem> list = new ArrayList<>();
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject obj = arr.optJSONObject(i);
-            if (obj == null) {
-                continue;
-            }
-            String id = firstStr(obj, "id", "ID", "CourseID", "KhoaHocID");
-            String name = firstStr(obj, "fullname", "TenKhoaHoc", "CourseName", "name", "Title");
-            String code = firstStr(obj, "shortname", "MaKhoaHoc", "CourseCode", "code");
-            String url = firstStr(obj, "url", "Url", "Link");
-            if (url.isEmpty() && !id.isEmpty()) {
-                String encodedId = encodeUrlParam(id);
-                if (!encodedId.isEmpty()) {
-                    url = "https://elearning.tdtu.edu.vn/course/view.php?id=" + encodedId;
-                }
-            }
-            if (!name.isEmpty()) {
-                list.add(new MoodleCourseItem(id, name, code, url));
             }
         }
         return Collections.unmodifiableList(list);

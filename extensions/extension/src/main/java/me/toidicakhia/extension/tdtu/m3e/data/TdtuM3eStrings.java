@@ -467,6 +467,7 @@ public final class TdtuM3eStrings {
         put("skills_report_due_today", "Hạn chót hôm nay", "Due today");
         put("skills_report_late_allowed", "Cho phép nộp trễ", "Late submission allowed");
         put("skills_report_not_submitted_msg", "Bạn chưa tải lên tệp báo cáo thực hành. Hãy mở web Elearning kỹ năng để nộp trước hạn.", "You haven't uploaded your practice report file yet. Open ELearning - Skills web to submit before the deadline.");
+        put("skills_report_overdue_msg", "Đã hết hạn nộp báo cáo thực hành. Hãy kiểm tra trạng thái nộp bài trên web Elearning kỹ năng.", "The practice report deadline has passed. Check your submission status on ELearning - Skills web.");
         put("skills_result_why_title", "Lý do chưa đạt", "Why it's not passed yet");
         put("skills_result_reason_practice_unsubmitted", "Thực hành: Bạn chưa nộp tệp báo cáo thực hành.", "Practice: You haven't submitted your practice report file yet.");
         put("skills_result_reason_practice_generic", "Thực hành: Chưa đạt hoặc đang chờ giảng viên chấm báo cáo.", "Practice: Not passed yet or awaiting grading.");

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsApiClient;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels;
 
 class TdtuSkillsLogicTest {
@@ -75,6 +76,7 @@ class TdtuSkillsLogicTest {
             "skills_report_due_today",
             "skills_report_late_allowed",
             "skills_report_not_submitted_msg",
+            "skills_report_overdue_msg",
             "skills_result_why_title",
             "skills_result_reason_practice_unsubmitted",
             "skills_result_reason_practice_generic",
@@ -408,7 +410,7 @@ class TdtuSkillsLogicTest {
     @Test
     @SuppressWarnings("unchecked")
     void skillsStringsAreSymmetricAndNonEmptyInViAndEn() throws Exception {
-        assertEquals(63, EXPECTED_SKILLS_STRING_KEYS.length);
+        assertEquals(64, EXPECTED_SKILLS_STRING_KEYS.length);
 
         TdtuM3eStrings.setLanguage("en");
         assertEquals("Showing cached data", TdtuM3eStrings.get("cached_offline_hint"));
@@ -580,6 +582,54 @@ class TdtuSkillsLogicTest {
         assertEquals(utcMs, plus7Ms);
         assertEquals(-1L, TdtuSkillsModels.parseDateMillis("2026-02-31 10:00"));
         assertEquals("2026-02-31 10:00", TdtuSkillsModels.formatDisplayDate("2026-02-31 10:00"));
+    }
+
+    @Test
+    void dateOnlyEndBoundsStayActiveAndOpenUntilEndOfDay() {
+        long sameDayMorning = TdtuSkillsModels.parseDateMillis("2027-01-08 10:00");
+        long nextDayNight = TdtuSkillsModels.parseDateMillis("2027-01-09 00:01");
+
+        TdtuSkillsModels.SkillsSubmission sub = new TdtuSkillsModels.SkillsSubmission(
+                10L, "C1", "Report", "", "2026-12-08", "2027-01-08", true, false, "", "");
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_OPEN_PENDING,
+                TdtuSkillsModels.classifySubmissionState(sub, sameDayMorning));
+        assertEquals(TdtuSkillsModels.SUBMISSION_STATE_OVERDUE,
+                TdtuSkillsModels.classifySubmissionState(sub, nextDayNight));
+
+        TdtuSkillsModels.SkillsCourse course = new TdtuSkillsModels.SkillsCourse(
+                "C1", "Course", "S1", "Course", "01", "261", "26", "1",
+                "2026-12-01", "2027-01-08", "", "", "");
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_ACTIVE,
+                TdtuSkillsModels.classifyCoursePhase(course, sameDayMorning));
+        assertEquals(TdtuSkillsModels.COURSE_PHASE_ENDED,
+                TdtuSkillsModels.classifyCoursePhase(course, nextDayNight));
+    }
+
+    @Test
+    void skillsApiClientRejectsNonJson200AndMergesAttendanceNewestFirst() {
+        assertTrue(TdtuSkillsApiClient.isAcceptableJsonResponse("{\"ok\":true}"));
+        assertTrue(TdtuSkillsApiClient.isAcceptableJsonResponse("  [] "));
+        assertFalse(TdtuSkillsApiClient.isAcceptableJsonResponse(""));
+        assertFalse(TdtuSkillsApiClient.isAcceptableJsonResponse("Session expired"));
+        assertFalse(TdtuSkillsApiClient.isAcceptableJsonResponse("<html>Login</html>"));
+
+        TdtuSkillsModels.SkillsAttendance oldDmy = new TdtuSkillsModels.SkillsAttendance(
+                1L, "C1", "Course 1", "01", "261", "01/12/2026 07:30", "");
+        TdtuSkillsModels.SkillsAttendance dupId = new TdtuSkillsModels.SkillsAttendance(
+                1L, "C1", "Duplicate", "01", "261", "01/12/2026 07:30", "");
+        TdtuSkillsModels.SkillsAttendance utcMid = new TdtuSkillsModels.SkillsAttendance(
+                2L, "C1", "Course 1", "01", "261", "2026-12-08T01:00:00Z", "");
+        TdtuSkillsModels.SkillsAttendance newest = new TdtuSkillsModels.SkillsAttendance(
+                0L, "C1", "Course 1", "01", "261", "2026-12-10 09:00", "");
+        TdtuSkillsModels.SkillsAttendance dupKey = new TdtuSkillsModels.SkillsAttendance(
+                0L, "C1", "Course 1", "01", "261", "2026-12-10 09:00", "");
+
+        List<TdtuSkillsModels.SkillsAttendance> merged = TdtuSkillsApiClient.mergeAndSortAttendance(
+                java.util.Arrays.asList(oldDmy, dupId, utcMid, newest, dupKey));
+        assertEquals(3, merged.size());
+        assertEquals("2026-12-10 09:00", merged.get(0).dateStr);
+        assertEquals("2026-12-08T01:00:00Z", merged.get(1).dateStr);
+        assertEquals("01/12/2026 07:30", merged.get(2).dateStr);
     }
 
     private static void assertNoEmoji(String value, String label) {

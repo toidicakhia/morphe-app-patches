@@ -23,9 +23,8 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -68,11 +67,6 @@ public final class TdtuSkillsApiClient {
     private static final long MAX_DISK_BYTES = 8L * 1024L * 1024L;
     private static final long STALE_TMP_MAX_AGE_MS = 60_000L;
     private static final long DEFAULT_REFRESH_INTERVAL_MS = 60L * 60L * 1000L;
-
-    private static final Pattern DMY_DATE_TIME_PATTERN =
-            Pattern.compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4})(?:[\\sT]+(\\d{1,2}:\\d{2}(?::\\d{2})?))?");
-    private static final Pattern YMD_DATE_TIME_PATTERN =
-            Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[\\sT]+(\\d{1,2}:\\d{2}(?::\\d{2})?))?");
 
     private static final class CacheEntry {
         final byte[] data;
@@ -420,7 +414,7 @@ public final class TdtuSkillsApiClient {
                         ? TdtuSkillsModels.parseAttendance(primaryRes.data)
                         : Collections.<SkillsAttendance>emptyList();
                 if (!primary.isEmpty()) {
-                    deliverIfGen(cb, ApiResult.success(sortNewestFirst(primary), anyFromCache), expectedGen);
+                    deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(primary), anyFromCache), expectedGen);
                     return;
                 }
 
@@ -451,14 +445,18 @@ public final class TdtuSkillsApiClient {
                 }
                 anyFromCache = anyFromCache || coursesRes.fromCache;
                 List<SkillsCourse> courses = TdtuSkillsModels.parseMyCourses(coursesRes.data);
-                LinkedHashMap<String, SkillsAttendance> dedup = new LinkedHashMap<>();
+                List<SkillsCourse> validCourses = new ArrayList<>();
                 for (SkillsCourse course : courses) {
-                    if (!isCurrentGen(expectedGen)) {
-                        return;
+                    if (course != null && !course.courseId.isEmpty()) {
+                        validCourses.add(course);
                     }
-                    if (course == null || course.courseId.isEmpty()) {
-                        continue;
-                    }
+                }
+                if (validCourses.isEmpty()) {
+                    deliverIfGen(cb, ApiResult.success(Collections.<SkillsAttendance>emptyList(), anyFromCache), expectedGen);
+                    return;
+                }
+                if (validCourses.size() == 1) {
+                    SkillsCourse course = validCourses.get(0);
                     ApiResult<String> attRes = fetchCachedPost(
                             scopedKey("course_attendance_" + course.courseId),
                             "api/course/GetDanhSachDuLieuDiemDanh",
@@ -475,32 +473,61 @@ public final class TdtuSkillsApiClient {
                         deliverIfGen(cb, copyError(attRes), expectedGen);
                         return;
                     }
-                    if (!attRes.ok) {
-                        continue;
+                    List<SkillsAttendance> collected = new ArrayList<>();
+                    if (attRes.ok) {
+                        anyFromCache = anyFromCache || attRes.fromCache;
+                        appendEnrichedAttendance(collected, course, TdtuSkillsModels.parseAttendance(attRes.data));
                     }
-                    anyFromCache = anyFromCache || attRes.fromCache;
-                    List<SkillsAttendance> items = TdtuSkillsModels.parseAttendance(attRes.data);
-                    for (SkillsAttendance item : items) {
-                        if (item == null) {
-                            continue;
-                        }
-                        String cid = !item.courseId.isEmpty() ? item.courseId : course.courseId;
-                        String cname = !item.courseName.isEmpty() ? item.courseName : course.courseName;
-                        String gid = !item.groupId.isEmpty() ? item.groupId : course.groupId;
-                        String sem = !item.semester.isEmpty() ? item.semester : course.semester;
-                        SkillsAttendance enriched = new SkillsAttendance(
-                                item.id, cid, cname, gid, sem, item.dateStr, item.status
-                        );
-                        String dedupKey = enriched.id > 0
-                                ? "id:" + enriched.id
-                                : "k:" + enriched.courseId + "|" + enriched.dateStr;
-                        if (!dedup.containsKey(dedupKey)) {
-                            dedup.put(dedupKey, enriched);
-                        }
-                    }
+                    deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(collected), anyFromCache), expectedGen);
+                    return;
                 }
-                List<SkillsAttendance> merged = sortNewestFirst(new ArrayList<>(dedup.values()));
-                deliverIfGen(cb, ApiResult.success(merged, anyFromCache), expectedGen);
+
+                // Non-blocking concurrent fan-out on the existing 3-thread pool (no outer wait = zero deadlock).
+                final AtomicInteger remaining = new AtomicInteger(validCourses.size());
+                final AtomicBoolean deliveredAuthError = new AtomicBoolean(false);
+                final AtomicBoolean anyCache = new AtomicBoolean(anyFromCache);
+                final List<SkillsAttendance> collected = Collections.synchronizedList(new ArrayList<SkillsAttendance>());
+                for (final SkillsCourse course : validCourses) {
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isCurrentGen(expectedGen) || deliveredAuthError.get()) {
+                                return;
+                            }
+                            ApiResult<String> attRes = fetchCachedPost(
+                                    scopedKey("course_attendance_" + course.courseId),
+                                    "api/course/GetDanhSachDuLieuDiemDanh",
+                                    "CourseID=" + enc(course.courseId),
+                                    token,
+                                    force,
+                                    false,
+                                    expectedGen
+                            );
+                            if (!isCurrentGen(expectedGen)) {
+                                return;
+                            }
+                            if (attRes.unauthorized401) {
+                                if (deliveredAuthError.compareAndSet(false, true)) {
+                                    deliverIfGen(cb, copyError(attRes), expectedGen);
+                                }
+                                return;
+                            }
+                            if (attRes.ok) {
+                                if (attRes.fromCache) {
+                                    anyCache.set(true);
+                                }
+                                appendEnrichedAttendance(collected, course, TdtuSkillsModels.parseAttendance(attRes.data));
+                            }
+                            if (remaining.decrementAndGet() == 0 && !deliveredAuthError.get()) {
+                                List<SkillsAttendance> snapshot;
+                                synchronized (collected) {
+                                    snapshot = new ArrayList<>(collected);
+                                }
+                                deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(snapshot), anyCache.get()), expectedGen);
+                            }
+                        }
+                    });
+                }
             }
         });
     }
@@ -713,20 +740,12 @@ public final class TdtuSkillsApiClient {
         }
         if (res.isOk()) {
             String utf8 = res.asUtf8();
-            if (looksLikeCaptivePortalHtml(utf8)) {
-                CacheEntry stale = readCache(cacheKey, ttlMs, true, expectedGen);
-                if (stale != null && stale.data != null) {
-                    return ApiResult.success(new String(stale.data, StandardCharsets.UTF_8), true);
-                }
-                return ApiResult.error(TdtuM3eStrings.get("error_network"));
-            }
-            if (looksLikeJson(utf8)) {
+            if (isAcceptableJsonResponse(utf8)) {
                 String toStore = stripBase64 ? TdtuSkillsModels.stripEmbeddedCourseBase64(utf8) : utf8;
                 byte[] storeBytes = toStore.getBytes(StandardCharsets.UTF_8);
                 writeCache(cacheKey, storeBytes, expectedGen);
                 return ApiResult.success(toStore, false);
             }
-            return ApiResult.success(utf8, false);
         }
         CacheEntry stale = readCache(cacheKey, ttlMs, true, expectedGen);
         if (stale != null && stale.data != null) {
@@ -999,68 +1018,63 @@ public final class TdtuSkillsApiClient {
     // Utilities
     // =========================================================================
 
-    private static List<SkillsAttendance> sortNewestFirst(List<SkillsAttendance> input) {
-        if (input == null || input.size() <= 1) {
-            return input == null ? Collections.<SkillsAttendance>emptyList() : input;
+    private static void appendEnrichedAttendance(
+            List<SkillsAttendance> target,
+            SkillsCourse course,
+            List<SkillsAttendance> items
+    ) {
+        if (items == null || items.isEmpty()) {
+            return;
         }
-        List<SkillsAttendance> copy = new ArrayList<>(input);
+        for (SkillsAttendance item : items) {
+            if (item == null) {
+                continue;
+            }
+            String cid = !item.courseId.isEmpty() ? item.courseId : course.courseId;
+            String cname = !item.courseName.isEmpty() ? item.courseName : course.courseName;
+            String gid = !item.groupId.isEmpty() ? item.groupId : course.groupId;
+            String sem = !item.semester.isEmpty() ? item.semester : course.semester;
+            target.add(new SkillsAttendance(item.id, cid, cname, gid, sem, item.dateStr, item.status));
+        }
+    }
+
+    public static List<SkillsAttendance> mergeAndSortAttendance(List<SkillsAttendance> input) {
+        if (input == null || input.isEmpty()) {
+            return Collections.emptyList();
+        }
+        LinkedHashMap<String, SkillsAttendance> dedup = new LinkedHashMap<>();
+        for (SkillsAttendance item : input) {
+            if (item == null) {
+                continue;
+            }
+            String dedupKey = item.id > 0
+                    ? "id:" + item.id
+                    : "k:" + item.courseId + "|" + item.dateStr;
+            if (!dedup.containsKey(dedupKey)) {
+                dedup.put(dedupKey, item);
+            }
+        }
+        List<SkillsAttendance> copy = new ArrayList<>(dedup.values());
         Collections.sort(copy, new Comparator<SkillsAttendance>() {
             @Override
             public int compare(SkillsAttendance a, SkillsAttendance b) {
-                String ka = attendanceSortKey(a != null ? a.dateStr : "");
-                String kb = attendanceSortKey(b != null ? b.dateStr : "");
-                return kb.compareTo(ka);
+                long ta = TdtuSkillsModels.parseDateMillis(a != null ? a.dateStr : "");
+                long tb = TdtuSkillsModels.parseDateMillis(b != null ? b.dateStr : "");
+                if (ta >= 0L && tb >= 0L) {
+                    return Long.compare(tb, ta);
+                }
+                if (ta >= 0L) {
+                    return -1;
+                }
+                if (tb >= 0L) {
+                    return 1;
+                }
+                String sa = a != null ? a.dateStr : "";
+                String sb = b != null ? b.dateStr : "";
+                return sb.compareTo(sa);
             }
         });
         return Collections.unmodifiableList(copy);
-    }
-
-    private static String attendanceSortKey(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        String s = raw.trim();
-        Matcher ymd = YMD_DATE_TIME_PATTERN.matcher(s);
-        if (ymd.find()) {
-            String time = ymd.group(4) != null ? padTime(ymd.group(4)) : "00:00:00";
-            return String.format(
-                    Locale.US,
-                    "%s-%02d-%02d %s",
-                    ymd.group(1),
-                    parseIntSafe(ymd.group(2)),
-                    parseIntSafe(ymd.group(3)),
-                    time
-            );
-        }
-        Matcher dmy = DMY_DATE_TIME_PATTERN.matcher(s);
-        if (dmy.find()) {
-            String time = dmy.group(4) != null ? padTime(dmy.group(4)) : "00:00:00";
-            return String.format(
-                    Locale.US,
-                    "%s-%02d-%02d %s",
-                    dmy.group(3),
-                    parseIntSafe(dmy.group(2)),
-                    parseIntSafe(dmy.group(1)),
-                    time
-            );
-        }
-        return s;
-    }
-
-    private static String padTime(String t) {
-        String[] parts = t.split(":");
-        int h = parts.length > 0 ? parseIntSafe(parts[0]) : 0;
-        int m = parts.length > 1 ? parseIntSafe(parts[1]) : 0;
-        int sec = parts.length > 2 ? parseIntSafe(parts[2]) : 0;
-        return String.format(Locale.US, "%02d:%02d:%02d", h, m, sec);
-    }
-
-    private static int parseIntSafe(String s) {
-        try {
-            return Integer.parseInt(s);
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
     }
 
     private static String scopedKey(String suffix) {
@@ -1077,6 +1091,10 @@ public final class TdtuSkillsApiClient {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    public static boolean isAcceptableJsonResponse(String text) {
+        return !looksLikeCaptivePortalHtml(text) && looksLikeJson(text);
     }
 
     private static boolean looksLikeJson(String text) {

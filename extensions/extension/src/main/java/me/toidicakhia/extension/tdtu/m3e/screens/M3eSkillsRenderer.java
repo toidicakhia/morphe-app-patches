@@ -74,6 +74,7 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels.SkillsUnit;
  * Pure Android View system (no AndroidX/Compose), zero emoji glyphs, zero PII/token logging.
  */
 @SuppressWarnings("deprecation")
+// shortcut: single renderer holds hub + course detail; split into M3eSkillsCourseRenderer when adding another LMS module.
 public final class M3eSkillsRenderer {
 
     public interface Host {
@@ -370,14 +371,14 @@ public final class M3eSkillsRenderer {
         sv.addView(contentCol, colLp);
         shell.addView(sv, new FrameLayout.LayoutParams(MATCH, MATCH));
 
-        // Subtle top fade scrim behind glass bar
+        // Solid-to-transparent top scrim behind floating bar so scrolled HTML never bleeds behind status bar.
         View topScrim = new View(activity);
         this.activeTopScrim = topScrim;
         FrameLayout.LayoutParams scrimLp = new FrameLayout.LayoutParams(
-                MATCH, headerTotalBottom + M3eComponents.dp(activity, 10));
+                MATCH, headerTotalBottom + M3eComponents.dp(activity, 12));
         scrimLp.gravity = Gravity.TOP;
         shell.addView(topScrim, scrimLp);
-        M3eScreenKit.applyTopScrim(activity, topScrim, scheme, headerTotalBottom - M3eComponents.dp(activity, 8));
+        applyOpaqueTopScrim(topScrim);
 
         // Floating Expressive Glass Top Bar
         LinearLayout topBarWrap = M3eComponents.col(activity);
@@ -444,9 +445,20 @@ public final class M3eSkillsRenderer {
                 scrimLp.height = scrimH;
                 activeTopScrim.setLayoutParams(scrimLp);
             }
-            M3eScreenKit.applyTopScrim(
-                    activity, activeTopScrim, scheme, headerTotalBottom - M3eComponents.dp(activity, 8));
+            applyOpaqueTopScrim(activeTopScrim);
         }
+    }
+
+    public void cleanup() {
+        if (catalogListHost != null && pendingCatalogFilterRunnable != null) {
+            catalogListHost.removeCallbacks(pendingCatalogFilterRunnable);
+            pendingCatalogFilterRunnable = null;
+        }
+        dismissActiveSheet();
+    }
+
+    public void refreshCurrent() {
+        triggerRefreshCurrentView();
     }
 
     public void onThemeChanged(M3eColorScheme newScheme, ViewGroup targetContainer) {
@@ -707,7 +719,7 @@ public final class M3eSkillsRenderer {
                     case TAB_ONLINE:
                         return lessonsLoading;
                     case TAB_RESULTS:
-                        return resultsLoading;
+                        return resultsLoading || submissionsLoading;
                     case TAB_ATTENDANCE:
                         return courseAttLoading;
                     case TAB_REPORTS:
@@ -737,7 +749,6 @@ public final class M3eSkillsRenderer {
     }
 
     private void triggerRefreshCurrentView() {
-        animateRefreshSpin();
         switch (currentView) {
             case VIEW_HOME:
                 loadHomeData(true);
@@ -769,6 +780,7 @@ public final class M3eSkillsRenderer {
         if (activeContainer != null) {
             renderCurrent(activeContainer);
         }
+        animateRefreshSpin();
     }
 
     private void animateRefreshSpin() {
@@ -953,7 +965,7 @@ public final class M3eSkillsRenderer {
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 12), 0, 0));
             animateList.add(tiles);
 
-            View links = buildFooterLinks(true);
+            View links = buildFooterLinks();
             leftCol.addView(links, M3eComponents.marginLp(
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 14), 0, 0));
             animateList.add(links);
@@ -980,7 +992,7 @@ public final class M3eSkillsRenderer {
             root.addView(newsWrap, M3eComponents.marginLp(
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 20), 0, 0));
 
-            View links = buildFooterLinks(false);
+            View links = buildFooterLinks();
             root.addView(links, M3eComponents.marginLp(
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 22), 0, 0));
             animateList.add(links);
@@ -1320,7 +1332,7 @@ public final class M3eSkillsRenderer {
                 MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
     }
 
-    private View buildFooterLinks(boolean stacked) {
+    private View buildFooterLinks() {
         LinearLayout wrap = M3eComponents.col(activity);
         wrap.addView(buildSectionHeader(
                 M3eIcons.Icon.EXTERNAL,
@@ -2009,19 +2021,22 @@ public final class M3eSkillsRenderer {
         col.addView(title, M3eComponents.matchWrap());
 
         String termLabel = TdtuSkillsModels.formatCourseTermLabel(course, TdtuM3eStrings.isVietnamese());
-        String subMeta = joinNonEmpty(
-                MIDDLE_DOT,
-                course.subjectId,
-                formatGroupLabel(course.groupId),
-                termLabel
-        );
+        String subMeta = joinNonEmpty(MIDDLE_DOT, course.subjectId, formatGroupLabel(course.groupId));
         if (!isBlank(subMeta)) {
             TextView metaTv = M3eTypography.text(
                     activity, subMeta, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
-            metaTv.setMaxLines(2);
+            metaTv.setMaxLines(1);
             metaTv.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(metaTv, M3eComponents.marginLp(
                     MATCH, WRAP, 0, M3eComponents.dp(activity, 4), 0, 0));
+        }
+        if (!isBlank(termLabel)) {
+            TextView termTv = M3eTypography.tabularText(
+                    activity, termLabel, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
+            termTv.setMaxLines(1);
+            termTv.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(termTv, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(activity, 1), 0, 0));
         }
 
         if (isUpcoming && !isBlank(course.startDate)) {
@@ -2563,7 +2578,7 @@ public final class M3eSkillsRenderer {
         if (!isBlank(resultsError) && courseResult == null) {
             parent.addView(M3eScreenKit.buildErrorCard(
                     activity, scheme, resultsError,
-                    v -> loadCourseResults(selectedCourse.courseId, true)), M3eComponents.matchWrap());
+                    v -> loadCourseTab(TAB_RESULTS, true)), M3eComponents.matchWrap());
             return;
         }
         if (courseResult == null || (isBlank(courseResult.onlineResult)
@@ -2729,8 +2744,8 @@ public final class M3eSkillsRenderer {
             card.addView(M3eScreenKit.createPillButton(
                     activity,
                     TdtuM3eStrings.get("skills_result_go_reports"),
+                    M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 38 : 28),
                     cautionFg(),
-                    cautionBg(),
                     v -> switchCourseTab(TAB_REPORTS)
             ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
             reasonsAdded++;
@@ -2893,7 +2908,7 @@ public final class M3eSkillsRenderer {
                     card.addView(buildSubmissionWarningBanner(
                             mutedErrorBg(), mutedErrorFg(), M3eIcons.Icon.ERROR,
                             TdtuM3eStrings.get("skills_report_overdue"),
-                            TdtuM3eStrings.get("skills_report_not_submitted_msg"),
+                            TdtuM3eStrings.get("skills_report_overdue_msg"),
                             !isBlank(sub.endTime) ? formatDueBadge(sub.endTime, nowMs) : "",
                             sub.allowLate
                     ), M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
@@ -3367,7 +3382,7 @@ public final class M3eSkillsRenderer {
                     : TdtuM3eStrings.get("skills_open_file");
             actions.addView(M3eScreenKit.createPillButton(
                     activity, fLabel, scheme.secondaryContainer, scheme.onSecondaryContainer,
-                    v -> openSafeUrl(fileUrl)
+                    v -> openDocumentUrl(fileUrl)
             ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 10)));
         }
         final String extUrl = resolveSkillsUrl(unit.externalLink);
@@ -3375,7 +3390,7 @@ public final class M3eSkillsRenderer {
             actions.addView(M3eScreenKit.createPillButton(
                     activity, TdtuM3eStrings.get("skills_open_web"),
                     scheme.tertiaryContainer, scheme.onTertiaryContainer,
-                    v -> openSafeUrl(extUrl)
+                    v -> openPortal(TdtuM3eStrings.get("skills_title"), extUrl)
             ), M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 10)));
         } else if (unit.surveyId > 0) {
             actions.addView(M3eScreenKit.createPillButton(
@@ -4167,7 +4182,7 @@ public final class M3eSkillsRenderer {
                         M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
                         M3eComponents.dp(activity, 8), 0, 0, 0));
             }
-            list.addRow(row, hasUrl ? v -> openSafeUrl(resolvedUrl) : null);
+            list.addRow(row, hasUrl ? v -> openDocumentUrl(resolvedUrl) : null);
         }
         return list;
     }
@@ -4345,7 +4360,7 @@ public final class M3eSkillsRenderer {
                 ssb.setSpan(new ClickableSpan() {
                     @Override
                     public void onClick(View widget) {
-                        openSafeUrl(url);
+                        openPortal(TdtuM3eStrings.get("skills_title"), url);
                     }
 
                     @Override
@@ -4446,6 +4461,27 @@ public final class M3eSkillsRenderer {
         }
     }
 
+    private void applyOpaqueTopScrim(View scrim) {
+        if (scrim == null) {
+            return;
+        }
+        int solid = scheme.background | 0xFF000000;
+        int clear = M3eColorScheme.withAlpha(scheme.background, 0);
+        GradientDrawable grad = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{solid, solid, M3eColorScheme.withAlpha(scheme.background, 220), clear}
+        );
+        scrim.setBackground(grad);
+    }
+
+    private void openDocumentUrl(String rawUrl) {
+        String resolved = resolveSkillsUrl(rawUrl);
+        if (!M3eScreenKit.isSafeHttpUrl(resolved)) {
+            return;
+        }
+        M3eScreenKit.openHttpUrl(activity, resolved);
+    }
+
     private void openPortal(String title, String url) {
         String resolved = resolveSkillsUrl(url);
         if (!M3eScreenKit.isSafeHttpUrl(resolved)) {
@@ -4453,18 +4489,6 @@ public final class M3eSkillsRenderer {
         }
         if (host != null && M3eScreenKit.isAllowedTdtuPortalUrl(resolved)) {
             host.openPortalWeb(title, resolved);
-        } else {
-            M3eScreenKit.openHttpUrl(activity, resolved);
-        }
-    }
-
-    private void openSafeUrl(String rawUrl) {
-        String resolved = resolveSkillsUrl(rawUrl);
-        if (!M3eScreenKit.isSafeHttpUrl(resolved)) {
-            return;
-        }
-        if (host != null && M3eScreenKit.isAllowedTdtuPortalUrl(resolved)) {
-            host.openPortalWeb(TdtuM3eStrings.get("skills_title"), resolved);
         } else {
             M3eScreenKit.openHttpUrl(activity, resolved);
         }
