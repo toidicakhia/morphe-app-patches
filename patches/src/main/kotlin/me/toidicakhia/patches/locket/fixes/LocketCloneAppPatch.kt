@@ -274,13 +274,23 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
     app.setAttribute("android:label", label)
     for ((provider, authority) in renamedProviders) provider.setAttribute("android:authorities", authority)
 
-    for (tag in listOf("permission", "uses-permission")) {
-        val permissions = root.getElementsByTagName(tag)
-        for (i in 0 until permissions.length) {
-            val permission = permissions.item(i) as Element
-            if (permission.getAttribute("android:name") == LOCKET_PACKAGE_NAME + RECEIVER_PERMISSION_SUFFIX) {
-                permission.setAttribute("android:name", packageName + RECEIVER_PERMISSION_SUFFIX)
-            }
+    val originalPermissionPrefix = "$LOCKET_PACKAGE_NAME."
+    val renamedPermissions = mutableSetOf<String>()
+    val declaredPermissions = root.getElementsByTagName("permission")
+    for (i in 0 until declaredPermissions.length) {
+        val permission = declaredPermissions.item(i) as Element
+        val name = permission.getAttribute("android:name")
+        if (name.startsWith(originalPermissionPrefix)) {
+            renamedPermissions.add(name)
+            permission.setAttribute("android:name", packageName + name.removePrefix(LOCKET_PACKAGE_NAME))
+        }
+    }
+    val usesPermissions = root.getElementsByTagName("uses-permission")
+    for (i in 0 until usesPermissions.length) {
+        val permission = usesPermissions.item(i) as Element
+        val name = permission.getAttribute("android:name")
+        if (name in renamedPermissions || name == LOCKET_PACKAGE_NAME + RECEIVER_PERMISSION_SUFFIX) {
+            permission.setAttribute("android:name", packageName + name.removePrefix(LOCKET_PACKAGE_NAME))
         }
     }
 

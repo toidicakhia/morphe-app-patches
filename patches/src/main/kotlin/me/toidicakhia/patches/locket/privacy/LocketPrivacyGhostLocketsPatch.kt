@@ -36,6 +36,7 @@ import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMarkMomentViewedFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.history.locketHistoryBridgePatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -77,6 +78,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
         // one-shot token is armed, preventing Lie from writing "view:<momentId>" into Room DB.
         // Lje.v has regs=11, locals=9, ins=2 (p0=v9, p1=v10); v0 is dead at index 0.
         val historyMarkEntry = LocketHistoryMarkMomentViewedEntryFingerprint.matchSingle().method
+        requireLocalRegisters(historyMarkEntry, 1, "Lje.v")
         historyMarkEntry.addInstructions(
             0,
             """

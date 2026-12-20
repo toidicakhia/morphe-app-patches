@@ -52,7 +52,7 @@ val locketGoldBadgePatch = bytecodePatch(
         LocketGoldBadgeStateFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                invoke-static {p1, p2}, $SETTINGS->goldBadgeServerValue(Ljava/lang/Boolean;Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                invoke-static/range {p1 .. p2}, $SETTINGS->goldBadgeServerValue(Ljava/lang/Boolean;Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p1
             """.trimIndent()
         )

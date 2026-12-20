@@ -346,6 +346,14 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             )
         }
 
+        val homeCodeUnits = computeCodeUnits(homeInsns)
+        val homeFlingIncoming = incomingBranchIndices(homeInsns, homeCodeUnits, homeVerticalFlingIdx)
+        if (homeFlingIncoming.isNotEmpty()) {
+            throw PatchException(
+                "Expected zero incoming branches to vertical-pager $PAGER_FLING_BEHAVIOR_REF ($homeVerticalFlingIdx) in Lyu7;->c, found $homeFlingIncoming."
+            )
+        }
+
         homeContainerMethod.addInstructions(
             homeVerticalFlingIdx,
             """
@@ -565,57 +573,4 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             """.trimIndent()
         )
     }
-}
-
-private fun writesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
-    if (!insn.opcode.setsRegister() || insn !is OneRegisterInstruction) return false
-    return insn.registerA == reg || (insn.opcode.setsWideRegister() && insn.registerA + 1 == reg)
-}
-
-private fun referencesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
-    if (insn is OneRegisterInstruction && insn.registerA == reg) return true
-    if (insn is TwoRegisterInstruction && insn.registerB == reg) return true
-    if (insn is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction && insn.registerC == reg) {
-        return true
-    }
-    if (insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction) {
-        val count = insn.registerCount
-        val regs = intArrayOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-        for (i in 0 until count) {
-            if (regs[i] == reg) return true
-        }
-    }
-    if (insn is RegisterRangeInstruction) {
-        if (reg in insn.startRegister until (insn.startRegister + insn.registerCount)) return true
-    }
-    return false
-}
-
-internal fun isOverwrittenBeforeRead(
-    insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
-    startIdx: Int,
-    endIdx: Int,
-    reg: Int
-): Boolean {
-    for (idx in startIdx..endIdx) {
-        val insn = insns[idx]
-        if (insn is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction) return false
-        val isTwoAddr = insn.opcode.name.endsWith("/2addr")
-        val writesA = insn.opcode.setsRegister() && !isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg
-        val readsReg = when {
-            isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg -> true
-            insn is TwoRegisterInstruction && insn.registerB == reg -> true
-            insn is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction && insn.registerC == reg -> true
-            insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> {
-                val regs = intArrayOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-                (0 until insn.registerCount).any { regs[it] == reg }
-            }
-            insn is RegisterRangeInstruction -> reg in insn.startRegister until (insn.startRegister + insn.registerCount)
-            !insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == reg -> true
-            else -> false
-        }
-        if (readsReg) return false
-        if (writesA) return true
-    }
-    return false
 }

@@ -163,7 +163,7 @@ val locketDisableTelemetryPatch = bytecodePatch(
 
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markTelemetryPatchApplied()V")
-            addInstruction(2, "invoke-static {p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
+            addInstruction(2, "invoke-static/range {p0 .. p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
         }
 
         LocketAmplitudeTrackFingerprint.matchSingle().let { match ->

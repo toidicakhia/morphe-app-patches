@@ -26,6 +26,7 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketAppCheckTokenFingerprint
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val LOOKUP =
@@ -50,6 +51,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
 
         // 🐉 bypass-play-integrity-e538ca
         LocketAppCheckTokenFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lap5;.H0")
             addInstructions(
                 0,
                 """
@@ -67,6 +69,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
         }
 
         LocketCallableInvokeFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lwr5;.a")
             addInstructions(
                 0,
                 """

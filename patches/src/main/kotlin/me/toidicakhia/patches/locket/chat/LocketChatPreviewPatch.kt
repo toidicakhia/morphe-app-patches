@@ -5,7 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -33,14 +32,14 @@ val locketChatPreviewPatch = bytecodePatch(
 
     execute {
         val ctor = DirectInboxStateCtorFingerprint.matchSingle().method
-        val ctorRet = ctor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val ctorRet = lastReturnVoidIndex(ctor, "Lkg4.<init>")
         ctor.addInstruction(
             ctorRet,
-            "invoke-static {p1}, $CHAT_PREVIEW->onInboxConversations(Ljava/lang/Object;)V"
+            "invoke-static/range {p1 .. p1}, $CHAT_PREVIEW->onInboxConversations(Ljava/lang/Object;)V"
         )
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val onCreateRet = onCreate.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val onCreateRet = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             onCreateRet,
             "invoke-static/range {p0 .. p0}, $CHAT_PREVIEW->install(Landroid/app/Activity;)V"

@@ -28,6 +28,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDeletedMomentsQueryFingerprint
+import me.toidicakhia.patches.locket.history.computeCodeUnits
+import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
@@ -77,6 +79,16 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
             throw PatchException(
                 "Unexpected move-result after deleted-moment Collection.add; refusing to leave orphaned move-result."
             )
+        }
+
+        val codeUnits = computeCodeUnits(body)
+        for (targetIdx in (addIndex - 2)..addIndex) {
+            val incoming = incomingBranchIndices(body, codeUnits, targetIdx)
+            if (incoming.isNotEmpty()) {
+                throw PatchException(
+                    "Unexpected incoming branch(es) $incoming to deleted-moment removal instruction at index $targetIdx."
+                )
+            }
         }
 
         implementation.removeInstruction(addIndex)

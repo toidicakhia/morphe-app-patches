@@ -16,12 +16,23 @@ import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.httpmock.httpMockPayloadWorkspacePatch
 import me.toidicakhia.patches.locket.camera.*
+import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
+import me.toidicakhia.patches.locket.debug.locketCacheCleanerPatch
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.friends.locketFriendInfoPatch
+import me.toidicakhia.patches.locket.friends.locketFriendLastSendPatch
+import me.toidicakhia.patches.locket.friends.locketFriendNicknamePatch
+import me.toidicakhia.patches.locket.history.locketHistoryBridgePatch
+import me.toidicakhia.patches.locket.history.locketHistorySearchBookmarksPatch
+import me.toidicakhia.patches.locket.history.locketVipAutoSavePatch
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
+import me.toidicakhia.patches.locket.network.locketDataSaverPatch
+import me.toidicakhia.patches.locket.privacy.locketHideBirthdayPromptPatch
 import me.toidicakhia.patches.locket.privacy.locketHideFromRecentsPatch
+import me.toidicakhia.patches.locket.ui.locketOledBlackPatch
 import me.toidicakhia.patches.netmonster.netMonsterBypassPairIpPatch
 import me.toidicakhia.patches.netmonster.netMonsterFixGoogleMapsPatch
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
@@ -64,6 +75,46 @@ class PatchDependenciesTest {
         assertTrue(locketSettingsInitPatch in locketHideFromRecentsPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketExtraMenuPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketConfigConstantsPatch.dependencies)
+    }
+
+    @Test
+    fun `new locket patches declare required shared, bridge, and config dependencies`() {
+        assertTrue(locketExtraMenuPatch in locketChatPreviewPatch.dependencies)
+        assertTrue(locketFriendInfoPatch in locketChatPreviewPatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketCacheCleanerPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketCacheCleanerPatch.dependencies)
+
+        assertTrue(locketExtraMenuPatch in locketFriendInfoPatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketFriendLastSendPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketFriendLastSendPatch.dependencies)
+        assertTrue(locketChatPreviewPatch in locketFriendLastSendPatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketFriendNicknamePatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketFriendNicknamePatch.dependencies)
+        assertTrue(locketFriendInfoPatch in locketFriendNicknamePatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketHistoryBridgePatch.dependencies)
+        assertTrue(locketCameraControlsPatch in locketHistoryBridgePatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketHistorySearchBookmarksPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketHistorySearchBookmarksPatch.dependencies)
+        assertTrue(locketHistoryBridgePatch in locketHistorySearchBookmarksPatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketVipAutoSavePatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketVipAutoSavePatch.dependencies)
+        assertTrue(locketHistoryBridgePatch in locketVipAutoSavePatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketDataSaverPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketDataSaverPatch.dependencies)
+        assertTrue(locketConfigConstantsPatch in locketDataSaverPatch.dependencies)
+
+        assertTrue(locketSettingsInitPatch in locketHideBirthdayPromptPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketHideBirthdayPromptPatch.dependencies)
+        assertTrue(locketConfigConstantsPatch in locketHideBirthdayPromptPatch.dependencies)
+
+        assertTrue(locketExtraMenuPatch in locketOledBlackPatch.dependencies)
     }
 
     @Test

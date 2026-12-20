@@ -55,8 +55,10 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val validatorBody = validatorImplementation.instructions.toList()
 
         val charLimitSites = validatorBody.indices.filter { index ->
-            (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                    STOCK_CHAR_LIMIT
+            val opcode = validatorBody[index].opcode
+            (opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST) &&
+                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
+                STOCK_CHAR_LIMIT
         }
         if (charLimitSites.size != 1) {
             throw PatchException(
@@ -109,8 +111,10 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val filterBody = filterImplementation.instructions.toList()
 
         val filterSites = filterBody.indices.filter { index ->
-            (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                    STOCK_CHAR_LIMIT
+            val opcode = filterBody[index].opcode
+            (opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST) &&
+                (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
+                STOCK_CHAR_LIMIT
         }
         if (filterSites.size != 1) {
             throw PatchException(
