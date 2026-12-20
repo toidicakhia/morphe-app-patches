@@ -26,3 +26,11 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # JUnit 6 requires Java 17, but the patches module targets Java 11.
+      - dependency-name: "org.junit.jupiter:junit-jupiter-api"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.junit.jupiter:junit-jupiter-engine"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.junit.platform:junit-platform-launcher"
+        update-types: ["version-update:semver-major"]
