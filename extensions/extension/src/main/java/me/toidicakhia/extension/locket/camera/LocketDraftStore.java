@@ -358,36 +358,6 @@ public final class LocketDraftStore {
     }
 
     /**
-     * Asynchronous wrapper around {@link #saveFilesSync} on {@link #IO_EXECUTOR}.
-     */
-    public static void saveCurrentAsync(
-            final Context context,
-            final File imageFile,
-            final File videoFile,
-            final long durationMs,
-            final String caption,
-            final Runnable onSuccess,
-            final Runnable onError
-    ) {
-        if (context != null) {
-            initDirIfUnset(context);
-        }
-        IO_EXECUTOR.execute(() -> {
-            DraftRecord saved = null;
-            try {
-                saved = saveFilesSync(imageFile, videoFile, durationMs, caption);
-            } catch (Throwable ex) {
-                logWarn("Unexpected error saving draft: " + ex.getMessage());
-            }
-            if (saved != null) {
-                runQuietly(onSuccess);
-            } else {
-                runQuietly(onError);
-            }
-        });
-    }
-
-    /**
      * Updates a draft's caption in place without changing its media files or ID.
      */
     public static boolean updateCaption(String draftId, String caption) {

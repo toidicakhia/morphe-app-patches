@@ -1831,6 +1831,8 @@ public final class LocketCoverRail {
             trackedCornerStripRef = new WeakReference<>(null);
             trackedBottomRightStripRef = new WeakReference<>(null);
             cachedPreviewViewRef = new WeakReference<>(null);
+            pickedThumbnail = null;
+            appliedPickedUri = null;
         }
         galleryFunctionA = null;
         galleryFunctionB = null;
@@ -2169,9 +2171,6 @@ public final class LocketCoverRail {
             appliedPickedUri = pending.uri;
             applyGalleryBitmap(galleryButton, pending.bitmap);
         }
-        if (Build.VERSION.SDK_INT < 29) {
-            return;
-        }
         long now = SystemClock.uptimeMillis();
         if (now - lastThumbnailAtMs < 2000) {
             return;
@@ -2199,11 +2198,10 @@ public final class LocketCoverRail {
                         // No whole-library access (denied / selected photos only):
                         // picked thumbnail fallback is applied on the UI thread above.
                     }
-                    if (id >= 0 && id != lastThumbnailId && Build.VERSION.SDK_INT >= 29) {
+                    if (id >= 0 && id != lastThumbnailId) {
                         Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                                 String.valueOf(id));
-                        android.graphics.Bitmap bitmap = appContext.getContentResolver().loadThumbnail(
-                                uri, new android.util.Size(160, 160), null);
+                        android.graphics.Bitmap bitmap = loadMediaThumbnail(appContext, uri, id);
                         if (bitmap != null) {
                             final long resolvedId = id;
                             ImageView button = buttonRef.get();
@@ -2229,6 +2227,20 @@ public final class LocketCoverRail {
         } catch (RuntimeException ignored) {
             thumbnailRefreshInFlight.set(false);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static android.graphics.Bitmap loadMediaThumbnail(Context appContext, Uri uri, long id)
+            throws Exception {
+        if (Build.VERSION.SDK_INT >= 29) {
+            return appContext.getContentResolver().loadThumbnail(
+                    uri, new android.util.Size(160, 160), null);
+        }
+        return MediaStore.Images.Thumbnails.getThumbnail(
+                appContext.getContentResolver(),
+                id,
+                MediaStore.Images.Thumbnails.MINI_KIND,
+                null);
     }
 
     private static void place(View view, int left, int top) {
