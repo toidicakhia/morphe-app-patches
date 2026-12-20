@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Looper;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -76,6 +77,7 @@ public final class LocketExifScrubber {
         if (file == null || !file.isFile() || !file.canWrite() || file.length() < 8L) {
             return;
         }
+        warnIfMainThread(file.getName());
 
         try {
             if (isJpegFile(file)) {
@@ -90,6 +92,17 @@ public final class LocketExifScrubber {
             }
         } catch (Throwable t) {
             LocketLogger.d("ExifScrubber", "Skipped metadata scrub for " + file.getName() + ": " + t.getMessage());
+        }
+    }
+
+    private static void warnIfMainThread(String fileName) {
+        try {
+            Looper main = Looper.getMainLooper();
+            if (main != null && main == Looper.myLooper()) {
+                LocketLogger.w("ExifScrubber", "scrubBeforeUpload invoked on main thread for " + fileName);
+            }
+        } catch (Throwable ignored) {
+            // Plain JVM unit tests use unmocked Looper stubs.
         }
     }
 

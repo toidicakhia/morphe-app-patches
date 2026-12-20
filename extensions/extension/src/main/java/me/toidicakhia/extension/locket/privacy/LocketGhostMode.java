@@ -55,12 +55,12 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 
 /**
- * Live Ghost Mode controller for Locket 2.5.2 moments and chats.
+ * Live Ghost Mode controller for Locket moments and chats.
  *
  * <p>Provides:
  * <ul>
  *   <li>Atomic one-shot bypass tokens with TTL expiry for manual Mark-as-Viewed
- *       ({@code Let5.invokeSuspend} / {@code Lje.v}) and manual Mark-as-Read
+ *       ({@code Lrt5.invokeSuspend} / {@code Lxe.w}) and manual Mark-as-Read
  *       ({@code Lgd.d} / {@code Ld87} + {@code Ly77}).</li>
  *   <li>Bounded local caches of viewed moment UIDs and marked-read chat timestamps for
  *       synchronous ({@code <16ms}) UI icon flips.</li>

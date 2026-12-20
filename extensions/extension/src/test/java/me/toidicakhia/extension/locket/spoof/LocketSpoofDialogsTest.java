@@ -113,6 +113,24 @@ class LocketSpoofDialogsTest {
     }
 
     @Test
+    void applyDatePickerSelectionAvoidsJan31ToFebRollover() {
+        Calendar jan31 = Calendar.getInstance();
+        jan31.set(2026, Calendar.JANUARY, 31, 14, 25, 0);
+        jan31.set(Calendar.MILLISECOND, 0);
+
+        long updatedMillis = LocketSpoofDialogs.applyDatePickerSelection(
+                jan31.getTimeInMillis(), 2026, Calendar.FEBRUARY, 15);
+        Calendar updated = Calendar.getInstance();
+        updated.setTimeInMillis(updatedMillis);
+
+        assertEquals(2026, updated.get(Calendar.YEAR));
+        assertEquals(Calendar.FEBRUARY, updated.get(Calendar.MONTH));
+        assertEquals(15, updated.get(Calendar.DAY_OF_MONTH));
+        assertEquals(14, updated.get(Calendar.HOUR_OF_DAY));
+        assertEquals(25, updated.get(Calendar.MINUTE));
+    }
+
+    @Test
     void baseSpoofSheetDoesNotInvokeBuildBodyDuringInitAndDefersToInitContent() throws Exception {
         Method initContent = LocketSpoofDialogs.BaseSpoofSheet.class.getDeclaredMethod("initContent");
         int mods = initContent.getModifiers();

@@ -55,12 +55,12 @@ public final class LocketStorageCleaner {
     private static final String DRAFTS_DIR_NAME = "locket_drafts";
     private static final String BOOKMARKS_DIR_NAME = "locket_bookmarks";
     private static final String HOST_DRAFTS_DIR_NAME = "drafts";
-    private static final String[] FILES_APP_CACHE_SUBDIRS = {
+    static final String[] FILES_APP_CACHE_SUBDIRS = {
             "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
     };
     private static final String EXIF_TMP_PREFIX = ".locket_scrub_";
     private static final String PENDING_CAPTURE_PREFIX = "capture.pending.";
-    private static final int MAX_SCAN_DEPTH = 6;
+    static final int MAX_SCAN_DEPTH = 6;
     private static final int MAX_SHALLOW_DEPTH = 2;
 
     private static final AtomicBoolean CLEANUP_IN_PROGRESS = new AtomicBoolean(false);
@@ -375,6 +375,62 @@ public final class LocketStorageCleaner {
         });
 
         return new UsageStats(logBytes[0], extCacheBytes[0], appCacheBytes[0]);
+    }
+
+    static long pruneAppCache(Context context) {
+        if (context == null) {
+            return 0L;
+        }
+        Context app = resolveAppContext(context);
+        return pruneAppCache(
+                safeFilesDir(app),
+                safeCacheDir(app),
+                safeExternalCacheDir(app),
+                System.currentTimeMillis()
+        );
+    }
+
+    static long pruneAppCache(File filesDir, File cacheDir, File externalCacheDir, long nowMs) {
+        final long graceCutoff = nowMs - MIN_CACHE_SAFETY_GRACE_MS;
+        final Counter appCache = new Counter();
+        visitStorage(filesDir, cacheDir, externalCacheDir, null, new StorageVisitor() {
+            @Override
+            public boolean onFile(
+                    File file,
+                    Category category,
+                    boolean isActiveLog,
+                    boolean requiresGrace
+            ) {
+                if (category != Category.APP_CACHE) {
+                    return false;
+                }
+                if (isOlderThan(file, graceCutoff)) {
+                    return deleteFileAndCount(file, appCache);
+                }
+                return false;
+            }
+
+            @Override
+            public boolean onPendingDir(File dir) {
+                return false;
+            }
+
+            @Override
+            public boolean canDeleteEmptyDir(WalkScope scope, int depth, boolean deletedAnyInDir) {
+                if (depth == 0) {
+                    return false;
+                }
+                switch (scope) {
+                    case CACHE_ROOT:
+                    case FILES_APP_CACHE:
+                    case EXTERNAL_CACHE_ROOT:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+        return appCache.bytes;
     }
 
     public static CleanupResult pruneStorage(

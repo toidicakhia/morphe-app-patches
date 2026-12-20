@@ -33,4 +33,12 @@ class LocketConfigOverridesTest {
         assertEquals("2", parsed.get("a_key"));
         assertEquals(1, parsed.size());
     }
+
+    @Test
+    void stripsTrailingCarriageReturnFromCrlfInput() {
+        Map<String, String> parsed = LocketSettings.parseConfigOverrides("alpha=one\r\nbeta=two\r\n");
+        assertEquals("one", parsed.get("alpha"));
+        assertEquals("two", parsed.get("beta"));
+        assertEquals(2, parsed.size());
+    }
 }

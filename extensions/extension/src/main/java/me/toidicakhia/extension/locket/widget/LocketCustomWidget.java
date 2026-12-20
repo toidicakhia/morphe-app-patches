@@ -45,7 +45,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Transforms Locket 2.5.2 widget models ({@code Lptg;} / {@code Lovg;} / {@code Lctg;})
+ * Transforms Locket widget models ({@code Lptg;} / {@code Lctg;} and nested view model)
  * at widget renderer entry ({@code Lkug;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
  *
@@ -69,7 +69,7 @@ public final class LocketCustomWidget {
 
     /**
      * Clones and masks {@code Lptg;} ({@code WidgetPresentation}) and its nested
-     * {@code Lovg;} ({@code WidgetView}) according to the active custom widget settings.
+     * view model according to the active custom widget settings.
      * Fails open by returning {@code presentation} unchanged on any error or when inactive.
      */
     public static Object transformPresentation(Context context, Object presentation) {

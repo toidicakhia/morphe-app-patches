@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
@@ -225,6 +226,49 @@ class LocketFontsTest {
         long ver1 = Long.parseLong(sigV1.substring(sigV1.lastIndexOf(':') + 1));
         long ver2 = Long.parseLong(sigV2.substring(sigV2.lastIndexOf(':') + 1));
         assertTrue(ver2 > ver1, "Version must be strictly monotonic: " + ver1 + " -> " + ver2);
+    }
+
+    @Test
+    void loadCustomImportedCacheNegativeCachesMissingAndFailingFontsUntilVersionBumps(@TempDir File tempDir)
+            throws Exception {
+        LocketFonts.clearCacheForTest();
+        try {
+            File missing = new File(tempDir, "missing.ttf");
+            AtomicInteger loaderCalls = new AtomicInteger(0);
+            assertNull(LocketFonts.loadCustomImportedCache(missing, f -> {
+                loaderCalls.incrementAndGet();
+                return null;
+            }));
+            assertTrue(LocketFonts.isCustomFontLoadNegativeCachedForTest());
+            assertEquals(0, loaderCalls.get());
+
+            // Subsequent render attempts short-circuit without touching disk or invoking loader
+            assertNull(LocketFonts.loadCustomImportedCache(missing, f -> {
+                loaderCalls.incrementAndGet();
+                return null;
+            }));
+            assertEquals(0, loaderCalls.get());
+
+            // Version bump invalidates negative cache so a valid-header corrupt file is tried once
+            LocketFonts.bumpCustomFontVersionForTest();
+            File corrupt = new File(tempDir, "corrupt.ttf");
+            Files.write(corrupt.toPath(), new byte[]{0x00, 0x01, 0x00, 0x00, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
+            assertNull(LocketFonts.loadCustomImportedCache(corrupt, f -> {
+                loaderCalls.incrementAndGet();
+                throw new RuntimeException("bad font");
+            }));
+            assertEquals(1, loaderCalls.get());
+            assertTrue(LocketFonts.isCustomFontLoadNegativeCachedForTest());
+
+            // Repeated call with same version does not retry loader
+            assertNull(LocketFonts.loadCustomImportedCache(corrupt, f -> {
+                loaderCalls.incrementAndGet();
+                throw new RuntimeException("bad font");
+            }));
+            assertEquals(1, loaderCalls.get());
+        } finally {
+            LocketFonts.clearCacheForTest();
+        }
     }
 
     @Test

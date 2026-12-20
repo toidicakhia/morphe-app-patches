@@ -423,4 +423,38 @@ class LocketLoggerTest {
         assertEquals(LocketLogger.MAX_SHARE_CHARS, truncated.length());
         assertTrue(truncated.endsWith("END"));
     }
+
+    @Test
+    void sanitizeRedactsPasswordAndClientSecretJsonFields() {
+        String raw = "{\"password\":\"hunter2secret\",\"client_secret\":\"cs_top_secret\"}";
+        String clean = LocketLogger.sanitize(raw);
+        assertFalse(clean.contains("hunter2secret"));
+        assertFalse(clean.contains("cs_top_secret"));
+        assertTrue(clean.contains("\"password\":\"<redacted>\""));
+        assertTrue(clean.contains("\"client_secret\":\"<redacted>\""));
+    }
+
+    @Test
+    void loadRecentLinesDropsStaleLinesWhenClearGenerationAdvances(@TempDir java.nio.file.Path tempDir)
+            throws Exception {
+        File file = tempDir.resolve("stale.log").toFile();
+        Files.write(file.toPath(), "old-pre-clear-line\n".getBytes(StandardCharsets.UTF_8));
+        long staleGeneration = LocketLogger.clearGenerationForTest();
+        LocketLogger.clear();
+        LocketLogger.loadRecentLinesForTest(file, staleGeneration);
+        assertEquals("", LocketLogger.recentText(),
+                "Stale init load must not resurrect pre-clear lines after clear()");
+
+        long currentGeneration = LocketLogger.clearGenerationForTest();
+        LocketLogger.loadRecentLinesForTest(file, currentGeneration);
+        assertTrue(LocketLogger.recentText().contains("old-pre-clear-line"));
+    }
+
+    @Test
+    void uploadDebugQueriesOnlyContentScheme() {
+        assertTrue(LocketUploadDebug.shouldQueryScheme("content"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme("file"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme("http"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme(null));
+    }
 }

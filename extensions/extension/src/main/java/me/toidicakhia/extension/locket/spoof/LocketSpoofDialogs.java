@@ -158,6 +158,13 @@ public final class LocketSpoofDialogs {
     // Pure-Java validation & formatting helpers (unit-testable)
     // ------------------------------------------------------------------
 
+    static long applyDatePickerSelection(long currentMillis, int year, int month, int dayOfMonth) {
+        Calendar updated = Calendar.getInstance();
+        updated.setTimeInMillis(currentMillis);
+        updated.set(year, month, dayOfMonth);
+        return updated.getTimeInMillis();
+    }
+
     static double parseCoordinate(String raw, double min, double max) {
         if (raw == null) {
             return Double.NaN;
@@ -1209,12 +1216,8 @@ public final class LocketSpoofDialogs {
                         hostActivity,
                         android.R.style.Theme_Material_Dialog_Alert,
                         (view, year, month, dayOfMonth) -> {
-                            Calendar updated = Calendar.getInstance();
-                            updated.setTimeInMillis(selectedMillis.get());
-                            updated.set(Calendar.YEAR, year);
-                            updated.set(Calendar.MONTH, month);
-                            updated.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-                            selectedMillis.set(updated.getTimeInMillis());
+                            selectedMillis.set(applyDatePickerSelection(
+                                    selectedMillis.get(), year, month, dayOfMonth));
                             setSwitchCheckedProgrammatically(enabledSwitch, true);
                             refreshDisplay();
                         },

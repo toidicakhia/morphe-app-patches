@@ -125,11 +125,15 @@ public final class LocketFonts {
         final Typeface typeface;
         final long mtime;
         final long version;
+        final long failedVersion;
+        final long failedMtime;
 
-        CustomFontCache(Typeface typeface, long mtime, long version) {
+        CustomFontCache(Typeface typeface, long mtime, long version, long failedVersion, long failedMtime) {
             this.typeface = typeface;
             this.mtime = mtime;
             this.version = version;
+            this.failedVersion = failedVersion;
+            this.failedMtime = failedMtime;
         }
     }
 
@@ -147,7 +151,7 @@ public final class LocketFonts {
     private static final AtomicLong CUSTOM_FONT_VERSION = new AtomicLong(0L);
 
     private static volatile CustomFontCache customFontCache =
-            new CustomFontCache(null, -1L, 0L);
+            new CustomFontCache(null, -1L, 0L, -1L, -1L);
     private static volatile Handler cachedMainHandler;
 
     private LocketFonts() {
@@ -196,7 +200,7 @@ public final class LocketFonts {
     }
 
     /**
-     * Maps a CSS/Compose font weight to Locket 2.5.2's bundled {@code res/font/proxima_soft*}
+     * Maps a CSS/Compose font weight to Locket's bundled {@code res/font/proxima_soft*}
      * resource name.
      */
     public static String proximaSoftResourceName(int weight) {
@@ -213,7 +217,7 @@ public final class LocketFonts {
     }
 
     /**
-     * Hooked at entry of Compose's {@code ResourceFont} loader ({@code Lxz.f}).
+     * Hooked at entry of Compose's {@code ResourceFont} loader ({@code Ln00.d}).
      *
      * <p>Returns {@code null} when the custom font patch is unapplied, paused, or set to
      * {@link #FAMILY_DEFAULT} so stock Proxima Soft is preserved everywhere.
@@ -526,7 +530,7 @@ public final class LocketFonts {
             });
             if (ok && parsedHolder[0] != null) {
                 customFontCache = new CustomFontCache(
-                        parsedHolder[0], dest.lastModified(), CUSTOM_FONT_VERSION.get());
+                        parsedHolder[0], dest.lastModified(), CUSTOM_FONT_VERSION.get(), -1L, -1L);
             }
             return ok;
         } catch (Throwable t) {
@@ -635,7 +639,7 @@ public final class LocketFonts {
         }
         long nextVersion = CUSTOM_FONT_VERSION.incrementAndGet();
         evictCustomFontCacheEntries();
-        customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion);
+        customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion, -1L, -1L);
         return true;
     }
 
@@ -833,10 +837,19 @@ public final class LocketFonts {
         return snapshot.typeface;
     }
 
+    @FunctionalInterface
+    interface CustomFontLoader {
+        Typeface load(File file);
+    }
+
     private static CustomFontCache loadCustomImportedCache(Context context) {
         CustomFontCache snapshot = customFontCache;
         if (snapshot.typeface != null) {
             return snapshot;
+        }
+        long currentVersion = CUSTOM_FONT_VERSION.get();
+        if (snapshot.failedVersion == currentVersion) {
+            return null;
         }
         Context ctx = context != null ? context : LocketSettings.getAppContext();
         if (ctx == null) {
@@ -847,23 +860,38 @@ public final class LocketFonts {
             return null;
         }
         File dest = new File(filesDir, CUSTOM_FONT_FILENAME);
-        if (!hasValidFontFile(dest)) {
+        return loadCustomImportedCache(dest, file -> Typeface.createFromFile(file));
+    }
+
+    static CustomFontCache loadCustomImportedCache(File dest, CustomFontLoader loader) {
+        CustomFontCache snapshot = customFontCache;
+        if (snapshot.typeface != null) {
+            return snapshot;
+        }
+        long currentVersion = CUSTOM_FONT_VERSION.get();
+        if (snapshot.failedVersion == currentVersion) {
+            return null;
+        }
+        if (dest == null || !hasValidFontFile(dest)) {
+            customFontCache = new CustomFontCache(null, -1L, currentVersion, currentVersion, -1L);
             return null;
         }
         long mtime = dest.lastModified();
         try {
-            Typeface loaded = Typeface.createFromFile(dest);
+            Typeface loaded = loader.load(dest);
             if (loaded == null || loaded == Typeface.DEFAULT) {
+                customFontCache = new CustomFontCache(null, mtime, currentVersion, currentVersion, mtime);
                 return null;
             }
             long version = snapshot.mtime == mtime
                     ? snapshot.version
                     : CUSTOM_FONT_VERSION.incrementAndGet();
-            CustomFontCache next = new CustomFontCache(loaded, mtime, version);
+            CustomFontCache next = new CustomFontCache(loaded, mtime, version, -1L, -1L);
             customFontCache = next;
             return next;
         } catch (Throwable t) {
             LocketLogger.d(TAG, "Custom font load failed: " + t.getMessage());
+            customFontCache = new CustomFontCache(null, mtime, currentVersion, currentVersion, mtime);
             return null;
         }
     }
@@ -893,9 +921,18 @@ public final class LocketFonts {
         return null;
     }
 
+    static boolean isCustomFontLoadNegativeCachedForTest() {
+        CustomFontCache snapshot = customFontCache;
+        return snapshot.typeface == null && snapshot.failedVersion == CUSTOM_FONT_VERSION.get();
+    }
+
+    static long bumpCustomFontVersionForTest() {
+        return CUSTOM_FONT_VERSION.incrementAndGet();
+    }
+
     static void clearCacheForTest() {
         PROXIMA_CACHE.clear();
         TYPEFACE_CACHE.clear();
-        customFontCache = new CustomFontCache(null, -1L, 0L);
+        customFontCache = new CustomFontCache(null, -1L, 0L, -1L, -1L);
     }
 }
