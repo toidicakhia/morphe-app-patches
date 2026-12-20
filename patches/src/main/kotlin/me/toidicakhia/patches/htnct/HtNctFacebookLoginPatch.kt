@@ -1,7 +1,6 @@
 package me.toidicakhia.patches.htnct
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -25,7 +24,7 @@ private const val FB_INITIAL_STATE = 1
 val htNctFacebookLoginPatch = bytecodePatch(
     name = "Fix Facebook login",
     description = "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
-    default = true
+    default = true,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
 
@@ -33,11 +32,11 @@ val htNctFacebookLoginPatch = bytecodePatch(
         val method = HtNctFacebookLoginBehaviorFingerprint.matchSingle().method
         val behaviorStore = method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT &&
-                    getReference<FieldReference>()?.let { ref ->
-                        ref.definingClass == FB_LOGIN_REQUEST &&
-                                ref.name == FB_LOGIN_BEHAVIOR_FIELD &&
-                                ref.type == "I"
-                    } == true
+                getReference<FieldReference>()?.let { ref ->
+                    ref.definingClass == FB_LOGIN_REQUEST &&
+                        ref.name == FB_LOGIN_BEHAVIOR_FIELD &&
+                        ref.type == "I"
+                } == true
         }
         // Insert before the original store: v0 becomes WEB_ONLY and the
         // original iput writes it into field a. Restore v0 to 1 afterwards so

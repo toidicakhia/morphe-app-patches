@@ -42,11 +42,8 @@ internal object PhoneNavStatusGateFingerprint : Fingerprint(
     },
 )
 
-internal object VoiceReplyStoreFingerprint : Fingerprint(
-    name = "<init>",
-    parameters = listOf("Landroid/content/Context;"),
-    strings = listOf("voice_reply_access"),
-)
+internal object VoiceReplyStoreFingerprint : Fingerprint(name = "<init>",
+    parameters = listOf("Landroid/content/Context;"), strings = listOf("voice_reply_access"))
 
 internal object VoiceNotesGateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -165,12 +162,8 @@ internal object MainActivityRefreshUiFingerprint : Fingerprint(
     ),
 )
 
-internal object MainActivityOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/gnavigation/mobile/MainActivity;",
-    name = "onCreate",
-    returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
-)
+internal object MainActivityOnCreateFingerprint : Fingerprint(definingClass = "Lcom/gnavigation/mobile/MainActivity;",
+    name = "onCreate", returnType = "V", parameters = listOf("Landroid/os/Bundle;"))
 
 internal object SignOutHandlerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),

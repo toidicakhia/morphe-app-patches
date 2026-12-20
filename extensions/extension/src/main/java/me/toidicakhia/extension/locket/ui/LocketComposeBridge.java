@@ -27,7 +27,6 @@ import android.graphics.Canvas;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -36,7 +35,6 @@ import java.lang.reflect.Modifier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -70,107 +68,73 @@ public final class LocketComposeBridge {
 
         // Composer (Lso6;)
         final Method composerStartReplaceGroup; // Lso6;->h0(I)V
-        final Method composerEndGroup;          // Lso6;->r(Z)V
+        final Method composerEndGroup; // Lso6;->r(Z)V
 
         // Snapshot mutable int state (Lc5b;)
-        final Constructor<?> snapshotIntCtor;   // Lc5b;-><init>(I)V
-        final Method snapshotIntGet;            // Lc5b;->h()I
-        final Method snapshotIntSet;            // Lc5b;->i(I)V
+        final Constructor<?> snapshotIntCtor; // Lc5b;-><init>(I)V
+        final Method snapshotIntGet; // Lc5b;->h()I
+        final Method snapshotIntSet; // Lc5b;->i(I)V
 
         // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Ldu;, Leu;)
-        final Object modifierCompanion;         // Lx4a;->a:Lx4a;
-        final Object boxScopeInstance;          // Ldq1;->a:Ldq1;
-        final Class<?> lp1Class;                // Lcq1; (BoxScope)
-        final Class<?> np1Class;                // Leq1; (BoxWithConstraintsScopeImpl)
-        final Method lp1Align;                  // Lcq1;->a(La5a;Leu;)La5a;
-        final Method mp1Align;                  // Ldq1;->a(La5a;Leu;)La5a;
-        final Method mp1MatchParentSize;        // Ldq1;->b(La5a;)La5a;
-        final Method np1Align;                  // Leq1;->a(La5a;Leu;)La5a;
-        final Method np1MaxHeight;              // Leq1;->c()F
-        final Method np1MaxWidth;               // Leq1;->d()F
+        final Object modifierCompanion; // Lx4a;->a:Lx4a;
+        final Object boxScopeInstance; // Ldq1;->a:Ldq1;
+        final Class<?> lp1Class; // Lcq1; (BoxScope)
+        final Class<?> np1Class; // Leq1; (BoxWithConstraintsScopeImpl)
+        final Method lp1Align; // Lcq1;->a(La5a;Leu;)La5a;
+        final Method mp1Align; // Ldq1;->a(La5a;Leu;)La5a;
+        final Method mp1MatchParentSize; // Ldq1;->b(La5a;)La5a;
+        final Method np1Align; // Leq1;->a(La5a;Leu;)La5a;
+        final Method np1MaxHeight; // Leq1;->c()F
+        final Method np1MaxWidth; // Leq1;->d()F
 
         // Alignment singletons (Ldu;)
-        final Object alignTopCenter;            // Ldu;->c:Lpi1; ( 0, -1)
-        final Object alignCenter;               // Ldu;->f:Lpi1; ( 0,  0)
-        final Object alignBottomStart;          // Ldu;->v:Lpi1; (-1,  1)
-        final Object alignBottomEnd;            // Ldu;->X:Lpi1; ( 1,  1)
+        final Object alignTopCenter; // Ldu;->c:Lpi1; ( 0, -1)
+        final Object alignCenter; // Ldu;->f:Lpi1; ( 0,  0)
+        final Object alignBottomStart; // Ldu;->v:Lpi1; (-1,  1)
+        final Object alignBottomEnd; // Ldu;->X:Lpi1; ( 1,  1)
 
         // Padding, Size, Shape, Clip, DrawBehind (Lo0h;, Lpme;, Lupd;, Lkod;, Lzs2;)
-        final Method padding;                   // Lo0h;->L(La5a;FFFF)La5a;
-        final Method sizeWh;                    // Lpme;->n(La5a;FF)La5a;
-        final Method sizeSquare;                // Lpme;->m(La5a;F)La5a;
-        final Object circleShape;               // Lupd;->a:Ltpd;
-        final Method roundedCornerShape;        // Lupd;->a(F)Ltpd;
-        final Method clip;                      // Lkod;->n(La5a;Lcfe;)La5a;
-        final Method drawBehind;                // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final Method padding; // Lo0h;->L(La5a;FFFF)La5a;
+        final Method sizeWh; // Lpme;->n(La5a;FF)La5a;
+        final Method sizeSquare; // Lpme;->m(La5a;F)La5a;
+        final Object circleShape; // Lupd;->a:Ltpd;
+        final Method roundedCornerShape; // Lupd;->a(F)Ltpd;
+        final Method clip; // Lkod;->n(La5a;Lcfe;)La5a;
+        final Method drawBehind; // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
-        final Method clickable;                 // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
-        final Method clickableNoIndication;     // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
-        final Method combinedClickable;         // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
+        final Method clickable; // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
+        final Method clickableNoIndication; // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
+        final Method combinedClickable; // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
 
         // Composables & DrawScope (Lqp1;, Lmq4;, Ldq0;, Lyb2;, Ldx;, Lza4;)
-        final Method emitBox;                   // Lqp1;->a(La5a;Lso6;I)V
-        final Method drawScopeContext;          // Lmq4;->B0()Ldq0;
-        final Method drawContextCanvas;         // Ldq0;->B()Lyb2;
-        final Method drawContextSize;           // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
-        final Method nativeCanvas;              // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
-        final Method density;                   // Lza4;->d()F
+        final Method emitBox; // Lqp1;->a(La5a;Lso6;I)V
+        final Method drawScopeContext; // Lmq4;->B0()Ldq0;
+        final Method drawContextCanvas; // Ldq0;->B()Lyb2;
+        final Method drawContextSize; // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
+        final Method nativeCanvas; // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
+        final Method density; // Lza4;->d()F
 
         // Animation (Ld60;, Ledh;, Leu4;, Lrve;)
-        final Method animateFloatAsState;       // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
-        final Method tween;                     // Ledh;->n0(IILnt4;I)Lkzf;
-        final Object cubicEaseOut;              // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
-        final Method stateGetValue;             // Lrve;->getValue()Ljava/lang/Object;
+        final Method animateFloatAsState; // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
+        final Method tween; // Ledh;->n0(IILnt4;I)Lkzf;
+        final Object cubicEaseOut; // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
+        final Method stateGetValue; // Lrve;->getValue()Ljava/lang/Object;
 
         // GraphicsLayer draw-phase alpha (Ljf8;, Lk4d;) — optional, falls back to null
-        final Method graphicsLayer;             // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
-        final Method graphicsLayerSetAlpha;     // Lk4d;->b(F)V
+        final Method graphicsLayer; // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final Method graphicsLayerSetAlpha; // Lk4d;->b(F)V
 
-        Handles(
-                Object kotlinUnit,
-                Method composerStartReplaceGroup,
-                Method composerEndGroup,
-                Constructor<?> snapshotIntCtor,
-                Method snapshotIntGet,
-                Method snapshotIntSet,
-                Object modifierCompanion,
-                Object boxScopeInstance,
-                Class<?> lp1Class,
-                Class<?> np1Class,
-                Method lp1Align,
-                Method mp1Align,
-                Method mp1MatchParentSize,
-                Method np1Align,
-                Method np1MaxHeight,
-                Method np1MaxWidth,
-                Object alignTopCenter,
-                Object alignCenter,
-                Object alignBottomStart,
-                Object alignBottomEnd,
-                Method padding,
-                Method sizeWh,
-                Method sizeSquare,
-                Object circleShape,
-                Method roundedCornerShape,
-                Method clip,
-                Method drawBehind,
-                Method clickable,
-                Method clickableNoIndication,
-                Method combinedClickable,
-                Method emitBox,
-                Method drawScopeContext,
-                Method drawContextCanvas,
-                Method drawContextSize,
-                Method nativeCanvas,
-                Method density,
-                Method animateFloatAsState,
-                Method tween,
-                Object cubicEaseOut,
-                Method stateGetValue,
-                Method graphicsLayer,
-                Method graphicsLayerSetAlpha
-        ) {
+        Handles(Object kotlinUnit, Method composerStartReplaceGroup, Method composerEndGroup,
+                Constructor<?> snapshotIntCtor, Method snapshotIntGet, Method snapshotIntSet, Object modifierCompanion,
+                Object boxScopeInstance, Class<?> lp1Class, Class<?> np1Class, Method lp1Align, Method mp1Align,
+                Method mp1MatchParentSize, Method np1Align, Method np1MaxHeight, Method np1MaxWidth,
+                Object alignTopCenter, Object alignCenter, Object alignBottomStart, Object alignBottomEnd,
+                Method padding, Method sizeWh, Method sizeSquare, Object circleShape, Method roundedCornerShape,
+                Method clip, Method drawBehind, Method clickable, Method clickableNoIndication,
+                Method combinedClickable, Method emitBox, Method drawScopeContext, Method drawContextCanvas,
+                Method drawContextSize, Method nativeCanvas, Method density, Method animateFloatAsState, Method tween,
+                Object cubicEaseOut, Method stateGetValue, Method graphicsLayer, Method graphicsLayerSetAlpha) {
             this.kotlinUnit = kotlinUnit;
             this.composerStartReplaceGroup = composerStartReplaceGroup;
             this.composerEndGroup = composerEndGroup;
@@ -359,8 +323,7 @@ public final class LocketComposeBridge {
                     initAttempted = true;
                 } catch (NoSuchMethodException e) {
                     throw new IllegalArgumentException(
-                            "Test tick state must declare public int h() and public void i(int)", e
-                    );
+                            "Test tick state must declare public int h() and public void i(int)", e);
                 }
             }
         }
@@ -381,13 +344,10 @@ public final class LocketComposeBridge {
     private static volatile MainThreadPoster mainThreadPosterForTest;
 
     // Small bounded caches to prevent per-recomposition allocations
-    private static final ConcurrentHashMap<Integer, Object> ROUNDED_SHAPE_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Integer, Object> TWEEN_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Object> ROUNDED_SHAPE_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Object> TWEEN_CACHE = new ConcurrentHashMap<>();
 
-    private LocketComposeBridge() {
-    }
+    private LocketComposeBridge() {}
 
     // -------------------------------------------------------------------------
     // 1. Activity tracking (zero polling)
@@ -441,47 +401,43 @@ public final class LocketComposeBridge {
         if (app == null || !LIFECYCLE_REGISTERED.compareAndSet(false, true)) {
             return;
         }
-        Application.ActivityLifecycleCallbacks callbacks =
-                new Application.ActivityLifecycleCallbacks() {
-                    @Override
-                    public void onActivityCreated(Activity a, Bundle savedInstanceState) {
-                        if (getTrackedActivity() == null) {
-                            trackedActivityRef = new WeakReference<>(a);
-                        }
-                    }
+        Application.ActivityLifecycleCallbacks callbacks = new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity a, Bundle savedInstanceState) {
+                if (getTrackedActivity() == null) {
+                    trackedActivityRef = new WeakReference<>(a);
+                }
+            }
 
-                    @Override
-                    public void onActivityStarted(Activity a) {
-                        if (getTrackedActivity() == null) {
-                            trackedActivityRef = new WeakReference<>(a);
-                        }
-                    }
+            @Override
+            public void onActivityStarted(Activity a) {
+                if (getTrackedActivity() == null) {
+                    trackedActivityRef = new WeakReference<>(a);
+                }
+            }
 
-                    @Override
-                    public void onActivityResumed(Activity a) {
-                        trackedActivityRef = new WeakReference<>(a);
-                    }
+            @Override
+            public void onActivityResumed(Activity a) {
+                trackedActivityRef = new WeakReference<>(a);
+            }
 
-                    @Override
-                    public void onActivityPaused(Activity a) {
-                    }
+            @Override
+            public void onActivityPaused(Activity a) {}
 
-                    @Override
-                    public void onActivityStopped(Activity a) {
-                    }
+            @Override
+            public void onActivityStopped(Activity a) {}
 
-                    @Override
-                    public void onActivitySaveInstanceState(Activity a, Bundle outState) {
-                    }
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
 
-                    @Override
-                    public void onActivityDestroyed(Activity a) {
-                        WeakReference<Activity> currentRef = trackedActivityRef;
-                        if (currentRef != null && currentRef.get() == a) {
-                            trackedActivityRef = null;
-                        }
-                    }
-                };
+            @Override
+            public void onActivityDestroyed(Activity a) {
+                WeakReference<Activity> currentRef = trackedActivityRef;
+                if (currentRef != null && currentRef.get() == a) {
+                    trackedActivityRef = null;
+                }
+            }
+        };
         try {
             app.registerActivityLifecycleCallbacks(callbacks);
             registeredCallbacks = callbacks;
@@ -570,11 +526,8 @@ public final class LocketComposeBridge {
         notifyHistoryChanged();
     }
 
-    private static void scheduleTickIncrement(
-            AtomicBoolean pendingFlag,
-            Runnable flushRunnable,
-            Runnable directIncrement
-    ) {
+    private static void scheduleTickIncrement(AtomicBoolean pendingFlag,
+            Runnable flushRunnable, Runnable directIncrement) {
         MainThreadPoster testPoster = mainThreadPosterForTest;
         if (testPoster != null) {
             if (!pendingFlag.compareAndSet(false, true)) {
@@ -905,9 +858,7 @@ public final class LocketComposeBridge {
     /**
      * Applies {@code Modifier.padding(start, top, end, bottom)} in dp ({@code Lo0h;->L}).
      */
-    public static Object padding(
-            Object mod, float startDp, float topDp, float endDp, float bottomDp
-    ) {
+    public static Object padding(Object mod, float startDp, float topDp, float endDp, float bottomDp) {
         if (mod == null) {
             return null;
         }
@@ -1020,10 +971,7 @@ public final class LocketComposeBridge {
      */
     public static boolean supportsGraphicsLayerAlpha() {
         Handles h = ensureHandles();
-        return h != null
-                && h.graphicsLayer != null
-                && h.graphicsLayerSetAlpha != null
-                && h.stateGetValue != null;
+        return h != null && h.graphicsLayer != null && h.graphicsLayerSetAlpha != null && h.stateGetValue != null;
     }
 
     /**
@@ -1036,10 +984,7 @@ public final class LocketComposeBridge {
             return modifier;
         }
         Handles h = ensureHandles();
-        if (h == null
-                || h.graphicsLayer == null
-                || h.graphicsLayerSetAlpha == null
-                || h.stateGetValue == null) {
+        if (h == null || h.graphicsLayer == null || h.graphicsLayerSetAlpha == null || h.stateGetValue == null) {
             return modifier;
         }
         try {
@@ -1079,9 +1024,7 @@ public final class LocketComposeBridge {
      * Applies {@code Modifier.clickable(enabled, onClickLabel, role = null, onClick)} with
      * Compose's local indication ({@code Landroidx/compose/foundation/b;->c}).
      */
-    public static Object clickable(
-            Object mod, String contentDescription, boolean enabled, Runnable onClick
-    ) {
+    public static Object clickable(Object mod, String contentDescription, boolean enabled, Runnable onClick) {
         if (mod == null || onClick == null) {
             return mod;
         }
@@ -1113,9 +1056,7 @@ public final class LocketComposeBridge {
         }
         try {
             Object action = adaptRunnable(onClick, h.kotlinUnit);
-            return h.clickableNoIndication.invoke(
-                    null, mod, null, null, Boolean.TRUE, null, null, action
-            );
+            return h.clickableNoIndication.invoke(null, mod, null, null, Boolean.TRUE, null, null, action);
         } catch (Throwable error) {
             safeLogWarning("clickableNoIndication failed", error);
             return mod;
@@ -1126,13 +1067,8 @@ public final class LocketComposeBridge {
      * Applies {@code Modifier.combinedClickable} supporting enabled state, content description,
      * optional long-press, and click ({@code Landroidx/compose/foundation/b;->d}).
      */
-    public static Object combinedClickable(
-            Object mod,
-            String contentDescription,
-            boolean enabled,
-            Runnable onLongClick,
-            Runnable onClick
-    ) {
+    public static Object combinedClickable(Object mod, String contentDescription, boolean enabled,
+            Runnable onLongClick, Runnable onClick) {
         if (mod == null || onClick == null) {
             return mod;
         }
@@ -1141,21 +1077,10 @@ public final class LocketComposeBridge {
             return mod;
         }
         try {
-            Object longClickFn = onLongClick != null
-                    ? adaptRunnable(onLongClick, h.kotlinUnit)
-                    : null;
+            Object longClickFn = onLongClick != null ? adaptRunnable(onLongClick, h.kotlinUnit) : null;
             Object clickFn = adaptRunnable(onClick, h.kotlinUnit);
-            return h.combinedClickable.invoke(
-                    null,
-                    mod,
-                    null,
-                    enabled,
-                    contentDescription,
-                    longClickFn,
-                    null,
-                    clickFn,
-                    0
-            );
+            return h.combinedClickable.invoke(null, mod, null, enabled, contentDescription, longClickFn, null,
+                    clickFn, 0);
         } catch (Throwable error) {
             safeLogWarning("combinedClickable failed", error);
             return mod;
@@ -1200,17 +1125,8 @@ public final class LocketComposeBridge {
                 return target;
             }
             String safeLabel = label != null ? label : "FloatAnimation";
-            Object state = h.animateFloatAsState.invoke(
-                    null,
-                    target,
-                    tweenSpec,
-                    DEFAULT_VISIBILITY_THRESHOLD,
-                    safeLabel,
-                    null,
-                    composer,
-                    0,
-                    0
-            );
+            Object state = h.animateFloatAsState.invoke(null, target, tweenSpec, DEFAULT_VISIBILITY_THRESHOLD,
+                    safeLabel, null, composer, 0, 0);
             if (state == null) {
                 return target;
             }
@@ -1352,9 +1268,7 @@ public final class LocketComposeBridge {
 
         // Padding, Size, Shape, Clip, DrawBehind
         Class<?> zxgClass = Class.forName("o0h");
-        Method padding = zxgClass.getDeclaredMethod(
-                "L", u3aClass, float.class, float.class, float.class, float.class
-        );
+        Method padding = zxgClass.getDeclaredMethod("L", u3aClass, float.class, float.class, float.class, float.class);
         Class<?> zkeClass = Class.forName("pme");
         Method sizeWh = zkeClass.getDeclaredMethod("n", u3aClass, float.class, float.class);
         Method sizeSquare = zkeClass.getDeclaredMethod("m", u3aClass, float.class);
@@ -1375,17 +1289,12 @@ public final class LocketComposeBridge {
         Class<?> kcaClass = Class.forName("qda");
         Class<?> v78Class = Class.forName("q88");
         Class<?> z8dClass = Class.forName("lad");
-        Method clickable = foundationBClass.getDeclaredMethod(
-                "c", u3aClass, boolean.class, String.class, z8dClass, fn0Class, int.class
-        );
-        Method clickableNoIndication = foundationBClass.getDeclaredMethod(
-                "a", u3aClass, kcaClass, v78Class, boolean.class, String.class, z8dClass,
-                fn0Class
-        );
-        Method combinedClickable = foundationBClass.getDeclaredMethod(
-                "d", u3aClass, kcaClass, boolean.class, String.class,
-                fn0Class, fn0Class, fn0Class, int.class
-        );
+        Method clickable = foundationBClass.getDeclaredMethod("c", u3aClass, boolean.class, String.class, z8dClass,
+                fn0Class, int.class);
+        Method clickableNoIndication = foundationBClass.getDeclaredMethod("a", u3aClass, kcaClass, v78Class,
+                boolean.class, String.class, z8dClass, fn0Class);
+        Method combinedClickable = foundationBClass.getDeclaredMethod("d", u3aClass, kcaClass, boolean.class,
+                String.class, fn0Class, fn0Class, fn0Class, int.class);
 
         // Composables & DrawScope
         Class<?> zo1Class = Class.forName("qp1");
@@ -1408,17 +1317,8 @@ public final class LocketComposeBridge {
         // Animation
         Class<?> n50Class = Class.forName("d60");
         Class<?> r60Class = Class.forName("j70");
-        Method animateFloatAsState = n50Class.getDeclaredMethod(
-                "b",
-                float.class,
-                r60Class,
-                float.class,
-                String.class,
-                fn1Class,
-                go6Class,
-                int.class,
-                int.class
-        );
+        Method animateFloatAsState = n50Class.getDeclaredMethod("b", float.class, r60Class, float.class, String.class,
+                fn1Class, go6Class, int.class, int.class);
 
         Class<?> rahClass = Class.forName("edh");
         Class<?> nt4Class = Class.forName("cu4");
@@ -1444,50 +1344,12 @@ public final class LocketComposeBridge {
             safeLogWarning("Compose graphicsLayer alpha reflection unavailable", error);
         }
 
-        return new Handles(
-                kotlinUnit,
-                composerStart,
-                composerEnd,
-                v3bCtor,
-                v3bGet,
-                v3bSet,
-                modifierCompanion,
-                boxScopeInstance,
-                lp1Class,
-                np1Class,
-                lp1Align,
-                mp1Align,
-                mp1MatchParentSize,
-                np1Align,
-                np1MaxHeight,
-                np1MaxWidth,
-                alignTopCenter,
-                alignCenter,
-                alignBottomStart,
-                alignBottomEnd,
-                padding,
-                sizeWh,
-                sizeSquare,
-                circleShape,
-                roundedCornerShape,
-                clip,
-                drawBehind,
-                clickable,
-                clickableNoIndication,
-                combinedClickable,
-                emitBox,
-                drawScopeContext,
-                drawContextCanvas,
-                drawContextSize,
-                nativeCanvas,
-                density,
-                animateFloatAsState,
-                tween,
-                cubicEaseOut,
-                stateGetValue,
-                graphicsLayer,
-                graphicsLayerSetAlpha
-        );
+        return new Handles(kotlinUnit, composerStart, composerEnd, v3bCtor, v3bGet, v3bSet, modifierCompanion,
+                boxScopeInstance, lp1Class, np1Class, lp1Align, mp1Align, mp1MatchParentSize, np1Align, np1MaxHeight,
+                np1MaxWidth, alignTopCenter, alignCenter, alignBottomStart, alignBottomEnd, padding, sizeWh, sizeSquare,
+                circleShape, roundedCornerShape, clip, drawBehind, clickable, clickableNoIndication, combinedClickable,
+                emitBox, drawScopeContext, drawContextCanvas, drawContextSize, nativeCanvas, density,
+                animateFloatAsState, tween, cubicEaseOut, stateGetValue, graphicsLayer, graphicsLayerSetAlpha);
     }
 
     /**
@@ -1498,7 +1360,7 @@ public final class LocketComposeBridge {
     static Object resolveKotlinUnit() {
         try {
             Class<?> unitClass = Class.forName("kotlin.Unit");
-            for (String candidate : new String[]{"a", "INSTANCE"}) {
+            for (String candidate : new String[] {"a", "INSTANCE"}) {
                 try {
                     Field f = unitClass.getDeclaredField(candidate);
                     if (Modifier.isStatic(f.getModifiers()) && f.getType() == unitClass) {
@@ -1566,9 +1428,7 @@ public final class LocketComposeBridge {
         return unitResult;
     }
 
-    static Object dispatchGraphicsLayerAlpha(
-            Object graphicsLayerScope, Object floatState, Handles handles
-    ) {
+    static Object dispatchGraphicsLayerAlpha(Object graphicsLayerScope, Object floatState, Handles handles) {
         if (graphicsLayerScope == null || handles == null || handles.graphicsLayerSetAlpha == null) {
             return handles != null ? handles.kotlinUnit : null;
         }
@@ -1628,8 +1488,7 @@ public final class LocketComposeBridge {
      * on the runtime classpath load cleanly while Android ART gets direct zero-Proxy dispatch.
      */
     private static final class KotlinAdapters {
-        private KotlinAdapters() {
-        }
+        private KotlinAdapters() {}
 
         static Object wrapRunnable(Runnable action, Object unitResult) {
             return new RunnableFunction0(action, unitResult);
@@ -1643,8 +1502,7 @@ public final class LocketComposeBridge {
             return new GraphicsLayerAlphaFunction1(floatState, handles);
         }
 
-        private static final class RunnableFunction0
-                implements kotlin.jvm.functions.Function0<Object> {
+        private static final class RunnableFunction0 implements kotlin.jvm.functions.Function0<Object> {
             private final Runnable action;
             private final Object unitResult;
 
@@ -1659,8 +1517,7 @@ public final class LocketComposeBridge {
             }
         }
 
-        private static final class DrawBehindFunction1
-                implements kotlin.jvm.functions.Function1<Object, Object> {
+        private static final class DrawBehindFunction1 implements kotlin.jvm.functions.Function1<Object, Object> {
             private final DrawCallback callback;
             private final Handles handles;
 

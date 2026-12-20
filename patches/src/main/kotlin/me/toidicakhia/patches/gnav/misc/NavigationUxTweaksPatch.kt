@@ -26,25 +26,14 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 private const val MAIN_ACTIVITY_DESCRIPTOR = "Lcom/gnavigation/mobile/MainActivity;"
 
-internal object PrivacyConsentToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsent(policyVersion="),
-)
+internal object PrivacyConsentToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsent(policyVersion="))
 
-internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsentRecord(version="),
-)
+internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsentRecord(version="))
 
-internal object SignDisplaySwitchFingerprint : Fingerprint(
-    parameters = emptyList(),
-    returnType = "V",
-    strings = listOf("maps.sign_display", "gnavi", "route"),
-)
+internal object SignDisplaySwitchFingerprint : Fingerprint(parameters = emptyList(),
+    returnType = "V", strings = listOf("maps.sign_display", "gnavi", "route"))
 
 @Suppress("unused")
 val gnavNavigationUxTweaksPatch = bytecodePatch(
@@ -127,23 +116,18 @@ private fun BytecodePatchContext.patchPreserveUnpavedRoadSetting() {
     method.setRegisterConstAfter(moveResultIndex, 0)
 }
 
-internal fun resolveConsentGeneration(method: Method): String =
-    method.implementation?.instructions
-        ?.asSequence()
-        ?.filterIsInstance<WideLiteralInstruction>()
-        ?.map { it.wideLiteral }
-        ?.firstOrNull { it > 0L }
-        ?.toString()
-        ?: throw PatchException(
-            "Failed to resolve positive privacy consent generation literal in ${method.definingClass}->${method.name}",
-        )
+internal fun resolveConsentGeneration(method: Method): String = method.implementation?.instructions
+    ?.asSequence()
+    ?.filterIsInstance<WideLiteralInstruction>()
+    ?.map { it.wideLiteral }
+    ?.firstOrNull { it > 0L }
+    ?.toString()
+    ?: throw PatchException(
+        "Failed to resolve positive privacy consent generation literal in ${method.definingClass}->${method.name}",
+    )
 
-internal fun injectForceRoadSignDisplay(
-    method: MutableMethod,
-    stateFlowDesc: String,
-    bothEnumDesc: String,
-    setMethodDesc: String,
-) {
+internal fun injectForceRoadSignDisplay(method: MutableMethod, stateFlowDesc: String,
+    bothEnumDesc: String, setMethodDesc: String) {
     val registerCount = method.implementation?.registerCount
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     if (registerCount < 2) {

@@ -23,8 +23,7 @@ package me.toidicakhia.extension.locket.camera;
 import android.app.Activity;
 
 public final class LocketGridOverlay {
-    private LocketGridOverlay() {
-    }
+    private LocketGridOverlay() {}
 
     /** Triggers an immediate Compose viewfinder recompose for grid state changes. */
     public static void apply(Activity activity) {

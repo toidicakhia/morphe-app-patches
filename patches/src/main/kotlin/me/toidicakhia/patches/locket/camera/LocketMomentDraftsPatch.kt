@@ -41,8 +41,8 @@ private const val DRAFT_OVERLAY =
 val locketMomentDraftsPatch = bytecodePatch(
     name = "Moment drafts",
     description = "Saves captured photo and video moments locally so you can reload them into " +
-            "the post-capture composer later. Manage saved drafts in Locket Extra.",
-    default = true
+        "the post-capture composer later. Manage saved drafts in Locket Extra.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -55,10 +55,8 @@ val locketMomentDraftsPatch = bytecodePatch(
             addInstruction(2, "invoke-static {p0}, $DRAFT_STORE->init(Landroid/content/Context;)V")
         }
 
-        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $DRAFT_OVERLAY->attach(Landroid/app/Activity;)V"
-        )
+        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {p0}, $DRAFT_OVERLAY->attach(Landroid/app/Activity;)V")
 
         // Lpm2.<init>: regs=17, locals=11, paramRegs=6, p0=v11.
         // Use invoke-static/range {p0 .. p0} so register indices stay safe across versions
@@ -68,10 +66,8 @@ val locketMomentDraftsPatch = bytecodePatch(
             if (returnIndex < 0) {
                 throw PatchException("CaptureViewModel constructor has no return-void.")
             }
-            addInstruction(
-                returnIndex,
-                "invoke-static/range {p0 .. p0}, $DRAFT_CONTROLLER->onCaptureViewModelCreated(Ljava/lang/Object;)V"
-            )
+            addInstruction(returnIndex,
+                "invoke-static/range {p0 .. p0}, $DRAFT_CONTROLLER->onCaptureViewModelCreated(Ljava/lang/Object;)V")
         }
 
         // Lem2.<init>: regs=20, locals=0, paramRegs=20, p0=v0.
@@ -81,10 +77,8 @@ val locketMomentDraftsPatch = bytecodePatch(
             if (returnIndex < 0) {
                 throw PatchException("CaptureState constructor has no return-void.")
             }
-            addInstruction(
-                returnIndex,
-                "invoke-static/range {p0 .. p0}, $DRAFT_CONTROLLER->onCaptureStateUpdated(Ljava/lang/Object;)V"
-            )
+            addInstruction(returnIndex,
+                "invoke-static/range {p0 .. p0}, $DRAFT_CONTROLLER->onCaptureStateUpdated(Ljava/lang/Object;)V")
         }
     }
 }

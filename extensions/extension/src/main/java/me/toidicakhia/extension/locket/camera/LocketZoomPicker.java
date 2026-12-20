@@ -24,7 +24,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -34,7 +33,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
@@ -72,8 +70,7 @@ public final class LocketZoomPicker {
 
     private static final Object WRAPPER_LOCK = new Object();
     // Values are WeakReferences so wrapper->delegate->key never pins stock lambdas in memory.
-    private static final WeakHashMap<Object, WeakReference<Object>> CLICK_WRAPPERS =
-            new WeakHashMap<>();
+    private static final WeakHashMap<Object, WeakReference<Object>> CLICK_WRAPPERS = new WeakHashMap<>();
 
     private static volatile ClickAdapter clickAdapterForTest;
     private static volatile float lastAppliedRatio = Float.NaN;
@@ -93,8 +90,7 @@ public final class LocketZoomPicker {
     private static volatile boolean kotlinUnitResolved;
     private static volatile Object cachedKotlinUnit;
 
-    private LocketZoomPicker() {
-    }
+    private LocketZoomPicker() {}
 
     public static float[] tapStops() {
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied() && !LocketSettings.isPaused()) {
@@ -257,14 +253,12 @@ public final class LocketZoomPicker {
         boolean standalone = !frontFacing && LocketCameraControls.isStandaloneUltrawide();
         boolean actualUwBound = !frontFacing && LocketCameraControls.isUltrawideBound();
         boolean rapidTap = uptimeMsSafe() - lastTapUptimeMs <= PENDING_RATIO_MS;
-        boolean effectiveUwBound = (rapidTap && pendingUltrawideBound != null)
-                ? pendingUltrawideBound.booleanValue()
-                : actualUwBound;
+        boolean effectiveUwBound =
+                (rapidTap && pendingUltrawideBound != null) ? pendingUltrawideBound.booleanValue() : actualUwBound;
 
         float minZoom = LocketCameraZoom.capturedMinZoom(frontFacing);
         float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
-        if (Float.isNaN(minZoom) || Float.isNaN(maxZoom)
-                || minZoom <= 0f || maxZoom <= 0f) {
+        if (Float.isNaN(minZoom) || Float.isNaN(maxZoom) || minZoom <= 0f || maxZoom <= 0f) {
             minZoom = LocketCameraControls.zoomMinRatio();
             maxZoom = LocketCameraControls.zoomMaxRatio();
         }
@@ -347,9 +341,8 @@ public final class LocketZoomPicker {
     }
 
     private static float computeEffectiveDisplayRatio(boolean frontFacing, float stockRatio) {
-        boolean standaloneUwBound = !frontFacing
-                && LocketCameraControls.isStandaloneUltrawide()
-                && LocketCameraControls.isUltrawideBound();
+        boolean standaloneUwBound =
+                !frontFacing && LocketCameraControls.isStandaloneUltrawide() && LocketCameraControls.isUltrawideBound();
         long elapsed = uptimeMsSafe() - lastTapUptimeMs;
         if (pendingUltrawideBound != null) {
             if (standaloneUwBound == pendingUltrawideBound.booleanValue()) {
@@ -417,8 +410,7 @@ public final class LocketZoomPicker {
                 a.setAccessible(true);
                 b.setAccessible(true);
                 c.setAccessible(true);
-                Constructor<?> ctor = cls.getDeclaredConstructor(
-                        float.class, float.class, float.class);
+                Constructor<?> ctor = cls.getDeclaredConstructor(float.class, float.class, float.class);
                 ctor.setAccessible(true);
                 zoomStateMinField = a;
                 zoomStateMaxField = b;
@@ -426,10 +418,10 @@ public final class LocketZoomPicker {
                 zoomStateCtor = ctor;
                 cachedZoomStateClass = cls;
             }
-            return new float[]{
-                    zoomStateMinField.getFloat(zoomState),
-                    zoomStateMaxField.getFloat(zoomState),
-                    zoomStateRatioField.getFloat(zoomState)
+            return new float[] {
+                zoomStateMinField.getFloat(zoomState),
+                zoomStateMaxField.getFloat(zoomState),
+                zoomStateRatioField.getFloat(zoomState)
             };
         } catch (Throwable ignored) {
             return null;
@@ -471,8 +463,7 @@ public final class LocketZoomPicker {
         }
     }
 
-    private static final class ZoomClickFunction0
-            implements kotlin.jvm.functions.Function0<Object> {
+    private static final class ZoomClickFunction0 implements kotlin.jvm.functions.Function0<Object> {
         final kotlin.jvm.functions.Function0<Object> delegate;
 
         ZoomClickFunction0(kotlin.jvm.functions.Function0<Object> delegate) {
@@ -496,11 +487,10 @@ public final class LocketZoomPicker {
         Object resolved = null;
         try {
             Class<?> unitClass = Class.forName("kotlin.Unit");
-            for (String fieldName : new String[]{"a", "INSTANCE"}) {
+            for (String fieldName : new String[] {"a", "INSTANCE"}) {
                 try {
                     Field f = unitClass.getDeclaredField(fieldName);
-                    if (Modifier.isStatic(f.getModifiers())
-                            && unitClass.isAssignableFrom(f.getType())) {
+                    if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
                         f.setAccessible(true);
                         resolved = f.get(null);
                         if (resolved != null) {
@@ -528,21 +518,16 @@ public final class LocketZoomPicker {
         return "Zoom " + ratioText;
     }
 
-    public static ZoomStep nextStep(
-            float current,
-            float minZoom,
-            float maxZoom,
-            boolean standaloneUltrawide,
-            boolean ultrawideBound,
-            float[] stops) {
+    public static ZoomStep nextStep(float current, float minZoom, float maxZoom, boolean standaloneUltrawide,
+            boolean ultrawideBound, float[] stops) {
         if (stops == null || stops.length == 0) {
             return null;
         }
         float[] sorted = Arrays.copyOf(stops, stops.length);
         Arrays.sort(sorted);
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
-        boolean useStandaloneBranch = standaloneUltrawide
-                && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
+        boolean useStandaloneBranch =
+                standaloneUltrawide && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
 
         if (useStandaloneBranch && ultrawideBound) {
             for (float option : sorted) {

@@ -53,10 +53,8 @@ val locketHideAccountDetailsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {}, $SETTINGS->markHideAccountDetailsPatchApplied()V",
-        )
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {}, $SETTINGS->markHideAccountDetailsPatchApplied()V")
 
         // Liag;.c has registers=37, ins=14 (p0=v23, p5=v28), so 16-bit moves are required to
         // bridge p0/p5 through low scratch registers v0/v1 at index 0.

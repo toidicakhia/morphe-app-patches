@@ -1,12 +1,10 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
-import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
-import me.toidicakhia.patches.gnav.referencesString
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
+import me.toidicakhia.patches.gnav.referencesString
 
 internal object SignatureCertCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -68,19 +66,13 @@ internal object XiaomiTransportFactoryFingerprint : Fingerprint(
     },
 )
 
-internal object XiaomiVelaConfigFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
+internal object XiaomiVelaConfigFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
     returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="),
-)
+    strings = listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="))
 
-internal object XiaomiDirectBleConfigFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
+internal object XiaomiDirectBleConfigFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
     returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="),
-)
+    strings = listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="))
 
 internal object XiaomiDirectTransportFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -98,12 +90,8 @@ internal object XiaomiDirectPairingStoreFingerprint : Fingerprint(
     ),
 )
 
-internal object XiaomiPairingProfileFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiPairingProfile(address="),
-)
+internal object XiaomiPairingProfileFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("XiaomiPairingProfile(address="))
 
 internal object DeviceSettingsStateFingerprint : Fingerprint(
     name = "toString",

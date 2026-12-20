@@ -1,8 +1,5 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -24,13 +21,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
-import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
@@ -42,6 +37,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
+import org.junit.jupiter.api.Test
 
 class BypassIntegrityPatchTest {
     @Test
@@ -133,16 +131,8 @@ class BypassIntegrityPatchTest {
                 emptyList<DebugItem>(),
             ),
         )
-        val fakeClassDef = ImmutableClassDef(
-            "Lx/CertUtil;",
-            AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptySet(),
-            listOf(clinitMethod, targetMethod),
-        )
+        val fakeClassDef = ImmutableClassDef("Lx/CertUtil;", AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value,
+            "Ljava/lang/Object;", emptyList(), null, emptySet(), emptySet(), listOf(clinitMethod, targetMethod))
 
         assertTrue(PhoneSigningCertDerFingerprint.custom?.invoke(targetMethod, fakeClassDef) == true)
 
@@ -157,16 +147,10 @@ class BypassIntegrityPatchTest {
             ) == true,
         )
 
-        val offlineMethod = ImmutableMethod(
-            "Lx/WatchComms;",
-            "i",
-            listOf(ImmutableMethodParameter("Lx/Cont;", emptySet(), null)),
-            "Ljava/lang/Object;",
-            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-            emptySet<Annotation>(),
-            emptySet<HiddenApiRestriction>(),
-            null,
-        )
+        val offlineMethod = ImmutableMethod("Lx/WatchComms;", "i",
+            listOf(ImmutableMethodParameter("Lx/Cont;", emptySet(), null)), "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, emptySet<Annotation>(),
+            emptySet<HiddenApiRestriction>(), null)
         val handshakeMethod = ImmutableMethod(
             "Lx/WatchComms;",
             "y",
@@ -208,10 +192,8 @@ class BypassIntegrityPatchTest {
 
         val insns = method.implementation!!.instructions
         assertEquals(Opcode.CONST_STRING, insns[0].opcode)
-        assertEquals(
-            GNAV_RELEASE_CERT_DER_BASE64,
-            ((insns[0] as ReferenceInstruction).reference as StringReference).string,
-        )
+        assertEquals(GNAV_RELEASE_CERT_DER_BASE64,
+            ((insns[0] as ReferenceInstruction).reference as StringReference).string)
         assertEquals(Opcode.CONST_4, insns[1].opcode)
         assertEquals(Opcode.INVOKE_STATIC, insns[2].opcode)
         val decodeRef = (insns[2] as ReferenceInstruction).reference as MethodReference
@@ -225,18 +207,9 @@ class BypassIntegrityPatchTest {
 
     @Test
     fun `patchInlineXiaomiCertSha1 replaces MessageDigest SHA-1 output after digest call`() {
-        val toByteArrayRef = ImmutableMethodReference(
-            "Landroid/content/pm/Signature;",
-            "toByteArray",
-            emptyList(),
-            "[B",
-        )
-        val digestRef = ImmutableMethodReference(
-            "Ljava/security/MessageDigest;",
-            "digest",
-            listOf("[B"),
-            "[B",
-        )
+        val toByteArrayRef = ImmutableMethodReference("Landroid/content/pm/Signature;", "toByteArray",
+            emptyList(), "[B")
+        val digestRef = ImmutableMethodReference("Ljava/security/MessageDigest;", "digest", listOf("[B"), "[B")
         val implementation: MethodImplementation = ImmutableMethodImplementation(
             14,
             listOf(
@@ -268,10 +241,8 @@ class BypassIntegrityPatchTest {
         assertEquals(9, insns.size)
         assertEquals(Opcode.CONST_STRING, insns[4].opcode)
         assertEquals(6, (insns[4] as OneRegisterInstruction).registerA)
-        assertEquals(
-            GNAV_SIGNATURE_SHA1_BASE64,
-            ((insns[4] as ReferenceInstruction).reference as StringReference).string,
-        )
+        assertEquals(GNAV_SIGNATURE_SHA1_BASE64,
+            ((insns[4] as ReferenceInstruction).reference as StringReference).string)
         assertEquals(Opcode.CONST_4, insns[5].opcode)
         assertEquals(10, (insns[5] as OneRegisterInstruction).registerA)
         assertEquals(Opcode.INVOKE_STATIC, insns[6].opcode)
@@ -285,18 +256,9 @@ class BypassIntegrityPatchTest {
 
     @Test
     fun `patchInlineXiaomiCertSha1 picks dead scratch register when mdReg is still live after digest`() {
-        val toByteArrayRef = ImmutableMethodReference(
-            "Landroid/content/pm/Signature;",
-            "toByteArray",
-            emptyList(),
-            "[B",
-        )
-        val digestRef = ImmutableMethodReference(
-            "Ljava/security/MessageDigest;",
-            "digest",
-            listOf("[B"),
-            "[B",
-        )
+        val toByteArrayRef = ImmutableMethodReference("Landroid/content/pm/Signature;", "toByteArray",
+            emptyList(), "[B")
+        val digestRef = ImmutableMethodReference("Ljava/security/MessageDigest;", "digest", listOf("[B"), "[B")
         val method = MutableMethod(
             ImmutableMethod(
                 "Lx/WatchComms;",
@@ -335,18 +297,9 @@ class BypassIntegrityPatchTest {
 
     @Test
     fun `patchInlineXiaomiCertSha1 throws when mdReg is live and no dead low scratch register exists`() {
-        val toByteArrayRef = ImmutableMethodReference(
-            "Landroid/content/pm/Signature;",
-            "toByteArray",
-            emptyList(),
-            "[B",
-        )
-        val digestRef = ImmutableMethodReference(
-            "Ljava/security/MessageDigest;",
-            "digest",
-            listOf("[B"),
-            "[B",
-        )
+        val toByteArrayRef = ImmutableMethodReference("Landroid/content/pm/Signature;", "toByteArray",
+            emptyList(), "[B")
+        val digestRef = ImmutableMethodReference("Ljava/security/MessageDigest;", "digest", listOf("[B"), "[B")
         val useRef = ImmutableMethodReference("Lx/Use;", "consume", listOf("Ljava/lang/Object;"), "V")
         val method = MutableMethod(
             ImmutableMethod(

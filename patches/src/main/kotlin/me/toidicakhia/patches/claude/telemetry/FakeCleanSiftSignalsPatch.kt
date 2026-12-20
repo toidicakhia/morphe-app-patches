@@ -35,7 +35,7 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    strings = listOf("1.3.1")
+    strings = listOf("1.3.1"),
 )
 
 /**
@@ -45,14 +45,9 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
  * The patch answers with clean values for these cases only; every other
  * case runs the stock probe.
  */
-private object DeviceSignalsFingerprint : Fingerprint(
-    definingClass = "Ld42/fl;",
-    name = "invoke",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("adb_enabled")
-)
+private object DeviceSignalsFingerprint : Fingerprint(definingClass = "Ld42/fl;", name = "invoke",
+    parameters = emptyList(), returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("adb_enabled"))
 
 /**
  * Companion signal lambdas. Byte cases 14 = su binary present, 15 = qemu
@@ -69,42 +64,26 @@ private object BuildSignalsFingerprint : Fingerprint(
     strings = listOf(
         "/system/bin/su",
         "/vendor/bin/qemu-props",
-    )
+    ),
 )
 
 /**
  * Default signal lambda branch: runs raw `getprop` (dispatched as byte
  * case 0x1d). Answered null.
  */
-private object GetpropDumpFingerprint : Fingerprint(
-    definingClass = "Lh40/c7;",
-    name = "invoke",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("getprop")
-)
+private object GetpropDumpFingerprint : Fingerprint(definingClass = "Lh40/c7;", name = "invoke",
+    parameters = emptyList(), returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("getprop"))
 
 /**
  * Shell-dump companion lambda: byte case 0 runs raw `service list`.
  * Answered null.
  */
-private object ServiceListDumpFingerprint : Fingerprint(
-    definingClass = "Lh41/cd;",
-    name = "invoke",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("service", "list")
-)
+private object ServiceListDumpFingerprint : Fingerprint(definingClass = "Lh41/cd;", name = "invoke",
+    parameters = emptyList(), returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("service", "list"))
 
-private fun fakeBooleanReturnSmali(
-    owner: String,
-    field: String,
-    case: Int,
-    value: Boolean,
-    label: String
-): String {
+private fun fakeBooleanReturnSmali(owner: String, field: String, case: Int, value: Boolean, label: String): String {
     val boolean = if (value) "TRUE" else "FALSE"
     return """
         iget-byte v0, p0, $owner->$field:B
@@ -173,9 +152,9 @@ private fun serviceListDumpSmali(owner: String): String =
 val claudeFakeCleanSiftSignalsPatch = bytecodePatch(
     name = "Fake clean Sift device signals",
     description = "Reports clean values for Sift's risk signals (no root evidence, " +
-            "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +
-            "while keeping the real device identity in Sift events.",
-    default = false
+        "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +
+        "while keeping the real device identity in Sift events.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -183,33 +162,18 @@ val claudeFakeCleanSiftSignalsPatch = bytecodePatch(
         val propertiesMatch = SiftDevicePropertiesInitFingerprint.match()
         val propertiesInit = propertiesMatch.method
         val returnIndex = propertiesInit.implementation!!.instructions.size - 1
-        propertiesInit.addInstructions(
-            returnIndex,
-            cleanPropertiesSmali(propertiesMatch.originalClassDef.type)
-        )
+        propertiesInit.addInstructions(returnIndex, cleanPropertiesSmali(propertiesMatch.originalClassDef.type))
 
         val deviceSignals = DeviceSignalsFingerprint.match()
-        deviceSignals.method.addInstructions(
-            0,
-            deviceSignalsSmali(deviceSignals.originalClassDef.type)
-        )
+        deviceSignals.method.addInstructions(0, deviceSignalsSmali(deviceSignals.originalClassDef.type))
 
         val buildSignals = BuildSignalsFingerprint.match()
-        buildSignals.method.addInstructions(
-            0,
-            buildSignalsSmali(buildSignals.originalClassDef.type)
-        )
+        buildSignals.method.addInstructions(0, buildSignalsSmali(buildSignals.originalClassDef.type))
 
         val getprop = GetpropDumpFingerprint.match()
-        getprop.method.addInstructions(
-            0,
-            getpropDumpSmali(getprop.originalClassDef.type)
-        )
+        getprop.method.addInstructions(0, getpropDumpSmali(getprop.originalClassDef.type))
 
         val serviceList = ServiceListDumpFingerprint.match()
-        serviceList.method.addInstructions(
-            0,
-            serviceListDumpSmali(serviceList.originalClassDef.type)
-        )
+        serviceList.method.addInstructions(0, serviceListDumpSmali(serviceList.originalClassDef.type))
     }
 }

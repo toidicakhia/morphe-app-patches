@@ -21,24 +21,14 @@ private const val HOME_FEED_FILTER_METHOD = "filterShopeeAds"
 private const val LIVE_MAPPING_RULES_CLASS = "Lcom/shopee/app/biz/home/ui/home/native_home/ShopeeLiveMappingRules;"
 private const val LIVE_ITEMS_FILTER_METHOD = "filterShopeeLiveAds"
 
-private fun BytecodePatchContext.addStaticFilterHelper(
-    definingClass: String,
-    methodName: String,
-    instructions: String
-) {
+private fun BytecodePatchContext.addStaticFilterHelper(definingClass: String,
+    methodName: String, instructions: String) {
     val mutableClass = mutableClassDefBy(definingClass)
     if (mutableClass.methods.any { it.name == methodName }) return
 
-    val helper = ImmutableMethod(
-        mutableClass.type,
-        methodName,
-        listOf(ImmutableMethodParameter("Lorg/json/JSONArray;", null, null)),
-        "Lorg/json/JSONArray;",
-        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-        null,
-        null,
-        MutableMethodImplementation(8)
-    ).toMutable()
+    val helper = ImmutableMethod(mutableClass.type, methodName,
+        listOf(ImmutableMethodParameter("Lorg/json/JSONArray;", null, null)), "Lorg/json/JSONArray;",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(8)).toMutable()
 
     helper.addInstructions(0, instructions.trimIndent())
     mutableClass.methods.add(helper)
@@ -48,7 +38,7 @@ private fun BytecodePatchContext.addStaticFilterHelper(
 val shopeeRemoveAdsPatch = bytecodePatch(
     name = "Remove ads",
     description = "Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.",
-    default = true
+    default = true,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
 
@@ -93,14 +83,14 @@ val shopeeRemoveAdsPatch = bytecodePatch(
                 return-object v0
                 :null
                 return-object p0
-            """
+            """,
         )
         ShopeeHomeFeedTransformFingerprint.matchSingle().method.addInstructions(
             0,
             """
                 invoke-static {p1}, $HOME_JSON_HANDLER_CLASS->$HOME_FEED_FILTER_METHOD(Lorg/json/JSONArray;)Lorg/json/JSONArray;
                 move-result-object p1
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Shopee Live section: remove entries carrying ads_reason before the
@@ -132,19 +122,19 @@ val shopeeRemoveAdsPatch = bytecodePatch(
                 return-object v0
                 :null
                 return-object p0
-            """
+            """,
         )
         ShopeeLiveItemsFingerprint.matchSingle().method.apply {
             val callIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_VIRTUAL &&
-                        getReference<MethodReference>()?.name == "getValidItems"
+                    getReference<MethodReference>()?.name == "getValidItems"
             }
             addInstructions(
                 callIndex + 2,
                 """
                     invoke-static {p1}, $LIVE_MAPPING_RULES_CLASS->$LIVE_ITEMS_FILTER_METHOD(Lorg/json/JSONArray;)Lorg/json/JSONArray;
                     move-result-object p1
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 

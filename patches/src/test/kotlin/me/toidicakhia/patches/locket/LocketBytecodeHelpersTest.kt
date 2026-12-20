@@ -37,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import kotlin.test.*
 import me.toidicakhia.patches.locket.camera.findObjectSuperInit
 import me.toidicakhia.patches.locket.camera.hookMainActivityOnCreate
 import me.toidicakhia.patches.locket.camera.patchHistoryCardBottom
@@ -49,39 +50,16 @@ import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
 import me.toidicakhia.patches.locket.history.readsRegister
 import me.toidicakhia.patches.locket.widget.patchWidgetRenderMethod
-import kotlin.test.*
 
 class LocketBytecodeHelpersTest {
 
-    private fun buildMutableMethod(
-        definingClass: String = "LTestClass;",
-        name: String = "testMethod",
-        parameters: List<ImmutableMethodParameter> = emptyList(),
-        returnType: String = "V",
-        accessFlags: Int = AccessFlags.PUBLIC.value,
-        registerCount: Int = 8,
-        smaliBody: String = "",
-    ): MutableMethod {
-        val original = ImmutableMethod(
-            definingClass,
-            name,
-            parameters,
-            returnType,
-            accessFlags,
-            null,
-            null,
-            MutableMethodImplementation(registerCount),
-        )
-        val mutableClass = ImmutableClassDef(
-            definingClass,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptyList(),
-            listOf(original),
-        ).toMutable()
+    private fun buildMutableMethod(definingClass: String = "LTestClass;", name: String = "testMethod",
+        parameters: List<ImmutableMethodParameter> = emptyList(), returnType: String = "V",
+        accessFlags: Int = AccessFlags.PUBLIC.value, registerCount: Int = 8, smaliBody: String = ""): MutableMethod {
+        val original = ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, null,
+            null, MutableMethodImplementation(registerCount))
+        val mutableClass = ImmutableClassDef(definingClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", emptyList(),
+            null, emptySet(), emptyList(), listOf(original)).toMutable()
         val method = mutableClass.methods.single()
         if (smaliBody.isNotBlank()) {
             method.addInstructions(0, smaliBody)
@@ -150,21 +128,12 @@ class LocketBytecodeHelpersTest {
         val sparseIdx = insns.indexOfFirst { it.opcode == Opcode.SPARSE_SWITCH }
         val returnIdx = targetIdx + 1
 
-        assertEquals(
-            listOf(ifEqzIdx, packedIdx, sparseIdx),
-            incomingBranchIndices(insns, codeUnits, targetIdx),
-            "if-eqz, packed-switch, and sparse-switch must all be reported as incoming branches to :target",
-        )
-        assertEquals(
-            listOf(gotoIdx),
-            incomingBranchIndices(insns, codeUnits, packedIdx),
-            "goto must be reported as incoming branch to :after_packed",
-        )
-        assertEquals(
-            emptyList(),
-            incomingBranchIndices(insns, codeUnits, returnIdx),
-            "Instruction with no incoming branches must report empty list",
-        )
+        assertEquals(listOf(ifEqzIdx, packedIdx, sparseIdx), incomingBranchIndices(insns, codeUnits, targetIdx),
+            "if-eqz, packed-switch, and sparse-switch must all be reported as incoming branches to :target")
+        assertEquals(listOf(gotoIdx), incomingBranchIndices(insns, codeUnits, packedIdx),
+            "goto must be reported as incoming branch to :after_packed")
+        assertEquals(emptyList(), incomingBranchIndices(insns, codeUnits, returnIdx),
+            "Instruction with no incoming branches must report empty list")
     }
 
     @Test
@@ -250,14 +219,10 @@ class LocketBytecodeHelpersTest {
             """.trimIndent(),
         )
         val overwriteFirst = method.instructions.toList()
-        assertTrue(
-            isOverwrittenBeforeRead(overwriteFirst, 0, overwriteFirst.lastIndex, 4),
-            "Pure overwrite (const/4 v4) before return v4 must return true",
-        )
-        assertFalse(
-            isOverwrittenBeforeRead(overwriteFirst, 0, overwriteFirst.lastIndex, 5),
-            "Register never written in window must return false",
-        )
+        assertTrue(isOverwrittenBeforeRead(overwriteFirst, 0, overwriteFirst.lastIndex, 4),
+            "Pure overwrite (const/4 v4) before return v4 must return true")
+        assertFalse(isOverwrittenBeforeRead(overwriteFirst, 0, overwriteFirst.lastIndex, 5),
+            "Register never written in window must return false")
 
         val readFirstMethod = buildMutableMethod(
             registerCount = 8,
@@ -268,14 +233,10 @@ class LocketBytecodeHelpersTest {
             """.trimIndent(),
         )
         val readFirst = readFirstMethod.instructions.toList()
-        assertFalse(
-            isOverwrittenBeforeRead(readFirst, 0, readFirst.lastIndex, 4),
-            "Read (move v2, v4) before overwrite must return false",
-        )
-        assertTrue(
-            isOverwrittenBeforeRead(readFirst, 0, readFirst.lastIndex, 2),
-            "Destination register v2 overwritten by move v2, v4 without reading v2 must return true",
-        )
+        assertFalse(isOverwrittenBeforeRead(readFirst, 0, readFirst.lastIndex, 4),
+            "Read (move v2, v4) before overwrite must return false")
+        assertTrue(isOverwrittenBeforeRead(readFirst, 0, readFirst.lastIndex, 2),
+            "Destination register v2 overwritten by move v2, v4 without reading v2 must return true")
 
         val twoAddrMethod = buildMutableMethod(
             registerCount = 8,
@@ -285,10 +246,8 @@ class LocketBytecodeHelpersTest {
                 return-void
             """.trimIndent(),
         )
-        assertFalse(
-            isOverwrittenBeforeRead(twoAddrMethod.instructions.toList(), 0, 2, 4),
-            "2addr instruction reads v4 before writing it and must return false",
-        )
+        assertFalse(isOverwrittenBeforeRead(twoAddrMethod.instructions.toList(), 0, 2, 4),
+            "2addr instruction reads v4 before writing it and must return false")
 
         val branchBailMethod = buildMutableMethod(
             registerCount = 8,
@@ -300,10 +259,8 @@ class LocketBytecodeHelpersTest {
             """.trimIndent(),
         )
         val branchBail = branchBailMethod.instructions.toList()
-        assertFalse(
-            isOverwrittenBeforeRead(branchBail, 0, branchBail.lastIndex, 4),
-            "OffsetInstruction (if-eqz) before overwrite must bail out and return false",
-        )
+        assertFalse(isOverwrittenBeforeRead(branchBail, 0, branchBail.lastIndex, 4),
+            "OffsetInstruction (if-eqz) before overwrite must bail out and return false")
 
         val gotoBailMethod = buildMutableMethod(
             registerCount = 8,
@@ -315,10 +272,8 @@ class LocketBytecodeHelpersTest {
             """.trimIndent(),
         )
         val gotoBail = gotoBailMethod.instructions.toList()
-        assertFalse(
-            isOverwrittenBeforeRead(gotoBail, 0, gotoBail.lastIndex, 4),
-            "OffsetInstruction (goto) before overwrite must bail out and return false",
-        )
+        assertFalse(isOverwrittenBeforeRead(gotoBail, 0, gotoBail.lastIndex, 4),
+            "OffsetInstruction (goto) before overwrite must bail out and return false")
     }
 
     // =========================================================================
@@ -404,18 +359,15 @@ class LocketBytecodeHelpersTest {
         assertEquals(
             "Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;->apply(Landroid/app/Activity;)V",
             (applyInsn as ReferenceInstruction).reference.toString(),
-            "LocketCompactPreviewScale.apply(p0) must be inserted at index 1",
-        )
+            "LocketCompactPreviewScale.apply(p0) must be inserted at index 1")
         assertEquals(16, (applyInsn as RegisterRangeInstruction).startRegister)
         assertEquals(1, applyInsn.registerCount)
 
         val installInsn = insns[2]
         assertEquals(Opcode.INVOKE_STATIC_RANGE, installInsn.opcode)
-        assertEquals(
-            "Lme/toidicakhia/extension/locket/camera/LocketCoverRail;->install(Landroid/app/Activity;)V",
+        assertEquals("Lme/toidicakhia/extension/locket/camera/LocketCoverRail;->install(Landroid/app/Activity;)V",
             (installInsn as ReferenceInstruction).reference.toString(),
-            "LocketCoverRail.install(p0) must be inserted at index 2",
-        )
+            "LocketCoverRail.install(p0) must be inserted at index 2")
         assertEquals(16, (installInsn as RegisterRangeInstruction).startRegister)
         assertEquals(1, installInsn.registerCount)
 
@@ -508,10 +460,8 @@ class LocketBytecodeHelpersTest {
         assertEquals(Opcode.CONST_HIGH16, insns[0].opcode)
         val invokeInsn = insns[1]
         assertEquals(Opcode.INVOKE_STATIC_RANGE, invokeInsn.opcode, "High register v20 must use invoke-static/range")
-        assertEquals(
-            "Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;->historyCardBottomOffset(F)F",
-            (invokeInsn as ReferenceInstruction).reference.toString(),
-        )
+        assertEquals("Lme/toidicakhia/extension/locket/camera/LocketCompactPreviewScale;->historyCardBottomOffset(F)F",
+            (invokeInsn as ReferenceInstruction).reference.toString())
         assertEquals(20, (invokeInsn as RegisterRangeInstruction).startRegister)
         assertEquals(1, invokeInsn.registerCount)
         assertEquals(Opcode.MOVE_RESULT, insns[2].opcode)
@@ -777,10 +727,8 @@ class LocketBytecodeHelpersTest {
         assertEquals(4, (insns[3] as OneRegisterInstruction).registerA)
         assertEquals(Opcode.CHECK_CAST, insns[4].opcode)
         assertEquals(4, (insns[4] as OneRegisterInstruction).registerA)
-        assertEquals(
-            "Landroidx/camera/core/Preview\$SurfaceProvider;",
-            (insns[4] as ReferenceInstruction).reference.toString(),
-        )
+        assertEquals("Landroidx/camera/core/Preview\$SurfaceProvider;",
+            (insns[4] as ReferenceInstruction).reference.toString())
         assertEquals(Opcode.RETURN_VOID, insns[5].opcode)
 
         // High provider register v16 exceeds 4-bit invoke-static limit -> must throw PatchException.

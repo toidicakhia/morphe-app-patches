@@ -28,7 +28,6 @@ import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -37,7 +36,6 @@ import java.lang.ref.WeakReference;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -68,8 +66,7 @@ public final class LocketDraftController {
     private static volatile boolean composerHasDraft;
     private static volatile Runnable stateChangeListener;
 
-    private LocketDraftController() {
-    }
+    private LocketDraftController() {}
 
     /**
      * Called at the end of {@code Lqm2.<init>} (CaptureViewModel constructor).
@@ -216,7 +213,8 @@ public final class LocketDraftController {
                         LocketDraftStore.saveFilesSync(imageFile, videoFile, durationMs, "");
                 if (saved != null) {
                     postMain(() -> {
-                        Toast.makeText(appCtx, "Saved to drafts", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(appCtx, "Saved to drafts", Toast.LENGTH_SHORT)
+                                .show();
                         notifyStateChangeListener();
                         runQuietly(onDone);
                     });
@@ -235,11 +233,8 @@ public final class LocketDraftController {
      * (supporting both photo-only and video drafts), installs it into {@code Lqm2.m}
      * ({@code MutableStateFlow<Lfm2>}), and notifies {@code onLoaded} on the main thread.
      */
-    public static void loadDraftIntoComposer(
-            final Context context,
-            final LocketDraftStore.DraftRecord record,
-            final Runnable onLoaded
-    ) {
+    public static void loadDraftIntoComposer(final Context context,
+            final LocketDraftStore.DraftRecord record, final Runnable onLoaded) {
         final Context appCtx = resolveAppContext(context);
         if (appCtx == null || record == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
@@ -259,14 +254,12 @@ public final class LocketDraftController {
                 }
                 boolean isVideo = record.isVideo();
                 File savedVideo = isVideo ? LocketDraftStore.getVideoFile(record) : null;
-                if (isVideo && (savedVideo == null || !savedVideo.isFile()
-                        || savedVideo.length() <= 0L)) {
+                if (isVideo && (savedVideo == null || !savedVideo.isFile() || savedVideo.length() <= 0L)) {
                     throw new IllegalStateException("Saved draft video missing");
                 }
 
                 Object draftStore = LocketDraftReflect.readField(captureVm, "b");
-                Object root = LocketDraftReflect.invokeFunction0(
-                        LocketDraftReflect.readField(draftStore, "a"));
+                Object root = LocketDraftReflect.invokeFunction0(LocketDraftReflect.readField(draftStore, "a"));
                 if (!(root instanceof File)) {
                     throw new IllegalStateException("Draft root unavailable");
                 }
@@ -294,21 +287,18 @@ public final class LocketDraftController {
                 // Verified in Locket 2.5.2 base.apk (Lzn4.c): Lyn4.a (CAMERA) supports both
                 // photo-only drafts (pendingVideo == null -> manifest v1, Lwa9.e == null) and
                 // video drafts (pendingVideo != null -> manifest v2, Lwa9.e == video.mp4).
-                Object draft = LocketDraftReflect.finalizeDraft(
-                        draftStore, draftId, session, pendingImage, pendingVideo);
+                Object draft =
+                        LocketDraftReflect.finalizeDraft(draftStore, draftId, session, pendingImage, pendingVideo);
                 if (draft == null) {
                     throw new IllegalStateException("Draft finalization returned null");
                 }
                 long durationMs = isVideo && record.durationMs > 0L
                         ? Math.min(record.durationMs, LocketDraftReflect.MAX_DRAFT_DURATION_MS)
                         : 0L;
-                draft = LocketDraftReflect.ensureDraftMetadata(
-                        draft, durationMs, "draft_reload", TAG);
+                draft = LocketDraftReflect.ensureDraftMetadata(draft, durationMs, "draft_reload", TAG);
 
                 Object finalizedImageObj = LocketDraftReflect.readField(draft, "c");
-                File finalizedImage = finalizedImageObj instanceof File
-                        ? (File) finalizedImageObj
-                        : null;
+                File finalizedImage = finalizedImageObj instanceof File ? (File) finalizedImageObj : null;
                 Bitmap preview = decodePreviewBitmap(finalizedImage, MAX_PREVIEW_EDGE_PX);
                 try {
                     LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
@@ -318,18 +308,17 @@ public final class LocketDraftController {
                     }
                     throw installError;
                 }
-                logInfo("Loaded saved " + record.mediaType + " draft " + record.id
-                        + " into composer");
+                logInfo("Loaded saved " + record.mediaType + " draft " + record.id + " into composer");
 
                 final String caption = record.caption != null ? record.caption : "";
                 postMain(() -> {
                     if (!caption.isEmpty()) {
                         copyCaptionToClipboard(appCtx, caption);
-                        Toast.makeText(
-                                appCtx, "Draft loaded (caption copied)", Toast.LENGTH_SHORT
-                        ).show();
+                        Toast.makeText(appCtx, "Draft loaded (caption copied)", Toast.LENGTH_SHORT)
+                                .show();
                     } else {
-                        Toast.makeText(appCtx, "Draft loaded", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(appCtx, "Draft loaded", Toast.LENGTH_SHORT)
+                                .show();
                     }
                     notifyStateChangeListener();
                     runQuietly(onLoaded);
@@ -390,14 +379,13 @@ public final class LocketDraftController {
             return null;
         }
         BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = computePreviewSampleSize(
-                bounds.outWidth, bounds.outHeight, maxEdgePx);
+        options.inSampleSize = computePreviewSampleSize(bounds.outWidth, bounds.outHeight, maxEdgePx);
         return BitmapFactory.decodeFile(path, options);
     }
 
     private static void copyFileSynced(File source, File target) throws IOException {
         try (FileInputStream in = new FileInputStream(source);
-             FileOutputStream out = new FileOutputStream(target, false)) {
+                FileOutputStream out = new FileOutputStream(target, false)) {
             byte[] buffer = new byte[COPY_BUFFER_SIZE];
             int read;
             while ((read = in.read(buffer)) != -1) {
@@ -412,8 +400,7 @@ public final class LocketDraftController {
 
     private static void copyCaptionToClipboard(Context context, String caption) {
         try {
-            ClipboardManager clipboard =
-                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
                 clipboard.setPrimaryClip(ClipData.newPlainText("Locket draft caption", caption));
             }

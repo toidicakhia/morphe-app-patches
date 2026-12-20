@@ -93,9 +93,7 @@ private object FrameworkCredentialProviderAvailableFingerprint : Fingerprint(
  */
 private object GetCredentialResponseFromIntentFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    parameters = listOf("Landroid/content/Intent;"),
-    strings = listOf(GET_CREDENTIAL_RESPONSE_EXTRA),
-)
+    parameters = listOf("Landroid/content/Intent;"), strings = listOf(GET_CREDENTIAL_RESPONSE_EXTRA))
 
 /**
  * AndroidX Credential Manager exception intent conversion helper.
@@ -104,9 +102,7 @@ private object GetCredentialResponseFromIntentFingerprint : Fingerprint(
  */
 private object GetCredentialExceptionFromIntentFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    parameters = listOf("Landroid/content/Intent;"),
-    strings = listOf(GET_CREDENTIAL_EXCEPTION_EXTRA),
-)
+    parameters = listOf("Landroid/content/Intent;"), strings = listOf(GET_CREDENTIAL_EXCEPTION_EXTRA))
 
 @Suppress("unused")
 val gnavMicroGSupportPatch = bytecodePatch(
@@ -149,10 +145,7 @@ val gnavMicroGSupportPatch = bytecodePatch(
         }
     }
 
-    dependsOn(
-        gnavBypassIntegrityPatch,
-        microGResourcePatch,
-    )
+    dependsOn(gnavBypassIntegrityPatch, microGResourcePatch)
 
     execute {
         val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
@@ -193,11 +186,7 @@ private fun BytecodePatchContext.patchGooglePlayServicesAvailable() {
     )
 }
 
-internal fun requireMethodRegistersAndParamBelow16(
-    method: MutableMethod,
-    minRegisters: Int,
-    smaliParamIndex: Int,
-) {
+internal fun requireMethodRegistersAndParamBelow16(method: MutableMethod, minRegisters: Int, smaliParamIndex: Int) {
     val label = "${method.definingClass}->${method.name}"
     val impl = method.implementation
         ?: throw PatchException("Missing implementation in $label")
@@ -240,12 +229,8 @@ internal fun injectGoogleSignatureVerifier(method: MutableMethod, vendorGroupId:
     )
 }
 
-internal fun injectCredentialResponseFromIntent(
-    method: MutableMethod,
-    parserDefiningClass: String,
-    parserName: String,
-    credentialBaseType: String,
-) {
+internal fun injectCredentialResponseFromIntent(method: MutableMethod, parserDefiningClass: String,
+    parserName: String, credentialBaseType: String) {
     requireMethodRegistersAndParamBelow16(method, minRegisters = 3, smaliParamIndex = 0)
     val responseType = method.returnType
     method.addInstructions(
@@ -285,13 +270,8 @@ internal fun injectCredentialResponseFromIntent(
     )
 }
 
-internal fun injectCredentialExceptionFromIntent(
-    method: MutableMethod,
-    factoryDefiningClass: String,
-    factoryName: String,
-    paramTypesDescriptor: String,
-    invokeArgs: String,
-) {
+internal fun injectCredentialExceptionFromIntent(method: MutableMethod, factoryDefiningClass: String,
+    factoryName: String, paramTypesDescriptor: String, invokeArgs: String) {
     requireMethodRegistersAndParamBelow16(method, minRegisters = 3, smaliParamIndex = 0)
     val returnType = method.returnType
     method.addInstructions(
@@ -355,12 +335,8 @@ private fun BytecodePatchContext.patchCredentialResponseFromIntent() {
         }
         ?: throw PatchException("Failed to resolve Credential parser helper in getCredentialResponse")
 
-    injectCredentialResponseFromIntent(
-        method,
-        parserDefiningClass = parserRef.definingClass,
-        parserName = parserRef.name,
-        credentialBaseType = parserRef.returnType,
-    )
+    injectCredentialResponseFromIntent(method, parserDefiningClass = parserRef.definingClass,
+        parserName = parserRef.name, credentialBaseType = parserRef.returnType)
 }
 
 private fun BytecodePatchContext.patchCredentialExceptionFromIntent() {
@@ -382,11 +358,7 @@ private fun BytecodePatchContext.patchCredentialExceptionFromIntent() {
     } else {
         "v0, v1"
     }
-    injectCredentialExceptionFromIntent(
-        method,
-        factoryDefiningClass = factoryRef.definingClass,
+    injectCredentialExceptionFromIntent(method, factoryDefiningClass = factoryRef.definingClass,
         factoryName = factoryRef.name,
-        paramTypesDescriptor = factoryRef.parameterTypes.joinToString(""),
-        invokeArgs = invokeArgs,
-    )
+        paramTypesDescriptor = factoryRef.parameterTypes.joinToString(""), invokeArgs = invokeArgs)
 }

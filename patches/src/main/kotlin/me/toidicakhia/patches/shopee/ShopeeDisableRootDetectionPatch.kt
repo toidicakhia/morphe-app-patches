@@ -9,7 +9,7 @@ import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
 val shopeeDisableRootDetectionPatch = bytecodePatch(
     name = "Disable root detection",
     description = "Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.",
-    default = true
+    default = true,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
 

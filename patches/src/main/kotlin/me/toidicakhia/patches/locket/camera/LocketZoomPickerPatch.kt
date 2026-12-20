@@ -95,8 +95,10 @@ val locketZoomPickerPatch = bytecodePatch(
         val clobbered = (topEndMergeIdx until bl2NewIdx).any { idx ->
             val insn = layoutInsns[idx]
             insn.opcode.setsRegister() &&
-                ((insn as? OneRegisterInstruction)?.registerA == zoomShowReg ||
-                    (insn as? OneRegisterInstruction)?.registerA == captureUiReg)
+                (
+                    (insn as? OneRegisterInstruction)?.registerA == zoomShowReg ||
+                        (insn as? OneRegisterInstruction)?.registerA == captureUiReg
+                    )
         }
         if (clobbered) {
             throw PatchException(
@@ -106,10 +108,7 @@ val locketZoomPickerPatch = bytecodePatch(
         // Mirror stock Zoom alignment in RTL: replace AbsoluteAlignment.TopRight (Llz3;.b) with
         // Alignment.TopEnd (Ldu;.d) so LTR stays top-right while RTL mirrors Zoom to top-left
         // instead of colliding with Flash (Ldu;.b Alignment.TopStart -> top-right in RTL).
-        layoutMethod.replaceInstruction(
-            topEndMergeIdx,
-            "sget-object v$alignReg, Ldu;->d:Lpi1;",
-        )
+        layoutMethod.replaceInstruction(topEndMergeIdx, "sget-object v$alignReg, Ldu;->d:Lpi1;")
         layoutMethod.addInstructions(
             bl2NewIdx,
             """
@@ -138,10 +137,7 @@ val locketZoomPickerPatch = bytecodePatch(
         }
         val rowAlignIdx = rowAlignMatches.single()
         val rowAlignReg = (labelInsns[rowAlignIdx] as OneRegisterInstruction).registerA
-        labelMethod.replaceInstruction(
-            rowAlignIdx,
-            "sget-object v$rowAlignReg, Ldu;->Z:Loi1;",
-        )
+        labelMethod.replaceInstruction(rowAlignIdx, "sget-object v$rowAlignReg, Ldu;->Z:Loi1;")
 
         // 2. Drive Locket's stock Compose zoom button (Lhb2;.a, regs=25, p0..p5 = v17..v22,
         //    v0..v16 dead at index 0) natively in-place rather than suppressing it.

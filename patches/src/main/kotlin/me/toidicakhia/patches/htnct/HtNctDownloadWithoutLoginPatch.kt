@@ -37,7 +37,7 @@ private const val DOWNLOAD_FILE_NAMES_TYPE =
 val htNctDownloadWithoutLoginPatch = bytecodePatch(
     name = "Download without login",
     description = "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
-    default = true
+    default = true,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
     extendWith("extensions/extension.mpe")

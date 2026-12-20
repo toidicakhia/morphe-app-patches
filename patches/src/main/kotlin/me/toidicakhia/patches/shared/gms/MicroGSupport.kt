@@ -102,13 +102,8 @@ internal val microGResourcePatch = resourcePatch {
         try {
             val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
             document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(
-                    manifest,
-                    vendorGroupId,
-                    permissionReplacements,
-                    MicroGResourceSession.spoofedPackageName,
-                    MicroGResourceSession.spoofedSignatureSha1,
-                )
+                applyMicroGManifestEdits(manifest, vendorGroupId, permissionReplacements,
+                    MicroGResourceSession.spoofedPackageName, MicroGResourceSession.spoofedSignatureSha1)
             }
         } finally {
             MicroGResourceSession.reset()
@@ -204,21 +199,12 @@ internal const val PENDING_INTENT_BAL_MIN_SDK = 34
 internal const val PENDING_INTENT_BAL_START_MODE = 1
 internal const val PENDING_INTENT_BAL_HELPER_NAME = "microgPendingIntentBalOptions"
 
-internal val CREDENTIAL_HIDDEN_ACTIVITY_CLASSES = listOf(
-    "Landroidx/credentials/playservices/HiddenActivity;",
+internal val CREDENTIAL_HIDDEN_ACTIVITY_CLASSES = listOf("Landroidx/credentials/playservices/HiddenActivity;",
     "Landroidx/credentials/playservices/controllers/identityauth/HiddenActivity;",
-    "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;",
-)
+    "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;")
 
-private val START_INTENT_SENDER_7ARG_PARAMS = listOf(
-    "Landroid/content/IntentSender;",
-    "I",
-    "Landroid/content/Intent;",
-    "I",
-    "I",
-    "I",
-    "Landroid/os/Bundle;",
-)
+private val START_INTENT_SENDER_7ARG_PARAMS = listOf("Landroid/content/IntentSender;", "I", "Landroid/content/Intent;",
+    "I", "I", "I", "Landroid/os/Bundle;")
 
 /**
  * CredentialProviderPlayServicesImpl.onGetCredential routing gate in
@@ -350,12 +336,8 @@ internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass
     val matchIndices = insns.indices.filter { isStartIntentSender7ArgCall(insns[it]) }
     if (matchIndices.isEmpty()) return 0
 
-    val helperRef = ImmutableMethodReference(
-        definingClass,
-        PENDING_INTENT_BAL_HELPER_NAME,
-        listOf("Landroid/os/Bundle;"),
-        "Landroid/os/Bundle;",
-    )
+    val helperRef = ImmutableMethodReference(definingClass, PENDING_INTENT_BAL_HELPER_NAME,
+        listOf("Landroid/os/Bundle;"), "Landroid/os/Bundle;")
 
     for (callIndex in matchIndices.asReversed()) {
         val rangeInsn = insns[callIndex] as RegisterRangeInstruction
@@ -375,14 +357,8 @@ internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass
             impl.addInstruction(callIndex + 1, restoreInsn)
         }
 
-        impl.addInstruction(
-            callIndex,
-            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef),
-        )
-        impl.addInstruction(
-            callIndex + 1,
-            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, optionsReg),
-        )
+        impl.addInstruction(callIndex, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef))
+        impl.addInstruction(callIndex + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, optionsReg))
     }
 
     return matchIndices.size
@@ -427,11 +403,7 @@ private fun isBasicBlockTerminator(opcode: Opcode): Boolean = when (opcode) {
     else -> false
 }
 
-internal fun shouldRestoreZeroAfterCall(
-    insns: List<Instruction>,
-    callIndex: Int,
-    optionsReg: Int,
-): Boolean {
+internal fun shouldRestoreZeroAfterCall(insns: List<Instruction>, callIndex: Int, optionsReg: Int): Boolean {
     val nextOpcode = insns.getOrNull(callIndex + 1)?.opcode ?: return false
     if (nextOpcode == Opcode.RETURN_VOID ||
         nextOpcode == Opcode.RETURN ||
@@ -522,17 +494,9 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
                 val ins = insns[index]
                 val reg = (ins as OneRegisterInstruction).registerA
                 val replacementIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
-                    BuilderInstruction31c(
-                        Opcode.CONST_STRING_JUMBO,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
+                    BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, ImmutableStringReference(replacement))
                 } else {
-                    BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
+                    BuilderInstruction21c(Opcode.CONST_STRING, reg, ImmutableStringReference(replacement))
                 }
                 mutMethod.replaceInstruction(index, replacementIns)
             }

@@ -7,11 +7,8 @@ import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
 import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
-val proxymanUnlockProPatch = bytecodePatch(
-    name = "Unlock Pro",
-    description = "Unlocks all Pro features and bypasses the PairIP license check.",
-    default = true
-) {
+val proxymanUnlockProPatch = bytecodePatch(name = "Unlock Pro",
+    description = "Unlocks all Pro features and bypasses the PairIP license check.", default = true) {
     compatibleWith(PROXYMAN_COMPATIBILITY)
 
     execute {
@@ -29,8 +26,8 @@ val proxymanUnlockProPatch = bytecodePatch(
         val entitlementClass = LicenseEntitlementToStringFingerprint.match().classDef
         val constructor = entitlementClass.methods.singleOrNull {
             it.name == "<init>" &&
-                    it.returnType == "V" &&
-                    it.parameterTypes.size == 6
+                it.returnType == "V" &&
+                it.parameterTypes.size == 6
         } ?: throw PatchException("LicenseEntitlement primary constructor not found")
 
         constructor.addInstructions(
@@ -39,7 +36,7 @@ val proxymanUnlockProPatch = bytecodePatch(
                 const/4 p1, 0x1
                 sget-object p2, Ly9/d;->d:Ly9/d;
                 sget-object p5, Ly9/c;->c:Ly9/c;
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

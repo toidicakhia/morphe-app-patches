@@ -45,18 +45,15 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -66,8 +63,7 @@ public final class LocketBiometricLock {
 
     private static final Object HINT_TAG = new Object();
     private static final String KEY_ALIAS = "LocketBiometricLockKey";
-    private static final byte[] UNLOCK_PROOF_PLAINTEXT =
-            "LocketBiometricLock.unlock".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] UNLOCK_PROOF_PLAINTEXT = "LocketBiometricLock.unlock".getBytes(StandardCharsets.UTF_8);
     private static final int ERROR_NO_BIOMETRICS = 11;
     private static final int ERROR_HW_NOT_PRESENT = 12;
     private static final int ERROR_NO_DEVICE_CREDENTIAL = 14;
@@ -81,8 +77,7 @@ public final class LocketBiometricLock {
     private static volatile boolean secureFlagAddedByLock;
     private static final List<SavedAccessibilityState> shieldedViews = new ArrayList<>();
 
-    private LocketBiometricLock() {
-    }
+    private LocketBiometricLock() {}
 
     public static boolean isLocked() {
         return lockState.isLocked();
@@ -260,50 +255,46 @@ public final class LocketBiometricLock {
                 if (application != null) {
                     callbacksRegistered = true;
                     lockState.onActivityStarted(activity);
-                    application.registerActivityLifecycleCallbacks(
-                            new Application.ActivityLifecycleCallbacks() {
-                                @Override
-                                public void onActivityResumed(Activity resumed) {
-                                    lockState.onActivityStarted(resumed);
-                                    lockIfTimedOut(resumed);
-                                }
+                    application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                        @Override
+                        public void onActivityResumed(Activity resumed) {
+                            lockState.onActivityStarted(resumed);
+                            lockIfTimedOut(resumed);
+                        }
 
-                                @Override
-                                public void onActivityCreated(Activity a, Bundle b) {
-                                }
+                        @Override
+                        public void onActivityCreated(Activity a, Bundle b) {}
 
-                                @Override
-                                public void onActivityStarted(Activity a) {
-                                    lockState.onActivityStarted(a);
-                                }
+                        @Override
+                        public void onActivityStarted(Activity a) {
+                            lockState.onActivityStarted(a);
+                        }
 
-                                @Override
-                                public void onActivityPaused(Activity a) {
-                                    handleActivityPaused(a);
-                                }
+                        @Override
+                        public void onActivityPaused(Activity a) {
+                            handleActivityPaused(a);
+                        }
 
-                                @Override
-                                public void onActivityStopped(Activity a) {
-                                    lockState.onActivityStopped(a, SystemClock.elapsedRealtime());
-                                }
+                        @Override
+                        public void onActivityStopped(Activity a) {
+                            lockState.onActivityStopped(a, SystemClock.elapsedRealtime());
+                        }
 
-                                @Override
-                                public void onActivitySaveInstanceState(Activity a, Bundle b) {
-                                }
+                        @Override
+                        public void onActivitySaveInstanceState(Activity a, Bundle b) {}
 
-                                @Override
-                                public void onActivityDestroyed(Activity a) {
-                                    if (a == null) {
-                                        return;
-                                    }
-                                    Activity dialogOwner = lockDialogOwnerRef != null
-                                            ? lockDialogOwnerRef.get() : null;
-                                    if (shouldCleanupDialogOnDestroy(dialogOwner, a)) {
-                                        clearActiveLockWindow();
-                                    }
-                                    handleActivityDestroyed(a);
-                                }
-                            });
+                        @Override
+                        public void onActivityDestroyed(Activity a) {
+                            if (a == null) {
+                                return;
+                            }
+                            Activity dialogOwner = lockDialogOwnerRef != null ? lockDialogOwnerRef.get() : null;
+                            if (shouldCleanupDialogOnDestroy(dialogOwner, a)) {
+                                clearActiveLockWindow();
+                            }
+                            handleActivityDestroyed(a);
+                        }
+                    });
                 }
             }
         }
@@ -320,9 +311,9 @@ public final class LocketBiometricLock {
             return;
         }
         boolean lockActive = LocketSettings.BIOMETRIC_LOCK.isActive();
-        boolean shouldLock = lockActive && lockState.shouldLockOnResume(
-                SystemClock.elapsedRealtime(),
-                Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L);
+        boolean shouldLock = lockActive
+                && lockState.shouldLockOnResume(SystemClock.elapsedRealtime(),
+                        Math.max(0, LocketSettings.BIOMETRIC_TIMEOUT.get()) * 1000L);
         if (shouldClearLockWindowOnResume(lockActive, shouldLock)) {
             if (!lockActive) {
                 cancelActivePrompt();
@@ -415,8 +406,7 @@ public final class LocketBiometricLock {
             int prev = child.getImportantForAccessibility();
             if (shouldShieldChild(prev)) {
                 shieldedViews.add(new SavedAccessibilityState(child, prev));
-                child.setImportantForAccessibility(
-                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             }
         }
     }
@@ -520,32 +510,29 @@ public final class LocketBiometricLock {
             hint.setTypeface(LocketFonts.brandRegular(activity));
             hint.setGravity(Gravity.CENTER);
             hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             hintLp.topMargin = LocketUiKit.dp(activity, 8);
             column.addView(hint, hintLp);
 
-            TextView unlockBtn = LocketUiKit.buildModalButton(
-                    activity, "Unlock", LocketUiKit.BUTTON_PRIMARY, () -> prompt(activity));
+            TextView unlockBtn = LocketUiKit.buildModalButton(activity, "Unlock",
+                    LocketUiKit.BUTTON_PRIMARY, () -> prompt(activity));
             unlockBtn.setContentDescription("Unlock Locket");
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             buttonParams.topMargin = LocketUiKit.dp(activity, 24);
             column.addView(unlockBtn, buttonParams);
 
-            lockDialog.setContentView(column, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
+            lockDialog.setContentView(
+                    column,
+                    new ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
             Window dialogWindow = lockDialog.getWindow();
             if (dialogWindow != null) {
                 dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 dialogWindow.setBackgroundDrawable(new ColorDrawable(LocketUiKit.COLOR_BG));
-                dialogWindow.setLayout(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT);
+                dialogWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 applyLockWindowInsets(dialogWindow, column, basePadH, basePadV);
             }
 
@@ -613,8 +600,7 @@ public final class LocketBiometricLock {
         }
     }
 
-    private static void applyLockWindowInsets(
-            Window window, View container, int basePadH, int basePadV) {
+    private static void applyLockWindowInsets(Window window, View container, int basePadH, int basePadV) {
         if (window == null || container == null) {
             return;
         }
@@ -631,11 +617,8 @@ public final class LocketBiometricLock {
             if (insets == null) {
                 return null;
             }
-            view.setPadding(
-                    basePadH + insets.getSystemWindowInsetLeft(),
-                    basePadV + insets.getSystemWindowInsetTop(),
-                    basePadH + insets.getSystemWindowInsetRight(),
-                    basePadV + insets.getSystemWindowInsetBottom());
+            view.setPadding(basePadH + insets.getSystemWindowInsetLeft(), basePadV + insets.getSystemWindowInsetTop(),
+                    basePadH + insets.getSystemWindowInsetRight(), basePadV + insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
         container.requestApplyInsets();
@@ -643,19 +626,15 @@ public final class LocketBiometricLock {
 
     @TargetApi(Build.VERSION_CODES.R)
     private static final class ModernLockInsets {
-        private ModernLockInsets() {
-        }
+        private ModernLockInsets() {}
 
         static void apply(Window window, View container, int basePadH, int basePadV) {
             window.setDecorFitsSystemWindows(false);
             final int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
             container.setOnApplyWindowInsetsListener((view, insets) -> {
                 Insets bars = insets.getInsets(types);
-                view.setPadding(
-                        basePadH + bars.left,
-                        basePadV + bars.top,
-                        basePadH + bars.right,
-                        basePadV + bars.bottom);
+                view.setPadding(basePadH + bars.left, basePadV + bars.top,
+                        basePadH + bars.right, basePadV + bars.bottom);
                 return WindowInsets.CONSUMED;
             });
             container.requestApplyInsets();
@@ -690,8 +669,7 @@ public final class LocketBiometricLock {
     }
 
     private static void prompt(Activity activity) {
-        if (activity == null || Build.VERSION.SDK_INT < 28
-                || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || Build.VERSION.SDK_INT < 28 || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         cancelActivePrompt();
@@ -700,54 +678,47 @@ public final class LocketBiometricLock {
                 .setSubtitle("Use fingerprint, face, or device PIN");
         boolean hasStrongBiometric = true;
         if (Build.VERSION.SDK_INT >= 30) {
-            BiometricManager biometricManager =
-                    activity.getSystemService(BiometricManager.class);
+            BiometricManager biometricManager = activity.getSystemService(BiometricManager.class);
             if (biometricManager != null) {
-                int canAuth = biometricManager.canAuthenticate(
-                        BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                int canAuth = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
                 if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
                     if (canAuth == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
                             || canAuth == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
-                        LocketLogger.w("LocketBiometricLock",
-                                "No strong biometric or device credential available (status "
-                                        + canAuth + "); disabling biometric lock");
+                        LocketLogger.w(
+                                "LocketBiometricLock",
+                                "No strong biometric or device credential available (status " + canAuth
+                                        + "); disabling biometric lock");
                         LocketSettings.BIOMETRIC_LOCK.set(activity, false);
                         activity.runOnUiThread(() -> unlock(activity));
                     } else {
-                        LocketLogger.w("LocketBiometricLock",
-                                "Authenticator temporarily unavailable (status "
-                                        + canAuth + "); keeping lock screen active");
-                        updateHint(activity,
-                                "Authentication temporarily unavailable. Tap Unlock to retry.");
+                        LocketLogger.w(
+                                "LocketBiometricLock",
+                                "Authenticator temporarily unavailable (status " + canAuth
+                                        + "); keeping lock screen active");
+                        updateHint(activity, "Authentication temporarily unavailable. Tap Unlock to retry.");
                     }
                     return;
                 }
-                hasStrongBiometric = biometricManager.canAuthenticate(
-                        BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                hasStrongBiometric = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                         == BiometricManager.BIOMETRIC_SUCCESS;
             } else {
                 hasStrongBiometric = false;
             }
             int allowedAuthenticators = hasStrongBiometric
                     ? (BiometricManager.Authenticators.BIOMETRIC_STRONG
-                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                     : BiometricManager.Authenticators.DEVICE_CREDENTIAL;
             builder.setAllowedAuthenticators(allowedAuthenticators);
         } else {
-            builder.setNegativeButton("Cancel", activity.getMainExecutor(),
-                    (executor, click) -> {
-                    });
+            builder.setNegativeButton("Cancel", activity.getMainExecutor(), (executor, click) -> {});
         }
 
         if (Build.VERSION.SDK_INT >= 30 && !hasStrongBiometric) {
             try {
                 CancellationSignal signal = new CancellationSignal();
                 activePromptCancel = signal::cancel;
-                builder.build().authenticate(
-                        signal,
-                        activity.getMainExecutor(),
-                        createAuthCallback(activity, false));
+                builder.build().authenticate(signal, activity.getMainExecutor(), createAuthCallback(activity, false));
             } catch (Throwable error) {
                 LocketLogger.e("LocketBiometricLock", "Device credential prompt failed to start", error);
                 updateHint(activity, "Could not start authentication. Tap Unlock to retry.");
@@ -767,42 +738,38 @@ public final class LocketBiometricLock {
         try {
             CancellationSignal signal = new CancellationSignal();
             activePromptCancel = signal::cancel;
-            builder.build().authenticate(new BiometricPrompt.CryptoObject(cipher),
-                    signal,
-                    activity.getMainExecutor(),
-                    createAuthCallback(activity, true));
+            builder.build()
+                    .authenticate(new BiometricPrompt.CryptoObject(cipher), signal,
+                            activity.getMainExecutor(), createAuthCallback(activity, true));
         } catch (Throwable error) {
             LocketLogger.e("LocketBiometricLock", "Biometric prompt failed to start", error);
             updateHint(activity, "Could not start authentication. Tap Unlock to retry.");
         }
     }
 
-    private static BiometricPrompt.AuthenticationCallback createAuthCallback(
-            Activity activity, boolean requireCryptoProof) {
+    private static BiometricPrompt.AuthenticationCallback createAuthCallback(Activity activity,
+            boolean requireCryptoProof) {
         return new BiometricPrompt.AuthenticationCallback() {
             @Override
-            public void onAuthenticationSucceeded(
-                    BiometricPrompt.AuthenticationResult result) {
+            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                 if (!requireCryptoProof) {
                     activity.runOnUiThread(() -> unlock(activity));
                     return;
                 }
                 try {
-                    if (result == null || result.getCryptoObject() == null
+                    if (result == null
+                            || result.getCryptoObject() == null
                             || result.getCryptoObject().getCipher() == null) {
-                        LocketLogger.w("LocketBiometricLock",
-                                "Auth succeeded without a crypto object; not unlocking");
+                        LocketLogger.w("LocketBiometricLock", "Auth succeeded without a crypto object; not unlocking");
                         updateHint(activity, "Verification failed. Tap Unlock to retry.");
                         return;
                     }
 
-                    byte[] proof = result.getCryptoObject().getCipher()
-                            .doFinal(UNLOCK_PROOF_PLAINTEXT);
+                    byte[] proof = result.getCryptoObject().getCipher().doFinal(UNLOCK_PROOF_PLAINTEXT);
                     if (proof != null && proof.length > 0) {
                         activity.runOnUiThread(() -> unlock(activity));
                     } else {
-                        LocketLogger.w("LocketBiometricLock",
-                                "Empty cipher proof; not unlocking");
+                        LocketLogger.w("LocketBiometricLock", "Empty cipher proof; not unlocking");
                         updateHint(activity, "Verification failed. Tap Unlock to retry.");
                     }
                 } catch (Exception e) {
@@ -819,8 +786,7 @@ public final class LocketBiometricLock {
 
             @Override
             public void onAuthenticationError(int errorCode, CharSequence errString) {
-                LocketLogger.w("LocketBiometricLock",
-                        "Auth error " + errorCode + ": " + errString);
+                LocketLogger.w("LocketBiometricLock", "Auth error " + errorCode + ": " + errString);
                 if (shouldDisableLockOnError(errorCode, Build.VERSION.SDK_INT)) {
                     LocketSettings.BIOMETRIC_LOCK.set(activity, false);
                     activity.runOnUiThread(() -> unlock(activity));
@@ -855,20 +821,17 @@ public final class LocketBiometricLock {
     }
 
     private static SecretKey generateKey() throws Exception {
-        KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+        KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setUserAuthenticationRequired(true)
                 .setInvalidatedByBiometricEnrollment(true);
         if (Build.VERSION.SDK_INT >= 30) {
             spec.setUserAuthenticationParameters(0,
-                    KeyProperties.AUTH_BIOMETRIC_STRONG
-                            | KeyProperties.AUTH_DEVICE_CREDENTIAL);
+                    KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
         }
-        KeyGenerator generator = KeyGenerator.getInstance(
-                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
         generator.init(spec.build());
         return (SecretKey) generator.generateKey();
     }

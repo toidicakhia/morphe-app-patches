@@ -19,7 +19,7 @@ private const val OLED_THEME = "Lme/toidicakhia/extension/locket/ui/LocketOledTh
 val locketOledBlackPatch = bytecodePatch(
     name = "Pure black for OLED screens",
     description = "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
-    default = false
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -32,10 +32,8 @@ val locketOledBlackPatch = bytecodePatch(
         }
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = onCreate.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        onCreate.addInstruction(
-            returnIndex,
-            "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V"
-        )
+        onCreate.addInstruction(returnIndex,
+            "invoke-static/range {p0 .. p0}, $OLED_THEME->apply(Landroid/app/Activity;)V")
 
         // Locket builds its Compose UI with hard-coded near-black Color literals
         // (0xFF242424, 0xFF060505, ...). Inline View backgrounds cannot reach them,
@@ -71,7 +69,7 @@ val locketOledBlackPatch = bytecodePatch(
                     method.addInstructions(
                         index + 1,
                         "invoke-static/range {v" + register + " .. v" + nextRegister + "}, $OLED_THEME->darken(J)J\n" +
-                            "move-result-wide v" + register
+                            "move-result-wide v" + register,
                     )
                 }
             }

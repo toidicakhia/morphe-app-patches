@@ -36,10 +36,12 @@ internal fun MutableMethod.injectLegacySslBeforeBuild() {
         it is ReferenceInstruction && it.isCallTo("Lokhttp3/OkHttpClient\$Builder;", "build")
     }
     if (buildIndex == -1) {
-        throw PatchException("$PATCH: ${definingClass}-><init> never calls OkHttpClient.Builder.build()")
+        throw PatchException("$PATCH: $definingClass-><init> never calls OkHttpClient.Builder.build()")
     }
     val builderReg = (instructions[buildIndex] as? FiveRegisterInstruction)?.registerC
-        ?: throw PatchException("$PATCH: ${definingClass}-><init> OkHttpClient.Builder.build() is not a FiveRegisterInstruction")
+        ?: throw PatchException(
+            "$PATCH: $definingClass-><init> OkHttpClient.Builder.build() is not a FiveRegisterInstruction",
+        )
     val registerProvider = getFreeRegisterProvider(buildIndex, 2, builderReg)
     val sslReg = registerProvider.getFreeRegister4Bit()
     val trustManagerReg = registerProvider.getFreeRegister4Bit()
@@ -54,16 +56,14 @@ internal fun MutableMethod.injectLegacySslBeforeBuild() {
             invoke-virtual {v$builderReg, v$sslReg, v$trustManagerReg}, Lokhttp3/OkHttpClient${'$'}Builder;->sslSocketFactory(Ljavax/net/ssl/SSLSocketFactory;Ljavax/net/ssl/X509TrustManager;)Lokhttp3/OkHttpClient${'$'}Builder;
             sget-object v$sslReg, Lcom/videogo/util/HttpsUtils;->b:Ljavax/net/ssl/HostnameVerifier;
             invoke-virtual {v$builderReg, v$sslReg}, Lokhttp3/OkHttpClient${'$'}Builder;->hostnameVerifier(Ljavax/net/ssl/HostnameVerifier;)Lokhttp3/OkHttpClient${'$'}Builder;
-        """.trimIndent()
+        """.trimIndent(),
     )
 }
 
 @Suppress("unused")
-val ezvizSslUnpinningPatch = bytecodePatch(
-    name = PATCH,
+val ezvizSslUnpinningPatch = bytecodePatch(name = PATCH,
     description = "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
-    default = false
-) {
+    default = false) {
     compatibleWith(EZVIZ_COMPATIBILITY, EZVIZ_XAPK_COMPATIBILITY)
     dependsOn(ezvizSignatureCheckPatch)
     dependsOn(trustUserCertificatesPatch)

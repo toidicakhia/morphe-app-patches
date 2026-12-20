@@ -11,6 +11,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.*
 import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
@@ -46,71 +48,25 @@ import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.toSmaliHex
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.*
 
 class W3SchoolsPatchesTest {
     companion object {
-        internal val allToggleSpecs = listOf(
-            UNLIMITED_ENERGY_TOGGLE,
-            UNLOCK_CURRICULUM_TOGGLE,
-            COPY_CODE_BUTTON_TOGGLE,
-            QUIZ_STUDY_HELPER_TOGGLE,
-            BYPASS_FORCED_UPDATES_TOGGLE,
-            HIDE_UPGRADE_PROMPTS_TOGGLE,
-            SKIP_ONBOARDING_TOURS_TOGGLE,
-            UNLOCK_ADVENT_CALENDAR_TOGGLE,
-            ENABLE_DEV_TOOLS_TOGGLE,
-            FAST_STARTUP_TOGGLE,
-            DISABLE_PUSH_PROMPTS_TOGGLE,
-            AMOLED_DARK_THEME_TOGGLE,
-            ENABLE_PINCH_ZOOM_TOGGLE,
-            INSTANT_DIALOGUE_TOGGLE,
-            FOCUS_NAVIGATION_TOGGLE,
-            MUTE_DUEL_MUSIC_TOGGLE,
-            REMEMBER_LESSON_POSITION_TOGGLE,
-            CUSTOM_TEXT_SIZE_TOGGLE,
-            SKIP_COMPLETION_SCREENS_TOGGLE,
-            REDUCE_MOTION_TOGGLE,
-            CUSTOM_FONT_TOGGLE,
-            DEFAULT_START_TAB_TOGGLE,
-            CLEAN_TOP_BAR_TOGGLE,
-            CODE_THEME_TOGGLE,
-        )
+        internal val allToggleSpecs = listOf(UNLIMITED_ENERGY_TOGGLE, UNLOCK_CURRICULUM_TOGGLE, COPY_CODE_BUTTON_TOGGLE,
+            QUIZ_STUDY_HELPER_TOGGLE, BYPASS_FORCED_UPDATES_TOGGLE, HIDE_UPGRADE_PROMPTS_TOGGLE,
+            SKIP_ONBOARDING_TOURS_TOGGLE, UNLOCK_ADVENT_CALENDAR_TOGGLE, ENABLE_DEV_TOOLS_TOGGLE, FAST_STARTUP_TOGGLE,
+            DISABLE_PUSH_PROMPTS_TOGGLE, AMOLED_DARK_THEME_TOGGLE, ENABLE_PINCH_ZOOM_TOGGLE, INSTANT_DIALOGUE_TOGGLE,
+            FOCUS_NAVIGATION_TOGGLE, MUTE_DUEL_MUSIC_TOGGLE, REMEMBER_LESSON_POSITION_TOGGLE, CUSTOM_TEXT_SIZE_TOGGLE,
+            SKIP_COMPLETION_SCREENS_TOGGLE, REDUCE_MOTION_TOGGLE, CUSTOM_FONT_TOGGLE, DEFAULT_START_TAB_TOGGLE,
+            CLEAN_TOP_BAR_TOGGLE, CODE_THEME_TOGGLE)
 
-        internal val allPatches = listOf(
-            w3schoolsPatchesSettingsPatch,
-            unlimitedEnergyPatch,
-            unlockCurriculumMapPatch,
-            rememberLessonPositionPatch,
-            copyCodeButtonPatch,
-            quizStudyHelperPatch,
-            skipCompletionScreensPatch,
-            bypassForcedUpdatesPatch,
-            disablePlayStoreUpdatesPatch,
-            disableTelemetryPatch,
-            hideUpgradePromptsPatch,
-            skipOnboardingToursPatch,
-            unlockAdventCalendarPatch,
-            enableDeveloperToolsPatch,
-            fastStartupPatch,
-            disablePushPromptsPatch,
-            microGRESupportPatch,
-            amoledDarkThemePatch,
-            codeThemePatch,
-            enablePinchToZoomPatch,
-            customTextSizePatch,
-            customFontPatch,
-            defaultStartTabPatch,
-            cleanTopBarPatch,
-            instantDialoguePatch,
-            customizeNavigationBarPatch,
-            muteDuelMusicPatch,
-            reduceMotionPatch,
-            allowScreenRotationPatch,
-            keepScreenAwakePatch,
-            highRefreshRatePatch,
-        )
+        internal val allPatches = listOf(w3schoolsPatchesSettingsPatch, unlimitedEnergyPatch, unlockCurriculumMapPatch,
+            rememberLessonPositionPatch, copyCodeButtonPatch, quizStudyHelperPatch, skipCompletionScreensPatch,
+            bypassForcedUpdatesPatch, disablePlayStoreUpdatesPatch, disableTelemetryPatch, hideUpgradePromptsPatch,
+            skipOnboardingToursPatch, unlockAdventCalendarPatch, enableDeveloperToolsPatch, fastStartupPatch,
+            disablePushPromptsPatch, microGRESupportPatch, amoledDarkThemePatch, codeThemePatch, enablePinchToZoomPatch,
+            customTextSizePatch, customFontPatch, defaultStartTabPatch, cleanTopBarPatch, instantDialoguePatch,
+            customizeNavigationBarPatch, muteDuelMusicPatch, reduceMotionPatch, allowScreenRotationPatch,
+            keepScreenAwakePatch, highRefreshRatePatch)
     }
 
     @Test
@@ -139,20 +95,10 @@ class W3SchoolsPatchesTest {
                 }
             }
         }
-        val expectedDefaultOffToggles = setOf(
-            AMOLED_DARK_THEME_TOGGLE.key,
-            CODE_THEME_TOGGLE.key,
-            CUSTOM_FONT_TOGGLE.key,
-            CUSTOM_TEXT_SIZE_TOGGLE.key,
-            CLEAN_TOP_BAR_TOGGLE.key,
-            FOCUS_NAVIGATION_TOGGLE.key,
-            DEFAULT_START_TAB_TOGGLE.key,
-            INSTANT_DIALOGUE_TOGGLE.key,
-            MUTE_DUEL_MUSIC_TOGGLE.key,
-            REDUCE_MOTION_TOGGLE.key,
-            SKIP_COMPLETION_SCREENS_TOGGLE.key,
-            UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
-        )
+        val expectedDefaultOffToggles = setOf(AMOLED_DARK_THEME_TOGGLE.key, CODE_THEME_TOGGLE.key,
+            CUSTOM_FONT_TOGGLE.key, CUSTOM_TEXT_SIZE_TOGGLE.key, CLEAN_TOP_BAR_TOGGLE.key, FOCUS_NAVIGATION_TOGGLE.key,
+            DEFAULT_START_TAB_TOGGLE.key, INSTANT_DIALOGUE_TOGGLE.key, MUTE_DUEL_MUSIC_TOGGLE.key,
+            REDUCE_MOTION_TOGGLE.key, SKIP_COMPLETION_SCREENS_TOGGLE.key, UNLOCK_ADVENT_CALENDAR_TOGGLE.key)
         assertEquals(12, expectedDefaultOffToggles.size)
         assertEquals(
             expectedDefaultOffToggles,
@@ -179,47 +125,42 @@ class W3SchoolsPatchesTest {
     @Test
     fun `enabledExpr, stringExpr, and bootstrapScript emit compact runtime calls, snippets, and master defaults`() {
         val exprTrue = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_UNLIMITED_ENERGY, defaultEnabled = true)
-        assertEquals(
-            """(globalThis.__w3sAkira?.g("unlimitedEnergy",!0)??!0)""",
-            exprTrue,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.g("unlimitedEnergy",!0)??!0)""", exprTrue)
 
         val exprFalse = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_FAST_STARTUP, defaultEnabled = false)
-        assertEquals(
-            """(globalThis.__w3sAkira?.g("fastStartup",!1)??!1)""",
-            exprFalse,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.g("fastStartup",!1)??!1)""", exprFalse)
 
         val strExpr = AkiraRuntime.stringExpr(AkiraRuntime.SUBKEY_PINCH_ZOOM_MAX_SCALE, "5")
-        assertEquals(
-            """(globalThis.__w3sAkira?.v("enablePinchZoom.maxScale","5")??"5")""",
-            strExpr,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.v("enablePinchZoom.maxScale","5")??"5")""", strExpr)
 
         val copyExpr = AkiraRuntime.copyCall("__t")
         assertTrue(copyExpr.contains("""globalThis.__w3sAkira?.cp"""))
         assertTrue(copyExpr.contains("""globalThis.navigator?.clipboard?.writeText"""))
         assertFalse(copyExpr.contains("""createElement("textarea")"""))
 
-        val bootOn = AkiraRuntime.bootstrapScript(
-            startEnabled = true,
-            snippets = listOf("globalThis.__s1=1", "globalThis.__s2=2"),
-        )
+        val bootOn = AkiraRuntime.bootstrapScript(startEnabled = true,
+            snippets = listOf("globalThis.__s1=1", "globalThis.__s2=2"))
         assertTrue(bootOn.contains("""k="w3s-akira-patches",d=!0"""))
         assertTrue(bootOn.contains("""H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)"""))
-        assertTrue(bootOn.contains("""C=o=>{let r=Object.create(null);if(o&&"object"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))"__proto__"!==p&&"constructor"!==p&&"prototype"!==p&&(r[p]=o[p]);return r}"""))
+        assertTrue(
+            bootOn.contains(
+                """C=o=>{let r=Object.create(null);if(o&&"object"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))"__proto__"!==p&&"constructor"!==p&&"prototype"!==p&&(r[p]=o[p]);return r}""",
+            ),
+        )
         assertTrue(bootOn.contains("""v:(p,f)=>{let o=R();return H(o,p)&&"string"==typeof o[p]?o[p]:f}"""))
         assertTrue(bootOn.contains("""cp:async t=>"""))
-        assertTrue(bootOn.contains("""try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.("copy")}finally{"""))
+        assertTrue(
+            bootOn.contains(
+                """try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.("copy")}finally{""",
+            ),
+        )
         assertTrue(bootOn.contains("try{globalThis.__s1=1}catch{}try{globalThis.__s2=2}catch{}"))
         assertEquals(
             """f(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",f,{once:!0})""",
-            AkiraRuntime.domReadyCall(),
-        )
+            AkiraRuntime.domReadyCall())
         assertEquals(
             """o(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",o,{once:!0})""",
-            AkiraRuntime.domReadyCall("o"),
-        )
+            AkiraRuntime.domReadyCall("o"))
         val bootOff = AkiraRuntime.bootstrapScript(startEnabled = false)
         assertTrue(bootOff.contains("""k="w3s-akira-patches",d=!1"""))
 
@@ -430,15 +371,9 @@ class W3SchoolsPatchesTest {
             refreshOpt.reset()
         }
 
-        val expectedExpertOnlyPatches = setOf(
-            enableDeveloperToolsPatch.name,
-            microGRESupportPatch.name,
-            disablePlayStoreUpdatesPatch.name,
-            quizStudyHelperPatch.name,
-            keepScreenAwakePatch.name,
-            allowScreenRotationPatch.name,
-            highRefreshRatePatch.name,
-        )
+        val expectedExpertOnlyPatches = setOf(enableDeveloperToolsPatch.name, microGRESupportPatch.name,
+            disablePlayStoreUpdatesPatch.name, quizStudyHelperPatch.name, keepScreenAwakePatch.name,
+            allowScreenRotationPatch.name, highRefreshRatePatch.name)
         val actualDefaultOff = allPatches.filterNot { it.default }.map { it.name }.toSet()
         val actualDefaultOn = allPatches.filter { it.default }.map { it.name }.toSet()
         assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 7 Expert-only patches at default = false")
@@ -457,17 +392,17 @@ class W3SchoolsPatchesTest {
     fun `AMOLED and multi-palette dark CSS generators remap neutral surfaces while preserving text, borders, and brand accents`() {
         val sampleCss = listOf(
             """:root{--base-background:#ffffff}.dark{""" +
-                    """--background:24 10% 6%;""" +
-                    """--base-background:#2c2c2c;""" +
-                    """--base-bg-card:#3e3b3a;""" +
-                    """--card:24 10% 9%;""" +
-                    """--base-text-primary:#2c2c2c;""" +
-                    """--profile-settings-option-border:#3a3a3a;""" +
-                    """--code-viewer-bg:#1e1e1e;""" +
-                    """--code-viewer-gutter-bg:#181818;""" +
-                    """--code-viewer-text:#d4d4d4;""" +
-                    """--brand-green:#04aa6d;""" +
-                    """--accent-emerald:158 95% 34%}""",
+                """--background:24 10% 6%;""" +
+                """--base-background:#2c2c2c;""" +
+                """--base-bg-card:#3e3b3a;""" +
+                """--card:24 10% 9%;""" +
+                """--base-text-primary:#2c2c2c;""" +
+                """--profile-settings-option-border:#3a3a3a;""" +
+                """--code-viewer-bg:#1e1e1e;""" +
+                """--code-viewer-gutter-bg:#181818;""" +
+                """--code-viewer-text:#d4d4d4;""" +
+                """--brand-green:#04aa6d;""" +
+                """--accent-emerald:158 95% 34%}""",
             """.dark{--clash-bg:#0a0a0a;--duel-panel:#4f4f4f}""",
         )
 
@@ -490,15 +425,11 @@ class W3SchoolsPatchesTest {
         val allCss = generateDarkThemeCssOverrides(sampleCss)
         assertEquals(5, DARK_THEME_PALETTES.size)
         for (palette in DARK_THEME_PALETTES) {
-            assertTrue(
-                allCss.contains("${palette.selector}{color-scheme:dark;"),
-                "Missing color-scheme:dark selector for ${palette.selector}"
-            )
+            assertTrue(allCss.contains("${palette.selector}{color-scheme:dark;"),
+                "Missing color-scheme:dark selector for ${palette.selector}")
             assertTrue(allCss.contains("--base-background:${palette.baseHex}"), "Missing baseHex for ${palette.id}")
-            assertTrue(
-                allCss.contains("--background:${palette.backgroundHsl}"),
-                "Missing backgroundHsl for ${palette.id}"
-            )
+            assertTrue(allCss.contains("--background:${palette.backgroundHsl}"),
+                "Missing backgroundHsl for ${palette.id}")
             assertTrue(isValidDarkPalette(palette.id))
         }
         assertFalse(isValidDarkPalette("unknown"))
@@ -570,8 +501,16 @@ class W3SchoolsPatchesTest {
         assertEquals(5, VALID_CODE_FONT_SIZES.size)
         for (p in CODE_THEME_PALETTES) {
             assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}:not(#_){--code-viewer-bg:${p.bg}"))
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}"))
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}"))
+            assertTrue(
+                CODE_THEME_CSS.contains(
+                    "html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}",
+                ),
+            )
+            assertTrue(
+                CODE_THEME_CSS.contains(
+                    "html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}",
+                ),
+            )
             assertTrue(CODE_THEME_CSS.contains("border-inline-start-color:${p.accent}!important"))
             assertTrue(isValidCodeThemePalette(p.id))
         }
@@ -639,7 +578,8 @@ class W3SchoolsPatchesTest {
                     <activity android:name="com.w3schools.app.MainActivity" android:screenOrientation="portrait"/>
                     <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="true"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         assertTrue(applyScreenRotationToManifest(manifest, "fullSensor"))
         val activity = manifest.getElementsByTagName("activity").item(0) as org.w3c.dom.Element
@@ -661,7 +601,8 @@ class W3SchoolsPatchesTest {
                 <attribution allowAllToAccess="true"/>
                 <custom-audiences allowAllToAccess="true"/>
                 <topics allowAllToAccess="true"/>
-            </ad-services-config>""".trimIndent(),
+            </ad-services-config>
+            """.trimIndent(),
         )
         applyAdServicesOptOut(adConfig)
         listOf("attribution", "custom-audiences", "topics").forEach { tag ->
@@ -675,7 +616,8 @@ class W3SchoolsPatchesTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
         applyMicroGManifestEdits(
@@ -691,8 +633,10 @@ class W3SchoolsPatchesTest {
         assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))
         val pkgNames = (0 until gmsManifest.getElementsByTagName("package").length)
             .map {
-                (gmsManifest.getElementsByTagName("package")
-                    .item(it) as org.w3c.dom.Element).getAttribute("android:name")
+                (
+                    gmsManifest.getElementsByTagName("package")
+                        .item(it) as org.w3c.dom.Element
+                    ).getAttribute("android:name")
             }
         assertTrue("org.microg.android.gms" in pkgNames)
         val gmsMeta = (0 until gmsManifest.getElementsByTagName("meta-data").length)
@@ -754,7 +698,7 @@ class W3SchoolsPatchesTest {
         val snippetIdx = bootOnce.indexOf("try{X()}catch{}")
         assertTrue(snippetIdx > 0, "Expected snippet inside bootstrapScript")
         val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") &&
-                bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
+            bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
         assertTrue(
             hasOnceGuard,
             "AkiraRuntime.bootstrapScript must wrap snippets in a once-only guard so multiple chunks do not execute snippets twice",

@@ -2,8 +2,8 @@ package me.toidicakhia.patches.vtvgo
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import kotlin.test.*
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 
 class VtvgoMicroGPatchTest {
 

@@ -3,12 +3,12 @@ package me.toidicakhia.patches.gnav.account
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.premium.ForcedSignOutWipeFingerprint
 import me.toidicakhia.patches.gnav.setRegisterConstAfter
@@ -27,12 +27,8 @@ internal object ForcedSignOutUiHandlerFingerprint : Fingerprint(
 )
 
 internal object MainActivityOnResumeForcedSignOutFingerprint : Fingerprint(
-    definingClass = "Lcom/gnavigation/mobile/MainActivity;",
-    name = "onResume",
-    returnType = "V",
-    parameters = emptyList(),
-    strings = listOf("signed_out_elsewhere"),
-)
+    definingClass = "Lcom/gnavigation/mobile/MainActivity;", name = "onResume", returnType = "V",
+    parameters = emptyList(), strings = listOf("signed_out_elsewhere"))
 
 @Suppress("unused")
 val gnavDisableForcedSignOutPatch = bytecodePatch(

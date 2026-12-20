@@ -1,17 +1,17 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.locket.network.NetworkSecurityPlan
 import me.toidicakhia.patches.locket.network.buildDefaultNetworkSecurityConfig
 import me.toidicakhia.patches.locket.network.resolveLocketNetworkSecurityPlan
 import me.toidicakhia.patches.util.addUserTrustAnchors
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class LocketNetworkSecurityTest {
     private fun parseXml(xml: String): Document =

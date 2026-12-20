@@ -16,6 +16,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.system.gnavMicroGSupportPatch
 import me.toidicakhia.patches.gnav.system.injectCredentialExceptionFromIntent
@@ -30,14 +38,6 @@ import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class GNavMicroGPatchTest {
     private fun parseXml(xml: String): Document =
@@ -113,16 +113,11 @@ class GNavMicroGPatchTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(
-            manifest,
-            "org.microg",
-            permReplacements,
-            GNAV_PACKAGE_NAME,
-            GNAV_ORIGINAL_CERT_SHA1,
-        )
+        applyMicroGManifestEdits(manifest, "org.microg", permReplacements, GNAV_PACKAGE_NAME, GNAV_ORIGINAL_CERT_SHA1)
 
         val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
@@ -158,12 +153,8 @@ class GNavMicroGPatchTest {
         assertEquals("", MicroGResourceSession.spoofedSignatureSha1)
     }
 
-    private fun staticMethodWith(
-        paramTypes: List<String>,
-        returnType: String,
-        registerCount: Int,
-        returnConstNull: Boolean = true,
-    ): MutableMethod {
+    private fun staticMethodWith(paramTypes: List<String>, returnType: String,
+        registerCount: Int, returnConstNull: Boolean = true): MutableMethod {
         val body = if (returnConstNull) {
             listOf(
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
@@ -171,12 +162,7 @@ class GNavMicroGPatchTest {
         } else {
             listOf(ImmutableInstruction10x(Opcode.RETURN_VOID))
         }
-        val impl = ImmutableMethodImplementation(
-            registerCount,
-            body,
-            emptyList(),
-            emptyList(),
-        )
+        val impl = ImmutableMethodImplementation(registerCount, body, emptyList(), emptyList())
         val method = ImmutableMethod(
             "LTestMicroG;",
             "target",
@@ -192,80 +178,49 @@ class GNavMicroGPatchTest {
 
     @Test
     fun `signature verifier and credential intent hooks enforce register and p0 guards`() {
-        val sigTooFewRegs = staticMethodWith(
-            paramTypes = listOf("Landroid/content/pm/PackageInfo;", "Z"),
-            returnType = "Z",
-            registerCount = 3,
-        )
+        val sigTooFewRegs = staticMethodWith(paramTypes = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z", registerCount = 3)
         assertFailsWith<PatchException> {
             injectGoogleSignatureVerifier(sigTooFewRegs, "app.revanced")
         }
 
-        val sigHighP0 = staticMethodWith(
-            paramTypes = listOf("Landroid/content/pm/PackageInfo;", "Z"),
-            returnType = "Z",
-            registerCount = 18,
-        )
+        val sigHighP0 = staticMethodWith(paramTypes = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z", registerCount = 18)
         assertFailsWith<PatchException> {
             injectGoogleSignatureVerifier(sigHighP0, "app.revanced")
         }
 
-        val respTooFewRegs = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/GetCredentialResponse;",
-            registerCount = 2,
-        )
+        val respTooFewRegs = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/GetCredentialResponse;", registerCount = 2)
         assertFailsWith<PatchException> {
             injectCredentialResponseFromIntent(respTooFewRegs, "LParser;", "parse", "LCred;")
         }
 
-        val respHighP0 = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/GetCredentialResponse;",
-            registerCount = 17,
-        )
+        val respHighP0 = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/GetCredentialResponse;", registerCount = 17)
         assertFailsWith<PatchException> {
             injectCredentialResponseFromIntent(respHighP0, "LParser;", "parse", "LCred;")
         }
 
-        val exTooFewRegs = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/exceptions/GetCredentialException;",
-            registerCount = 2,
-        )
+        val exTooFewRegs = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/exceptions/GetCredentialException;", registerCount = 2)
         assertFailsWith<PatchException> {
-            injectCredentialExceptionFromIntent(
-                exTooFewRegs,
-                "LFactory;",
-                "create",
-                "Ljava/lang/String;Ljava/lang/CharSequence;",
-                "v1, v0",
-            )
+            injectCredentialExceptionFromIntent(exTooFewRegs, "LFactory;", "create",
+                "Ljava/lang/String;Ljava/lang/CharSequence;", "v1, v0")
         }
 
-        val exHighP0 = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/exceptions/GetCredentialException;",
-            registerCount = 17,
-        )
+        val exHighP0 = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/exceptions/GetCredentialException;", registerCount = 17)
         assertFailsWith<PatchException> {
-            injectCredentialExceptionFromIntent(
-                exHighP0,
-                "LFactory;",
-                "create",
-                "Ljava/lang/String;Ljava/lang/CharSequence;",
-                "v1, v0",
-            )
+            injectCredentialExceptionFromIntent(exHighP0, "LFactory;", "create",
+                "Ljava/lang/String;Ljava/lang/CharSequence;", "v1, v0")
         }
     }
 
     @Test
     fun `credential response and exception hooks guard API 34 path with SDK_INT check`() {
-        val respMethod = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/GetCredentialResponse;",
-            registerCount = 4,
-        )
+        val respMethod = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/GetCredentialResponse;", registerCount = 4)
         injectCredentialResponseFromIntent(respMethod, "LParser;", "parse", "LCred;")
         val respInsns = respMethod.implementation!!.instructions
         assertEquals(Opcode.SGET, respInsns[0].opcode)
@@ -283,18 +238,10 @@ class GNavMicroGPatchTest {
         assertTrue(respClassIdx > 2, "Expected API 34 const-class after SDK_INT guard")
         assertTrue((respInsns[2] as OffsetInstruction).codeOffset > 0)
 
-        val exMethod = staticMethodWith(
-            paramTypes = listOf("Landroid/content/Intent;"),
-            returnType = "Landroidx/credentials/exceptions/GetCredentialException;",
-            registerCount = 4,
-        )
-        injectCredentialExceptionFromIntent(
-            exMethod,
-            "LFactory;",
-            "create",
-            "Ljava/lang/String;Ljava/lang/CharSequence;",
-            "v1, v0",
-        )
+        val exMethod = staticMethodWith(paramTypes = listOf("Landroid/content/Intent;"),
+            returnType = "Landroidx/credentials/exceptions/GetCredentialException;", registerCount = 4)
+        injectCredentialExceptionFromIntent(exMethod, "LFactory;", "create",
+            "Ljava/lang/String;Ljava/lang/CharSequence;", "v1, v0")
         val exInsns = exMethod.implementation!!.instructions
         assertEquals(Opcode.SGET, exInsns[0].opcode)
         val exSdkField = (exInsns[0] as ReferenceInstruction).reference as FieldReference

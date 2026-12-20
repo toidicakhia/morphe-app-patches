@@ -18,8 +18,8 @@ private val MAP_AUTO_MOVE_REGEX = Regex(
 
 internal const val REDUCE_MOTION_CSS =
     "html.akira-reduce-motion{scroll-behavior:auto!important}" +
-            "html.akira-reduce-motion *:not(.animate-spin),html.akira-reduce-motion ::before,html.akira-reduce-motion ::after{" +
-            "animation-duration:0.001ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:0.001ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}"
+        "html.akira-reduce-motion *:not(.animate-spin),html.akira-reduce-motion ::before,html.akira-reduce-motion ::after{" +
+        "animation-duration:0.001ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:0.001ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}"
 
 internal val REDUCE_MOTION_BOOTSTRAP_SNIPPET: String = """
 const runtime = globalThis.${AkiraRuntime.HELPER_GLOBAL};
@@ -191,9 +191,7 @@ ${AkiraRuntime.domReadyCall("sync")};
 runtime?.sub(sync);
 """.trimIndent()
 
-internal fun reduceMotionToggle(
-    instantMapSnapDefault: Boolean = true,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun reduceMotionToggle(instantMapSnapDefault: Boolean = true): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_REDUCE_MOTION,
     title = "Reduce motion",
     description = "Shorten CSS animations/transitions, report prefers-reduced-motion, and snap Lynx on map",
@@ -210,24 +208,17 @@ internal fun reduceMotionToggle(
 
 internal val REDUCE_MOTION_TOGGLE: AkiraToggleSpec = reduceMotionToggle()
 
-internal fun reduceMotionRules(
-    instantMapSnapDefault: Boolean = true,
-): List<ChunkRule> {
-    val reduceEnabled = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_REDUCE_MOTION,
-        defaultEnabled = false,
-    )
-    val snapEnabled = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_REDUCE_MOTION_MAP_SNAP,
-        defaultEnabled = instantMapSnapDefault,
-    )
+internal fun reduceMotionRules(instantMapSnapDefault: Boolean = true): List<ChunkRule> {
+    val reduceEnabled = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_REDUCE_MOTION, defaultEnabled = false)
+    val snapEnabled = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_REDUCE_MOTION_MAP_SNAP,
+        defaultEnabled = instantMapSnapDefault)
     return listOf(
         ChunkRule(
             id = "ReduceMotion.instantMapSnap",
             prefilter = {
                 it.contains("sceneBridge") &&
-                        it.contains("autoMoveToLesson") &&
-                        it.contains("snapLynxToLesson")
+                    it.contains("autoMoveToLesson") &&
+                    it.contains("snapLynxToLesson")
             },
             regex = MAP_AUTO_MOVE_REGEX,
             ownerPatch = PATCH_NAME,

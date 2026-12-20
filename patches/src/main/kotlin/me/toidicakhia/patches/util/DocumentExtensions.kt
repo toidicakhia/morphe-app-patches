@@ -8,10 +8,9 @@ import org.w3c.dom.Element
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val NETWORK_SECURITY_CONFIG = "network_security_config.xml"
 
-private fun Element.directChildElements(tagName: String): List<Element> =
-    (0 until childNodes.length)
-        .mapNotNull { childNodes.item(it) as? Element }
-        .filter { it.tagName == tagName }
+private fun Element.directChildElements(tagName: String): List<Element> = (0 until childNodes.length)
+    .mapNotNull { childNodes.item(it) as? Element }
+    .filter { it.tagName == tagName }
 
 /** Adds or updates a `<meta-data>` value under the manifest's application element. */
 internal fun Document.addMetaData(name: String, value: String) {
@@ -118,10 +117,8 @@ internal fun Document.addUserTrustAnchors(createIfMissing: Boolean = true) {
  * `res/xml/[defaultConfigName].xml` and points `AndroidManifest.xml` at it while preserving
  * `android:usesCleartextTraffic` (falling back to [fallbackCleartext] or `false` when unset).
  */
-internal fun ResourcePatchContext.trustUserCertificatesConfig(
-    defaultConfigName: String,
-    fallbackCleartext: Boolean? = null,
-) {
+internal fun ResourcePatchContext.trustUserCertificatesConfig(defaultConfigName: String,
+    fallbackCleartext: Boolean? = null) {
     var configPath: String? = null
     var cleartextPermitted = false
 
@@ -165,7 +162,7 @@ internal fun ResourcePatchContext.trustUserCertificatesConfig(
                     </trust-anchors>
                 </base-config>
             </network-security-config>
-            """.trimIndent() + "\n"
+            """.trimIndent() + "\n",
         )
     }
 }
