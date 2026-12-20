@@ -4,8 +4,8 @@
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.",
-      "default": false,
+      "description": "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -755,7 +755,7 @@
     },
     {
       "name": "Bypass SSL pinning",
-      "description": "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
+      "description": "Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.",
       "default": false,
       "category": "Network",
       "compatiblePackages": [
@@ -1434,8 +1434,8 @@
     },
     {
       "name": "Clean top bar",
-      "description": "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Off by default; enable and choose pills in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1549,8 +1549,8 @@
     },
     {
       "name": "Code syntax theme",
-      "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1794,8 +1794,8 @@
     },
     {
       "name": "Custom font",
-      "description": "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Can be switched live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1957,8 +1957,8 @@
     },
     {
       "name": "Custom text size",
-      "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
-      "default": false,
+      "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching. Off by default; enable in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -2007,8 +2007,8 @@
     },
     {
       "name": "Customize navigation bar",
-      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -2041,7 +2041,7 @@
         {
           "key": "hideClashAndQuests",
           "title": "Hide Code Clash & Quests",
-          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> W3Schools patches).",
+          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be changed (requires reload) in Settings -> W3Schools patches).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -2137,8 +2137,8 @@
     },
     {
       "name": "Default start tab",
-      "description": "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Can be changed in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -2754,7 +2754,7 @@
     {
       "name": "Disable app & watch update prompts",
       "description": "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -2880,7 +2880,7 @@
     {
       "name": "Disable push notification prompts",
       "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Privacy",
       "compatiblePackages": [
         {
@@ -3050,7 +3050,7 @@
     {
       "name": "Disable telemetry & traffic traces",
       "description": "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -3168,6 +3168,40 @@
       ]
     },
     {
+      "name": "Download without login",
+      "description": "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable developer tools",
       "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -3248,7 +3282,7 @@
     {
       "name": "Enable pinch-to-zoom",
       "description": "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -3433,7 +3467,7 @@
     {
       "name": "Fast startup",
       "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "System",
       "compatiblePackages": [
         {
@@ -4577,7 +4611,7 @@
     {
       "name": "Ignore single-device forced sign-out",
       "description": "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -4634,8 +4668,8 @@
     },
     {
       "name": "Instant dialogue",
-      "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -5501,8 +5535,8 @@
     },
     {
       "name": "Mute Code Duel music",
-      "description": "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -5927,8 +5961,8 @@
     },
     {
       "name": "Reduce motion",
-      "description": "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -6573,8 +6607,8 @@
     },
     {
       "name": "Skip completion screens",
-      "description": "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Learning",
       "compatiblePackages": [
         {
@@ -6608,7 +6642,7 @@
     {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -7462,7 +7496,7 @@
     {
       "name": "Unlock Huawei Health host",
       "description": "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -7553,8 +7587,8 @@
     },
     {
       "name": "Unlock Lynx Advent calendar",
-      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -7588,7 +7622,7 @@
     {
       "name": "Unlock Mi Fitness host & watch models",
       "description": "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
