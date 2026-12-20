@@ -40,7 +40,7 @@ This bundle currently contains **220 patches** across **17 apps**. Only the **ex
 | 4 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 5 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `2` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 6 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 7 | **[NCT](docs/PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://apkpure.com/vn/nct-nhaccuatui-nghe-mp3/ht.nct/download) |
+| 7 | **[NCT](docs/PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 8 | **[NetMonster](docs/PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 9 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 10 | **[QuickEdit Text Editor](docs/PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
