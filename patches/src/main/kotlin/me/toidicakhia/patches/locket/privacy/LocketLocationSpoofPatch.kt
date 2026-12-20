@@ -24,8 +24,7 @@ private object CurrentLocationFingerprint : Fingerprint(
         "Ljava/util/concurrent/Executor;",
         "Lix;"
     ),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+    returnType = "V"
 )
 
 private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;"
