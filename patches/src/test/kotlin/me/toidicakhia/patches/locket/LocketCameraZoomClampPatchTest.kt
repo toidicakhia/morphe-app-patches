@@ -269,7 +269,67 @@ class LocketCameraZoomClampPatchTest {
     }
 
     @Test
-    fun `patchZoomControllerInit throws PatchException when return-void is missing or locals are insufficient`() {
+    fun `patchZoomControllerInit uses parameter scratch registers when there are fewer than 3 locals`() {
+        val params = List(13) { i -> ImmutableMethodParameter("Ljava/lang/Object;", null, "a$i") }
+        val ctor = wrapMethod(
+            ImmutableMethod(
+                "Lj12;",
+                "<init>",
+                params,
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+                null,
+                null,
+                MutableMethodImplementation(14), // 0 locals + 14 param regs: p0=v0, p8=v8
+            )
+        ).apply {
+            addInstructions(0, "return-void")
+        }
+
+        patchZoomControllerInit(ctor)
+
+        val insns = ctor.instructions.toList()
+        val scratchBase = 11 // last three parameter registers: v11..v13
+        val moveP8 = insns[0] as TwoRegisterInstruction
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[0].opcode)
+        assertEquals(scratchBase, moveP8.registerA)
+        assertEquals(8, moveP8.registerB, "Must read p8 (v8) into v11")
+
+        val nullCheck = insns[1] as BuilderOffsetInstruction
+        assertEquals(Opcode.IF_EQZ, insns[1].opcode)
+        assertEquals(scratchBase, (insns[1] as OneRegisterInstruction).registerA)
+        assertEquals(6, nullCheck.target.location.index)
+        assertEquals(Opcode.NOP, insns[6].opcode)
+
+        val getMin = insns[2] as TwoRegisterInstruction
+        assertEquals(Opcode.IGET, insns[2].opcode)
+        assertEquals(scratchBase + 1, getMin.registerA)
+        assertEquals(scratchBase, getMin.registerB)
+        assertEquals("Lz4h;->d:F", (insns[2] as ReferenceInstruction).reference.toString())
+
+        val getMax = insns[3] as TwoRegisterInstruction
+        assertEquals(Opcode.IGET, insns[3].opcode)
+        assertEquals(scratchBase + 2, getMax.registerA)
+        assertEquals(scratchBase, getMax.registerB)
+        assertEquals("Lz4h;->e:F", (insns[3] as ReferenceInstruction).reference.toString())
+
+        val moveP0 = insns[4] as TwoRegisterInstruction
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[4].opcode)
+        assertEquals(scratchBase, moveP0.registerA)
+        assertEquals(0, moveP0.registerB, "Must read p0 (v0) into the scratch base after reading p8 fields")
+
+        val capture = insns[5] as RegisterRangeInstruction
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns[5].opcode)
+        assertEquals(scratchBase, capture.startRegister)
+        assertEquals(3, capture.registerCount)
+        assertTrue((insns[5] as ReferenceInstruction).reference.toString().endsWith("->capture(Ljava/lang/Object;FF)V"))
+
+        assertEquals(Opcode.RETURN_VOID, insns[7].opcode)
+        assertEquals(8, insns.size)
+    }
+
+    @Test
+    fun `patchZoomControllerInit throws PatchException when return-void is missing`() {
         val params = List(13) { i -> ImmutableMethodParameter("Ljava/lang/Object;", null, "a$i") }
         val noReturn = wrapMethod(
             ImmutableMethod(
@@ -286,22 +346,6 @@ class LocketCameraZoomClampPatchTest {
             addInstructions(0, "nop")
         }
         assertFailsWith<PatchException> { patchZoomControllerInit(noReturn) }
-
-        val tooFewLocals = wrapMethod(
-            ImmutableMethod(
-                "Lj12;",
-                "<init>",
-                params,
-                "V",
-                AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
-                null,
-                null,
-                MutableMethodImplementation(16), // 2 locals + 14 params
-            )
-        ).apply {
-            addInstructions(0, "return-void")
-        }
-        assertFailsWith<PatchException> { patchZoomControllerInit(tooFewLocals) }
     }
 
     @Test
