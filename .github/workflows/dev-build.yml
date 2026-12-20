@@ -1,8 +1,9 @@
 name: Dev build
 
-# Builds an installable bundle from any branch and refreshes the rolling `dev`
-# prerelease, so a build can be added in Morphe Manager and tested on a device
-# before the branch is merged and released from main.
+# Builds an installable bundle and refreshes the rolling `dev` prerelease.
+# CI calls it automatically after a push to `dev` passes every job; it can
+# also be dispatched manually from any branch to test a change on a device
+# before it is merged and released from main.
 #
 # Stable source URL for testers (add once, always serves the newest build):
 #   https://github.com/toidicakhia/morphe-app-patches/releases/download/dev/patches-bundle-dev.json
@@ -12,13 +13,14 @@ name: Dev build
 # so releases/latest keeps pointing at the last stable bundle.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
   packages: read
 
-# Serialize: two dispatches overlapping would race on the dev release assets.
-# Never cancel a running build, it may be mid-upload.
+# Serialize: automatic and manual builds overlapping would race on the dev
+# release assets. Never cancel a running build, it may be mid-upload.
 concurrency:
   group: dev-build
   cancel-in-progress: false
@@ -58,7 +60,9 @@ jobs:
           fi
           # A prerelease of the next patch sorts above the last stable release
           # and below the next one, so Morphe Manager offers the update.
-          version="$major.$minor.$patch-dev.$GITHUB_RUN_NUMBER"
+          # The run id grows across CI-called and manual runs alike, keeping
+          # automatic builds and manual dispatches in chronological order.
+          version="$major.$minor.$patch-dev.$GITHUB_RUN_ID"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building $version from $GITHUB_REF_NAME ($GITHUB_SHA)"
 

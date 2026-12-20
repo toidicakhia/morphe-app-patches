@@ -54,6 +54,8 @@ CI is scoped to the integration branch:
 
 - Pushes to `dev` and pull requests targeting `dev` run the unit tests plus CodeQL
   analysis for GitHub Actions and Java/Kotlin.
+- A push to `dev` that passes all CI jobs also refreshes the rolling `dev`
+  prerelease (see [Dev builds](#dev-builds)).
 - `main` has no CI. It is release-only, so a merge to `main` does not run tests or
   CodeQL.
 - The stable [release workflow](../.github/workflows/release.yml) is manual only; it
@@ -75,9 +77,10 @@ rewriting the old one.
 
 ### Dev builds
 
-Run the [dev build workflow](../.github/workflows/dev-build.yml) from any branch (**Run
-workflow**) to publish a bundle for on-device testing without cutting a stable release. It
-refreshes the rolling `dev` prerelease and keeps one source URL that always serves the
+The [dev build workflow](../.github/workflows/dev-build.yml) runs automatically after a
+push to `dev` passes CI, so every merged commit is published for on-device testing without
+cutting a stable release. You can also run it manually from any branch (**Run workflow**).
+It refreshes the rolling `dev` prerelease and keeps one source URL that always serves the
 newest build:
 
 ```
@@ -85,9 +88,10 @@ https://github.com/toidicakhia/morphe-app-patches/releases/download/dev/patches-
 ```
 
 Add that URL as a source in Morphe Manager; it is separate from the stable
-`patches-bundle.json`. The version is `<next patch>-dev.<run number>`, so it sorts above
-the last stable release and below the next one, and the manager offers each new dev build
-as an update. Dev builds never write `gradle.properties`, `patches-bundle.json`, or
+`patches-bundle.json`. The version is `<next patch>-dev.<run id>`, using the workflow
+run id so CI-triggered and manual builds stay in chronological order. It sorts above the
+last stable release and below the next one, and the manager offers each new dev build as
+an update. Dev builds never write `gradle.properties`, `patches-bundle.json`, or
 `CHANGELOG.md`, and the `dev` release stays a prerelease so `releases/latest` keeps
 pointing at the stable bundle.
 

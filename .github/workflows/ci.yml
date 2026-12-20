@@ -4,6 +4,10 @@ name: CI
 # `dev`. `main` is release-only and has no push, pull_request, or scheduled
 # CI, so merging there never waits on checks. CodeQL is part of this workflow
 # and therefore scans both dev pushes and dev pull requests.
+#
+# When a push to `dev` passes every job, the publish-dev job calls
+# dev-build.yml to refresh the rolling `dev` prerelease, so merged commits are
+# testable from Morphe Manager without cutting a stable release.
 on:
   push:
     branches: [dev]
@@ -25,7 +29,9 @@ on:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests supersede their own older runs. Pushes queue instead of
+  # cancelling so a dev build that is mid-upload is never interrupted.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -120,3 +126,14 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:java-kotlin'
+
+  # Only merged commits on dev are published as the rolling dev prerelease,
+  # and only after tests and both CodeQL scans pass.
+  publish-dev:
+    name: Publish dev prerelease
+    needs: [test, analyze-actions, analyze-java-kotlin]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    permissions:
+      contents: write
+      packages: read
+    uses: ./.github/workflows/dev-build.yml
