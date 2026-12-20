@@ -79,7 +79,7 @@ internal fun enableCapacitorZoomJson(rawJson: String): String {
 val enablePinchToZoomPatch = rawResourcePatch(
     name = "Enable pinch-to-zoom",
     description = "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

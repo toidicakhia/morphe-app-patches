@@ -119,7 +119,7 @@ internal fun amoledBootstrapSnippet(defaultPalette: String = "amoled"): String {
     val paletteMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
         "${it.id}:[\"${it.className}\",\"${it.baseHex}\"]"
     }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!1),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${
         AkiraRuntime.domReadyCall(
             "o"
         )
@@ -135,7 +135,7 @@ internal fun amoledDarkThemeToggle(defaultPalette: String = "amoled"): AkiraTogg
         title = "AMOLED dark theme",
         description = "Replace dark charcoal surfaces with true AMOLED black or curated dark palettes",
         category = CATEGORY_INTERFACE,
-        defaultEnabled = true,
+        defaultEnabled = false,
         subOptions = listOf(
             AkiraSubOptionSpec(
                 key = AkiraRuntime.SUBKEY_AMOLED_PALETTE,
@@ -312,7 +312,7 @@ internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<Chunk
     val resolved = resolvePalette(defaultPalette)
     val enabledCheck = AkiraRuntime.enabledExpr(
         AkiraRuntime.KEY_AMOLED_DARK_THEME,
-        defaultEnabled = true,
+        defaultEnabled = false,
     )
     val paletteExpr = AkiraRuntime.stringExpr(
         AkiraRuntime.SUBKEY_AMOLED_PALETTE,
@@ -343,8 +343,8 @@ internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<Chunk
 @Suppress("unused")
 val amoledDarkThemePatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.",
-    default = false,
+    description = "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

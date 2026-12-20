@@ -45,8 +45,9 @@ class W3SchoolsRuntimeVmTest {
 
             rt.r();
             assert.strictEqual(rt.g('unlimitedEnergy', true), true);
-            assert.strictEqual(classes.has('akira-amoled'), true);
-            assert.strictEqual(classes.has('akira-ui-sans'), true);
+            assert.strictEqual(classes.has('akira-amoled'), false);
+            assert.strictEqual(classes.has('akira-ui-sans'), false);
+            assert.strictEqual(classes.has('akira-code-dracula'), false);
             assert.strictEqual(classes.has('akira-reduce-motion'), false);
             assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
             unsub();
@@ -102,13 +103,22 @@ class W3SchoolsRuntimeVmTest {
             vm.runInNewContext(${quoteJs(bootOn)}, b1);
             const rt = b1.__w3sAkira;
 
+            assert.strictEqual(classes.has('akira-amoled'), false);
+            assert.strictEqual(themeColorMeta.content, '#2c2c2c');
+            assert.strictEqual(themeColorMeta.dataset.akiraOrig, undefined);
+            assert.strictEqual(classes.has('akira-ui-sans'), false);
+            assert.strictEqual(classes.has('akira-code-dracula'), false);
+            assert.strictEqual(classes.has('akira-codesz-13'), false);
+            assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
+
+            // Enable subjective UI/theme toggles for live-sync assertions
+            rt.s({ amoledDarkTheme: true, customFont: true, codeTheme: true });
             assert.strictEqual(classes.has('akira-amoled'), true);
             assert.strictEqual(themeColorMeta.content, '#000000');
             assert.strictEqual(themeColorMeta.dataset.akiraOrig, '#2c2c2c');
             assert.strictEqual(classes.has('akira-ui-sans'), true);
             assert.strictEqual(classes.has('akira-code-dracula'), true);
             assert.strictEqual(classes.has('akira-codesz-13'), true);
-            assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
 
             // AmoledDarkTheme documentElement .dark MutationObserver live-syncs theme-color without overwriting app light-mode color
             classes.delete('dark');
@@ -149,23 +159,26 @@ class W3SchoolsRuntimeVmTest {
             b1.d = () => { sbCalls++; };
             vm.runInNewContext('var a;' + ${quoteJs(statusBarFn)} + '; globalThis.__callU = u; globalThis.__getA = () => a;', b1);
             b1.__callU(true);
+            assert.strictEqual(b1.__getA().color, '#2c2c2c');
+            assert.strictEqual(themeColorMeta.content, '#2c2c2c');
+            rt.s({ amoledDarkTheme: true });
             assert.strictEqual(b1.__getA().color, '#000000');
             assert.strictEqual(themeColorMeta.content, '#000000');
-            rt.s({ 'amoledDarkTheme.palette': 'midnight' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'midnight' });
             assert.strictEqual(classes.has('akira-theme-midnight'), true);
             assert.strictEqual(classes.has('akira-amoled'), false);
             assert.strictEqual(b1.__getA().color, '#0b1120');
             assert.strictEqual(themeColorMeta.content, '#0b1120');
-            rt.s({ 'amoledDarkTheme.palette': 'nord' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'nord' });
             assert.strictEqual(classes.has('akira-theme-nord'), true);
             assert.strictEqual(b1.__getA().color, '#2e3440');
-            rt.s({ 'amoledDarkTheme.palette': 'catppuccin' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'catppuccin' });
             assert.strictEqual(classes.has('akira-theme-catppuccin'), true);
             assert.strictEqual(b1.__getA().color, '#1e1e2e');
-            rt.s({ 'amoledDarkTheme.palette': 'gruvbox' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'gruvbox' });
             assert.strictEqual(classes.has('akira-theme-gruvbox'), true);
             assert.strictEqual(b1.__getA().color, '#1d2021');
-            rt.s({ 'amoledDarkTheme.palette': 'toString' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'toString' });
             assert.strictEqual(classes.has('akira-amoled'), true);
             assert.strictEqual(b1.__getA().color, '#000000');
             rt.s({ amoledDarkTheme: false });
@@ -178,11 +191,11 @@ class W3SchoolsRuntimeVmTest {
             rt.r();
 
             // Live CustomFont class switching
-            rt.s({ 'customFont.ui': 'mono', 'customFont.code': 'sysmono' });
+            rt.s({ customFont: true, 'customFont.ui': 'mono', 'customFont.code': 'sysmono' });
             assert.strictEqual(classes.has('akira-ui-mono'), true);
             assert.strictEqual(classes.has('akira-ui-sans'), false);
             assert.strictEqual(classes.has('akira-code-sysmono'), true);
-            rt.s({ 'customFont.ui': 'pixel', 'customFont.code': 'sans' });
+            rt.s({ customFont: true, 'customFont.ui': 'pixel', 'customFont.code': 'sans' });
             assert.strictEqual(classes.has('akira-ui-mono'), false);
             assert.strictEqual(classes.has('akira-code-sans'), true);
             rt.s({ customFont: false });
@@ -190,11 +203,11 @@ class W3SchoolsRuntimeVmTest {
             rt.r();
 
             // Live CodeTheme class switching + corrupt fallback + disable cleanup
-            rt.s({ 'codeTheme.palette': 'tokyo-night', 'codeTheme.fontSize': '15' });
+            rt.s({ codeTheme: true, 'codeTheme.palette': 'tokyo-night', 'codeTheme.fontSize': '15' });
             assert.strictEqual(classes.has('akira-code-tokyo-night'), true);
             assert.strictEqual(classes.has('akira-code-dracula'), false);
             assert.strictEqual(classes.has('akira-codesz-15'), true);
-            rt.s({ 'codeTheme.palette': 'bogus', 'codeTheme.fontSize': '99' });
+            rt.s({ codeTheme: true, 'codeTheme.palette': 'bogus', 'codeTheme.fontSize': '99' });
             assert.strictEqual(classes.has('akira-code-dracula'), true);
             assert.strictEqual(classes.has('akira-codesz-13'), true);
             rt.s({ codeTheme: false });
@@ -217,9 +230,11 @@ class W3SchoolsRuntimeVmTest {
             b1.X = () => 'X'; b1.I = { EnergyTopBarBatteryIcon: 'EB', BatteryIcon: 'B', InfinityIcon: 'INF' };
             b1.j = { jsx: (t, p) => ({ t, p }) };
             vm.runInNewContext(${quoteJs(topBarFn)} + '; globalThis.__topBar = TopBar;', b1);
-            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'energy']);
+            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'streak', 'energy']);
             assert.strictEqual(topSubCalls, 1);
-            rt.s({ 'cleanTopBar.hideXp': true, 'cleanTopBar.hideStreak': false, 'cleanTopBar.hideEnergy': true });
+            rt.s({ cleanTopBar: true });
+            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'energy']);
+            rt.s({ cleanTopBar: true, 'cleanTopBar.hideXp': true, 'cleanTopBar.hideStreak': false, 'cleanTopBar.hideEnergy': true });
             assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['streak']);
             rt.s({ cleanTopBar: false });
             assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'streak', 'energy']);
@@ -244,8 +259,10 @@ class W3SchoolsRuntimeVmTest {
               return dest;
             };
             rt.s({ 'defaultStartTab.route': '/duel' });
+            assert.strictEqual(await runStartTab(), '/home');
+            rt.s({ defaultStartTab: true, 'defaultStartTab.route': '/duel' });
             assert.strictEqual(await runStartTab(), '/duel');
-            rt.s({ 'defaultStartTab.route': '/evil' });
+            rt.s({ defaultStartTab: true, 'defaultStartTab.route': '/evil' });
             assert.strictEqual(await runStartTab(), '/home');
             rt.s({ defaultStartTab: false, 'defaultStartTab.route': '/duel' });
             assert.strictEqual(await runStartTab(), '/home');

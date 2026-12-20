@@ -47,8 +47,8 @@ internal fun muteDuelMusicRules(): List<ChunkRule> {
 @Suppress("unused")
 val muteDuelMusicPatch = rawResourcePatch(
     name = "Mute Code Duel music",
-    description = "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    description = "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

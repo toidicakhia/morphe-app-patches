@@ -139,9 +139,31 @@ class W3SchoolsPatchesTest {
                 }
             }
         }
-        assertFalse(REDUCE_MOTION_TOGGLE.defaultEnabled)
-        assertFalse(INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
-        assertFalse(MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled)
+        val expectedDefaultOffToggles = setOf(
+            AMOLED_DARK_THEME_TOGGLE.key,
+            CODE_THEME_TOGGLE.key,
+            CUSTOM_FONT_TOGGLE.key,
+            CUSTOM_TEXT_SIZE_TOGGLE.key,
+            CLEAN_TOP_BAR_TOGGLE.key,
+            FOCUS_NAVIGATION_TOGGLE.key,
+            DEFAULT_START_TAB_TOGGLE.key,
+            INSTANT_DIALOGUE_TOGGLE.key,
+            MUTE_DUEL_MUSIC_TOGGLE.key,
+            REDUCE_MOTION_TOGGLE.key,
+            SKIP_COMPLETION_SCREENS_TOGGLE.key,
+            UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
+        )
+        assertEquals(12, expectedDefaultOffToggles.size)
+        assertEquals(
+            expectedDefaultOffToggles,
+            allToggleSpecs.filterNot { it.defaultEnabled }.map { it.key }.toSet(),
+            "Only the 12 subjective preference toggles should have defaultEnabled = false",
+        )
+        assertEquals(
+            12,
+            allToggleSpecs.count { it.defaultEnabled },
+            "The 12 core/universal QoL/dev toggles should have defaultEnabled = true",
+        )
         assertTrue(FOCUS_NAVIGATION_TOGGLE.requiresReload)
         assertTrue(UNLIMITED_ENERGY_TOGGLE.requiresReload)
         assertTrue(MUTE_DUEL_MUSIC_TOGGLE.requiresReload)
@@ -403,11 +425,27 @@ class W3SchoolsPatchesTest {
             refreshOpt.reset()
         }
 
-        assertFalse(customFontPatch.default)
-        assertFalse(defaultStartTabPatch.default)
-        assertFalse(cleanTopBarPatch.default)
-        assertFalse(highRefreshRatePatch.default)
-        assertFalse(disablePlayStoreUpdatesPatch.default)
+        val expectedExpertOnlyPatches = setOf(
+            enableDeveloperToolsPatch.name,
+            microGRESupportPatch.name,
+            disablePlayStoreUpdatesPatch.name,
+            quizStudyHelperPatch.name,
+            keepScreenAwakePatch.name,
+            allowScreenRotationPatch.name,
+            highRefreshRatePatch.name,
+        )
+        val actualDefaultOff = allPatches.filterNot { it.default }.map { it.name }.toSet()
+        val actualDefaultOn = allPatches.filter { it.default }.map { it.name }.toSet()
+        assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 7 Expert-only patches at default = false")
+        assertEquals(7, actualDefaultOff.size)
+        assertEquals(24, actualDefaultOn.size)
+        assertTrue(actualDefaultOn.contains(disablePushPromptsPatch.name))
+        assertTrue(actualDefaultOn.contains(fastStartupPatch.name))
+        assertTrue(actualDefaultOn.contains(skipOnboardingToursPatch.name))
+        assertTrue(actualDefaultOn.contains(enablePinchToZoomPatch.name))
+        assertTrue(actualDefaultOn.contains(customFontPatch.name))
+        assertTrue(actualDefaultOn.contains(defaultStartTabPatch.name))
+        assertTrue(actualDefaultOn.contains(cleanTopBarPatch.name))
     }
 
     @Test

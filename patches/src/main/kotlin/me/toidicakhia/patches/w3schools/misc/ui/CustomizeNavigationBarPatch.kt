@@ -36,7 +36,7 @@ internal fun focusNavigationToggle(
     title = "Focus navigation",
     description = "Hide selected competitive and promotional navigation tabs",
     category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
+    defaultEnabled = false,
     requiresReload = true,
     subOptions = listOf(
         AkiraSubOptionSpec(
@@ -66,7 +66,7 @@ internal fun customizeNavigationBarRules(
 ): List<ChunkRule> {
     val enabledCheck = AkiraRuntime.enabledExpr(
         AkiraRuntime.KEY_FOCUS_NAVIGATION,
-        defaultEnabled = true,
+        defaultEnabled = false,
     )
     val hideClashExpr =
         "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CLASH, hideClashAndQuests)})"
@@ -132,8 +132,8 @@ internal fun customizeNavigationBarRules(
 @Suppress("unused")
 val customizeNavigationBarPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.",
-    default = false,
+    description = "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
