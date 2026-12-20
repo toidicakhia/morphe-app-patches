@@ -1,9 +1,16 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsPatchesTest.kt
 package me.toidicakhia.patches.w3schools
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
@@ -33,12 +40,12 @@ import me.toidicakhia.patches.w3schools.misc.system.*
 import me.toidicakhia.patches.w3schools.misc.theme.*
 import me.toidicakhia.patches.w3schools.misc.ui.*
 import me.toidicakhia.patches.w3schools.misc.update.BYPASS_FORCED_UPDATES_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.update.DisablePlayStoreUpdatesSession
 import me.toidicakhia.patches.w3schools.misc.update.bypassForcedUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
 
@@ -413,6 +420,9 @@ class W3SchoolsPatchesTest {
                     """--card:24 10% 9%;""" +
                     """--base-text-primary:#2c2c2c;""" +
                     """--profile-settings-option-border:#3a3a3a;""" +
+                    """--code-viewer-bg:#1e1e1e;""" +
+                    """--code-viewer-gutter-bg:#181818;""" +
+                    """--code-viewer-text:#d4d4d4;""" +
                     """--brand-green:#04aa6d;""" +
                     """--accent-emerald:158 95% 34%}""",
             """.dark{--clash-bg:#0a0a0a;--duel-panel:#4f4f4f}""",
@@ -428,6 +438,9 @@ class W3SchoolsPatchesTest {
         assertTrue(css.contains("--card:24 10% 2.25%"))
         assertFalse(css.contains("--base-text-primary"))
         assertFalse(css.contains("--profile-settings-option-border"))
+        assertFalse(css.contains("--code-viewer-bg"))
+        assertFalse(css.contains("--code-viewer-gutter-bg"))
+        assertFalse(css.contains("--code-viewer-text"))
         assertFalse(css.contains("--brand-green"))
         assertFalse(css.contains("--accent-emerald"))
 
@@ -447,6 +460,7 @@ class W3SchoolsPatchesTest {
         }
         assertFalse(isValidDarkPalette("unknown"))
         assertFalse(allCss.contains("--base-text-primary"))
+        assertFalse(allCss.contains("--code-viewer-"))
         assertFalse(allCss.contains("--brand-green"))
     }
 
@@ -454,7 +468,8 @@ class W3SchoolsPatchesTest {
     fun `custom font CSS rules and high refresh rate ceiling helpers behave deterministically`() {
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif)"))
         assertTrue(CUSTOM_FONT_CSS.contains("--font-font-pixel:var(--font-geist,system-ui,sans-serif)"))
-        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:var(--font-mono)"))
+        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:\"JetBrains Mono\",ui-monospace,monospace;--font-font-pixel:\"JetBrains Mono\",ui-monospace,monospace}"))
+        assertFalse(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:var(--font-mono)"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sysmono{--font-mono:"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif)"))
         assertFalse(CUSTOM_FONT_CSS.contains("-apple-system"))
@@ -511,7 +526,7 @@ class W3SchoolsPatchesTest {
         assertEquals(5, VALID_CODE_THEME_PALETTES.size)
         assertEquals(5, VALID_CODE_FONT_SIZES.size)
         for (p in CODE_THEME_PALETTES) {
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}{--code-viewer-bg:${p.bg}"))
+            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}:not(#_){--code-viewer-bg:${p.bg}"))
             assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}"))
             assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}"))
             assertTrue(CODE_THEME_CSS.contains("border-inline-start-color:${p.accent}!important"))
@@ -651,12 +666,6 @@ class W3SchoolsPatchesTest {
         MicroGResourceSession.pending = "org.microg" to permReplacements
         MicroGResourceSession.reset()
         assertNull(MicroGResourceSession.pending)
-
-        DisablePlayStoreUpdatesSession.originalVersionCode = 860
-        DisablePlayStoreUpdatesSession.bytecodeSucceeded = true
-        DisablePlayStoreUpdatesSession.reset()
-        assertEquals(0, DisablePlayStoreUpdatesSession.originalVersionCode)
-        assertFalse(DisablePlayStoreUpdatesSession.bytecodeSucceeded)
     }
 
     @Test
@@ -709,5 +718,57 @@ class W3SchoolsPatchesTest {
             transformed.contains("Object.hasOwn") || transformed.contains("Object.prototype.hasOwnProperty.call"),
             "amoledStatusBarRules must guard palette lookup with Object.hasOwn or hasOwnProperty.call",
         )
+    }
+
+    @Test
+    fun `buildApplyRefreshRateSmali assembles cleanly into 16 registers with valid catch layout`() {
+        for (mode in ALLOWED_HIGH_REFRESH_RATE_MODES) {
+            val ceilingHex = java.lang.Float.floatToRawIntBits(ceilingHzForMode(mode)).toSmaliHex()
+            val helperMethod = ImmutableMethod(
+                "Lcom/w3schools/app/MainActivity;",
+                "akiraApplyRefreshRate",
+                listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, null)),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                MutableMethodImplementation(16),
+            ).toMutable()
+
+            helperMethod.addInstructions(0, buildApplyRefreshRateSmali(ceilingHex))
+
+            val impl = assertNotNull(helperMethod.implementation)
+            assertEquals(16, impl.registerCount, "Mode '$mode' must fit inside 16 registers (v0..v14 + p0)")
+            val insns = impl.instructions
+            val catchIdx = insns.size - 2
+            assertTrue(catchIdx >= 2, "Expected >= 4 instructions for mode '$mode'")
+            assertEquals(Opcode.MOVE_EXCEPTION, insns[catchIdx].opcode)
+            assertEquals(Opcode.RETURN_VOID, insns[catchIdx - 1].opcode)
+            assertEquals(Opcode.RETURN_VOID, insns.last().opcode)
+
+            impl.addCatch(
+                "Ljava/lang/Throwable;",
+                impl.newLabelForIndex(0),
+                impl.newLabelForIndex(catchIdx - 1),
+                impl.newLabelForIndex(catchIdx),
+            )
+            assertEquals(1, impl.tryBlocks.size)
+        }
+    }
+
+    @Test
+    fun `toSmaliHex formats Int_MIN_VALUE, Short_MIN_VALUE, and const4 bounds accurately`() {
+        assertEquals("-0x80000000", Int.MIN_VALUE.toSmaliHex())
+        assertEquals("0x7fffffff", Int.MAX_VALUE.toSmaliHex())
+        assertEquals("-0x8000", Short.MIN_VALUE.toInt().toSmaliHex())
+        assertEquals("0x7fff", Short.MAX_VALUE.toInt().toSmaliHex())
+        for (v in -8..7) {
+            val expected = if (v >= 0) {
+                "0x${v.toString(16)}"
+            } else {
+                "-0x${(-v).toString(16)}"
+            }
+            assertEquals(expected, v.toSmaliHex(), "Mismatch for value $v")
+        }
     }
 }

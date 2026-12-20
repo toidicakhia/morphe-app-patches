@@ -65,7 +65,8 @@ class JsChunkEngineTest {
                     """// isAdventVisible getAdventDecemberDay ADVENT_DAYS""" + "\n" +
                     """let n="w3s-advent-dev-date";function r(){if("dev"!==(0,t.getEnv)())return null;try{let e=window.localStorage.getItem(n);return e}catch{return null}}""" +
                     """function o(e){return 2026!==e.getFullYear()||11!==e.getMonth()?null:e.getDate()}""" +
-                    """function doors(e,t){return Array.from({length:24},(a,s)=>{var n,l;return{day:s+1,state:(n=s+1,l=e.has(s+1),n>t?"locked":l?"open":n===t?"today":"frozen")}})}""",
+                    """function doors(e,t){return Array.from({length:24},(a,s)=>{var n,l;return{day:s+1,state:(n=s+1,l=e.has(s+1),n>t?"locked":l?"open":n===t?"today":"frozen")}})}""" +
+                    """function AdventTour({userId:e,ready:t}){(0,r.useEffect)(()=>{if(!t||!e)return void o(!1);let a=!1;return(async()=>{try{let n=await l.storage.getItem(f(e))}catch{}})()},[e,t]);}""",
             "${CHUNKS_PREFIX}tours.js" to
                     """function Tour({userId:e,ready:t}){(0,r.useEffect)(()=>{if(!t||!e)return void o(null);let r=!1;return(async()=>{try{let a=l.storage.getItem(`${'$'}{s.HOME_TOUR_SEEN_PREFIX}${'$'}{e}`)}catch{}})()},[e,t]);""" +
                     """(async()=>{let e=`${'$'}{s.CHEST_DIALOG_SEEN_PREFIX}${'$'}{y}-${'$'}{i}`,r=`${'$'}{s.WELCOME_CHEST_SEEN_PREFIX}${'$'}{y}-${'$'}{o}`;return e+r})()}""",
@@ -356,6 +357,10 @@ class JsChunkEngineTest {
         assertTrue(signinOut.contains("""==="w3s-duel-music-muted""""))
         assertTrue(signinOut.contains("""==="w3s-akira-duel-cache""""))
 
+        assertEquals(listOf("tours.js"), report.hitsByRule.getValue("SkipOnboardingTours.homeTour"))
+        assertEquals(listOf("advent.js"), report.hitsByRule.getValue("SkipOnboardingTours.adventTour"))
+        assertTrue(report.modifiedChunks.getValue("${CHUNKS_PREFIX}advent.js").contains("skipOnboardingTours"))
+
         verifySyntaxWithNodeIfAvailable(report.modifiedChunks)
     }
 
@@ -432,6 +437,29 @@ class JsChunkEngineTest {
         assertTrue(report1012.hitsByRule.getValue("QuizStudyHelper.duelFillKnownBar").contains("duel_1012.js"))
         assertTrue(report1012.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_1012.js").contains("Fill known answer"))
         verifySyntaxWithNodeIfAvailable(report1012.modifiedChunks)
+    }
+
+    @Test
+    fun `SkipOnboardingTours patches Home and Advent tours independently across separate chunks`() {
+        val chunks = mapOf(
+            "${CHUNKS_PREFIX}home-tour.js" to
+                """function HomeTour({userId:e,ready:t}){(0,r.useEffect)(()=>{if(!t||!e)return void o(null);let r=!1;return(async()=>{try{let a=l.storage.getItem(`${'$'}{s.HOME_TOUR_SEEN_PREFIX}${'$'}{e}`)}catch{}})()},[e,t]);}""",
+            "${CHUNKS_PREFIX}advent-tour.js" to
+                """function AdventTour({userId:e,ready:t}){(0,r.useEffect)(()=>{if(!t||!e)return void o(!1);let a=!1;return(async()=>{try{let n=await l.storage.getItem(f(e))}catch{}})()},[e,t]);}""",
+        )
+        val tourRules = skipOnboardingToursRules().filter {
+            it.id == "SkipOnboardingTours.homeTour" || it.id == "SkipOnboardingTours.adventTour"
+        }
+        assertEquals(2, tourRules.size)
+
+        val report = JsChunkEngine.apply(chunks = chunks, rules = tourRules)
+        assertEquals(listOf("home-tour.js"), report.hitsByRule.getValue("SkipOnboardingTours.homeTour"))
+        assertEquals(listOf("advent-tour.js"), report.hitsByRule.getValue("SkipOnboardingTours.adventTour"))
+
+        val homeOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}home-tour.js")
+        val adventOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}advent-tour.js")
+        assertTrue(homeOut.contains("skipOnboardingTours"))
+        assertTrue(adventOut.contains("skipOnboardingTours"))
     }
 
     @Test

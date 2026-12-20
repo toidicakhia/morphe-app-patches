@@ -4,6 +4,7 @@ package me.toidicakhia.patches.w3schools.misc.debug
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -94,9 +95,9 @@ val enableDeveloperToolsPatch = bytecodePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        if (!CapConfigWebContentsDebuggingFingerprint.stubReturnBoolean(true)) {
-            throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
-        }
+        val webContentsDebugging = CapConfigWebContentsDebuggingFingerprint.methodOrNull
+            ?: throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
+        webContentsDebugging.returnEarly(true)
 
         val mapDebug = mapDebugOverlay == true
         JsChunkWorkspace.registerToggle(enableDeveloperToolsToggle(mapDebug))

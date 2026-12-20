@@ -9,7 +9,7 @@ import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 
 private const val PATCH_NAME = "Code syntax theme"
-private const val CODE_THEME_MARKER = "html.akira-code-dracula{"
+private const val CODE_THEME_MARKER = "html.akira-code-dracula:not(#_){"
 
 internal data class CodePalette(
     val id: String,
@@ -137,7 +137,7 @@ internal fun isValidCodeFontSize(value: String?): Boolean =
 internal val CODE_THEME_CSS: String = buildString {
     for (p in CODE_THEME_PALETTES) {
         val sel = "html.akira-code-${p.id}"
-        append("$sel{--code-viewer-bg:${p.bg};--code-viewer-gutter-bg:${p.gutterBg};--code-viewer-text:${p.text}}")
+        append("$sel:not(#_){--code-viewer-bg:${p.bg};--code-viewer-gutter-bg:${p.gutterBg};--code-viewer-text:${p.text}}")
         append("$sel .w3s-code-block,$sel .question-code-theme{color-scheme:dark}")
         append("$sel .w3s-code-block,$sel .w3s-code-block .hljs{background:${p.bg}!important;color:${p.text}!important;border-color:${p.border}!important;border-inline-start-color:${p.accent}!important;scrollbar-color:${p.border} ${p.bg}}")
         append("$sel .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}")
