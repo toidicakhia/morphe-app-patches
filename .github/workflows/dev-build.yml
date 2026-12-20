@@ -9,9 +9,12 @@ name: Dev build
 # Every build gets its own tag and prerelease, so notes and assets stay tied to
 # the exact commit and older dev builds remain downloadable.
 #
-# The stable release is untouched: this workflow never writes gradle.properties,
-# patches-bundle.json, or the changelog, and the dev releases stay prereleases
-# so releases/latest keeps pointing at the last stable bundle.
+# Builds from `dev` also commit the new metadata to `patches-bundle.json` on
+# `dev`, the file Morphe Manager reads for a source's pre-release toggle.
+# Manual builds from other branches leave `dev` alone. The stable release is
+# untouched: this workflow never writes gradle.properties or the changelog, and
+# the dev releases stay prereleases so releases/latest keeps pointing at the
+# last stable bundle.
 on:
   workflow_dispatch:
   workflow_call:
@@ -137,6 +140,27 @@ jobs:
             patches-list.json \
             patches-bundle-dev.json \
             --clobber
+
+      # Morphe Manager reads patches-bundle.json from the dev branch for the
+      # pre-release channel of a source, so publish the new metadata there once
+      # the release assets exist. Only dev builds move the pre-release channel:
+      # a manual dispatch from another branch keeps its release-scoped
+      # patches-bundle-dev.json URL and leaves dev pointing at merged commits.
+      - name: Publish dev bundle metadata to dev branch
+        if: github.ref == 'refs/heads/dev'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Drop the build's edits to tracked files so only the metadata commit
+          # reaches dev; the release assets were already uploaded above.
+          git checkout -- .
+          cp patches-bundle-dev.json patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore: Publish v$VERSION in patches-bundle.json [skip ci]"
+          git pull --rebase origin dev
+          git push origin HEAD:dev
 
       - name: Summary
         env:

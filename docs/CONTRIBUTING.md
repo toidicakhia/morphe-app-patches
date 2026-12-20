@@ -85,15 +85,23 @@ from `.1` for that target version (for example `v1.15.8-dev.1`). The tag always 
 above the last stable release and below the next one.
 
 Each release carries `patches-<version>.mpp`, `patches-list.json`, and
-`patches-bundle-dev.json`. Add that release's bundle URL as a source in Morphe Manager; it
-is separate from the stable `patches-bundle.json`:
+`patches-bundle-dev.json`.
+
+Builds from `dev` also commit the new metadata to `patches-bundle.json` on the `dev`
+branch. That is the file Morphe Manager reads for a source's pre-release toggle, so add
+`https://github.com/toidicakhia/morphe-app-patches` as a source and turn on
+**pre-release** to be offered the latest dev build.
+
+A manual build from any other branch leaves the `dev` branch alone and does not move the
+pre-release channel. Test that build by adding its own `patches-bundle-dev.json` URL as a
+separate source:
 
 ```
 https://github.com/toidicakhia/morphe-app-patches/releases/download/v<version>/patches-bundle-dev.json
 ```
 
-Dev builds never write `gradle.properties`, `patches-bundle.json`, or `CHANGELOG.md`,
-and dev releases stay prereleases so `releases/latest` keeps pointing at the stable bundle.
+Dev builds never write `gradle.properties` or `CHANGELOG.md`, and dev releases stay
+prereleases so `releases/latest` keeps pointing at the stable bundle.
 
 ## Upstream version check
 
