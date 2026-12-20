@@ -39,8 +39,8 @@ private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",
     description = "Replaces Locket's text with a system font or imported .ttf/.otf font file " +
-            "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
-    default = false
+        "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -62,7 +62,7 @@ val locketCustomFontPatch = bytecodePatch(
                 return-object v0
                 :stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Route SAF .ttf/.otf font picker result (requestCode 0x4C46) through ComponentActivity
@@ -78,7 +78,7 @@ val locketCustomFontPatch = bytecodePatch(
                 return-void
                 :custom_font_picker_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

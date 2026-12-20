@@ -28,9 +28,9 @@ internal const val SHOPEE_ORIGINAL_CERT_SHA1 = "5c85fff9bcfe8d2da4700256f45abd2b
 val shopeeMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
 
@@ -66,7 +66,7 @@ val shopeeMicroGSupportPatch = bytecodePatch(
             """
                 const/4 v0, 0x0
                 return v0
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         val gmsCorePackageName = "$vendorGroupId.android.gms"
@@ -83,7 +83,7 @@ val shopeeMicroGSupportPatch = bytecodePatch(
                 return v0
                 :microg_orig
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services

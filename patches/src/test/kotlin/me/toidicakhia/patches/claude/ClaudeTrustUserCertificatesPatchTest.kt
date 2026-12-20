@@ -1,11 +1,11 @@
 package me.toidicakhia.patches.claude
 
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.*
 import me.toidicakhia.patches.claude.network.claudeTrustUserCertificatesPatch
 import me.toidicakhia.patches.util.ensureBlockTrustAnchors
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.*
 
 class ClaudeTrustUserCertificatesPatchTest {
     private fun parseXml(xml: String): Document =

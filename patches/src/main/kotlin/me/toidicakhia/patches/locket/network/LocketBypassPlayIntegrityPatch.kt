@@ -37,10 +37,10 @@ private const val PLACEHOLDER_TOKEN = "eyJlcnJvciI6IlVOS05PV05fRVJST1IifQ=="
 val locketBypassPlayIntegrityPatch = bytecodePatch(
     name = "Bypass Play Integrity",
     description = "Skips the doomed Play Integrity exchange on modified builds by answering " +
-            "App Check token requests with the placeholder token, and resolves friendship " +
-            "status through fetchUserV2 when no App Check token is available. Server-enforced " +
-            "endpoints such as sending friend requests still require a valid verdict.",
-    default = true
+        "App Check token requests with the placeholder token, and resolves friendship " +
+        "status through fetchUserV2 when no App Check token is available. Server-enforced " +
+        "endpoints such as sending friend requests still require a valid verdict.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
@@ -62,7 +62,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     return-object v0
                     :stock_token
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -76,7 +76,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     return-object v0
                     :stock_friendship
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

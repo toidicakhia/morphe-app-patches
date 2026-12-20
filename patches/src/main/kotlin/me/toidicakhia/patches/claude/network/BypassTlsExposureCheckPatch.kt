@@ -18,13 +18,8 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * no answer within 2s), sandbox WebViews (MCP apps, artifacts) are
  * withheld. Returning ALLOWED unconditionally marks the device cleared.
  */
-private object TlsExposureGateFingerprint : Fingerprint(
-    definingClass = "Ll25/k3;",
-    name = "H",
-    parameters = emptyList(),
-    returnType = "Ll25/k2;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+private object TlsExposureGateFingerprint : Fingerprint(definingClass = "Ll25/k3;", name = "H",
+    parameters = emptyList(), returnType = "Ll25/k2;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * TLS divert decision: true while the phone has not been proven to
@@ -32,13 +27,8 @@ private object TlsExposureGateFingerprint : Fingerprint(
  * Cronet to the blocklist-aware OkHttp stack. Returning false keeps
  * calls on the default engine.
  */
-private object TlsDivertDecisionFingerprint : Fingerprint(
-    definingClass = "Li52/bb;",
-    name = "B",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li52/bb;", name = "B",
+    parameters = emptyList(), returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * Bypasses the leaked-CA (eMudhra, incident 10202) exposure probe: sandbox
@@ -50,8 +40,8 @@ private object TlsDivertDecisionFingerprint : Fingerprint(
 val claudeBypassTlsExposureCheckPatch = bytecodePatch(
     name = "Bypass TLS exposure check",
     description = "Stops withholding sandbox WebViews and diverting traffic to " +
-            "OkHttp when the leaked-CA probe considers this device exposed.",
-    default = false
+        "OkHttp when the leaked-CA probe considers this device exposed.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -61,7 +51,7 @@ val claudeBypassTlsExposureCheckPatch = bytecodePatch(
             """
                 sget-object v0, Ll25/k2;->CH:Ll25/k2;
                 return-object v0
-            """.trimIndent()
+            """.trimIndent(),
         )
         TlsDivertDecisionFingerprint.match().method.returnEarly(false)
     }

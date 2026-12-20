@@ -37,8 +37,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
 private const val SETTINGS_ROW_METHOD =
-    "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
-            "Ljava/lang/String;JZZLso6;II)V"
+    "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" + "Ljava/lang/String;JZZLso6;II)V"
 
 /**
  * Injects the Locket Extra settings entrypoints into Locket:
@@ -49,7 +48,7 @@ private const val SETTINGS_ROW_METHOD =
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
     description = "Adds the Locket Extra settings screen to the Support section of the profile " +
-        "menu with live search, category filters, runtime controls, sub-settings, and tools."
+        "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketSettingsInitPatch)
@@ -57,22 +56,18 @@ internal val locketExtraMenuPatch = bytecodePatch(
 
     execute {
 
-        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V"
-        )
+        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V")
 
-        LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(
-            0,
-            "invoke-static {p0, p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
-        )
+        LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(0,
+            "invoke-static {p0, p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V")
 
         val supportMethod = LocketProfileSupportSectionFingerprint.matchSingle().method
         val rowCall = supportMethod.instructions.toList().indexOfLast { instruction ->
             instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                    (instruction as? ReferenceInstruction)
-                        ?.reference
-                        ?.toString() == SETTINGS_ROW_METHOD
+                (instruction as? ReferenceInstruction)
+                    ?.reference
+                    ?.toString() == SETTINGS_ROW_METHOD
         }
         // 🐉 extra-menu-patch-da8bfb
         if (rowCall < 0) {
@@ -96,7 +91,7 @@ internal val locketExtraMenuPatch = bytecodePatch(
                 const/16 v12, 0xd86
                 const/16 v13, 0x3a0
                 invoke-static/range {v0 .. v13}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V
-            """
+            """,
         )
     }
 }

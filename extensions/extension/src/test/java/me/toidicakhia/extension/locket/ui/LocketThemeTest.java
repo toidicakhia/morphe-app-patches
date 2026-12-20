@@ -201,8 +201,7 @@ class LocketThemeTest {
                 "LocketBaseSheetDialog must guard Activity with WeakReference");
         assertTrue(baseSrc.contains("isFinishing()") && baseSrc.contains("isDestroyed()"),
                 "LocketBaseSheetDialog must guard against finishing/destroyed host activities");
-        assertTrue(baseSrc.contains("private boolean dismissed;")
-                        && baseSrc.contains("private boolean isDismissing;"),
+        assertTrue(baseSrc.contains("private boolean dismissed;") && baseSrc.contains("private boolean isDismissing;"),
                 "LocketBaseSheetDialog must guard against duplicate dismiss and touch races");
 
         String toggleSrc = readSource("LocketToggleView.java");

@@ -11,10 +11,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -22,7 +20,6 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
@@ -46,8 +43,7 @@ public final class LocketChatPreview {
         public final long timestampMs;
         public final boolean unread;
 
-        ConvoSnapshot(String id, String peerUid, String peerName,
-                      String latestBody, long timestampMs, boolean unread) {
+        ConvoSnapshot(String id, String peerUid, String peerName, String latestBody, long timestampMs, boolean unread) {
             this.id = id == null ? "" : id;
             this.peerUid = peerUid == null ? "" : peerUid;
             this.peerName = peerName == null ? "" : peerName;
@@ -59,8 +55,7 @@ public final class LocketChatPreview {
 
     private static volatile List<ConvoSnapshot> latestConversations = Collections.emptyList();
 
-    private LocketChatPreview() {
-    }
+    private LocketChatPreview() {}
 
     /** Hooked on Lkg4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
     public static void onInboxConversations(Object listObj) {
@@ -82,12 +77,11 @@ public final class LocketChatPreview {
                 LocketFriendInfo.UserRecord user = LocketFriendInfo.findByUid(peerUid);
                 String peerName = user != null ? user.displayName() : peerUid;
                 parsed.add(new ConvoSnapshot(id, peerUid, peerName, body, ts, unread));
-                if (ts > 0L && peerUid != null && !peerUid.isEmpty()
-                        && LocketSettings.isFriendLastSendActive()) {
+                if (ts > 0L && peerUid != null && !peerUid.isEmpty() && LocketSettings.isFriendLastSendActive()) {
                     android.content.Context ctx = LocketSettings.getAppContext();
                     if (ctx != null) {
-                        me.toidicakhia.extension.locket.friends.LocketFriendExtras
-                                .recordFriendMoment(ctx, peerUid, peerName, ts);
+                        me.toidicakhia.extension.locket.friends.LocketFriendExtras.recordFriendMoment(ctx, peerUid,
+                                peerName, ts);
                     }
                 }
             }
@@ -111,8 +105,11 @@ public final class LocketChatPreview {
 
         InvocationHandler handler = (proxy, method, args) -> {
             if ("dispatchTouchEvent".equals(method.getName())
-                    && args != null && args.length == 1 && args[0] instanceof MotionEvent
-                    && !LocketSettings.isPaused() && !latestConversations.isEmpty()) {
+                    && args != null
+                    && args.length == 1
+                    && args[0] instanceof MotionEvent
+                    && !LocketSettings.isPaused()
+                    && !latestConversations.isEmpty()) {
                 MotionEvent ev = (MotionEvent) args[0];
                 int action = ev.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) {
@@ -127,8 +124,8 @@ public final class LocketChatPreview {
                         if (hit != null) {
                             triggered[0] = true;
                             long now = SystemClock.uptimeMillis();
-                            MotionEvent cancel = MotionEvent.obtain(
-                                    now, now, MotionEvent.ACTION_CANCEL, downPos[0], downPos[1], 0);
+                            MotionEvent cancel =
+                                    MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downPos[0], downPos[1], 0);
                             try {
                                 original.dispatchTouchEvent(cancel);
                             } finally {
@@ -164,9 +161,7 @@ public final class LocketChatPreview {
         };
 
         Window.Callback wrapped = (Window.Callback) Proxy.newProxyInstance(
-                Window.Callback.class.getClassLoader(),
-                new Class<?>[]{Window.Callback.class},
-                handler);
+                Window.Callback.class.getClassLoader(), new Class<?>[] {Window.Callback.class}, handler);
         window.setCallback(wrapped);
     }
 
@@ -228,8 +223,7 @@ public final class LocketChatPreview {
         }
         msg.append(convo.latestBody.isEmpty() ? "(Media / attachment message)" : convo.latestBody);
         if (convo.timestampMs > 0) {
-            String time = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
-                    .format(new Date(convo.timestampMs));
+            String time = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(new Date(convo.timestampMs));
             msg.append("\n\n").append(time);
         }
         msg.append(convo.unread ? "\nStatus: Unread (not marked as seen)" : "\nStatus: Read");
@@ -244,7 +238,7 @@ public final class LocketChatPreview {
     private static String extractMessageText(Object mf4) {
         if (mf4 == null) return "";
         // DirectMessage (Lig4) string fields: pick the first non-ID human message body.
-        for (String name : new String[]{"c", "e", "f", "g", "b"}) {
+        for (String name : new String[] {"c", "e", "f", "g", "b"}) {
             String s = readString(mf4, name);
             if (s != null && !s.trim().isEmpty() && !s.startsWith("http") && s.length() < 500) {
                 return s.trim();

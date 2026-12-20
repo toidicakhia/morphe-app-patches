@@ -1,9 +1,6 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.content.Context;
-
-import org.json.JSONObject;
-
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,9 +10,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import org.json.JSONObject;
 
 /**
  * Manages custom friend nicknames and last-locket-sent timestamps.
@@ -26,8 +23,7 @@ public final class LocketFriendExtras {
     private static final String TAG = "LocketFriendExtras";
     private static final Object NICKNAMES_LOCK = new Object();
     private static final Object LAST_SEND_LOCK = new Object();
-    private static volatile NicknamesCache nicknamesCache =
-            new NicknamesCache("", Collections.emptyMap());
+    private static volatile NicknamesCache nicknamesCache = new NicknamesCache("", Collections.emptyMap());
 
     private static final class NicknamesCache {
         final String rawJson;
@@ -39,8 +35,7 @@ public final class LocketFriendExtras {
         }
     }
 
-    private LocketFriendExtras() {
-    }
+    private LocketFriendExtras() {}
 
     private static Map<String, String> getNicknamesMap() {
         String raw = LocketSettings.getFriendNicknamesJson();

@@ -1,9 +1,5 @@
 package me.toidicakhia.patches.gnav.watch
 
-import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -26,33 +22,24 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
+import org.junit.jupiter.api.Test
 
 class HuaweiHealthUnlockPatchTest {
-    private val hasSigningCertRef = ImmutableMethodReference(
-        "Landroid/content/pm/PackageManager;",
-        "hasSigningCertificate",
-        listOf("Ljava/lang/String;", "[B", "I"),
-        "Z",
-    )
+    private val hasSigningCertRef = ImmutableMethodReference("Landroid/content/pm/PackageManager;",
+        "hasSigningCertificate", listOf("Ljava/lang/String;", "[B", "I"), "Z")
 
-    private val getPackagesForUidRef = ImmutableMethodReference(
-        "Landroid/content/pm/PackageManager;",
-        "getPackagesForUid",
-        listOf("I"),
-        "[Ljava/lang/String;",
-    )
+    private val getPackagesForUidRef = ImmutableMethodReference("Landroid/content/pm/PackageManager;",
+        "getPackagesForUid", listOf("I"), "[Ljava/lang/String;")
 
-    private val getPackageInfoRef = ImmutableMethodReference(
-        "Landroid/content/pm/PackageManager;",
-        "getPackageInfo",
-        listOf("Ljava/lang/String;", "I"),
-        "Landroid/content/pm/PackageInfo;",
-    )
+    private val getPackageInfoRef = ImmutableMethodReference("Landroid/content/pm/PackageManager;", "getPackageInfo",
+        listOf("Ljava/lang/String;", "I"), "Landroid/content/pm/PackageInfo;")
 
     @Test
     fun `patch metadata registers expected name, default on, compatibility, and dependency`() {
@@ -241,10 +228,8 @@ class HuaweiHealthUnlockPatchTest {
             probeOffset >= tryStartAddr && probeOffset + probe.codeUnits <= tryEndAddr,
             "Inserted getPackageInfo [$probeOffset, ${probeOffset + probe.codeUnits}) must lie inside TryBlock [$tryStartAddr, $tryEndAddr)",
         )
-        assertTrue(
-            forceOneOffset >= tryStartAddr && forceOneOffset + forceOne.codeUnits <= tryEndAddr,
-            "Inserted const/4 1 must lie inside TryBlock [$tryStartAddr, $tryEndAddr)",
-        )
+        assertTrue(forceOneOffset >= tryStartAddr && forceOneOffset + forceOne.codeUnits <= tryEndAddr,
+            "Inserted const/4 1 must lie inside TryBlock [$tryStartAddr, $tryEndAddr)")
     }
 
     @Test

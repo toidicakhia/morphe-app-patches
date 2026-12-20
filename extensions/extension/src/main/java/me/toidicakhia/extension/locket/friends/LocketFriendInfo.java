@@ -39,7 +39,6 @@ import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -49,7 +48,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -175,7 +173,6 @@ public final class LocketFriendInfo {
         }
     }
 
-
     public static final class UserRecord {
         public final String uid;
         public final String firstName;
@@ -186,8 +183,8 @@ public final class LocketFriendInfo {
         public final String celebrity;
         public String originalDisplayName;
 
-        UserRecord(String uid, String firstName, String lastName, String username,
-                   String profilePictureUrl, String badge, String celebrity) {
+        UserRecord(String uid, String firstName, String lastName, String username, String profilePictureUrl,
+                String badge, String celebrity) {
             this.uid = uid == null ? "" : uid;
             this.firstName = firstName == null ? "" : firstName;
             this.lastName = lastName == null ? "" : lastName;
@@ -206,11 +203,9 @@ public final class LocketFriendInfo {
         }
     }
 
-    private static final Map<String, UserRecord> BY_UID =
-            Collections.synchronizedMap(new LinkedHashMap<>());
+    private static final Map<String, UserRecord> BY_UID = Collections.synchronizedMap(new LinkedHashMap<>());
 
-    private LocketFriendInfo() {
-    }
+    private LocketFriendInfo() {}
 
     /** Hooked on Lyc5;->c(Lwz3;)Ljava/lang/Object; and Llz3;->D(Ljava/lang/String;)Lmm0;. */
     public static void recordParsedUser(Object parsed) {
@@ -293,9 +288,11 @@ public final class LocketFriendInfo {
             for (UserRecord u : BY_UID.values()) {
                 if (u.displayName().toLowerCase(Locale.ROOT).equals(needle)
                         || (u.originalDisplayName != null
-                        && u.originalDisplayName.toLowerCase(Locale.ROOT).equals(needle))
+                                && u.originalDisplayName
+                                        .toLowerCase(Locale.ROOT)
+                                        .equals(needle))
                         || (!u.username.isEmpty()
-                        && u.username.toLowerCase(Locale.ROOT).equals(needle))) {
+                                && u.username.toLowerCase(Locale.ROOT).equals(needle))) {
                     return u;
                 }
             }
@@ -319,17 +316,18 @@ public final class LocketFriendInfo {
         FrameLayout decor = (FrameLayout) decorView;
         decor.post(() -> {
             attachDebouncedListener(activity, decor);
-            decor.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (activity.isFinishing() || activity.isDestroyed()
-                            || !decor.isAttachedToWindow()) {
-                        return;
-                    }
-                    syncFriendListBadges(activity, decor);
-                    decor.postDelayed(this, 450L);
-                }
-            }, 450L);
+            decor.postDelayed(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (activity.isFinishing() || activity.isDestroyed() || !decor.isAttachedToWindow()) {
+                                return;
+                            }
+                            syncFriendListBadges(activity, decor);
+                            decor.postDelayed(this, 450L);
+                        }
+                    },
+                    450L);
         });
     }
 
@@ -370,16 +368,17 @@ public final class LocketFriendInfo {
     }
 
     private static void attachDebouncedListener(Activity activity, FrameLayout decor) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || decor == null || !decor.isAttachedToWindow()) {
+        if (activity == null
+                || activity.isFinishing()
+                || activity.isDestroyed()
+                || decor == null
+                || !decor.isAttachedToWindow()) {
             return;
         }
         InstallSession previous;
         synchronized (SESSIONS) {
             InstallSession existing = SESSIONS.get(activity);
-            if (existing != null
-                    && existing.decorRef.get() == decor
-                    && !existing.debouncer.isCancelled()) {
+            if (existing != null && existing.decorRef.get() == decor && !existing.debouncer.isCancelled()) {
                 return;
             }
             previous = existing;
@@ -392,16 +391,12 @@ public final class LocketFriendInfo {
         if (scheduler == null) {
             return;
         }
-        ScanDebouncer debouncer = new ScanDebouncer(
-                scheduler,
-                LAYOUT_SCAN_DEBOUNCE_MS,
-                () -> {
-                    if (activity.isFinishing() || activity.isDestroyed()
-                            || !decor.isAttachedToWindow()) {
-                        return;
-                    }
-                    syncFriendListBadges(activity, decor);
-                });
+        ScanDebouncer debouncer = new ScanDebouncer(scheduler, LAYOUT_SCAN_DEBOUNCE_MS, () -> {
+            if (activity.isFinishing() || activity.isDestroyed() || !decor.isAttachedToWindow()) {
+                return;
+            }
+            syncFriendListBadges(activity, decor);
+        });
         InstallSession session = new InstallSession(decor, debouncer);
         ViewTreeObserver vto = decor.getViewTreeObserver();
         if (vto == null || !vto.isAlive()) {
@@ -412,8 +407,7 @@ public final class LocketFriendInfo {
         vto.addOnGlobalLayoutListener(session.layoutListener);
         View.OnAttachStateChangeListener attachListener = new View.OnAttachStateChangeListener() {
             @Override
-            public void onViewAttachedToWindow(View v) {
-            }
+            public void onViewAttachedToWindow(View v) {}
 
             @Override
             public void onViewDetachedFromWindow(View v) {
@@ -481,20 +475,16 @@ public final class LocketFriendInfo {
             }
 
             @Override
-            public void onActivityCreated(Activity a, Bundle b) {
-            }
+            public void onActivityCreated(Activity a, Bundle b) {}
 
             @Override
-            public void onActivityStarted(Activity a) {
-            }
+            public void onActivityStarted(Activity a) {}
 
             @Override
-            public void onActivityStopped(Activity a) {
-            }
+            public void onActivityStopped(Activity a) {}
 
             @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-            }
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {}
         });
     }
 
@@ -517,8 +507,10 @@ public final class LocketFriendInfo {
             String state = BY_UID.size() + ":" + (hostRoot != null) + ":" + matches.size();
             if (!state.equals(lastStateSignature)) {
                 lastStateSignature = state;
-                LocketLogger.d(TAG, "friends-ui users=" + BY_UID.size()
-                        + " header=" + (hostRoot != null) + " matches=" + matches.size());
+                LocketLogger.d(
+                        TAG,
+                        "friends-ui users=" + BY_UID.size() + " header=" + (hostRoot != null) + " matches="
+                                + matches.size());
             }
             if (hostRoot == null || matches.isEmpty() || !(hostRoot instanceof ViewGroup)) {
                 hideBadgeLayer();
@@ -529,8 +521,7 @@ public final class LocketFriendInfo {
                 return;
             }
             String sig = hostRoot.hashCode() + "|" + buildLayoutSignature(matches);
-            if (sig.equals(lastBadgeSignature)
-                    && badgeLayer.getChildCount() == matches.size()) {
+            if (sig.equals(lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
                 return;
             }
             lastBadgeSignature = sig;
@@ -543,8 +534,7 @@ public final class LocketFriendInfo {
             float d = activity.getResources().getDisplayMetrics().density;
             for (MatchedRow row : matches) {
                 TextView chip = new TextView(activity);
-                String label = (row.user.username.isEmpty() ? "" : "@" + row.user.username + " · ")
-                        + row.user.uid;
+                String label = (row.user.username.isEmpty() ? "" : "@" + row.user.username + " · ") + row.user.uid;
                 chip.setText(label);
                 chip.setTextSize(10.5f);
                 chip.setTextColor(0xFFE8B84B);
@@ -558,10 +548,8 @@ public final class LocketFriendInfo {
                 chip.setPadding(padH, padV, padH, padV);
                 chip.setClickable(true);
                 chip.setOnClickListener(v -> showUserInfoDialog(activity, row.user));
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.LEFT | Gravity.TOP);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP);
                 lp.leftMargin = Math.max(0, row.bounds.left - loc[0]);
                 lp.topMargin = Math.max(0, row.bounds.bottom - loc[1]);
                 badgeLayer.addView(chip, lp);
@@ -578,11 +566,16 @@ public final class LocketFriendInfo {
     private static String buildLayoutSignature(List<MatchedRow> matches) {
         StringBuilder sb = new StringBuilder();
         for (MatchedRow row : matches) {
-            sb.append(row.user.uid).append('@')
-                    .append(row.bounds.left).append(',')
-                    .append(row.bounds.top).append(',')
-                    .append(row.bounds.right).append(',')
-                    .append(row.bounds.bottom).append(';');
+            sb.append(row.user.uid)
+                    .append('@')
+                    .append(row.bounds.left)
+                    .append(',')
+                    .append(row.bounds.top)
+                    .append(',')
+                    .append(row.bounds.right)
+                    .append(',')
+                    .append(row.bounds.bottom)
+                    .append(';');
         }
         return sb.toString();
     }
@@ -602,8 +595,7 @@ public final class LocketFriendInfo {
     private static FrameLayout findOrCreateBadgeLayer(Activity activity, View hostRoot) {
         FrameLayout existingLayer = activeBadgeLayer.get();
         View existingHost = activeBadgeHost.get();
-        if (existingLayer != null && existingHost == hostRoot
-                && existingLayer.getParent() == hostRoot) {
+        if (existingLayer != null && existingHost == hostRoot && existingLayer.getParent() == hostRoot) {
             return existingLayer;
         }
         if (existingLayer != null && existingLayer.getParent() instanceof ViewGroup) {
@@ -614,12 +606,8 @@ public final class LocketFriendInfo {
         layer.setFocusable(false);
         ViewGroup root = (ViewGroup) hostRoot;
         ViewGroup.LayoutParams params = root instanceof FrameLayout
-                ? new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT)
-                : new ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT);
+                ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                : new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         root.addView(layer, params);
         activeBadgeLayer = new WeakReference<>(layer);
         activeBadgeHost = new WeakReference<>(hostRoot);
@@ -629,6 +617,7 @@ public final class LocketFriendInfo {
     private static final class MatchedRow {
         final UserRecord user;
         final Rect bounds;
+
         MatchedRow(UserRecord user, Rect bounds) {
             this.user = user;
             this.bounds = bounds;
@@ -732,11 +721,11 @@ public final class LocketFriendInfo {
         if (!LocketUiKit.isActivityAlive(activity) || user == null) return;
         StringBuilder sb = new StringBuilder();
         sb.append("Name: ").append(user.displayName()).append("\n");
-        if (user.originalDisplayName != null
-                && !user.originalDisplayName.equals(user.displayName())) {
+        if (user.originalDisplayName != null && !user.originalDisplayName.equals(user.displayName())) {
             sb.append("Original name: ").append(user.originalDisplayName).append("\n");
         }
-        sb.append("Username: ").append(user.username.isEmpty() ? "(none)" : "@" + user.username)
+        sb.append("Username: ")
+                .append(user.username.isEmpty() ? "(none)" : "@" + user.username)
                 .append("\n");
         sb.append("UID: ").append(user.uid);
         if (!user.badge.isEmpty()) {
@@ -753,8 +742,8 @@ public final class LocketFriendInfo {
                 .setTitle(user.displayName())
                 .setMessage(fullInfo)
                 .setPositiveButton("Copy UID", (d, w) -> copy(activity, "UID", user.uid))
-                .setNeutralButton("Copy @user", (d, w) -> copy(activity, "Username",
-                        user.username.isEmpty() ? user.uid : "@" + user.username))
+                .setNeutralButton("Copy @user",
+                        (d, w) -> copy(activity, "Username", user.username.isEmpty() ? user.uid : "@" + user.username))
                 .setNegativeButton("Close", null);
         LocketUiKit.showIfAlive(activity, builder.create());
     }

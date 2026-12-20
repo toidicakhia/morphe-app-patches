@@ -16,8 +16,7 @@ private val TEXT_ZOOM_EFFECT_REGEX = Regex(
     """(function\(\)\{)(if\(!($IDENT)\.Capacitor\.isNativePlatform\(\)\|\|"ios"!==\3\.Capacitor\.getPlatform\(\)\)return\(\)=>\{\};let $IDENT=async\(\)=>\{try\{let\{value:$IDENT\}=await ($IDENT)\.getPreferred\(\);await \4\.set\(\{value:Math\.min\($IDENT,1\.2\)\}\)\}catch\($IDENT\)\{console\.warn\("\[TextZoom\] failed to apply cap",$IDENT\)\}\};[\s\S]{0,240}?removeEventListener\("visibilitychange",$IDENT\)\}\})(\(\))""",
 )
 
-internal fun isValidTextScale(value: String?): Boolean =
-    value?.trim() in VALID_TEXT_SCALES
+internal fun isValidTextScale(value: String?): Boolean = value?.trim() in VALID_TEXT_SCALES
 
 internal fun customTextSizeToggle(defaultScale: String = "1.15"): AkiraToggleSpec {
     val safeScale = if (defaultScale in VALID_TEXT_SCALES) defaultScale else "1.15"
@@ -48,14 +47,8 @@ internal val CUSTOM_TEXT_SIZE_TOGGLE: AkiraToggleSpec = customTextSizeToggle("1.
 
 internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule> {
     val safeScale = if (defaultScale in VALID_TEXT_SCALES) defaultScale else "1.15"
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_CUSTOM_TEXT_SIZE,
-        defaultEnabled = false,
-    )
-    val scaleExpr = AkiraRuntime.stringExpr(
-        AkiraRuntime.SUBKEY_CUSTOM_TEXT_SCALE,
-        safeScale,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_CUSTOM_TEXT_SIZE, defaultEnabled = false)
+    val scaleExpr = AkiraRuntime.stringExpr(AkiraRuntime.SUBKEY_CUSTOM_TEXT_SCALE, safeScale)
     return listOf(
         ChunkRule(
             id = "CustomTextSize.nativeTextZoom",
@@ -67,26 +60,26 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
                 val tzPlugin = match.groupValues[4]
                 val fallbackNum = if (safeScale == "system") "1" else safeScale
                 "function(){" +
-                        "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
-                        "let __p=$capMod.Capacitor.getPlatform()," +
-                        "__apply=async()=>{" +
-                        "try{" +
-                        "if(!$enabledCheck){" +
-                        "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
-                        "else await $tzPlugin.set({value:1});" +
-                        "return}" +
-                        "let __sc=String($scaleExpr);" +
-                        "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
-                        "let __n=Number(__sc);" +
-                        "await $tzPlugin.set({value:Number.isFinite(__n)&&__n>=.75&&__n<=1.5?__n:$fallbackNum})" +
-                        "}catch(__e){console.warn(\"[TextZoom] failed to apply scale\",__e)}" +
-                        "};" +
-                        "__apply();" +
-                        "let __vis=()=>{\"visible\"===document.visibilityState&&__apply()}," +
-                        "__unsub=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub(__apply);" +
-                        "return document.addEventListener(\"visibilitychange\",__vis)," +
-                        "()=>{document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
-                        "}()"
+                    "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
+                    "let __p=$capMod.Capacitor.getPlatform()," +
+                    "__apply=async()=>{" +
+                    "try{" +
+                    "if(!$enabledCheck){" +
+                    "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
+                    "else await $tzPlugin.set({value:1});" +
+                    "return}" +
+                    "let __sc=String($scaleExpr);" +
+                    "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
+                    "let __n=Number(__sc);" +
+                    "await $tzPlugin.set({value:Number.isFinite(__n)&&__n>=.75&&__n<=1.5?__n:$fallbackNum})" +
+                    "}catch(__e){console.warn(\"[TextZoom] failed to apply scale\",__e)}" +
+                    "};" +
+                    "__apply();" +
+                    "let __vis=()=>{\"visible\"===document.visibilityState&&__apply()}," +
+                    "__unsub=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub(__apply);" +
+                    "return document.addEventListener(\"visibilitychange\",__vis)," +
+                    "()=>{document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
+                    "}()"
             },
         ),
     )

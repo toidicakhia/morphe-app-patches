@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket.friends;
 
 import android.os.Handler;
 import android.os.Looper;
-
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -45,30 +44,23 @@ public final class LocketCelebFinder {
     private static final ExecutorService EXECUTOR = createExecutor();
 
     private static ExecutorService createExecutor() {
-        ThreadPoolExecutor pool = new ThreadPoolExecutor(
-                2,
-                2,
-                30L,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(),
-                runnable -> {
-                    Thread thread = new Thread(
-                            runnable, "LocketCelebFinder-" + THREAD_ID.getAndIncrement());
+        ThreadPoolExecutor pool =
+                new ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), runnable -> {
+                    Thread thread = new Thread(runnable, "LocketCelebFinder-" + THREAD_ID.getAndIncrement());
                     thread.setDaemon(true);
                     return thread;
                 });
         pool.allowCoreThreadTimeOut(true);
         return pool;
     }
+
     private static volatile Handler mainHandler;
     private static final Pattern TITLE = Pattern.compile("Add ([^<\\\"]+?) on Locket");
-    private static final Pattern INVITE = Pattern.compile(
-            "https://locket\\.(?:page\\.link|locketcamera\\.com|camera)/[^\\\"'<> ]+"
-    );
+    private static final Pattern INVITE =
+            Pattern.compile("https://locket\\.(?:page\\.link|locketcamera\\.com|camera)/[^\\\"'<> ]+");
     private static final Pattern HANDLE = Pattern.compile("[A-Za-z0-9_.]{1,40}");
 
-    private LocketCelebFinder() {
-    }
+    private LocketCelebFinder() {}
 
     public interface Callback {
         void onResult(Result result);
@@ -82,8 +74,7 @@ public final class LocketCelebFinder {
         public final String inviteUrl;
         public final String error;
 
-        private Result(String username, boolean found, boolean celebrity, String name,
-                       String inviteUrl, String error) {
+        private Result(String username, boolean found, boolean celebrity, String name, String inviteUrl, String error) {
             this.username = username;
             this.found = found;
             this.celebrity = celebrity;
@@ -145,8 +136,7 @@ public final class LocketCelebFinder {
     private static Result fetch(String username) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://locket.cam/"
-                    + username.toLowerCase(java.util.Locale.US));
+            URL url = new URL("https://locket.cam/" + username.toLowerCase(java.util.Locale.US));
             connection = (HttpURLConnection) url.openConnection();
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(12000);
@@ -158,8 +148,8 @@ public final class LocketCelebFinder {
             }
 
             StringBuilder html = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    connection.getInputStream(), StandardCharsets.UTF_8))) {
+            try (BufferedReader reader =
+                    new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
                 char[] buffer = new char[4096];
                 int read;
                 while ((read = reader.read(buffer)) >= 0 && html.length() < 512_000) {

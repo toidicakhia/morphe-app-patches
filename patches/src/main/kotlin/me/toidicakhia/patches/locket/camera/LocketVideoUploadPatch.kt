@@ -40,8 +40,8 @@ private const val VIDEO_UPLOAD =
 val locketVideoUploadPatch = bytecodePatch(
     name = "Upload videos from camera roll",
     description = "Lets Locket's gallery button pick videos and sends them through the " +
-            "recorded-video crop, preview and upload pipeline.",
-    default = true
+        "recorded-video crop, preview and upload pipeline.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -62,8 +62,7 @@ val locketVideoUploadPatch = bytecodePatch(
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
             throw PatchException(
-                "Expected 1 library import launch in v7.invokeSuspend, " +
-                        "found ${launchSites.size}."
+                "Expected 1 library import launch in v7.invokeSuspend, " + "found ${launchSites.size}.",
             )
         }
         val callIndex = launchSites.single()
@@ -75,8 +74,7 @@ val locketVideoUploadPatch = bytecodePatch(
             ?: throw PatchException("Unexpected library import move-result instruction in v7.invokeSuspend.")
         if (requestRegister == 2 || requestRegister >= 16) {
             throw PatchException(
-                "Library import request register v$requestRegister is unsupported " +
-                    "(must be < 16 and != v2)."
+                "Library import request register v$requestRegister is unsupported " + "(must be < 16 and != v2).",
             )
         }
         launchMethod.addInstructions(
@@ -84,7 +82,7 @@ val locketVideoUploadPatch = bytecodePatch(
             """
                 sget-object v2, Lzp;->a:Lzp;
                 iput-object v2, v$requestRegister, Lnjb;->a:Lbq;
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         LocketLibraryPickResultFingerprint.matchSingle().method.apply {
@@ -97,7 +95,7 @@ val locketVideoUploadPatch = bytecodePatch(
                     return-void
                     :stock
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

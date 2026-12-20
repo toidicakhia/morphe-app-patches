@@ -28,9 +28,9 @@ internal const val HTNCT_ORIGINAL_CERT_SHA1 = "fe810b09d43113f8a5265c4a47efae26e
 val htNctMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
 

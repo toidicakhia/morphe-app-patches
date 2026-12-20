@@ -105,8 +105,7 @@ internal fun patchMiFitnessHiddenToolsDefault(settingsLoadMethod: MutableMethod)
 
     val keyIdx = insns.indexOfFirst { insn ->
         (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
-            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-            "mifitness_tools_unlocked"
+            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "mifitness_tools_unlocked"
     }
     if (keyIdx < 0) {
         throw PatchException(
@@ -152,8 +151,7 @@ internal fun patchMiFitnessHiddenToolsDefault(settingsLoadMethod: MutableMethod)
 
     val defaultInitIdx = ((getBooleanIdx - 1) downTo maxOf(0, getBooleanIdx - 6)).firstOrNull { idx ->
         val candidate = insns[idx]
-        candidate.opcode == Opcode.CONST_4 &&
-            (candidate as OneRegisterInstruction).registerA == defaultValReg
+        candidate.opcode == Opcode.CONST_4 && (candidate as OneRegisterInstruction).registerA == defaultValReg
     } ?: throw PatchException(
         "Missing CONST_4 default-value initializer for v$defaultValReg before getBoolean in ${settingsLoadMethod.definingClass}->${settingsLoadMethod.name}",
     )

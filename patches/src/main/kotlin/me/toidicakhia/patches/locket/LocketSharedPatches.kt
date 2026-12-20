@@ -47,41 +47,40 @@ internal fun requireLocalRegisters(method: Method, minLocals: Int, label: String
     val localRegisters = implementation.registerCount - paramRegisters
     if (localRegisters < minLocals) {
         throw PatchException(
-            "Expected at least $minLocals local registers in $label, found $localRegisters."
+            "Expected at least $minLocals local registers in $label, found $localRegisters.",
         )
     }
     return localRegisters
 }
 
-internal fun extractArgRegister(instruction: Instruction, argSlot: Int, label: String): Int =
-    when (instruction) {
-        is FiveRegisterInstruction -> {
-            if (argSlot < 0 || argSlot >= instruction.registerCount) {
-                throw PatchException(
-                    "Invalid argument slot $argSlot for 35c invoke in $label (registerCount=${instruction.registerCount})."
-                )
-            }
-            when (argSlot) {
-                0 -> instruction.registerC
-                1 -> instruction.registerD
-                2 -> instruction.registerE
-                3 -> instruction.registerF
-                4 -> instruction.registerG
-                else -> throw PatchException("Invalid argument slot $argSlot for 35c invoke in $label.")
-            }
+internal fun extractArgRegister(instruction: Instruction, argSlot: Int, label: String): Int = when (instruction) {
+    is FiveRegisterInstruction -> {
+        if (argSlot < 0 || argSlot >= instruction.registerCount) {
+            throw PatchException(
+                "Invalid argument slot $argSlot for 35c invoke in $label (registerCount=${instruction.registerCount}).",
+            )
         }
-        is RegisterRangeInstruction -> {
-            if (argSlot < 0 || argSlot >= instruction.registerCount) {
-                throw PatchException(
-                    "Invalid argument slot $argSlot for 3rc invoke in $label (registerCount=${instruction.registerCount})."
-                )
-            }
-            instruction.startRegister + argSlot
+        when (argSlot) {
+            0 -> instruction.registerC
+            1 -> instruction.registerD
+            2 -> instruction.registerE
+            3 -> instruction.registerF
+            4 -> instruction.registerG
+            else -> throw PatchException("Invalid argument slot $argSlot for 35c invoke in $label.")
         }
-        else -> throw PatchException(
-            "Unexpected instruction type ${instruction.javaClass.simpleName} (${instruction.opcode}) in $label."
-        )
     }
+    is RegisterRangeInstruction -> {
+        if (argSlot < 0 || argSlot >= instruction.registerCount) {
+            throw PatchException(
+                "Invalid argument slot $argSlot for 3rc invoke in $label (registerCount=${instruction.registerCount}).",
+            )
+        }
+        instruction.startRegister + argSlot
+    }
+    else -> throw PatchException(
+        "Unexpected instruction type ${instruction.javaClass.simpleName} (${instruction.opcode}) in $label.",
+    )
+}
 
 internal fun lastReturnVoidIndex(method: MutableMethod, label: String): Int {
     val implementation = method.implementation
@@ -94,7 +93,7 @@ internal fun lastReturnVoidIndex(method: MutableMethod, label: String): Int {
 }
 
 internal val locketSettingsInitPatch = bytecodePatch(
-    description = "Initializes LocketSettings when LocketApplication starts."
+    description = "Initializes LocketSettings when LocketApplication starts.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
@@ -107,17 +106,15 @@ internal val locketSettingsInitPatch = bytecodePatch(
 }
 
 internal val locketCameraControlsPatch = bytecodePatch(
-    description = "Forwards camera control visibility updates to LocketCameraControls."
+    description = "Forwards camera control visibility updates to LocketCameraControls.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V"
-            )
+            addInstruction(0,
+                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V")
         }
     }
 }

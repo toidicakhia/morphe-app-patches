@@ -38,14 +38,12 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
@@ -73,14 +71,9 @@ public final class LocketVipDialog {
     private static final int COLOR_DANGER = 0xFFFF453A;
     private static final int COLOR_DANGER_TINT = 0x26FF453A;
 
-    private static final String[] FOLDER_PRESETS = {
-            "Pictures/Locket",
-            "DCIM/Locket",
-            "Pictures/image"
-    };
+    private static final String[] FOLDER_PRESETS = {"Pictures/Locket", "DCIM/Locket", "Pictures/image"};
 
-    private LocketVipDialog() {
-    }
+    private LocketVipDialog() {}
 
     public static Dialog show(Activity activity) {
         return show(activity, null);
@@ -105,12 +98,7 @@ public final class LocketVipDialog {
      * Compact confirm bottom sheet launched when tapping the VIP icon in the History quick-action
      * pill, displaying the exact resolved destination folder (e.g. {@code Pictures/image/Lmao}).
      */
-    public static void showQuickConfirm(
-            Activity activity,
-            String uid,
-            String displayName,
-            Runnable onChanged
-    ) {
+    public static void showQuickConfirm(Activity activity, String uid, String displayName, Runnable onChanged) {
         if (!isAlive(activity) || uid == null || uid.trim().isEmpty()) {
             return;
         }
@@ -128,8 +116,8 @@ public final class LocketVipDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setBackgroundColor(0x99000000);
         backdrop.setOnClickListener(v -> dialog.dismiss());
 
@@ -137,8 +125,8 @@ public final class LocketVipDialog {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setClickable(true);
         sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         sheet.setLayoutParams(slp);
         sheet.setPadding(0, dp(d, 12), 0, dp(d, 22));
 
@@ -149,23 +137,25 @@ public final class LocketVipDialog {
         body.setPadding(dp(d, 18), 0, dp(d, 18), 0);
 
         TextView title = new TextView(activity);
-        title.setText(currentlyVip
-                ? ("Remove " + resolvedName + " from VIP?")
-                : ("Add " + resolvedName + " to VIP Auto-Save?"));
+        title.setText(
+                currentlyVip
+                        ? ("Remove " + resolvedName + " from VIP?")
+                        : ("Add " + resolvedName + " to VIP Auto-Save?"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(resolveTypeface(activity, true));
         body.addView(title);
 
         TextView msg = new TextView(activity);
-        msg.setText(currentlyVip
-                ? ("Future Lockets from " + resolvedName + " will stop auto-saving to " + exactFolder + ".")
-                : ("Save future Lockets from " + resolvedName + " to " + exactFolder));
+        msg.setText(
+                currentlyVip
+                        ? ("Future Lockets from " + resolvedName + " will stop auto-saving to " + exactFolder + ".")
+                        : ("Save future Lockets from " + resolvedName + " to " + exactFolder));
         msg.setTextColor(COLOR_WHITE_60);
         msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         msg.setTypeface(resolveTypeface(activity, false));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams mlp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.topMargin = dp(d, 6);
         mlp.bottomMargin = dp(d, 16);
         msg.setLayoutParams(mlp);
@@ -183,8 +173,8 @@ public final class LocketVipDialog {
         chipBg.setCornerRadius(dp(d, 10));
         chipBg.setStroke(dp(d, 1), 0x4DFFBB00);
         pathChip.setBackground(chipBg);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams clp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.bottomMargin = dp(d, 14);
         pathChip.setLayoutParams(clp);
         body.addView(pathChip);
@@ -205,12 +195,8 @@ public final class LocketVipDialog {
         });
         btnRow.addView(manageBtn);
 
-        TextView confirmBtn = buildButton(
-                activity, d,
-                currentlyVip ? "Remove VIP" : "Add to VIP",
-                !currentlyVip,
-                currentlyVip
-        );
+        TextView confirmBtn =
+                buildButton(activity, d, currentlyVip ? "Remove VIP" : "Add to VIP", !currentlyVip, currentlyVip);
         confirmBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 46), 1.3f));
         confirmBtn.setOnClickListener(v -> {
             Activity a = actRef.get();
@@ -283,8 +269,8 @@ public final class LocketVipDialog {
 
         private void buildUi(Activity activity) {
             FrameLayout backdrop = new FrameLayout(activity);
-            backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            backdrop.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             backdrop.setBackgroundColor(0x99000000);
             backdrop.setOnClickListener(v -> dismiss());
 
@@ -292,8 +278,8 @@ public final class LocketVipDialog {
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setClickable(true);
             sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-            FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
+            FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
             sheetLp.topMargin = dp(d, 48);
             sheet.setLayoutParams(sheetLp);
             sheet.setPadding(0, dp(d, 10), 0, dp(d, 20));
@@ -314,8 +300,8 @@ public final class LocketVipDialog {
             title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             header.addView(title);
 
-            header.addView(LocketBottomSheetChrome.buildCloseButton(
-                    activity, d, COLOR_WHITE_88, COLOR_WHITE_08, "Close VIP manager", this::dismiss));
+            header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
+                    "Close VIP manager", this::dismiss));
             sheet.addView(header);
 
             ScrollView scroll = new ScrollView(activity);
@@ -361,8 +347,8 @@ public final class LocketVipDialog {
                 cbg.setCornerRadius(dp(d, 10));
                 cbg.setStroke(dp(d, 1), COLOR_STROKE);
                 chip.setBackground(cbg);
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                LinearLayout.LayoutParams clp =
+                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 if (i < FOLDER_PRESETS.length - 1) {
                     clp.rightMargin = dp(d, 6);
                 }
@@ -382,8 +368,8 @@ public final class LocketVipDialog {
 
             // Custom base folder button
             TextView customFolderBtn = buildButton(activity, d, "Set custom base folder...", false, false);
-            LinearLayout.LayoutParams cfLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 42));
+            LinearLayout.LayoutParams cfLp =
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 42));
             cfLp.topMargin = dp(d, 8);
             customFolderBtn.setLayoutParams(cfLp);
             customFolderBtn.setOnClickListener(v -> showCustomFolderPrompt());
@@ -430,8 +416,8 @@ public final class LocketVipDialog {
 
             // 2. Summary & Actions Card
             LinearLayout summaryCard = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
-            LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             scLp.topMargin = dp(d, 12);
             summaryCard.setLayoutParams(scLp);
             summaryCard.setPadding(dp(d, 16), dp(d, 12), dp(d, 16), dp(d, 12));
@@ -444,8 +430,8 @@ public final class LocketVipDialog {
 
             LinearLayout actionRow = new LinearLayout(activity);
             actionRow.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams arLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams arLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             arLp.topMargin = dp(d, 10);
             actionRow.setLayoutParams(arLp);
 
@@ -494,8 +480,8 @@ public final class LocketVipDialog {
             secLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             secLabel.setTypeface(resolveTypeface(activity, true));
             secLabel.setLetterSpacing(0.08f);
-            LinearLayout.LayoutParams slLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams slLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             slLp.topMargin = dp(d, 16);
             slLp.bottomMargin = dp(d, 6);
             slLp.leftMargin = dp(d, 4);
@@ -506,8 +492,7 @@ public final class LocketVipDialog {
             content.addView(friendsListContainer);
 
             scroll.addView(content);
-            sheet.addView(scroll, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             backdrop.addView(sheet);
             this.backdropView = backdrop;
             this.sheetView = sheet;
@@ -557,8 +542,8 @@ public final class LocketVipDialog {
             prompt.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
             FrameLayout backdrop = new FrameLayout(activity);
-            backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            backdrop.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             backdrop.setBackgroundColor(0x99000000);
             backdrop.setOnClickListener(v -> prompt.dismiss());
 
@@ -566,8 +551,8 @@ public final class LocketVipDialog {
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setClickable(true);
             sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-            sheet.setLayoutParams(new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            sheet.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
             sheet.setPadding(0, dp(d, 12), 0, dp(d, 22));
             sheet.addView(LocketBottomSheetChrome.buildGrabber(activity, d, 0x4DFFFFFF));
 
@@ -607,8 +592,8 @@ public final class LocketVipDialog {
             body.addView(inputBox);
 
             TextView saveBtn = buildButton(activity, d, "Save Folder", true, false);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 46));
+            LinearLayout.LayoutParams slp =
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 46));
             slp.topMargin = dp(d, 14);
             saveBtn.setLayoutParams(slp);
             saveBtn.setOnClickListener(v -> {
@@ -658,16 +643,14 @@ public final class LocketVipDialog {
             }
             friendsListContainer.removeAllViews();
             int vipCount = vipSet.size();
-            summaryView.setText(
-                    vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends")
-                            + "  \u2022  "
-                            + savedCount + (savedCount == 1 ? " moment archived" : " moments archived")
-            );
+            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends") + "  \u2022  "
+                    + savedCount + (savedCount == 1 ? " moment archived" : " moments archived"));
 
             // Merge observed History friends + persisted VIP friends.
             LinkedHashMap<String, String> merged = new LinkedHashMap<>();
             merged.putAll(vipFriends);
-            for (Map.Entry<String, String> e : LocketHistoryBridge.getKnownFriendsSnapshot().entrySet()) {
+            for (Map.Entry<String, String> e :
+                    LocketHistoryBridge.getKnownFriendsSnapshot().entrySet()) {
                 merged.put(e.getKey(), e.getValue());
             }
 
@@ -696,8 +679,8 @@ public final class LocketVipDialog {
                 if (i > 0) {
                     View div = new View(activity);
                     div.setBackgroundColor(COLOR_WHITE_08);
-                    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1)));
+                    LinearLayout.LayoutParams dlp =
+                            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1)));
                     dlp.leftMargin = dp(d, 16);
                     friendsListContainer.addView(div, dlp);
                 }
@@ -768,9 +751,7 @@ public final class LocketVipDialog {
         }
     }
 
-    private static TextView buildButton(
-            Context ctx, float d, String text, boolean primary, boolean danger
-    ) {
+    private static TextView buildButton(Context ctx, float d, String text, boolean primary, boolean danger) {
         TextView btn = new TextView(ctx);
         btn.setText(text);
         btn.setGravity(Gravity.CENTER);
@@ -795,10 +776,7 @@ public final class LocketVipDialog {
     }
 
     static Typeface resolveTypeface(Context context, boolean bold) {
-        return LocketFonts.resolveUiTypeface(
-                context,
-                bold ? LocketFonts.WEIGHT_BOLD : LocketFonts.WEIGHT_MEDIUM
-        );
+        return LocketFonts.resolveUiTypeface(context, bold ? LocketFonts.WEIGHT_BOLD : LocketFonts.WEIGHT_MEDIUM);
     }
 
     private static void toast(Context ctx, String msg) {

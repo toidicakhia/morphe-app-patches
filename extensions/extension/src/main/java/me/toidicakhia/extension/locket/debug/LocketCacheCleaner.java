@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.debug;
 
 import android.content.Context;
-
 import java.io.File;
 
 /**
@@ -11,11 +10,10 @@ import java.io.File;
 @SuppressWarnings("unused")
 public final class LocketCacheCleaner {
     private static final String[] CACHE_SUBDIRS = {
-            "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
+        "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
     };
 
-    private LocketCacheCleaner() {
-    }
+    private LocketCacheCleaner() {}
 
     public static long getCacheSizeBytes(Context context) {
         if (context == null) return 0L;

@@ -21,13 +21,9 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the holder in `Li90/g;->L`, so comparing the receiver against the
  * holder field is an exact identity check.
  */
-internal object InternalSettingsFlagValueFingerprint : Fingerprint(
-    definingClass = "Li90/g;",
-    name = "B",
+internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Li90/g;", name = "B",
     parameters = listOf("Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 private fun forceInternalFlagSmali(delegateField: String, label: String): String =
     """
@@ -48,10 +44,7 @@ private fun forceInternalFlagSmali(delegateField: String, label: String): String
  */
 context(_: BytecodePatchContext)
 internal fun forceInternalFlag(delegateField: String, label: String) {
-    InternalSettingsFlagValueFingerprint.match().method.addInstructions(
-        0,
-        forceInternalFlagSmali(delegateField, label)
-    )
+    InternalSettingsFlagValueFingerprint.match().method.addInstructions(0, forceInternalFlagSmali(delegateField, label))
 }
 
 /**

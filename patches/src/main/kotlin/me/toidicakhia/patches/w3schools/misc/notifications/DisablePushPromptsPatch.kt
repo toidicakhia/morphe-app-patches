@@ -10,27 +10,21 @@ import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 
 private val PUSH_PERMISSION_EFFECT_REGEX = Regex(
     """(\(0,$IDENT\.useEffect\)\(\(\)=>\{)(if\(!$IDENT\|\|!$IDENT\.Capacitor\.isNativePlatform\(\)\|\|$IDENT\)return;)""" +
-            """(?=let $IDENT=!1;return\(async\(\)=>\{\(0,$IDENT\.w3sConsoleLog\)\("Requesting push notification permissions"\))""",
+        """(?=let $IDENT=!1;return\(async\(\)=>\{\(0,$IDENT\.w3sConsoleLog\)\("Requesting push notification permissions"\))""",
 )
 
 private val LOCAL_REMINDERS_SYNC_REGEX = Regex(
     """(!($IDENT)\.Capacitor\.isNativePlatform\(\)\)return;let\{userId:($IDENT)\}=$IDENT;if\()(!\3)(\)return void await ($IDENT)\(\);)""",
 )
 
-internal val DISABLE_PUSH_PROMPTS_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_DISABLE_PUSH_PROMPTS,
+internal val DISABLE_PUSH_PROMPTS_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_DISABLE_PUSH_PROMPTS,
     title = "Disable push & reminders",
-    description = "Suppress startup push prompts, token uploads, and local reminder nags",
-    category = CATEGORY_PRIVACY,
-    defaultEnabled = true,
-    requiresReload = true,
-)
+    description = "Suppress startup push prompts, token uploads, and local reminder nags", category = CATEGORY_PRIVACY,
+    defaultEnabled = true, requiresReload = true)
 
 internal fun disablePushPromptsRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        DISABLE_PUSH_PROMPTS_TOGGLE.key,
-        DISABLE_PUSH_PROMPTS_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(DISABLE_PUSH_PROMPTS_TOGGLE.key,
+        DISABLE_PUSH_PROMPTS_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "DisablePushPrompts.pushPermissionEffect",

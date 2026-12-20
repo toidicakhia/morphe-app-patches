@@ -2,10 +2,10 @@ package me.toidicakhia.patches.shopee
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.shared.gms.*
-import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
+import me.toidicakhia.patches.shared.gms.*
+import org.w3c.dom.Element
 
 class ShopeeMicroGPatchTest {
     private fun parseXml(xml: String): org.w3c.dom.Document =
@@ -82,16 +82,11 @@ class ShopeeMicroGPatchTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(
-            manifest,
-            "org.microg",
-            permReplacements,
-            "com.shopee.vn",
-            SHOPEE_ORIGINAL_CERT_SHA1,
-        )
+        applyMicroGManifestEdits(manifest, "org.microg", permReplacements, "com.shopee.vn", SHOPEE_ORIGINAL_CERT_SHA1)
 
         val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }

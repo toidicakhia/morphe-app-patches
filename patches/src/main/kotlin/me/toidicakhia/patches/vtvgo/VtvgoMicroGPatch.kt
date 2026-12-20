@@ -30,16 +30,16 @@ internal const val VTVGO_ORIGINAL_CERT_SHA1 = "4a659e758c7170c3a2252f21fac6362df
 val vtvgoMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = VTVGO_ORIGINAL_CERT_SHA1,
         certDescription = "SHA-1 of VTVGo's original signing certificate, presented by MicroG for Google Sign-In. " +
-                "Keep in sync with the Spoof Firebase signing certificate patch.",
+            "Keep in sync with the Spoof Firebase signing certificate patch.",
         certValidator = { isValidSha1Hex(it) },
     )
     val gmsCoreVendorGroupId by microG.vendorGroupId

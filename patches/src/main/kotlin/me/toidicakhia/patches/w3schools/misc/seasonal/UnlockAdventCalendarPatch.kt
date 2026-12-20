@@ -20,20 +20,13 @@ private val ADVENT_DOOR_STATE_REGEX = Regex(
     """(return\{day:($IDENT)\+1,state:\(($IDENT)=\2\+1,($IDENT)=$IDENT\.has\(\2\+1\),)(\3>$IDENT\?"locked":\4\?"open":\3===$IDENT\?"today":"frozen")(\)\})""",
 )
 
-internal val UNLOCK_ADVENT_CALENDAR_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_UNLOCK_ADVENT_CALENDAR,
-    title = "Unlock Lynx Advent calendar",
-    description = "Unlock and unfreeze all 24 Advent calendar doors year-round",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = false,
-    requiresReload = true,
-)
+internal val UNLOCK_ADVENT_CALENDAR_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_UNLOCK_ADVENT_CALENDAR,
+    title = "Unlock Lynx Advent calendar", description = "Unlock and unfreeze all 24 Advent calendar doors year-round",
+    category = CATEGORY_INTERFACE, defaultEnabled = false, requiresReload = true)
 
 internal fun unlockAdventCalendarRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
-        UNLOCK_ADVENT_CALENDAR_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
+        UNLOCK_ADVENT_CALENDAR_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "UnlockAdventCalendar.devDateOverride",

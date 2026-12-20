@@ -5,7 +5,6 @@ import android.annotation.SuppressLint;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
-
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -20,10 +19,8 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -50,8 +47,7 @@ public final class LocketExifScrubber {
 
     private static final int MAX_MP4_DEPTH = 10;
 
-    private LocketExifScrubber() {
-    }
+    private LocketExifScrubber() {}
 
     public static void scrubBeforeUpload(Uri uri) {
         if (uri == null || !"file".equals(uri.getScheme())) {
@@ -100,7 +96,7 @@ public final class LocketExifScrubber {
         boolean strippedAny = false;
         try {
             try (InputStream in = new BufferedInputStream(new FileInputStream(file), 32768);
-                 OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp, false), 32768)) {
+                    OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp, false), 32768)) {
                 int b0 = in.read();
                 int b1 = in.read();
                 if (b0 != 0xFF || b1 != 0xD8) {
@@ -351,7 +347,8 @@ public final class LocketExifScrubber {
         return modified;
     }
 
-    private static boolean scrubMp4MetaBox(RandomAccessFile raf, long payloadStart, long boxEnd, int depth) throws IOException {
+    private static boolean scrubMp4MetaBox(RandomAccessFile raf, long payloadStart, long boxEnd, int depth)
+            throws IOException {
         if (boxEnd - payloadStart < 12L) {
             return false;
         }
@@ -406,12 +403,8 @@ public final class LocketExifScrubber {
         return modified;
     }
 
-    private static void collectLocationKeyIndices(
-            RandomAccessFile raf,
-            long payloadStart,
-            long boxEnd,
-            Set<Integer> outIndices
-    ) throws IOException {
+    private static void collectLocationKeyIndices(RandomAccessFile raf, long payloadStart,
+            long boxEnd, Set<Integer> outIndices) throws IOException {
         if (boxEnd - payloadStart < 8L) {
             return;
         }
@@ -439,12 +432,8 @@ public final class LocketExifScrubber {
         }
     }
 
-    private static boolean scrubMp4IlstBox(
-            RandomAccessFile raf,
-            long payloadStart,
-            long boxEnd,
-            Set<Integer> locationKeyIndices
-    ) throws IOException {
+    private static boolean scrubMp4IlstBox(RandomAccessFile raf, long payloadStart,
+            long boxEnd, Set<Integer> locationKeyIndices) throws IOException {
         boolean modified = false;
         long pos = payloadStart;
         while (pos + 8L <= boxEnd) {
@@ -494,8 +483,13 @@ public final class LocketExifScrubber {
         if (size < 8L || size > end - offset) {
             return false;
         }
-        return type == BOX_KEYS || type == BOX_ILST || type == BOX_UDTA
-                || type == 0x68646C72 || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
+        return type == BOX_KEYS
+                || type == BOX_ILST
+                || type == BOX_UDTA
+                || type == 0x68646C72
+                || type == BOX_CXYZ
+                || type == BOX_LOCI
+                || type == BOX_FREE;
     }
 
     private static void zeroRange(RandomAccessFile raf, long offset, long length) throws IOException {

@@ -989,8 +989,7 @@ class LocketComposeBridgeTest {
                 Object fn0
         ) {
             lastNoIndFn = (java.util.concurrent.Callable<Object>) fn0;
-            return "clickableNoInd(" + mod + "," + interactionSource + "," + indication
-                    + "," + enabled + ")";
+            return "clickableNoInd(" + mod + "," + interactionSource + "," + indication + "," + enabled + ")";
         }
 
         @SuppressWarnings("unchecked")

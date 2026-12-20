@@ -27,11 +27,10 @@ internal const val GNAV_DEBUG_SIGNATURE_SHA256 =
     "aa3789b31095b7b602352fa8bf64bce3813cc7eb69f14ea4a1c00692cdb4d46d"
 internal const val LIFETIME_PRODUCT_ID = "nav_premium_lifetime"
 
-internal fun Method.referencesString(value: String): Boolean =
-    implementation?.instructions?.any { insn ->
-        val ref = (insn as? ReferenceInstruction)?.reference
-        (ref as? StringReference)?.string == value
-    } == true
+internal fun Method.referencesString(value: String): Boolean = implementation?.instructions?.any { insn ->
+    val ref = (insn as? ReferenceInstruction)?.reference
+    (ref as? StringReference)?.string == value
+} == true
 
 internal fun Method.referencesDescriptorSubstring(fragment: String): Boolean =
     implementation?.instructions?.any { insn ->

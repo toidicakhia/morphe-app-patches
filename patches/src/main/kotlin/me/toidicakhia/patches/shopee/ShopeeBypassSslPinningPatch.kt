@@ -26,7 +26,7 @@ private val shopeeTrustUserCertificatesPatch = resourcePatch(description = "Trus
 val shopeeBypassSslPinningPatch = bytecodePatch(
     name = "Bypass SSL pinning",
     description = "Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection.",
-    default = true
+    default = true,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
     dependsOn(shopeeTrustUserCertificatesPatch)

@@ -29,7 +29,7 @@ import me.toidicakhia.patches.locket.LocketCertificatePinnerCheckFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val trustUserCertificatesPatch = resourcePatch(
-    description = "Trust user-added CA certificates"
+    description = "Trust user-added CA certificates",
 ) {
     execute {
         trustUserCertificates()
@@ -37,11 +37,9 @@ private val trustUserCertificatesPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val locketBypassSslPinningPatch = bytecodePatch(
-    name = "Bypass SSL pinning",
+val locketBypassSslPinningPatch = bytecodePatch(name = "Bypass SSL pinning",
     description = "Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.",
-    default = false
-) {
+    default = false) {
 // 🐉 bypass-ssl-pinning-5da34a
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)

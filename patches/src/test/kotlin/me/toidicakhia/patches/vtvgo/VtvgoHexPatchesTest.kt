@@ -12,15 +12,11 @@ import kotlin.test.assertTrue
 class VtvgoHexPatchesTest {
     @Test
     fun `hex patch pattern and replacement constants preserve ASCII byte lengths`() {
-        assertEquals(
-            PRODUCT_AD_ENDPOINT.toByteArray(Charsets.US_ASCII).size,
-            BLOCKED_PRODUCT_AD_ENDPOINT.toByteArray(Charsets.US_ASCII).size,
-        )
+        assertEquals(PRODUCT_AD_ENDPOINT.toByteArray(Charsets.US_ASCII).size,
+            BLOCKED_PRODUCT_AD_ENDPOINT.toByteArray(Charsets.US_ASCII).size)
         assertEquals(21, PRODUCT_AD_ENDPOINT.toByteArray(Charsets.US_ASCII).size)
-        assertEquals(
-            SENTRY_HOST.toByteArray(Charsets.US_ASCII).size,
-            INVALID_SENTRY_HOST.toByteArray(Charsets.US_ASCII).size,
-        )
+        assertEquals(SENTRY_HOST.toByteArray(Charsets.US_ASCII).size,
+            INVALID_SENTRY_HOST.toByteArray(Charsets.US_ASCII).size)
         assertEquals(21, SENTRY_HOST.toByteArray(Charsets.US_ASCII).size)
         assertTrue(INVALID_SENTRY_HOST.endsWith(".invalid"))
     }
@@ -38,18 +34,10 @@ class VtvgoHexPatchesTest {
             }
             val originalSize = arm64.length()
 
-            val adCount = patchLibappHexFiles(
-                ABI_PATHS,
-                PRODUCT_AD_ENDPOINT,
-                BLOCKED_PRODUCT_AD_ENDPOINT,
-                "VTVGo product-ad endpoint",
-            ) { path -> File(tempRoot, path) }
-            val sentryCount = patchLibappHexFiles(
-                ABI_PATHS,
-                SENTRY_HOST,
-                INVALID_SENTRY_HOST,
-                "VTVGo Sentry DSN host",
-            ) { path -> File(tempRoot, path) }
+            val adCount = patchLibappHexFiles(ABI_PATHS, PRODUCT_AD_ENDPOINT,
+                BLOCKED_PRODUCT_AD_ENDPOINT, "VTVGo product-ad endpoint") { path -> File(tempRoot, path) }
+            val sentryCount = patchLibappHexFiles(ABI_PATHS, SENTRY_HOST,
+                INVALID_SENTRY_HOST, "VTVGo Sentry DSN host") { path -> File(tempRoot, path) }
 
             assertEquals(1, adCount)
             assertEquals(1, sentryCount)
@@ -69,21 +57,12 @@ class VtvgoHexPatchesTest {
         val tempRoot = Files.createTempDirectory("vtvgo-hex-err-").toFile()
         try {
             assertFailsWith<IllegalArgumentException> {
-                patchLibappHexFiles(
-                    ABI_PATHS,
-                    "short",
-                    "much-longer",
-                    "mismatch test",
-                ) { path -> File(tempRoot, path) }
+                patchLibappHexFiles(ABI_PATHS, "short", "much-longer", "mismatch test") { path -> File(tempRoot, path) }
             }
 
             assertFailsWith<PatchException> {
-                patchLibappHexFiles(
-                    ABI_PATHS,
-                    PRODUCT_AD_ENDPOINT,
-                    BLOCKED_PRODUCT_AD_ENDPOINT,
-                    "VTVGo product-ad endpoint",
-                ) { path -> File(tempRoot, path) }
+                patchLibappHexFiles(ABI_PATHS, PRODUCT_AD_ENDPOINT,
+                    BLOCKED_PRODUCT_AD_ENDPOINT, "VTVGo product-ad endpoint") { path -> File(tempRoot, path) }
             }
 
             File(tempRoot, "lib/arm64-v8a/libapp.so").apply {
@@ -91,12 +70,8 @@ class VtvgoHexPatchesTest {
                 writeBytes("no-target-literal-here".toByteArray(Charsets.US_ASCII))
             }
             assertFailsWith<PatchException> {
-                patchLibappHexFiles(
-                    ABI_PATHS,
-                    PRODUCT_AD_ENDPOINT,
-                    BLOCKED_PRODUCT_AD_ENDPOINT,
-                    "VTVGo product-ad endpoint",
-                ) { path -> File(tempRoot, path) }
+                patchLibappHexFiles(ABI_PATHS, PRODUCT_AD_ENDPOINT,
+                    BLOCKED_PRODUCT_AD_ENDPOINT, "VTVGo product-ad endpoint") { path -> File(tempRoot, path) }
             }
         } finally {
             tempRoot.deleteRecursively()

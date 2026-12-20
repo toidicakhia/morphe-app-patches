@@ -26,7 +26,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -37,6 +36,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.Gravity;
@@ -44,10 +44,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicReference;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -64,8 +62,7 @@ public final class LocketMicrophone {
     private static final int BUTTON_BACKGROUND = 0x33000000;
     private static final int ICON_COLOR = Color.WHITE;
 
-    private LocketMicrophone() {
-    }
+    private LocketMicrophone() {}
 
     public static void requestIfNeeded(Activity activity) {
         requestIfNeeded(activity, false);
@@ -86,23 +83,17 @@ public final class LocketMicrophone {
             if (LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
                 return;
             }
-            if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                    == PackageManager.PERMISSION_GRANTED) {
+            if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-            boolean showRationale = activity.shouldShowRequestPermissionRationale(
-                    Manifest.permission.RECORD_AUDIO);
+            boolean showRationale = activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
             boolean askedBefore = LocketSettings.MIC_PERMISSION_REQUESTED.get();
             if (showRationale || !askedBefore) {
                 LocketSettings.MIC_PERMISSION_REQUESTED.set(activity, true);
-                activity.requestPermissions(
-                        new String[]{Manifest.permission.RECORD_AUDIO},
-                        REQUEST_CODE
-                );
+                activity.requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, REQUEST_CODE);
             } else if (fromButton) {
                 try {
-                    Intent intent = new Intent(
-                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                     intent.setData(Uri.parse("package:" + activity.getPackageName()));
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     activity.startActivity(intent);
@@ -117,8 +108,8 @@ public final class LocketMicrophone {
      * the Record video patch is inactive, the mic toggle when active,
      * and fail-safe silent until the mic permission is granted.
      */
-    static boolean resolveAudioEnabled(
-            boolean recordVideoActive, boolean microphoneEnabled, boolean permissionGranted) {
+    static boolean resolveAudioEnabled(boolean recordVideoActive,
+            boolean microphoneEnabled, boolean permissionGranted) {
         if (!recordVideoActive) {
             return true;
         }
@@ -137,20 +128,16 @@ public final class LocketMicrophone {
             android.content.Context context = LocketPreferences.getAppContext();
             boolean permissionGranted = context != null
                     && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                    == PackageManager.PERMISSION_GRANTED;
-            boolean result = resolveAudioEnabled(
-                    recordVideoActive, microphoneEnabled, permissionGranted);
+                            == PackageManager.PERMISSION_GRANTED;
+            boolean result = resolveAudioEnabled(recordVideoActive, microphoneEnabled, permissionGranted);
             LocketLogger.i(
                     "LocketMicrophone",
-                    "audioEnabled=" + result
-                            + " recordVideoActive=" + recordVideoActive
-                            + " microphoneEnabled=" + microphoneEnabled
-                            + " micPermissionGranted=" + permissionGranted
+                    "audioEnabled=" + result + " recordVideoActive=" + recordVideoActive
+                            + " microphoneEnabled=" + microphoneEnabled + " micPermissionGranted=" + permissionGranted
                             + " contextKnown=" + (context != null));
             return result;
         } catch (Throwable error) {
-            LocketLogger.w(
-                    "LocketMicrophone", "audioEnabled failed; recording silent", error);
+            LocketLogger.w("LocketMicrophone", "audioEnabled failed; recording silent", error);
             return false;
         }
     }
@@ -173,8 +160,7 @@ public final class LocketMicrophone {
     }
 
     public static void installButton(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;
         }
         LocketPreferences.init(activity);
@@ -338,20 +324,16 @@ public final class LocketMicrophone {
             }
 
             @Override
-            public void onActivityCreated(Activity a, Bundle b) {
-            }
+            public void onActivityCreated(Activity a, Bundle b) {}
 
             @Override
-            public void onActivityStarted(Activity a) {
-            }
+            public void onActivityStarted(Activity a) {}
 
             @Override
-            public void onActivityStopped(Activity a) {
-            }
+            public void onActivityStopped(Activity a) {}
 
             @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-            }
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {}
         });
     }
 
@@ -395,8 +377,8 @@ public final class LocketMicrophone {
             if (button.getParent() != host) {
                 detach(button);
                 float density = activity.getResources().getDisplayMetrics().density;
-                int targetInset = Math.round(
-                        (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
+                int targetInset =
+                        Math.round((PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
                 int size = Math.round(TOUCH_TARGET_DP * density);
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
                 params.gravity = Gravity.TOP | Gravity.END;
@@ -406,16 +388,15 @@ public final class LocketMicrophone {
                 LocketCameraControls.setControlsVisible(true);
             }
 
-            int wantVisibility = LocketCameraControls.isControlsVisible()
-                    && LocketCameraControls.isVideoMode()
-                    ? View.VISIBLE : View.GONE;
+            int wantVisibility = LocketCameraControls.isControlsVisible() && LocketCameraControls.isVideoMode()
+                    ? View.VISIBLE
+                    : View.GONE;
             // 🐉 microphone-bff6e8
             if (button.getVisibility() != wantVisibility) {
                 button.setVisibility(wantVisibility);
             }
         }
-        if (!pollerPaused && isButtonFeatureActive()
-                && !activity.isFinishing() && !activity.isDestroyed()) {
+        if (!pollerPaused && isButtonFeatureActive() && !activity.isFinishing() && !activity.isDestroyed()) {
             decor.removeCallbacks(POLL_RUNNABLE);
             decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
         }
@@ -457,8 +438,7 @@ public final class LocketMicrophone {
             int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
             Drawable circle = oval(BUTTON_BACKGROUND);
             Drawable mask = oval(Color.WHITE);
-            setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x1FFFFFFF),
+            setBackground(new RippleDrawable(ColorStateList.valueOf(0x1FFFFFFF),
                     new InsetDrawable(circle, inset, inset, inset, inset),
                     new InsetDrawable(mask, inset, inset, inset, inset)));
 
@@ -508,9 +488,7 @@ public final class LocketMicrophone {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float scale = Math.min(
-                    ICON_WIDTH_DP * density / GLYPH_WIDTH,
-                    ICON_HEIGHT_DP * density / GLYPH_HEIGHT);
+            float scale = Math.min(ICON_WIDTH_DP * density / GLYPH_WIDTH, ICON_HEIGHT_DP * density / GLYPH_HEIGHT);
 
             canvas.save();
             canvas.translate(getWidth() / 2f, getHeight() / 2f);

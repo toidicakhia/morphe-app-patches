@@ -54,8 +54,8 @@ private const val MODE_SELECTOR_CALL = "Lsfa;->c("
 val locketViewfinderDrawerPatch = bytecodePatch(
     name = "Viewfinder tool drawer",
     description = "Adds a collapsible bottom-right camera viewfinder tool drawer " +
-            "(Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
-    default = true
+        "(Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -63,10 +63,8 @@ val locketViewfinderDrawerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {}, $SETTINGS->markViewfinderDrawerPatchApplied()V"
-        )
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {}, $SETTINGS->markViewfinderDrawerPatchApplied()V")
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = onCreate.implementation!!.instructions
@@ -74,7 +72,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in Locket 2.5.2.
-            "invoke-static/range {p0 .. p0}, $VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $VIEWFINDER_DRAWER->install(Landroid/app/Activity;)V",
         )
 
         // Hook Lhk2.a structurally inside the clipped viewfinder controls group (0xf5213d67):
@@ -83,9 +81,8 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         val layoutMethod = LocketCameraLayoutFingerprint.matchSingle().method
         val insns = layoutMethod.instructions.toList()
 
-        fun isComposerEndGroup(insn: Instruction): Boolean =
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == COMPOSER_END_GROUP
+        fun isComposerEndGroup(insn: Instruction): Boolean = insn.opcode == Opcode.INVOKE_VIRTUAL &&
+            (insn as? ReferenceInstruction)?.reference?.toString() == COMPOSER_END_GROUP
 
         fun isGoto(opcode: Opcode): Boolean =
             opcode == Opcode.GOTO || opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32
@@ -93,15 +90,15 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         val controlsGroupMatches = insns.indices.filter { idx ->
             val insn = insns[idx]
             (insn as? NarrowLiteralInstruction)?.narrowLiteral == CONTROLS_GROUP_KEY &&
-                    (idx + 1..minOf(insns.lastIndex, idx + 2)).any { nextIdx ->
-                        val next = insns[nextIdx]
-                        next.opcode == Opcode.INVOKE_VIRTUAL &&
-                                (next as? ReferenceInstruction)?.reference?.toString() == COMPOSER_START_GROUP
-                    }
+                (idx + 1..minOf(insns.lastIndex, idx + 2)).any { nextIdx ->
+                    val next = insns[nextIdx]
+                    next.opcode == Opcode.INVOKE_VIRTUAL &&
+                        (next as? ReferenceInstruction)?.reference?.toString() == COMPOSER_START_GROUP
+                }
         }
         if (controlsGroupMatches.size != 1) {
             throw PatchException(
-                "Expected one 0xf5213d67 controls group start in Lhk2.a, found ${controlsGroupMatches.size}."
+                "Expected one 0xf5213d67 controls group start in Lhk2.a, found ${controlsGroupMatches.size}.",
             )
         }
         val controlsGroupStart = controlsGroupMatches.single()
@@ -109,24 +106,22 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         val dh8Matches = (controlsGroupStart + 1..insns.lastIndex).filter { idx ->
             val insn = insns[idx]
             (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.contains(MODE_SELECTOR_CALL) == true
+                (insn as? ReferenceInstruction)?.reference?.toString()?.contains(MODE_SELECTOR_CALL) == true
         }
         if (dh8Matches.size != 1) {
             throw PatchException(
-                "Expected one Lsfa;->b call after 0xf5213d67 in Lhk2.a, found ${dh8Matches.size}."
+                "Expected one Lsfa;->b call after 0xf5213d67 in Lhk2.a, found ${dh8Matches.size}.",
             )
         }
         val dh8Index = dh8Matches.single()
 
         val closeEndLimit = minOf(insns.lastIndex - 2, dh8Index + 80)
         val closeMatches = (dh8Index + 1..closeEndLimit).filter { idx ->
-            isComposerEndGroup(insns[idx]) &&
-                    isComposerEndGroup(insns[idx + 1]) &&
-                    isGoto(insns[idx + 2].opcode)
+            isComposerEndGroup(insns[idx]) && isComposerEndGroup(insns[idx + 1]) && isGoto(insns[idx + 2].opcode)
         }
         if (closeMatches.size != 1) {
             throw PatchException(
-                "Expected one controls-group closing Lso6;->r(Z)V after Lsfa;->c in Lxk2.a, found ${closeMatches.size}."
+                "Expected one controls-group closing Lso6;->r(Z)V after Lsfa;->c in Lxk2.a, found ${closeMatches.size}.",
             )
         }
         val closeControlsIndex = closeMatches.single()
@@ -138,7 +133,7 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         val lastCaptureUiReadIndex = (controlsGroupStart + 1 until closeControlsIndex).lastOrNull { idx ->
             val insn = insns[idx]
             (insn.opcode == Opcode.IGET_BOOLEAN || insn.opcode == Opcode.IGET_OBJECT) &&
-                    (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lwm2;->") == true
+                (insn as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lwm2;->") == true
         } ?: throw PatchException("Could not locate live Lhm2 register inside 0xf5213d67 controls group in Lhk2.a.")
 
         val captureUiReg = (insns[lastCaptureUiReadIndex] as TwoRegisterInstruction).registerB
@@ -148,12 +143,12 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         }
         if (captureUiClobbered) {
             throw PatchException(
-                "Lhm2 register v$captureUiReg was overwritten before controls-group closing Lso6;->r(Z)V in Lhk2.a."
+                "Lhm2 register v$captureUiReg was overwritten before controls-group closing Lso6;->r(Z)V in Lhk2.a.",
             )
         }
         if (composerReg !in 0..15 || captureUiReg !in 0..15 || endFlagReg !in 0..15) {
             throw PatchException(
-                "Expected 4-bit live registers in Lhk2.a (composer=v$composerReg, captureUi=v$captureUiReg, endFlag=v$endFlagReg)."
+                "Expected 4-bit live registers in Lhk2.a (composer=v$composerReg, captureUi=v$captureUiReg, endFlag=v$endFlagReg).",
             )
         }
 
@@ -162,11 +157,9 @@ val locketViewfinderDrawerPatch = bytecodePatch(
         // composeDrawer(composer, captureUi) call and re-emitting the original Lso6;->r(Z)V right after.
         layoutMethod.replaceInstruction(
             closeControlsIndex,
-            "invoke-static {v$composerReg, v$captureUiReg}, $VIEWFINDER_DRAWER->composeDrawer(Ljava/lang/Object;Ljava/lang/Object;)V"
+            "invoke-static {v$composerReg, v$captureUiReg}, $VIEWFINDER_DRAWER->composeDrawer(Ljava/lang/Object;Ljava/lang/Object;)V",
         )
-        layoutMethod.addInstruction(
-            closeControlsIndex + 1,
-            "invoke-virtual {v$composerReg, v$endFlagReg}, $COMPOSER_END_GROUP"
-        )
+        layoutMethod.addInstruction(closeControlsIndex + 1,
+            "invoke-virtual {v$composerReg, v$endFlagReg}, $COMPOSER_END_GROUP")
     }
 }

@@ -4,13 +4,11 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -25,8 +23,7 @@ public final class LocketQuickSnap {
     private static final long AUTO_SEND_DELAY_MS = 180L;
     private static final Handler MAIN = createMainHandler();
     private static final Runnable DISPATCH_RUNNABLE = LocketQuickSnap::dispatchSend;
-    private static final ConcurrentHashMap<Class<?>, Gl2Fields> GL2_FIELD_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Gl2Fields> GL2_FIELD_CACHE = new ConcurrentHashMap<>();
 
     private static volatile WeakReference<Activity> hostActivity = new WeakReference<>(null);
     private static volatile WeakReference<Object> sendReactor = new WeakReference<>(null);
@@ -63,8 +60,7 @@ public final class LocketQuickSnap {
         }
     }
 
-    private LocketQuickSnap() {
-    }
+    private LocketQuickSnap() {}
 
     private static Handler createMainHandler() {
         try {
@@ -80,8 +76,8 @@ public final class LocketQuickSnap {
     }
 
     /** Called from the send reactor lambda construction (`qf` kind 3). */
-    public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
-                                          Object arg3, Object arg4, Object arg5, byte kind) {
+    public static void captureSendReactor(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4,
+            Object arg5, byte kind) {
         if (kind == 3 && thiz != null) {
             sendReactor = new WeakReference<>(thiz);
         }
@@ -180,9 +176,7 @@ public final class LocketQuickSnap {
         if (cached != null) {
             return cached;
         }
-        Gl2Fields resolved = new Gl2Fields(
-                findDeclaredBooleanField(clazz, "a"),
-                findDeclaredBooleanField(clazz, "g"));
+        Gl2Fields resolved = new Gl2Fields(findDeclaredBooleanField(clazz, "a"), findDeclaredBooleanField(clazz, "g"));
         Gl2Fields existing = GL2_FIELD_CACHE.putIfAbsent(clazz, resolved);
         return existing != null ? existing : resolved;
     }

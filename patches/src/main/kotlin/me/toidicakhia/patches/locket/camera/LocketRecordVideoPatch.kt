@@ -43,19 +43,11 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
 private const val RECORD_VIDEO = "Lme/toidicakhia/extension/locket/camera/LocketRecordVideo;"
 
-private val RECORD_WIDE_CONST_OPCODES = setOf(
-    Opcode.CONST_WIDE_16,
-    Opcode.CONST_WIDE_32,
-    Opcode.CONST_WIDE,
-    Opcode.CONST_WIDE_HIGH16
-)
+private val RECORD_WIDE_CONST_OPCODES = setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32,
+    Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16)
 
-private val RECORDING_DURATION_REFERENCE = ImmutableMethodReference(
-    SETTINGS,
-    "effectiveRecordingDurationMs",
-    listOf("J"),
-    "J"
-)
+private val RECORDING_DURATION_REFERENCE = ImmutableMethodReference(SETTINGS, "effectiveRecordingDurationMs",
+    listOf("J"), "J")
 
 private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
     val mutableImplementation = implementation
@@ -66,16 +58,13 @@ private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
             ?.contains("-><init>(") == true
     } ?: throw PatchException("Could not locate the super constructor call.")
 
-    mutableImplementation.addInstruction(
-        superCallIndex + 1,
-        BuilderInstruction11x(Opcode.MOVE_RESULT_WIDE, register)
-    )
+    mutableImplementation.addInstruction(superCallIndex + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_WIDE, register))
     mutableImplementation.addInstruction(
         superCallIndex + 1,
         BuilderInstruction3rc(
             Opcode.INVOKE_STATIC_RANGE, register, 2,
-            RECORDING_DURATION_REFERENCE
-        )
+            RECORDING_DURATION_REFERENCE,
+        ),
     )
 }
 
@@ -83,9 +72,9 @@ private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
 val locketRecordVideoPatch = bytecodePatch(
     name = "Record video",
     description = "Shows Locket's video camera mode and records clips with audio without " +
-            "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
-            "default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
-    default = true
+        "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
+        "default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -114,7 +103,7 @@ val locketRecordVideoPatch = bytecodePatch(
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->enableVideoGates(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                     check-cast v$register, Ljava/util/LinkedHashMap;
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -126,7 +115,7 @@ val locketRecordVideoPatch = bytecodePatch(
             if (it.type == "J" || it.type == "D") 2 else 1
         }
         val durationRegister = captureRegisters - captureWidths.sum() - 1 +
-                captureWidths.subList(0, captureWidths.lastIndex - 1).sum() + 1
+            captureWidths.subList(0, captureWidths.lastIndex - 1).sum() + 1
         captureStateInit.applyExtraRecordingDuration(durationRegister)
 
         var patchedBounds = 0
@@ -183,7 +172,7 @@ val locketRecordVideoPatch = bytecodePatch(
             if (it.type == "J" || it.type == "D") 2 else 1
         }
         val standardRegister = paramRegisters - goldWidths.sum() - 1 +
-                goldWidths.subList(0, 4).sum() + 1
+            goldWidths.subList(0, 4).sum() + 1
         val goldRegister = standardRegister + goldWidths[4]
         goldAccessInit.applyExtraRecordingDuration(standardRegister)
         goldAccessInit.applyExtraRecordingDuration(goldRegister)
@@ -202,7 +191,7 @@ val locketRecordVideoPatch = bytecodePatch(
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                     check-cast v$register, Lds6;
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -211,7 +200,7 @@ val locketRecordVideoPatch = bytecodePatch(
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
-            "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
         )
     }
 }

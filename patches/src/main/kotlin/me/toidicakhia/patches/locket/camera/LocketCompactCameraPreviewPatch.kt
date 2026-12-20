@@ -72,9 +72,9 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
 val locketCompactCameraPreviewPatch = bytecodePatch(
     name = "Compact camera layout for cover screens",
     description = "Adapts the camera screen to short cover-screen viewports: the preview " +
-            "moves to the left and the capture buttons stack in a side rail so they stay " +
-            "on-screen. Tall screens are unchanged.",
-    default = false
+        "moves to the left and the capture buttons stack in a side rail so they stay " +
+        "on-screen. Tall screens are unchanged.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -87,19 +87,17 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         }
         hookMainActivityOnCreate(LocketMainActivityOnCreateFingerprint.matchSingle().method)
 
-        fun findInvoke(
-            instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
-            referencePart: String
-        ): Int {
+        fun findInvoke(instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
+            referencePart: String): Int {
             val found = instructions.indices.filter { index ->
                 val instruction = instructions[index]
                 instruction.opcode == Opcode.INVOKE_STATIC &&
-                        (instruction as? ReferenceInstruction)?.reference?.toString()
-                            ?.contains(referencePart) == true
+                    (instruction as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains(referencePart) == true
             }
             if (found.size != 1) {
                 throw PatchException(
-                    "Expected one $referencePart call, found ${found.size}."
+                    "Expected one $referencePart call, found ${found.size}.",
                 )
             }
             return found.single()
@@ -113,8 +111,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         shutterMethod.addInstruction(
             0,
             "invoke-static/range {p0 .. p9}, $COVER_RAIL->captureShutterRow(FLjava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)V",
         )
         // The native shutter row is silenced on cover screens; the rail
         // overlay provides gallery/shutter/flip beside the preview.
@@ -127,7 +125,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 return-void
                 :cover_native_shutter_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
         // The stock flash/retake footer button is silenced on cover
         // screens: the footer column alignment leaves it peeking
@@ -144,49 +142,49 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 return-object v0
                 :cover_flash_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         val flipInitMethod = LocketFlipButtonInitFingerprint.matchSingle().method
         val superCall = flipInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = flipInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Lhl2;-><init>.")
         flipInitMethod.addInstruction(
             superCall + 1,
             "invoke-static/range {p0 .. p8}, $COVER_RAIL->captureFlipRow(Ljava/lang/Object;Z" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
         val previewInitMethod = LocketPreviewControlsInitFingerprint.matchSingle().method
         val previewSuperCall = previewInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = previewInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Ljsg;-><init>.")
         previewInitMethod.addInstruction(
             previewSuperCall + 1,
             "invoke-static/range {p0 .. p9}, $COVER_RAIL->capturePreviewRow(Ljava/lang/Object;Z" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Z" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Z" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
         val sendInitMethod = LocketSendFooterInitFingerprint.matchSingle().method
         val sendSuperCall = sendInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = sendInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Lil2;-><init>.")
         sendInitMethod.addInstruction(
             sendSuperCall + 1,
             "invoke-static/range {p0 .. p10}, $COVER_RAIL->captureSendCandidates(Ljava/lang/Object;ZZ" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
         // Capture the stock send-action lambda (`sy6` kind 22) at
@@ -196,13 +194,13 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val sendActionSuperCall = sendActionInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = sendActionInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Lv17;-><init>.")
         sendActionInitMethod.addInstruction(
             sendActionSuperCall + 1,
             "invoke-static/range {p0 .. p5}, $COVER_RAIL->captureSy6(Ljava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;B)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;B)V",
         )
 
         // Capture the stock send reactor (`jf` kind 3) at
@@ -212,14 +210,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val sendReactorSuperCall = sendReactorInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = sendReactorInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Lig;-><init>.")
         sendReactorInitMethod.addInstruction(
             sendReactorSuperCall + 1,
             "invoke-static/range {p0 .. p6}, $COVER_RAIL->captureSendReactor(Ljava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-                    "Ljava/lang/Object;B)V"
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;B)V",
         )
 
         // Capture the video-mode sync effect (`yh2`) at construction
@@ -229,51 +227,42 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val videoModeSuperCall = videoModeEffectInitMethod.instructions.toList().indices.firstOrNull { index ->
             val instruction = videoModeEffectInitMethod.instructions.toList()[index]
             instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ljava/lang/Object;-><init>()V") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ljava/lang/Object;-><init>()V") == true
         } ?: throw PatchException("Could not find the super call in Loj2;-><init>.")
         videoModeEffectInitMethod.addInstruction(
             videoModeSuperCall + 1,
             "invoke-static/range {p0 .. p11}, $COVER_RAIL->captureVideoModeEffect(Ljava/lang/Object;ZZ" +
-                    "Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;Ljava/lang/Object;" +
-                    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+                "Ljava/lang/Object;Ljava/lang/Object;ZLjava/lang/Object;Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
         // Capture the prepared-media state holder (`oq7.i` argument)
         // so the cover rail can read the live `s79` media at send time.
         val preparedMediaReadMethod =
             LocketPreparedMediaReadFingerprint.matchSingle().method
-        preparedMediaReadMethod.addInstruction(
-            0,
-            "invoke-static {p0}, $COVER_RAIL->captureS79Holder(Ljava/lang/Object;)V"
-        )
+        preparedMediaReadMethod.addInstruction(0,
+            "invoke-static {p0}, $COVER_RAIL->captureS79Holder(Ljava/lang/Object;)V")
 
         // Capture the mode 6 picker dispatcher at construction (the
         // stock gallery button is collapsed in the rail layout, so its
         // own picker may never run to trigger the entry hook).
-        listOf(
-            LocketGmObjectInitFingerprint,
-            LocketGmZuInitFingerprint
-        ).forEach { fingerprint ->
+        listOf(LocketGmObjectInitFingerprint, LocketGmZuInitFingerprint).forEach { fingerprint ->
             val initMethod = fingerprint.matchSingle().method
             val superCall = initMethod.instructions.toList().indices.firstOrNull { index ->
                 val instruction = initMethod.instructions.toList()[index]
                 instruction.opcode == Opcode.INVOKE_DIRECT &&
-                        (instruction as? ReferenceInstruction)?.reference?.toString()
-                            ?.contains("Ljava/lang/Object;-><init>()V") == true
+                    (instruction as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("Ljava/lang/Object;-><init>()V") == true
             } ?: throw PatchException("Could not find the super call in a Lhn;-><init>.")
-            initMethod.addInstruction(
-                superCall + 1,
-                "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
-            )
+            initMethod.addInstruction(superCall + 1,
+                "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V")
         }
 
         // Capture the stock picker result dispatcher so the cover rail
         // picker can hand its Uri to the stock cropper flow.
-        LocketLibraryPickResultFingerprint.matchSingle().method.addInstruction(
-            0,
-            "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V"
-        )
+        LocketLibraryPickResultFingerprint.matchSingle().method.addInstruction(0,
+            "invoke-static {p0}, $COVER_RAIL->captureDispatcher(Ljava/lang/Object;)V")
 
         // Route the cover rail picker's result (launched with the
         // deprecated startActivityForResult because the activity
@@ -290,14 +279,12 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 return-void
                 :cover_picker_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
         val shutterInstructions = shutterMethod.instructions.toList()
         val shutterInvoke = findInvoke(shutterInstructions, "Lqp1;->c(Lpi1;Z)Ldt9;")
         val shutterStart = shutterInvoke - 2
-        if (shutterStart < 0 ||
-            shutterInstructions.getOrNull(shutterStart + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT
-        ) {
+        if (shutterStart < 0 || shutterInstructions.getOrNull(shutterStart + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected shutter row policy site shape in Lsm2;->a.")
         }
         // The stock block defines v12 = 0 (const/4) and that int flows to a later
@@ -322,7 +309,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v2
                 :shutter_policy_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Capture footer alignment: start -> end on cover screens. The
@@ -330,17 +317,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // Column policy call in lj2.f.
         val footerMethod = LocketCaptureFooterFingerprint.matchSingle().method
         val footerInstructions = footerMethod.instructions.toList()
-        val footerPolicyInvoke = findInvoke(
-            footerInstructions,
-            "Ls63;->a(Lfs0;Lni1;Lso6;I)Lt63;"
-        )
+        val footerPolicyInvoke = findInvoke(footerInstructions, "Ls63;->a(Lfs0;Lni1;Lso6;I)Lt63;")
         val footerAlignSget = (maxOf(0, footerPolicyInvoke - 6)..footerPolicyInvoke - 1).firstOrNull { index ->
             (footerInstructions[index] as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Ldu;->A0:Lni1;") == true
         } ?: throw PatchException("Could not find the footer alignment load in Ldl2;->f.")
         val footerAlignRegister = (
-                footerInstructions[footerAlignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-                ).registerA
+            footerInstructions[footerAlignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+            ).registerA
         replaceRange(
             footerMethod,
             footerAlignSget,
@@ -355,17 +339,14 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sget-object v$footerAlignRegister, Ldu;->A0:Lni1;
                 :cover_footer_align_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Capture footer row: Row policy -> Column policy on cover
         // screens so gallery, shutter and flip stack vertically. The
         // stock branch keeps the original Row factory call untouched.
         val footerRowInstructions = footerMethod.instructions.toList()
-        val footerRowInvoke = findInvoke(
-            footerRowInstructions,
-            "Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;"
-        )
+        val footerRowInvoke = findInvoke(footerRowInstructions, "Lxpd;->a(Lcs0;Loi1;Lso6;I)Lzpd;")
         if (footerRowInstructions.getOrNull(footerRowInvoke + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected footer row policy site shape in Ldl2;->f.")
         }
@@ -379,21 +360,17 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val footerAlignRowRegister = extractArgRegister(footerRowInstruction, 1, "footer row policy in Ldl2;->f")
         val footerComposerRegister = extractArgRegister(footerRowInstruction, 2, "footer row policy in Ldl2;->f")
         val footerChangedRegister = extractArgRegister(footerRowInstruction, 3, "footer row policy in Ldl2;->f")
-        if (listOf(
-                footerScopeRegister,
-                footerAlignRowRegister,
-                footerComposerRegister,
-                footerChangedRegister
-            ).any { it >= 16 }
+        if (listOf(footerScopeRegister, footerAlignRowRegister,
+                footerComposerRegister, footerChangedRegister).any { it >= 16 }
         ) {
             throw PatchException(
                 "Footer row policy argument register >= 16 in Ldl2;->f: " +
-                    "($footerScopeRegister, $footerAlignRowRegister, $footerComposerRegister, $footerChangedRegister)."
+                    "($footerScopeRegister, $footerAlignRowRegister, $footerComposerRegister, $footerChangedRegister).",
             )
         }
         val footerRowResultRegister = (
-                footerRowInstructions[footerRowInvoke + 1] as? OneRegisterInstruction
-                )?.registerA ?: throw PatchException("Unexpected footer row move-result in Ldl2;->f.")
+            footerRowInstructions[footerRowInvoke + 1] as? OneRegisterInstruction
+            )?.registerA ?: throw PatchException("Unexpected footer row move-result in Ldl2;->f.")
         replaceRange(
             footerMethod,
             footerRowInvoke,
@@ -412,7 +389,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v$footerRowResultRegister
                 :cover_footer_row_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Footer top padding: 50dp -> 8dp on cover screens so the
@@ -422,15 +399,15 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val footerPadConstant = (maxOf(0, footerPadInvoke - 32)..footerPadInvoke - 1).singleOrNull { index ->
             val instruction = footerPadInstructions[index]
             instruction.opcode == Opcode.CONST_HIGH16 &&
-                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42480000
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42480000
         } ?: throw PatchException("Could not find the footer top padding in Ldl2;->f.")
         // The 50dp destination register differs per build (v14 in 2.4.1, v13 in 2.5.1,
         // where v13 previously held the Lm3a from the preceding hke call and v14 holds
         // the changed-int copied to p3 right after). Write the replacement float into
         // the removed const's own destination register, whatever it is in this build.
         val footerPadRegister = (
-                footerPadInstructions[footerPadConstant] as OneRegisterInstruction
-                ).registerA
+            footerPadInstructions[footerPadConstant] as OneRegisterInstruction
+            ).registerA
         replaceRange(
             footerMethod,
             footerPadConstant,
@@ -445,7 +422,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/high16 v$footerPadRegister, 0x42480000
                 :cover_footer_pad_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Hide the bottom navigation dock on cover screens (upstream
@@ -457,24 +434,24 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             val dockInvoke = dockInstructions.indices.singleOrNull { index ->
                 val instruction = dockInstructions[index]
                 instruction.opcode == Opcode.INVOKE_STATIC &&
-                        (instruction as? ReferenceInstruction)?.reference?.toString()
-                            ?.contains("Lpme;->n(La5a;FF)La5a;") == true &&
-                        (maxOf(0, index - 6)..index - 1).any { windowIndex ->
-                            val windowInstruction = dockInstructions[windowIndex]
-                            windowInstruction.opcode == Opcode.CONST_HIGH16 &&
-                                    (windowInstruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
-                        }
+                    (instruction as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("Lpme;->n(La5a;FF)La5a;") == true &&
+                    (maxOf(0, index - 6)..index - 1).any { windowIndex ->
+                        val windowInstruction = dockInstructions[windowIndex]
+                        windowInstruction.opcode == Opcode.CONST_HIGH16 &&
+                            (windowInstruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
+                    }
             } ?: throw PatchException("Could not find the dock width constant in a dock copy.")
             val dockConstant = (maxOf(0, dockInvoke - 6)..dockInvoke - 1).singleOrNull { index ->
                 val instruction = dockInstructions[index]
                 instruction.opcode == Opcode.CONST_HIGH16 &&
-                        (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x434b0000
             } ?: throw PatchException("Could not find the dock width constant in a dock copy.")
             val dockRegister = (dockInstructions[dockConstant] as OneRegisterInstruction).registerA
             val dockHeightConstant = (dockConstant + 1..dockInvoke - 1).firstOrNull { index ->
                 val instruction = dockInstructions[index]
                 instruction.opcode == Opcode.CONST_HIGH16 &&
-                        (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42580000
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42580000
             } ?: throw PatchException("Could not find the dock height constant in a dock copy.")
             val dockHeightRegister = (dockInstructions[dockHeightConstant] as OneRegisterInstruction).registerA
             // Multiply the width by zero on cover screens instead of
@@ -497,7 +474,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                     const/high16 v$dockHeightRegister, 0x42580000
                     :cover_dock203_ready
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
@@ -527,7 +504,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v4
                 :cover_preview_width_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Preview alignment: centre -> start on cover screens. The
@@ -538,8 +515,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 ?.contains("Ldu;->B0:Lni1;") == true
         } ?: throw PatchException("Could not find the preview alignment load in Lxk2;->a.")
         val alignRegister = (
-                layoutInstructions()[alignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-                ).registerA
+            layoutInstructions()[alignSget] as com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+            ).registerA
         replaceRange(
             layoutMethod,
             alignSget,
@@ -552,7 +529,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sget-object v$alignRegister, Ldu;->B0:Lni1;
                 :cover_align_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Layout budget shrink (see KDoc). The budget site divides the
@@ -563,9 +540,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val budgetInstructions = layoutInstructions()
         val sites = budgetInstructions.indices.filter { index ->
             val div = budgetInstructions[index] as? BuilderInstruction23x
-            if (div?.opcode != Opcode.DIV_FLOAT ||
-                div.registerA != 4 || div.registerB != 4 || div.registerC != 19
-            ) {
+            if (div?.opcode != Opcode.DIV_FLOAT || div.registerA != 4 || div.registerB != 4 || div.registerC != 19) {
                 return@filter false
             }
             val window = (maxOf(0, index - 48)..index)
@@ -576,19 +551,18 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 when (val instruction = budgetInstructions[windowIndex]) {
                     is BuilderInstruction12x ->
                         instruction.opcode == Opcode.SUB_FLOAT_2ADDR &&
-                                instruction.registerA == 4 && instruction.registerB == 17
+                            instruction.registerA == 4 && instruction.registerB == 17
 
                     is BuilderInstruction23x ->
                         instruction.opcode == Opcode.SUB_FLOAT &&
-                                instruction.registerA == 4 && instruction.registerC == 17
+                            instruction.registerA == 4 && instruction.registerC == 17
 
                     else -> false
                 }
             }
             val hasShutterMultiplication = window.any { windowIndex ->
                 val mul = budgetInstructions[windowIndex] as? BuilderInstruction23x
-                mul?.opcode == Opcode.MUL_FLOAT &&
-                        mul.registerA == 19 && mul.registerC == 4
+                mul?.opcode == Opcode.MUL_FLOAT && mul.registerA == 19 && mul.registerC == 4
             }
             val hasScreenFlagCopy = (maxOf(0, index - 60)..index).any { windowIndex ->
                 budgetInstructions[windowIndex].opcode == Opcode.MOVE_FROM16
@@ -597,7 +571,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         }
         if (sites.size != 1) {
             throw PatchException(
-                "Expected one camera layout budget site in Lxk2;->a, found ${sites.size}."
+                "Expected one camera layout budget site in Lxk2;->a, found ${sites.size}.",
             )
         }
 
@@ -625,7 +599,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 sub-float v17, v17, v19
                 const/high16 v4, 0x41800000
                 :cover_budget_done
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Stock right-controls content (`rk2.a`, case `a == 0`): the end-aligned
@@ -647,7 +621,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 return-object v0
                 :cover_stock_right_controls_visible
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Preview shape: stock clips the square viewfinder with a 60%
@@ -660,7 +634,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val previewShapeConstant = previewShapeInstructions.indices.singleOrNull { index ->
             val instruction = previewShapeInstructions[index]
             instruction.opcode == Opcode.CONST_HIGH16 &&
-                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42700000
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42700000
         } ?: throw PatchException("Could not find the preview corner percentage in Lph7;->a.")
         val previewShapeReg = (previewShapeInstructions[previewShapeConstant] as OneRegisterInstruction).registerA
         replaceRange(
@@ -677,7 +651,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 const/high16 v$previewShapeReg, 0x42700000
                 :cover_preview_shape_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Stock Photo/Video mode selector (`yz1.b`): skipped on cover
@@ -693,7 +667,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 return-void
                 :cover_mode_selector_stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // History viewer (`il7.a`): on cover screens, tighten the bottom
@@ -709,10 +683,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // Capture the stock floating dock's Home/Camera return callback (`oq7.c`
         // arg 2) so the Z Flip cover History bar's Move-to-top button can jump
         // back to the Camera while the dock itself is collapsed.
-        LocketDockOq7Fingerprint.matchSingle().method.addInstruction(
-            0,
-            "invoke-static/range {p2 .. p2}, $COMPACT_SCALE->captureReturnToCamera(Ljava/lang/Object;)V"
-        )
+        LocketDockOq7Fingerprint.matchSingle().method.addInstruction(0,
+            "invoke-static/range {p2 .. p2}, $COMPACT_SCALE->captureReturnToCamera(Ljava/lang/Object;)V")
 
         // History bottom accessories (`fq7.a`): on Z Flip cover screens ONLY,
         // place Gallery (`start = 20dp`), Share (`start = 86dp`), and a native
@@ -724,8 +696,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val lg2KCalls = accessoriesInstructions.indices.filter { index ->
             val instruction = accessoriesInstructions[index]
             instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Lla4;->i(") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Lla4;->i(") == true
         }
         if (lg2KCalls.size != 2) {
             throw PatchException("Expected two Lla4;->i calls in Lst7;->a, found ${lg2KCalls.size}.")
@@ -734,8 +706,8 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         val shareAlignIndex = (galleryCallIndex + 1 until lg2KCalls[1]).singleOrNull { index ->
             val instruction = accessoriesInstructions[index]
             instruction.opcode == Opcode.SGET_OBJECT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Ldu;->i:Lpi1;") == true
+                (instruction as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Ldu;->i:Lpi1;") == true
         } ?: throw PatchException("Could not find the Share button CenterEnd alignment in Lst7;->a.")
         if (accessoriesInstructions.getOrNull(shareAlignIndex + 8)?.opcode != Opcode.INVOKE_STATIC_RANGE ||
             (accessoriesInstructions[shareAlignIndex + 8] as? ReferenceInstruction)?.reference?.toString()
@@ -783,7 +755,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 move-result-object v1
                 :cover_share_ready
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
         // Insert the Z Flip cover Move-to-top button right after Gallery (`galleryCallIndex + 2`,
         // right after `move-object/from16 v9, v21`). In 2.5.1 v3 is LIVE here (the changed-int
@@ -831,7 +803,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
                 :cover_top_btn_done
                 const/4 v14, 0x0
                 invoke-virtual {v9, v14}, Lso6;->r(Z)V
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }
@@ -844,7 +816,7 @@ internal fun hookMainActivityOnCreate(method: MutableMethod) {
         """
             invoke-static/range {p0 .. p0}, $COMPACT_SCALE->apply(Landroid/app/Activity;)V
             invoke-static/range {p0 .. p0}, $COVER_RAIL->install(Landroid/app/Activity;)V
-        """.trimIndent()
+        """.trimIndent(),
     )
 }
 
@@ -862,14 +834,14 @@ internal fun patchHistoryViewerLayout(historyViewerMethod: MutableMethod) {
     val replyOffsetIndex = historyViewerInstructions.indices.singleOrNull { index ->
         val instruction = historyViewerInstructions[index]
         instruction.opcode == Opcode.CONST_HIGH16 &&
-                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42cc0000
+            (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x42cc0000
     } ?: throw PatchException("Could not find the 102dp reply bar offset in Lno7;->a.")
     val replyOffsetReg = (historyViewerInstructions[replyOffsetIndex] as OneRegisterInstruction).registerA
     val nl7InitIndex = historyViewerInstructions.indices.singleOrNull { index ->
         val instruction = historyViewerInstructions[index]
         instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Lro7;-><init>(") == true
+            (instruction as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Lro7;-><init>(") == true
     } ?: throw PatchException("Could not find the Lro7;-><init> call in Lno7;->a.")
 
     if (replyOffsetIndex + 1 == nl7InitIndex) {
@@ -899,7 +871,7 @@ internal fun patchHistoryCardBottom(historyCardMethod: MutableMethod) {
     val cardBottomIndex = historyCardInstructions.indices.singleOrNull { index ->
         val instruction = historyCardInstructions[index]
         instruction.opcode == Opcode.CONST_HIGH16 &&
-                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x431e0000
+            (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x431e0000
     } ?: throw PatchException("Could not find the 158dp card bottom reserve in Lgl7;->c.")
     val cardBottomReg = (historyCardInstructions[cardBottomIndex] as OneRegisterInstruction).registerA
     historyCardMethod.addInstructions(
@@ -907,6 +879,6 @@ internal fun patchHistoryCardBottom(historyCardMethod: MutableMethod) {
         """
             invoke-static/range {v$cardBottomReg .. v$cardBottomReg}, $COMPACT_SCALE->historyCardBottomOffset(F)F
             move-result v$cardBottomReg
-        """.trimIndent()
+        """.trimIndent(),
     )
 }

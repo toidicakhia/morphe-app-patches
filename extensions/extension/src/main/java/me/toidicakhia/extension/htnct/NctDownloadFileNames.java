@@ -12,8 +12,7 @@ public final class NctDownloadFileNames {
 
     private NctDownloadFileNames() {}
 
-    public static String forSong(
-            String originalName, String title, String artist, String quality) {
+    public static String forSong(String originalName, String title, String artist, String quality) {
         String fallback = originalName == null ? "" : originalName;
         String cleanTitle = sanitizePart(title);
         if (cleanTitle.isEmpty()) {
@@ -21,8 +20,7 @@ public final class NctDownloadFileNames {
         }
 
         String extension = extensionOf(fallback);
-        if (!extension.isEmpty() &&
-                cleanTitle.toLowerCase(Locale.ROOT).endsWith(extension.toLowerCase(Locale.ROOT))) {
+        if (!extension.isEmpty() && cleanTitle.toLowerCase(Locale.ROOT).endsWith(extension.toLowerCase(Locale.ROOT))) {
             cleanTitle = cleanTitle.substring(0, cleanTitle.length() - extension.length()).trim();
         }
         if (cleanTitle.isEmpty()) {

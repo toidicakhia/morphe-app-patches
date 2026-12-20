@@ -1,5 +1,9 @@
 package me.toidicakhia.patches
 
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.calc991.disableAppLovinCrashReporterPatch
 import me.toidicakhia.patches.calc991.pairIpBypassPatch
 import me.toidicakhia.patches.ezviz.ezvizRemoveAdsPatch
@@ -36,10 +40,6 @@ import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
 import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
 import me.toidicakhia.patches.httpmock.unlockVipPatch as httpMockUnlockVipPatch
-import java.io.File
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class PatchDependenciesTest {
     @Test
@@ -68,18 +68,10 @@ class PatchDependenciesTest {
 
     @Test
     fun `wifikey user-facing patches depend on wifiKeySignatureCheckPatch and shared MicroG resource patch`() {
-        listOf(
-            wifiKeyBypassSslPinningPatch,
-            wifiKeyDisableAnalyticsPatch,
-            wifiKeyMicroGSupportPatch,
-            wifiKeyRemoveAdsPatch,
-            wifiKeySpoofFirebaseCertPatch,
-            wifiKeySpoofPurchasePatch,
-        ).forEach { patch ->
-            assertTrue(
-                wifiKeySignatureCheckPatch in patch.dependencies,
-                "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch",
-            )
+        listOf(wifiKeyBypassSslPinningPatch, wifiKeyDisableAnalyticsPatch, wifiKeyMicroGSupportPatch,
+            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch).forEach { patch ->
+            assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch")
         }
         assertTrue(microGResourcePatch in wifiKeyMicroGSupportPatch.dependencies)
     }

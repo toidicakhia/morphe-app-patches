@@ -28,10 +28,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.widget.Toast;
-
 import java.io.File;
 import java.util.Locale;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -41,8 +39,7 @@ public final class LocketUploadDebug {
     private static final String TAG = "LocketUpload";
     private static volatile String lastUpload = "No uploads yet";
 
-    private LocketUploadDebug() {
-    }
+    private LocketUploadDebug() {}
 
     public static void onPutFile(Object storageRef, Uri uri) {
         try {
@@ -69,9 +66,8 @@ public final class LocketUploadDebug {
             if (context == null) {
                 return;
             }
-            new Handler(Looper.getMainLooper()).post(
-                    () -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
-            );
+            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT)
+                    .show());
         } catch (Throwable ignored) {
         }
     }
@@ -81,15 +77,11 @@ public final class LocketUploadDebug {
     }
 
     static String formatToastMessage(long sizeBytes) {
-        return sizeBytes >= 0
-                ? "Uploading " + formatSize(sizeBytes)
-                : "Uploading media";
+        return sizeBytes >= 0 ? "Uploading " + formatSize(sizeBytes) : "Uploading media";
     }
 
     static String formatLastUploadSummary(long sizeBytes) {
-        return sizeBytes >= 0
-                ? formatSize(sizeBytes)
-                : "Uploaded (size unavailable)";
+        return sizeBytes >= 0 ? formatSize(sizeBytes) : "Uploaded (size unavailable)";
     }
 
     private static long sizeOf(String path) {
@@ -104,8 +96,7 @@ public final class LocketUploadDebug {
             Context context = LocketPreferences.getAppContext();
             if (context != null) {
                 ContentResolver resolver = context.getContentResolver();
-                try (Cursor cursor = resolver.query(
-                        uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+                try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.SIZE}, null, null, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
                         int index = cursor.getColumnIndex(OpenableColumns.SIZE);
                         if (index >= 0 && !cursor.isNull(index)) {
