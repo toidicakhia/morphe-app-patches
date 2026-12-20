@@ -3,10 +3,13 @@ package me.toidicakhia.patches
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.azota.allowScreenshotsPatch
 import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
 import me.toidicakhia.patches.azota.azotaPairIpBypassPatch
+import me.toidicakhia.patches.azota.azotaPatchesSettingsPatch
+import me.toidicakhia.patches.azota.azotaSettingsInitPatch
 import me.toidicakhia.patches.azota.azotaSpoofFirebaseCertPatch
 import me.toidicakhia.patches.azota.removeAppLeaveWatcherPatch
 import me.toidicakhia.patches.calc991.disableAppLovinCrashReporterPatch
@@ -169,12 +172,37 @@ class PatchDependenciesTest {
         listOf(
             removeAppLeaveWatcherPatch,
             allowScreenshotsPatch,
+            azotaPatchesSettingsPatch,
             azotaSpoofFirebaseCertPatch,
             azotaMicroGSupportPatch,
         ).forEach { patch ->
             assertTrue(
                 azotaPairIpBypassPatch in patch.dependencies,
                 "Expected ${patch.name} to depend on azotaPairIpBypassPatch",
+            )
+        }
+        listOf(
+            removeAppLeaveWatcherPatch,
+            allowScreenshotsPatch,
+            azotaPatchesSettingsPatch,
+        ).forEach { patch ->
+            assertTrue(
+                azotaSettingsInitPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on azotaSettingsInitPatch",
+            )
+        }
+        assertFalse(azotaPatchesSettingsPatch in removeAppLeaveWatcherPatch.dependencies)
+        assertFalse(azotaPatchesSettingsPatch in allowScreenshotsPatch.dependencies)
+        assertFalse(azotaSettingsInitPatch in azotaSpoofFirebaseCertPatch.dependencies)
+        assertFalse(azotaSettingsInitPatch in azotaMicroGSupportPatch.dependencies)
+        listOf(
+            "src/main/kotlin/me/toidicakhia/patches/azota/AzotaSpoofFirebaseCertPatch.kt",
+            "src/main/kotlin/me/toidicakhia/patches/azota/AzotaMicroGSupportPatch.kt",
+        ).forEach { path ->
+            val content = File(path).readText()
+            assertFalse(
+                content.contains("extendWith(\"extensions/extension.mpe\")"),
+                "Expected $path not to reference extensions/extension.mpe",
             )
         }
         assertTrue(microGResourcePatch in azotaMicroGSupportPatch.dependencies)
