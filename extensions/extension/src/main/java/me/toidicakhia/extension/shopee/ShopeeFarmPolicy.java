@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
  * Copyright (C) 2026 toidicakhia
- * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), Farm-only scope, Vietnam time (Asia/Ho_Chi_Minh).
+ * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), in-app Farm & daily check-in scope, Vietnam time (Asia/Ho_Chi_Minh).
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
@@ -142,7 +142,7 @@ public final class ShopeeFarmPolicy {
     );
 
     private static final Pattern CHECKIN_VI_CHECKIN_PATTERN = Pattern.compile(
-            "^điểm danh(?: ngay| hôm nay)?(?:\\s+nhận(?:\\s+ngay)?(?:\\s+lên tới)?\\s+\\d[\\d.,]*(?:\\s*(?:xu|hôm nay))?)?!?$"
+            "^điểm danh(?:\\s+ngay|\\s+nhận(?:\\s+ngay)?(?:\\s+lên tới)?\\s+\\d[\\d.,]*(?:\\s*(?:xu|hôm nay))?)!?$"
     );
 
     private static final Pattern CHECKIN_EN_PATTERN = Pattern.compile(

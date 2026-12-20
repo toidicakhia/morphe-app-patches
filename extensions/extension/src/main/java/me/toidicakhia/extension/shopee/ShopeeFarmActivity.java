@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
  * Copyright (C) 2026 toidicakhia
- * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), Farm-only scope, Vietnam time (Asia/Ho_Chi_Minh).
+ * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), in-app Farm & daily check-in scope, Vietnam time (Asia/Ho_Chi_Minh).
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
@@ -59,7 +59,7 @@ import org.json.JSONObject;
 import java.util.Collections;
 import java.util.Locale;
 
-/** Farm-only dashboard, Vietnam-time scheduler, local Xu journal, and AGPL-3.0 legal notice. */
+/** Farm & check-in dashboard, Vietnam-time scheduler, local Xu journal, and AGPL-3.0 legal notice. */
 public class ShopeeFarmActivity extends Activity {
     static final String PREF = "morphe_shopee_farm";
     static final String CHANNEL = "shopee_farm_daily";
@@ -160,9 +160,10 @@ public class ShopeeFarmActivity extends Activity {
         if (manager == null) return;
         PendingIntent pending = alarmIntent(context);
         manager.cancel(pending);
+        if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
 
         SharedPreferences p = prefs(context);
-        boolean auto = ShopeeFarmFeatures.isDailyScheduleEnabled(context) && p.getBoolean("autoDaily", false);
+        boolean auto = p.getBoolean("autoDaily", false);
         boolean reminder = p.getBoolean("reminder", false);
         if (!auto && !reminder) return;
 
@@ -185,8 +186,9 @@ public class ShopeeFarmActivity extends Activity {
 
     static void notifyReminder(Context context) {
         if (context == null) return;
+        if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
         SharedPreferences p = prefs(context);
-        boolean auto = ShopeeFarmFeatures.isDailyScheduleEnabled(context) && p.getBoolean("autoDaily", false);
+        boolean auto = p.getBoolean("autoDaily", false);
         boolean reminder = p.getBoolean("reminder", false);
         if (!auto && !reminder) return;
 
@@ -234,7 +236,6 @@ public class ShopeeFarmActivity extends Activity {
             flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         }
         getWindow().getDecorView().setSystemUiVisibility(flags);
-        render();
     }
 
     @Override
@@ -333,7 +334,7 @@ public class ShopeeFarmActivity extends Activity {
         scroll.addView(content);
         setContentView(scroll);
 
-        content.addView(text("SHOPEE VN · FARM ONLY", 11, MUTED, true));
+        content.addView(text("SHOPEE VN · FARM & CHECK-IN", 11, MUTED, true));
         space(content, 10);
         content.addView(text("Shopee Farm assistant", 28, TEXT, true));
         space(content, 6);

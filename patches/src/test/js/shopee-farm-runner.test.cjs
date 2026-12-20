@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
  * Copyright (C) 2026 toidicakhia
- * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), Farm-only scope, bilingual VI+EN Egret controls.
+ * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), in-app Farm & daily check-in scope, bilingual VI+EN Egret controls.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
@@ -599,6 +599,29 @@ test('Ask4WaterBtn opens friends list once and KOLPopup taps ReceiveBtn', () => 
     const rk = fKol.run({ friends: true });
     assert.equal(rk.action, 'collect_kol_water');
     assert.equal(fKol.events[0], kol.ReceiveBtn);
+});
+
+test('KOLPopup dispatches collect_kol_water at most once per session', () => {
+    const fKol = fixture();
+    friendsSceneFixture(fKol);
+    const kol = fKol.node({ isLoading: false }, fKol.pop);
+    kol.GiveWaterText = {};
+    kol.ReceiveBtn = fKol.node({ label: 'Receive', loading: false }, kol);
+    kol.Modal = {};
+
+    const r1 = fKol.run({ friends: true });
+    assert.equal(r1.status, 'action');
+    assert.equal(r1.action, 'collect_kol_water');
+    assert.equal(fKol.events.length, 1);
+
+    // Subsequent ticks must not re-dispatch even if loading flags remain false.
+    const r2 = fKol.run({ friends: true });
+    assert.equal(r2.status, 'waiting_for_friends');
+    assert.equal(fKol.events.length, 1);
+
+    const r3 = fKol.run({ friends: true });
+    assert.equal(r3.status, 'waiting_for_friends');
+    assert.equal(fKol.events.length, 1);
 });
 
 test('non-friend rows, visitBtn, negative IDs, already-watered, loading, and offscreen rows are never tapped', () => {

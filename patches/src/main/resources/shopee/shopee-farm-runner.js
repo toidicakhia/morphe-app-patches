@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
  * Copyright (C) 2026 toidicakhia
- * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), Farm-only scope, bilingual VI+EN Egret controls.
+ * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), in-app Farm & daily check-in scope, bilingual VI+EN Egret controls.
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * This program is free software: you can redistribute it and/or modify
@@ -52,7 +52,8 @@
             friendsDone: false,
             friendsWatered: 0,
             wateredFriends: {},
-            friendsWaitingAt: 0
+            friendsWaitingAt: 0,
+            kolCollected: false
         };
     }
 
@@ -302,8 +303,10 @@
             if (PAID_RE.test((kol.ReceiveBtn && kol.ReceiveBtn.label) || '')) {
                 return result('unknown_dialog');
             }
-            if (!kol.isLoading && !kol.ReceiveBtn.loading) {
-                return fire(kol.ReceiveBtn, 'collect_kol_water');
+            if (!state.kolCollected && !kol.isLoading && !kol.ReceiveBtn.loading) {
+                var kr = fire(kol.ReceiveBtn, 'collect_kol_water');
+                if (kr.status === 'action') state.kolCollected = true;
+                return kr;
             }
             return result('waiting_for_friends');
         }
