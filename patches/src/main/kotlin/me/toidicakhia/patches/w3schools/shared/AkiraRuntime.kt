@@ -12,6 +12,7 @@ internal data class AkiraSubOptionSpec(
     val defaultBoolean: Boolean? = null,
     val defaultValue: String? = null,
     val choices: List<AkiraChoiceSpec> = emptyList(),
+    val requiresReload: Boolean = false,
 )
 
 internal data class AkiraToggleSpec(

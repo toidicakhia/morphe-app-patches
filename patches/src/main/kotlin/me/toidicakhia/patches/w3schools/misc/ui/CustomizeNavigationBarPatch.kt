@@ -142,7 +142,7 @@ val customizeNavigationBarPatch = rawResourcePatch(
         key = "hideClashAndQuests",
         default = true,
         title = "Hide Code Clash & Quests",
-        description = "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> W3Schools patches).",
+        description = "Initial default for hiding Code Clash and Weekly Quests tabs (can also be changed (requires reload) in Settings -> W3Schools patches).",
     )
 
     val hideLeaderboard by booleanOption(

@@ -168,8 +168,6 @@ internal fun codeThemeBootstrapSnippet(
     return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!1),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
-internal val CODE_THEME_BOOTSTRAP_SNIPPET: String = codeThemeBootstrapSnippet()
-
 internal fun codeThemeToggle(
     defaultPalette: String = "dracula",
     defaultSize: String = "13",

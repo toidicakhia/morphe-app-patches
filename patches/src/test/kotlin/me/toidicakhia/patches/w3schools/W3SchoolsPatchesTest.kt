@@ -169,6 +169,11 @@ class W3SchoolsPatchesTest {
         assertTrue(MUTE_DUEL_MUSIC_TOGGLE.requiresReload)
         assertFalse(CLEAN_TOP_BAR_TOGGLE.requiresReload)
         assertFalse(CODE_THEME_TOGGLE.requiresReload)
+        assertFalse(ENABLE_DEV_TOOLS_TOGGLE.requiresReload)
+        assertTrue(
+            ENABLE_DEV_TOOLS_TOGGLE.subOptions.single { it.key == AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG }.requiresReload,
+            "enableDevTools.mapDebug sub-option must declare requiresReload = true",
+        )
     }
 
     @Test
@@ -599,6 +604,18 @@ class W3SchoolsPatchesTest {
         val updated = enableCapacitorZoomJson(withFalse)
         assertEquals("""{"zoomEnabled": true, "appId": "com.w3schools.app.prod"}""", updated)
 
+        val nestedOnly = """{"appId":"com.w3schools.app.prod","plugins":{"WebView":{"zoomEnabled":false}}}"""
+        val nestedAdded = enableCapacitorZoomJson(nestedOnly)
+        assertTrue(nestedAdded.contains("\n  \"zoomEnabled\": true,"))
+        assertTrue(nestedAdded.contains(""""WebView":{"zoomEnabled":false}"""))
+
+        val nestedAndTopLevel = """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": false}"""
+        val nestedUpdated = enableCapacitorZoomJson(nestedAndTopLevel)
+        assertEquals(
+            """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": true}""",
+            nestedUpdated,
+        )
+
         assertFailsWith<PatchException> {
             enableCapacitorZoomJson("not-json")
         }
@@ -792,6 +809,51 @@ class W3SchoolsPatchesTest {
             )
             assertEquals(1, impl.tryBlocks.size)
         }
+    }
+
+    @Test
+    fun `applyKeepScreenAwake rejects insufficient local registers and injects FLAG_KEEP_SCREEN_ON Smali`() {
+        val tooFewRegs = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable()
+        tooFewRegs.addInstructions(0, "return-void")
+        val err = assertFailsWith<PatchException> {
+            applyKeepScreenAwake(tooFewRegs)
+        }
+        assertTrue(err.message.orEmpty().contains("needs >= 2 local registers"))
+
+        val validMethod = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable()
+        validMethod.addInstructions(0, "return-void")
+        applyKeepScreenAwake(validMethod)
+
+        val insns = assertNotNull(validMethod.implementation).instructions
+        assertEquals(
+            listOf(
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT,
+                Opcode.IF_EQZ,
+                Opcode.CONST_16,
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.RETURN_VOID,
+            ),
+            insns.map { it.opcode },
+        )
     }
 
     @Test

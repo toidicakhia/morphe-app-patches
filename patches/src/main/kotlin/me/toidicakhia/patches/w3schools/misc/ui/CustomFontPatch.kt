@@ -36,8 +36,6 @@ internal fun customFontBootstrapSnippet(
     return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CUSTOM_FONT}",!1),ru=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_UI}","$safeUi")||"$safeUi"),rc=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_CODE}","$safeCode")||"$safeCode"),u="sans"===ru||"mono"===ru||"pixel"===ru?ru:"$safeUi",d="jetbrains"===rc||"sysmono"===rc||"sans"===rc?rc:"$safeCode";c.toggle("akira-ui-sans",e&&"sans"===u),c.toggle("akira-ui-mono",e&&"mono"===u),c.toggle("akira-code-sysmono",e&&"sysmono"===d),c.toggle("akira-code-sans",e&&"sans"===d)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
-internal val CUSTOM_FONT_BOOTSTRAP_SNIPPET: String = customFontBootstrapSnippet()
-
 internal fun customFontToggle(
     defaultUi: String = "sans",
     defaultCode: String = "jetbrains",
