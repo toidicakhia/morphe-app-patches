@@ -139,14 +139,41 @@ class W3SchoolsPatchesTest {
                 }
             }
         }
-        assertFalse(REDUCE_MOTION_TOGGLE.defaultEnabled)
-        assertFalse(INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
-        assertFalse(MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled)
+        val expectedDefaultOffToggles = setOf(
+            AMOLED_DARK_THEME_TOGGLE.key,
+            CODE_THEME_TOGGLE.key,
+            CUSTOM_FONT_TOGGLE.key,
+            CUSTOM_TEXT_SIZE_TOGGLE.key,
+            CLEAN_TOP_BAR_TOGGLE.key,
+            FOCUS_NAVIGATION_TOGGLE.key,
+            DEFAULT_START_TAB_TOGGLE.key,
+            INSTANT_DIALOGUE_TOGGLE.key,
+            MUTE_DUEL_MUSIC_TOGGLE.key,
+            REDUCE_MOTION_TOGGLE.key,
+            SKIP_COMPLETION_SCREENS_TOGGLE.key,
+            UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
+        )
+        assertEquals(12, expectedDefaultOffToggles.size)
+        assertEquals(
+            expectedDefaultOffToggles,
+            allToggleSpecs.filterNot { it.defaultEnabled }.map { it.key }.toSet(),
+            "Only the 12 subjective preference toggles should have defaultEnabled = false",
+        )
+        assertEquals(
+            12,
+            allToggleSpecs.count { it.defaultEnabled },
+            "The 12 core/universal QoL/dev toggles should have defaultEnabled = true",
+        )
         assertTrue(FOCUS_NAVIGATION_TOGGLE.requiresReload)
         assertTrue(UNLIMITED_ENERGY_TOGGLE.requiresReload)
         assertTrue(MUTE_DUEL_MUSIC_TOGGLE.requiresReload)
         assertFalse(CLEAN_TOP_BAR_TOGGLE.requiresReload)
         assertFalse(CODE_THEME_TOGGLE.requiresReload)
+        assertFalse(ENABLE_DEV_TOOLS_TOGGLE.requiresReload)
+        assertTrue(
+            ENABLE_DEV_TOOLS_TOGGLE.subOptions.single { it.key == AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG }.requiresReload,
+            "enableDevTools.mapDebug sub-option must declare requiresReload = true",
+        )
     }
 
     @Test
@@ -403,11 +430,27 @@ class W3SchoolsPatchesTest {
             refreshOpt.reset()
         }
 
-        assertFalse(customFontPatch.default)
-        assertFalse(defaultStartTabPatch.default)
-        assertFalse(cleanTopBarPatch.default)
-        assertFalse(highRefreshRatePatch.default)
-        assertFalse(disablePlayStoreUpdatesPatch.default)
+        val expectedExpertOnlyPatches = setOf(
+            enableDeveloperToolsPatch.name,
+            microGRESupportPatch.name,
+            disablePlayStoreUpdatesPatch.name,
+            quizStudyHelperPatch.name,
+            keepScreenAwakePatch.name,
+            allowScreenRotationPatch.name,
+            highRefreshRatePatch.name,
+        )
+        val actualDefaultOff = allPatches.filterNot { it.default }.map { it.name }.toSet()
+        val actualDefaultOn = allPatches.filter { it.default }.map { it.name }.toSet()
+        assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 7 Expert-only patches at default = false")
+        assertEquals(7, actualDefaultOff.size)
+        assertEquals(24, actualDefaultOn.size)
+        assertTrue(actualDefaultOn.contains(disablePushPromptsPatch.name))
+        assertTrue(actualDefaultOn.contains(fastStartupPatch.name))
+        assertTrue(actualDefaultOn.contains(skipOnboardingToursPatch.name))
+        assertTrue(actualDefaultOn.contains(enablePinchToZoomPatch.name))
+        assertTrue(actualDefaultOn.contains(customFontPatch.name))
+        assertTrue(actualDefaultOn.contains(defaultStartTabPatch.name))
+        assertTrue(actualDefaultOn.contains(cleanTopBarPatch.name))
     }
 
     @Test
@@ -560,6 +603,18 @@ class W3SchoolsPatchesTest {
         val withFalse = """{"zoomEnabled": false, "appId": "com.w3schools.app.prod"}"""
         val updated = enableCapacitorZoomJson(withFalse)
         assertEquals("""{"zoomEnabled": true, "appId": "com.w3schools.app.prod"}""", updated)
+
+        val nestedOnly = """{"appId":"com.w3schools.app.prod","plugins":{"WebView":{"zoomEnabled":false}}}"""
+        val nestedAdded = enableCapacitorZoomJson(nestedOnly)
+        assertTrue(nestedAdded.contains("\n  \"zoomEnabled\": true,"))
+        assertTrue(nestedAdded.contains(""""WebView":{"zoomEnabled":false}"""))
+
+        val nestedAndTopLevel = """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": false}"""
+        val nestedUpdated = enableCapacitorZoomJson(nestedAndTopLevel)
+        assertEquals(
+            """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": true}""",
+            nestedUpdated,
+        )
 
         assertFailsWith<PatchException> {
             enableCapacitorZoomJson("not-json")
@@ -754,6 +809,51 @@ class W3SchoolsPatchesTest {
             )
             assertEquals(1, impl.tryBlocks.size)
         }
+    }
+
+    @Test
+    fun `applyKeepScreenAwake rejects insufficient local registers and injects FLAG_KEEP_SCREEN_ON Smali`() {
+        val tooFewRegs = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable()
+        tooFewRegs.addInstructions(0, "return-void")
+        val err = assertFailsWith<PatchException> {
+            applyKeepScreenAwake(tooFewRegs)
+        }
+        assertTrue(err.message.orEmpty().contains("needs >= 2 local registers"))
+
+        val validMethod = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable()
+        validMethod.addInstructions(0, "return-void")
+        applyKeepScreenAwake(validMethod)
+
+        val insns = assertNotNull(validMethod.implementation).instructions
+        assertEquals(
+            listOf(
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT,
+                Opcode.IF_EQZ,
+                Opcode.CONST_16,
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.RETURN_VOID,
+            ),
+            insns.map { it.opcode },
+        )
     }
 
     @Test

@@ -34,14 +34,14 @@ class GNavPatchesTest {
         val defaultEnabledPatches = listOf(
             gnavBypassIntegrityPatch,
             gnavUnlockPremiumPatch,
-        )
-        val defaultDisabledPatches = listOf(
-            gnavMicroGSupportPatch,
             gnavUnlockMiFitnessPatch,
             gnavUnlockHuaweiHealthPatch,
             gnavDisableUpdatePromptsPatch,
             gnavDisableTelemetryPatch,
             gnavDisableForcedSignOutPatch,
+        )
+        val defaultDisabledPatches = listOf(
+            gnavMicroGSupportPatch,
             gnavNavigationUxTweaksPatch,
         )
         val allPatches = defaultEnabledPatches + defaultDisabledPatches

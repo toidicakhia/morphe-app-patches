@@ -28,7 +28,7 @@ internal fun cleanTopBarToggle(
     title = "Clean top bar",
     description = "Hide selected XP, Streak, or Energy pills from the top bar",
     category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
+    defaultEnabled = false,
     requiresReload = false,
     subOptions = listOf(
         AkiraSubOptionSpec(
@@ -58,7 +58,7 @@ internal fun cleanTopBarRules(
 ): List<ChunkRule> {
     val enabledCheck = AkiraRuntime.enabledExpr(
         AkiraRuntime.KEY_CLEAN_TOP_BAR,
-        defaultEnabled = true,
+        defaultEnabled = false,
     )
     val hideXpExpr = AkiraRuntime.enabledExpr(
         AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_XP,
@@ -106,8 +106,8 @@ internal fun cleanTopBarRules(
 @Suppress("unused")
 val cleanTopBarPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> W3Schools patches.",
-    default = false,
+    description = "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Off by default; enable and choose pills in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

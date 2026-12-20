@@ -173,10 +173,10 @@ class JsChunkEngineTest {
                 startEnabled = startEnabled,
                 snippets = listOf(
                     AMOLED_BOOTSTRAP_SNIPPET,
-                    PINCH_ZOOM_BOOTSTRAP_SNIPPET,
+                    pinchZoomBootstrapSnippet("5"),
                     REDUCE_MOTION_BOOTSTRAP_SNIPPET,
-                    CUSTOM_FONT_BOOTSTRAP_SNIPPET,
-                    CODE_THEME_BOOTSTRAP_SNIPPET,
+                    customFontBootstrapSnippet(),
+                    codeThemeBootstrapSnippet(),
                     quizStudyHelperBootstrapSnippet(),
                 ),
             )
@@ -539,6 +539,75 @@ class JsChunkEngineTest {
             runtimeBootstrap = AkiraRuntime.bootstrapScript(startEnabled = false),
         )
         assertTrue(secondPass.modifiedChunks.isEmpty())
+
+        val cappedRule = ChunkRule(
+            id = "cap.id",
+            prefilter = { it.contains("hit") },
+            regex = Regex("hit"),
+            minHits = 1,
+            maxHits = 1,
+            mode = MatchMode.ALL,
+            ownerPatch = "Cap patch",
+        ) { "HIT" }
+        val maxHitsErr = assertFailsWith<PatchException> {
+            JsChunkEngine.apply(
+                chunks = mapOf(
+                    "${CHUNKS_PREFIX}a.js" to "hit",
+                    "${CHUNKS_PREFIX}b.js" to "hit",
+                ),
+                rules = listOf(cappedRule),
+            )
+        }
+        assertEquals(
+            "Patch 'Cap patch': JS rule 'cap.id' matched 2 time(s) across [a.js, b.js] (expected <= 1).",
+            maxHitsErr.message,
+        )
+    }
+
+    @Test
+    fun `CopyCodeButton avoids shadowing React import when children, className, or bodyClassName equals reactMod`() {
+        val cases = listOf(
+            "children" to Triple("n", "a", "r"),
+            "className" to Triple("e", "n", "r"),
+            "bodyClassName" to Triple("e", "a", "n"),
+        )
+        for ((paramName, args) in cases) {
+            val (ch, cls, bcls) = args
+            val chunk = """const QUESTION_CODE_BLOCK_CSS="";""" +
+                """function d({children:$ch,label:l="CODE",className:$cls,bodyClassName:$bcls}){return(0,t.jsxs)("div",{className:(0,s.cn)("question-code-theme question-code-block flex w-full",$cls),children:[(0,t.jsx)("style",{dangerouslySetInnerHTML:{__html:o}}),(0,t.jsxs)("div",{className:"flex items-center gap-2.5 bg-[color:var(--browser-chrome-bg)] px-2.5 py-1",children:[(0,t.jsx)("div",{className:"flex-1"}),l&&(0,t.jsx)("div",{className:"rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px]",children:(0,t.jsx)("span",{className:"block truncate font-mono text-[10px] leading-4 text-[color:var(--browser-chrome-url-text)]",children:l})})]}),(0,t.jsx)("div",{className:(0,s.cn)("overflow-auto p-3 font-mono text-sm leading-6 text-[color:var(--code-viewer-text)]",$bcls),children:$ch})]})}""" +
+                """function g({code:e,label:a="CODE",className:r,pretty:i=!0,language:s,wrap:o=!0}){let g=l(s),u=(0,n.useMemo)(()=>c(e,i,g),[e,i,g]);return(0,t.jsx)(d,{label:a,className:r,bodyClassName:"p-0",children:u})}"""
+
+            val report = JsChunkEngine.apply(
+                chunks = mapOf("${CHUNKS_PREFIX}cb_$paramName.js" to chunk),
+                rules = copyCodeButtonRules(),
+            )
+            val transformed = report.modifiedChunks.getValue("${CHUNKS_PREFIX}cb_$paramName.js")
+            val panelFn = transformed.substring(transformed.indexOf("function d("), transformed.indexOf("function g("))
+            W3SchoolsRuntimeVmHarness.runNodeVmTest(
+                """
+                const hooks = [];
+                let idx = 0;
+                const box = {
+                  __w3sAkira: { g: () => true, cp: async () => true },
+                  o: '',
+                  t: { jsx: (t, p) => ({ t, p }), jsxs: (t, p) => ({ t, p }) },
+                  s: { cn: (...xs) => xs.filter(Boolean).join(' ') },
+                  n: {
+                    useRef: v => (hooks[idx] ??= { current: v }, hooks[idx++]),
+                    useState: v => (hooks[idx] ??= [v, () => {}], hooks[idx++]),
+                    useEffect: () => {},
+                  },
+                };
+                box.globalThis = box;
+                vm.runInNewContext(${W3SchoolsRuntimeVmHarness.quoteJs(panelFn)} + '; globalThis.__d = d;', box);
+                const tree = box.__d({ children: 'BODY_NODE', label: 'JS', className: 'OUTER_CLS', bodyClassName: 'BODY_CLS' });
+                assert.ok(tree.p.className.includes('OUTER_CLS'), 'className prop lost when $paramName equals reactMod');
+                const bodyDiv = findNodes(tree, node => node.t === 'div' && node.p?.children === 'BODY_NODE')[0];
+                assert.ok(bodyDiv, 'children prop lost when $paramName equals reactMod');
+                assert.ok(bodyDiv.p.className.includes('BODY_CLS'), 'bodyClassName prop lost when $paramName equals reactMod');
+                """.trimIndent(),
+            )
+        }
     }
 
     @Test
@@ -564,22 +633,26 @@ class JsChunkEngineTest {
             }
 
             var finalizedToggles: List<String> = emptyList()
-            var finalizedKeys: Set<String> = emptySet()
             var finalizedSnippets: List<String> = emptyList()
             var finalizedRuleOwners: Set<String?> = emptySet()
+            var finalizedPreserveSample = ""
 
             val finalizeThread = Thread {
                 JsChunkWorkspace.registerToggle(FAST_STARTUP_TOGGLE)
                 finalizedToggles = JsChunkWorkspace.snapshotToggles().map { it.key }
-                finalizedKeys = JsChunkWorkspace.snapshotPreservedStorageKeys()
                 finalizedSnippets = JsChunkWorkspace.snapshotBootstrapSnippets()
-                finalizedRuleOwners = JsChunkWorkspace.snapshotRules().map { it.ownerPatch }.toSet()
+                val rules = JsChunkWorkspace.snapshotRules()
+                finalizedRuleOwners = rules.map { it.ownerPatch }.toSet()
+                val preserveRule = rules.first { it.id == "JsChunkWorkspace.logoutPreserveArray" }
+                val sample = "let p=[h.HAPTICS_ENABLED_PREFIX];async function out(){await (0,a.signOut)();localStorage.clear()}"
+                finalizedPreserveSample = preserveRule.regex.replace(sample, preserveRule.transform)
             }
             finalizeThread.start()
             finalizeThread.join()
 
             assertEquals(listOf("unlimitedEnergy", "fastStartup"), finalizedToggles)
-            assertEquals(setOf(AkiraRuntime.STORAGE_KEY, DUEL_MUSIC_STORAGE_KEY), finalizedKeys)
+            assertTrue(finalizedPreserveSample.contains(""""${AkiraRuntime.STORAGE_KEY}""""))
+            assertTrue(finalizedPreserveSample.contains(""""$DUEL_MUSIC_STORAGE_KEY""""))
             assertEquals(listOf(AMOLED_BOOTSTRAP_SNIPPET), finalizedSnippets)
             assertEquals(setOf("Fast startup", "Akira runtime"), finalizedRuleOwners)
         } finally {

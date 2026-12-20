@@ -55,7 +55,7 @@ internal fun disablePushPromptsRules(): List<ChunkRule> {
 val disablePushPromptsPatch = rawResourcePatch(
     name = "Disable push notification prompts",
     description = "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_PRIVACY)

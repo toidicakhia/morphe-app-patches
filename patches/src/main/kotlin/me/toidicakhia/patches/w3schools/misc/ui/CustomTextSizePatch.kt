@@ -26,7 +26,7 @@ internal fun customTextSizeToggle(defaultScale: String = "1.15"): AkiraToggleSpe
         title = "Custom text size",
         description = "Scale WebView text natively via Android TextZoom",
         category = CATEGORY_INTERFACE,
-        defaultEnabled = true,
+        defaultEnabled = false,
         subOptions = listOf(
             AkiraSubOptionSpec(
                 key = AkiraRuntime.SUBKEY_CUSTOM_TEXT_SCALE,
@@ -50,7 +50,7 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
     val safeScale = if (defaultScale in VALID_TEXT_SCALES) defaultScale else "1.15"
     val enabledCheck = AkiraRuntime.enabledExpr(
         AkiraRuntime.KEY_CUSTOM_TEXT_SIZE,
-        defaultEnabled = true,
+        defaultEnabled = false,
     )
     val scaleExpr = AkiraRuntime.stringExpr(
         AkiraRuntime.SUBKEY_CUSTOM_TEXT_SCALE,
@@ -95,8 +95,8 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
 @Suppress("unused")
 val customTextSizePatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
-    default = false,
+    description = "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching. Off by default; enable in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

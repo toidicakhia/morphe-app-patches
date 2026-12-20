@@ -4,8 +4,12 @@ package me.toidicakhia.patches.w3schools.shared
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
+import java.util.WeakHashMap
 
 internal object CssWorkspace {
+    private val cacheLock = Any()
+    private val primaryEntryCache = WeakHashMap<ResourcePatchContext, String>()
+
     internal const val AKIRA_UI_MARKER = ".akira-sr-only{"
     internal const val AKIRA_UI_CSS =
         ".akira-sr-only{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;margin:-1px;padding:0}" +
@@ -41,14 +45,25 @@ internal object CssWorkspace {
             "Could not find primary .dark theme stylesheet in $CHUNKS_PREFIX.",
         )
 
+    private fun resolvePrimaryStylesheetEntry(context: ResourcePatchContext): Pair<String, String> {
+        val cachedEntry = synchronized(cacheLock) { primaryEntryCache[context] }
+        if (cachedEntry != null) {
+            return cachedEntry to context.get(cachedEntry).readText()
+        }
+        val cssByEntry = readAllCssChunks(context)
+        val primaryEntry = findPrimaryStylesheetEntry(cssByEntry)
+        synchronized(cacheLock) {
+            primaryEntryCache[context] = primaryEntry
+        }
+        return primaryEntry to cssByEntry.getValue(primaryEntry)
+    }
+
     /**
      * Appends [css] to W3Schools' primary theme stylesheet idempotently (skipped if [marker] is
      * already present). Returns the entry path of the modified stylesheet.
      */
     fun appendToPrimaryStylesheet(context: ResourcePatchContext, marker: String, css: String): String {
-        val cssByEntry = readAllCssChunks(context)
-        val primaryEntry = findPrimaryStylesheetEntry(cssByEntry)
-        val primaryCss = cssByEntry.getValue(primaryEntry)
+        val (primaryEntry, primaryCss) = resolvePrimaryStylesheetEntry(context)
         if (!primaryCss.contains(marker)) {
             context.get(primaryEntry).writeText(primaryCss + css)
         }

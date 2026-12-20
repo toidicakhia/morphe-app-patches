@@ -8,11 +8,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.premium.ForcedSignOutWipeFingerprint
 import me.toidicakhia.patches.gnav.setRegisterConstAfter
-import me.toidicakhia.patches.gnav.stubReturnBoolean
-import me.toidicakhia.patches.gnav.stubVoid
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 internal object ForcedSignOutUiHandlerFingerprint : Fingerprint(
@@ -39,7 +38,7 @@ internal object MainActivityOnResumeForcedSignOutFingerprint : Fingerprint(
 val gnavDisableForcedSignOutPatch = bytecodePatch(
     name = "Ignore single-device forced sign-out",
     description = "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 
@@ -74,11 +73,11 @@ val gnavDisableForcedSignOutPatch = bytecodePatch(
             }
 
         // Prevent triggering logout, clearing session prefs, or showing the forced-sign-out banner.
-        uiHandlerMethod.stubReturnBoolean(false)
+        uiHandlerMethod.returnEarly(false)
 
         // Prepend return-void at index 0 without deleting existing instructions so UnlockPremiumPatch's
         // instruction scan over the same method remains intact regardless of execution order.
-        wipeMethod.stubVoid()
+        wipeMethod.returnEarly()
 
         // Neutralize MainActivity.onResume()'s direct signed_out_elsewhere SharedPreferences check
         // so an existing flag never triggers logout/wipe or shows the forced-sign-out banner.

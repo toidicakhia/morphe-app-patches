@@ -34,6 +34,7 @@ internal fun enableDeveloperToolsToggle(
             key = AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
             title = "Phaser map debug overlay (reload)",
             defaultBoolean = mapDebugDefault,
+            requiresReload = true,
         ),
     ),
 )

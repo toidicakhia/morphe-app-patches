@@ -40,8 +40,8 @@ internal fun instantDialogueRules(): List<ChunkRule> {
 @Suppress("unused")
 val instantDialoguePatch = rawResourcePatch(
     name = "Instant dialogue",
-    description = "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    description = "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
