@@ -78,7 +78,6 @@ import me.toidicakhia.extension.locket.camera.LocketFlashlight;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketHighRefreshRate;
 import me.toidicakhia.extension.locket.camera.LocketKeepAwake;
-import me.toidicakhia.extension.locket.camera.LocketMicrophone;
 import me.toidicakhia.extension.locket.camera.LocketTimer;
 import me.toidicakhia.extension.locket.camera.LocketViewfinderDrawer;
 import me.toidicakhia.extension.locket.camera.LocketZoomPicker;
@@ -996,7 +995,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketTimer.refresh(host);
                     LocketAlwaysOnFlash.refresh();
                     LocketZoomPicker.refresh();
-                    LocketMicrophone.refresh();
                     LocketAccountPrivacy.invalidate(host);
                     LocketGhostMode.install(host);
                     LocketCaptionPresets.pushLiveCustomCaptions();
@@ -1050,17 +1048,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         null);
                 ui.addOptionToggleRow(
                         vfGroup.trayContainer,
-                        "Mic",
-                        LocketSettings.DRAWER_SHOW_MIC.description(),
-                        LocketSettings.DRAWER_SHOW_MIC.get(),
-                        checked -> {
-                            LocketSettings.DRAWER_SHOW_MIC.set(host, checked);
-                            vfGroup.refreshSummary(buildViewfinderIconsSummary());
-                            LocketViewfinderDrawer.refresh();
-                        },
-                        null);
-                ui.addOptionToggleRow(
-                        vfGroup.trayContainer,
                         "Drafts",
                         LocketSettings.DRAWER_SHOW_DRAFTS.description(),
                         LocketSettings.DRAWER_SHOW_DRAFTS.get(),
@@ -1077,12 +1064,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     vfRow,
                     vfGroup,
                     "master viewfinder icons drawer overlay buttons camera tools live",
-                    "grid timer mic microphone drafts",
+                    "grid timer drafts",
                     FilterCategory.MASTER,
                     () -> isBoolModified(LocketSettings.VIEWFINDER_ICONS_VISIBLE)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_GRID)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_TIMER)
-                            || isBoolModified(LocketSettings.DRAWER_SHOW_MIC)
                             || isBoolModified(LocketSettings.DRAWER_SHOW_DRAFTS));
         }
 
@@ -1775,10 +1761,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.RECORD_VIDEO.description(),
                     ToggleMode.RESTART,
                     LocketSettings.RECORD_VIDEO.get(),
-                    checked -> {
-                        LocketSettings.RECORD_VIDEO.set(host, checked);
-                        LocketMicrophone.refresh();
-                    },
+                    checked -> LocketSettings.RECORD_VIDEO.set(host, checked),
                     this::showRestartBanner);
             pauseAffectedRows.add(recRow);
 
@@ -1813,7 +1796,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             registerSearchEntry(
                     recRow,
                     recGroup,
-                    "camera record video audio duration",
+                    "camera record video duration",
                     "video quality bitrate kbps max recording time seconds length",
                     FilterCategory.CAMERA,
                     () -> isBoolModified(LocketSettings.RECORD_VIDEO)
@@ -3994,7 +3977,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         StringBuilder sb = new StringBuilder(48);
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_GRID.get(), "Grid");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_TIMER.get(), "Timer");
-        appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_MIC.get(), "Mic");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_DRAFTS.get(), "Drafts");
         return sb.length() > 0 ? sb.toString() : "All tools hidden";
     }

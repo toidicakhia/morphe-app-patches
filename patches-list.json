@@ -5591,40 +5591,6 @@
       ]
     },
     {
-      "name": "Microphone toggle",
-      "description": "Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Mirror front camera",
       "description": "Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.",
       "default": true,
@@ -6154,7 +6120,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -8333,40 +8299,6 @@
       "options": []
     },
     {
-      "name": "Unmute video playback",
-      "description": "Plays Locket videos with sound instead of muting them.",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unsend any message",
       "description": "Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages.",
       "default": false,
@@ -8606,7 +8538,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

@@ -39,7 +39,7 @@ Bộ patch này hiện có **228 bản vá** cho **18 ứng dụng**. Lưu ý l�
 | 3 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 5 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `2` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 6 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 6 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `115` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 7 | **[NCT](PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 8 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 9 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |

@@ -55,7 +55,7 @@ private const val MODE_SELECTOR_CALL = "Lsfa;->c("
 val locketViewfinderDrawerPatch = bytecodePatch(
     name = "Viewfinder tool drawer",
     description = "Adds a collapsible bottom-right camera viewfinder tool drawer " +
-        "(Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+        "(Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
