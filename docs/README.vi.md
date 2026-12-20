@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 218 bản vá cho 17 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 219 bản vá cho 17 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-218-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-17-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-219-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-17-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,11 +30,11 @@
 
 ## Danh sách ứng dụng
 
-Bộ patch này hiện có **218 bản vá** cho **17 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
+Bộ patch này hiện có **219 bản vá** cho **17 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
 
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
-| 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `3` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
+| 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `4` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261217.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 3 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `3` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
