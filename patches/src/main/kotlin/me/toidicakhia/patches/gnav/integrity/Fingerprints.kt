@@ -27,34 +27,6 @@ internal object InvalidInstallGateFingerprint : Fingerprint(
     },
 )
 
-internal object PairipCheckLicenseFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "checkLicense",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-)
-
-internal object PairipInitializeLicenseCheckFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "initializeLicenseCheck",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
-internal object PairipIsLocalCheckPassedFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "isLocalCheckPassed",
-    returnType = "Z",
-    parameters = emptyList(),
-)
-
-internal object PairipPerformLocalInstallerCheckFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "performLocalInstallerCheck",
-    returnType = "Z",
-    parameters = emptyList(),
-)
-
 internal object PhoneSigningCertDerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "[B",

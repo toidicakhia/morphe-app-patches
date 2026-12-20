@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -979,8 +980,19 @@ internal fun patchXiaomiDirectWatchAppStatus(method: MutableMethod): Boolean {
     if (missingStrIdx + 2 >= insns.size || insns[missingStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
         throw PatchException("Unexpected instruction layout after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}")
     }
-    val reg = (insns[missingStrIdx] as OneRegisterInstruction).registerA
     val fallbackStartIdx = missingStrIdx + 2
+    val fallbackInsn = insns[fallbackStartIdx]
+    val fallbackString = if (fallbackInsn.opcode == Opcode.CONST_STRING || fallbackInsn.opcode == Opcode.CONST_STRING_JUMBO) {
+        ((fallbackInsn as? ReferenceInstruction)?.reference as? StringReference)?.string
+    } else {
+        null
+    }
+    if (fallbackString != "WATCH_APP_UNVERIFIED") {
+        throw PatchException(
+            "Expected 'WATCH_APP_UNVERIFIED' string at index $fallbackStartIdx after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}, found ${fallbackString ?: fallbackInsn.opcode}",
+        )
+    }
+    val reg = (insns[missingStrIdx] as OneRegisterInstruction).registerA
     method.replaceInstruction(fallbackStartIdx, "const-string v$reg, \"WATCH_APP_INSTALLED\"")
     method.addInstruction(fallbackStartIdx + 1, "return-object v$reg")
     return true
@@ -1053,14 +1065,17 @@ internal fun patchXiaomiDirectLaunchOnTestConnection(
         )
     }
 
-    // Find 4 scratch registers (< 16) distinct from live regs (`mainActivityReg`, `helloRegs[1]`, `contReg`,
-    // the coroutine suspended sentinel, and any state tag written at `callHelloIdx - 1`).
+    // Find 4 scratch registers (< 16) distinct from live regs across the entire post-HELLO tail
+    // (including `mainActivityReg`, `helloRegs[1]`, `contReg`, the coroutine suspended sentinel, and any
+    // state tag written at `callHelloIdx - 1`).
     val stateConstReg = if (callHelloIdx > 0) {
         (insns[callHelloIdx - 1] as? TwoRegisterInstruction)?.registerA ?: -1
     } else {
         -1
     }
-    val liveRegs = setOf(mainActivityReg, helloRegs[1], contReg, stateConstReg, suspendedReg)
+    val liveness = computeLiveness(insns, impl.tryBlocks)
+    val liveRegs = liveness.liveIn[callHelloIdx] +
+        setOf(mainActivityReg, helloRegs[1], contReg, stateConstReg, suspendedReg)
     val localLimit = minOf(16, impl.registerCount - method.parameterTypes.size)
     val freeRegs = (0 until localLimit).filter { it !in liveRegs }
     if (freeRegs.size < 4) {
@@ -1212,6 +1227,12 @@ internal fun patchXiaomiDirectSppAutoReclaim(
             "Invalid disconnect scratch registers ($thisReg, $nullReg, $nextOverwriteReg, $switchReg) in ${disconnectMethod.definingClass}->${disconnectMethod.name}",
         )
     }
+    val discLiveness = computeLiveness(discInsns, discImpl.tryBlocks)
+    if (switchReg in discLiveness.liveOut[clearIdx]) {
+        throw PatchException(
+            "Disconnect scratch register switchReg=v$switchReg is still live after clearProof in ${disconnectMethod.definingClass}->${disconnectMethod.name}",
+        )
+    }
     disconnectMethod.addInstructions(
         clearIdx + 1,
         """
@@ -1262,15 +1283,37 @@ internal fun patchXiaomiDirectSppAutoReclaim(
             "Invalid collector registers (direct=$directReg, setArgs=$setArgs) in ${collectorMethod.definingClass}->${collectorMethod.name}",
         )
     }
+    val colNullInitIdx = ((colStateSetIdx - 1) downTo 0).firstOrNull { idx ->
+        val op = colInsns[idx].opcode
+        if (op == Opcode.RETURN_VOID || op == Opcode.RETURN || op == Opcode.RETURN_WIDE ||
+            op == Opcode.RETURN_OBJECT || op == Opcode.THROW
+        ) {
+            return@firstOrNull true
+        }
+        colNullReg in instructionWrittenRegisters(colInsns[idx])
+    }
+    val colNullInsn = colNullInitIdx?.let { colInsns[it] }
+    val colNullInitializedZero = colNullInsn != null &&
+        colNullInsn.opcode == Opcode.CONST_4 &&
+        (colNullInsn as? OneRegisterInstruction)?.registerA == colNullReg &&
+        (colNullInsn as? NarrowLiteralInstruction)?.narrowLiteral == 0
+    if (!colNullInitializedZero) {
+        throw PatchException(
+            "Expected colNullReg=v$colNullReg to be initialized to const/4 v$colNullReg, 0x0 before stateFlowSet in ${collectorMethod.definingClass}->${collectorMethod.name}",
+        )
+    }
+
+    val colLiveness = computeLiveness(colInsns, colImpl.tryBlocks)
+    val liveAfterColStateSet = colLiveness.liveOut[colStateSetIdx]
+    if (stateReg in liveAfterColStateSet || flowReg in liveAfterColStateSet) {
+        throw PatchException(
+            "Collector scratch registers (state=v$stateReg, flow=v$flowReg) are live after stateFlowSet (live=$liveAfterColStateSet) in ${collectorMethod.definingClass}->${collectorMethod.name}",
+        )
+    }
+
     val clobberedBetween = buildSet {
         for (idx in (getDirectIdx + 1) until colStateSetIdx) {
-            val insn = colInsns[idx]
-            if (insn.opcode.setsRegister() && insn is OneRegisterInstruction) {
-                add(insn.registerA)
-                if (insn.opcode.setsWideRegister()) {
-                    add(insn.registerA + 1)
-                }
-            }
+            addAll(instructionWrittenRegisters(colInsns[idx]))
         }
     }
     val localUpper = minOf(
@@ -1278,9 +1321,12 @@ internal fun patchXiaomiDirectSppAutoReclaim(
         colImpl.registerCount - collectorMethod.parameterTypes.size - 1,
     )
     val saveReg = (0 until localUpper).firstOrNull { r ->
-        r !in setOf(flowReg, colNullReg, stateReg) && r !in clobberedBetween
+        r !in setOf(flowReg, colNullReg, stateReg) &&
+            r !in clobberedBetween &&
+            r !in colLiveness.liveOut[getDirectIdx] &&
+            r !in liveAfterColStateSet
     } ?: throw PatchException(
-        "No free save register in ${collectorMethod.definingClass}->${collectorMethod.name} (setArgs=$setArgs, clobbered=$clobberedBetween)",
+        "No free dead save register in ${collectorMethod.definingClass}->${collectorMethod.name} (setArgs=$setArgs, clobbered=$clobberedBetween, liveAfterSet=$liveAfterColStateSet)",
     )
 
     // Apply higher index first so `getDirectIdx` remains valid.
@@ -1300,4 +1346,209 @@ internal fun patchXiaomiDirectSppAutoReclaim(
         "move-object v$saveReg, v$directReg",
     )
     return true
+}
+
+internal data class MethodLiveness(
+    val liveIn: Array<Set<Int>>,
+    val liveOut: Array<Set<Int>>,
+)
+
+internal fun computeLiveness(
+    insns: List<Instruction>,
+    tryBlocks: List<TryBlock<*>> = emptyList(),
+): MethodLiveness {
+    val count = insns.size
+    if (count == 0) return MethodLiveness(emptyArray(), emptyArray())
+
+    val codeOffsets = IntArray(count + 1)
+    val offsetToIdx = HashMap<Int, Int>(count * 2)
+    for (i in 0 until count) {
+        offsetToIdx[codeOffsets[i]] = i
+        codeOffsets[i + 1] = codeOffsets[i] + insns[i].codeUnits
+    }
+
+    val readRegs = Array(count) { i -> instructionReadRegisters(insns[i]) }
+    val writtenRegs = Array(count) { i -> instructionWrittenRegisters(insns[i]) }
+
+    val tryHandlersByAddr = tryBlocks.map { tb ->
+        val start = tb.startCodeAddress
+        val end = start + tb.codeUnitCount
+        val handlers = tb.exceptionHandlers.mapNotNull { h -> offsetToIdx[h.handlerCodeAddress] }
+        Triple(start, end, handlers)
+    }
+
+    val succs = Array(count) { i ->
+        val insn = insns[i]
+        val op = insn.opcode
+        if (op == Opcode.PACKED_SWITCH_PAYLOAD ||
+            op == Opcode.SPARSE_SWITCH_PAYLOAD ||
+            op == Opcode.ARRAY_PAYLOAD
+        ) {
+            return@Array emptyList<Int>()
+        }
+        buildList {
+            when (op) {
+                Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW -> Unit
+                Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32 -> {
+                    val target = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    if (target != null && target in 0 until count) add(target)
+                }
+                Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+                Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+                -> {
+                    if (i + 1 < count) add(i + 1)
+                    val target = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    if (target != null && target in 0 until count) add(target)
+                }
+                Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH -> {
+                    if (i + 1 < count) add(i + 1)
+                    val payloadIdx = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    val payload = payloadIdx?.let { insns[it] as? SwitchPayload }
+                    if (payload != null) {
+                        for (element in payload.switchElements) {
+                            val target = offsetToIdx[codeOffsets[i] + element.offset]
+                            if (target != null && target in 0 until count) add(target)
+                        }
+                    }
+                }
+                else -> {
+                    if (i + 1 < count) add(i + 1)
+                }
+            }
+            val addr = codeOffsets[i]
+            for ((start, end, handlers) in tryHandlersByAddr) {
+                if (addr in start until end) {
+                    addAll(handlers)
+                }
+            }
+        }
+    }
+
+    val liveIn = Array(count) { mutableSetOf<Int>() }
+    val liveOut = Array(count) { mutableSetOf<Int>() }
+    var changed = true
+    while (changed) {
+        changed = false
+        for (i in count - 1 downTo 0) {
+            val newOut = HashSet<Int>()
+            for (s in succs[i]) {
+                newOut.addAll(liveIn[s])
+            }
+            val newIn = HashSet<Int>(newOut)
+            newIn.removeAll(writtenRegs[i])
+            newIn.addAll(readRegs[i])
+            if (newOut != liveOut[i]) {
+                liveOut[i].clear()
+                liveOut[i].addAll(newOut)
+                changed = true
+            }
+            if (newIn != liveIn[i]) {
+                liveIn[i].clear()
+                liveIn[i].addAll(newIn)
+                changed = true
+            }
+        }
+    }
+
+    return MethodLiveness(
+        liveIn = Array(count) { i -> liveIn[i] },
+        liveOut = Array(count) { i -> liveOut[i] },
+    )
+}
+
+internal fun instructionReadRegisters(insn: Instruction): Set<Int> {
+    val op = insn.opcode
+    return when (insn) {
+        is FiveRegisterInstruction -> buildSet {
+            val count = insn.registerCount
+            if (count > 0) add(insn.registerC)
+            if (count > 1) add(insn.registerD)
+            if (count > 2) add(insn.registerE)
+            if (count > 3) add(insn.registerF)
+            if (count > 4) add(insn.registerG)
+        }
+        is RegisterRangeInstruction -> (insn.startRegister until (insn.startRegister + insn.registerCount)).toSet()
+        is ThreeRegisterInstruction -> buildSet {
+            val wide = isWideSourceOpcode(op)
+            if (!op.setsRegister()) {
+                add(insn.registerA)
+                if (op == Opcode.APUT_WIDE) add(insn.registerA + 1)
+                add(insn.registerB)
+                add(insn.registerC)
+            } else {
+                add(insn.registerB)
+                if (wide) add(insn.registerB + 1)
+                add(insn.registerC)
+                if (wide && !isLongShiftOpcode(op)) add(insn.registerC + 1)
+            }
+        }
+        is TwoRegisterInstruction -> buildSet {
+            val wide = isWideSourceOpcode(op)
+            if (!op.setsRegister()) {
+                add(insn.registerA)
+                if (op == Opcode.IPUT_WIDE) add(insn.registerA + 1)
+                add(insn.registerB)
+            } else if (isTwoAddrOpcode(op)) {
+                add(insn.registerA)
+                if (wide) add(insn.registerA + 1)
+                add(insn.registerB)
+                if (wide && !isLongShiftOpcode(op)) add(insn.registerB + 1)
+            } else {
+                add(insn.registerB)
+                if (wide) add(insn.registerB + 1)
+            }
+        }
+        is OneRegisterInstruction -> when {
+            op == Opcode.CHECK_CAST -> setOf(insn.registerA)
+            op.setsRegister() -> emptySet()
+            op == Opcode.RETURN_WIDE || op == Opcode.SPUT_WIDE -> setOf(insn.registerA, insn.registerA + 1)
+            else -> setOf(insn.registerA)
+        }
+        else -> emptySet()
+    }
+}
+
+internal fun instructionWrittenRegisters(insn: Instruction): Set<Int> {
+    val op = insn.opcode
+    if (op == Opcode.CHECK_CAST) return emptySet()
+    if (!op.setsRegister() || insn !is OneRegisterInstruction) return emptySet()
+    return if (op.setsWideRegister()) setOf(insn.registerA, insn.registerA + 1) else setOf(insn.registerA)
+}
+
+private fun isTwoAddrOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.ADD_INT_2ADDR, Opcode.SUB_INT_2ADDR, Opcode.MUL_INT_2ADDR, Opcode.DIV_INT_2ADDR, Opcode.REM_INT_2ADDR,
+    Opcode.AND_INT_2ADDR, Opcode.OR_INT_2ADDR, Opcode.XOR_INT_2ADDR,
+    Opcode.SHL_INT_2ADDR, Opcode.SHR_INT_2ADDR, Opcode.USHR_INT_2ADDR,
+    Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR,
+    Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    Opcode.ADD_FLOAT_2ADDR, Opcode.SUB_FLOAT_2ADDR, Opcode.MUL_FLOAT_2ADDR, Opcode.DIV_FLOAT_2ADDR, Opcode.REM_FLOAT_2ADDR,
+    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR,
+    -> true
+    else -> false
+}
+
+private fun isLongShiftOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    -> true
+    else -> false
+}
+
+private fun isWideSourceOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+    Opcode.CMPL_DOUBLE, Opcode.CMPG_DOUBLE, Opcode.CMP_LONG,
+    Opcode.ADD_LONG, Opcode.SUB_LONG, Opcode.MUL_LONG, Opcode.DIV_LONG, Opcode.REM_LONG,
+    Opcode.AND_LONG, Opcode.OR_LONG, Opcode.XOR_LONG,
+    Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG,
+    Opcode.ADD_DOUBLE, Opcode.SUB_DOUBLE, Opcode.MUL_DOUBLE, Opcode.DIV_DOUBLE, Opcode.REM_DOUBLE,
+    Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR,
+    Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR,
+    Opcode.NEG_LONG, Opcode.NOT_LONG, Opcode.NEG_DOUBLE,
+    Opcode.LONG_TO_INT, Opcode.LONG_TO_FLOAT, Opcode.LONG_TO_DOUBLE,
+    Opcode.DOUBLE_TO_INT, Opcode.DOUBLE_TO_LONG, Opcode.DOUBLE_TO_FLOAT,
+    -> true
+    else -> false
 }

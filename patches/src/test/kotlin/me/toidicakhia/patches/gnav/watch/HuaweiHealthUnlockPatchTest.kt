@@ -231,6 +231,132 @@ class HuaweiHealthUnlockPatchTest {
         assertEquals(Opcode.CONST_4, forceOne.opcode)
         assertEquals(3, (forceOne as OneRegisterInstruction).registerA)
         assertEquals(1, (forceOne as NarrowLiteralInstruction).narrowLiteral)
+
+        val tryBlock = method.implementation!!.tryBlocks.single()
+        val tryStartAddr = tryBlock.startCodeAddress
+        val tryEndAddr = tryStartAddr + tryBlock.codeUnitCount
+        val probeOffset = patched.take(moveIdx + 2).sumOf { it.codeUnits }
+        val forceOneOffset = patched.take(moveIdx + 3).sumOf { it.codeUnits }
+        assertTrue(
+            probeOffset >= tryStartAddr && probeOffset + probe.codeUnits <= tryEndAddr,
+            "Inserted getPackageInfo [$probeOffset, ${probeOffset + probe.codeUnits}) must lie inside TryBlock [$tryStartAddr, $tryEndAddr)",
+        )
+        assertTrue(
+            forceOneOffset >= tryStartAddr && forceOneOffset + forceOne.codeUnits <= tryEndAddr,
+            "Inserted const/4 1 must lie inside TryBlock [$tryStartAddr, $tryEndAddr)",
+        )
+    }
+
+    @Test
+    fun `unguarded installed check with TryBlock ending right after MOVE_RESULT throws PatchException`() {
+        val insns = listOf<Instruction>(
+            ImmutableInstruction21c(
+                Opcode.CONST_STRING,
+                2,
+                ImmutableStringReference(HUAWEI_HEALTH_PACKAGE_NAME),
+            ),
+            ImmutableInstruction11n(Opcode.CONST_4, 4, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 1, 2, 5, 4, 0, hasSigningCertRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+            ImmutableInstruction11x(Opcode.RETURN, 3),
+            ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 3),
+            ImmutableInstruction11n(Opcode.CONST_4, 3, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 3),
+        )
+        val tryStart = insns.take(2).sumOf { it.codeUnits }
+        // Ends right after MOVE_RESULT (excludes RETURN).
+        val tryLen = insns.subList(2, 4).sumOf { it.codeUnits }
+        val handlerAddr = insns.take(5).sumOf { it.codeUnits }
+
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/HealthCompat;",
+                "tryEndsAtMoveResult",
+                listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)),
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    8,
+                    insns,
+                    listOf(
+                        ImmutableTryBlock(
+                            tryStart,
+                            tryLen,
+                            listOf(ImmutableExceptionHandler(null, handlerAddr)),
+                        ),
+                    ),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        assertFailsWith<PatchException> {
+            patchHuaweiHealthSigningMethod(method)
+        }
+    }
+
+    @Test
+    fun `earlier guard separated by RETURN does not suppress getPackageInfo probe`() {
+        val insns = listOf<Instruction>(
+            ImmutableInstruction21c(
+                Opcode.CONST_STRING,
+                2,
+                ImmutableStringReference("com.other.app"),
+            ),
+            ImmutableInstruction11n(Opcode.CONST_4, 4, 0),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 1, 2, 4, 0, 0, getPackageInfoRef),
+            ImmutableInstruction11n(Opcode.CONST_4, 3, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 3),
+            ImmutableInstruction21c(
+                Opcode.CONST_STRING,
+                2,
+                ImmutableStringReference(HUAWEI_HEALTH_PACKAGE_NAME),
+            ),
+            ImmutableInstruction11n(Opcode.CONST_4, 4, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 1, 2, 5, 4, 0, hasSigningCertRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+            ImmutableInstruction11x(Opcode.RETURN, 3),
+            ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 3),
+            ImmutableInstruction11n(Opcode.CONST_4, 3, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 3),
+        )
+        val tryStart = insns.take(7).sumOf { it.codeUnits }
+        val tryLen = insns.subList(7, 10).sumOf { it.codeUnits }
+        val handlerAddr = insns.take(10).sumOf { it.codeUnits }
+
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/HealthCompat;",
+                "separateBranch",
+                listOf(ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null)),
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    8,
+                    insns,
+                    listOf(
+                        ImmutableTryBlock(
+                            tryStart,
+                            tryLen,
+                            listOf(ImmutableExceptionHandler(null, handlerAddr)),
+                        ),
+                    ),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        assertEquals(1, patchHuaweiHealthSigningMethod(method))
+        val patched = method.implementation!!.instructions
+        val moveIdx = patched.indexOfLast { it.opcode == Opcode.MOVE_RESULT }
+        val probe = patched[moveIdx + 2]
+        assertEquals(Opcode.INVOKE_VIRTUAL, probe.opcode)
+        val probeRef = (probe as ReferenceInstruction).reference as MethodReference
+        assertEquals("getPackageInfo", probeRef.name)
     }
 
     @Test

@@ -105,8 +105,9 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         ?: throw PatchException("Expected unique Vela XMS transport class, found ${velaCandidates.map { it.type }}")
     val velaType = velaClass.type
 
-    // 2. Locate Xiaomi map controller (`Lsf8;` / `Loe8;`): 3-arg <init>(Context, *, velaType) + "VELA_MAP_YIELD".
+    // 2. Locate Xiaomi map controller (`Lsf8;` / `Loe8;`) and candidate map launchers (`Lat;->L()V`) in a single pass.
     val controllerCandidates = mutableListOf<ClassDef>()
+    val launcherCandidates = mutableListOf<Triple<String, String, Set<String>>>()
     classDefForEach { cls ->
         if (cls.type != velaType &&
             cls.methods.any { m ->
@@ -119,34 +120,35 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         ) {
             controllerCandidates.add(cls)
         }
-    }
-    val controllerClass = controllerCandidates.singleOrNull()
-        ?: throw PatchException("Expected unique Xiaomi map controller class, found ${controllerCandidates.map { it.type }}")
-    val controllerType = controllerClass.type
-
-    // 3. Locate map launcher (`Lat;->L()V`): unique method referencing both `new-instance controllerType` and `instance-of velaType`.
-    val launcherMatches = mutableListOf<Pair<String, String>>()
-    classDefForEach { cls ->
         for (m in cls.methods) {
             val insns = m.implementation?.instructions ?: continue
-            var hasNewCtrl = false
             var hasInstanceOfVela = false
+            var newInstanceTypes: MutableSet<String>? = null
             for (insn in insns) {
-                if (insn.opcode == Opcode.NEW_INSTANCE &&
-                    ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == controllerType
-                ) {
-                    hasNewCtrl = true
+                if (insn.opcode == Opcode.NEW_INSTANCE) {
+                    val type = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                    if (type != null) {
+                        (newInstanceTypes ?: mutableSetOf<String>().also { newInstanceTypes = it }).add(type)
+                    }
                 } else if (insn.opcode == Opcode.INSTANCE_OF &&
                     ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == velaType
                 ) {
                     hasInstanceOfVela = true
                 }
             }
-            if (hasNewCtrl && hasInstanceOfVela) {
-                launcherMatches.add(cls.type to m.name)
+            val capturedTypes = newInstanceTypes
+            if (hasInstanceOfVela && !capturedTypes.isNullOrEmpty()) {
+                launcherCandidates.add(Triple(cls.type, m.name, capturedTypes))
             }
         }
     }
+    val controllerClass = controllerCandidates.singleOrNull()
+        ?: throw PatchException("Expected unique Xiaomi map controller class, found ${controllerCandidates.map { it.type }}")
+    val controllerType = controllerClass.type
+
+    val launcherMatches = launcherCandidates
+        .filter { controllerType in it.third }
+        .map { it.first to it.second }
     val (mapLauncherClassType, mapLauncherMethodName) = launcherMatches.singleOrNull()
         ?: throw PatchException("Expected unique map launcher method for $controllerType, found $launcherMatches")
 
@@ -779,8 +781,13 @@ internal fun patchXiaomiDirectTransportMapHooks(
     if (connThisReg !in 0 until 16) {
         throw PatchException("Expected receiver register < 16 in $directType->${connectMethod.name}, found v$connThisReg")
     }
+    val connectHookIdx = if (connInsns.getOrNull(connectSetIdx + 1)?.opcode == Opcode.MOVE_RESULT) {
+        connectSetIdx + 2
+    } else {
+        connectSetIdx + 1
+    }
     connectMethod.addInstruction(
-        connectSetIdx + 1,
+        connectHookIdx,
         "invoke-virtual {v$connThisReg}, $directType->$GNAV_ON_DIRECT_CONNECTED_METHOD()V",
     )
 
