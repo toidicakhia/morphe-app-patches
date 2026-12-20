@@ -2607,7 +2607,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -3592,7 +3592,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5136,7 +5136,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6223,7 +6223,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6461,7 +6461,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7861,7 +7861,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
