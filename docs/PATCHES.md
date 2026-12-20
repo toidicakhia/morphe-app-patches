@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.7** (`main`) · **216 patches** across **17 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.7** (`main`) · **218 patches** across **17 apps** · back to [README](../README.md)
 
 ---
 
@@ -110,8 +110,8 @@
 | **Camera grid overlay** | Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. |
 | **Camera orientation rotation** | Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart. |
 | **Camera Styles** | Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification. |
-| **Camera timer** | Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default). |
-| **Camera zoom picker** | Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously. |
+| **Camera timer** | Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default). |
+| **Camera zoom picker** | Shows Locket's native Compose camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
 | **Chat long-press preview** | Hold on a conversation in the Chat list to preview messages in a popup without opening the chat or marking it as seen. |
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
@@ -152,7 +152,7 @@
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart. |
 | **Groups heartbeat (data saver)** | Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds, saving data and battery. Applies after restart. |
 | **Hide birthday prompt** | Stops the automatic "When is your birthday?" bottom sheet on app launch while keeping manual birthday editing in Profile. |
-| **Hide email & phone in settings** | Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default). |
+| **Hide email & phone in settings** | Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default). |
 | **Hide Gold subscribe button** | Hides the Subscribe-to-Gold button in menus. Applies after restart. |
 | **Hide Locket in recents** | Adds a Privacy switch to hide Locket from the recents/overview screen. |
 | **Hide rewarded referral popups** | Stops rewarded-referral popups from appearing. Applies after restart. |
@@ -225,6 +225,8 @@
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection. |
+| **Fix Facebook login** | Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
 | **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
