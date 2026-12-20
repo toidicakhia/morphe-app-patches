@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.8** (`main`) · **226 patches** across **18 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.8** (`main`) · **231 patches** across **18 apps** · back to [README](../README.md)
 
 ---
 
@@ -295,12 +295,17 @@
 | Patch | Details |
 |---|---|
 | **Bypass SSL pinning** | Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection. |
+| **Daily check-in** | Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later). |
+| **Daily Farm schedule** | Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later). |
 | **Disable analytics / telemetry** | Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest. |
 | **Disable app update prompt** | Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear. |
 | **Disable root detection** | Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges. |
+| **Farm rainwater** | Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later). |
+| **Farm visible friends** | Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later). |
 | **Fix Facebook login** | Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key. |
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
+| **Shopee Farm assistant** | In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). |
 
 ---
 
