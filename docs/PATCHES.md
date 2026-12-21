@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.8** (`main`) · **238 patches** across **19 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.9** (`main`) · **238 patches** across **19 apps** · back to [README](../README.md)
 
 ---
 
@@ -39,7 +39,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261217.19`
+**Supported versions:** `1.261218.19`
 
 | Patch | Details |
 |---|---|
