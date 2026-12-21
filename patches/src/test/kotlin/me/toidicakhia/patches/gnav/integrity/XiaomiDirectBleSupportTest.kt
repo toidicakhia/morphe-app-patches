@@ -500,6 +500,46 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
+    fun `patchXiaomiDirectWatchAppStatus preserves v3_0 silent-model branch between MISSING and UNVERIFIED`() {
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/Status;",
+                "t",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Lx/ConnState;", emptySet(), null),
+                ),
+                "Ljava/lang/String;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_MISSING")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_UNKNOWN_SILENT_MODEL")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("WATCH_APP_UNVERIFIED")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        assertTrue(patchXiaomiDirectWatchAppStatus(method))
+        val strings = method.implementation!!.instructions
+            .filter { it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO }
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertEquals(
+            listOf("WATCH_APP_MISSING", "WATCH_APP_UNKNOWN_SILENT_MODEL", "WATCH_APP_INSTALLED"),
+            strings,
+        )
+    }
+
+    @Test
     fun `patchXiaomiDirectLaunchOnTestConnection injects async launch on v2_7 4-param layout without clobbering live registers`() {
         val symbols = testSymbols()
         val lifecycle = testLifecycle()

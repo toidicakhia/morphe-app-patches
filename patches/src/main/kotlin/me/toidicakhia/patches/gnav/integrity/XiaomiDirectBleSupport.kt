@@ -856,24 +856,18 @@ internal fun patchXiaomiDirectWatchAppStatus(method: MutableMethod): Boolean {
             ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == "WATCH_APP_MISSING"
     } ?: throw PatchException("Expected single 'WATCH_APP_MISSING' string in ${method.definingClass}->${method.name}")
 
-    if (missingStrIdx + 2 >= insns.size || insns[missingStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
+    if (missingStrIdx + 1 >= insns.size || insns[missingStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
         throw PatchException("Unexpected instruction layout after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}")
     }
-    val fallbackStartIdx = missingStrIdx + 2
-    val fallbackInsn = insns[fallbackStartIdx]
-    val fallbackString = if (fallbackInsn.opcode == Opcode.CONST_STRING || fallbackInsn.opcode == Opcode.CONST_STRING_JUMBO) {
-        ((fallbackInsn as? ReferenceInstruction)?.reference as? StringReference)?.string
-    } else {
-        null
+    val unverifiedStrIdx = ((missingStrIdx + 2)..insns.lastIndex).singleOrNull { idx ->
+        (insns[idx].opcode == Opcode.CONST_STRING || insns[idx].opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == "WATCH_APP_UNVERIFIED"
+    } ?: throw PatchException("Expected single 'WATCH_APP_UNVERIFIED' string after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}")
+    if (unverifiedStrIdx + 1 >= insns.size || insns[unverifiedStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
+        throw PatchException("Unexpected instruction layout after 'WATCH_APP_UNVERIFIED' in ${method.definingClass}->${method.name}")
     }
-    if (fallbackString != "WATCH_APP_UNVERIFIED") {
-        throw PatchException(
-            "Expected 'WATCH_APP_UNVERIFIED' string at index $fallbackStartIdx after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}, found ${fallbackString ?: fallbackInsn.opcode}",
-        )
-    }
-    val reg = (insns[missingStrIdx] as OneRegisterInstruction).registerA
-    method.replaceInstruction(fallbackStartIdx, "const-string v$reg, \"WATCH_APP_INSTALLED\"")
-    method.addInstruction(fallbackStartIdx + 1, "return-object v$reg")
+    val reg = (insns[unverifiedStrIdx] as OneRegisterInstruction).registerA
+    method.replaceInstruction(unverifiedStrIdx, "const-string v$reg, \"WATCH_APP_INSTALLED\"")
     return true
 }
 
