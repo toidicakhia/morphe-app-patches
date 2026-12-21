@@ -23,7 +23,7 @@
 
 ## <img src="../.github/assets/apps/azt.azt.png" alt="" width="24" height="24"> Azota Student (azt.azt)
 
-**Supported versions:** `9.7.2` (Requires Android 8.1+.)
+**Supported versions:** `9.7.3` (Requires Android 8.1+.), `9.7.2` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|

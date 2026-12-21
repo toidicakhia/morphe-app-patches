@@ -22,6 +22,7 @@ class AzotaMicroGPatchTest {
 
         val compat = assertNotNull(azotaMicroGSupportPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
 
         assertTrue(azotaPairIpBypassPatch in azotaMicroGSupportPatch.dependencies)
