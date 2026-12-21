@@ -268,22 +268,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // deprecated startActivityForResult because the activity
         // result library classes are obfuscated) into the captured
         // stock pick callbacks.
-        val activityResultMethod = LocketActivityResultFingerprint.matchSingle().method
-        requireLocalRegisters(activityResultMethod, 2, "Lp93;->onActivityResult")
-        activityResultMethod.addInstructions(
-            0,
-            """
-                const v0, 0xc0de
-                move/from16 v1, p1
-                if-ne v1, v0, :cover_picker_stock
-                invoke-static/range {p1 .. p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
-                move-result v0
-                if-eqz v0, :cover_picker_stock
-                return-void
-                :cover_picker_stock
-                nop
-            """.trimIndent(),
-        )
+        hookActivityResultPicker(LocketActivityResultFingerprint.matchSingle().method)
 
         // Capture footer alignment: start -> end on cover screens. The
         // sget loading the Start alignment sits right before the footer
@@ -781,6 +766,26 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent(),
         )
     }
+}
+
+internal fun hookActivityResultPicker(method: MutableMethod) {
+    // Locket 2.6.2+ keeps only one local (v0) in Lp93.onActivityResult;
+    // compare the request code against p1 directly instead of copying it
+    // into a second local register.
+    requireLocalRegisters(method, 1, "Lp93;->onActivityResult")
+    method.addInstructions(
+        0,
+        """
+            const v0, 0xc0de
+            if-ne p1, v0, :cover_picker_stock
+            invoke-static/range {p1 .. p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
+            move-result v0
+            if-eqz v0, :cover_picker_stock
+            return-void
+            :cover_picker_stock
+            nop
+        """.trimIndent(),
+    )
 }
 
 internal fun hookMainActivityOnCreate(method: MutableMethod) {
