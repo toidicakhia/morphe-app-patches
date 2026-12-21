@@ -602,6 +602,43 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `streak spoof display hooks cover widget journal and streak ring`() {
+        val patch = File(patchesRoot, "locket/privacy/LocketStreakSpoofPatch.kt").readText()
+            .replace("\r\n", "\n")
+        assertTrue(
+            patch.contains("definingClass = \"Lyk8;\"") && patch.contains("name = \"a\""),
+            "Expected streak spoof to target Lyk8;.a(LocalDate) for profile/journal and streak ring",
+        )
+        assertTrue(
+            patch.contains("definingClass = \"Lf8;\"") && patch.contains("name = \"invokeSuspend\""),
+            "Expected streak spoof to target Lf8;.invokeSuspend for boxed streak display",
+        )
+        assertTrue(
+            patch.contains("definingClass = \"Lzug;\"") && patch.contains("name = \"g\""),
+            "Expected streak spoof to target Lzug;.g for the widget view",
+        )
+        assertTrue(
+            patch.contains("invoke-static {v0, v1}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("if-lez v4, :stock_streak_query") &&
+                patch.contains("return-wide v0"),
+            "Expected Lyk8;.a to return spoofed days from entry and fall through to stock when inactive",
+        )
+        assertTrue(
+            patch.contains("invoke-static {v1, v2}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("move-result-wide v1"),
+            "Expected Lf8;.invokeSuspend to spoof the boxed Long streak",
+        )
+        assertTrue(
+            patch.contains("move/from16 v5, v18") &&
+                patch.contains("int-to-long v5, v5") &&
+                patch.contains("invoke-static {v5, v6}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("long-to-int v5, v5") &&
+                patch.contains("move/from16 v18, v5"),
+            "Expected Lzug;.g to spoof widget streak count register v18",
+        )
+    }
+
+    @Test
     fun `hide birthday prompt patch pins fingerprint anchors and hook contract`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         val bdayFpStart = fps.indexOf("object LocketBirthdayPromptPresentFingerprint")

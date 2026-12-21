@@ -7629,7 +7629,7 @@
     },
     {
       "name": "Spoof streak",
-      "description": "Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
+      "description": "Shows a custom streak day count instead of the real one on the widget, profile/journal and streak ring, including offline. Set the count in Locket Extra. Display only; the server streak is unchanged.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
