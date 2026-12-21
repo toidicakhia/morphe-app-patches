@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T12:00:04",
-  "description": "Dev build 1.16.0-dev.7 from dev at 3e99e16",
-  "download_url": "https://github.com/toidicakhia/morphe-app-patches/releases/download/v1.16.0-dev.7/patches-1.16.0-dev.7.mpp",
+  "created_at": "2026-12-21T12:52:33",
+  "description": "Dev build 1.16.0-dev.8 from dev at cfbca0a",
+  "download_url": "https://github.com/toidicakhia/morphe-app-patches/releases/download/v1.16.0-dev.8/patches-1.16.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.16.0-dev.7"
+  "version": "1.16.0-dev.8"
 }
