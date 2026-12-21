@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.9** (`main`) · **261 patches** across **20 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.9** (`dev`) · **269 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -66,9 +66,17 @@
 
 | Patch | Details |
 |---|---|
+| **Block firmware upgrade prompts** | Blocks device firmware upgrade dialogs and the automatic firmware download service. |
 | **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
 | **Bypass SSL pinning** | Bypasses certificate pinning and trusts user-installed certificates for TLS inspection. |
-| **Remove ads** | Removes banner, splash and app-open ads. |
+| **Disable app update prompt** | Disables in-app update checks, upgrade tips and the update dialog. |
+| **Disable telemetry & analytics** | Disables EZVIZ DCLOG, SensorsData analytics and mobile stat uploads. |
+| **Hide Mall tab** | Hides the Mall tab from the bottom navigation bar. |
+| **Hide promos & upsells** | Blocks value-add popups, cloud trial prompts and the app rating dialog. |
+| **Hide ShortPlay tab** | Hides the ShortPlay tab from the bottom navigation bar. |
+| **Remove ads** | Removes banner, splash, app-open, reward video ads and the offer wall. |
+| **Remove video watermark (experimental)** | No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain. |
+| **Suppress battery optimization prompt** | Reports battery optimization as already disabled and skips the system exemption prompt. |
 
 ---
 
