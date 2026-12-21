@@ -47,6 +47,22 @@ internal object LocketGoldBadgeStateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
 )
 
+internal object LocketOwnProfileGoldBadgeFingerprint : Fingerprint(
+    definingClass = "Ljkd;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object LocketHistoryPersonBadgeFingerprint : Fingerprint(
+    definingClass = "Lv8;",
+    name = "d",
+    parameters = listOf("Ljava/lang/Object;", "Lem3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
 internal object LocketHistoryReactionSenderFingerprint : Fingerprint(name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), filters = listOf(string("expanded_picker")))

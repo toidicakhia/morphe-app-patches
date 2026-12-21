@@ -712,4 +712,16 @@ class LocketHookIntegrityTest {
             "LocketZoomPicker.java must not construct DecorView Android Views or run a polling loop",
         )
     }
+
+    @Test
+    fun `gold badge patch hooks own profile badge result`() {
+        val badgePatch = File(patchesRoot, "locket/gold/LocketGoldBadgePatch.kt").readText()
+        assertTrue(
+            badgePatch.contains("LocketOwnProfileGoldBadgeFingerprint") &&
+                badgePatch.contains("LocketHistoryPersonBadgeFingerprint") &&
+                badgePatch.contains("goldBadgeServerValue") &&
+                badgePatch.contains("goldBadgeVisible(Z)Z"),
+            "Expected LocketGoldBadgePatch to override local toggle state and own-profile badge visibility",
+        )
+    }
 }
