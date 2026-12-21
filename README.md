@@ -68,6 +68,11 @@ This bundle currently contains **236 patches** across **19 apps**. Only the **ex
 > [!NOTE]
 > Patched APKs are signed with a different key. **Back up your app data** before replacing the original app. Some patches intentionally remove permissions or features (for example, the Internet permission in Universal Copy).
 
+> [!WARNING]
+> **Azota Student:** Use these patches only with permission. Using them during an exam may violate your school’s rules. You’re responsible for how you use them.
+>
+> If your build includes **Patches Settings**, all runtime switches default to off. To use a patch, turn on its main switch, confirm the warning, and enable at least one of its options.
+
 ---
 
 ## Known limitations
