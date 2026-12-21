@@ -51,6 +51,12 @@ class AzotaPatchesSettingsPatchTest {
     }
 
     @Test
+    fun `settings builds are marked with or without the optional Firebase flag`() {
+        assertEquals(5, azotaSettingsBuildFlags(firebaseSpoofApplied = false))
+        assertEquals(7, azotaSettingsBuildFlags(firebaseSpoofApplied = true))
+    }
+
+    @Test
     fun `prepareAndAddUserScriptsUses8RegisterHelperAtIndex0BeforeP0Clobber`() {
         val uccFieldRef = ImmutableFieldReference(WEBVIEW_TYPE, "userContentController", UCC_TYPE)
         val initialScriptsFieldRef = ImmutableFieldReference(WEBVIEW_TYPE, "initialUserOnlyScripts", "Ljava/util/List;")

@@ -68,6 +68,11 @@ Bộ patch này hiện có **236 bản vá** cho **19 ứng dụng**. Lưu ý l�
 > [!NOTE]
 > File APK sau khi patch sẽ được ký bằng khóa khác. Vì vậy, **hãy sao lưu dữ liệu ứng dụng** trước khi gỡ bản gốc nhé. Ngoài ra, một số bản vá có chủ đích tắt bớt quyền hoặc tính năng nhất định (ví dụ như bỏ quyền Internet trên Universal Copy).
 
+> [!WARNING]
+> **Azota Student:** Chỉ sử dụng các bản vá này khi được phép. Việc sử dụng chúng trong kỳ thi có thể vi phạm quy định của nhà trường. Bạn chịu trách nhiệm về cách mình sử dụng các bản vá này.
+>
+> Nếu bản dựng có **Cài đặt bản vá**, tất cả công tắc bản vá khi chạy mặc định đều tắt. Để sử dụng một bản vá, hãy bật công tắc chính, xác nhận cảnh báo rồi bật ít nhất một tùy chọn của bản vá.
+
 ---
 
 ## Giới hạn đã biết
