@@ -76,14 +76,33 @@ import me.toidicakhia.patches.tdtu.ui.tdtuSettingsMenuPatch
 import me.toidicakhia.patches.tdtu.ui.tdtuSettingsTileResourcePatch
 import me.toidicakhia.patches.universalcopy.bypassPairIpPatch
 import me.toidicakhia.patches.universalcopy.removeInternetPermissionPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockAppListUploadPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockKeySharePatch
 import me.toidicakhia.patches.wifikey.wifiKeyBypassSslPinningPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableAdSdkComponentsPatch
 import me.toidicakhia.patches.wifikey.wifiKeyDisableAnalyticsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableDaemonPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisablePushNotificationsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableUpdateCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeyFollowSystemDarkModePatch
+import me.toidicakhia.patches.wifikey.wifiKeyHardenExportedComponentsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyHideRootStatusPatch
 import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
 import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipReviewPromptsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySpoofDeviceIdentifiersPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
 import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
+import me.toidicakhia.patches.httpmock.disableAdsPatch as httpMockDisableAdsPatch
+import me.toidicakhia.patches.httpmock.extraPanelPatch as httpMockExtraPanelPatch
+import me.toidicakhia.patches.httpmock.httpMockExtraManifestPatch as httpMockExtraManifestPatch
+import me.toidicakhia.patches.httpmock.removeFeatureRestrictionsPatch as httpMockRemoveFeatureRestrictionsPatch
+import me.toidicakhia.patches.httpmock.unlockAiProfessionalPatch as httpMockUnlockAiProfessionalPatch
+import me.toidicakhia.patches.httpmock.unlockThemesPatch as httpMockUnlockThemesPatch
 import me.toidicakhia.patches.httpmock.unlockVipPatch as httpMockUnlockVipPatch
 
 class PatchDependenciesTest {
@@ -92,6 +111,7 @@ class PatchDependenciesTest {
         assertTrue(pairIpBypassPatch in disableAppLovinCrashReporterPatch.dependencies)
         assertTrue(netMonsterBypassPairIpPatch in netMonsterFixGoogleMapsPatch.dependencies)
         assertTrue(bypassPairIpPatch in removeInternetPermissionPatch.dependencies)
+        assertTrue(locketMicrophonePermissionPatch in locketRecordVideoPatch.dependencies)
         assertTrue(locketCameraZoomClampPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketZoomPickerPatch in locketCustomZoomStopsPatch.dependencies)
         assertTrue(locketConfigConstantsPatch in locketFastCameraPatch.dependencies)
@@ -100,6 +120,7 @@ class PatchDependenciesTest {
 
     @Test
     fun `locket patches share camera controls and settings init dependencies`() {
+        assertTrue(locketCameraControlsPatch in locketMicrophoneTogglePatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketZoomPickerPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketFlashlightPatch.dependencies)
@@ -152,7 +173,12 @@ class PatchDependenciesTest {
     @Test
     fun `wifikey user-facing patches depend on wifiKeySignatureCheckPatch and shared MicroG resource patch`() {
         listOf(wifiKeyBypassSslPinningPatch, wifiKeyDisableAnalyticsPatch, wifiKeyMicroGSupportPatch,
-            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch).forEach { patch ->
+            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch,
+            wifiKeyBlockAppListUploadPatch, wifiKeyBlockKeySharePatch, wifiKeyDisableAdSdkComponentsPatch,
+            wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
+            wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
+            wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
+            wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
                 "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch")
         }
@@ -167,6 +193,23 @@ class PatchDependenciesTest {
         assertTrue(httpMockPayloadWorkspacePatch in httpMockBypassPairIpPatch.dependencies)
         assertTrue(httpMockBypassPairIpPatch in httpMockUnlockVipPatch.dependencies)
         assertTrue(httpMockPayloadWorkspacePatch in httpMockUnlockVipPatch.dependencies)
+
+        assertTrue(httpMockBypassPairIpPatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockPayloadWorkspacePatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockExtraManifestPatch in httpMockExtraPanelPatch.dependencies)
+
+        listOf(
+            httpMockDisableAdsPatch,
+            httpMockUnlockAiProfessionalPatch,
+            httpMockUnlockThemesPatch,
+            httpMockRemoveFeatureRestrictionsPatch,
+            httpMockExtraPanelPatch,
+        ).forEach { patch ->
+            assertTrue(httpMockBypassPairIpPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on bypassPairIpPatch")
+            assertTrue(httpMockPayloadWorkspacePatch in patch.dependencies,
+                "Expected ${patch.name} to depend on httpMockPayloadWorkspacePatch")
+        }
     }
 
     @Test
@@ -195,7 +238,7 @@ class PatchDependenciesTest {
 
     @Test
     fun `tdtu student patches target TDTU_COMPATIBILITY and declare internal hook and resource dependencies`() {
-        val allTdtuPatches: List<Patch<*>> = listOf(
+        val allTdtuPatches: List<Patch> = listOf(
             tdtuMaterial3ExpressivePatch,
             tdtuSettingsMenuPatch,
             tdtuRotationPatch,
@@ -242,8 +285,8 @@ class PatchDependenciesTest {
         assertTrue(tdtuNotificationHookPatch in tdtuSettingsMenuPatch.dependencies)
 
         // All shared-hook patches reach tdtuRuntimeConfigPatch transitively
-        fun collectTransitiveDeps(root: Patch<*>): Set<Patch<*>> {
-            val visited = linkedSetOf<Patch<*>>()
+        fun collectTransitiveDeps(root: Patch): Set<Patch> {
+            val visited = linkedSetOf<Patch>()
             val queue = ArrayDeque(root.dependencies)
             while (queue.isNotEmpty()) {
                 val dep = queue.removeFirst()

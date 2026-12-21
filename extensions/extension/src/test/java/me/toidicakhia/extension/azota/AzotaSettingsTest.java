@@ -38,6 +38,25 @@ class AzotaSettingsTest {
     }
 
     @Test
+    void runtimeDefaultsAreOffOnlyForBuildsWithPatchesSettings() {
+        assertTrue(AzotaSettings.runtimeDefault(1));
+        assertTrue(AzotaSettings.runtimeDefault(3));
+        assertFalse(AzotaSettings.runtimeDefault(5));
+        assertFalse(AzotaSettings.runtimeDefault(7));
+    }
+
+    @Test
+    void savedSwitchValuesOverrideBuildDefaults() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putBoolean("azota_app_leave_master", true)
+                .putBoolean("azota_allow_screenshots_master", false).apply();
+        AzotaSettings.setPrefsForTest(prefs, new InMemorySharedPreferences());
+
+        assertTrue(AzotaSettings.APP_LEAVE_MASTER.get());
+        assertFalse(AzotaSettings.ALLOW_SCREENSHOTS_MASTER.get());
+    }
+
+    @Test
     void headlessUnboundDefaultsAreAllActive() {
         assertTrue(AzotaSettings.isKeepAppResumedActive());
         assertTrue(AzotaSettings.isKeepWebViewVisibleActive());

@@ -254,6 +254,8 @@ public final class LocketSettings {
                     "locket_extra_location_spoof_enabled", false, LocketPreferences.PROVIDER, "locationSpoof")
             .desc(
                     "Reports custom coordinates to the weather/location overlays, so weather shows for the spoofed place. Applies after restart.");
+    public static final BoolSetting MICROPHONE = new BoolSetting("locket_extra_microphone", true, LocketPreferences.PROVIDER);
+    public static final BoolSetting MIC_PERMISSION_REQUESTED = new BoolSetting("locket_extra_mic_permission_requested", false, LocketPreferences.PROVIDER);
     public static final FeatureBoolSetting MIRROR_FRONT = new FeatureBoolSetting("locket_extra_mirror_front", true,
                     LocketPreferences.PROVIDER, "mirrorFront")
             .desc(
@@ -295,7 +297,8 @@ public final class LocketSettings {
                     "Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.");
     public static final FeatureBoolSetting RECORD_VIDEO = new FeatureBoolSetting("locket_extra_record_video", true,
                     LocketPreferences.PROVIDER, "recordVideo")
-            .desc("Shows the video camera mode and records videos, up to the max recording time below. Applies after restart.");
+            .desc(
+                    "Shows the video camera mode and records videos with audio, up to the max recording time below. Applies after restart.");
     public static final FeatureBoolSetting REMOVE_SHARE_WATERMARKS = new FeatureBoolSetting(
                     "locket_extra_remove_share_watermarks", true, LocketPreferences.PROVIDER, "removeShareWatermarks")
             .desc("Strips Locket overlays when sharing images. Takes effect immediately.");
@@ -310,7 +313,7 @@ public final class LocketSettings {
             .desc("Silences daily streak reminder nudges. Applies after restart.");
     public static final FeatureBoolSetting STREAK_SPOOF_ENABLED = new FeatureBoolSetting(
                     "locket_extra_streak_spoof_enabled", false, LocketPreferences.PROVIDER, "streakSpoof")
-            .desc("Shows a custom streak count instead of the real one. Applies to streaks fetched after the change.");
+            .desc("Shows a custom streak count instead of the real one on the widget, profile/journal and streak ring, including offline. Display only; the server streak is unchanged.");
     public static final FeatureBoolSetting TIME_SPOOF_ENABLED = new FeatureBoolSetting(
                     "locket_extra_time_spoof_enabled", false, LocketPreferences.PROVIDER, "timeSpoof")
             .desc(
@@ -423,6 +426,9 @@ public final class LocketSettings {
                 }
                 return "Locket yellow. Applies after restart.";
             });
+    public static final FeatureBoolSetting GOLD_BADGE = new FeatureBoolSetting("locket_extra_gold_badge",
+                    true, LocketPreferences.PROVIDER, "goldBadge")
+            .desc("Shows the Gold badge on your own profile and account menu. Applies after restart.");
     public static final FeatureStringSetting CAMERA_FILM_STYLE = new FeatureStringSetting(
                     "locket_extra_camera_film_style", LocketFilmStyle.ORIGINAL_ID,
                     LocketPreferences.PROVIDER, "cameraFilmStyle")
@@ -513,6 +519,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting DRAWER_SHOW_TIMER = new FeatureBoolSetting("locket_extra_drawer_show_timer",
                     true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the countdown timer tool inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_MIC = new FeatureBoolSetting("locket_extra_drawer_show_mic",
+                    true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the microphone mute toggle inside the viewfinder drawer. Takes effect immediately.");
     public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting(
                     "locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.");
@@ -559,7 +568,6 @@ public final class LocketSettings {
     public static final FeatureHandle COMPACT_PREVIEW = new FeatureHandle("compactPreview");
     public static final FeatureHandle CUSTOM_WIDGET = new FeatureHandle("customWidget");
     public static final FeatureHandle EMAIL_LOGIN = new FeatureHandle("emailLogin");
-    public static final FeatureHandle GOLD_BADGE = new FeatureHandle("goldBadge");
     public static final FeatureHandle HISTORY_REACTION = new FeatureHandle("historyReaction");
     public static final FeatureHandle KEEP_HOLIDAY_CAPTIONS = new FeatureHandle("keepHolidayCaptions");
     public static final FeatureHandle MUSIC_CAPTION = new FeatureHandle("musicCaption");
@@ -832,7 +840,7 @@ public final class LocketSettings {
     }
 
     public static void markGoldBadgePatchApplied() {
-        GOLD_BADGE.markApplied();
+        markApplied("goldBadge");
     }
 
     public static void markGoldColorPatchApplied() {
@@ -1116,7 +1124,21 @@ public final class LocketSettings {
     }
 
     public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
-        return GOLD_BADGE.isApplied() && pending != null ? pending : server;
+        if (!GOLD_BADGE.isApplied() || isPaused()) {
+            return server;
+        }
+        if (pending != null) {
+            GOLD_BADGE.set((Context) null, pending);
+            return pending;
+        }
+        return GOLD_BADGE.get();
+    }
+
+    public static boolean goldBadgeVisible(boolean serverBadge) {
+        if (!GOLD_BADGE.isApplied() || isPaused()) {
+            return serverBadge;
+        }
+        return GOLD_BADGE.get();
     }
 
     public static String getGoldColor() {

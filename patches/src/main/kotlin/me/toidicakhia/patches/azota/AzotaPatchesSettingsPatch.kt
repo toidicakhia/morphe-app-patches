@@ -30,6 +30,7 @@ private const val CONTENT_WORLD_TYPE =
 private const val SETTINGS_SCRIPT_HELPER_NAME = "azotaAddSettingsScript"
 private const val BUILD_FLAG_PAIRIP = 1
 private const val BUILD_FLAG_FIREBASE_CERT_SPOOF = 1 shl 1
+private const val BUILD_FLAG_PATCHES_SETTINGS = 1 shl 2
 
 @Suppress("unused")
 val azotaPatchesSettingsPatch = bytecodePatch(
@@ -84,10 +85,13 @@ val azotaPatchesSettingsPatch = bytecodePatch(
     finalize {
         val firebaseSpoofApplied =
             FirebaseCertDigestFingerprint.matchOrNull()?.method?.let(::isFirebaseCertSpoofPresent) == true
-        val flags = BUILD_FLAG_PAIRIP or (if (firebaseSpoofApplied) BUILD_FLAG_FIREBASE_CERT_SPOOF else 0)
-        AzotaRuntimeGetBuildPatchFlagsFingerprint.match().method.returnEarly(flags)
+        AzotaRuntimeGetBuildPatchFlagsFingerprint.match().method.returnEarly(azotaSettingsBuildFlags(firebaseSpoofApplied))
     }
 }
+
+internal fun azotaSettingsBuildFlags(firebaseSpoofApplied: Boolean): Int =
+    BUILD_FLAG_PAIRIP or BUILD_FLAG_PATCHES_SETTINGS or
+        (if (firebaseSpoofApplied) BUILD_FLAG_FIREBASE_CERT_SPOOF else 0)
 
 internal fun injectSettingsUserScriptHelper(
     webViewClass: MutableClass,
