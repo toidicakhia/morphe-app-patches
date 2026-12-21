@@ -2535,4 +2535,71 @@ class TdtuM3eLogicTest {
             }
         }
     }
+
+    @Test
+    void testResolveErrorTitleViAndEn() {
+        String prev = TdtuM3eStrings.getLanguage();
+        try {
+            for (String lang : new String[]{TdtuM3eStrings.LANG_VI, TdtuM3eStrings.LANG_EN}) {
+                TdtuM3eStrings.setLanguage(lang);
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_timeout"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_timeout")),
+                        lang + " timeout"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_server"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.format("error_server_down", 503)),
+                        lang + " HTTP 503"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_server"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.format("error_server_down", 502)),
+                        lang + " HTTP 502"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_server"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_server_unreachable")),
+                        lang + " unreachable"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_server"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_rate_limited")),
+                        lang + " rate limited"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_offline"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_network")),
+                        lang + " network"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_offline"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_captive_portal")),
+                        lang + " captive portal"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_offline"),
+                        M3eScreenKit.resolveErrorTitle(TdtuM3eStrings.get("error_ssl")),
+                        lang + " ssl"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_generic"),
+                        M3eScreenKit.resolveErrorTitle(""),
+                        lang + " empty"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_generic"),
+                        M3eScreenKit.resolveErrorTitle(null),
+                        lang + " null"
+                );
+                assertEquals(
+                        TdtuM3eStrings.get("error_title_generic"),
+                        M3eScreenKit.resolveErrorTitle("Unexpected custom message"),
+                        lang + " arbitrary"
+                );
+            }
+        } finally {
+            TdtuM3eStrings.setLanguage(prev);
+        }
+    }
 }

@@ -146,6 +146,8 @@ public final class M3eScheduleScreen implements M3eScreen {
     private boolean pendingMajorSwitchToast = false;
     private boolean showingCachedTimetable = false;
     private boolean showingCachedExams = false;
+    private String timetableStaleError = "";
+    private String examsStaleError = "";
     private Dialog activeDialog;
     private Runnable pendingScrollRestore;
     private Runnable pendingFsScrollRestore;
@@ -574,6 +576,8 @@ public final class M3eScheduleScreen implements M3eScreen {
         pendingMajorSwitchToast = false;
         showingCachedTimetable = false;
         showingCachedExams = false;
+        timetableStaleError = "";
+        examsStaleError = "";
         selectedMajor = 0;
         hasSecondMajorClasses = false;
         activeTerm = null;
@@ -1476,6 +1480,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         final int acctGen = dataGeneration;
         loadingTimetable = true;
         timetableError = null;
+        timetableStaleError = "";
         if (section != SECTION_EXAMS) {
             if (bundle == null) {
                 renderBody(ANIM_NONE);
@@ -1496,6 +1501,10 @@ public final class M3eScheduleScreen implements M3eScreen {
             if (result != null && result.ok && result.data != null) {
                 bundle = result.data;
                 showingCachedTimetable = result.fromCache;
+                timetableStaleError = result.isStaleFallback() ? result.staleError : "";
+                if (force && result.isStaleFallback() && section != SECTION_EXAMS && host != null) {
+                    host.showToast(result.staleError);
+                }
                 terms = new ArrayList<>(bundle.terms);
                 if (!manualTermOverride || activeTerm == null) {
                     if (bundle.activeTerm != null) {
@@ -1552,6 +1561,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         final int acctGen = dataGeneration;
         loadingExams = true;
         examsError = null;
+        examsStaleError = "";
         examsLoadedOnce = true;
         if (exams.isEmpty()) {
             if (section == SECTION_EXAMS) {
@@ -1580,10 +1590,16 @@ public final class M3eScheduleScreen implements M3eScreen {
                 }
                 return;
             }
+            final String termsStale = termsRes.isStaleFallback() ? termsRes.staleError : "";
             if (termsRes.data == null || termsRes.data.isEmpty()) {
                 loadingExams = false;
                 examTerms = new ArrayList<>();
                 exams = new ArrayList<>();
+                showingCachedExams = termsRes.fromCache;
+                examsStaleError = termsStale;
+                if (force && !termsStale.isEmpty() && section == SECTION_EXAMS && host != null) {
+                    host.showToast(termsStale);
+                }
                 recomputeExamWeekBounds();
                 syncRefreshBar();
                 if (section == SECTION_EXAMS) {
@@ -1615,7 +1631,12 @@ public final class M3eScheduleScreen implements M3eScreen {
                             : "";
                     boolean termChanged = lastLoadedExamTermId == null || !loadedTermId.equals(lastLoadedExamTermId);
                     lastLoadedExamTermId = loadedTermId;
-                    showingCachedExams = exRes.fromCache;
+                    showingCachedExams = termsRes.fromCache || exRes.fromCache;
+                    String exStale = exRes.isStaleFallback() ? exRes.staleError : termsStale;
+                    examsStaleError = exStale;
+                    if (force && !exStale.isEmpty() && section == SECTION_EXAMS && host != null) {
+                        host.showToast(exStale);
+                    }
                     exams = new ArrayList<>(exRes.data);
                     if (termChanged) {
                         examWeekMondayIso = null;
@@ -2109,14 +2130,16 @@ public final class M3eScheduleScreen implements M3eScreen {
         renderTimetableContextActionBar(curWeek, wc);
 
         if (!land && showingCachedTimetable) {
-            addCachedHintLine(bodyCol);
+            addCachedHintLine(bodyCol, timetableStaleError,
+                    !timetableStaleError.isEmpty() ? v -> loadTimetable(true) : null);
         }
 
         weekBodySlot = M3eComponents.col(ctx);
         bodyCol.addView(weekBodySlot, M3eComponents.marginLp(
                 MATCH, WRAP, 0, M3eComponents.dp(ctx, land ? 2 : 12), 0, 0));
         if (land && showingCachedTimetable) {
-            addCachedHintLine(bodyCol);
+            addCachedHintLine(bodyCol, timetableStaleError,
+                    !timetableStaleError.isEmpty() ? v -> loadTimetable(true) : null);
         }
 
         if (loadingTimetable && bundle == null) {
@@ -3519,14 +3542,16 @@ public final class M3eScheduleScreen implements M3eScreen {
         boolean barHasJump = renderExamsContextActionBar(ec);
 
         if (!land && showingCachedExams) {
-            addCachedHintLine(bodyCol);
+            addCachedHintLine(bodyCol, examsStaleError,
+                    !examsStaleError.isEmpty() ? v -> loadExams(true) : null);
         }
 
         weekBodySlot = M3eComponents.col(ctx);
         bodyCol.addView(weekBodySlot, M3eComponents.marginLp(
                 MATCH, WRAP, 0, M3eComponents.dp(ctx, land ? 2 : 12), 0, 0));
         if (land && showingCachedExams) {
-            addCachedHintLine(bodyCol);
+            addCachedHintLine(bodyCol, examsStaleError,
+                    !examsStaleError.isEmpty() ? v -> loadExams(true) : null);
         }
 
         if (loadingExams && exams.isEmpty()) {
@@ -5371,16 +5396,17 @@ public final class M3eScheduleScreen implements M3eScreen {
         return TdtuM3eStrings.get("schedule_grid_fullscreen");
     }
 
-    private void addCachedHintLine(LinearLayout parent) {
-        String hint = TdtuM3eStrings.get("cached_offline_hint");
-        if (hint.isEmpty() || parent == null) {
+    private void addCachedHintLine(LinearLayout parent, String staleError, View.OnClickListener onRetry) {
+        if (parent == null) {
+            return;
+        }
+        View banner = M3eScreenKit.buildStaleHintBanner(ctx, scheme, staleError, onRetry);
+        if (banner == null) {
             return;
         }
         boolean land = M3eComponents.isCompactLandscape(ctx);
-        TextView tv = M3eTypography.text(ctx, hint, M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant);
-        int vPad = M3eComponents.dp(ctx, land ? 2 : 4);
-        tv.setPadding(M3eComponents.dp(ctx, 4), vPad, M3eComponents.dp(ctx, 4), 0);
-        parent.addView(tv, M3eComponents.matchWrap());
+        int topMargin = M3eComponents.dp(ctx, land ? 2 : 6);
+        parent.addView(banner, M3eComponents.marginLp(MATCH, WRAP, 0, topMargin, 0, 0));
     }
 
     private static String nonEmpty(String value, String fallback) {

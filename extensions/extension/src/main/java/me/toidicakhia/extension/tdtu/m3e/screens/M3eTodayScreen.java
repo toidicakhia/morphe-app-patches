@@ -91,6 +91,7 @@ public final class M3eTodayScreen implements M3eScreen {
     private boolean cachedExams = false;
     private boolean cachedDrl = false;
     private boolean cachedNotices = false;
+    private String staleFallbackError = "";
     private boolean hasStaggeredOnce = false;
     private int loadGeneration = 0;
     private int timetableGen = 0;
@@ -290,6 +291,7 @@ public final class M3eTodayScreen implements M3eScreen {
         noticesError = null;
         newsError = null;
         resetAllCachedFlags();
+        staleFallbackError = "";
         cancelPendingCallbacksAndAnims();
         if (activeSheetDialog != null && activeSheetDialog.isShowing()) {
             try {
@@ -347,6 +349,7 @@ public final class M3eTodayScreen implements M3eScreen {
         cachedTimetable = false;
         cachedExams = false;
         cachedDrl = false;
+        staleFallbackError = "";
         if (!TdtuM3eSession.isLoggedIn()) {
             return;
         }
@@ -443,7 +446,8 @@ public final class M3eTodayScreen implements M3eScreen {
     }
 
     private boolean hasCachedFallback() {
-        return cachedProfile || cachedTimetable || cachedExams || cachedDrl || cachedNotices;
+        return cachedProfile || cachedTimetable || cachedExams || cachedDrl || cachedNotices
+                || !staleFallbackError.isEmpty();
     }
 
     private void loadData(boolean force) {
@@ -488,6 +492,7 @@ public final class M3eTodayScreen implements M3eScreen {
         drlError = null;
         noticesError = null;
         resetAllCachedFlags();
+        staleFallbackError = "";
         if (includeNews) {
             loadNews(force, activePullGen);
         } else {
@@ -512,6 +517,7 @@ public final class M3eTodayScreen implements M3eScreen {
             if (ok) {
                 profile = result.data;
                 cachedProfile = result.fromCache;
+                recordStaleFallback(result, force, refreshErrorToastShown);
                 scheduleRender();
             } else if (force && hasCachedData && (result == null || !result.ok)) {
                 maybeShowRefreshErrorToast(refreshErrorToastShown, result);
@@ -536,6 +542,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 importantNotices = new ArrayList<>(result.data);
                 noticesError = null;
                 cachedNotices = result.fromCache;
+                recordStaleFallback(result, force, refreshErrorToastShown);
             } else {
                 noticesError = (result != null && !TextUtils.isEmpty(result.errorMessage))
                         ? result.errorMessage
@@ -555,6 +562,7 @@ public final class M3eTodayScreen implements M3eScreen {
             boolean ok = result != null && result.ok && result.data != null;
             if (ok) {
                 unreadCount = Math.max(0, result.data);
+                recordStaleFallback(result, force, refreshErrorToastShown);
                 scheduleRender();
             } else if (force && hasCachedData && (result == null || !result.ok)) {
                 maybeShowRefreshErrorToast(refreshErrorToastShown, result);
@@ -616,6 +624,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 drlBundle = result.data;
                 drlError = null;
                 cachedDrl = result.fromCache;
+                recordStaleFallback(result, force, refreshErrorToastShown);
             } else {
                 drlError = (result != null && !TextUtils.isEmpty(result.errorMessage))
                         ? result.errorMessage
@@ -653,6 +662,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 timetableBundle = result.data;
                 timetableError = null;
                 cachedTimetable = result.fromCache;
+                recordStaleFallback(result, force, refreshErrorToastShown);
             } else if (result != null && !result.ok) {
                 if (timetableBundle == null) {
                     timetableError = result.errorMessage;
@@ -686,10 +696,12 @@ public final class M3eTodayScreen implements M3eScreen {
                 loadingExams = false;
                 exams.clear();
                 examsError = null;
+                recordStaleFallback(termsRes, force, refreshErrorToastShown);
                 scheduleRender();
                 onPullRefreshLegFinished(activePullGen, true);
                 return;
             }
+            recordStaleFallback(termsRes, force, refreshErrorToastShown);
             TdtuM3eModels.TermData chosen = M3eScreenKit.pickPreferredTerm(
                     termsRes.data, TdtuRuntimeConfig.m3eDefaultSemester);
             if (chosen == null) {
@@ -711,6 +723,7 @@ public final class M3eTodayScreen implements M3eScreen {
                     exams = new ArrayList<>(examRes.data);
                     examsError = null;
                     cachedExams = termsRes.fromCache || examRes.fromCache;
+                    recordStaleFallback(examRes, force, refreshErrorToastShown);
                 } else {
                     examsError = (examRes != null && !TextUtils.isEmpty(examRes.errorMessage))
                             ? examRes.errorMessage
@@ -725,14 +738,28 @@ public final class M3eTodayScreen implements M3eScreen {
         });
     }
 
+    private void recordStaleFallback(TdtuM3eModels.ApiResult<?> res, boolean force, boolean[] toastShown) {
+        if (res != null && res.isStaleFallback()) {
+            staleFallbackError = res.staleError;
+            if (force) {
+                maybeShowRefreshErrorToast(toastShown, res.staleError);
+            }
+        }
+    }
+
     private void maybeShowRefreshErrorToast(boolean[] toastShown, TdtuM3eModels.ApiResult<?> res) {
+        String msg = (res != null && !TextUtils.isEmpty(res.errorMessage))
+                ? res.errorMessage
+                : TdtuM3eStrings.get("error_generic");
+        maybeShowRefreshErrorToast(toastShown, msg);
+    }
+
+    private void maybeShowRefreshErrorToast(boolean[] toastShown, String message) {
         if (toastShown[0] || host == null) {
             return;
         }
         toastShown[0] = true;
-        String msg = (res != null && !TextUtils.isEmpty(res.errorMessage))
-                ? res.errorMessage
-                : TdtuM3eStrings.get("error_generic");
+        String msg = !TextUtils.isEmpty(message) ? message : TdtuM3eStrings.get("error_generic");
         host.showToast(msg);
     }
 
@@ -771,12 +798,15 @@ public final class M3eTodayScreen implements M3eScreen {
         staggerTargets.add(topBar);
 
         if (loggedIn && hasCachedFallback()) {
-            String hint = TdtuM3eStrings.get("cached_offline_hint");
-            if (!hint.isEmpty()) {
-                TextView cacheTv = M3eTypography.text(
-                        ctx, hint, M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant);
-                cacheTv.setPadding(M3eComponents.dp(ctx, 4), M3eComponents.dp(ctx, 4), 0, 0);
-                content.addView(cacheTv, M3eComponents.matchWrap());
+            View cacheHint = M3eScreenKit.buildStaleHintBanner(
+                    ctx,
+                    scheme,
+                    staleFallbackError,
+                    !staleFallbackError.isEmpty() ? v -> loadData(true) : null
+            );
+            if (cacheHint != null) {
+                content.addView(cacheHint, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, M3eComponents.dp(ctx, 4), 0, 0));
             }
         }
 
@@ -1166,7 +1196,10 @@ public final class M3eTodayScreen implements M3eScreen {
 
         if (timetableError != null && timetableBundle == null) {
             TextView errTitle = M3eTypography.text(
-                    ctx, TdtuM3eStrings.get("error_generic"), M3eTypography.Role.TITLE_MEDIUM, scheme.onPrimaryContainer);
+                    ctx,
+                    !TextUtils.isEmpty(timetableError) ? timetableError : TdtuM3eStrings.get("error_generic"),
+                    M3eTypography.Role.TITLE_MEDIUM,
+                    scheme.onPrimaryContainer);
             inner.addView(errTitle);
             TextView retryBtn = buildInlinePillButton(
                     TdtuM3eStrings.get("retry"), scheme.primary, scheme.onPrimary, v -> loadData(true));

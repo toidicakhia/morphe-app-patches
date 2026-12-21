@@ -651,28 +651,120 @@ public final class M3eScreenKit {
         return card;
     }
 
+    public static String resolveErrorTitle(String errMsg) {
+        if (errMsg == null) {
+            return TdtuM3eStrings.get("error_title_generic");
+        }
+        String trimmed = errMsg.trim();
+        if (trimmed.isEmpty()) {
+            return TdtuM3eStrings.get("error_title_generic");
+        }
+        if (trimmed.equals(TdtuM3eStrings.get("error_timeout"))) {
+            return TdtuM3eStrings.get("error_title_timeout");
+        }
+        String serverDownTpl = TdtuM3eStrings.get("error_server_down");
+        int pctIdx = serverDownTpl.indexOf("%d");
+        String serverDownPrefix = pctIdx >= 0 ? serverDownTpl.substring(0, pctIdx) : serverDownTpl;
+        if ((!serverDownPrefix.isEmpty() && trimmed.startsWith(serverDownPrefix))
+                || trimmed.contains("HTTP 5")
+                || trimmed.equals(TdtuM3eStrings.get("error_server_unreachable"))
+                || trimmed.equals(TdtuM3eStrings.get("error_rate_limited"))) {
+            return TdtuM3eStrings.get("error_title_server");
+        }
+        if (trimmed.equals(TdtuM3eStrings.get("error_network"))
+                || trimmed.equals(TdtuM3eStrings.get("error_captive_portal"))
+                || trimmed.equals(TdtuM3eStrings.get("error_ssl"))) {
+            return TdtuM3eStrings.get("error_title_offline");
+        }
+        return TdtuM3eStrings.get("error_title_generic");
+    }
+
     public static View buildErrorCard(
             Context ctx,
             M3eColorScheme scheme,
             String errMsg,
             View.OnClickListener onRetry
     ) {
+        String resolvedMsg = !TextUtils.isEmpty(errMsg) ? errMsg : TdtuM3eStrings.get("error_generic");
         LinearLayout card = M3eComponents.col(ctx);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = M3eComponents.dp(ctx, 24);
         card.setPadding(pad, pad, pad, pad);
         card.setBackground(M3eShapes.roundedRect(ctx, scheme.errorContainer, 28f));
+        M3eShapes.ExpressiveShapeView badge = new M3eShapes.ExpressiveShapeView(
+                ctx, M3eShapes.ShapeType.COOKIE_7, scheme.error);
+        badge.setIcon(M3eIcons.get(ctx, M3eIcons.Icon.ERROR, 24f, scheme.onError), 0.48f);
+        card.addView(badge, new LinearLayout.LayoutParams(
+                M3eComponents.dp(ctx, 56), M3eComponents.dp(ctx, 56)));
+        TextView title = M3eTypography.text(
+                ctx, resolveErrorTitle(resolvedMsg), M3eTypography.Role.TITLE_MEDIUM, scheme.onErrorContainer);
+        title.setGravity(Gravity.CENTER);
+        card.addView(title, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 12), 0, 0));
         TextView tv = M3eTypography.text(
                 ctx,
-                !TextUtils.isEmpty(errMsg) ? errMsg : TdtuM3eStrings.get("error_generic"),
+                resolvedMsg,
                 M3eTypography.Role.BODY_MEDIUM,
-                scheme.onErrorContainer
+                M3eColorScheme.withAlpha(scheme.onErrorContainer, 220)
         );
         tv.setGravity(Gravity.CENTER);
-        card.addView(tv, M3eComponents.matchWrap());
+        card.addView(tv, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 4), 0, 0));
         TextView btn = createPillButton(ctx, TdtuM3eStrings.get("retry"), scheme.error, scheme.onError, onRetry);
         card.addView(btn, M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(ctx, 14), 0, 0));
         return card;
+    }
+
+    public static View buildStaleHintBanner(
+            Context ctx,
+            M3eColorScheme scheme,
+            String staleError,
+            View.OnClickListener onRetry
+    ) {
+        String trimmedError = staleError != null ? staleError.trim() : "";
+        if (trimmedError.isEmpty()) {
+            String hint = TdtuM3eStrings.get("cached_offline_hint");
+            if (hint.isEmpty()) {
+                return null;
+            }
+            TextView cacheTv = M3eTypography.text(
+                    ctx, hint, M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant);
+            cacheTv.setPadding(M3eComponents.dp(ctx, 4), M3eComponents.dp(ctx, 4), M3eComponents.dp(ctx, 4), 0);
+            return cacheTv;
+        }
+        LinearLayout banner = M3eComponents.hRow(ctx);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        int hPad = M3eComponents.dp(ctx, 12);
+        int vPad = M3eComponents.dp(ctx, 6);
+        banner.setPadding(hPad, vPad, onRetry != null ? M3eComponents.dp(ctx, 6) : hPad, vPad);
+        banner.setBackground(M3eShapes.roundedRect(ctx, scheme.surfaceContainerHigh, 16f));
+
+        ImageView icon = new ImageView(ctx);
+        icon.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.ERROR, 16f, scheme.error));
+        banner.addView(icon, M3eComponents.marginLp(
+                M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 16),
+                0, 0, M3eComponents.dp(ctx, 8), 0));
+
+        TextView msg = M3eTypography.text(
+                ctx,
+                TdtuM3eStrings.format("error_cached_fallback_fmt", trimmedError),
+                M3eTypography.Role.BODY_SMALL,
+                scheme.onSurfaceVariant
+        );
+        msg.setMaxLines(2);
+        msg.setEllipsize(TextUtils.TruncateAt.END);
+        banner.addView(msg, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        if (onRetry != null) {
+            TextView retryBtn = createPillButton(
+                    ctx, TdtuM3eStrings.get("retry"),
+                    scheme.errorContainer, scheme.onErrorContainer, onRetry);
+            M3eTypography.apply(retryBtn, M3eTypography.Role.LABEL_MEDIUM, scheme.onErrorContainer);
+            retryBtn.setPadding(
+                    M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 8),
+                    M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 8));
+            banner.addView(retryBtn, M3eComponents.marginLp(
+                    WRAP, WRAP, M3eComponents.dp(ctx, 8), 0, 0, 0));
+        }
+        return banner;
     }
 
     public static View buildGuestCard(

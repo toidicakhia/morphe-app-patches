@@ -180,6 +180,7 @@ public final class M3eCampusScreen implements M3eScreen {
     private boolean loadingTuition = false;
     private String tuitionError = "";
     private String ledgerError = "";
+    private String tuitionStaleError = "";
     private final M3eTuitionRenderer tuitionRenderer = new M3eTuitionRenderer();
     private String profileError = "";
     private int lastSubScrollMode = -1;
@@ -191,6 +192,7 @@ public final class M3eCampusScreen implements M3eScreen {
     private DrlBundle drlBundle;
     private boolean loadingDrl = false;
     private String drlError = "";
+    private String drlStaleError = "";
     private final M3eDrlRenderer drlRenderer = new M3eDrlRenderer();
 
     // Profile sub-screen tab: 0=Học vụ, 1=Cá nhân, 2=Gia đình, 3=Quyết định
@@ -416,6 +418,7 @@ public final class M3eCampusScreen implements M3eScreen {
         loadingTuition = false;
         tuitionError = "";
         ledgerError = "";
+        tuitionStaleError = "";
         profileError = "";
         lastSubScrollMode = -1;
         savedSubScrollY = 0;
@@ -426,6 +429,7 @@ public final class M3eCampusScreen implements M3eScreen {
         drlBundle = null;
         loadingDrl = false;
         drlError = "";
+        drlStaleError = "";
 
         profileTab = 0;
         familyList.clear();
@@ -959,6 +963,7 @@ public final class M3eCampusScreen implements M3eScreen {
                                 selectedDrlTerm = br.data.activeTerm;
                             }
                             drlBundle = br.data;
+                            drlStaleError = br.isStaleFallback() ? br.staleError : "";
                             if (mode == MODE_HUB) {
                                 scheduleHubRender();
                             }
@@ -2034,6 +2039,22 @@ public final class M3eCampusScreen implements M3eScreen {
                         })
         );
 
+        if (!tuitionStaleError.isEmpty()) {
+            View banner = M3eScreenKit.buildStaleHintBanner(
+                    activity, scheme, tuitionStaleError,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            loadTuitionData(true);
+                        }
+                    });
+            if (banner != null) {
+                content.addView(banner, M3eComponents.marginLp(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        0, 0, 0, M3eComponents.dp(activity, 12)));
+            }
+        }
+
         M3eTuitionRenderer.TuitionViewState state = new M3eTuitionRenderer.TuitionViewState(
                 tuitionTab,
                 loadingTuition,
@@ -2087,6 +2108,8 @@ public final class M3eCampusScreen implements M3eScreen {
         loadingTuition = true;
         tuitionError = "";
         ledgerError = "";
+        tuitionStaleError = "";
+        final boolean[] toastShown = new boolean[]{false};
         if (mode == MODE_TUITION && tuitionSummary == null && accountLedger.isEmpty()) {
             renderTuition();
         }
@@ -2100,6 +2123,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 if (result != null && result.ok && result.data != null) {
                     accountLedger = new ArrayList<>(result.data);
                     ledgerError = "";
+                    recordTuitionStale(result, force, toastShown);
                 } else if (result != null && result.unauthorized401) {
                     ledgerError = TdtuM3eStrings.get("error_unauthorized");
                 } else {
@@ -2126,7 +2150,8 @@ public final class M3eCampusScreen implements M3eScreen {
                     } else if (result != null && !result.ok) {
                         tuitionError = !result.errorMessage.isEmpty()
                                 ? result.errorMessage : TdtuM3eStrings.get("error_generic");
-                        if (force && hasCached && mode == MODE_TUITION && hostActions != null) {
+                        if (force && hasCached && mode == MODE_TUITION && !toastShown[0] && hostActions != null) {
+                            toastShown[0] = true;
                             hostActions.showToast(tuitionError);
                         }
                     } else {
@@ -2137,11 +2162,12 @@ public final class M3eCampusScreen implements M3eScreen {
                     }
                     return;
                 }
+                recordTuitionStale(result, force, toastShown);
                 tuitionTerms = new ArrayList<>(result.data);
                 if (selectedTuitionTerm == null) {
                     selectedTuitionTerm = M3eScreenKit.pickActiveTerm(tuitionTerms);
                 }
-                loadSelectedTuitionTerm(force, acctGen, tGen);
+                loadSelectedTuitionTerm(force, acctGen, tGen, toastShown);
             }
         });
     }
@@ -2167,7 +2193,19 @@ public final class M3eCampusScreen implements M3eScreen {
         }
     }
 
-    private void loadSelectedTuitionTerm(final boolean force, final int acctGen, final int tGen) {
+    private void recordTuitionStale(ApiResult<?> r, boolean force, boolean[] toastShown) {
+        if (r != null && r.isStaleFallback()) {
+            tuitionStaleError = r.staleError;
+            if (force && !toastShown[0] && mode == MODE_TUITION && hostActions != null) {
+                toastShown[0] = true;
+                hostActions.showToast(r.staleError);
+            }
+        }
+    }
+
+    private void loadSelectedTuitionTerm(
+            final boolean force, final int acctGen, final int tGen, final boolean[] toastShown
+    ) {
         if (selectedTuitionTerm == null) {
             loadingTuition = false;
             return;
@@ -2198,7 +2236,9 @@ public final class M3eCampusScreen implements M3eScreen {
                                 || !tuitionPaymentBatches.isEmpty();
                         if (!hasAnyData) {
                             tuitionError = firstError[0];
-                        } else if (force && !unauthorizedSeen[0] && mode == MODE_TUITION && hostActions != null) {
+                        } else if (force && !unauthorizedSeen[0] && !toastShown[0]
+                                && mode == MODE_TUITION && hostActions != null) {
+                            toastShown[0] = true;
                             hostActions.showToast(firstError[0]);
                         }
                     }
@@ -2216,6 +2256,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
                 if (r != null && r.ok) {
                     tuitionSummary = r.data;
+                    recordTuitionStale(r, force, toastShown);
                 } else {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
@@ -2230,6 +2271,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
                 if (r != null && r.ok && r.data != null) {
                     tuitionDetails = new ArrayList<>(r.data);
+                    recordTuitionStale(r, force, toastShown);
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
@@ -2245,6 +2287,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 if (r != null && r.ok && r.data != null) {
                     tuitionReceipts = new ArrayList<>(r.data.receipts);
                     tuitionPaymentGuideHtml = r.data.paymentGuideHtml;
+                    recordTuitionStale(r, force, toastShown);
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
@@ -2259,6 +2302,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
                 if (r != null && r.ok && r.data != null) {
                     tuitionUnbilled = new ArrayList<>(r.data);
+                    recordTuitionStale(r, force, toastShown);
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
@@ -2273,6 +2317,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
                 if (r != null && r.ok && r.data != null) {
                     tuitionPaymentBatches = new ArrayList<>(r.data);
+                    recordTuitionStale(r, force, toastShown);
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
@@ -2320,11 +2365,12 @@ public final class M3eCampusScreen implements M3eScreen {
                                 tuitionPaymentGuideHtml = "";
                                 tuitionPaymentBatches.clear();
                                 tuitionError = "";
+                                tuitionStaleError = "";
                                 final int acctGen = dataGeneration;
                                 final int tGen = ++tuitionGen;
                                 loadingTuition = true;
                                 renderTuition();
-                                loadSelectedTuitionTerm(true, acctGen, tGen);
+                                loadSelectedTuitionTerm(true, acctGen, tGen, new boolean[]{false});
                                 break;
                             }
                         }
@@ -2359,6 +2405,22 @@ public final class M3eCampusScreen implements M3eScreen {
                 && subContainer.getChildAt(0) instanceof ScrollView)
                 ? (ScrollView) subContainer.getChildAt(0) : null;
 
+        if (!drlStaleError.isEmpty()) {
+            View banner = M3eScreenKit.buildStaleHintBanner(
+                    activity, scheme, drlStaleError,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            loadDrlData(true);
+                        }
+                    });
+            if (banner != null) {
+                content.addView(banner, M3eComponents.marginLp(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        0, 0, 0, M3eComponents.dp(activity, 12)));
+            }
+        }
+
         drlRenderer.render(
                 activity,
                 scheme,
@@ -2392,6 +2454,7 @@ public final class M3eCampusScreen implements M3eScreen {
         final int dGen = ++drlGen;
         loadingDrl = true;
         drlError = "";
+        drlStaleError = "";
         if (mode == MODE_DRL && drlBundle == null) {
             renderDrl();
         }
@@ -2409,6 +2472,10 @@ public final class M3eCampusScreen implements M3eScreen {
                         selectedDrlTerm = br.data.activeTerm;
                     }
                     drlBundle = br.data;
+                    drlStaleError = br.isStaleFallback() ? br.staleError : "";
+                    if (force && br.isStaleFallback() && mode == MODE_DRL && hostActions != null) {
+                        hostActions.showToast(br.staleError);
+                    }
                 } else if (br != null && br.unauthorized401) {
                     handleUnauthorized();
                     drlError = TdtuM3eStrings.get("error_unauthorized");
@@ -2445,6 +2512,7 @@ public final class M3eCampusScreen implements M3eScreen {
                             if (t.nhhk.equals(option.value)) {
                                 selectedDrlTerm = t;
                                 drlBundle = null;
+                                drlStaleError = "";
                                 drlRenderer.resetAnimatedTerm();
                                 drlRenderer.cancelHeroAnimator();
                                 loadDrlData(true);

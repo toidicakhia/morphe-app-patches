@@ -459,6 +459,19 @@ public final class M3eTuitionRenderer {
             TuitionViewState state,
             final Callbacks callbacks
     ) {
+        if (!state.tuitionError.isEmpty()
+                && isEmpty(state.receipts)
+                && isEmpty(state.batches)
+                && state.paymentGuideHtml.isEmpty()) {
+            content.addView(M3eScreenKit.buildErrorCard(activity, scheme, state.tuitionError,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            callbacks.onRetry();
+                        }
+                    }));
+            return;
+        }
         int receiptCount = state.receipts != null ? state.receipts.size() : 0;
         content.addView(sectionHeader(
                 activity, scheme,

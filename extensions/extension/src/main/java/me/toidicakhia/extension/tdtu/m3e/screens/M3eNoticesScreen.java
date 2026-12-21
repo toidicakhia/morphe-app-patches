@@ -817,6 +817,9 @@ public final class M3eNoticesScreen implements M3eScreen {
             }
             errors[FILTER_ALL] = null;
             if (activeFilter == FILTER_ALL) {
+                if (force && res.isStaleFallback() && host != null) {
+                    host.showToast(res.staleError);
+                }
                 renderHeader();
                 renderTopicRail();
                 renderList();
@@ -901,6 +904,9 @@ public final class M3eNoticesScreen implements M3eScreen {
                 newsHasMore = res.data.size() >= NEWS_PAGE_SIZE;
                 errors[FILTER_NEWS] = null;
                 if (activeFilter == FILTER_NEWS) {
+                    if (force && res.isStaleFallback() && host != null) {
+                        host.showToast(res.staleError);
+                    }
                     renderHeader();
                     renderList();
                 }
@@ -969,6 +975,9 @@ public final class M3eNoticesScreen implements M3eScreen {
             }
             errors[filter] = null;
             if (filter == activeFilter) {
+                if (force && res.isStaleFallback() && host != null) {
+                    host.showToast(res.staleError);
+                }
                 renderHeader();
                 renderList();
             }
