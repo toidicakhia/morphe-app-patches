@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.9** (`main`) · **248 patches** across **20 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.9** (`main`) · **261 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -462,10 +462,23 @@
 
 | Patch | Details |
 |---|---|
+| **Block installed-app list upload** | Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022. |
+| **Block Wi-Fi password upload** | Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint. |
 | **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
+| **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |
+| **Disable background daemon** | Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive. |
+| **Disable in-app update check** | Skips the Play Core update check and update prompts on startup. |
+| **Disable push notifications** | Drops incoming Firebase push messages, token refreshes and local random push scheduling. |
+| **Follow system dark mode** | Removes the forced light-mode override so the app follows the system dark mode setting. |
+| **Harden exported components** | Marks exported activities, services, receivers and providers other than the launcher activity as not exported. |
+| **Hide root status** | Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters. |
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages. |
+| **Skip foreground splash screen** | Skips the hot foreground splash activity that shows ads when returning to the app. |
+| **Skip rating and in-app review prompts** | Suppresses the automatic Play Store rating / in-app review prompt after connecting. |
+| **Skip region check** | Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog. |
+| **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |

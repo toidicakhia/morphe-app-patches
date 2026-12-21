@@ -386,6 +386,74 @@
       "options": []
     },
     {
+      "name": "Block Wi-Fi password upload",
+      "description": "Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block installed-app list upload",
+      "description": "Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block product ad banners",
       "description": "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
       "default": true,
@@ -2754,6 +2822,40 @@
       "options": []
     },
     {
+      "name": "Disable ad SDK components",
+      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable all telemetry",
       "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied.",
       "default": true,
@@ -3116,6 +3218,40 @@
       "options": []
     },
     {
+      "name": "Disable background daemon",
+      "description": "Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable daily reminders",
       "description": "Stops Locket's scheduled daily reminder notifications. Applies after restart.",
       "default": true,
@@ -3184,6 +3320,40 @@
       "options": []
     },
     {
+      "name": "Disable in-app update check",
+      "description": "Skips the Play Core update check and update prompts on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable in-app update prompts",
       "description": "Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version.",
       "default": true,
@@ -3244,6 +3414,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable push notifications",
+      "description": "Drops incoming Firebase push messages, token refreshes and local random push scheduling.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -4317,6 +4521,40 @@
       "options": []
     },
     {
+      "name": "Follow system dark mode",
+      "description": "Removes the forced light-mode override so the app follows the system dark mode setting.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Force OkHttp engine",
       "description": "Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.",
       "default": false,
@@ -4691,6 +4929,40 @@
       "options": []
     },
     {
+      "name": "Harden exported components",
+      "description": "Marks exported activities, services, receivers and providers other than the launcher activity as not exported.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Gold subscribe button",
       "description": "Hides the Subscribe-to-Gold button in menus. Applies after restart.",
       "default": true,
@@ -4888,6 +5160,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide root status",
+      "description": "Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -7656,6 +7962,40 @@
       "options": []
     },
     {
+      "name": "Skip foreground splash screen",
+      "description": "Skips the hot foreground splash activity that shows ads when returning to the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -7700,6 +8040,40 @@
       ]
     },
     {
+      "name": "Skip rating and in-app review prompts",
+      "description": "Suppresses the automatic Play Store rating / in-app review prompt after connecting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip redundant video crop",
       "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. An optional toggle fits videos uncropped inside the square instead of centre-cropping.",
       "default": true,
@@ -7727,6 +8101,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip region check",
+      "description": "Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -7978,6 +8386,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof device identifiers",
+      "description": "Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

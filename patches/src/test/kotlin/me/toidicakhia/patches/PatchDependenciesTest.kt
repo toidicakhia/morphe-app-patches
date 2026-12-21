@@ -76,11 +76,24 @@ import me.toidicakhia.patches.tdtu.ui.tdtuSettingsMenuPatch
 import me.toidicakhia.patches.tdtu.ui.tdtuSettingsTileResourcePatch
 import me.toidicakhia.patches.universalcopy.bypassPairIpPatch
 import me.toidicakhia.patches.universalcopy.removeInternetPermissionPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockAppListUploadPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockKeySharePatch
 import me.toidicakhia.patches.wifikey.wifiKeyBypassSslPinningPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableAdSdkComponentsPatch
 import me.toidicakhia.patches.wifikey.wifiKeyDisableAnalyticsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableDaemonPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisablePushNotificationsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableUpdateCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeyFollowSystemDarkModePatch
+import me.toidicakhia.patches.wifikey.wifiKeyHardenExportedComponentsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyHideRootStatusPatch
 import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
 import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipReviewPromptsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySpoofDeviceIdentifiersPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
 import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
@@ -154,7 +167,12 @@ class PatchDependenciesTest {
     @Test
     fun `wifikey user-facing patches depend on wifiKeySignatureCheckPatch and shared MicroG resource patch`() {
         listOf(wifiKeyBypassSslPinningPatch, wifiKeyDisableAnalyticsPatch, wifiKeyMicroGSupportPatch,
-            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch).forEach { patch ->
+            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch,
+            wifiKeyBlockAppListUploadPatch, wifiKeyBlockKeySharePatch, wifiKeyDisableAdSdkComponentsPatch,
+            wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
+            wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
+            wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
+            wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
                 "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch")
         }
