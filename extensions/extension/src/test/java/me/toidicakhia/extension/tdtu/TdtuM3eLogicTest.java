@@ -13,8 +13,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.InterruptedIOException;
 import java.lang.reflect.Field;
 import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
@@ -2409,44 +2412,58 @@ class TdtuM3eLogicTest {
 
     @Test
     void testClassifyThrowableAndHttpStatus() {
-        TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_EN);
+        String prev = TdtuM3eStrings.getLanguage();
         try {
-            assertEquals(TdtuM3eStrings.get("error_timeout"),
-                    TdtuM3eApiClient.classifyThrowable(new SocketTimeoutException("read timed out")));
-            assertEquals(TdtuM3eStrings.get("error_timeout"),
-                    TdtuM3eApiClient.classifyThrowable(new RuntimeException(new SocketTimeoutException("read timed out"))));
-            assertEquals(TdtuM3eStrings.get("error_network"),
-                    TdtuM3eApiClient.classifyThrowable(new UnknownHostException("mobile-api.tdtu.edu.vn")));
-            assertEquals(TdtuM3eStrings.get("error_ssl"),
-                    TdtuM3eApiClient.classifyThrowable(new SSLHandshakeException("handshake failed")));
-            assertEquals(TdtuM3eStrings.get("error_server_unreachable"),
-                    TdtuM3eApiClient.classifyThrowable(new ConnectException("connection refused")));
-            assertEquals(TdtuM3eStrings.get("error_network"),
-                    TdtuM3eApiClient.classifyThrowable(null));
+            for (String lang : new String[]{TdtuM3eStrings.LANG_VI, TdtuM3eStrings.LANG_EN}) {
+                TdtuM3eStrings.setLanguage(lang);
+                assertEquals(TdtuM3eStrings.get("error_timeout"),
+                        TdtuM3eApiClient.classifyThrowable(new SocketTimeoutException("read timed out")), lang);
+                assertEquals(TdtuM3eStrings.get("error_timeout"),
+                        TdtuM3eApiClient.classifyThrowable(new InterruptedIOException("interrupted")), lang);
+                assertEquals(TdtuM3eStrings.get("error_timeout"),
+                        TdtuM3eApiClient.classifyThrowable(new RuntimeException(new SocketTimeoutException("read timed out"))), lang);
+                assertEquals(TdtuM3eStrings.get("error_network"),
+                        TdtuM3eApiClient.classifyThrowable(new UnknownHostException("mobile-api.tdtu.edu.vn")), lang);
+                assertEquals(TdtuM3eStrings.get("error_ssl"),
+                        TdtuM3eApiClient.classifyThrowable(new SSLHandshakeException("handshake failed")), lang);
+                assertEquals(TdtuM3eStrings.get("error_server_unreachable"),
+                        TdtuM3eApiClient.classifyThrowable(new ConnectException("connection refused")), lang);
+                assertEquals(TdtuM3eStrings.get("error_server_unreachable"),
+                        TdtuM3eApiClient.classifyThrowable(new NoRouteToHostException("no route")), lang);
+                assertEquals(TdtuM3eStrings.get("error_server_unreachable"),
+                        TdtuM3eApiClient.classifyThrowable(new SocketException("reset")), lang);
+                assertEquals(TdtuM3eStrings.get("error_network"),
+                        TdtuM3eApiClient.classifyThrowable(null), lang);
 
-            // Cyclic cause chain terminates cleanly
-            RuntimeException cycleA = new RuntimeException("a");
-            RuntimeException cycleB = new RuntimeException("b", cycleA);
-            cycleA.initCause(cycleB);
-            assertEquals(TdtuM3eStrings.get("error_network"), TdtuM3eApiClient.classifyThrowable(cycleA));
+                // Cyclic cause chain terminates cleanly
+                RuntimeException cycleA = new RuntimeException("a");
+                RuntimeException cycleB = new RuntimeException("b", cycleA);
+                cycleA.initCause(cycleB);
+                assertEquals(TdtuM3eStrings.get("error_network"), TdtuM3eApiClient.classifyThrowable(cycleA), lang);
 
-            assertEquals(TdtuM3eStrings.format("error_server_down", 503), TdtuM3eApiClient.classifyHttpStatus(503));
-            assertEquals(TdtuM3eStrings.get("error_timeout"), TdtuM3eApiClient.classifyHttpStatus(504));
-            assertEquals(TdtuM3eStrings.get("error_timeout"), TdtuM3eApiClient.classifyHttpStatus(408));
-            assertEquals(TdtuM3eStrings.get("error_rate_limited"), TdtuM3eApiClient.classifyHttpStatus(429));
-            assertEquals(TdtuM3eStrings.get("error_unauthorized"), TdtuM3eApiClient.classifyHttpStatus(401));
-            assertEquals(TdtuM3eStrings.get("error_generic"), TdtuM3eApiClient.classifyHttpStatus(404));
+                assertEquals(TdtuM3eStrings.format("error_server_down", 500), TdtuM3eApiClient.classifyHttpStatus(500), lang);
+                assertEquals(TdtuM3eStrings.format("error_server_down", 502), TdtuM3eApiClient.classifyHttpStatus(502), lang);
+                assertEquals(TdtuM3eStrings.format("error_server_down", 503), TdtuM3eApiClient.classifyHttpStatus(503), lang);
+                assertEquals(TdtuM3eStrings.get("error_timeout"), TdtuM3eApiClient.classifyHttpStatus(504), lang);
+                assertEquals(TdtuM3eStrings.get("error_timeout"), TdtuM3eApiClient.classifyHttpStatus(408), lang);
+                assertEquals(TdtuM3eStrings.get("error_rate_limited"), TdtuM3eApiClient.classifyHttpStatus(429), lang);
+                assertEquals(TdtuM3eStrings.get("error_unauthorized"), TdtuM3eApiClient.classifyHttpStatus(401), lang);
+                assertEquals(TdtuM3eStrings.get("error_generic"), TdtuM3eApiClient.classifyHttpStatus(403), lang);
+                assertEquals(TdtuM3eStrings.get("error_generic"), TdtuM3eApiClient.classifyHttpStatus(404), lang);
+            }
 
             assertFalse(TdtuM3eApiClient.isOutageFailure(401, null));
             assertFalse(TdtuM3eApiClient.isOutageFailure(404, null));
             assertFalse(TdtuM3eApiClient.isOutageFailure(400, null));
+            assertTrue(TdtuM3eApiClient.isOutageFailure(500, null));
+            assertTrue(TdtuM3eApiClient.isOutageFailure(502, null));
             assertTrue(TdtuM3eApiClient.isOutageFailure(503, null));
             assertTrue(TdtuM3eApiClient.isOutageFailure(408, null));
             assertTrue(TdtuM3eApiClient.isOutageFailure(429, null));
             assertTrue(TdtuM3eApiClient.isOutageFailure(-1, new SocketTimeoutException()));
             assertFalse(TdtuM3eApiClient.isOutageFailure(-1, new java.io.IOException("Response exceeds 2 MiB limit")));
         } finally {
-            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
+            TdtuM3eStrings.setLanguage(prev);
         }
     }
 
@@ -2512,6 +2529,24 @@ class TdtuM3eLogicTest {
         assertEquals(Integer.valueOf(42), wrapped.data);
         assertTrue(wrapped.isStaleFallback());
         assertEquals("timeout", wrapped.staleError);
+
+        TdtuM3eModels.ApiResult<Integer> wrappedNull = TdtuM3eModels.ApiResult.wrap(42, null);
+        assertTrue(wrappedNull.ok);
+        assertFalse(wrappedNull.fromCache);
+        assertFalse(wrappedNull.isStaleFallback());
+        assertEquals(Integer.valueOf(42), wrappedNull.data);
+        assertEquals("", wrappedNull.staleError);
+        assertEquals("", wrappedNull.errorMessage);
+
+        TdtuM3eModels.ApiResult<String> compat =
+                new TdtuM3eModels.ApiResult<>(true, false, "ok", "", true);
+        assertTrue(compat.ok);
+        assertFalse(compat.unauthorized401);
+        assertEquals("ok", compat.data);
+        assertEquals("", compat.errorMessage);
+        assertTrue(compat.fromCache);
+        assertFalse(compat.isStaleFallback());
+        assertEquals("", compat.staleError);
     }
 
     @Test
@@ -2688,5 +2723,63 @@ class TdtuM3eLogicTest {
         assertTrue(swrFallback.ok && swrFallback.fromCache && swrFallback.isStaleFallback());
         assertEquals("timeout", swrFallback.staleError);
         assertEquals("cached", swrFallback.data);
+    }
+
+    @Test
+    void testHostOutageCircuitBreakerZeroAndNegativeTimestamps() {
+        TdtuM3eApiClient.resetHostCircuitForTest();
+        try {
+            String zeroUrl = "https://mobile-api.tdtu.edu.vn/TDT/zero-ts";
+            TdtuM3eApiClient.recordHostOutageForTest(zeroUrl, "err-0-a", 0L);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(zeroUrl, false, 0L));
+            // Decay across 35s from nowMs = 0L must reset the prior failure (requires boolean sentinel).
+            TdtuM3eApiClient.recordHostOutageForTest(zeroUrl, "err-0-b", 35_000L);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(zeroUrl, false, 35_000L));
+            TdtuM3eApiClient.recordHostOutageForTest(zeroUrl, "err-0-c", 36_000L);
+            assertEquals("err-0-c", TdtuM3eApiClient.checkHostOutageForTest(zeroUrl, false, 37_000L));
+
+            // Negative monotonic timestamps (valid for System.nanoTime() deltas/wraps).
+            String negUrl = "https://studentnews.tdtu.edu.vn/APIMobile/neg-ts";
+            long neg = -50_000L;
+            TdtuM3eApiClient.recordHostOutageForTest(negUrl, "neg-1", neg);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(negUrl, false, neg));
+            TdtuM3eApiClient.recordHostOutageForTest(negUrl, "neg-2", neg + 1_000L);
+            assertEquals("neg-2", TdtuM3eApiClient.checkHostOutageForTest(negUrl, false, neg + 2_000L));
+            // Force burst dedup active inside 5s window, lifted after.
+            assertEquals("neg-2", TdtuM3eApiClient.checkHostOutageForTest(negUrl, true, neg + 3_000L));
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(negUrl, true, neg + 6_500L));
+            assertEquals("neg-2", TdtuM3eApiClient.checkHostOutageForTest(negUrl, false, neg + 6_500L));
+            // Cooldown expires at neg + 31_000L.
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(negUrl, false, neg + 32_000L));
+        } finally {
+            TdtuM3eApiClient.resetHostCircuitForTest();
+        }
+    }
+
+    @Test
+    void testFirstStaleOrErrorAndAcceptableJsonResponse() {
+        TdtuM3eModels.ApiResult<String> fresh = TdtuM3eModels.ApiResult.success("fresh", false);
+        TdtuM3eModels.ApiResult<String> cached = TdtuM3eModels.ApiResult.success("cached", true);
+        TdtuM3eModels.ApiResult<String> unauth = TdtuM3eModels.ApiResult.unauthorized("expired");
+        TdtuM3eModels.ApiResult<String> err = TdtuM3eModels.ApiResult.error("HTTP 503");
+        TdtuM3eModels.ApiResult<String> stale = TdtuM3eModels.ApiResult.staleFallback("old", "timeout");
+
+        assertEquals("", TdtuM3eApiClient.firstStaleOrError());
+        assertEquals("", TdtuM3eApiClient.firstStaleOrError(null, fresh, cached, unauth));
+        assertEquals("HTTP 503", TdtuM3eApiClient.firstStaleOrError(null, fresh, unauth, err, stale));
+        assertEquals("timeout", TdtuM3eApiClient.firstStaleOrError(cached, stale, err));
+        // Non-stale ok result with staleError field should not trigger stale fallback.
+        TdtuM3eModels.ApiResult<String> nonStaleWithField = new TdtuM3eModels.ApiResult<>(
+                true, false, "x", "", false, "ignore-me");
+        assertEquals("", TdtuM3eApiClient.firstStaleOrError(nonStaleWithField));
+
+        assertTrue(TdtuM3eApiClient.isAcceptableJsonResponse("{\"ok\":true}"));
+        assertTrue(TdtuM3eApiClient.isAcceptableJsonResponse("  [1,2] "));
+        assertTrue(TdtuM3eApiClient.isAcceptableJsonResponse("\"str\""));
+        assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse(null));
+        assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse(""));
+        assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse("   "));
+        assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse("plain error body"));
+        assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse("<!DOCTYPE html><html>Login</html>"));
     }
 }

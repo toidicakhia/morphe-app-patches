@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -281,7 +282,7 @@ public final class TdtuSkillsApiClient {
                 }
                 String utf8 = res.asUtf8();
                 if (looksLikeCaptivePortalHtml(utf8)) {
-                    deliverIfGen(cb, ApiResult.<String>error(TdtuM3eStrings.get("error_network")), expectedGen);
+                    deliverIfGen(cb, ApiResult.<String>error(TdtuM3eStrings.get("error_captive_portal")), expectedGen);
                     return;
                 }
                 deliverIfGen(cb, ApiResult.success(TdtuSkillsModels.parseOpenCourseId(utf8), false), expectedGen);
@@ -414,7 +415,13 @@ public final class TdtuSkillsApiClient {
                         ? TdtuSkillsModels.parseAttendance(primaryRes.data)
                         : Collections.<SkillsAttendance>emptyList();
                 if (!primary.isEmpty()) {
-                    deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(primary), anyFromCache), expectedGen);
+                    List<SkillsAttendance> merged = mergeAndSortAttendance(primary);
+                    String staleErr = TdtuM3eApiClient.firstStaleError(primaryRes);
+                    deliverIfGen(cb,
+                            !staleErr.isEmpty()
+                                    ? ApiResult.staleFallback(merged, staleErr)
+                                    : ApiResult.success(merged, anyFromCache),
+                            expectedGen);
                     return;
                 }
 
@@ -437,7 +444,13 @@ public final class TdtuSkillsApiClient {
                 }
                 if (!coursesRes.ok) {
                     if (primaryRes.ok) {
-                        deliverIfGen(cb, ApiResult.success(Collections.<SkillsAttendance>emptyList(), anyFromCache), expectedGen);
+                        String staleErr = TdtuM3eApiClient.firstStaleError(primaryRes);
+                        List<SkillsAttendance> empty = Collections.emptyList();
+                        deliverIfGen(cb,
+                                !staleErr.isEmpty()
+                                        ? ApiResult.staleFallback(empty, staleErr)
+                                        : ApiResult.success(empty, anyFromCache),
+                                expectedGen);
                     } else {
                         deliverIfGen(cb, copyError(primaryRes), expectedGen);
                     }
@@ -452,7 +465,13 @@ public final class TdtuSkillsApiClient {
                     }
                 }
                 if (validCourses.isEmpty()) {
-                    deliverIfGen(cb, ApiResult.success(Collections.<SkillsAttendance>emptyList(), anyFromCache), expectedGen);
+                    String staleErr = TdtuM3eApiClient.firstStaleError(primaryRes, coursesRes);
+                    List<SkillsAttendance> empty = Collections.emptyList();
+                    deliverIfGen(cb,
+                            !staleErr.isEmpty()
+                                    ? ApiResult.staleFallback(empty, staleErr)
+                                    : ApiResult.success(empty, anyFromCache),
+                            expectedGen);
                     return;
                 }
                 if (validCourses.size() == 1) {
@@ -478,7 +497,13 @@ public final class TdtuSkillsApiClient {
                         anyFromCache = anyFromCache || attRes.fromCache;
                         appendEnrichedAttendance(collected, course, TdtuSkillsModels.parseAttendance(attRes.data));
                     }
-                    deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(collected), anyFromCache), expectedGen);
+                    List<SkillsAttendance> merged = mergeAndSortAttendance(collected);
+                    String staleErr = TdtuM3eApiClient.firstStaleError(attRes, primaryRes, coursesRes);
+                    deliverIfGen(cb,
+                            !staleErr.isEmpty()
+                                    ? ApiResult.staleFallback(merged, staleErr)
+                                    : ApiResult.success(merged, anyFromCache),
+                            expectedGen);
                     return;
                 }
 
@@ -486,6 +511,8 @@ public final class TdtuSkillsApiClient {
                 final AtomicInteger remaining = new AtomicInteger(validCourses.size());
                 final AtomicBoolean deliveredAuthError = new AtomicBoolean(false);
                 final AtomicBoolean anyCache = new AtomicBoolean(anyFromCache);
+                final AtomicReference<String> fanOutStale =
+                        new AtomicReference<>(TdtuM3eApiClient.firstStaleError(primaryRes, coursesRes));
                 final List<SkillsAttendance> collected = Collections.synchronizedList(new ArrayList<SkillsAttendance>());
                 for (final SkillsCourse course : validCourses) {
                     executor.execute(new Runnable() {
@@ -516,6 +543,9 @@ public final class TdtuSkillsApiClient {
                                 if (attRes.fromCache) {
                                     anyCache.set(true);
                                 }
+                                if (attRes.isStaleFallback()) {
+                                    fanOutStale.compareAndSet("", attRes.staleError);
+                                }
                                 appendEnrichedAttendance(collected, course, TdtuSkillsModels.parseAttendance(attRes.data));
                             }
                             if (remaining.decrementAndGet() == 0 && !deliveredAuthError.get()) {
@@ -523,7 +553,13 @@ public final class TdtuSkillsApiClient {
                                 synchronized (collected) {
                                     snapshot = new ArrayList<>(collected);
                                 }
-                                deliverIfGen(cb, ApiResult.success(mergeAndSortAttendance(snapshot), anyCache.get()), expectedGen);
+                                List<SkillsAttendance> merged = mergeAndSortAttendance(snapshot);
+                                String staleErr = fanOutStale.get();
+                                deliverIfGen(cb,
+                                        !staleErr.isEmpty()
+                                                ? ApiResult.staleFallback(merged, staleErr)
+                                                : ApiResult.success(merged, anyCache.get()),
+                                        expectedGen);
                             }
                         }
                     });
@@ -1140,7 +1176,7 @@ public final class TdtuSkillsApiClient {
                 || lower.startsWith("<body");
     }
 
-    private static <T> ApiResult<T> copyError(ApiResult<String> src) {
+    private static <T> ApiResult<T> copyError(ApiResult<?> src) {
         if (src.unauthorized401) {
             return ApiResult.unauthorized(src.errorMessage);
         }

@@ -97,7 +97,9 @@ public final class TdtuM3eApiClient {
 
     private static final class HostCircuitState {
         int consecutiveFailures;
+        boolean hasFailure;
         long lastFailureAtMs;
+        boolean open;
         long openUntilMs;
         long forceDedupUntilMs;
         String errorKey;
@@ -517,7 +519,8 @@ public final class TdtuM3eApiClient {
                     Bitmap bmp = decodeBitmapSafe(stale.data);
                     if (bmp != null && isCurrentGen(expectedGen)) {
                         avatarCache = new AvatarCacheEntry(scope, bmp);
-                        deliver(callback, ApiResult.success(bmp, true));
+                        String cause = !isBlank(res.error) ? res.error : TdtuM3eStrings.get("empty_data");
+                        deliver(callback, ApiResult.staleFallback(bmp, cause));
                         return;
                     }
                 }
@@ -718,7 +721,7 @@ public final class TdtuM3eApiClient {
             return ApiResult.success("", false);
         }
         if (looksLikeCaptivePortalHtml(trimmed)) {
-            return ApiResult.error(TdtuM3eStrings.get("error_network"));
+            return ApiResult.error(TdtuM3eStrings.get("error_captive_portal"));
         }
         try {
             if (trimmed.startsWith("{")) {
@@ -1740,7 +1743,7 @@ public final class TdtuM3eApiClient {
 
                 ApiResult<?> activeScores = primaryFetch.scoresRes;
                 ApiResult<?> activeActs = primaryFetch.actsRes;
-                String staleErr = firstStaleError(activeScores, activeActs, termsRes);
+                String staleErr = firstStaleOrError(activeScores, activeActs, termsRes);
 
                 if (!explicitTermRequested && isAutoPref && isDrlBundleEmpty(bundle)
                         && terms.size() >= 2 && activeTerm == terms.get(0)) {
@@ -1768,7 +1771,7 @@ public final class TdtuM3eApiClient {
                                 bundle = fallbackBundle;
                                 activeScores = fallbackFetch.scoresRes;
                                 activeActs = fallbackFetch.actsRes;
-                                staleErr = firstStaleError(activeScores, activeActs, termsRes);
+                                staleErr = firstStaleOrError(activeScores, activeActs, termsRes);
                                 anyFresh = anyFresh
                                         || !fallbackFetch.scoresRes.fromCache
                                         || (fallbackFetch.actsRes != null && fallbackFetch.actsRes.ok
@@ -1790,7 +1793,9 @@ public final class TdtuM3eApiClient {
                 if (deliveredStale && !anyFresh && !switchedFromStale && staleErr.isEmpty()) {
                     return;
                 }
-                ApiResult<DrlBundle> out = wrapMulti(bundle, fromCache, activeScores, activeActs, termsRes);
+                ApiResult<DrlBundle> out = !staleErr.isEmpty()
+                        ? ApiResult.staleFallback(bundle, staleErr)
+                        : ApiResult.success(bundle, fromCache);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -2122,11 +2127,12 @@ public final class TdtuM3eApiClient {
                 }
                 if (!latestRes.ok && !topicAllRes.ok) {
                     if (!deliveredStale) {
-                        deliver(callback, copyError(topicAllRes));
+                        ApiResult<?> errSrc = !isBlank(latestRes.errorMessage) ? latestRes : topicAllRes;
+                        deliver(callback, copyError(errSrc));
                     }
                     return;
                 }
-                String staleErr = firstStaleError(latestRes, topicAllRes);
+                String staleErr = firstStaleOrError(latestRes, topicAllRes);
                 boolean anyFresh = (latestRes.ok && !latestRes.fromCache)
                         || (topicAllRes.ok && !topicAllRes.fromCache);
                 if (deliveredStale && !anyFresh && staleErr.isEmpty()) {
@@ -2141,7 +2147,9 @@ public final class TdtuM3eApiClient {
                 boolean fromCache = (latestRes.ok && latestRes.fromCache)
                         || (topicAllRes.ok && topicAllRes.fromCache);
                 List<NoticeItem> merged = TdtuM3eModels.mergeNoticeLists(latest, topicAll);
-                ApiResult<List<NoticeItem>> out = wrapMulti(merged, fromCache, latestRes, topicAllRes);
+                ApiResult<List<NoticeItem>> out = !staleErr.isEmpty()
+                        ? ApiResult.staleFallback(merged, staleErr)
+                        : ApiResult.success(merged, fromCache);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -2740,17 +2748,19 @@ public final class TdtuM3eApiClient {
         String cause;
         if (res.isOk()) {
             String utf8 = res.asUtf8();
-            if (!looksLikeCaptivePortalHtml(utf8)) {
-                if (allowNonJsonBody) {
-                    if (!isBlank(utf8)) {
-                        writeCache(cacheKey, res.body, persistToDisk, expectedGen);
-                    }
-                } else if (looksLikeJson(utf8)) {
+            if (looksLikeCaptivePortalHtml(utf8)) {
+                cause = TdtuM3eStrings.get("error_captive_portal");
+            } else if (allowNonJsonBody) {
+                if (!isBlank(utf8)) {
                     writeCache(cacheKey, res.body, persistToDisk, expectedGen);
                 }
                 return ApiResult.success(utf8, false);
+            } else if (looksLikeJson(utf8)) {
+                writeCache(cacheKey, res.body, persistToDisk, expectedGen);
+                return ApiResult.success(utf8, false);
+            } else {
+                cause = TdtuM3eStrings.get("error_generic");
             }
-            cause = TdtuM3eStrings.get("error_captive_portal");
         } else {
             cause = !isBlank(res.error) ? res.error : TdtuM3eStrings.get("error_network");
         }
@@ -2956,10 +2966,6 @@ public final class TdtuM3eApiClient {
         recordHostOutageAt(fullUrl, status, t, monotonicNowMs());
     }
 
-    static void recordHostOutage(String fullUrl, String errorMsg) {
-        recordHostOutageAt(fullUrl, errorMsg, monotonicNowMs());
-    }
-
     private static void recordHostOutageAt(String fullUrl, int status, Throwable t, long nowMs) {
         if (t != null) {
             recordHostOutageState(fullUrl, classifyThrowableKey(t), 0, null, nowMs);
@@ -2990,18 +2996,21 @@ public final class TdtuM3eApiClient {
             state = existing != null ? existing : created;
         }
         synchronized (state) {
-            if ((state.lastFailureAtMs > 0L && (nowMs - state.lastFailureAtMs) > HOST_COOLDOWN_MS)
-                    || (state.openUntilMs > 0L && nowMs >= state.openUntilMs)) {
+            if ((state.hasFailure && (nowMs - state.lastFailureAtMs) > HOST_COOLDOWN_MS)
+                    || (state.open && nowMs >= state.openUntilMs)) {
                 state.consecutiveFailures = 0;
+                state.open = false;
                 state.openUntilMs = 0L;
                 state.forceDedupUntilMs = 0L;
             }
             state.consecutiveFailures++;
+            state.hasFailure = true;
             state.lastFailureAtMs = nowMs;
             state.errorKey = errorKey;
             state.httpStatus = httpStatus;
             state.fallbackMessage = fallbackMessage;
             if (state.consecutiveFailures >= HOST_FAILURE_THRESHOLD) {
+                state.open = true;
                 state.openUntilMs = nowMs + HOST_COOLDOWN_MS;
                 state.forceDedupUntilMs = nowMs + FORCE_BURST_DEDUP_MS;
             }
@@ -3018,7 +3027,7 @@ public final class TdtuM3eApiClient {
             return null;
         }
         synchronized (state) {
-            if (state.openUntilMs <= 0L || nowMs >= state.openUntilMs) {
+            if (!state.open || nowMs >= state.openUntilMs) {
                 return null;
             }
             if (force && nowMs >= state.forceDedupUntilMs) {
@@ -3362,6 +3371,10 @@ public final class TdtuM3eApiClient {
         }
     }
 
+    public static boolean isAcceptableJsonResponse(String text) {
+        return !looksLikeCaptivePortalHtml(text) && looksLikeJson(text);
+    }
+
     private static boolean looksLikeJson(String text) {
         if (isBlank(text)) {
             return false;
@@ -3389,6 +3402,25 @@ public final class TdtuM3eApiClient {
         for (ApiResult<?> src : sources) {
             if (src != null && src.ok && !isBlank(src.staleError)) {
                 return src.staleError;
+            }
+        }
+        return "";
+    }
+
+    public static String firstStaleOrError(ApiResult<?>... sources) {
+        if (sources == null) {
+            return "";
+        }
+        for (ApiResult<?> src : sources) {
+            if (src == null) {
+                continue;
+            }
+            if (src.ok) {
+                if (src.isStaleFallback()) {
+                    return src.staleError;
+                }
+            } else if (!src.unauthorized401 && !isBlank(src.errorMessage)) {
+                return src.errorMessage;
             }
         }
         return "";
