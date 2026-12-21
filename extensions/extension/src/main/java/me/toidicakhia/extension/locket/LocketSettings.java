@@ -254,6 +254,8 @@ public final class LocketSettings {
                     "locket_extra_location_spoof_enabled", false, LocketPreferences.PROVIDER, "locationSpoof")
             .desc(
                     "Reports custom coordinates to the weather/location overlays, so weather shows for the spoofed place. Applies after restart.");
+    public static final BoolSetting MICROPHONE = new BoolSetting("locket_extra_microphone", true, LocketPreferences.PROVIDER);
+    public static final BoolSetting MIC_PERMISSION_REQUESTED = new BoolSetting("locket_extra_mic_permission_requested", false, LocketPreferences.PROVIDER);
     public static final FeatureBoolSetting MIRROR_FRONT = new FeatureBoolSetting("locket_extra_mirror_front", true,
                     LocketPreferences.PROVIDER, "mirrorFront")
             .desc(
@@ -295,7 +297,8 @@ public final class LocketSettings {
                     "Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.");
     public static final FeatureBoolSetting RECORD_VIDEO = new FeatureBoolSetting("locket_extra_record_video", true,
                     LocketPreferences.PROVIDER, "recordVideo")
-            .desc("Shows the video camera mode and records videos, up to the max recording time below. Applies after restart.");
+            .desc(
+                    "Shows the video camera mode and records videos with audio, up to the max recording time below. Applies after restart.");
     public static final FeatureBoolSetting REMOVE_SHARE_WATERMARKS = new FeatureBoolSetting(
                     "locket_extra_remove_share_watermarks", true, LocketPreferences.PROVIDER, "removeShareWatermarks")
             .desc("Strips Locket overlays when sharing images. Takes effect immediately.");
@@ -513,6 +516,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting DRAWER_SHOW_TIMER = new FeatureBoolSetting("locket_extra_drawer_show_timer",
                     true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the countdown timer tool inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_MIC = new FeatureBoolSetting("locket_extra_drawer_show_mic",
+                    true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the microphone mute toggle inside the viewfinder drawer. Takes effect immediately.");
     public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting(
                     "locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.");
