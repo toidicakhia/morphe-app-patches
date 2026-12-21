@@ -183,6 +183,13 @@ public final class TdtuM3eStrings {
         put("notices_tab_news", "Tin tức", "News");
         put("notices_topic_all", "Tất cả", "All");
         put("notices_topic_latest", "Mới nhất", "Latest");
+        put("notices_topic_picker_title", "Chủ đề thông báo", "Notice topics");
+        put("notices_topic_picker_cd", "Chọn chủ đề thông báo", "Choose notice topic");
+        put("notices_topic_all_sub", "Tất cả danh mục thông báo", "All notice categories");
+        put("notices_topic_latest_sub", "Thông báo mới đăng gần đây", "Most recently posted");
+        put("notices_topic_count_fmt", "%d thông báo", "%d notices");
+        put("notices_topic_count_unread_fmt", "%1$d thông báo · %2$d chưa đọc", "%1$d notices · %2$d unread");
+        put("notices_topic_more_fmt", "Tất cả (%d)", "All (%d)");
         put("notices_load_more", "Tải thêm thông báo cũ", "Load older notices");
         put("notices_badge_important", "Quan trọng", "Important");
         put("notices_mark_all_done", "Đã đánh dấu tất cả là đã đọc", "All notifications marked as read");
@@ -193,6 +200,8 @@ public final class TdtuM3eStrings {
         put("notices_attachments", "Tệp đính kèm", "Attachments");
         put("news_title", "Tin tức", "News");
         put("news_featured_badge", "Nổi bật", "Featured");
+        put("news_more_stories", "Tin mới khác", "More stories");
+        put("news_read_cta", "Đọc bài", "Read");
         put("news_load_more", "Tải thêm tin tức", "Load more news");
         put("news_empty", "Chưa có tin tức nào", "No news articles available");
         put("news_toggle_title", "Hiển thị Tin tức TDTU", "Show TDTU News");
@@ -219,6 +228,8 @@ public final class TdtuM3eStrings {
         put("campus_tile_moodle_sub", "Khóa học trực tuyến", "Enrolled courses");
         put("handbook_title", "Sổ tay sinh viên", "Student Handbook");
         put("handbook_empty", "Chưa có dữ liệu sổ tay", "No handbook sections available");
+        put("handbook_toc", "Mục lục", "Table of contents");
+        put("handbook_open_link", "Mở liên kết", "Open link");
         put("regulations_title", "Quy chế - Quy định", "Regulations & Policies");
         put("regulations_empty", "Chưa có văn bản quy chế", "No regulations available");
         put("regulations_download", "Tải / Mở văn bản", "Open document");

@@ -1175,6 +1175,12 @@ public final class TdtuM3eModels {
         public final String id;
         public final String title;
         public final String htmlContent;
+        public final String label;
+        public final String anchor;
+        public final int level;
+        public final int orderNo;
+        public final String contentType;
+        public final String linkUrl;
         public final List<HandbookSection> children;
 
         public HandbookSection(
@@ -1183,9 +1189,30 @@ public final class TdtuM3eModels {
                 String htmlContent,
                 List<HandbookSection> children
         ) {
+            this(id, title, htmlContent, "", "", 1, 0, "", "", children);
+        }
+
+        public HandbookSection(
+                String id,
+                String title,
+                String htmlContent,
+                String label,
+                String anchor,
+                int level,
+                int orderNo,
+                String contentType,
+                String linkUrl,
+                List<HandbookSection> children
+        ) {
             this.id = safe(id);
             this.title = safe(title);
             this.htmlContent = htmlContent != null ? htmlContent : "";
+            this.label = safe(label);
+            this.anchor = safe(anchor);
+            this.level = level > 0 ? level : 1;
+            this.orderNo = orderNo;
+            this.contentType = safe(contentType);
+            this.linkUrl = safe(linkUrl);
             this.children = immutableList(children);
         }
     }
@@ -3330,6 +3357,67 @@ public final class TdtuM3eModels {
         return Collections.unmodifiableList(list);
     }
 
+    public static List<NoticeTopic> sortTopicsByActivity(List<NoticeTopic> topics, final boolean vi) {
+        if (topics == null || topics.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<NoticeTopic> filtered = new ArrayList<>();
+        Set<Integer> seenIds = new HashSet<>();
+        for (NoticeTopic t : topics) {
+            if (t == null || t.id <= 0 || !seenIds.add(t.id)) {
+                continue;
+            }
+            if (t.localizedName(vi).trim().isEmpty()) {
+                continue;
+            }
+            filtered.add(t);
+        }
+        Collections.sort(filtered, new Comparator<NoticeTopic>() {
+            @Override
+            public int compare(NoticeTopic a, NoticeTopic b) {
+                int c = Integer.compare(b.count, a.count);
+                if (c != 0) {
+                    return c;
+                }
+                int u = Integer.compare(b.unreadCount, a.unreadCount);
+                if (u != 0) {
+                    return u;
+                }
+                String na = a.localizedName(vi).toLowerCase(Locale.ROOT);
+                String nb = b.localizedName(vi).toLowerCase(Locale.ROOT);
+                return na.compareTo(nb);
+            }
+        });
+        return Collections.unmodifiableList(filtered);
+    }
+
+    public static List<NoticeTopic> selectQuickTopics(List<NoticeTopic> sortedTopics, int selectedTopicId, int maxVisible) {
+        if (sortedTopics == null || sortedTopics.isEmpty() || maxVisible <= 0) {
+            return Collections.emptyList();
+        }
+        int prefixLen = Math.min(maxVisible, sortedTopics.size());
+        List<NoticeTopic> prefix = new ArrayList<>(sortedTopics.subList(0, prefixLen));
+        if (selectedTopicId > 0) {
+            for (NoticeTopic t : prefix) {
+                if (t != null && t.id == selectedTopicId) {
+                    return Collections.unmodifiableList(prefix);
+                }
+            }
+            for (int i = prefixLen; i < sortedTopics.size(); i++) {
+                NoticeTopic t = sortedTopics.get(i);
+                if (t != null && t.id == selectedTopicId) {
+                    List<NoticeTopic> promoted = new ArrayList<>(prefixLen);
+                    promoted.add(t);
+                    for (int j = 0; j < maxVisible - 1 && j < prefix.size(); j++) {
+                        promoted.add(prefix.get(j));
+                    }
+                    return Collections.unmodifiableList(promoted);
+                }
+            }
+        }
+        return Collections.unmodifiableList(prefix);
+    }
+
     public static List<NoticeItem> mergeNoticeLists(List<NoticeItem> primary, List<NoticeItem> secondary) {
         Map<String, NoticeItem> merged = new LinkedHashMap<>();
         addNoticesToMergeMap(merged, primary);
@@ -3892,11 +3980,11 @@ public final class TdtuM3eModels {
     }
 
     public static List<HandbookSection> parseHandbook(String rawJson) {
-        JSONArray arr = extractArray(rawJson, "data", "lstMenu", "menu", "items", "result");
-        return parseHandbookNodes(arr);
+        JSONArray arr = extractArray(rawJson, "lstSoTaySinhVien", "data", "lstMenu", "menu", "items", "result");
+        return parseHandbookNodes(arr, 1);
     }
 
-    private static List<HandbookSection> parseHandbookNodes(JSONArray arr) {
+    private static List<HandbookSection> parseHandbookNodes(JSONArray arr, int depth) {
         if (arr == null || arr.length() == 0) {
             return Collections.emptyList();
         }
@@ -3906,11 +3994,20 @@ public final class TdtuM3eModels {
             if (obj == null) {
                 continue;
             }
+            if (obj.has("is_visible") && !obj.isNull("is_visible") && !obj.optBoolean("is_visible", true)) {
+                continue;
+            }
             String id = firstStr(obj, "ID", "Id", "MenuID", "id");
-            String title = firstStr(obj, "TieuDe", "TenMenu", "Title", "Name", "Ten");
-            String html = firstStr(obj, "NoiDung", "Content", "Body", "Html");
+            String title = firstStr(obj, "title", "TieuDe", "TenMenu", "Title", "Name", "Ten");
+            String html = firstStr(obj, "content", "NoiDung", "Content", "Body", "Html");
+            String label = firstStr(obj, "label", "Label");
+            String anchor = firstStr(obj, "anchor", "Anchor");
+            int level = obj.optInt("level", depth);
+            int orderNo = obj.optInt("order_no", i);
+            String contentType = firstStr(obj, "content_type", "ContentType");
+            String linkUrl = firstStr(obj, "link_url", "LinkUrl");
             JSONArray childArr = null;
-            String[] childKeys = {"children", "Children", "lstChild", "SubMenu", "subMenu", "items", "listChild"};
+            String[] childKeys = {"Children", "children", "lstChild", "SubMenu", "subMenu", "items", "listChild"};
             for (String k : childKeys) {
                 JSONArray c = obj.optJSONArray(k);
                 if (c != null && c.length() > 0) {
@@ -3918,11 +4015,18 @@ public final class TdtuM3eModels {
                     break;
                 }
             }
-            List<HandbookSection> children = parseHandbookNodes(childArr);
-            if (!title.isEmpty() || !html.isEmpty() || !children.isEmpty()) {
-                list.add(new HandbookSection(id, title, html, children));
+            List<HandbookSection> children = parseHandbookNodes(childArr, depth + 1);
+            if (!title.isEmpty() || !html.isEmpty() || !linkUrl.isEmpty() || !children.isEmpty()) {
+                list.add(new HandbookSection(
+                        id, title, html, label, anchor, level, orderNo, contentType, linkUrl, children));
             }
         }
+        Collections.sort(list, new Comparator<HandbookSection>() {
+            @Override
+            public int compare(HandbookSection a, HandbookSection b) {
+                return Integer.compare(a.orderNo, b.orderNo);
+            }
+        });
         return Collections.unmodifiableList(list);
     }
 

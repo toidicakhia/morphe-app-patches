@@ -35,6 +35,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,6 +74,7 @@ public final class M3eNoticesScreen implements M3eScreen {
     private static final int FILTER_COUNT = 4;
     private static final int TOPIC_ALL_ID = 0;
     private static final int TOPIC_LATEST_ID = -1;
+    private static final int QUICK_TOPIC_LIMIT = 6;
     private static final int NOTICE_PAGE_SIZE = 20;
     private static final int NEWS_PAGE_SIZE = 12;
 
@@ -93,8 +95,11 @@ public final class M3eNoticesScreen implements M3eScreen {
     private LinearLayout headerWrap;
     private M3eComponents.ConnectedButtonGroup filterGroup;
     private M3eComponents.ExpressiveSearchBar searchBar;
+    private LinearLayout topicFilterBar;
+    private FrameLayout topicPickerBtn;
     private HorizontalScrollView topicRailScroll;
     private LinearLayout topicRailRow;
+    private android.app.Dialog activeTopicDialog;
     private M3eComponents.WavyProgressView refreshBar;
     private LinearLayout bodyCol;
 
@@ -189,6 +194,34 @@ public final class M3eNoticesScreen implements M3eScreen {
                 TdtuM3eStrings.get("notices_tab_all"),
                 inboxLabel
         };
+    }
+
+    private void applyFilterGroupItems() {
+        if (filterGroup == null) {
+            return;
+        }
+        List<String> labels = Arrays.asList(buildSegmentLabels());
+        if (isNewsEnabled()) {
+            List<M3eIcons.Icon> icons = Arrays.asList(null, null, null, M3eIcons.Icon.NEWS);
+            filterGroup.setItems(labels, icons);
+            filterGroup.setTertiaryAccentIndex(FILTER_NEWS);
+        } else {
+            filterGroup.setItems(labels, null);
+            filterGroup.setTertiaryAccentIndex(-1);
+        }
+    }
+
+    private void dismissTopicDialog() {
+        android.app.Dialog dlg = activeTopicDialog;
+        activeTopicDialog = null;
+        if (dlg != null) {
+            try {
+                if (dlg.isShowing()) {
+                    dlg.dismiss();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     public boolean isReaderOpen() {
@@ -346,6 +379,7 @@ public final class M3eNoticesScreen implements M3eScreen {
                     listRootCol.removeCallbacks(pendingLayoutFlipRunnable);
                     pendingLayoutFlipRunnable = null;
                 }
+                dismissTopicDialog();
                 readerGen++;
                 readerLoading = false;
                 destroyActiveWebView();
@@ -365,7 +399,7 @@ public final class M3eNoticesScreen implements M3eScreen {
         listRootCol.addView(headerWrap, M3eComponents.matchWrap());
 
         filterGroup = new M3eComponents.ConnectedButtonGroup(ctx, scheme);
-        filterGroup.setItems(buildSegmentLabels());
+        applyFilterGroupItems();
         filterGroup.setSelectedIndex(Math.min(activeFilter, maxFilterIndex()), false);
         filterGroup.setOnSelectedListener((index, label) -> {
             int clamped = Math.max(FILTER_IMPORTANT, Math.min(maxFilterIndex(), index));
@@ -415,13 +449,43 @@ public final class M3eNoticesScreen implements M3eScreen {
         listRootCol.addView(searchBar, M3eComponents.marginLp(
                 MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, land ? 4 : 8)));
 
+        topicFilterBar = M3eComponents.hRow(ctx);
+        topicFilterBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        topicPickerBtn = new FrameLayout(ctx);
+        topicPickerBtn.setMinimumHeight(M3eComponents.dp(ctx, 48));
+        topicPickerBtn.setClickable(true);
+        topicPickerBtn.setFocusable(true);
+        topicPickerBtn.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityEvent(View host, AccessibilityEvent event) {
+                super.onInitializeAccessibilityEvent(host, event);
+                event.setClassName("android.widget.Button");
+            }
+
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+            }
+        });
+        M3eMotion.attachSpringPress(topicPickerBtn, 0.94f);
+        topicPickerBtn.setOnClickListener(v -> openTopicPickerSheet());
+        topicFilterBar.addView(topicPickerBtn, M3eComponents.marginLp(
+                WRAP, M3eComponents.dp(ctx, 48), 0, 0, M3eComponents.dp(ctx, 6), 0));
+
         topicRailScroll = new HorizontalScrollView(ctx);
         topicRailScroll.setHorizontalScrollBarEnabled(false);
         topicRailScroll.setClipToPadding(false);
+        topicRailScroll.setHorizontalFadingEdgeEnabled(true);
+        topicRailScroll.setFadingEdgeLength(M3eComponents.dp(ctx, 20));
+        topicRailScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         topicRailRow = M3eComponents.hRow(ctx);
         topicRailRow.setGravity(Gravity.CENTER_VERTICAL);
         topicRailScroll.addView(topicRailRow, new FrameLayout.LayoutParams(WRAP, WRAP));
-        listRootCol.addView(topicRailScroll, M3eComponents.marginLp(
+        topicFilterBar.addView(topicRailScroll, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        listRootCol.addView(topicFilterBar, M3eComponents.marginLp(
                 MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, land ? 4 : 8)));
 
         refreshBar = new M3eComponents.WavyProgressView(ctx, M3eComponents.WavyProgressView.Mode.LINEAR);
@@ -509,6 +573,7 @@ public final class M3eNoticesScreen implements M3eScreen {
         }
 
         if (rootFrame != null) {
+            dismissTopicDialog();
             rootFrame.setBackgroundColor(scheme.background);
             listScroll.setBackgroundColor(scheme.background);
             readerOverlay.setBackgroundColor(scheme.surface);
@@ -518,7 +583,7 @@ public final class M3eNoticesScreen implements M3eScreen {
             renderHeader();
             if (filterGroup != null) {
                 if (showNewsChanged || langChanged) {
-                    filterGroup.setItems(buildSegmentLabels());
+                    applyFilterGroupItems();
                 }
                 filterGroup.setSelectedIndex(Math.min(activeFilter, maxFilterIndex()), false);
                 filterGroup.updateTheme(scheme);
@@ -565,6 +630,7 @@ public final class M3eNoticesScreen implements M3eScreen {
 
     @Override
     public void resetForAccountChange() {
+        dismissTopicDialog();
         dataGeneration++;
         readerGen++;
         topicsGen++;
@@ -698,7 +764,7 @@ public final class M3eNoticesScreen implements M3eScreen {
         boolean land = M3eComponents.isCompactLandscape(ctx);
         setVerticalMargins(filterGroup, M3eComponents.dp(ctx, land ? 4 : 14), M3eComponents.dp(ctx, land ? 4 : 10));
         setVerticalMargins(searchBar, 0, M3eComponents.dp(ctx, land ? 4 : 8));
-        setVerticalMargins(topicRailScroll, 0, M3eComponents.dp(ctx, land ? 4 : 8));
+        setVerticalMargins(topicFilterBar, 0, M3eComponents.dp(ctx, land ? 4 : 8));
         setVerticalMargins(refreshBar, 0, M3eComponents.dp(ctx, land ? 4 : 8));
     }
 
@@ -1097,29 +1163,131 @@ public final class M3eNoticesScreen implements M3eScreen {
         headerWrap.addView(row, M3eComponents.matchWrap());
     }
 
+    private void renderTopicPickerButton(boolean hasTopics) {
+        if (topicPickerBtn == null) {
+            return;
+        }
+        topicPickerBtn.setVisibility(hasTopics ? View.VISIBLE : View.GONE);
+        if (!hasTopics) {
+            return;
+        }
+        topicPickerBtn.removeAllViews();
+        boolean active = selectedTopicId > 0;
+        int bgColor = active ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+        int fgColor = active ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+        GradientDrawable bg = active
+                ? M3eShapes.pill(bgColor)
+                : M3eShapes.roundedRectWithStroke(ctx, bgColor, 12f, scheme.outlineVariant, 1f);
+        android.graphics.drawable.Drawable mask = active
+                ? M3eShapes.pill(Color.WHITE)
+                : M3eShapes.roundedRect(ctx, Color.WHITE, 12f);
+
+        LinearLayout pill = M3eComponents.hRow(ctx);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(
+                M3eComponents.dp(ctx, 10), M3eComponents.dp(ctx, 6),
+                M3eComponents.dp(ctx, 10), M3eComponents.dp(ctx, 6)
+        );
+        pill.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(M3eColorScheme.withAlpha(fgColor, 28)),
+                bg,
+                mask
+        ));
+
+        ImageView tuneIv = new ImageView(ctx);
+        tuneIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tuneIv.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.TUNE, 16f, fgColor));
+        pill.addView(tuneIv, new LinearLayout.LayoutParams(M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 16)));
+
+        ImageView chevIv = new ImageView(ctx);
+        chevIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chevIv.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.CHEVRON_DOWN, 14f, fgColor));
+        pill.addView(chevIv, M3eComponents.marginLp(
+                M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 2), 0, 0, 0));
+
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(WRAP, M3eComponents.dp(ctx, 36));
+        pillLp.gravity = Gravity.CENTER;
+        topicPickerBtn.addView(pill, pillLp);
+        topicPickerBtn.setContentDescription(TdtuM3eStrings.get("notices_topic_picker_cd"));
+    }
+
     private void renderTopicRail() {
-        if (topicRailScroll == null || topicRailRow == null) {
+        if (topicFilterBar == null || topicRailScroll == null || topicRailRow == null) {
             return;
         }
         boolean visible = (activeFilter == FILTER_ALL) && TdtuM3eSession.isLoggedIn();
-        topicRailScroll.setVisibility(visible ? View.VISIBLE : View.GONE);
+        topicFilterBar.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) {
             return;
         }
-        topicRailRow.removeAllViews();
         boolean vi = TdtuM3eStrings.isVietnamese();
+        List<TdtuM3eModels.NoticeTopic> sorted = TdtuM3eModels.sortTopicsByActivity(topics, vi);
+        List<TdtuM3eModels.NoticeTopic> quick = TdtuM3eModels.selectQuickTopics(sorted, selectedTopicId, QUICK_TOPIC_LIMIT);
+        renderTopicPickerButton(!sorted.isEmpty());
+
+        topicRailRow.removeAllViews();
         addTopicChip(TOPIC_ALL_ID, TdtuM3eStrings.get("notices_topic_all"), 0);
         addTopicChip(TOPIC_LATEST_ID, TdtuM3eStrings.get("notices_topic_latest"), 0);
-        for (TdtuM3eModels.NoticeTopic topic : topics) {
-            if (topic == null || topic.id <= 0) {
-                continue;
-            }
-            String label = topic.localizedName(vi);
-            if (isBlank(label)) {
-                continue;
-            }
-            addTopicChip(topic.id, label, topic.count);
+        for (TdtuM3eModels.NoticeTopic topic : quick) {
+            addTopicChip(topic.id, topic.localizedName(vi), topic.count);
         }
+        if (sorted.size() > quick.size()) {
+            addMoreTopicsChip(sorted.size());
+        }
+    }
+
+    private void addMoreTopicsChip(int totalCount) {
+        String label = TdtuM3eStrings.format("notices_topic_more_fmt", totalCount);
+        FrameLayout touchWrap = new FrameLayout(ctx);
+        touchWrap.setMinimumHeight(M3eComponents.dp(ctx, 48));
+        touchWrap.setClickable(true);
+        touchWrap.setFocusable(true);
+        touchWrap.setContentDescription(label);
+        touchWrap.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityEvent(View host, AccessibilityEvent event) {
+                super.onInitializeAccessibilityEvent(host, event);
+                event.setClassName("android.widget.Button");
+            }
+
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+            }
+        });
+
+        LinearLayout chip = M3eComponents.hRow(ctx);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(
+                M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 6),
+                M3eComponents.dp(ctx, 10), M3eComponents.dp(ctx, 6)
+        );
+        chip.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.primary, 28)),
+                M3eShapes.roundedRectWithStroke(ctx, scheme.surfaceContainerHigh, 12f, scheme.outlineVariant, 1f),
+                M3eShapes.roundedRect(ctx, Color.WHITE, 12f)
+        ));
+
+        TextView tv = M3eTypography.tabularText(ctx, label, M3eTypography.Role.LABEL_MEDIUM, scheme.primary);
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setTypeface(M3eTypography.typeface(700));
+        chip.addView(tv);
+
+        ImageView chevIv = new ImageView(ctx);
+        chevIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chevIv.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.CHEVRON_DOWN, 14f, scheme.primary));
+        chip.addView(chevIv, M3eComponents.marginLp(
+                M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 4), 0, 0, 0));
+
+        FrameLayout.LayoutParams chipLp = new FrameLayout.LayoutParams(WRAP, M3eComponents.dp(ctx, 36));
+        chipLp.gravity = Gravity.CENTER;
+        touchWrap.addView(chip, chipLp);
+
+        M3eMotion.attachSpringPress(touchWrap, 0.94f);
+        touchWrap.setOnClickListener(v -> openTopicPickerSheet());
+        topicRailRow.addView(touchWrap, M3eComponents.marginLp(WRAP, M3eComponents.dp(ctx, 48), 0, 0, 0, 0));
     }
 
     private void addTopicChip(final int topicId, String label, int count) {
@@ -1146,58 +1314,157 @@ public final class M3eNoticesScreen implements M3eScreen {
             }
         });
 
-        int bgColor = selected ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+        int bgColor = selected ? scheme.primaryContainer : scheme.surfaceContainerLow;
         int fgColor = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
-        GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setShape(GradientDrawable.RECTANGLE);
-        pillBg.setCornerRadius(M3eComponents.dpF(ctx, 99f));
-        pillBg.setColor(bgColor);
-        if (!selected) {
-            pillBg.setStroke(Math.max(1, M3eComponents.dp(ctx, 1)), scheme.outlineVariant);
+        GradientDrawable pillBg = selected
+                ? M3eShapes.pill(bgColor)
+                : M3eShapes.roundedRectWithStroke(ctx, bgColor, 12f, scheme.outlineVariant, 1f);
+        android.graphics.drawable.Drawable mask = selected
+                ? M3eShapes.pill(Color.WHITE)
+                : M3eShapes.roundedRect(ctx, Color.WHITE, 12f);
+
+        LinearLayout chip = M3eComponents.hRow(ctx);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(
+                M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 6),
+                M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 6)
+        );
+        chip.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(M3eColorScheme.withAlpha(fgColor, 28)),
+                pillBg,
+                mask
+        ));
+
+        if (selected) {
+            ImageView checkIv = new ImageView(ctx);
+            checkIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            checkIv.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.CHECK, 15f, fgColor));
+            chip.addView(checkIv, M3eComponents.marginLp(
+                    M3eComponents.dp(ctx, 15), M3eComponents.dp(ctx, 15), 0, 0, M3eComponents.dp(ctx, 4), 0));
         }
 
-        String display = count > 0 ? (label + " · " + count) : label;
-        TextView tv = count > 0
-                ? M3eTypography.tabularText(ctx, display, M3eTypography.Role.LABEL_MEDIUM, fgColor)
-                : M3eTypography.text(ctx, display, M3eTypography.Role.LABEL_MEDIUM, fgColor);
+        TextView tv = M3eTypography.text(ctx, label, M3eTypography.Role.LABEL_MEDIUM, fgColor);
         tv.setSingleLine(true);
         tv.setMaxLines(1);
         tv.setGravity(Gravity.CENTER);
         tv.setTypeface(M3eTypography.typeface(selected ? 700 : 600));
-        tv.setPadding(
-                M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 8),
-                M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 8)
-        );
-        tv.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(M3eColorScheme.withAlpha(fgColor, 28)),
-                pillBg,
-                M3eShapes.pill(Color.WHITE)
-        ));
+        chip.addView(tv);
+
+        if (count > 0) {
+            TextView countTv = M3eTypography.tabularText(
+                    ctx, String.valueOf(count), M3eTypography.Role.LABEL_SMALL, fgColor);
+            countTv.setSingleLine(true);
+            countTv.setMaxLines(1);
+            countTv.setGravity(Gravity.CENTER);
+            countTv.setPadding(
+                    M3eComponents.dp(ctx, 6), M3eComponents.dp(ctx, 1),
+                    M3eComponents.dp(ctx, 6), M3eComponents.dp(ctx, 1)
+            );
+            countTv.setBackground(M3eShapes.pill(M3eColorScheme.withAlpha(fgColor, selected ? 28 : 20)));
+            chip.addView(countTv, M3eComponents.marginLp(WRAP, WRAP, M3eComponents.dp(ctx, 6), 0, 0, 0));
+        }
+
         FrameLayout.LayoutParams chipLp = new FrameLayout.LayoutParams(WRAP, M3eComponents.dp(ctx, 36));
         chipLp.gravity = Gravity.CENTER;
-        touchWrap.addView(tv, chipLp);
-        touchWrap.setContentDescription(display);
+        touchWrap.addView(chip, chipLp);
+        touchWrap.setContentDescription(count > 0 ? (label + ", " + count) : label);
 
         M3eMotion.attachSpringPress(touchWrap, 0.94f);
-        touchWrap.setOnClickListener(v -> {
-            if (selectedTopicId == topicId) {
-                return;
-            }
-            selectedTopicId = topicId;
-            allLoadingMoreGen++;
-            allLoadingMore = false;
-            allOffset = 0;
-            allHasMore = false;
-            allList.clear();
-            if (listScroll != null) {
-                listScroll.scrollTo(0, 0);
-            }
-            renderTopicRail();
-            loadFilter(FILTER_ALL, false);
-        });
+        touchWrap.setOnClickListener(v -> selectTopic(topicId, false));
 
         int rightGap = M3eComponents.dp(ctx, 8);
         topicRailRow.addView(touchWrap, M3eComponents.marginLp(WRAP, M3eComponents.dp(ctx, 48), 0, 0, rightGap, 0));
+    }
+
+    private void selectTopic(int topicId, boolean scrollRailToStart) {
+        if (selectedTopicId == topicId) {
+            return;
+        }
+        selectedTopicId = topicId;
+        allLoadingMoreGen++;
+        allLoadingMore = false;
+        allOffset = 0;
+        allHasMore = false;
+        allList.clear();
+        if (listScroll != null) {
+            listScroll.scrollTo(0, 0);
+        }
+        renderTopicRail();
+        if (scrollRailToStart && topicRailScroll != null) {
+            topicRailScroll.post(() -> {
+                if (topicRailScroll != null) {
+                    topicRailScroll.scrollTo(0, 0);
+                }
+            });
+        }
+        loadFilter(FILTER_ALL, false);
+    }
+
+    private void openTopicPickerSheet() {
+        if (topics.isEmpty() || (activeTopicDialog != null && activeTopicDialog.isShowing())) {
+            return;
+        }
+        boolean vi = TdtuM3eStrings.isVietnamese();
+        List<TdtuM3eModels.NoticeTopic> sorted = TdtuM3eModels.sortTopicsByActivity(topics, vi);
+        if (sorted.isEmpty()) {
+            return;
+        }
+        List<M3eComponents.SheetOption> opts = new ArrayList<>();
+        opts.add(new M3eComponents.SheetOption(
+                String.valueOf(TOPIC_ALL_ID),
+                TdtuM3eStrings.get("notices_topic_all"),
+                TdtuM3eStrings.get("notices_topic_all_sub"),
+                null,
+                M3eIcons.Icon.LIST
+        ));
+        opts.add(new M3eComponents.SheetOption(
+                String.valueOf(TOPIC_LATEST_ID),
+                TdtuM3eStrings.get("notices_topic_latest"),
+                TdtuM3eStrings.get("notices_topic_latest_sub"),
+                null,
+                M3eIcons.Icon.SPARKLE
+        ));
+        for (TdtuM3eModels.NoticeTopic t : sorted) {
+            String sub = null;
+            if (t.count > 0 && t.unreadCount > 0) {
+                sub = TdtuM3eStrings.format("notices_topic_count_unread_fmt", t.count, t.unreadCount);
+            } else if (t.count > 0) {
+                sub = TdtuM3eStrings.format("notices_topic_count_fmt", t.count);
+            } else if (t.unreadCount > 0) {
+                sub = TdtuM3eStrings.format("cd_unread_count", t.unreadCount);
+            }
+            opts.add(new M3eComponents.SheetOption(
+                    String.valueOf(t.id),
+                    t.localizedName(vi),
+                    sub,
+                    null,
+                    M3eIcons.Icon.BELL
+            ));
+        }
+        android.app.Dialog dlg = M3eComponents.showM3eOptionSheet(
+                ctx,
+                scheme,
+                TdtuM3eStrings.get("notices_topic_picker_title"),
+                opts,
+                String.valueOf(selectedTopicId),
+                picked -> {
+                    if (picked == null || picked.value == null) {
+                        return;
+                    }
+                    try {
+                        selectTopic(Integer.parseInt(picked.value), true);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+        );
+        if (dlg != null) {
+            activeTopicDialog = dlg;
+            dlg.setOnDismissListener(d -> {
+                if (activeTopicDialog == dlg) {
+                    activeTopicDialog = null;
+                }
+            });
+        }
     }
 
     private boolean hasUnreadPersonal() {
@@ -1355,6 +1622,26 @@ public final class M3eNoticesScreen implements M3eScreen {
             bodyCol.addView(buildNewsHeroCard(hero),
                     M3eComponents.marginLp(MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 12)));
             startIdx = 1;
+            if (filtered.size() > 1) {
+                LinearLayout sectionRow = M3eComponents.hRow(ctx);
+                sectionRow.setGravity(Gravity.CENTER_VERTICAL);
+                ImageView newsIc = new ImageView(ctx);
+                newsIc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                newsIc.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.NEWS, 16f, scheme.tertiary));
+                sectionRow.addView(newsIc, M3eComponents.marginLp(
+                        M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 16), 0, 0, M3eComponents.dp(ctx, 8), 0));
+                TextView sectionTv = M3eTypography.text(
+                        ctx, TdtuM3eStrings.get("news_more_stories"), M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
+                sectionRow.addView(sectionTv, new LinearLayout.LayoutParams(0, WRAP, 1f));
+                sectionRow.addView(buildSmallPill(
+                        String.valueOf(filtered.size() - 1),
+                        scheme.tertiaryContainer,
+                        scheme.onTertiaryContainer,
+                        true
+                ));
+                bodyCol.addView(sectionRow, M3eComponents.marginLp(
+                        MATCH, WRAP, M3eComponents.dp(ctx, 2), M3eComponents.dp(ctx, 14), 0, M3eComponents.dp(ctx, 8)));
+            }
         }
 
         for (int i = startIdx; i < filtered.size(); i++) {
@@ -1383,10 +1670,12 @@ public final class M3eNoticesScreen implements M3eScreen {
         card.setFocusable(true);
         card.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.onSurface, 22)),
-                M3eShapes.roundedRect(ctx, scheme.surfaceContainerHigh, 28f),
-                M3eShapes.roundedRect(ctx, Color.WHITE, 28f)
+                M3eShapes.roundedRectWithStroke(
+                        ctx, scheme.surfaceContainerHigh, 32f,
+                        M3eColorScheme.withAlpha(scheme.tertiary, 120), 1.25f),
+                M3eShapes.roundedRect(ctx, Color.WHITE, 32f)
         ));
-        M3eShapes.clipToRoundedRect(card, 28f);
+        M3eShapes.clipToRoundedRect(card, 32f);
         M3eMotion.attachSpringPress(card, 0.98f);
 
         DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
@@ -1411,13 +1700,23 @@ public final class M3eNoticesScreen implements M3eScreen {
         M3eImageLoader.getInstance(ctx).loadInto(
                 cover, item.imageUrl, cardWidthPx, heroHeightPx, scheme.surfaceContainerHighest);
 
-        // Bottom dark scrim for legible featured badge + date overlay
+        // Top-left floating Featured badge
+        View featuredPill = M3eScreenKit.buildSmallPill(
+                ctx, M3eIcons.Icon.SPARKLE,
+                TdtuM3eStrings.get("news_featured_badge"),
+                scheme.tertiary, scheme.onTertiary, false);
+        FrameLayout.LayoutParams featLp = new FrameLayout.LayoutParams(WRAP, WRAP);
+        featLp.gravity = Gravity.TOP | Gravity.START;
+        featLp.setMargins(M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 14), 0, 0);
+        coverWrap.addView(featuredPill, featLp);
+
+        // Bottom 3-stop dark scrim for legible date + Read CTA overlay
         View scrim = new View(ctx);
         scrim.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, 0xB0000000}
+                new int[]{0x00000000, 0x70000000, 0xE6000000}
         ));
-        FrameLayout.LayoutParams scrimLp = new FrameLayout.LayoutParams(MATCH, M3eComponents.dp(ctx, 72));
+        FrameLayout.LayoutParams scrimLp = new FrameLayout.LayoutParams(MATCH, M3eComponents.dp(ctx, 112));
         scrimLp.gravity = Gravity.BOTTOM;
         coverWrap.addView(scrim, scrimLp);
 
@@ -1427,19 +1726,35 @@ public final class M3eNoticesScreen implements M3eScreen {
                 M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 8),
                 M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 12)
         );
-        View featuredPill = buildSmallPill(
-                TdtuM3eStrings.get("news_featured_badge"),
-                scheme.primary, scheme.onPrimary, false);
-        overlayMeta.addView(featuredPill, M3eComponents.marginLp(
-                WRAP, WRAP, 0, 0, M3eComponents.dp(ctx, 8), 0));
         if (!isBlank(item.dateStr)) {
             View datePill = buildSmallPill(
                     item.dateStr,
-                    M3eColorScheme.withAlpha(Color.BLACK, 165),
+                    M3eColorScheme.withAlpha(Color.BLACK, 180),
                     Color.WHITE,
                     true);
             overlayMeta.addView(datePill);
         }
+        overlayMeta.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        LinearLayout readPill = M3eComponents.hRow(ctx);
+        readPill.setGravity(Gravity.CENTER_VERTICAL);
+        readPill.setPadding(
+                M3eComponents.dp(ctx, 10), M3eComponents.dp(ctx, 4),
+                M3eComponents.dp(ctx, 8), M3eComponents.dp(ctx, 4)
+        );
+        readPill.setBackground(M3eShapes.pill(scheme.tertiaryContainer));
+        TextView readTv = M3eTypography.text(
+                ctx, TdtuM3eStrings.get("news_read_cta"), M3eTypography.Role.LABEL_SMALL, scheme.onTertiaryContainer);
+        readTv.setSingleLine(true);
+        readTv.setTypeface(M3eTypography.typeface(700));
+        readPill.addView(readTv);
+        ImageView readArrow = new ImageView(ctx);
+        readArrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        readArrow.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.ARROW_UP_RIGHT, 13f, scheme.onTertiaryContainer));
+        readPill.addView(readArrow, M3eComponents.marginLp(
+                M3eComponents.dp(ctx, 13), M3eComponents.dp(ctx, 13), M3eComponents.dp(ctx, 4), 0, 0, 0));
+        overlayMeta.addView(readPill);
+
         FrameLayout.LayoutParams metaLp = new FrameLayout.LayoutParams(MATCH, WRAP);
         metaLp.gravity = Gravity.BOTTOM | Gravity.START;
         coverWrap.addView(overlayMeta, metaLp);
@@ -1451,7 +1766,8 @@ public final class M3eNoticesScreen implements M3eScreen {
         textCol.setPadding(pad, M3eComponents.dp(ctx, 14), pad, pad);
 
         TextView headline = M3eTypography.text(ctx, item.title, M3eTypography.Role.TITLE_LARGE, scheme.onSurface);
-        headline.setMaxLines(2);
+        headline.setTypeface(M3eTypography.typeface(800));
+        headline.setMaxLines(3);
         headline.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(headline, M3eComponents.matchWrap());
 
@@ -1473,23 +1789,30 @@ public final class M3eNoticesScreen implements M3eScreen {
         card.setGravity(Gravity.TOP);
         int pad = M3eComponents.dp(ctx, 12);
         card.setPadding(pad, pad, pad, pad);
-        card.setMinimumHeight(M3eComponents.dp(ctx, 102));
+        card.setMinimumHeight(M3eComponents.dp(ctx, 108));
         card.setClickable(true);
         card.setFocusable(true);
         card.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(M3eColorScheme.withAlpha(scheme.onSurface, 20)),
-                M3eShapes.roundedRect(ctx, scheme.surfaceContainerLow, 22f),
-                M3eShapes.roundedRect(ctx, Color.WHITE, 22f)
+                M3eShapes.roundedRectWithStroke(
+                        ctx, scheme.surfaceContainer, 24f,
+                        M3eColorScheme.withAlpha(scheme.outlineVariant, 130), 1f),
+                M3eShapes.roundedRect(ctx, Color.WHITE, 24f)
         ));
         M3eMotion.attachSpringPress(card, 0.97f);
 
-        int thumbW = M3eComponents.dp(ctx, 104);
-        int thumbH = M3eComponents.dp(ctx, 78);
+        int thumbW = M3eComponents.dp(ctx, 112);
+        int thumbH = M3eComponents.dp(ctx, 84);
+        FrameLayout thumbWrap = new FrameLayout(ctx);
+        thumbWrap.setBackground(M3eShapes.roundedRectWithStroke(
+                ctx, scheme.surfaceContainerHighest, 16f,
+                M3eColorScheme.withAlpha(scheme.outlineVariant, 110), 1f));
+        M3eShapes.clipToRoundedRect(thumbWrap, 16f);
         ImageView thumb = new ImageView(ctx);
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        M3eShapes.clipToRoundedRect(thumb, 16f);
-        card.addView(thumb, M3eComponents.marginLp(thumbW, thumbH, 0, 0, M3eComponents.dp(ctx, 12), 0));
+        thumbWrap.addView(thumb, new FrameLayout.LayoutParams(MATCH, MATCH));
+        card.addView(thumbWrap, M3eComponents.marginLp(thumbW, thumbH, 0, 0, M3eComponents.dp(ctx, 12), 0));
         M3eImageLoader.getInstance(ctx).loadInto(
                 thumb, item.imageUrl, thumbW, thumbH, scheme.surfaceContainerHighest);
 
@@ -1506,10 +1829,18 @@ public final class M3eNoticesScreen implements M3eScreen {
             textCol.addView(sum, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 3), 0, 0));
         }
 
+        LinearLayout metaRow = M3eComponents.hRow(ctx);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
         if (!isBlank(item.dateStr)) {
             View datePill = buildSmallPill(item.dateStr, scheme.surfaceContainerHigh, scheme.onSurfaceVariant, true);
-            textCol.addView(datePill, M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(ctx, 6), 0, 0));
+            metaRow.addView(datePill);
         }
+        metaRow.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
+        ImageView arrowIv = new ImageView(ctx);
+        arrowIv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrowIv.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.ARROW_UP_RIGHT, 15f, scheme.tertiary));
+        metaRow.addView(arrowIv, new LinearLayout.LayoutParams(M3eComponents.dp(ctx, 15), M3eComponents.dp(ctx, 15)));
+        textCol.addView(metaRow, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 6), 0, 0));
 
         card.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
         card.setContentDescription(buildNewsContentDescription(item, false));
