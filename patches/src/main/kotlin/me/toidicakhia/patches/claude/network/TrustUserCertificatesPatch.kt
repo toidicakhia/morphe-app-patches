@@ -30,8 +30,8 @@ private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml
 val claudeTrustUserCertificatesPatch = resourcePatch(
     name = PATCH,
     description = "Trusts user-added certificates for TLS inspection. If app traffic " +
-            "still bypasses the proxy, enable the Force OkHttp engine patch as well.",
-    default = false
+        "still bypasses the proxy, enable the Force OkHttp engine patch as well.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 

@@ -2,8 +2,8 @@ package me.toidicakhia.patches.gnav.privacy
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
 import me.toidicakhia.patches.gnav.requireMinMatches
@@ -28,11 +28,8 @@ internal object TrafficTraceCollectorFingerprint : Fingerprint(
     },
 )
 
-internal object TrafficTraceUploadFingerprint : Fingerprint(
-    returnType = "Z",
-    parameters = listOf("Landroid/content/Context;"),
-    strings = listOf("/v1/traffic/trace"),
-)
+internal object TrafficTraceUploadFingerprint : Fingerprint(returnType = "Z",
+    parameters = listOf("Landroid/content/Context;"), strings = listOf("/v1/traffic/trace"))
 
 @Suppress("unused")
 val gnavDisableTelemetryPatch = bytecodePatch(

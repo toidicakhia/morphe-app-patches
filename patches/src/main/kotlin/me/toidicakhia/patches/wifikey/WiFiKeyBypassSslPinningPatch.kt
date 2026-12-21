@@ -26,19 +26,16 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
 val wifiKeyBypassSslPinningPatch = bytecodePatch(
     name = "Bypass SSL pinning",
     description = "Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.",
-    default = false
+    default = false,
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
     dependsOn(trustUserCertificatesPatch)
 
     execute {
-        listOf(
-            WiFiKeyOkHttpCertificatePinnerCheckFingerprint,
-            WiFiKeyOkHttpCertificatePinnerCheckOkHttpFingerprint,
+        listOf(WiFiKeyOkHttpCertificatePinnerCheckFingerprint, WiFiKeyOkHttpCertificatePinnerCheckOkHttpFingerprint,
             WiFiKeyApplovinCertificatePinnerCheckFingerprint,
-            WiFiKeyApplovinCertificatePinnerCheckOkHttpFingerprint
-        ).forEach { fingerprint ->
+            WiFiKeyApplovinCertificatePinnerCheckOkHttpFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly()
         }
 
@@ -49,7 +46,7 @@ val wifiKeyBypassSslPinningPatch = bytecodePatch(
             invoke-virtual {p2}, Landroid/webkit/SslErrorHandler;->proceed()V
             :wifikey_proceed
             return-void
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

@@ -30,63 +30,42 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
 
 class XiaomiDirectMapSupportTest {
     private val protoMsg = "Lcom/gnavigation/mobile/core/model/ProtocolMessage;"
 
-    private fun sampleMapSymbols() = XiaomiDirectMapSymbols(
-        directTransportType = "Lx/DirectTr;",
-        velaTransportType = "Lx/VelaTr;",
-        velaConfigType = "Lx/VelaCfg;",
-        mapControllerType = "Lx/MapCtrl;",
-        mapLauncherClassType = "Lx/Launcher;",
-        mapLauncherMethodName = "L",
-        hostType = "Lx/Host;",
-        hostInitRef = "Lx/Host;-><init>(Ljava/lang/String;Ljava/lang/String;Z)V",
-        failureType = "Lx/Fail;",
-        failureInitRef = "Lx/Fail;-><init>(Ljava/lang/Throwable;)V",
-        exceptionType = "Lx/Ex;",
-        exceptionInitRef = "Lx/Ex;-><init>(Ljava/lang/String;Z)V",
-        stateFlowType = "Lx/Flow;",
+    private fun sampleMapSymbols() = XiaomiDirectMapSymbols(directTransportType = "Lx/DirectTr;",
+        velaTransportType = "Lx/VelaTr;", velaConfigType = "Lx/VelaCfg;", mapControllerType = "Lx/MapCtrl;",
+        mapLauncherClassType = "Lx/Launcher;", mapLauncherMethodName = "L", hostType = "Lx/Host;",
+        hostInitRef = "Lx/Host;-><init>(Ljava/lang/String;Ljava/lang/String;Z)V", failureType = "Lx/Fail;",
+        failureInitRef = "Lx/Fail;-><init>(Ljava/lang/Throwable;)V", exceptionType = "Lx/Ex;",
+        exceptionInitRef = "Lx/Ex;-><init>(Ljava/lang/String;Z)V", stateFlowType = "Lx/Flow;",
         stateFlowSetMethodRef = "Lx/Flow;->k(Ljava/lang/Object;Ljava/lang/Object;)Z",
         connectedStateFieldRef = "Lx/Connected;->a:Lx/Connected;",
         directContextFieldRef = "Lx/DirectTr;->c:Landroid/content/Context;",
         directStateFlowFieldRef = "Lx/DirectTr;->h:Lx/Flow;",
         directReadonlyStateFlowFieldRef = "Lx/DirectTr;->p:Lx/RoFlow;",
-        directSharedFlowFieldRef = "Lx/DirectTr;->i:Lx/SharedFlow;",
-        directMutexFieldRef = "Lx/DirectTr;->k:Lx/Mutex;",
-        mutexIsLockedMethodRef = "Lx/Mutex;->d()Z",
-        directProfileFieldRef = "Lx/DirectTr;->l:Lx/Profile;",
-        profileDeviceIdFieldRef = "Lx/Profile;->d:Ljava/lang/String;",
-        directSendMethodName = "n",
-        directSendMethodRef = "Lx/DirectTr;->n(${protoMsg}Lx/Cont;)Ljava/lang/Object;",
-        directConnectMethodName = "x",
-        directLaunchMethodRef = "Lx/DirectTr;->e(Lx/Cont;)Ljava/lang/Object;",
-        velaStateFlowFieldName = "d",
-        velaStateFlowFieldRef = "Lx/VelaTr;->d:Lx/Flow;",
-        velaReadonlyStateFlowFieldName = "J",
-        velaReadonlyStateFlowFieldRef = "Lx/VelaTr;->J:Lx/RoFlow;",
-        velaSharedFlowFieldNames = listOf("e", "K"),
+        directSharedFlowFieldRef = "Lx/DirectTr;->i:Lx/SharedFlow;", directMutexFieldRef = "Lx/DirectTr;->k:Lx/Mutex;",
+        mutexIsLockedMethodRef = "Lx/Mutex;->d()Z", directProfileFieldRef = "Lx/DirectTr;->l:Lx/Profile;",
+        profileDeviceIdFieldRef = "Lx/Profile;->d:Ljava/lang/String;", directSendMethodName = "n",
+        directSendMethodRef = "Lx/DirectTr;->n(${protoMsg}Lx/Cont;)Ljava/lang/Object;", directConnectMethodName = "x",
+        directLaunchMethodRef = "Lx/DirectTr;->e(Lx/Cont;)Ljava/lang/Object;", velaStateFlowFieldName = "d",
+        velaStateFlowFieldRef = "Lx/VelaTr;->d:Lx/Flow;", velaReadonlyStateFlowFieldName = "J",
+        velaReadonlyStateFlowFieldRef = "Lx/VelaTr;->J:Lx/RoFlow;", velaSharedFlowFieldNames = listOf("e", "K"),
         velaSharedFlowFieldRefs = listOf("Lx/VelaTr;->e:Lx/SharedFlow;", "Lx/VelaTr;->K:Lx/SharedFlow;"),
-        velaHostFieldRef = "Lx/VelaTr;->y:Lx/Host;",
-        velaDeviceIdFieldRef = "Lx/VelaTr;->A:Ljava/lang/String;",
+        velaHostFieldRef = "Lx/VelaTr;->y:Lx/Host;", velaDeviceIdFieldRef = "Lx/VelaTr;->A:Ljava/lang/String;",
         velaConnectedAtFieldRef = "Lx/VelaTr;->p:J",
         velaGenAtomicFieldRef = "Lx/VelaTr;->w:Ljava/util/concurrent/atomic/AtomicLong;",
-        velaRecordNavMethodRef = "Lx/VelaTr;->J(${protoMsg}J)V",
-        velaSendMethodName = "n",
-        velaSendTileMethodName = "b0",
-        velaLaunchInternalMethodName = "N",
-        controllerTransportFieldRef = "Lx/MapCtrl;->a:Lx/VelaTr;",
-        controllerCachedVersionMethodName = "b",
-        controllerVersionMethodName = "q",
-        controllerReadyMethodName = "e",
-    )
+        velaRecordNavMethodRef = "Lx/VelaTr;->J(${protoMsg}J)V", velaSendMethodName = "n",
+        velaSendTileMethodName = "b0", velaLaunchInternalMethodName = "N",
+        controllerTransportFieldRef = "Lx/MapCtrl;->a:Lx/VelaTr;", controllerCachedVersionMethodName = "b",
+        controllerVersionMethodName = "q", controllerReadyMethodName = "e")
 
     @Test
     fun `patchXiaomiDirectVelaTransportProxy strips ACC_FINAL, adds delegate field, and redirects send, tile, and launch`() {

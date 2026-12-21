@@ -7,40 +7,20 @@ import app.morphe.patcher.util.returnEarly
 
 private const val PAIRIP_LICENSE_CLIENT = "Lcom/pairip/licensecheck/LicenseClient;"
 
-internal object PairIpCheckLicenseFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "checkLicense",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-)
+internal object PairIpCheckLicenseFingerprint : Fingerprint(definingClass = PAIRIP_LICENSE_CLIENT,
+    name = "checkLicense", returnType = "V", parameters = listOf("Landroid/content/Context;"))
 
-internal object PairIpInitializeLicenseCheckFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "initializeLicenseCheck",
-    returnType = "V",
-    parameters = emptyList(),
-)
+internal object PairIpInitializeLicenseCheckFingerprint : Fingerprint(definingClass = PAIRIP_LICENSE_CLIENT,
+    name = "initializeLicenseCheck", returnType = "V", parameters = emptyList())
 
-internal object PairIpConnectToLicensingServiceFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "connectToLicensingService",
-    returnType = "V",
-    parameters = emptyList(),
-)
+internal object PairIpConnectToLicensingServiceFingerprint : Fingerprint(definingClass = PAIRIP_LICENSE_CLIENT,
+    name = "connectToLicensingService", returnType = "V", parameters = emptyList())
 
-internal object PairIpIsLocalCheckPassedFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "isLocalCheckPassed",
-    returnType = "Z",
-    parameters = emptyList(),
-)
+internal object PairIpIsLocalCheckPassedFingerprint : Fingerprint(definingClass = PAIRIP_LICENSE_CLIENT,
+    name = "isLocalCheckPassed", returnType = "Z", parameters = emptyList())
 
-internal object PairIpPerformLocalInstallerCheckFingerprint : Fingerprint(
-    definingClass = PAIRIP_LICENSE_CLIENT,
-    name = "performLocalInstallerCheck",
-    returnType = "Z",
-    parameters = emptyList(),
-)
+internal object PairIpPerformLocalInstallerCheckFingerprint : Fingerprint(definingClass = PAIRIP_LICENSE_CLIENT,
+    name = "performLocalInstallerCheck", returnType = "Z", parameters = emptyList())
 
 /**
  * Stubs PairIP's `LicenseClient` entry points (`checkLicense`,
@@ -48,26 +28,18 @@ internal object PairIpPerformLocalInstallerCheckFingerprint : Fingerprint(
  * `isLocalCheckPassed` / `performLocalInstallerCheck`) so repacked APKs
  * start without Play signature or installer checks.
  */
-internal fun BytecodePatchContext.bypassPairIpLicenseClient(
-    requireAtLeastOne: Boolean = true,
-    includeLocalChecks: Boolean = false,
-    minRequired: Int = 1,
-) {
-    var matched = listOf(
-        PairIpCheckLicenseFingerprint,
-        PairIpInitializeLicenseCheckFingerprint,
-        PairIpConnectToLicensingServiceFingerprint,
-    ).count { fingerprint ->
+internal fun BytecodePatchContext.bypassPairIpLicenseClient(requireAtLeastOne: Boolean = true,
+    includeLocalChecks: Boolean = false, minRequired: Int = 1) {
+    var matched = listOf(PairIpCheckLicenseFingerprint,
+        PairIpInitializeLicenseCheckFingerprint, PairIpConnectToLicensingServiceFingerprint).count { fingerprint ->
         val target = fingerprint.methodOrNull ?: return@count false
         target.returnEarly()
         true
     }
 
     if (includeLocalChecks) {
-        matched += listOf(
-            PairIpIsLocalCheckPassedFingerprint,
-            PairIpPerformLocalInstallerCheckFingerprint,
-        ).count { fingerprint ->
+        matched += listOf(PairIpIsLocalCheckPassedFingerprint,
+            PairIpPerformLocalInstallerCheckFingerprint).count { fingerprint ->
             val target = fingerprint.methodOrNull ?: return@count false
             target.returnEarly(true)
             true

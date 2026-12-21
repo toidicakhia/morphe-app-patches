@@ -217,6 +217,40 @@
     },
     {
       "name": "Allow screenshots",
+      "description": "Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots",
       "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.",
       "default": false,
       "category": null,
@@ -559,7 +593,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -2102,6 +2136,74 @@
       ]
     },
     {
+      "name": "Daily Farm schedule",
+      "description": "Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily check-in",
+      "description": "Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Data saver",
       "description": "Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.",
       "default": false,
@@ -3601,6 +3703,74 @@
       "options": []
     },
     {
+      "name": "Farm rainwater",
+      "description": "Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Farm visible friends",
+      "description": "Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fast startup",
       "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -3763,6 +3933,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -5149,6 +5353,63 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4dd44e7559fee08dbee6be77f2c1348bd0c33c26",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
@@ -5344,6 +5605,63 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Shopee's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "5c85fff9bcfe8d2da4700256f45abd2be210a31e",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -5498,40 +5816,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Microphone toggle",
-      "description": "Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Mirror front camera",
@@ -5824,6 +6108,40 @@
       "options": []
     },
     {
+      "name": "Patches settings",
+      "description": "Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Privacy Choices setting",
       "description": "Shows the Privacy Choices row in Locket settings. Applies after restart.",
       "default": true,
@@ -6063,7 +6381,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -6258,7 +6576,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -6504,6 +6822,40 @@
       "options": []
     },
     {
+      "name": "Remove app-leave watcher",
+      "description": "Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove calendar permissions",
       "description": "Removes calendar permissions. Programme reminders will no longer work.",
       "default": false,
@@ -6708,6 +7060,40 @@
       "options": []
     },
     {
+      "name": "Shopee Farm assistant",
+      "description": "In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show email login",
       "description": "Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart.",
       "default": true,
@@ -6886,6 +7272,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, sent as X-Android-Cert. Keep in sync with the MicroG-RE support patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4DD44E7559FEE08DBEE6BE77F2C1348BD0C33C26",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Spoof Firebase signing certificate",
@@ -7908,7 +8338,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -8242,40 +8672,6 @@
       "options": []
     },
     {
-      "name": "Unmute video playback",
-      "description": "Plays Locket videos with sound instead of muting them.",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unsend any message",
       "description": "Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages.",
       "default": false,
@@ -8515,7 +8911,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

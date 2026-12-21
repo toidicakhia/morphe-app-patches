@@ -31,7 +31,7 @@ private val shopeeAnalyticsManifestPatch = resourcePatch {
 val shopeeDisableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics / telemetry",
     description = "Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.",
-    default = true
+    default = true,
 ) {
     compatibleWith(SHOPEE_COMPATIBILITY)
     dependsOn(shopeeAnalyticsManifestPatch)
@@ -39,14 +39,10 @@ val shopeeDisableAnalyticsPatch = bytecodePatch(
     execute {
         ShopeeTrackerIsEnabledFingerprint.matchSingle().method.returnEarly(false)
 
-        listOf(
-            ShopeeEventLoggerLogActionFingerprint,
-            ShopeeEventLoggerLogRealtimeFingerprint,
-            ShopeeEventLoggerLogUserBehaviorFingerprint,
-            ShopeeEventLoggerSyncActionFingerprint,
+        listOf(ShopeeEventLoggerLogActionFingerprint, ShopeeEventLoggerLogRealtimeFingerprint,
+            ShopeeEventLoggerLogUserBehaviorFingerprint, ShopeeEventLoggerSyncActionFingerprint,
             ShopeeEventLoggerSyncDataListFingerprint,
-            ShopeeEventLoggerSyncUserBehaviorFingerprint
-        ).forEach { fingerprint ->
+            ShopeeEventLoggerSyncUserBehaviorFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly()
         }
 
@@ -59,14 +55,10 @@ val shopeeDisableAnalyticsPatch = bytecodePatch(
 
         ShopeeFirebaseLogEventFingerprint.matchSingle().method.returnEarly()
 
-        listOf(
-            ShopeeFirebaseLogLoginFingerprint,
-            ShopeeFirebaseLogSignUpFingerprint,
-            ShopeeFirebaseSendDeepLinkFingerprint,
-            ShopeeFirebaseTransferReferrerFingerprint,
+        listOf(ShopeeFirebaseLogLoginFingerprint, ShopeeFirebaseLogSignUpFingerprint,
+            ShopeeFirebaseSendDeepLinkFingerprint, ShopeeFirebaseTransferReferrerFingerprint,
             ShopeeFirebaseCollectionToggleFingerprint,
-            ShopeeFirebaseAdPersonalizationFingerprint
-        ).forEach { fingerprint ->
+            ShopeeFirebaseAdPersonalizationFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly()
         }
     }

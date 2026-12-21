@@ -15,21 +15,17 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
-import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
+import org.junit.jupiter.api.Test
 
 class MiFitnessUnlockPatchTest {
-    private val getBooleanRef = ImmutableMethodReference(
-        "Landroid/content/SharedPreferences;",
-        "getBoolean",
-        listOf("Ljava/lang/String;", "Z"),
-        "Z",
-    )
+    private val getBooleanRef = ImmutableMethodReference("Landroid/content/SharedPreferences;", "getBoolean",
+        listOf("Ljava/lang/String;", "Z"), "Z")
 
     @Test
     fun `patch metadata registers expected name, default on, compatibility, option, and dependency`() {

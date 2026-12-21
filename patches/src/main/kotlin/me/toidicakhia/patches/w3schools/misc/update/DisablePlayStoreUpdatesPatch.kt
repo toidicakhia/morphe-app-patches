@@ -5,11 +5,11 @@
 // - MorpheApp/morphe-patches (manifest Int.MAX_VALUE versionCode + PackageInfo spoofing concept)
 package me.toidicakhia.patches.w3schools.misc.update
 
-import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch as sharedDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.W3S_PACKAGE_NAME
+import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch as sharedDisablePlayStoreUpdatesPatch
 
 /**
  * Attachment: `AndroidManifest.xml` (`android:versionCode`), synthetic static helpers

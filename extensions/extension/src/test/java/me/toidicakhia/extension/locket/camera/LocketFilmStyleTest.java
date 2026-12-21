@@ -416,8 +416,7 @@ class LocketFilmStyleTest {
                             height);
                     int expected = (orig & 0xFF000000) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
                     assertEquals(expected, actualGrade[idx],
-                            "gradePixelsInPlace mismatch for preset=" + preset.id
-                                    + " at (" + x + "," + y + ")");
+                            "gradePixelsInPlace mismatch for preset=" + preset.id + " at (" + x + "," + y + ")");
                 }
             }
 

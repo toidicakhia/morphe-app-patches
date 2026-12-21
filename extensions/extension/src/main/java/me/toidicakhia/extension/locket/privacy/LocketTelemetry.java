@@ -21,14 +21,18 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.content.Context;
+import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketTelemetry {
 
-    private LocketTelemetry() {
-    }
+    private static final String TAG = "LocketTelemetry";
+    private static final AtomicBoolean PERF_REFLECTION_WARNED = new AtomicBoolean(false);
+
+    private LocketTelemetry() {}
 
     public static void apply(Context context) {
         LocketPreferences.init(context);
@@ -50,8 +54,7 @@ public final class LocketTelemetry {
             try {
                 clazz.getMethod("e", boolean.class).invoke(instance, enabled);
             } catch (NoSuchMethodException ignored) {
-                clazz.getMethod("setAnalyticsCollectionEnabled", boolean.class)
-                        .invoke(instance, enabled);
+                clazz.getMethod("setAnalyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
             }
         } catch (Throwable ignored) {
 
@@ -62,8 +65,7 @@ public final class LocketTelemetry {
         try {
             Class<?> clazz = Class.forName("com.google.firebase.crashlytics.FirebaseCrashlytics");
             Object instance = clazz.getMethod("getInstance").invoke(null);
-            clazz.getMethod("setCrashlyticsCollectionEnabled", boolean.class)
-                    .invoke(instance, enabled);
+            clazz.getMethod("setCrashlyticsCollectionEnabled", boolean.class).invoke(instance, enabled);
         } catch (Throwable ignored) {
 
         }
@@ -75,8 +77,10 @@ public final class LocketTelemetry {
             Class<?> clazz = Class.forName("Pd.e");
             Object instance = clazz.getMethod("c").invoke(null);
             clazz.getMethod("g", Boolean.class).invoke(instance, enabled);
-        } catch (Throwable ignored) {
-
+        } catch (Throwable error) {
+            if (PERF_REFLECTION_WARNED.compareAndSet(false, true)) {
+                LocketLogger.d(TAG, "Firebase Performance reflection unavailable: " + error);
+            }
         }
     }
 }

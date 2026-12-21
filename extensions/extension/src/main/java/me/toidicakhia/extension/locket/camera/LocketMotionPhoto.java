@@ -8,7 +8,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -16,7 +15,6 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
@@ -24,17 +22,16 @@ public final class LocketMotionPhoto {
 
     private static final String TAG = "MotionPhotoUpload";
     static final int HEAD_BYTES = 64 * 1024;
-    private static final Pattern MICRO_VIDEO_OFFSET = Pattern.compile(
-            "MicroVideoOffset(?:\\s*=\\s*\"|\\s*>|\\s*=\\s*)([0-9]+)");
-    private static final Pattern VIDEO_ITEM_LENGTH = Pattern.compile(
-            "(?:^|[\\s<:])(?:Item:)?Length(?:\\s*=\\s*\"|\\s*>|\\s*=\\s*)([0-9]+)");
+    private static final Pattern MICRO_VIDEO_OFFSET =
+            Pattern.compile("MicroVideoOffset(?:\\s*=\\s*\"|\\s*>|\\s*=\\s*)([0-9]+)");
+    private static final Pattern VIDEO_ITEM_LENGTH =
+            Pattern.compile("(?:^|[\\s<:])(?:Item:)?Length(?:\\s*=\\s*\"|\\s*>|\\s*=\\s*)([0-9]+)");
 
     interface StreamOpener {
         InputStream open() throws Exception;
     }
 
-    private LocketMotionPhoto() {
-    }
+    private LocketMotionPhoto() {}
 
     static long parseMicroVideoLength(String headText) {
         if (headText == null) {
@@ -66,8 +63,7 @@ public final class LocketMotionPhoto {
                 nextFrom = end;
             }
             String item = headText.substring(begin, end);
-            if (item.contains("video/mp4") || item.contains("MotionPhoto")
-                    || item.contains("MicroVideo")) {
+            if (item.contains("video/mp4") || item.contains("MotionPhoto") || item.contains("MicroVideo")) {
                 Matcher length = VIDEO_ITEM_LENGTH.matcher(item);
                 if (length.find()) {
                     long value = parseLength(length.group(1));
@@ -82,8 +78,7 @@ public final class LocketMotionPhoto {
     }
 
     static boolean hasMotionMarker(String headText) {
-        return headText != null
-                && (headText.contains("MicroVideo") || headText.contains("MotionPhoto"));
+        return headText != null && (headText.contains("MicroVideo") || headText.contains("MotionPhoto"));
     }
 
     private static long parseLength(String value) {
@@ -102,8 +97,7 @@ public final class LocketMotionPhoto {
         if (b0 != 0xff || b1 != 0xd8) {
             return null;
         }
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(
-                Math.min(maxBytes, HEAD_BYTES));
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(Math.min(maxBytes, HEAD_BYTES));
         out.write(0xff);
         out.write(0xd8);
         byte[] buf = new byte[8192];
@@ -185,9 +179,8 @@ public final class LocketMotionPhoto {
     }
 
     private static boolean hasMotionFileName(Context context, Uri uri) {
-        try (android.database.Cursor cursor = context.getContentResolver().query(
-                uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME},
-                null, null, null)) {
+        try (android.database.Cursor cursor = context.getContentResolver()
+                .query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 String name = cursor.getString(0);
                 return name != null && (name.contains(".MP.") || name.startsWith("MVIMG"));
@@ -198,8 +191,8 @@ public final class LocketMotionPhoto {
         return false;
     }
 
-    static boolean extractWithFallback(
-            StreamOpener opener, long total, long declaredLength, File target) throws Exception {
+    static boolean extractWithFallback(StreamOpener opener, long total, long declaredLength, File target)
+            throws Exception {
         if (declaredLength > 0 && total > declaredLength) {
             long declaredStart = total - declaredLength;
             try (InputStream in = opener.open()) {
@@ -229,8 +222,7 @@ public final class LocketMotionPhoto {
         return isMp4File(target);
     }
 
-    public static void extractAndSubmit(
-            Context context, Uri uri, Object captureVm, long declaredLength) {
+    public static void extractAndSubmit(Context context, Uri uri, Object captureVm, long declaredLength) {
         File extracted = null;
         try {
             long total = fileSize(context, uri);
@@ -246,8 +238,8 @@ public final class LocketMotionPhoto {
             if (!extractWithFallback(opener, total, declaredLength, extracted)) {
                 throw new IllegalStateException("No embedded MP4 video found");
             }
-            LocketLogger.i(TAG, "Extracted embedded video: " + extracted.length()
-                    + " bytes from " + total + "-byte photo");
+            LocketLogger.i(TAG,
+                    "Extracted embedded video: " + extracted.length() + " bytes from " + total + "-byte photo");
             LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo conversion failed", error);
@@ -272,16 +264,6 @@ public final class LocketMotionPhoto {
             return new File(uri.getPath()).length();
         }
         return -1;
-    }
-
-    private static void copyRange(Context context, Uri uri, long start, long total, File target)
-            throws Exception {
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            if (in == null) {
-                throw new IllegalStateException("Could not open photo");
-            }
-            copyRange(in, start, total, target);
-        }
     }
 
     static void copyRange(InputStream in, long start, long total, File target) throws Exception {
@@ -311,9 +293,7 @@ public final class LocketMotionPhoto {
         }
     }
 
-    private static final String[] MP4_BRANDS = {
-            "ftyp", "free", "moov", "mdat", "wide", "skip", "uuid", "styp"
-    };
+    private static final String[] MP4_BRANDS = {"ftyp", "free", "moov", "mdat", "wide", "skip", "uuid", "styp"};
 
     static boolean isMp4BoxType(byte[] bytes) {
         String type = new String(bytes, 0, Math.min(4, bytes.length), StandardCharsets.US_ASCII);
@@ -331,17 +311,9 @@ public final class LocketMotionPhoto {
             if (in.read(header) != 12) {
                 return false;
             }
-            return isMp4BoxType(new byte[]{header[4], header[5], header[6], header[7]});
+            return isMp4BoxType(new byte[] {header[4], header[5], header[6], header[7]});
         } catch (Throwable ignored) {
             return false;
-        }
-    }
-
-    // Fallback when XMP declares no length: scan for the first MP4 box
-    // header whose type follows a plausible box size.
-    private static long scanForVideoStart(Context context, Uri uri, long total) throws Exception {
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            return in == null ? -1 : scanForVideoStart(in);
         }
     }
 
@@ -365,35 +337,36 @@ public final class LocketMotionPhoto {
     }
 
     static long scanForVideoStart(InputStream in) throws Exception {
-        byte[] buffer = new byte[1024 * 1024];
-        byte[] tail = new byte[0];
+        final int chunkSize = 1024 * 1024;
+        final int maxTail = 9;
+        byte[] window = new byte[maxTail + chunkSize];
+        int tailLen = 0;
         long consumed = 0;
         long fallbackStart = -1;
         int read;
-        while ((read = in.read(buffer)) != -1) {
+        while ((read = in.read(window, tailLen, chunkSize)) != -1) {
             if (read == 0) {
                 continue;
             }
-            byte[] window = new byte[tail.length + read];
-            System.arraycopy(tail, 0, window, 0, tail.length);
-            System.arraycopy(buffer, 0, window, tail.length, read);
-            long windowStart = consumed - tail.length;
-            for (int i = 0; i + 8 <= window.length; i++) {
-                if ((window[i] & 0xff) == 0xff && (window[i + 1] & 0xff) == 0xd9
-                        && i + 10 <= window.length
+            int windowLen = tailLen + read;
+            long windowStart = consumed - tailLen;
+            for (int i = 0; i + 8 <= windowLen; i++) {
+                if ((window[i] & 0xff) == 0xff
+                        && (window[i + 1] & 0xff) == 0xd9
+                        && i + 10 <= windowLen
                         && isFtypBox(window, i + 6)
                         && isPlausibleBoxSize(readUint32(window, i + 2))) {
                     return windowStart + i + 2;
                 }
-                if (fallbackStart < 0 && isFtypBox(window, i + 4)
-                        && isPlausibleBoxSize(readUint32(window, i))) {
+                if (fallbackStart < 0 && isFtypBox(window, i + 4) && isPlausibleBoxSize(readUint32(window, i))) {
                     // MP4 boxes at the video start are small (ftyp) or 64-bit/zero sized.
                     fallbackStart = windowStart + i;
                 }
             }
-            int keep = Math.min(9, window.length);
-            tail = new byte[keep];
-            System.arraycopy(window, window.length - keep, tail, 0, keep);
+            tailLen = Math.min(maxTail, windowLen);
+            if (tailLen > 0) {
+                System.arraycopy(window, windowLen - tailLen, window, 0, tailLen);
+            }
             consumed += read;
         }
         return fallbackStart;

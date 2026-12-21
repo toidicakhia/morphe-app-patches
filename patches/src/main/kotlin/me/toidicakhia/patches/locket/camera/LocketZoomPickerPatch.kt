@@ -35,7 +35,10 @@ import me.toidicakhia.patches.locket.LocketCameraStateInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketZoomButtonFingerprint
 import me.toidicakhia.patches.locket.LocketZoomLabelRowFingerprint
+import me.toidicakhia.patches.locket.isBooleanSettingWrite
+import me.toidicakhia.patches.locket.isRegisterClobbered
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val ZOOM_PICKER =
@@ -87,17 +90,27 @@ val locketZoomPickerPatch = bytecodePatch(
                 (insn as? ReferenceInstruction)?.reference?.toString() == "Llz3;->b:Lmi1;"
         } ?: throw PatchException("Could not locate TopEnd merge Llz3;->b:Lmi1; after Lwm2;->B in Lxk2;.a.")
         val alignReg = (layoutInsns[topEndMergeIdx] as OneRegisterInstruction).registerA
+        val lastZoomWriteIdx = (zoomReadIdx + 1..topEndMergeIdx).lastOrNull { idx ->
+            val insn = layoutInsns[idx]
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            (insn.opcode.setsRegister() && regA == zoomShowReg) ||
+                (insn.opcode.setsWideRegister() && regA == zoomShowReg - 1)
+        } ?: throw PatchException(
+            "Expected a boolean-setting write to zoom visibility register v$zoomShowReg " +
+                "between Lwm2;->B and Llz3;->b in Lxk2;.a.",
+        )
+        if (!isBooleanSettingWrite(layoutInsns[lastZoomWriteIdx], zoomShowReg)) {
+            throw PatchException(
+                "Expected last write to v$zoomShowReg before Llz3;->b in Lxk2;.a to be boolean-setting, " +
+                    "found ${layoutInsns[lastZoomWriteIdx].opcode}.",
+            )
+        }
         val bl2NewIdx = (topEndMergeIdx + 1..minOf(layoutInsns.lastIndex, topEndMergeIdx + 30)).firstOrNull { idx ->
             val insn = layoutInsns[idx]
-            insn.opcode == Opcode.NEW_INSTANCE &&
-                (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
+            insn.opcode == Opcode.NEW_INSTANCE && (insn as? ReferenceInstruction)?.reference?.toString() == "Lbl2;"
         } ?: throw PatchException("Could not locate new-instance Lbl2; after Llz3;->b in Lxk2;.a.")
-        val clobbered = (topEndMergeIdx until bl2NewIdx).any { idx ->
-            val insn = layoutInsns[idx]
-            insn.opcode.setsRegister() &&
-                ((insn as? OneRegisterInstruction)?.registerA == zoomShowReg ||
-                    (insn as? OneRegisterInstruction)?.registerA == captureUiReg)
-        }
+        val clobbered = isRegisterClobbered(layoutInsns, topEndMergeIdx, bl2NewIdx, zoomShowReg) ||
+            isRegisterClobbered(layoutInsns, topEndMergeIdx, bl2NewIdx, captureUiReg)
         if (clobbered) {
             throw PatchException(
                 "Zoom visibility register v$zoomShowReg or captureUi v$captureUiReg was clobbered before Lbl2; in Lxk2;.a.",
@@ -106,10 +119,7 @@ val locketZoomPickerPatch = bytecodePatch(
         // Mirror stock Zoom alignment in RTL: replace AbsoluteAlignment.TopRight (Llz3;.b) with
         // Alignment.TopEnd (Ldu;.d) so LTR stays top-right while RTL mirrors Zoom to top-left
         // instead of colliding with Flash (Ldu;.b Alignment.TopStart -> top-right in RTL).
-        layoutMethod.replaceInstruction(
-            topEndMergeIdx,
-            "sget-object v$alignReg, Ldu;->d:Lpi1;",
-        )
+        layoutMethod.replaceInstruction(topEndMergeIdx, "sget-object v$alignReg, Ldu;->d:Lpi1;")
         layoutMethod.addInstructions(
             bl2NewIdx,
             """
@@ -138,14 +148,12 @@ val locketZoomPickerPatch = bytecodePatch(
         }
         val rowAlignIdx = rowAlignMatches.single()
         val rowAlignReg = (labelInsns[rowAlignIdx] as OneRegisterInstruction).registerA
-        labelMethod.replaceInstruction(
-            rowAlignIdx,
-            "sget-object v$rowAlignReg, Ldu;->Z:Loi1;",
-        )
+        labelMethod.replaceInstruction(rowAlignIdx, "sget-object v$rowAlignReg, Ldu;->Z:Loi1;")
 
         // 2. Drive Locket's stock Compose zoom button (Lhb2;.a, regs=25, p0..p5 = v17..v22,
         //    v0..v16 dead at index 0) natively in-place rather than suppressing it.
         LocketZoomButtonFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 3, "Lhb2;->a")
             addInstructions(
                 0,
                 """

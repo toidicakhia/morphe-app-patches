@@ -100,12 +100,9 @@ val disableTelemetryPatch = bytecodePatch(
         description = "Stubs RevenueCat DiagnosticsTracker and EventsManager telemetry while preserving billing purchases.",
     )
 
-    val disableGoogleTagManager by booleanOption(
-        key = "disableGoogleTagManager",
-        default = true,
+    val disableGoogleTagManager by booleanOption(key = "disableGoogleTagManager", default = true,
         title = "Disable Google Tag Manager",
-        description = "Blocks WebView Google Tag Manager (googletagmanager.com/gtm.js) initialization in RootLayout.",
-    )
+        description = "Blocks WebView Google Tag Manager (googletagmanager.com/gtm.js) initialization in RootLayout.")
 
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch, disableTelemetryResourcePatch)
 
@@ -134,12 +131,9 @@ val disableTelemetryPatch = bytecodePatch(
             ).count { fp -> fp.methodOrNull?.apply { returnEarly(null) } != null }
             requireMinMatches("Meta AAID", metaAaidMatched, minRequired = 1)
 
-            val metaAppEventsMatched = listOf(
-                FacebookPublishInstallAsyncFingerprint,
-                FacebookAppEventsManagerStartFingerprint,
-                FacebookLogActivateAppEventFingerprint,
-                FacebookStartIapLoggingFingerprint,
-            ).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            val metaAppEventsMatched = listOf(FacebookPublishInstallAsyncFingerprint,
+                FacebookAppEventsManagerStartFingerprint, FacebookLogActivateAppEventFingerprint,
+                FacebookStartIapLoggingFingerprint).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
             requireMinMatches("Meta AppEvents", metaAppEventsMatched, minRequired = 2)
 
             val metaAdServicesMatched = listOf(
@@ -158,10 +152,8 @@ val disableTelemetryPatch = bytecodePatch(
             ).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
             requireMinMatches("RevenueCat DiagnosticsTracker", rcDiagnosticsMatched, minRequired = 1)
 
-            val rcEventsMatched = listOf(
-                RevenueCatEventsTrackFingerprint,
-                RevenueCatEventsFlushFingerprint,
-            ).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            val rcEventsMatched = listOf(RevenueCatEventsTrackFingerprint,
+                RevenueCatEventsFlushFingerprint).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
             requireMinMatches("RevenueCat EventsManager", rcEventsMatched, minRequired = 1)
         }
 

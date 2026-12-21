@@ -39,27 +39,22 @@ internal const val WIFIMASTER_ORIGINAL_CERT_SHA1 = "0227113ec27989fcf07860430d8d
 val wifiKeyMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = WIFIMASTER_ORIGINAL_CERT_SHA1,
         certDescription = "SHA-1 of WiFi Master's original signing certificate, presented by MicroG for Google Sign-In. " +
-                "Keep in sync with the Spoof Firebase signing certificate patch.",
+            "Keep in sync with the Spoof Firebase signing certificate patch.",
         certValidator = { isValidSha1Hex(it) },
     )
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(wifiKeySignatureCheckPatch)
     dependsOn(microGResourcePatch)

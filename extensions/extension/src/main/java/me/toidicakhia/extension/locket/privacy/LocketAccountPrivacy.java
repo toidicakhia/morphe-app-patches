@@ -3,7 +3,6 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
@@ -12,8 +11,7 @@ public final class LocketAccountPrivacy {
 
     static final String MASKED_PLACEHOLDER = "\u2022\u2022\u2022\u2022\u2022\u2022";
 
-    private LocketAccountPrivacy() {
-    }
+    private LocketAccountPrivacy() {}
 
     static boolean isSensitiveRowKind(Object rowKind) {
         if (!(rowKind instanceof Enum<?>)) {
