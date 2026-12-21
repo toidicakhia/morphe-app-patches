@@ -18,18 +18,18 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 class GNavPatchesTest {
     @Test
-    fun `patch metadata, defaults, and compatibility match G Navigation 2_7, 2_8, and 2_9 releases`() {
+    fun `patch metadata, defaults, and compatibility match G Navigation 2_7, 2_8, 2_9, and 3_0 releases`() {
         val compat = GNAV_COMPATIBILITY
         assertEquals("com.gnavigation.mobile", compat.packageName)
         assertEquals("G Navigation", compat.name)
         assertTrue(compat.signatures?.contains(GNAV_SIGNATURE_SHA256) == true)
 
-        assertEquals(listOf("2.9", "2.8", "2.7"), compat.targets.map { it.version })
+        assertEquals(listOf("3.0", "2.9", "2.8", "2.7"), compat.targets.map { it.version })
         assertEquals(
-            listOf(2148, 2130, 2106),
+            listOf(2173, 2148, 2130, 2106),
             compat.targets.map { it.versionCodes?.values?.distinct()?.singleOrNull() },
         )
-        assertTrue(compat.targets.all { it.minSdk == 32 })
+        assertEquals(listOf(29, 32, 32, 32), compat.targets.map { it.minSdk })
 
         val defaultEnabledPatches = listOf(gnavBypassIntegrityPatch, gnavUnlockPremiumPatch, gnavUnlockMiFitnessPatch,
             gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
