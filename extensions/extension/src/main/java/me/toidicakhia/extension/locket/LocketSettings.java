@@ -313,7 +313,7 @@ public final class LocketSettings {
             .desc("Silences daily streak reminder nudges. Applies after restart.");
     public static final FeatureBoolSetting STREAK_SPOOF_ENABLED = new FeatureBoolSetting(
                     "locket_extra_streak_spoof_enabled", false, LocketPreferences.PROVIDER, "streakSpoof")
-            .desc("Shows a custom streak count instead of the real one. Applies to streaks fetched after the change.");
+            .desc("Shows a custom streak count instead of the real one on the widget, profile/journal and streak ring, including offline. Display only; the server streak is unchanged.");
     public static final FeatureBoolSetting TIME_SPOOF_ENABLED = new FeatureBoolSetting(
                     "locket_extra_time_spoof_enabled", false, LocketPreferences.PROVIDER, "timeSpoof")
             .desc(
