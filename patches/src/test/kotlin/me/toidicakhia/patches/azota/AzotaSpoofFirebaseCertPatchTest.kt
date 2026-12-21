@@ -12,12 +12,13 @@ import kotlin.test.assertTrue
 
 class AzotaSpoofFirebaseCertPatchTest {
     @Test
-    fun `patch metadata targets Azota Student 9_7_2 and defaults to enabled without MicroG resource dependency`() {
+    fun `patch metadata targets Azota Student 9_7_3 and 9_7_2 and defaults to enabled without MicroG resource dependency`() {
         assertEquals("Spoof Firebase signing certificate", azotaSpoofFirebaseCertPatch.name)
         assertTrue(azotaSpoofFirebaseCertPatch.default)
         assertNotNull(azotaSpoofFirebaseCertPatch.description)
         val compat = assertNotNull(azotaSpoofFirebaseCertPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
         assertTrue(azotaPairIpBypassPatch in azotaSpoofFirebaseCertPatch.dependencies)
         assertFalse(microGResourcePatch in azotaSpoofFirebaseCertPatch.dependencies)

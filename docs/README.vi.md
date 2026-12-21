@@ -35,7 +35,7 @@ Bộ patch này hiện có **274 bản vá** cho **20 ứng dụng**. Lưu ý l�
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `4` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
-| 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `5` | `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
+| 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `5` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
 | 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261218.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |

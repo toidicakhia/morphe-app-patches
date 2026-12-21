@@ -233,6 +233,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -6479,6 +6491,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -7298,6 +7322,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -8056,6 +8092,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -8795,6 +8843,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
             {
               "version": "9.7.2",
               "versionCodes": {
