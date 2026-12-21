@@ -89,6 +89,7 @@ public final class TdtuM3eModels {
         public final T data;
         public final String errorMessage;
         public final boolean fromCache;
+        public final String staleError;
 
         public ApiResult(
                 boolean ok,
@@ -97,23 +98,50 @@ public final class TdtuM3eModels {
                 String errorMessage,
                 boolean fromCache
         ) {
+            this(ok, unauthorized401, data, errorMessage, fromCache, "");
+        }
+
+        public ApiResult(
+                boolean ok,
+                boolean unauthorized401,
+                T data,
+                String errorMessage,
+                boolean fromCache,
+                String staleError
+        ) {
             this.ok = ok;
             this.unauthorized401 = unauthorized401;
             this.data = data;
             this.errorMessage = errorMessage != null ? errorMessage : "";
             this.fromCache = fromCache;
+            this.staleError = staleError != null ? staleError : "";
         }
 
         public static <T> ApiResult<T> success(T data, boolean fromCache) {
-            return new ApiResult<>(true, false, data, "", fromCache);
+            return new ApiResult<>(true, false, data, "", fromCache, "");
+        }
+
+        public static <T> ApiResult<T> staleFallback(T data, String causeError) {
+            return new ApiResult<>(true, false, data, "", true, causeError);
+        }
+
+        public static <T> ApiResult<T> wrap(T data, ApiResult<?> source) {
+            if (source == null) {
+                return success(data, false);
+            }
+            return new ApiResult<>(true, false, data, "", source.fromCache, source.staleError);
+        }
+
+        public boolean isStaleFallback() {
+            return ok && fromCache && !staleError.isEmpty();
         }
 
         public static <T> ApiResult<T> error(String message) {
-            return new ApiResult<>(false, false, null, message, false);
+            return new ApiResult<>(false, false, null, message, false, "");
         }
 
         public static <T> ApiResult<T> unauthorized() {
-            return new ApiResult<>(false, true, null, TdtuM3eStrings.get("error_unauthorized"), false);
+            return new ApiResult<>(false, true, null, TdtuM3eStrings.get("error_unauthorized"), false, "");
         }
 
         public static <T> ApiResult<T> unauthorized(String message) {
@@ -122,7 +150,8 @@ public final class TdtuM3eModels {
                     true,
                     null,
                     !isBlank(message) ? message : TdtuM3eStrings.get("error_unauthorized"),
-                    false
+                    false,
+                    ""
             );
         }
     }

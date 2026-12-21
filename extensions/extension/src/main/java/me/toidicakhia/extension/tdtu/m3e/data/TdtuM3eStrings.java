@@ -48,6 +48,17 @@ public final class TdtuM3eStrings {
         put("error_generic", "Không thể tải dữ liệu. Vui lòng thử lại.", "Could not load data. Please try again.");
         put("error_network", "Lỗi kết nối mạng. Kiểm tra Internet và thử lại.", "Network error. Check your connection and try again.");
         put("error_unauthorized", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "Session expired. Please sign in again.");
+        put("error_title_offline", "Không có kết nối mạng", "No internet connection");
+        put("error_title_timeout", "Máy chủ TDTU không phản hồi", "TDTU server timed out");
+        put("error_title_server", "Máy chủ TDTU đang gián đoạn", "TDTU server unavailable");
+        put("error_title_generic", "Không thể tải dữ liệu", "Couldn't load data");
+        put("error_timeout", "Máy chủ TDTU phản hồi quá chậm. Vui lòng thử lại sau.", "TDTU server took too long to respond. Please try again later.");
+        put("error_server_down", "Máy chủ TDTU đang bảo trì hoặc quá tải (HTTP %d). Vui lòng thử lại sau.", "TDTU server is down or under maintenance (HTTP %d). Please try again later.");
+        put("error_server_unreachable", "Không thể kết nối máy chủ TDTU. Máy chủ có thể đang bảo trì.", "Unable to reach TDTU server. It may be temporarily down.");
+        put("error_rate_limited", "Quá nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại.", "Too many requests. Please wait a moment and try again.");
+        put("error_ssl", "Lỗi bảo mật kết nối HTTPS. Kiểm tra ngày giờ thiết bị hoặc Wi-Fi.", "Secure HTTPS connection failed. Check device date/time or Wi-Fi.");
+        put("error_captive_portal", "Mạng Wi-Fi yêu cầu đăng nhập hoặc máy chủ trả về trang lỗi.", "Wi-Fi sign-in required or server returned an error page.");
+        put("error_cached_fallback_fmt", "Đang xem dữ liệu đã lưu · %s", "Showing cached data · %s");
         put("today", "Hôm nay", "Today");
         put("tomorrow", "Ngày mai", "Tomorrow");
         put("unknown", "Chưa cập nhật", "Not available");

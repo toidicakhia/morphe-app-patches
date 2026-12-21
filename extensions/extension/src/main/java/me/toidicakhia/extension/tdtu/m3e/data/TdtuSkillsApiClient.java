@@ -710,7 +710,7 @@ public final class TdtuSkillsApiClient {
                     return;
                 }
                 T parsed = parser.parse(jsonRes.data);
-                deliverIfGen(cb, ApiResult.success(parsed, jsonRes.fromCache), expectedGen);
+                deliverIfGen(cb, ApiResult.wrap(parsed, jsonRes), expectedGen);
             }
         });
     }
@@ -731,13 +731,23 @@ public final class TdtuSkillsApiClient {
                 return ApiResult.success(new String(fresh.data, StandardCharsets.UTF_8), true);
             }
         }
-        HttpResponse res = executePost(BASE_URL + relativeUrl, formBody, token);
+        String fullUrl = BASE_URL + relativeUrl;
+        String activeOutage = TdtuM3eApiClient.getActiveHostOutageError(fullUrl, force);
+        if (activeOutage != null) {
+            CacheEntry stale = readCache(cacheKey, ttlMs, true, expectedGen);
+            if (stale != null && stale.data != null) {
+                return ApiResult.staleFallback(new String(stale.data, StandardCharsets.UTF_8), activeOutage);
+            }
+            return ApiResult.error(activeOutage);
+        }
+        HttpResponse res = executePost(fullUrl, formBody, token);
         if (!isCurrentGen(expectedGen)) {
             return ApiResult.error(TdtuM3eStrings.get("error_generic"));
         }
         if (res.unauthorized) {
             return ApiResult.unauthorized();
         }
+        String cause;
         if (res.isOk()) {
             String utf8 = res.asUtf8();
             if (isAcceptableJsonResponse(utf8)) {
@@ -746,12 +756,17 @@ public final class TdtuSkillsApiClient {
                 writeCache(cacheKey, storeBytes, expectedGen);
                 return ApiResult.success(toStore, false);
             }
+            cause = looksLikeCaptivePortalHtml(utf8)
+                    ? TdtuM3eStrings.get("error_captive_portal")
+                    : TdtuM3eStrings.get("error_generic");
+        } else {
+            cause = !isBlank(res.error) ? res.error : TdtuM3eStrings.get("error_network");
         }
         CacheEntry stale = readCache(cacheKey, ttlMs, true, expectedGen);
         if (stale != null && stale.data != null) {
-            return ApiResult.success(new String(stale.data, StandardCharsets.UTF_8), true);
+            return ApiResult.staleFallback(new String(stale.data, StandardCharsets.UTF_8), cause);
         }
-        return ApiResult.error(!isBlank(res.error) ? res.error : TdtuM3eStrings.get("error_network"));
+        return ApiResult.error(cause);
     }
 
     private HttpResponse executePost(String fullUrl, String formBody, String bearerToken) {
@@ -787,14 +802,23 @@ public final class TdtuSkillsApiClient {
                 return new HttpResponse(401, null, true, TdtuM3eStrings.get("error_unauthorized"));
             }
             if (status < 200 || status >= 300) {
-                return new HttpResponse(status, null, false, TdtuM3eStrings.get("error_generic"));
+                String errMsg = TdtuM3eApiClient.classifyHttpStatus(status);
+                if (TdtuM3eApiClient.isOutageFailure(status, null)) {
+                    TdtuM3eApiClient.recordHostOutage(fullUrl, errMsg);
+                }
+                return new HttpResponse(status, null, false, errMsg);
             }
             try (InputStream in = conn.getInputStream()) {
                 byte[] bytes = readBytesCapped(in, MAX_WIRE_RESPONSE_BYTES);
+                TdtuM3eApiClient.recordHostSuccess(fullUrl);
                 return new HttpResponse(status, bytes, false, null);
             }
-        } catch (Throwable ignored) {
-            return new HttpResponse(-1, null, false, TdtuM3eStrings.get("error_network"));
+        } catch (Throwable t) {
+            String errMsg = TdtuM3eApiClient.classifyThrowable(t);
+            if (TdtuM3eApiClient.isOutageFailure(-1, t)) {
+                TdtuM3eApiClient.recordHostOutage(fullUrl, errMsg);
+            }
+            return new HttpResponse(-1, null, false, errMsg);
         } finally {
             if (conn != null) {
                 conn.disconnect();
