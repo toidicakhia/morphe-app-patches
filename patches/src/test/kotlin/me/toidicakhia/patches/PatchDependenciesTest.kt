@@ -197,7 +197,7 @@ class PatchDependenciesTest {
 
     @Test
     fun `tdtu student patches target TDTU_COMPATIBILITY and declare internal hook and resource dependencies`() {
-        val allTdtuPatches: List<Patch<*>> = listOf(
+        val allTdtuPatches: List<Patch> = listOf(
             tdtuMaterial3ExpressivePatch,
             tdtuSettingsMenuPatch,
             tdtuRotationPatch,
@@ -244,8 +244,8 @@ class PatchDependenciesTest {
         assertTrue(tdtuNotificationHookPatch in tdtuSettingsMenuPatch.dependencies)
 
         // All shared-hook patches reach tdtuRuntimeConfigPatch transitively
-        fun collectTransitiveDeps(root: Patch<*>): Set<Patch<*>> {
-            val visited = linkedSetOf<Patch<*>>()
+        fun collectTransitiveDeps(root: Patch): Set<Patch> {
+            val visited = linkedSetOf<Patch>()
             val queue = ArrayDeque(root.dependencies)
             while (queue.isNotEmpty()) {
                 val dep = queue.removeFirst()
