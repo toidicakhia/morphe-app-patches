@@ -651,6 +651,18 @@ public final class M3eScreenKit {
         return card;
     }
 
+    private static boolean matchesErrorKey(String trimmed, String key) {
+        return trimmed.equals(TdtuM3eStrings.get(key, true))
+                || trimmed.equals(TdtuM3eStrings.get(key, false));
+    }
+
+    private static boolean startsWithErrorPrefix(String trimmed, String key, boolean vi) {
+        String tpl = TdtuM3eStrings.get(key, vi);
+        int pctIdx = tpl.indexOf("%d");
+        String prefix = pctIdx >= 0 ? tpl.substring(0, pctIdx) : tpl;
+        return !prefix.isEmpty() && trimmed.startsWith(prefix);
+    }
+
     public static String resolveErrorTitle(String errMsg) {
         if (errMsg == null) {
             return TdtuM3eStrings.get("error_title_generic");
@@ -659,21 +671,19 @@ public final class M3eScreenKit {
         if (trimmed.isEmpty()) {
             return TdtuM3eStrings.get("error_title_generic");
         }
-        if (trimmed.equals(TdtuM3eStrings.get("error_timeout"))) {
+        if (matchesErrorKey(trimmed, "error_timeout")) {
             return TdtuM3eStrings.get("error_title_timeout");
         }
-        String serverDownTpl = TdtuM3eStrings.get("error_server_down");
-        int pctIdx = serverDownTpl.indexOf("%d");
-        String serverDownPrefix = pctIdx >= 0 ? serverDownTpl.substring(0, pctIdx) : serverDownTpl;
-        if ((!serverDownPrefix.isEmpty() && trimmed.startsWith(serverDownPrefix))
+        if (startsWithErrorPrefix(trimmed, "error_server_down", true)
+                || startsWithErrorPrefix(trimmed, "error_server_down", false)
                 || trimmed.contains("HTTP 5")
-                || trimmed.equals(TdtuM3eStrings.get("error_server_unreachable"))
-                || trimmed.equals(TdtuM3eStrings.get("error_rate_limited"))) {
+                || matchesErrorKey(trimmed, "error_server_unreachable")
+                || matchesErrorKey(trimmed, "error_rate_limited")) {
             return TdtuM3eStrings.get("error_title_server");
         }
-        if (trimmed.equals(TdtuM3eStrings.get("error_network"))
-                || trimmed.equals(TdtuM3eStrings.get("error_captive_portal"))
-                || trimmed.equals(TdtuM3eStrings.get("error_ssl"))) {
+        if (matchesErrorKey(trimmed, "error_network")
+                || matchesErrorKey(trimmed, "error_captive_portal")
+                || matchesErrorKey(trimmed, "error_ssl")) {
             return TdtuM3eStrings.get("error_title_offline");
         }
         return TdtuM3eStrings.get("error_title_generic");
@@ -694,6 +704,7 @@ public final class M3eScreenKit {
         M3eShapes.ExpressiveShapeView badge = new M3eShapes.ExpressiveShapeView(
                 ctx, M3eShapes.ShapeType.COOKIE_7, scheme.error);
         badge.setIcon(M3eIcons.get(ctx, M3eIcons.Icon.ERROR, 24f, scheme.onError), 0.48f);
+        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         card.addView(badge, new LinearLayout.LayoutParams(
                 M3eComponents.dp(ctx, 56), M3eComponents.dp(ctx, 56)));
         TextView title = M3eTypography.text(
@@ -739,6 +750,7 @@ public final class M3eScreenKit {
 
         ImageView icon = new ImageView(ctx);
         icon.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.ERROR, 16f, scheme.error));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         banner.addView(icon, M3eComponents.marginLp(
                 M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 16),
                 0, 0, M3eComponents.dp(ctx, 8), 0));
@@ -749,7 +761,7 @@ public final class M3eScreenKit {
                 M3eTypography.Role.BODY_SMALL,
                 scheme.onSurfaceVariant
         );
-        msg.setMaxLines(2);
+        msg.setMaxLines(3);
         msg.setEllipsize(TextUtils.TruncateAt.END);
         banner.addView(msg, new LinearLayout.LayoutParams(0, WRAP, 1f));
 

@@ -670,11 +670,14 @@ public final class M3eTodayScreen implements M3eScreen {
                 timetableError = null;
                 cachedTimetable = result.fromCache;
                 recordStaleFallback(result, force, refreshErrorToastShown);
-            } else if (result != null && !result.ok) {
+            } else {
+                String err = (result != null && !TextUtils.isEmpty(result.errorMessage))
+                        ? result.errorMessage
+                        : TdtuM3eStrings.get("error_generic");
                 if (timetableBundle == null) {
-                    timetableError = result.errorMessage;
+                    timetableError = err;
                 } else if (force) {
-                    maybeShowRefreshErrorToast(refreshErrorToastShown, result);
+                    maybeShowRefreshErrorToast(refreshErrorToastShown, err);
                 }
             }
             scheduleRender();

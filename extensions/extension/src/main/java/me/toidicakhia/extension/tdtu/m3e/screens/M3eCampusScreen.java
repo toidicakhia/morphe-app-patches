@@ -181,6 +181,7 @@ public final class M3eCampusScreen implements M3eScreen {
     private String tuitionError = "";
     private String ledgerError = "";
     private String tuitionStaleError = "";
+    private String ledgerStaleError = "";
     private final M3eTuitionRenderer tuitionRenderer = new M3eTuitionRenderer();
     private String profileError = "";
     private int lastSubScrollMode = -1;
@@ -419,6 +420,7 @@ public final class M3eCampusScreen implements M3eScreen {
         tuitionError = "";
         ledgerError = "";
         tuitionStaleError = "";
+        ledgerStaleError = "";
         profileError = "";
         lastSubScrollMode = -1;
         savedSubScrollY = 0;
@@ -2039,12 +2041,21 @@ public final class M3eCampusScreen implements M3eScreen {
                         })
         );
 
-        boolean showingFullError = (tuitionTab == 2)
-                ? (!ledgerError.isEmpty() && accountLedger.isEmpty())
-                : !tuitionError.isEmpty();
-        if (!tuitionStaleError.isEmpty() && !showingFullError) {
+        boolean showingFullError;
+        if (tuitionTab == 0) {
+            showingFullError = tuitionSummary == null && !tuitionError.isEmpty();
+        } else if (tuitionTab == 1) {
+            showingFullError = tuitionReceipts.isEmpty()
+                    && tuitionPaymentBatches.isEmpty()
+                    && tuitionPaymentGuideHtml.isEmpty()
+                    && !tuitionError.isEmpty();
+        } else {
+            showingFullError = accountLedger.isEmpty() && !ledgerError.isEmpty();
+        }
+        String activeStaleError = (tuitionTab == 2) ? ledgerStaleError : tuitionStaleError;
+        if (!activeStaleError.isEmpty() && !showingFullError) {
             View banner = M3eScreenKit.buildStaleHintBanner(
-                    activity, scheme, tuitionStaleError,
+                    activity, scheme, activeStaleError,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
@@ -2112,6 +2123,7 @@ public final class M3eCampusScreen implements M3eScreen {
         tuitionError = "";
         ledgerError = "";
         tuitionStaleError = "";
+        ledgerStaleError = "";
         final boolean[] toastShown = new boolean[]{false};
         if (mode == MODE_TUITION && tuitionSummary == null && accountLedger.isEmpty()) {
             renderTuition();
@@ -2126,7 +2138,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 if (result != null && result.ok && result.data != null) {
                     accountLedger = new ArrayList<>(result.data);
                     ledgerError = "";
-                    recordTuitionStale(result, force, toastShown);
+                    recordTuitionStale(result, force, toastShown, true);
                 } else if (result != null && result.unauthorized401) {
                     ledgerError = TdtuM3eStrings.get("error_unauthorized");
                 } else {
@@ -2146,7 +2158,13 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
                 if (result == null || !result.ok || result.data == null || result.data.isEmpty()) {
                     loadingTuition = false;
-                    boolean hasCached = tuitionSummary != null || !accountLedger.isEmpty();
+                    boolean hasCached = tuitionSummary != null
+                            || !tuitionDetails.isEmpty()
+                            || !tuitionReceipts.isEmpty()
+                            || !tuitionUnbilled.isEmpty()
+                            || !tuitionPaymentBatches.isEmpty()
+                            || !tuitionPaymentGuideHtml.isEmpty()
+                            || !accountLedger.isEmpty();
                     if (result != null && result.unauthorized401) {
                         handleUnauthorized();
                         tuitionError = TdtuM3eStrings.get("error_unauthorized");
@@ -2197,8 +2215,16 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     private void recordTuitionStale(ApiResult<?> r, boolean force, boolean[] toastShown) {
+        recordTuitionStale(r, force, toastShown, false);
+    }
+
+    private void recordTuitionStale(ApiResult<?> r, boolean force, boolean[] toastShown, boolean isLedger) {
         if (r != null && r.isStaleFallback()) {
-            tuitionStaleError = r.staleError;
+            if (isLedger) {
+                ledgerStaleError = r.staleError;
+            } else {
+                tuitionStaleError = r.staleError;
+            }
             if (force && !toastShown[0] && mode == MODE_TUITION && hostActions != null) {
                 toastShown[0] = true;
                 hostActions.showToast(r.staleError);

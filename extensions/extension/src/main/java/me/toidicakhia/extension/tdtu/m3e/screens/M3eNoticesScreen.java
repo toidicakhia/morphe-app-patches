@@ -1258,6 +1258,15 @@ public final class M3eNoticesScreen implements M3eScreen {
                 filtered.add(n);
             }
         }
+        if (!isBlank(staleErrors[activeFilter])) {
+            View banner = M3eScreenKit.buildStaleHintBanner(
+                    ctx, scheme, staleErrors[activeFilter], v -> loadFilter(activeFilter, true));
+            if (banner != null) {
+                bodyCol.addView(banner, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 10)));
+            }
+        }
+
         if (filtered.isEmpty()) {
             if (!q.isEmpty()) {
                 bodyCol.addView(buildSearchEmptyCard(), M3eComponents.matchWrap());
@@ -1273,15 +1282,6 @@ public final class M3eNoticesScreen implements M3eScreen {
                 bodyCol.addView(buildEmptyCard(TdtuM3eStrings.get(emptyKey)), M3eComponents.matchWrap());
             }
             return;
-        }
-
-        if (!isBlank(staleErrors[activeFilter])) {
-            View banner = M3eScreenKit.buildStaleHintBanner(
-                    ctx, scheme, staleErrors[activeFilter], v -> loadFilter(activeFilter, true));
-            if (banner != null) {
-                bodyCol.addView(banner, M3eComponents.marginLp(
-                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 10)));
-            }
         }
 
         M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(ctx, scheme);
@@ -1331,15 +1331,6 @@ public final class M3eNoticesScreen implements M3eScreen {
                 filtered.add(item);
             }
         }
-        if (filtered.isEmpty()) {
-            if (!q.isEmpty()) {
-                bodyCol.addView(buildSearchEmptyCard(), M3eComponents.matchWrap());
-            } else {
-                bodyCol.addView(buildEmptyCard(TdtuM3eStrings.get("news_empty")), M3eComponents.matchWrap());
-            }
-            return;
-        }
-
         if (!isBlank(staleErrors[activeFilter])) {
             View banner = M3eScreenKit.buildStaleHintBanner(
                     ctx, scheme, staleErrors[activeFilter], v -> loadFilter(activeFilter, true));
@@ -1347,6 +1338,15 @@ public final class M3eNoticesScreen implements M3eScreen {
                 bodyCol.addView(banner, M3eComponents.marginLp(
                         MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 10)));
             }
+        }
+
+        if (filtered.isEmpty()) {
+            if (!q.isEmpty()) {
+                bodyCol.addView(buildSearchEmptyCard(), M3eComponents.matchWrap());
+            } else {
+                bodyCol.addView(buildEmptyCard(TdtuM3eStrings.get("news_empty")), M3eComponents.matchWrap());
+            }
+            return;
         }
 
         int startIdx = 0;

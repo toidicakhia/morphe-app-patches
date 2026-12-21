@@ -2782,4 +2782,42 @@ class TdtuM3eLogicTest {
         assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse("plain error body"));
         assertFalse(TdtuM3eApiClient.isAcceptableJsonResponse("<!DOCTYPE html><html>Login</html>"));
     }
+
+    @Test
+    void testResolveErrorTitleMatchesCrossLocaleTemplates() {
+        String prev = TdtuM3eStrings.getLanguage();
+        try {
+            String viTimeout = TdtuM3eStrings.get("error_timeout", true);
+            String enTimeout = TdtuM3eStrings.get("error_timeout", false);
+            String viServerDown = String.format(java.util.Locale.US, TdtuM3eStrings.get("error_server_down", true), 503);
+            String enServerDown = String.format(java.util.Locale.US, TdtuM3eStrings.get("error_server_down", false), 503);
+            String viServer403 = String.format(java.util.Locale.US, TdtuM3eStrings.get("error_server_down", true), 403);
+            String enServer403 = String.format(java.util.Locale.US, TdtuM3eStrings.get("error_server_down", false), 403);
+            String viNetwork = TdtuM3eStrings.get("error_network", true);
+            String enNetwork = TdtuM3eStrings.get("error_network", false);
+            String viCaptive = TdtuM3eStrings.get("error_captive_portal", true);
+            String enSsl = TdtuM3eStrings.get("error_ssl", false);
+            String viUnreachable = TdtuM3eStrings.get("error_server_unreachable", true);
+            String enRateLimit = TdtuM3eStrings.get("error_rate_limited", false);
+
+            // Active locale = EN, messages came from VI (and vice versa).
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_EN);
+            assertEquals(TdtuM3eStrings.get("error_title_timeout", false), M3eScreenKit.resolveErrorTitle(viTimeout));
+            assertEquals(TdtuM3eStrings.get("error_title_server", false), M3eScreenKit.resolveErrorTitle(viServerDown));
+            assertEquals(TdtuM3eStrings.get("error_title_server", false), M3eScreenKit.resolveErrorTitle(viServer403));
+            assertEquals(TdtuM3eStrings.get("error_title_server", false), M3eScreenKit.resolveErrorTitle(viUnreachable));
+            assertEquals(TdtuM3eStrings.get("error_title_offline", false), M3eScreenKit.resolveErrorTitle(viNetwork));
+            assertEquals(TdtuM3eStrings.get("error_title_offline", false), M3eScreenKit.resolveErrorTitle(viCaptive));
+
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
+            assertEquals(TdtuM3eStrings.get("error_title_timeout", true), M3eScreenKit.resolveErrorTitle(enTimeout));
+            assertEquals(TdtuM3eStrings.get("error_title_server", true), M3eScreenKit.resolveErrorTitle(enServerDown));
+            assertEquals(TdtuM3eStrings.get("error_title_server", true), M3eScreenKit.resolveErrorTitle(enServer403));
+            assertEquals(TdtuM3eStrings.get("error_title_server", true), M3eScreenKit.resolveErrorTitle(enRateLimit));
+            assertEquals(TdtuM3eStrings.get("error_title_offline", true), M3eScreenKit.resolveErrorTitle(enNetwork));
+            assertEquals(TdtuM3eStrings.get("error_title_offline", true), M3eScreenKit.resolveErrorTitle(enSsl));
+        } finally {
+            TdtuM3eStrings.setLanguage(prev);
+        }
+    }
 }

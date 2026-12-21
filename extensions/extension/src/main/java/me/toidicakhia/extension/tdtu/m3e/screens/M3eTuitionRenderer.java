@@ -141,6 +141,7 @@ public final class M3eTuitionRenderer {
                 && isEmpty(state.details)
                 && isEmpty(state.unbilled)
                 && isEmpty(state.receipts)
+                && state.paymentGuideHtml.isEmpty()
                 && isEmpty(state.batches)
                 && isEmpty(state.ledger);
         if (state.loadingTuition && noDataAtAll) {
