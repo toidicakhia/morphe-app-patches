@@ -55,6 +55,9 @@ public interface M3eScreen {
 
         default void openSkillsLms() {
         }
+
+        default void openHandbook() {
+        }
     }
 
     View buildView();
