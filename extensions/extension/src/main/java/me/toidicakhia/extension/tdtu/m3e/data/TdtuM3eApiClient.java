@@ -2548,15 +2548,13 @@ public final class TdtuM3eApiClient {
                     return;
                 }
                 String token = TdtuM3eSession.getToken();
-                if (isBlank(token)) {
-                    deliver(callback, ApiResult.<List<HandbookSection>>unauthorized());
-                    return;
-                }
+                String authToken = isBlank(token) ? null : token;
+                String body = isBlank(token) ? "" : deviceBody();
                 ApiResult<String> jsonRes = fetchCachedPostSwr(
-                        scopedKey("handbook"),
+                        "public_handbook_v2",
                         "SoTaySinhVien/GetAllMenu_V2",
-                        deviceBody(),
-                        token,
+                        body,
+                        authToken,
                         getRefreshIntervalMs(),
                         force,
                         true,
