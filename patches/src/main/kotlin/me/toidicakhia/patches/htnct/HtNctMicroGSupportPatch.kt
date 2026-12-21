@@ -1,7 +1,5 @@
 package me.toidicakhia.patches.htnct
 
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
@@ -42,12 +40,7 @@ val htNctMicroGSupportPatch = bytecodePatch(
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(microGResourcePatch)
 

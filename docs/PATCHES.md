@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.8** (`main`) · **231 patches** across **18 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.8** (`main`) · **236 patches** across **19 apps** · back to [README](../README.md)
 
 ---
 
@@ -16,6 +16,22 @@
 | **Disable analytics / telemetry** | Disables Cloudflare analytics and Firebase event logging. |
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
 | **Spoof WARP+ unlimited UI** | Shows every account as WARP+ unlimited. |
+
+---
+
+<a id="azota-student-aztazt"></a>
+
+## <img src="../.github/assets/apps/azt.azt.png" alt="" width="24" height="24"> Azota Student (azt.azt)
+
+**Supported versions:** `9.7.2` (Requires Android 8.1+.)
+
+| Patch | Details |
+|---|---|
+| **Allow screenshots** | Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
+| **Patches settings** | Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits. |
+| **Remove app-leave watcher** | Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 
 ---
 

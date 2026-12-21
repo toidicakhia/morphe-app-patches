@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.wifikey
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
+import me.toidicakhia.patches.shared.gms.injectFirebaseCertSpoof
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.option.certSha1Option
 
@@ -46,28 +46,10 @@ val wifiKeySpoofFirebaseCertPatch = bytecodePatch(
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")
         }
 
-        // Prepend conditional: only this package gets the spoofed digest;
-        // the producer also answers for other packages, which keep the
-        // stock behaviour below. The method has three registers
-        // (v0, p0 = Context, p1 = package name), so the spoof path builds
-        // the 20-byte digest in v0 using p0/p1 as scratch after the
-        // package comparison has been made.
-        val prologue = buildString {
-            append("const-string v0, \"com.halo.wifikey.wifilocating\"\n")
-            append("invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n")
-            append("move-result v0\n")
-            append("if-eqz v0, :wifikey_cert_original\n")
-            append("const/16 p0, 0x14\n")
-            append("new-array v0, p0, [B\n")
-            sha1.chunked(2).forEachIndexed { index, byte ->
-                append("const/16 p0, 0x$byte\n")
-                append("const/16 p1, 0x${index.toString(16)}\n")
-                append("aput-byte p0, v0, p1\n")
-            }
-            append("return-object v0\n")
-            append(":wifikey_cert_original")
-        }
-
-        WiFiKeyFirebaseCertDigestFingerprint.matchSingle().method.addInstructions(0, prologue)
+        injectFirebaseCertSpoof(
+            WiFiKeyFirebaseCertDigestFingerprint.matchSingle().method,
+            "com.halo.wifikey.wifilocating",
+            sha1,
+        )
     }
 }

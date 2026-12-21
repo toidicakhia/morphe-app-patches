@@ -463,4 +463,27 @@ object Constants {
             ),
         ),
     )
+
+    // Azota Student 9.7.2 (version code 124), distributed as an XAPK bundle
+    // with a base APK (azt.azt.apk) plus config.arm64_v8a, config.xxhdpi,
+    // config.en and config.vi splits (Android 8.1+). Verified against base
+    // APK SHA-256
+    // d31b28bfa4f3142a7d3777d6d882a1826dcd43bf737a2ad74ec0b2d87bf92d52.
+    val AZOTA_COMPATIBILITY = Compatibility(
+        name = "Azota Student",
+        packageName = "azt.azt",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x2361AE,
+        signatures = setOf(
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "9.7.2",
+                versionCode = 124,
+                minSdk = 27,
+                description = "Requires Android 8.1+."
+            )
+        )
+    )
 }

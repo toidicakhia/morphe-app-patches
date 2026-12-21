@@ -1,8 +1,6 @@
 package me.toidicakhia.patches.shopee
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
@@ -42,12 +40,7 @@ val shopeeMicroGSupportPatch = bytecodePatch(
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(microGResourcePatch)
 
@@ -69,21 +62,9 @@ val shopeeMicroGSupportPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val gmsCorePackageName = "$vendorGroupId.android.gms"
-        ShopeeGoogleSignatureVerifierFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                if-eqz p0, :microg_orig
-                iget-object v0, p0, Landroid/content/pm/PackageInfo;->packageName:Ljava/lang/String;
-                const-string v1, "$gmsCorePackageName"
-                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-                move-result v0
-                if-eqz v0, :microg_orig
-                const/4 v0, 0x1
-                return v0
-                :microg_orig
-                nop
-            """.trimIndent(),
+        injectGoogleSignatureVerifier(
+            ShopeeGoogleSignatureVerifierFingerprint.matchSingle().method,
+            vendorGroupId,
         )
 
         // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services

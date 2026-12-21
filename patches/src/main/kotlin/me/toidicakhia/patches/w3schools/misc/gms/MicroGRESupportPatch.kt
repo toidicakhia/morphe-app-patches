@@ -1,8 +1,6 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/gms/MicroGRESupportPatch.kt
 package me.toidicakhia.patches.w3schools.misc.gms
 
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
@@ -25,12 +23,7 @@ val microGRESupportPatch = bytecodePatch(
 
     val gmsCoreVendorGroupId by microGVendorOption()
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
     dependsOn(pairipLicenseBypassPatch, microGResourcePatch)
 
