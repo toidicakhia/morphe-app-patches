@@ -2,6 +2,7 @@ package me.toidicakhia.extension.tdtu.m3e;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -25,6 +26,7 @@ import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -157,6 +159,155 @@ public final class M3eComponents {
         return dm != null && isCompactLandscapeMetrics(dm.widthPixels, dm.heightPixels, dm.density);
     }
 
+    // --- Tab bar liquid pill helpers & shared sliding pill indicator ---
+
+    public static boolean shouldSkipRedundantSelection(
+            int prevIndex,
+            int clampedIndex,
+            boolean animate,
+            boolean hasActiveTransition
+    ) {
+        return clampedIndex == prevIndex && (animate || hasActiveTransition);
+    }
+
+    public static float computeLiquidLeadInput(float rawT) {
+        return Math.max(0f, Math.min(1f, rawT / 0.78f));
+    }
+
+    public static float computeLiquidTrailInput(float rawT) {
+        return Math.max(0f, Math.min(1f, (rawT - 0.14f) / 0.86f));
+    }
+
+    public static float[] computeLiquidPillSpan(
+            float startMin,
+            float startMax,
+            float targetMin,
+            float targetMax,
+            float rawT,
+            float leadT,
+            float trailT,
+            float minSpan,
+            float boundMin,
+            float boundMax
+    ) {
+        float startCenter = (startMin + startMax) * 0.5f;
+        float targetCenter = (targetMin + targetMax) * 0.5f;
+        float curMin;
+        float curMax;
+        if (targetCenter >= startCenter) {
+            curMax = startMax + (targetMax - startMax) * leadT;
+            curMin = startMin + (targetMin - startMin) * trailT;
+        } else {
+            curMin = startMin + (targetMin - startMin) * leadT;
+            curMax = startMax + (targetMax - startMax) * trailT;
+        }
+        float maxBoundsSpan = Math.max(0f, boundMax - boundMin);
+        float safeMinSpan = Math.max(0f, Math.min(minSpan, maxBoundsSpan));
+        if (curMax - curMin < safeMinSpan) {
+            float center = (curMin + curMax) * 0.5f;
+            curMin = center - safeMinSpan * 0.5f;
+            curMax = center + safeMinSpan * 0.5f;
+        }
+        if (curMin < boundMin) {
+            curMin = boundMin;
+            if (curMax - curMin < safeMinSpan) {
+                curMax = Math.min(boundMax, curMin + safeMinSpan);
+            }
+        }
+        if (curMax > boundMax) {
+            curMax = boundMax;
+            if (curMax - curMin < safeMinSpan) {
+                curMin = Math.max(boundMin, curMax - safeMinSpan);
+            }
+        }
+        if (curMin < boundMin) {
+            curMin = boundMin;
+        }
+        float clampedRaw = Math.max(0f, Math.min(1f, rawT));
+        float squash = (float) Math.sin(Math.PI * clampedRaw) * 0.10f;
+        return new float[]{curMin, curMax, squash};
+    }
+
+    static final class SlidingPillView extends View {
+        private final boolean horizontal;
+        private final float fixedCrossSizePx;
+        private final float halfStrokePx;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF pillRect = new RectF();
+
+        private float currentMin;
+        private float currentMax;
+        private float squashRatio;
+        private boolean hasSpan;
+
+        SlidingPillView(Context ctx, boolean horizontal, float fixedCrossSizePx) {
+            super(ctx);
+            this.horizontal = horizontal;
+            this.fixedCrossSizePx = fixedCrossSizePx;
+            this.halfStrokePx = dpF(ctx, 0.5f);
+            fillPaint.setStyle(Paint.Style.FILL);
+            sheenPaint.setStyle(Paint.Style.STROKE);
+            sheenPaint.setStrokeWidth(dpF(ctx, 1f));
+            setClickable(false);
+            setFocusable(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void setColor(int fillColor, int sheenColor) {
+            fillPaint.setColor(fillColor);
+            sheenPaint.setColor(sheenColor);
+            invalidate();
+        }
+
+        void setSpan(float min, float max, float squashRatio) {
+            this.currentMin = min;
+            this.currentMax = max;
+            this.squashRatio = Math.max(0f, Math.min(0.4f, squashRatio));
+            this.hasSpan = max > min;
+            invalidate();
+        }
+
+        float getCurrentMin() {
+            return currentMin;
+        }
+
+        float getCurrentMax() {
+            return currentMax;
+        }
+
+        boolean hasSpan() {
+            return hasSpan;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!hasSpan || getWidth() <= 0 || getHeight() <= 0) {
+                return;
+            }
+            float radius;
+            if (horizontal) {
+                float baseH = fixedCrossSizePx > 0f ? Math.min(fixedCrossSizePx, getHeight()) : getHeight();
+                float h = Math.max(1f, baseH * (1f - squashRatio));
+                float top = (getHeight() - h) * 0.5f;
+                pillRect.set(currentMin, top, currentMax, top + h);
+                radius = Math.min(h, Math.max(0f, currentMax - currentMin)) * 0.5f;
+            } else {
+                float baseW = fixedCrossSizePx > 0f ? Math.min(fixedCrossSizePx, getWidth()) : getWidth();
+                float w = Math.max(1f, baseW * (1f - squashRatio));
+                float left = (getWidth() - w) * 0.5f;
+                pillRect.set(left, currentMin, left + w, currentMax);
+                radius = Math.min(w, Math.max(0f, currentMax - currentMin)) * 0.5f;
+            }
+            canvas.drawRoundRect(pillRect, radius, radius, fillPaint);
+            if (sheenPaint.getAlpha() > 0 && pillRect.width() > 2f && pillRect.height() > 2f) {
+                pillRect.inset(halfStrokePx, halfStrokePx);
+                float sr = Math.max(0f, radius - halfStrokePx);
+                canvas.drawRoundRect(pillRect, sr, sr, sheenPaint);
+            }
+        }
+    }
+
     // --- 1. FloatingPillNavBar with detached morphing FAB & staggered overlay menu ---
 
     public static final class FloatingPillNavBar extends FrameLayout {
@@ -204,7 +355,7 @@ public final class M3eComponents {
         private final LinearLayout outerRow;
         private final FrameLayout capsuleContainer;
         private final M3eBackdropBlurView capsuleBackdropBlur;
-        private final View activePill;
+        private final SlidingPillView activePill;
         private final LinearLayout itemsRow;
         private final FrameLayout fabContainer;
         private final GradientDrawable fabBg;
@@ -296,6 +447,9 @@ public final class M3eComponents {
                         }
                     }
                 }
+                if (pillAnimator == null && pendingPreDraw == null) {
+                    post(() -> positionActivePill(selectedIndex, false));
+                }
             }
         };
 
@@ -334,14 +488,9 @@ public final class M3eComponents {
             capsuleBackdropBlur = new M3eBackdropBlurView(ctx);
             capsuleContainer.addView(capsuleBackdropBlur, 0, new FrameLayout.LayoutParams(MATCH, MATCH));
 
-            // MD3E full-height sliding morphing active pill spanning [icon + label] inside 64dp toolbar.
-            activePill = new View(ctx);
-            activePill.setPivotX(0f);
-            activePill.setTranslationX(dpF(ctx, 6));
-            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(dp(ctx, 96), dp(ctx, 56));
-            pillLp.gravity = Gravity.TOP | Gravity.START;
-            pillLp.topMargin = dp(ctx, 4);
-            capsuleContainer.addView(activePill, pillLp);
+            // MD3E full-height canvas-drawn liquid sliding active pill spanning [icon + label] inside 64dp toolbar.
+            activePill = new SlidingPillView(ctx, true, dpF(ctx, 56f));
+            capsuleContainer.addView(activePill, new FrameLayout.LayoutParams(MATCH, MATCH));
 
             itemsRow = hRow(ctx);
             int rowPad = dp(ctx, 6);
@@ -436,7 +585,7 @@ public final class M3eComponents {
                 pillAnimator.cancel();
                 pillAnimator = null;
             }
-            activePill.setScaleY(1f);
+            resetSlotTranslations();
             cancelItemAnimators();
             clearPendingPreDraw();
             items.clear();
@@ -518,6 +667,7 @@ public final class M3eComponents {
                         closeFabMenu(true);
                     }
                     if (idx != selectedIndex) {
+                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                         setSelectedIndex(idx, true);
                         if (onNavSelected != null) {
                             onNavSelected.onSelected(item.id, idx);
@@ -777,7 +927,7 @@ public final class M3eComponents {
                 pillAnimator.cancel();
                 pillAnimator = null;
             }
-            activePill.setScaleY(1f);
+            resetSlotTranslations();
             if (fabRadiusAnimator != null) {
                 fabRadiusAnimator.cancel();
                 fabRadiusAnimator = null;
@@ -866,17 +1016,26 @@ public final class M3eComponents {
             }
             int prev = this.selectedIndex;
             int clamped = Math.max(0, Math.min(items.size() - 1, index));
-            // Capture active pill geometry BEFORE switching slot layout params.
-            float startX = activePill.getTranslationX();
-            int rawW = activePill.getWidth();
-            int startW = rawW > 0
-                    ? Math.round(rawW * activePill.getScaleX())
-                    : Math.max(0, activePill.getLayoutParams().width);
+            // Host callback echoes setSelectedIndex(idx, true) after tap; never cancel the in-flight pill glide.
+            if (shouldSkipRedundantSelection(prev, clamped, animate, pillAnimator != null || pendingPreDraw != null)) {
+                return;
+            }
+            // Capture live pill span and slot positions BEFORE cancelling animations or switching layout params.
+            float startLeft = activePill.getCurrentMin();
+            float startRight = activePill.getCurrentMax();
+            boolean hasStart = activePill.hasSpan();
+            float[] prevVisualLefts = captureSlotVisualLefts();
+            if (pillAnimator != null) {
+                pillAnimator.cancel();
+                pillAnimator = null;
+            }
+            resetSlotTranslations();
 
             this.selectedIndex = clamped;
-            boolean willAnimate = animate && clamped != prev && M3eMotion.areAnimationsEnabled() && startW > 0;
+            boolean willAnimate = animate && clamped != prev && M3eMotion.areAnimationsEnabled() && hasStart;
+            int dir = clamped >= prev ? 1 : -1;
             refreshItemStyles(willAnimate, prev);
-            positionActivePillWithStart(clamped, willAnimate, startX, startW);
+            positionActivePillWithStart(clamped, willAnimate, startLeft, startRight, hasStart, prevVisualLefts, dir);
         }
 
         public boolean isFabMenuOpen() {
@@ -1162,14 +1321,13 @@ public final class M3eComponents {
                 capsuleContainer.setBackground(M3eBlur.createGlassBackground(
                         getContext(), scheme, scheme.surfaceContainerHighest, 32f, true));
             }
-            activePill.setBackground(M3eShapes.pill(scheme.primary));
+            activePill.setColor(scheme.primary, M3eColorScheme.withAlpha(scheme.onPrimary, scheme.isDark ? 36 : 28));
 
             if (pillAnimator != null) {
                 pillAnimator.cancel();
                 pillAnimator = null;
             }
-            activePill.setScaleX(1f);
-            activePill.setScaleY(1f);
+            resetSlotTranslations();
             if (fabRadiusAnimator != null) {
                 fabRadiusAnimator.cancel();
                 fabRadiusAnimator = null;
@@ -1260,15 +1418,19 @@ public final class M3eComponents {
                     iv.animate().setListener(null).cancel();
                     tv.animate().setListener(null).cancel();
                     if (fadeNewActiveLabel && i != prevSelectedIndex) {
+                        iv.setAlpha(1f);
                         tv.setAlpha(0f);
-                        tv.setTranslationX(-dpF(ctx, 8f));
+                        tv.setScaleX(0.90f);
+                        tv.setTranslationX(-(selectedIndex >= prevSelectedIndex ? 1 : -1) * dpF(ctx, 10f));
                     } else {
                         iv.setTranslationX(0f);
                         iv.setTranslationY(0f);
                         iv.setRotation(0f);
                         iv.setScaleX(1f);
                         iv.setScaleY(1f);
+                        iv.setAlpha(1f);
                         tv.setAlpha(1f);
+                        tv.setScaleX(1f);
                         tv.setTranslationX(0f);
                     }
                 } else {
@@ -1286,17 +1448,20 @@ public final class M3eComponents {
                     iv.setTranslationY(0f);
                     iv.setRotation(0f);
                     if (fadeNewActiveLabel && i == prevSelectedIndex && M3eMotion.areAnimationsEnabled()) {
-                        iv.setScaleX(1.08f);
-                        iv.setScaleY(1.08f);
+                        iv.setScaleX(1.10f);
+                        iv.setScaleY(1.10f);
+                        iv.setAlpha(0.65f);
                         iv.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
-                                .setDuration(180L)
+                                .alpha(1f)
+                                .setDuration(200L)
                                 .setInterpolator(M3eMotion.defaultEffects())
                                 .start();
                     } else {
                         iv.setScaleX(1f);
                         iv.setScaleY(1f);
+                        iv.setAlpha(1f);
                     }
                     iv.setImageDrawable(M3eIcons.get(ctx, item.icon, 22f, inactiveIconColor));
                     ViewGroup.LayoutParams ivLp = iv.getLayoutParams();
@@ -1318,45 +1483,43 @@ public final class M3eComponents {
             itemsRow.requestLayout();
         }
 
-        private boolean applyPillBounds(float x, int w, int h, int topMargin) {
-            activePill.setTranslationX(x);
-            ViewGroup.LayoutParams rawLp = activePill.getLayoutParams();
-            if (rawLp instanceof FrameLayout.LayoutParams) {
-                FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) rawLp;
-                if (flp.width != w || flp.height != h || flp.topMargin != topMargin
-                        || flp.gravity != (Gravity.TOP | Gravity.START)) {
-                    flp.width = w;
-                    flp.height = h;
-                    flp.topMargin = topMargin;
-                    flp.gravity = Gravity.TOP | Gravity.START;
-                    activePill.setLayoutParams(flp);
-                    return true;
+        private void resetSlotTranslations() {
+            for (int i = 0; i < itemViews.size(); i++) {
+                View s = itemViews.get(i);
+                if (s != null) {
+                    s.setTranslationX(0f);
                 }
-                return false;
             }
-            if (rawLp.width != w || rawLp.height != h) {
-                rawLp.width = w;
-                rawLp.height = h;
-                activePill.setLayoutParams(rawLp);
-                return true;
+        }
+
+        private float[] captureSlotVisualLefts() {
+            if (itemsRow.getWidth() <= 0 || itemViews.isEmpty()) {
+                return null;
             }
-            return false;
+            float[] lefts = new float[itemViews.size()];
+            int rowLeft = itemsRow.getLeft();
+            for (int i = 0; i < itemViews.size(); i++) {
+                View s = itemViews.get(i);
+                lefts[i] = rowLeft + s.getLeft() + s.getTranslationX();
+            }
+            return lefts;
         }
 
         private void positionActivePill(int index, boolean animate) {
-            float startX = activePill.getTranslationX();
-            int rawW = activePill.getWidth();
-            int startW = rawW > 0
-                    ? Math.round(rawW * activePill.getScaleX())
-                    : Math.max(0, activePill.getLayoutParams().width);
-            positionActivePillWithStart(index, animate, startX, startW);
+            float startLeft = activePill.getCurrentMin();
+            float startRight = activePill.getCurrentMax();
+            boolean hasStart = activePill.hasSpan();
+            positionActivePillWithStart(index, animate, startLeft, startRight, hasStart, null, 1);
         }
 
         private void positionActivePillWithStart(
                 final int index,
                 final boolean animate,
-                final float startX,
-                final int startW
+                final float startLeft,
+                final float startRight,
+                final boolean hasStart,
+                final float[] prevVisualLefts,
+                final int dir
         ) {
             int count = items.size();
             if (count == 0 || index < 0 || index >= itemViews.size()) {
@@ -1366,20 +1529,17 @@ public final class M3eComponents {
                 pillAnimator.cancel();
                 pillAnimator = null;
             }
-            activePill.setScaleY(1f);
             clearPendingPreDraw();
 
-            final int pillH = dp(getContext(), 56f);
-            final int pillTop = dp(getContext(), 4f);
+            final float pillH = dpF(getContext(), 56f);
             final View targetSlot = itemViews.get(index);
 
             if (!animate && capsuleContainer.getWidth() > 0 && targetSlot.getWidth() > 0
                     && !itemsRow.isLayoutRequested()) {
-                float targetX = itemsRow.getLeft() + targetSlot.getLeft();
-                int targetW = targetSlot.getWidth();
-                applyPillBounds(targetX, targetW, pillH, pillTop);
-                activePill.setScaleX(1f);
-                activePill.setScaleY(1f);
+                float targetLeft = itemsRow.getLeft() + targetSlot.getLeft();
+                float targetRight = targetLeft + targetSlot.getWidth();
+                activePill.setSpan(targetLeft, targetRight, 0f);
+                resetSlotTranslations();
                 if (index < itemIcons.size()) {
                     ImageView activeIv = itemIcons.get(index);
                     activeIv.animate().setListener(null).cancel();
@@ -1388,11 +1548,13 @@ public final class M3eComponents {
                     activeIv.setRotation(0f);
                     activeIv.setScaleX(1f);
                     activeIv.setScaleY(1f);
+                    activeIv.setAlpha(1f);
                 }
                 if (index < itemLabels.size()) {
                     TextView activeTv = itemLabels.get(index);
                     activeTv.animate().setListener(null).cancel();
                     activeTv.setTranslationX(0f);
+                    activeTv.setScaleX(1f);
                     activeTv.setAlpha(1f);
                 }
                 return;
@@ -1426,49 +1588,80 @@ public final class M3eComponents {
                             activeIv.setRotation(0f);
                             activeIv.setScaleX(1f);
                             activeIv.setScaleY(1f);
+                            activeIv.setAlpha(1f);
                         }
                         if (index < itemLabels.size()) {
                             TextView activeTv = itemLabels.get(index);
                             activeTv.animate().setListener(null).cancel();
                             activeTv.setTranslationX(0f);
+                            activeTv.setScaleX(1f);
                             activeTv.setAlpha(1f);
                         }
                         return true;
                     }
-                    final float targetX = itemsRow.getLeft() + slot.getLeft();
-                    final int targetW = slot.getWidth();
-                    if (animate && M3eMotion.areAnimationsEnabled() && startW > 0 && targetW > 0) {
+                    final float targetLeft = itemsRow.getLeft() + slot.getLeft();
+                    final float targetRight = targetLeft + slot.getWidth();
+                    final float boundMin = itemsRow.getPaddingLeft();
+                    final float boundMax = Math.max(boundMin + pillH, capsuleContainer.getWidth() - itemsRow.getPaddingRight());
+                    if (animate && M3eMotion.areAnimationsEnabled() && hasStart && targetRight > targetLeft) {
                         if (pillAnimator != null) {
                             pillAnimator.cancel();
                         }
-                        // Liquid squash-and-stretch active pill morph via GPU scaleX/scaleY +
-                        // translationX with pivotX=0, pivotY=center so zero per-frame requestLayout() occurs.
-                        final int dir = targetX >= startX ? 1 : -1;
-                        activePill.setPivotX(0f);
-                        activePill.setPivotY(pillH * 0.5f);
-                        applyPillBounds(startX, targetW, pillH, pillTop);
-                        activePill.setScaleX(Math.max(pillH, startW) / (float) targetW);
-                        activePill.setScaleY(1f);
-                        pillAnimator = M3eMotion.animateFloat(
-                                0f, 1f, 360L, M3eMotion.expressiveSpatial(),
-                                t -> {
-                                    float clampedT = Math.max(0f, Math.min(1f, t));
-                                    float stretch = (float) Math.sin(Math.PI * clampedT);
-                                    float x = startX + (targetX - startX) * t;
-                                    float baseW = Math.max(pillH, startW + (targetW - startW) * t);
-                                    float scaleX = (baseW / targetW) * (1f + stretch * 0.12f);
-                                    float scaleY = 1f - stretch * 0.10f;
-                                    activePill.setTranslationX(x);
-                                    activePill.setScaleX(scaleX);
-                                    activePill.setScaleY(scaleY);
-                                },
-                                () -> {
+                        final float[] slotDeltas = new float[itemViews.size()];
+                        if (prevVisualLefts != null && prevVisualLefts.length == itemViews.size()) {
+                            int rowLeft = itemsRow.getLeft();
+                            for (int i = 0; i < itemViews.size(); i++) {
+                                slotDeltas[i] = prevVisualLefts[i] - (rowLeft + itemViews.get(i).getLeft());
+                            }
+                        }
+                        // Paint frame 0 at the captured start geometry to prevent any single-frame jump.
+                        activePill.setSpan(startLeft, startRight, 0f);
+                        for (int i = 0; i < itemViews.size(); i++) {
+                            itemViews.get(i).setTranslationX(slotDeltas[i]);
+                        }
+                        final TimeInterpolator spatial = M3eMotion.expressiveSpatial();
+                        final ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+                        anim.setDuration(380L);
+                        anim.setInterpolator(new LinearInterpolator());
+                        anim.addUpdateListener(a -> {
+                            float rawT = (float) a.getAnimatedValue();
+                            float leadT = spatial.getInterpolation(computeLiquidLeadInput(rawT));
+                            float trailT = spatial.getInterpolation(computeLiquidTrailInput(rawT));
+                            float[] span = computeLiquidPillSpan(
+                                    startLeft, startRight, targetLeft, targetRight,
+                                    rawT, leadT, trailT, pillH, boundMin, boundMax);
+                            activePill.setSpan(span[0], span[1], span[2]);
+                            float slotT = spatial.getInterpolation(Math.min(1f, rawT / 0.85f));
+                            for (int i = 0; i < itemViews.size(); i++) {
+                                itemViews.get(i).setTranslationX(slotDeltas[i] * (1f - slotT));
+                            }
+                        });
+                        anim.addListener(new AnimatorListenerAdapter() {
+                            private boolean cancelled;
+
+                            @Override
+                            public void onAnimationCancel(Animator animation) {
+                                cancelled = true;
+                                if (pillAnimator == anim) {
                                     pillAnimator = null;
-                                    activePill.setScaleX(1f);
-                                    activePill.setScaleY(1f);
-                                    applyPillBounds(targetX, targetW, pillH, pillTop);
                                 }
-                        );
+                                resetSlotTranslations();
+                            }
+
+                            @Override
+                            public void onAnimationEnd(Animator animation) {
+                                if (pillAnimator == anim) {
+                                    pillAnimator = null;
+                                }
+                                resetSlotTranslations();
+                                if (!cancelled) {
+                                    activePill.setSpan(targetLeft, targetRight, 0f);
+                                }
+                            }
+                        });
+                        pillAnimator = anim;
+                        anim.start();
+
                         if (index < itemIcons.size()) {
                             ImageView activeIv = itemIcons.get(index);
                             activeIv.animate().setListener(null).cancel();
@@ -1476,7 +1669,8 @@ public final class M3eComponents {
                             activeIv.setTranslationY(0f);
                             activeIv.setScaleX(0.72f);
                             activeIv.setScaleY(0.72f);
-                            activeIv.setRotation(-8f);
+                            activeIv.setRotation(-dir * 10f);
+                            activeIv.setAlpha(1f);
                             activeIv.animate()
                                     .translationX(0f)
                                     .scaleX(1f)
@@ -1489,20 +1683,22 @@ public final class M3eComponents {
                         if (index < itemLabels.size()) {
                             TextView activeTv = itemLabels.get(index);
                             activeTv.animate().setListener(null).cancel();
-                            activeTv.setTranslationX(-dpF(getContext(), 8f));
+                            activeTv.setTranslationX(-dir * dpF(getContext(), 10f));
+                            activeTv.setScaleX(0.90f);
                             activeTv.setAlpha(0f);
                             activeTv.animate()
                                     .translationX(0f)
+                                    .scaleX(1f)
                                     .alpha(1f)
-                                    .setDuration(220L)
-                                    .setInterpolator(M3eMotion.defaultSpatial())
+                                    .setStartDelay(40L)
+                                    .setDuration(240L)
+                                    .setInterpolator(M3eMotion.expressiveSpatial())
                                     .start();
                         }
                         return true;
                     } else {
-                        boolean resized = applyPillBounds(targetX, targetW, pillH, pillTop);
-                        activePill.setScaleX(1f);
-                        activePill.setScaleY(1f);
+                        activePill.setSpan(targetLeft, targetRight, 0f);
+                        resetSlotTranslations();
                         if (index < itemIcons.size()) {
                             ImageView activeIv = itemIcons.get(index);
                             activeIv.animate().setListener(null).cancel();
@@ -1511,14 +1707,16 @@ public final class M3eComponents {
                             activeIv.setRotation(0f);
                             activeIv.setScaleX(1f);
                             activeIv.setScaleY(1f);
+                            activeIv.setAlpha(1f);
                         }
                         if (index < itemLabels.size()) {
                             TextView activeTv = itemLabels.get(index);
                             activeTv.animate().setListener(null).cancel();
                             activeTv.setTranslationX(0f);
+                            activeTv.setScaleX(1f);
                             activeTv.setAlpha(1f);
                         }
-                        return !resized;
+                        return true;
                     }
                 }
             };

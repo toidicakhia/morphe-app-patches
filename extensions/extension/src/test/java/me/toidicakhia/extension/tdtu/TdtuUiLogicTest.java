@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
+import me.toidicakhia.extension.tdtu.m3e.M3eMotion;
 import me.toidicakhia.extension.tdtu.m3e.M3eNavigationRail;
 import me.toidicakhia.extension.tdtu.m3e.M3ePullRefreshLayout;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels;
@@ -351,6 +352,57 @@ class TdtuUiLogicTest {
         assertEquals(-1, M3eScheduleScreen.resolveHorizontalSwipeDirection(40f, 1200f, 150f, 900f, 24f));
         assertEquals(0, M3eScheduleScreen.resolveHorizontalSwipeDirection(40f, -1200f, 150f, 900f, 24f));
         assertEquals(0, M3eScheduleScreen.resolveHorizontalSwipeDirection(-10f, -1200f, 150f, 900f, 24f));
+    }
+
+    @Test
+    void tabBarRedundantSelectionSkipsAnimatedAndInFlightReentries() {
+        assertTrue(M3eComponents.shouldSkipRedundantSelection(2, 2, true, false));
+        assertTrue(M3eComponents.shouldSkipRedundantSelection(2, 2, true, true));
+        assertTrue(M3eComponents.shouldSkipRedundantSelection(2, 2, false, true));
+        assertFalse(M3eComponents.shouldSkipRedundantSelection(2, 2, false, false));
+        assertFalse(M3eComponents.shouldSkipRedundantSelection(0, 2, true, true));
+        assertFalse(M3eComponents.shouldSkipRedundantSelection(0, 2, false, false));
+    }
+
+    @Test
+    void liquidPillSpanEndpointsSymmetryStretchAndBoundsHold() {
+        android.animation.TimeInterpolator spring = M3eMotion.expressiveSpatial();
+
+        float[] atStart = M3eComponents.computeLiquidPillSpan(
+                10f, 110f, 210f, 310f, 0f,
+                spring.getInterpolation(M3eComponents.computeLiquidLeadInput(0f)),
+                spring.getInterpolation(M3eComponents.computeLiquidTrailInput(0f)),
+                48f, 0f, 400f);
+        assertEquals(10f, atStart[0], 1e-3f);
+        assertEquals(110f, atStart[1], 1e-3f);
+        assertEquals(0f, atStart[2], 1e-5f);
+
+        float[] atEnd = M3eComponents.computeLiquidPillSpan(
+                10f, 110f, 210f, 310f, 1f,
+                spring.getInterpolation(M3eComponents.computeLiquidLeadInput(1f)),
+                spring.getInterpolation(M3eComponents.computeLiquidTrailInput(1f)),
+                48f, 0f, 400f);
+        assertEquals(210f, atEnd[0], 1e-3f);
+        assertEquals(310f, atEnd[1], 1e-3f);
+        assertEquals(0f, atEnd[2], 1e-5f);
+
+        float tMid = 0.42f;
+        float leadMid = spring.getInterpolation(M3eComponents.computeLiquidLeadInput(tMid));
+        float trailMid = spring.getInterpolation(M3eComponents.computeLiquidTrailInput(tMid));
+        float[] fwdMid = M3eComponents.computeLiquidPillSpan(
+                50f, 150f, 250f, 350f, tMid, leadMid, trailMid, 48f, 0f, 400f);
+        assertTrue((fwdMid[1] - fwdMid[0]) > 110f, "Expected liquid stretch mid-flight forward");
+        assertTrue(fwdMid[2] > 0.05f && fwdMid[2] <= 0.11f);
+
+        float[] revMid = M3eComponents.computeLiquidPillSpan(
+                250f, 350f, 50f, 150f, tMid, leadMid, trailMid, 48f, 0f, 400f);
+        assertEquals(fwdMid[1] - fwdMid[0], revMid[1] - revMid[0], 0.5f);
+        assertEquals(fwdMid[2], revMid[2], 1e-5f);
+
+        float[] clamped = M3eComponents.computeLiquidPillSpan(
+                20f, 100f, 320f, 396f, 0.75f, 1.25f, 0.90f, 48f, 4f, 396f);
+        assertTrue(clamped[0] >= 4f && clamped[1] <= 396f);
+        assertTrue((clamped[1] - clamped[0]) >= 48f);
     }
 
     private static boolean containsEmoji(String s) {
