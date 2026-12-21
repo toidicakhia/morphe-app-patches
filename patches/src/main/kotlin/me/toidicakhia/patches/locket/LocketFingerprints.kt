@@ -68,6 +68,17 @@ internal object LocketReactToMomentRequestFingerprint : Fingerprint(
 internal object LocketThemeInitFingerprint : Fingerprint(definingClass = "Lej9;", name = "<clinit>",
     parameters = emptyList(), returnType = "V")
 
+internal object LocketPlayerVolumeFingerprint : Fingerprint(
+    definingClass = "Lvt9;",
+    name = "a",
+    parameters = listOf(
+        "I",
+        "Ljava/lang/Object;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
 internal object LocketCallableInvokeFingerprint : Fingerprint(
     definingClass = "Lwr5;",
     name = "a",
@@ -554,6 +565,33 @@ internal object LocketDraftMediaWriteFingerprint : Fingerprint(definingClass = "
 // PreviewView.getSurfaceProvider() (field e holds the PreviewView).
 internal object LocketPreviewProviderFetchFingerprint : Fingerprint(definingClass = "Lga2;", name = "b",
     parameters = listOf("Lvcf;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
+internal object LocketPendingRecordingStartFingerprint : Fingerprint(
+    definingClass = "Lds;",
+    name = "G",
+    parameters = listOf(
+        "Ljava/util/concurrent/Executor;",
+        "Lca2;",
+    ),
+    returnType = "Lhlc;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object LocketRecorderStartFingerprint : Fingerprint(
+    definingClass = "Lflc;",
+    name = "L",
+    parameters = listOf("Ll61;", "Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object LocketRecordingFinalizeFingerprint : Fingerprint(
+    definingClass = "Ll61;",
+    name = "f",
+    parameters = listOf("Landroid/net/Uri;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
 
 internal object LocketWidgetPushHandlerFingerprint : Fingerprint(
     definingClass = "Lcom/locket/data/firebase/WidgetPushService;", name = "d", parameters = listOf("Ljava/util/Map;"),

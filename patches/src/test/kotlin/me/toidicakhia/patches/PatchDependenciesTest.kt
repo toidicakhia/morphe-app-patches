@@ -66,6 +66,7 @@ class PatchDependenciesTest {
         assertTrue(pairIpBypassPatch in disableAppLovinCrashReporterPatch.dependencies)
         assertTrue(netMonsterBypassPairIpPatch in netMonsterFixGoogleMapsPatch.dependencies)
         assertTrue(bypassPairIpPatch in removeInternetPermissionPatch.dependencies)
+        assertTrue(locketMicrophonePermissionPatch in locketRecordVideoPatch.dependencies)
         assertTrue(locketCameraZoomClampPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketZoomPickerPatch in locketCustomZoomStopsPatch.dependencies)
         assertTrue(locketConfigConstantsPatch in locketFastCameraPatch.dependencies)
@@ -74,6 +75,7 @@ class PatchDependenciesTest {
 
     @Test
     fun `locket patches share camera controls and settings init dependencies`() {
+        assertTrue(locketCameraControlsPatch in locketMicrophoneTogglePatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketZoomPickerPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketFlashlightPatch.dependencies)

@@ -21,11 +21,13 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -57,8 +59,8 @@ import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
  *
  * <p>Expanded ({@code 200ms} cubic ease-out via Compose {@code animateFloatAsState}, respecting
  * {@link ValueAnimator#areAnimatorsEnabled()}), grows upward into a {@code 40dp} frosted capsule
- * listing up to 3 ordered tools bottom-to-top above the morphing {@code v} handle: Grid, Timer,
- * and Drafts. Zero polling timers and zero legacy Android overlay views are used.
+ * listing up to 4 ordered tools bottom-to-top above the morphing {@code v} handle: Grid, Timer,
+ * Mic, and Drafts. Zero polling timers and zero legacy Android overlay views are used.
  */
 @SuppressWarnings("unused")
 public final class LocketViewfinderDrawer {
@@ -85,6 +87,7 @@ public final class LocketViewfinderDrawer {
     public static final int BTN_NONE = 0;
     public static final int BTN_GRID = 2;
     public static final int BTN_TIMER = 3;
+    public static final int BTN_MIC = 4;
     public static final int BTN_DRAFTS = 5;
     public static final int BTN_DRAWER = 6;
 
@@ -160,6 +163,8 @@ public final class LocketViewfinderDrawer {
     // Live tool states
     private static volatile String currentGridStyle = STYLE_THIRDS;
     private static volatile boolean gridStyleLoaded;
+    private static volatile boolean micPermissionCached;
+    private static volatile boolean cachedMicPermissionGranted;
 
     // Cached reflection handles for Lhm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
     private static volatile Class<?> cachedCaptureUiClass;
@@ -182,6 +187,7 @@ public final class LocketViewfinderDrawer {
             LocketPreferences.init(activity);
             LocketDraftStore.init(activity);
             loadGridStyleIfNeeded();
+            refreshMicPermissionCache(activity);
             syncDraftOverlaySuppression();
             LocketComposeBridge.trackActivity(activity);
             registerLifecycleCallbacks(activity);
@@ -219,6 +225,7 @@ public final class LocketViewfinderDrawer {
      */
     public static void refresh() {
         loadGridStyleIfNeeded();
+        refreshMicPermissionCache(resolveActiveActivity());
         syncDraftOverlaySuppression();
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
@@ -413,6 +420,9 @@ public final class LocketViewfinderDrawer {
                                     } else if (iconId == BTN_TIMER) {
                                         mod = LocketComposeBridge.combinedClickable(mod, "Camera timer", true,
                                                 () -> handleLongPress(BTN_TIMER), () -> handleTap(BTN_TIMER));
+                                    } else if (iconId == BTN_MIC) {
+                                        mod = LocketComposeBridge.clickable(mod, "Microphone",
+                                                true, () -> handleTap(BTN_MIC));
                                     } else if (iconId == BTN_DRAFTS) {
                                         mod = LocketComposeBridge.clickable(mod, "Drafts",
                                                 true, () -> handleTap(BTN_DRAFTS));
@@ -450,6 +460,7 @@ public final class LocketViewfinderDrawer {
             public void onActivityResumed(Activity resumed) {
                 if (resumed != null && resumed == activityRef.get()) {
                     LocketComposeBridge.trackActivity(resumed);
+                    refreshMicPermissionCache(resumed);
                     refresh();
                 }
             }
@@ -639,31 +650,33 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Returns the ordered bottom-to-top list of visible tool IDs enabled right now:
-     * {@code [Grid, Timer, Drafts]}.
+     * {@code [Grid, Timer, Mic, Drafts]}.
      */
     public static int[] resolveVisibleIcons() {
         return resolveVisibleIcons(LocketSettings.isViewfinderDrawerPatchApplied(), LocketSettings.isPaused(),
                 LocketSettings.VIEWFINDER_ICONS_VISIBLE.get(), LocketSettings.CAMERA_GRID_OVERLAY.isApplied(),
                 LocketSettings.DRAWER_SHOW_GRID.get(), LocketSettings.CAMERA_TIMER_ENABLED.isApplied(),
-                LocketSettings.DRAWER_SHOW_TIMER.get(), LocketSettings.MOMENT_DRAFTS.isActive(),
-                LocketSettings.DRAWER_SHOW_DRAFTS.get());
+                LocketSettings.DRAWER_SHOW_TIMER.get(), LocketSettings.RECORD_VIDEO.isApplied(),
+                LocketSettings.DRAWER_SHOW_MIC.get(),
+                LocketSettings.MOMENT_DRAFTS.isActive(), LocketSettings.DRAWER_SHOW_DRAFTS.get());
     }
 
     /**
      * Pure deterministic visible tool resolver for unit testing and live evaluation.
-     * Order (bottom-to-top above {@code v}): Grid, Timer, Drafts.
+     * Order (bottom-to-top above {@code v}): Grid, Timer, Mic, Drafts.
      */
     public static int[] resolveVisibleIcons(boolean drawerApplied, boolean paused, boolean iconsVisible,
-            boolean gridApplied, boolean showGrid, boolean timerApplied, boolean showTimer, boolean draftsActive,
-            boolean showDrafts) {
+            boolean gridApplied, boolean showGrid, boolean timerApplied, boolean showTimer, boolean micApplied,
+            boolean showMic, boolean draftsActive, boolean showDrafts) {
         if (!drawerApplied || paused || !iconsVisible) {
             return new int[0];
         }
         boolean gridOn = gridApplied && showGrid;
         boolean timerOn = timerApplied && showTimer;
+        boolean micOn = micApplied && showMic;
         boolean draftsOn = draftsActive && showDrafts;
 
-        int count = (gridOn ? 1 : 0) + (timerOn ? 1 : 0) + (draftsOn ? 1 : 0);
+        int count = (gridOn ? 1 : 0) + (timerOn ? 1 : 0) + (micOn ? 1 : 0) + (draftsOn ? 1 : 0);
         if (count == 0) {
             return new int[0];
         }
@@ -675,6 +688,9 @@ public final class LocketViewfinderDrawer {
         if (timerOn) {
             icons[idx++] = BTN_TIMER;
         }
+        if (micOn) {
+            icons[idx++] = BTN_MIC;
+        }
         if (draftsOn) {
             icons[idx] = BTN_DRAFTS;
         }
@@ -685,7 +701,8 @@ public final class LocketViewfinderDrawer {
      * Pure active-tool badge detector for the collapsed {@code ^} anchor's gold rim and top-left dot.
      * Only inspects tools that are currently visible inside {@code visibleIcons}.
      */
-    public static boolean hasAnyActiveTool(int[] visibleIcons, boolean gridEnabled, int timerSec, int draftCount) {
+    public static boolean hasAnyActiveTool(int[] visibleIcons, boolean gridEnabled, int timerSec,
+            boolean micMuted, int draftCount) {
         if (visibleIcons == null) {
             return false;
         }
@@ -694,6 +711,9 @@ public final class LocketViewfinderDrawer {
                 return true;
             }
             if (icon == BTN_TIMER && timerSec > 0) {
+                return true;
+            }
+            if (icon == BTN_MIC && micMuted) {
                 return true;
             }
             if (icon == BTN_DRAFTS && draftCount > 0) {
@@ -707,8 +727,9 @@ public final class LocketViewfinderDrawer {
         boolean gridEnabled =
                 LocketSettings.CAMERA_GRID_OVERLAY.isApplied() && LocketSettings.CAMERA_GRID_OVERLAY.get();
         int timerSec = currentTimerSecondsLive();
+        boolean micMuted = !LocketSettings.MICROPHONE.get();
         int draftCount = LocketDraftStore.getDraftCountFast();
-        return hasAnyActiveTool(visibleIcons, gridEnabled, timerSec, draftCount);
+        return hasAnyActiveTool(visibleIcons, gridEnabled, timerSec, micMuted, draftCount);
     }
 
     private static boolean isCompactViewfinder(float height, float density) {
@@ -1207,6 +1228,30 @@ public final class LocketViewfinderDrawer {
             int current = currentTimerSecondsLive();
             int next = cycleNextTimerSec(current);
             applyTimerSelection(activity, next, HapticFeedbackConstants.KEYBOARD_TAP);
+        } else if (btn == BTN_MIC) {
+            boolean currentlyEnabled = LocketSettings.MICROPHONE.get();
+            boolean hasPerm = refreshMicPermissionCache(ctx);
+            if (!currentlyEnabled) {
+                LocketSettings.MICROPHONE.set(ctx, true);
+                if (isAlive(activity)) {
+                    LocketMicrophone.requestIfNeeded(activity, true);
+                }
+                showSafeToast(
+                        ctx,
+                        hasPerm
+                                ? "Mic ON \u2014 next video records audio"
+                                : "Grant Microphone permission to record audio");
+            } else if (!hasPerm) {
+                if (isAlive(activity)) {
+                    LocketMicrophone.requestIfNeeded(activity, true);
+                }
+                showSafeToast(ctx, "Grant Microphone permission to record audio");
+            } else {
+                LocketSettings.MICROPHONE.set(ctx, false);
+                showSafeToast(ctx, "Mic OFF \u2014 next video is silent");
+            }
+            performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            LocketComposeBridge.notifyCameraChanged();
         } else if (btn == BTN_DRAFTS) {
             toggleExpanded(false);
             if (isAlive(activity)) {
@@ -1303,6 +1348,32 @@ public final class LocketViewfinderDrawer {
         }
         int sec = LocketSettings.TIMER_SECONDS.get();
         return sec > 0 ? sec : 0;
+    }
+
+    private static boolean refreshMicPermissionCache(Context context) {
+        if (context == null) {
+            return cachedMicPermissionGranted;
+        }
+        boolean granted = false;
+        try {
+            granted =
+                    context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+        }
+        cachedMicPermissionGranted = granted;
+        micPermissionCached = true;
+        return granted;
+    }
+
+    private static boolean hasMicPermission(Context context) {
+        if (micPermissionCached) {
+            return cachedMicPermissionGranted;
+        }
+        return refreshMicPermissionCache(context);
+    }
+
+    private static boolean isMicEffectivelyOn(Context context) {
+        return LocketSettings.MICROPHONE.get() && hasMicPermission(context);
     }
 
     private static void resetDrawerImmediate() {
@@ -1531,6 +1602,7 @@ public final class LocketViewfinderDrawer {
                 canvas.clipPath(clipPath);
 
                 int timerSec = currentTimerSecondsLive();
+                boolean micEffectiveOn = isMicEffectivelyOn(context);
                 int draftCount = LocketDraftStore.getDraftCountFast();
 
                 for (int i = 0; i < visibleIcons.length; i++) {
@@ -1541,6 +1613,8 @@ public final class LocketViewfinderDrawer {
                             drawDrawerGridItem(canvas, slot, d, gridEnabled, style, iconAlpha);
                         } else if (iconId == BTN_TIMER) {
                             drawDrawerTimerItem(canvas, slot, d, context, timerSec, iconAlpha);
+                        } else if (iconId == BTN_MIC) {
+                            drawDrawerMicItem(canvas, slot, d, micEffectiveOn, iconAlpha);
                         } else if (iconId == BTN_DRAFTS) {
                             drawDrawerDraftsItem(canvas, slot, d, context, draftCount, iconAlpha);
                         }
@@ -1756,6 +1830,55 @@ public final class LocketViewfinderDrawer {
                 canvas.drawLine(cx - 2.1f * d, crownY, cx + 2.1f * d, crownY, btnIconPaint);
                 canvas.drawLine(cx, crownY, cx, faceCy - faceR, btnIconPaint);
                 canvas.drawLine(cx, faceCy, cx + 2.8f * d, faceCy - 2.4f * d, btnIconPaint);
+            }
+
+            canvas.restore();
+        }
+
+        private void drawDrawerMicItem(Canvas canvas, float[] rect, float d, boolean micEnabled, float alphaFactor) {
+            float cx = (rect[0] + rect[2]) * 0.5f;
+            float cy = (rect[1] + rect[3]) * 0.5f;
+            float radius = (rect[2] - rect[0]) * 0.5f;
+
+            canvas.save();
+            float scale = 0.86f + 0.14f * alphaFactor;
+            canvas.scale(scale, scale, cx, cy);
+
+            btnFillPaint.setColor(withAlpha(micEnabled ? COLOR_BTN_BG_ON : COLOR_BTN_BG_OFF, alphaFactor));
+            canvas.drawCircle(cx, cy, radius, btnFillPaint);
+
+            btnStrokePaint.setColor(withAlpha(micEnabled ? COLOR_BTN_STROKE_ON : COLOR_BTN_STROKE_OFF, alphaFactor));
+            btnStrokePaint.setStrokeWidth((micEnabled ? 1.15f : 0.9f) * d);
+            canvas.drawCircle(cx, cy, radius - btnStrokePaint.getStrokeWidth() * 0.5f, btnStrokePaint);
+            scaleDrawerGlyphToSlot(canvas, rect, d, cx, cy);
+
+            btnIconPaint.setColor(withAlpha(micEnabled ? COLOR_BTN_ICON_ON : COLOR_BTN_ICON_OFF, alphaFactor));
+            btnIconPaint.setStrokeWidth(1.35f * d);
+
+            // Microphone capsule
+            float capHalfW = 2.3f * d;
+            float capTop = cy - 6.2f * d;
+            float capBottom = cy + 0.8f * d;
+            scratchRectF.set(cx - capHalfW, capTop, cx + capHalfW, capBottom);
+            canvas.drawRoundRect(scratchRectF, capHalfW, capHalfW, btnIconPaint);
+
+            // U-shaped cradle arc
+            float arcHalfW = 4.4f * d;
+            float arcTop = cy - 3.6f * d;
+            float arcBottom = cy + 3.2f * d;
+            scratchRectF.set(cx - arcHalfW, arcTop, cx + arcHalfW, arcBottom);
+            canvas.drawArc(scratchRectF, 0f, 180f, false, btnIconPaint);
+
+            // Stand stem and base foot
+            float footY = cy + 6.0f * d;
+            canvas.drawLine(cx, arcBottom, cx, footY, btnIconPaint);
+            canvas.drawLine(cx - 2.5f * d, footY, cx + 2.5f * d, footY, btnIconPaint);
+
+            // Diagonal slash when muted or missing RECORD_AUDIO permission
+            if (!micEnabled) {
+                btnIconPaint.setStrokeWidth(1.45f * d);
+                float slash = 5.6f * d;
+                canvas.drawLine(cx - slash, cy - slash, cx + slash, cy + slash, btnIconPaint);
             }
 
             canvas.restore();
