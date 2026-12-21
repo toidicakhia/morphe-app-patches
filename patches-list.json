@@ -5041,40 +5041,6 @@
       "options": []
     },
     {
-      "name": "Keep Gold badge toggle state local",
-      "description": "Stores the Gold badge toggle locally so it works without a subscription.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Keep deleted Lockets",
       "description": "Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load.",
       "default": false,
@@ -7121,6 +7087,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Locket Gold badge",
+      "description": "Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }

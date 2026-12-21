@@ -1545,6 +1545,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold flags gates", null);
         addFeatureToggle(host, card, LocketSettings.UNLOCK_GOLD, "ic_crown", true, "Unlock Locket Gold",
                 ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold premium subscription", null);
+        addFeatureToggle(host, card, LocketSettings.GOLD_BADGE, "ic_crown", true, "Show Gold badge",
+                ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold badge crown profile badge", null);
         addFeatureToggle(host, card, LocketSettings.FEATURE_GATES, "ic_sparkle", true, "Force feature gates",
                 ToggleMode.RESTART, FilterCategory.APPEARANCE, "gold remote config flags", null);
 

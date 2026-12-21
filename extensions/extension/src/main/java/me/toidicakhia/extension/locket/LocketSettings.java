@@ -426,6 +426,9 @@ public final class LocketSettings {
                 }
                 return "Locket yellow. Applies after restart.";
             });
+    public static final FeatureBoolSetting GOLD_BADGE = new FeatureBoolSetting("locket_extra_gold_badge",
+                    true, LocketPreferences.PROVIDER, "goldBadge")
+            .desc("Shows the Gold badge on your own profile and account menu. Applies after restart.");
     public static final FeatureStringSetting CAMERA_FILM_STYLE = new FeatureStringSetting(
                     "locket_extra_camera_film_style", LocketFilmStyle.ORIGINAL_ID,
                     LocketPreferences.PROVIDER, "cameraFilmStyle")
@@ -565,7 +568,6 @@ public final class LocketSettings {
     public static final FeatureHandle COMPACT_PREVIEW = new FeatureHandle("compactPreview");
     public static final FeatureHandle CUSTOM_WIDGET = new FeatureHandle("customWidget");
     public static final FeatureHandle EMAIL_LOGIN = new FeatureHandle("emailLogin");
-    public static final FeatureHandle GOLD_BADGE = new FeatureHandle("goldBadge");
     public static final FeatureHandle HISTORY_REACTION = new FeatureHandle("historyReaction");
     public static final FeatureHandle KEEP_HOLIDAY_CAPTIONS = new FeatureHandle("keepHolidayCaptions");
     public static final FeatureHandle MUSIC_CAPTION = new FeatureHandle("musicCaption");
@@ -838,7 +840,7 @@ public final class LocketSettings {
     }
 
     public static void markGoldBadgePatchApplied() {
-        GOLD_BADGE.markApplied();
+        markApplied("goldBadge");
     }
 
     public static void markGoldColorPatchApplied() {
@@ -1122,7 +1124,21 @@ public final class LocketSettings {
     }
 
     public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
-        return GOLD_BADGE.isApplied() && pending != null ? pending : server;
+        if (!GOLD_BADGE.isApplied() || isPaused()) {
+            return server;
+        }
+        if (pending != null) {
+            GOLD_BADGE.set((Context) null, pending);
+            return pending;
+        }
+        return GOLD_BADGE.get();
+    }
+
+    public static boolean goldBadgeVisible(boolean serverBadge) {
+        if (!GOLD_BADGE.isApplied() || isPaused()) {
+            return serverBadge;
+        }
+        return GOLD_BADGE.get();
     }
 
     public static String getGoldColor() {
