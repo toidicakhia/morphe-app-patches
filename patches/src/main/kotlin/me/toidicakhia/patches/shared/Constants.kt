@@ -341,11 +341,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261217.19 (version code 26121719), distributed as an XAPK
+    // Claude 1.261218.19 (version code 26121819), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 8.0+). All fingerprints were verified against this exact build
+    // (Android 12L+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // e8c73c156ac839671a11c21516b8f279e745413c7e151c813c08f6493cf844c1).
+    // 62ab17b92577a91cd4a597950338dbcea9ea8510eea91acc0a1f0d99c53682db).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -357,9 +357,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261217.19",
-                versionCode = 26121719,
-                minSdk = 26,
+                version = "1.261218.19",
+                versionCode = 26121819,
+                minSdk = 32,
             ),
         ),
     )

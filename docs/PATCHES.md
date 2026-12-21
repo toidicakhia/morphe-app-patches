@@ -39,7 +39,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261217.19`
+**Supported versions:** `1.261218.19`
 
 | Patch | Details |
 |---|---|
