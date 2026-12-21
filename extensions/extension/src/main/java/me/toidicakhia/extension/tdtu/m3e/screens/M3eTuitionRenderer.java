@@ -422,7 +422,7 @@ public final class M3eTuitionRenderer {
 
     private View buildAccountingBreakdown(Activity activity, M3eColorScheme scheme, TuitionSummaryData s) {
         M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-        double semesterFee = s.subTotal != 0d || s.totalFee == 0d ? s.subTotal : s.totalFee;
+        double semesterFee = s.subTotal;
         String discountText = Math.abs(s.discount) > EPS ? ("-" + formatVnd(Math.abs(s.discount))) : formatVnd(0d);
         int remColor = s.remainingAmount < -EPS ? scheme.secondary
                 : (s.remainingAmount > EPS ? (s.isOverdue ? scheme.error : scheme.tertiary) : scheme.secondary);

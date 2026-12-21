@@ -2178,16 +2178,16 @@ public final class M3eCampusScreen implements M3eScreen {
         final String year = selectedTuitionTerm.year;
         final TdtuM3eApiClient client = TdtuM3eApiClient.getInstance(activity);
         final int[] remaining = new int[]{5};
+        final boolean[] slotDone = new boolean[5];
         final boolean[] hadError = new boolean[]{false};
         final boolean[] unauthorizedSeen = new boolean[]{false};
         final String[] firstError = new String[]{""};
-        final Runnable doneCheck = new Runnable() {
+        final Runnable finishCheck = new Runnable() {
             @Override
             public void run() {
                 if (acctGen != dataGeneration || tGen != tuitionGen) {
                     return;
                 }
-                remaining[0]--;
                 if (remaining[0] <= 0) {
                     loadingTuition = false;
                     if (hadError[0]) {
@@ -2219,7 +2219,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 } else {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
-                doneCheck.run();
+                markTuitionSlotDone(0, slotDone, remaining, r, finishCheck);
             }
         });
         client.getTuitionDetails(termId, force, new TdtuM3eApiClient.Callback<ApiResult<List<TuitionDetailItem>>>() {
@@ -2233,7 +2233,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
-                doneCheck.run();
+                markTuitionSlotDone(1, slotDone, remaining, r, finishCheck);
             }
         });
         client.getTuitionPaymentsBundle(termId, force, new TdtuM3eApiClient.Callback<ApiResult<TuitionPaymentsData>>() {
@@ -2248,7 +2248,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
-                doneCheck.run();
+                markTuitionSlotDone(2, slotDone, remaining, r, finishCheck);
             }
         });
         client.getTuitionUnbilled(termId, hocKy, year, force, new TdtuM3eApiClient.Callback<ApiResult<List<UnbilledCourseItem>>>() {
@@ -2262,7 +2262,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
-                doneCheck.run();
+                markTuitionSlotDone(3, slotDone, remaining, r, finishCheck);
             }
         });
         client.getTuitionPaymentBatches(termId, year, force, new TdtuM3eApiClient.Callback<ApiResult<List<PaymentBatchItem>>>() {
@@ -2276,9 +2276,23 @@ public final class M3eCampusScreen implements M3eScreen {
                 } else if (r == null || !r.ok) {
                     recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
-                doneCheck.run();
+                markTuitionSlotDone(4, slotDone, remaining, r, finishCheck);
             }
         });
+    }
+
+    private static void markTuitionSlotDone(
+            int slot,
+            boolean[] slotDone,
+            int[] remaining,
+            ApiResult<?> r,
+            Runnable finishCheck
+    ) {
+        if (!slotDone[slot]) {
+            slotDone[slot] = true;
+            remaining[0]--;
+        }
+        finishCheck.run();
     }
 
     private void openTuitionTermPicker() {

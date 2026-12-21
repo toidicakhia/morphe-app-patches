@@ -2272,6 +2272,12 @@ class TdtuM3eLogicTest {
         assertEquals(0d, s.totalFee, 0.01d);
         assertEquals(0d, s.remainingAmount, 0.01d);
         assertTrue(s.noticeHtml.contains("L\u01b0u \u00fd: test"));
+
+        String nullRaw = "{\"result\":\"OK\",\"lstStudentTuition\":null,\"LuuY\":\"L\\u01b0u \\u00fd: null test\"}";
+        TdtuM3eModels.TuitionSummaryData sNull = TdtuM3eModels.parseTuitionSummary("111", nullRaw);
+        assertNotNull(sNull);
+        assertFalse(sNull.hasRecord);
+        assertTrue(sNull.noticeHtml.contains("null test"));
     }
 
     @Test
@@ -2355,6 +2361,15 @@ class TdtuM3eLogicTest {
 
         String spoofUserInfo = "Click <a href=\"https://stdportal.tdtu.edu.vn@evil.example/\">bad</a>";
         assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(spoofUserInfo, true).portalUrl);
+
+        String backslashSpoof = "Click <a href=\"https://stdportal.tdtu.edu.vn\\@evil.example/\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(backslashSpoof, true).portalUrl);
+
+        String badPort = "Click <a href=\"https://stdportal.tdtu.edu.vn:abc/\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(badPort, true).portalUrl);
+
+        String ctrlChar = "Click <a href=\"https://stdportal.tdtu.edu.vn/\n\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(ctrlChar, true).portalUrl);
     }
 
     @Test

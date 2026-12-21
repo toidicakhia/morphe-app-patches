@@ -2447,10 +2447,10 @@ public final class TdtuM3eModels {
     public static TuitionSummaryData parseTuitionSummary(String termId, String rawJson) {
         JSONObject root = parseObjectSafe(rawJson);
         String noticeHtml = root != null ? firstStr(root, "LuuY") : "";
-        // Explicit empty lstStudentTuition[] means no billing record yet; preserve LuuY without fabricating zeros.
-        if (root != null) {
+        // Explicit null or empty lstStudentTuition[] means no billing record yet; preserve LuuY without fabricating zeros.
+        if (root != null && root.has("lstStudentTuition")) {
             JSONArray explicit = root.optJSONArray("lstStudentTuition");
-            if (explicit != null && explicit.length() == 0) {
+            if (root.isNull("lstStudentTuition") || (explicit != null && explicit.length() == 0)) {
                 return new TuitionSummaryData(
                         termId, false, 0d, 0d, 0d, 0d, 0d, 0d, 0d,
                         "", "", "", false, "", "", "", "", noticeHtml
@@ -2633,7 +2633,8 @@ public final class TdtuM3eModels {
         }
         Matcher m = HTML_HREF_PATTERN.matcher(html);
         while (m.find()) {
-            String candidate = unescapeHtmlEntities(safe(m.group(1))).trim();
+            String rawHref = m.group(1);
+            String candidate = unescapeHtmlEntities(rawHref != null ? rawHref : "");
             if (isSafeTdtuHttpsUrl(candidate)) {
                 return candidate;
             }
@@ -2645,26 +2646,33 @@ public final class TdtuM3eModels {
         if (isBlank(rawUrl)) {
             return false;
         }
-        String lower = rawUrl.toLowerCase(Locale.US);
-        if (!lower.startsWith("https://")) {
-            return false;
-        }
-        int hostStart = "https://".length();
-        int hostEnd = rawUrl.length();
-        for (int i = hostStart; i < rawUrl.length(); i++) {
+        for (int i = 0; i < rawUrl.length(); i++) {
             char c = rawUrl.charAt(i);
-            if (c == '/' || c == '?' || c == '#') {
-                hostEnd = i;
-                break;
+            if (c <= 0x20 || c == 0x7F || c == '\\') {
+                return false;
             }
         }
-        String authority = rawUrl.substring(hostStart, hostEnd);
-        if (authority.isEmpty() || authority.indexOf('@') >= 0) {
+        try {
+            java.net.URI uri = new java.net.URI(rawUrl);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) {
+                return false;
+            }
+            if (uri.getRawUserInfo() != null) {
+                return false;
+            }
+            int port = uri.getPort();
+            if (port != -1 && (port < 1 || port > 65535)) {
+                return false;
+            }
+            String host = uri.getHost();
+            if (host == null || host.isEmpty()) {
+                return false;
+            }
+            String lowerHost = host.toLowerCase(Locale.US);
+            return lowerHost.equals("tdtu.edu.vn") || lowerHost.endsWith(".tdtu.edu.vn");
+        } catch (Exception ignored) {
             return false;
         }
-        int colon = authority.indexOf(':');
-        String host = (colon >= 0 ? authority.substring(0, colon) : authority).toLowerCase(Locale.US);
-        return host.equals("tdtu.edu.vn") || host.endsWith(".tdtu.edu.vn");
     }
 
     private static boolean hasAnyKey(JSONObject obj, String... keys) {

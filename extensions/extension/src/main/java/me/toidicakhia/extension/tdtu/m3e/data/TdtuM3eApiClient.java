@@ -997,7 +997,7 @@ public final class TdtuM3eApiClient {
                     deliver(callback, copyError(jsonRes));
                     return;
                 }
-                deliver(callback, ApiResult.success(TdtuM3eModels.parseTuitionTerms(jsonRes.data), jsonRes.fromCache));
+                deliver(callback, ApiResult.success(TdtuM3eModels.parseTerms(jsonRes.data), jsonRes.fromCache));
             }
         });
     }
