@@ -1,9 +1,13 @@
 package me.toidicakhia.patches
 
+import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.ResourcePatch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.azota.allowScreenshotsPatch
 import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
@@ -47,7 +51,29 @@ import me.toidicakhia.patches.locket.privacy.locketHideFromRecentsPatch
 import me.toidicakhia.patches.locket.ui.locketOledBlackPatch
 import me.toidicakhia.patches.netmonster.netMonsterBypassPairIpPatch
 import me.toidicakhia.patches.netmonster.netMonsterFixGoogleMapsPatch
+import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.TDTU_PACKAGE_NAME
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.tdtu.fixes.tdtuNotificationFixPatch
+import me.toidicakhia.patches.tdtu.fixes.tdtuNotificationManifestPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuDisableTelemetryPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuPrivacyHardeningPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuPrivacyManifestResourcePatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuUnusedAssetsCleanupPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisableImpellerPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisableInAppUpdatesPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisablePlayStoreUpdatesPatch
+import me.toidicakhia.patches.tdtu.tdtuNotificationHookPatch
+import me.toidicakhia.patches.tdtu.tdtuPrefsHookPatch
+import me.toidicakhia.patches.tdtu.tdtuPrefsSetStringHookPatch
+import me.toidicakhia.patches.tdtu.tdtuRuntimeConfigPatch
+import me.toidicakhia.patches.tdtu.tdtuWindowHookPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuKeepScreenAwakePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuMaterial3ExpressivePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuRotationManifestResourcePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuRotationPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuSettingsMenuPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuSettingsTileResourcePatch
 import me.toidicakhia.patches.universalcopy.bypassPairIpPatch
 import me.toidicakhia.patches.universalcopy.removeInternetPermissionPatch
 import me.toidicakhia.patches.wifikey.wifiKeyBypassSslPinningPatch
@@ -165,6 +191,91 @@ class PatchDependenciesTest {
         assertTrue(gnavBypassIntegrityPatch in gnavDisableTelemetryPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavDisableForcedSignOutPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavNavigationUxTweaksPatch.dependencies)
+    }
+
+    @Test
+    fun `tdtu student patches target TDTU_COMPATIBILITY and declare internal hook and resource dependencies`() {
+        val allTdtuPatches: List<Patch<*>> = listOf(
+            tdtuMaterial3ExpressivePatch,
+            tdtuSettingsMenuPatch,
+            tdtuRotationPatch,
+            tdtuKeepScreenAwakePatch,
+            tdtuNotificationFixPatch,
+            tdtuPrivacyHardeningPatch,
+            tdtuDisableTelemetryPatch,
+            tdtuDisableInAppUpdatesPatch,
+            tdtuDisablePlayStoreUpdatesPatch,
+            tdtuDisableImpellerPatch,
+        )
+
+        assertEquals(10, allTdtuPatches.size)
+        val names = allTdtuPatches.map { assertNotNull(it.name, "User-facing TDTU patch must have a name") }
+        assertEquals(10, names.toSet().size, "All 10 TDTU patches must have unique names")
+
+        for (patch in allTdtuPatches) {
+            val compatibility = assertNotNull(patch.compatibility, "Missing compatibility on ${patch.name}")
+            assertTrue(
+                TDTU_COMPATIBILITY in compatibility,
+                "Expected TDTU_COMPATIBILITY on ${patch.name}",
+            )
+            assertTrue(
+                compatibility.all { it.packageName == TDTU_PACKAGE_NAME },
+                "Unexpected packageName in compatibility of ${patch.name}",
+            )
+        }
+
+        // Direct internal hook dependencies
+        assertTrue(tdtuRuntimeConfigPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuWindowHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuPrefsSetStringHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+
+        assertTrue(tdtuWindowHookPatch in tdtuKeepScreenAwakePatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuDisableInAppUpdatesPatch.dependencies)
+        assertTrue(tdtuNotificationManifestPatch in tdtuNotificationFixPatch.dependencies)
+        assertTrue(tdtuNotificationHookPatch in tdtuNotificationFixPatch.dependencies)
+
+        assertTrue(tdtuSettingsTileResourcePatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuWindowHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuPrefsSetStringHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuNotificationHookPatch in tdtuSettingsMenuPatch.dependencies)
+
+        // All shared-hook patches reach tdtuRuntimeConfigPatch transitively
+        fun collectTransitiveDeps(root: Patch<*>): Set<Patch<*>> {
+            val visited = linkedSetOf<Patch<*>>()
+            val queue = ArrayDeque(root.dependencies)
+            while (queue.isNotEmpty()) {
+                val dep = queue.removeFirst()
+                if (visited.add(dep)) {
+                    queue.addAll(dep.dependencies)
+                }
+            }
+            return visited
+        }
+
+        val sharedHookPatches = listOf(
+            tdtuMaterial3ExpressivePatch,
+            tdtuSettingsMenuPatch,
+            tdtuKeepScreenAwakePatch,
+            tdtuNotificationFixPatch,
+            tdtuDisableInAppUpdatesPatch,
+        )
+        for (patch in sharedHookPatches) {
+            assertTrue(
+                tdtuRuntimeConfigPatch in collectTransitiveDeps(patch),
+                "Expected transitive dependency on tdtuRuntimeConfigPatch for ${patch.name}",
+            )
+        }
+
+        // Companion resource/manifest dependencies
+        assertTrue(tdtuRotationManifestResourcePatch in tdtuRotationPatch.dependencies)
+        assertTrue(tdtuPrivacyManifestResourcePatch in tdtuPrivacyHardeningPatch.dependencies)
+        assertTrue(tdtuUnusedAssetsCleanupPatch in tdtuPrivacyHardeningPatch.dependencies)
+
+        val playStoreResourceDep = tdtuDisablePlayStoreUpdatesPatch.dependencies.single()
+        assertTrue(playStoreResourceDep is ResourcePatch)
+        assertNull(playStoreResourceDep.name)
     }
 
     @Test

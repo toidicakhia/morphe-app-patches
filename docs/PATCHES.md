@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.9** (`main`) · **236 patches** across **19 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.9** (`main`) · **246 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -322,6 +322,27 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
 | **Shopee Farm assistant** | In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). |
+
+---
+
+<a id="tdtu-student-tdtueduvnapptdtsinhvien"></a>
+
+## 📦 TDTU Student (tdtu.edu.vn.apptdtsinhvien)
+
+**Supported versions:** `2.0.21`
+
+| Patch | Details |
+|---|---|
+| **Disable activity telemetry** | Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so. |
+| **Disable Impeller renderer** | Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices. |
+| **Disable in-app update prompts** | Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version. |
+| **Disable Play Store auto-updates** | Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app. |
+| **Fix notification channels** | Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.<br><sub>Options: Notification channel name, Notification channel description, Register missing scheduled notification receivers</sub> |
+| **Keep screen awake** | Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON. |
+| **Material 3 Expressive UI** | Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.<br><sub>Options: Color palette, Theme mode, Expressive spring motion, Start in Expressive UI, API refresh interval</sub> |
+| **Patches settings menu** | Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.<br><sub>Options: Register Quick Settings tile</sub> |
+| **Remove dead permissions and harden privacy** | Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.<br><sub>Options: Trust user-installed CA certificates (WebViews), Remove unreferenced leftover assets</sub> |
+| **Unlock screen rotation and multi-window** | Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op. |
 
 ---
 
