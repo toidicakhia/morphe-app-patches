@@ -97,9 +97,12 @@ public final class TdtuM3eApiClient {
 
     private static final class HostCircuitState {
         int consecutiveFailures;
+        long lastFailureAtMs;
         long openUntilMs;
         long forceDedupUntilMs;
-        String lastError;
+        String errorKey;
+        int httpStatus;
+        String fallbackMessage;
     }
 
     private static final ConcurrentHashMap<String, HostCircuitState> HOST_CIRCUITS =
@@ -468,7 +471,24 @@ public final class TdtuM3eApiClient {
                         }
                     }
                 }
-                HttpResponse res = executeRequest("GET", BASE_URL + "StudentInfo/GetImageProfile", null, token, true);
+                String url = BASE_URL + "StudentInfo/GetImageProfile";
+                String activeOutage = getActiveHostOutageError(url, force);
+                if (activeOutage != null) {
+                    CacheEntry stale = readCache(key, avatarTtl, true, true, expectedGen);
+                    if (stale != null && stale.data != null) {
+                        Bitmap bmp = decodeBitmapSafe(stale.data);
+                        if (bmp != null && isCurrentGen(expectedGen)) {
+                            avatarCache = new AvatarCacheEntry(scope, bmp);
+                            deliver(callback, ApiResult.staleFallback(bmp, activeOutage));
+                            return;
+                        }
+                    }
+                    if (isCurrentGen(expectedGen)) {
+                        deliver(callback, ApiResult.<Bitmap>error(activeOutage));
+                    }
+                    return;
+                }
+                HttpResponse res = executeRequest("GET", url, null, token, true);
                 if (res.unauthorized) {
                     if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
                         deliver(callback, ApiResult.<Bitmap>unauthorized());
@@ -502,7 +522,8 @@ public final class TdtuM3eApiClient {
                     }
                 }
                 if (isCurrentGen(expectedGen)) {
-                    deliver(callback, ApiResult.<Bitmap>error(TdtuM3eStrings.get("empty_data")));
+                    deliver(callback, ApiResult.<Bitmap>error(
+                            !isBlank(res.error) ? res.error : TdtuM3eStrings.get("empty_data")));
                 }
             }
         });
@@ -590,7 +611,8 @@ public final class TdtuM3eApiClient {
                     return;
                 }
                 if (!res.isOk()) {
-                    deliver(callback, ApiResult.<QrPayload>error(TdtuM3eStrings.get("id_pass_qr_error")));
+                    deliver(callback, ApiResult.<QrPayload>error(
+                            !isBlank(res.error) ? res.error : TdtuM3eStrings.get("id_pass_qr_error")));
                     return;
                 }
                 QrPayload qr = TdtuM3eModels.parseQrPayload(res.asUtf8());
@@ -844,7 +866,7 @@ public final class TdtuM3eApiClient {
                     }
                     return;
                 }
-                String staleErr = !ttRes.staleError.isEmpty() ? ttRes.staleError : termsRes.staleError;
+                String staleErr = firstStaleError(ttRes, termsRes);
                 boolean anyFresh = !termsRes.fromCache || !ttRes.fromCache;
                 if (deliveredStale && !anyFresh && staleErr.isEmpty()) {
                     return;
@@ -853,9 +875,7 @@ public final class TdtuM3eApiClient {
                 List<WeekData> mergedWeeks = weeks.isEmpty() ? TdtuM3eModels.parseWeeks(ttRes.data) : weeks;
                 TimetableBundle bundle = TdtuM3eModels.buildTimetableBundle(terms, mergedWeeks, classes, targetTerm);
                 boolean fromCache = computeMultiCallFromCache(termsRes.fromCache, ttRes.fromCache, false, false);
-                ApiResult<TimetableBundle> out = !staleErr.isEmpty()
-                        ? ApiResult.staleFallback(bundle, staleErr)
-                        : ApiResult.success(bundle, fromCache);
+                ApiResult<TimetableBundle> out = wrapMulti(bundle, fromCache, ttRes, termsRes);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -985,20 +1005,14 @@ public final class TdtuM3eApiClient {
                     combined.addAll(TdtuM3eModels.parseTimetableClasses(cn2Res.data));
                 }
 
-                String staleErr = !cn1Res.staleError.isEmpty()
-                        ? cn1Res.staleError
-                        : (!termsRes.staleError.isEmpty()
-                                ? termsRes.staleError
-                                : (cn2Res.ok ? cn2Res.staleError : ""));
+                String staleErr = firstStaleError(cn1Res, termsRes, cn2Res);
                 boolean anyFresh = !termsRes.fromCache || !cn1Res.fromCache || (cn2Res.ok && !cn2Res.fromCache);
                 if (deliveredStale && !anyFresh && staleErr.isEmpty()) {
                     return;
                 }
                 TimetableBundle bundle = TdtuM3eModels.buildTimetableBundle(terms, mergedWeeks, combined, targetTerm);
                 boolean fromCache = computeMultiCallFromCache(termsRes.fromCache, cn1Res.fromCache, cn2Res.ok, cn2Res.fromCache);
-                ApiResult<TimetableBundle> out = !staleErr.isEmpty()
-                        ? ApiResult.staleFallback(bundle, staleErr)
-                        : ApiResult.success(bundle, fromCache);
+                ApiResult<TimetableBundle> out = wrapMulti(bundle, fromCache, cn1Res, termsRes, cn2Res);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -1247,8 +1261,7 @@ public final class TdtuM3eApiClient {
                     return;
                 }
                 if (!r.ok || r.data == null) {
-                    deliver(callback, new ApiResult<List<PaymentReceiptItem>>(
-                            false, r.unauthorized401, null, r.errorMessage, r.fromCache));
+                    deliver(callback, copyError(r));
                     return;
                 }
                 deliver(callback, ApiResult.wrap(r.data.receipts, r));
@@ -1725,11 +1738,9 @@ public final class TdtuM3eApiClient {
                         primaryFetch.actsRes.fromCache
                 );
 
-                String staleErr = !primaryFetch.scoresRes.staleError.isEmpty()
-                        ? primaryFetch.scoresRes.staleError
-                        : (primaryFetch.actsRes.ok && !primaryFetch.actsRes.staleError.isEmpty()
-                                ? primaryFetch.actsRes.staleError
-                                : termsRes.staleError);
+                ApiResult<?> activeScores = primaryFetch.scoresRes;
+                ApiResult<?> activeActs = primaryFetch.actsRes;
+                String staleErr = firstStaleError(activeScores, activeActs, termsRes);
 
                 if (!explicitTermRequested && isAutoPref && isDrlBundleEmpty(bundle)
                         && terms.size() >= 2 && activeTerm == terms.get(0)) {
@@ -1755,12 +1766,9 @@ public final class TdtuM3eApiClient {
                             );
                             if (!isDrlBundleEmpty(fallbackBundle)) {
                                 bundle = fallbackBundle;
-                                staleErr = !fallbackFetch.scoresRes.staleError.isEmpty()
-                                        ? fallbackFetch.scoresRes.staleError
-                                        : (fallbackFetch.actsRes != null && fallbackFetch.actsRes.ok
-                                                && !fallbackFetch.actsRes.staleError.isEmpty()
-                                                ? fallbackFetch.actsRes.staleError
-                                                : termsRes.staleError);
+                                activeScores = fallbackFetch.scoresRes;
+                                activeActs = fallbackFetch.actsRes;
+                                staleErr = firstStaleError(activeScores, activeActs, termsRes);
                                 anyFresh = anyFresh
                                         || !fallbackFetch.scoresRes.fromCache
                                         || (fallbackFetch.actsRes != null && fallbackFetch.actsRes.ok
@@ -1782,9 +1790,7 @@ public final class TdtuM3eApiClient {
                 if (deliveredStale && !anyFresh && !switchedFromStale && staleErr.isEmpty()) {
                     return;
                 }
-                ApiResult<DrlBundle> out = !staleErr.isEmpty()
-                        ? ApiResult.staleFallback(bundle, staleErr)
-                        : ApiResult.success(bundle, fromCache);
+                ApiResult<DrlBundle> out = wrapMulti(bundle, fromCache, activeScores, activeActs, termsRes);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -2120,9 +2126,7 @@ public final class TdtuM3eApiClient {
                     }
                     return;
                 }
-                String staleErr = (latestRes.ok && !latestRes.staleError.isEmpty())
-                        ? latestRes.staleError
-                        : (topicAllRes.ok ? topicAllRes.staleError : "");
+                String staleErr = firstStaleError(latestRes, topicAllRes);
                 boolean anyFresh = (latestRes.ok && !latestRes.fromCache)
                         || (topicAllRes.ok && !topicAllRes.fromCache);
                 if (deliveredStale && !anyFresh && staleErr.isEmpty()) {
@@ -2137,9 +2141,7 @@ public final class TdtuM3eApiClient {
                 boolean fromCache = (latestRes.ok && latestRes.fromCache)
                         || (topicAllRes.ok && topicAllRes.fromCache);
                 List<NoticeItem> merged = TdtuM3eModels.mergeNoticeLists(latest, topicAll);
-                ApiResult<List<NoticeItem>> out = !staleErr.isEmpty()
-                        ? ApiResult.staleFallback(merged, staleErr)
-                        : ApiResult.success(merged, fromCache);
+                ApiResult<List<NoticeItem>> out = wrapMulti(merged, fromCache, latestRes, topicAllRes);
                 deliverIfGen(callback, out, expectedGen);
             }
         });
@@ -2209,9 +2211,15 @@ public final class TdtuM3eApiClient {
                     deliver(callback, ApiResult.<Integer>unauthorized());
                     return;
                 }
+                String url = BASE_URL + "NotificationUser/GetNotificationChuaXem";
+                String activeOutage = getActiveHostOutageError(url, false);
+                if (activeOutage != null) {
+                    deliver(callback, ApiResult.<Integer>error(activeOutage));
+                    return;
+                }
                 HttpResponse res = executeRequest(
                         "POST",
-                        BASE_URL + "NotificationUser/GetNotificationChuaXem",
+                        url,
                         deviceBody(),
                         token,
                         true
@@ -2798,7 +2806,7 @@ public final class TdtuM3eApiClient {
             if (status < 200 || status >= 300) {
                 String errMsg = classifyHttpStatus(status);
                 if (isOutageFailure(status, null)) {
-                    recordHostOutage(fullUrl, errMsg);
+                    recordHostOutage(fullUrl, status, null);
                 }
                 return new HttpResponse(status, null, false, errMsg);
             }
@@ -2810,7 +2818,7 @@ public final class TdtuM3eApiClient {
         } catch (Throwable t) {
             String errMsg = classifyThrowable(t);
             if (isOutageFailure(-1, t)) {
-                recordHostOutage(fullUrl, errMsg);
+                recordHostOutage(fullUrl, -1, t);
             }
             return new HttpResponse(-1, null, false, errMsg);
         } finally {
@@ -2824,22 +2832,22 @@ public final class TdtuM3eApiClient {
     // Error Classification & Per-Host Outage Cooldown
     // =========================================================================
 
-    public static String classifyThrowable(Throwable t) {
+    private static String classifyThrowableKey(Throwable t) {
         Throwable cur = t;
         for (int depth = 0; cur != null && depth < 5; depth++) {
             if (cur instanceof SocketTimeoutException || cur instanceof InterruptedIOException) {
-                return TdtuM3eStrings.get("error_timeout");
+                return "error_timeout";
             }
             if (cur instanceof UnknownHostException) {
-                return TdtuM3eStrings.get("error_network");
+                return "error_network";
             }
             if (cur instanceof SSLException) {
-                return TdtuM3eStrings.get("error_ssl");
+                return "error_ssl";
             }
             if (cur instanceof ConnectException
                     || cur instanceof NoRouteToHostException
                     || cur instanceof SocketException) {
-                return TdtuM3eStrings.get("error_server_unreachable");
+                return "error_server_unreachable";
             }
             Throwable next = cur.getCause();
             if (next == null || next == cur) {
@@ -2847,23 +2855,43 @@ public final class TdtuM3eApiClient {
             }
             cur = next;
         }
-        return TdtuM3eStrings.get("error_network");
+        return "error_network";
+    }
+
+    private static String classifyHttpStatusKey(int status) {
+        if (status == 401) {
+            return "error_unauthorized";
+        }
+        if (status == 429) {
+            return "error_rate_limited";
+        }
+        if (status == 408 || status == 504) {
+            return "error_timeout";
+        }
+        if (status >= 500 && status <= 599) {
+            return "error_server_down";
+        }
+        return "error_generic";
+    }
+
+    private static String formatErrorKey(String errorKey, int httpStatus, String fallbackMessage) {
+        if ("error_server_down".equals(errorKey)) {
+            return TdtuM3eStrings.format("error_server_down", httpStatus);
+        }
+        if (!isBlank(errorKey)) {
+            return TdtuM3eStrings.get(errorKey);
+        }
+        return !isBlank(fallbackMessage)
+                ? fallbackMessage
+                : TdtuM3eStrings.get("error_server_unreachable");
+    }
+
+    public static String classifyThrowable(Throwable t) {
+        return TdtuM3eStrings.get(classifyThrowableKey(t));
     }
 
     public static String classifyHttpStatus(int status) {
-        if (status == 401) {
-            return TdtuM3eStrings.get("error_unauthorized");
-        }
-        if (status == 429) {
-            return TdtuM3eStrings.get("error_rate_limited");
-        }
-        if (status == 408 || status == 504) {
-            return TdtuM3eStrings.get("error_timeout");
-        }
-        if (status >= 500 && status <= 599) {
-            return TdtuM3eStrings.format("error_server_down", status);
-        }
-        return TdtuM3eStrings.get("error_generic");
+        return formatErrorKey(classifyHttpStatusKey(status), status, null);
     }
 
     public static boolean isOutageFailure(int status, Throwable t) {
@@ -2909,8 +2937,12 @@ public final class TdtuM3eApiClient {
         return !isBlank(host) ? host.trim().toLowerCase(Locale.US) : null;
     }
 
+    private static long monotonicNowMs() {
+        return System.nanoTime() / 1_000_000L;
+    }
+
     static String getActiveHostOutageError(String fullUrl, boolean force) {
-        return checkHostOutageAt(fullUrl, force, System.currentTimeMillis());
+        return checkHostOutageAt(fullUrl, force, monotonicNowMs());
     }
 
     public static void recordHostSuccess(String fullUrl) {
@@ -2920,11 +2952,33 @@ public final class TdtuM3eApiClient {
         }
     }
 
+    static void recordHostOutage(String fullUrl, int status, Throwable t) {
+        recordHostOutageAt(fullUrl, status, t, monotonicNowMs());
+    }
+
     static void recordHostOutage(String fullUrl, String errorMsg) {
-        recordHostOutageAt(fullUrl, errorMsg, System.currentTimeMillis());
+        recordHostOutageAt(fullUrl, errorMsg, monotonicNowMs());
+    }
+
+    private static void recordHostOutageAt(String fullUrl, int status, Throwable t, long nowMs) {
+        if (t != null) {
+            recordHostOutageState(fullUrl, classifyThrowableKey(t), 0, null, nowMs);
+        } else {
+            recordHostOutageState(fullUrl, classifyHttpStatusKey(status), status, null, nowMs);
+        }
     }
 
     private static void recordHostOutageAt(String fullUrl, String errorMsg, long nowMs) {
+        recordHostOutageState(fullUrl, null, 0, errorMsg, nowMs);
+    }
+
+    private static void recordHostOutageState(
+            String fullUrl,
+            String errorKey,
+            int httpStatus,
+            String fallbackMessage,
+            long nowMs
+    ) {
         String host = extractHostKey(fullUrl);
         if (host == null) {
             return;
@@ -2936,8 +2990,17 @@ public final class TdtuM3eApiClient {
             state = existing != null ? existing : created;
         }
         synchronized (state) {
+            if ((state.lastFailureAtMs > 0L && (nowMs - state.lastFailureAtMs) > HOST_COOLDOWN_MS)
+                    || (state.openUntilMs > 0L && nowMs >= state.openUntilMs)) {
+                state.consecutiveFailures = 0;
+                state.openUntilMs = 0L;
+                state.forceDedupUntilMs = 0L;
+            }
             state.consecutiveFailures++;
-            state.lastError = !isBlank(errorMsg) ? errorMsg : TdtuM3eStrings.get("error_server_unreachable");
+            state.lastFailureAtMs = nowMs;
+            state.errorKey = errorKey;
+            state.httpStatus = httpStatus;
+            state.fallbackMessage = fallbackMessage;
             if (state.consecutiveFailures >= HOST_FAILURE_THRESHOLD) {
                 state.openUntilMs = nowMs + HOST_COOLDOWN_MS;
                 state.forceDedupUntilMs = nowMs + FORCE_BURST_DEDUP_MS;
@@ -2961,7 +3024,7 @@ public final class TdtuM3eApiClient {
             if (force && nowMs >= state.forceDedupUntilMs) {
                 return null;
             }
-            return state.lastError;
+            return formatErrorKey(state.errorKey, state.httpStatus, state.fallbackMessage);
         }
     }
 
@@ -3319,7 +3382,26 @@ public final class TdtuM3eApiClient {
                 || lower.startsWith("<body");
     }
 
-    private static <T> ApiResult<T> copyError(ApiResult<String> src) {
+    public static String firstStaleError(ApiResult<?>... sources) {
+        if (sources == null) {
+            return "";
+        }
+        for (ApiResult<?> src : sources) {
+            if (src != null && src.ok && !isBlank(src.staleError)) {
+                return src.staleError;
+            }
+        }
+        return "";
+    }
+
+    private static <T> ApiResult<T> wrapMulti(T data, boolean fromCache, ApiResult<?>... sources) {
+        String staleErr = firstStaleError(sources);
+        return !staleErr.isEmpty()
+                ? ApiResult.staleFallback(data, staleErr)
+                : ApiResult.success(data, fromCache);
+    }
+
+    private static <T> ApiResult<T> copyError(ApiResult<?> src) {
         if (src.unauthorized401) {
             return ApiResult.unauthorized(src.errorMessage);
         }
@@ -3400,6 +3482,10 @@ public final class TdtuM3eApiClient {
 
     public static void resetHostCircuitForTest() {
         HOST_CIRCUITS.clear();
+    }
+
+    public static void recordHostOutageForTest(String fullUrl, int status, Throwable t, long nowMs) {
+        recordHostOutageAt(fullUrl, status, t, nowMs);
     }
 
     public static void recordHostOutageForTest(String fullUrl, String errorMsg, long nowMs) {

@@ -2602,4 +2602,91 @@ class TdtuM3eLogicTest {
             TdtuM3eStrings.setLanguage(prev);
         }
     }
+
+    @Test
+    void testHostOutageFailureDecayAndPostExpiryReset() {
+        TdtuM3eApiClient.resetHostCircuitForTest();
+        try {
+            long t0 = 2_000_000L;
+            String url = "https://mobile-api.tdtu.edu.vn/TDT/decay-test";
+
+            // Single failure at t0, then another 35s later (> 30s HOST_COOLDOWN_MS) must decay and NOT trip.
+            TdtuM3eApiClient.recordHostOutageForTest(url, "timeout-1", t0);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(url, false, t0));
+            TdtuM3eApiClient.recordHostOutageForTest(url, "timeout-2", t0 + 35_000L);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(url, false, t0 + 35_000L));
+
+            // A follow-up failure shortly after trips the circuit (2 consecutive within window).
+            TdtuM3eApiClient.recordHostOutageForTest(url, "timeout-3", t0 + 36_000L);
+            assertEquals("timeout-3", TdtuM3eApiClient.checkHostOutageForTest(url, false, t0 + 37_000L));
+
+            // After cooldown expires (at t0 + 66_000L), 1 new failure must NOT immediately re-trip.
+            TdtuM3eApiClient.recordHostOutageForTest(url, "after-expiry-1", t0 + 66_000L);
+            assertNull(TdtuM3eApiClient.checkHostOutageForTest(url, false, t0 + 66_000L));
+
+            // Requires 2 failures again after expiry.
+            TdtuM3eApiClient.recordHostOutageForTest(url, "after-expiry-2", t0 + 67_000L);
+            assertEquals("after-expiry-2", TdtuM3eApiClient.checkHostOutageForTest(url, false, t0 + 68_000L));
+        } finally {
+            TdtuM3eApiClient.resetHostCircuitForTest();
+        }
+    }
+
+    @Test
+    void testHostOutageResolvesLocaleDynamicallyDuringCooldown() {
+        TdtuM3eApiClient.resetHostCircuitForTest();
+        String prev = TdtuM3eStrings.getLanguage();
+        try {
+            long t0 = 3_000_000L;
+            String timeoutUrl = "https://mobile-api.tdtu.edu.vn/TDT/timeout";
+            String serverUrl = "https://studentnews.tdtu.edu.vn/APIMobile/down";
+
+            // Record outages while VI is active.
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
+            TdtuM3eApiClient.recordHostOutageForTest(timeoutUrl, -1, new SocketTimeoutException("read timed out"), t0);
+            TdtuM3eApiClient.recordHostOutageForTest(timeoutUrl, -1, new SocketTimeoutException("read timed out"), t0 + 100L);
+            TdtuM3eApiClient.recordHostOutageForTest(serverUrl, 503, null, t0);
+            TdtuM3eApiClient.recordHostOutageForTest(serverUrl, 503, null, t0 + 100L);
+
+            assertEquals(TdtuM3eStrings.get("error_timeout", true),
+                    TdtuM3eApiClient.checkHostOutageForTest(timeoutUrl, false, t0 + 500L));
+            assertEquals(TdtuM3eStrings.format("error_server_down", 503),
+                    TdtuM3eApiClient.checkHostOutageForTest(serverUrl, false, t0 + 500L));
+
+            // Switch VI -> EN during active 30s cooldown: messages & titles must switch to English.
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_EN);
+            String timeoutEn = TdtuM3eApiClient.checkHostOutageForTest(timeoutUrl, false, t0 + 1_000L);
+            String serverEn = TdtuM3eApiClient.checkHostOutageForTest(serverUrl, false, t0 + 1_000L);
+            assertEquals(TdtuM3eStrings.get("error_timeout", false), timeoutEn);
+            assertEquals(TdtuM3eStrings.format("error_server_down", 503), serverEn);
+            assertEquals(TdtuM3eStrings.get("error_title_timeout", false), M3eScreenKit.resolveErrorTitle(timeoutEn));
+            assertEquals(TdtuM3eStrings.get("error_title_server", false), M3eScreenKit.resolveErrorTitle(serverEn));
+        } finally {
+            TdtuM3eStrings.setLanguage(prev);
+            TdtuM3eApiClient.resetHostCircuitForTest();
+        }
+    }
+
+    @Test
+    void testFirstStaleErrorAndSwrStaleFallbackTransition() {
+        TdtuM3eModels.ApiResult<String> fresh = TdtuM3eModels.ApiResult.success("fresh", false);
+        TdtuM3eModels.ApiResult<String> cached = TdtuM3eModels.ApiResult.success("cached", true);
+        TdtuM3eModels.ApiResult<String> staleA = TdtuM3eModels.ApiResult.staleFallback("a", "timeout");
+        TdtuM3eModels.ApiResult<String> staleB = TdtuM3eModels.ApiResult.staleFallback("b", "HTTP 503");
+        TdtuM3eModels.ApiResult<String> failed = new TdtuM3eModels.ApiResult<>(
+                false, false, null, "network failed", false, "should-ignore");
+
+        assertEquals("", TdtuM3eApiClient.firstStaleError());
+        assertEquals("", TdtuM3eApiClient.firstStaleError(null, fresh, cached, failed));
+        assertEquals("timeout", TdtuM3eApiClient.firstStaleError(null, fresh, failed, staleA, staleB));
+        assertEquals("HTTP 503", TdtuM3eApiClient.firstStaleError(cached, staleB, staleA));
+
+        // SWR transition: early cache emission is success(fromCache=true), followed by staleFallback on refresh failure.
+        assertTrue(cached.ok && cached.fromCache && !cached.isStaleFallback());
+        assertEquals("", cached.staleError);
+        TdtuM3eModels.ApiResult<String> swrFallback = TdtuM3eModels.ApiResult.staleFallback(cached.data, "timeout");
+        assertTrue(swrFallback.ok && swrFallback.fromCache && swrFallback.isStaleFallback());
+        assertEquals("timeout", swrFallback.staleError);
+        assertEquals("cached", swrFallback.data);
+    }
 }

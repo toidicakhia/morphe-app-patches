@@ -804,7 +804,7 @@ public final class TdtuSkillsApiClient {
             if (status < 200 || status >= 300) {
                 String errMsg = TdtuM3eApiClient.classifyHttpStatus(status);
                 if (TdtuM3eApiClient.isOutageFailure(status, null)) {
-                    TdtuM3eApiClient.recordHostOutage(fullUrl, errMsg);
+                    TdtuM3eApiClient.recordHostOutage(fullUrl, status, null);
                 }
                 return new HttpResponse(status, null, false, errMsg);
             }
@@ -816,7 +816,7 @@ public final class TdtuSkillsApiClient {
         } catch (Throwable t) {
             String errMsg = TdtuM3eApiClient.classifyThrowable(t);
             if (TdtuM3eApiClient.isOutageFailure(-1, t)) {
-                TdtuM3eApiClient.recordHostOutage(fullUrl, errMsg);
+                TdtuM3eApiClient.recordHostOutage(fullUrl, -1, t);
             }
             return new HttpResponse(-1, null, false, errMsg);
         } finally {
