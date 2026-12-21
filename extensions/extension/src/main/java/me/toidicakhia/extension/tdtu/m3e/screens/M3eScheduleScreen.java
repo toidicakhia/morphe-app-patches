@@ -13,7 +13,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
@@ -103,7 +107,7 @@ public final class M3eScheduleScreen implements M3eScreen {
     private FullScreenChromeListener fullScreenChromeListener;
 
     private FrameLayout rootFrame;
-    private ScrollView scrollView;
+    private AgendaSwipeScrollView scrollView;
     private View topScrim;
     private LinearLayout rootCol;
     private LinearLayout headerWrap;
@@ -325,7 +329,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         rootFrame = new FrameLayout(ctx);
         rootFrame.setBackgroundColor(scheme.background);
 
-        scrollView = new ScrollView(ctx);
+        scrollView = new AgendaSwipeScrollView(ctx);
         scrollView.setVerticalScrollBarEnabled(false);
         scrollView.setClipToPadding(false);
         scrollView.setBackgroundColor(scheme.background);
@@ -533,6 +537,9 @@ public final class M3eScheduleScreen implements M3eScreen {
         cancelViewToggleAnim();
         if (bodyCol != null) {
             bodyCol.animate().cancel();
+        }
+        if (scrollView != null) {
+            scrollView.resetSwipeState();
         }
         if (weekBodySlot != null) {
             weekBodySlot.animate().cancel();
@@ -2001,6 +2008,9 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (bodyCol == null) {
             return;
         }
+        if (scrollView != null) {
+            scrollView.resetSwipeState();
+        }
         cancelCornerAnims();
         syncRefreshBar();
         bodyCol.animate().setListener(null).cancel();
@@ -2074,7 +2084,7 @@ public final class M3eScheduleScreen implements M3eScreen {
             return;
         }
         target.animate().setListener(null).cancel();
-        float shiftPx = (direction >= 0 ? 1 : -1) * M3eComponents.dp(ctx, 20);
+        float shiftPx = (direction >= 0 ? 1 : -1) * M3eComponents.dp(ctx, 28);
         target.setAlpha(0f);
         target.setTranslationX(shiftPx);
         target.animate()
@@ -2106,6 +2116,448 @@ public final class M3eScheduleScreen implements M3eScreen {
                     }
                 })
                 .start();
+    }
+
+    // -------------------------------------------------------------------------
+    // Agenda Horizontal Day-Swipe Helpers & Scroll Container
+    // -------------------------------------------------------------------------
+
+    public static final class DayShiftResult {
+        public final String dateIso;
+        public final int weekIndex;
+        public final boolean changed;
+
+        public DayShiftResult(String dateIso, int weekIndex, boolean changed) {
+            this.dateIso = dateIso;
+            this.weekIndex = weekIndex;
+            this.changed = changed;
+        }
+    }
+
+    public static DayShiftResult resolveShiftedTimetableDay(
+            List<TdtuM3eModels.WeekData> weeks,
+            int currentWeekIndex,
+            String currentDateIso,
+            int deltaDays
+    ) {
+        if (deltaDays == 0 || currentDateIso == null) {
+            return new DayShiftResult(currentDateIso, currentWeekIndex, false);
+        }
+        String candidate = TdtuM3eModels.addDaysToIsoDate(currentDateIso, deltaDays);
+        if (candidate == null) {
+            return new DayShiftResult(currentDateIso, currentWeekIndex, false);
+        }
+        if (weeks == null || weeks.isEmpty()) {
+            return new DayShiftResult(candidate, -1, true);
+        }
+        int matched = TdtuM3eModels.findWeekIndexForDate(weeks, candidate);
+        if (matched >= 0) {
+            return new DayShiftResult(candidate, matched, true);
+        }
+        if (deltaDays > 0) {
+            for (int i = 0; i < weeks.size(); i++) {
+                TdtuM3eModels.WeekData w = weeks.get(i);
+                if (w != null && !w.startIso.isEmpty() && w.startIso.compareTo(candidate) > 0) {
+                    return new DayShiftResult(w.startIso, i, true);
+                }
+            }
+            return new DayShiftResult(currentDateIso, currentWeekIndex, false);
+        }
+        for (int i = weeks.size() - 1; i >= 0; i--) {
+            TdtuM3eModels.WeekData w = weeks.get(i);
+            if (w == null || w.startIso.isEmpty()) {
+                continue;
+            }
+            String endIso = !w.endIso.isEmpty() ? w.endIso : TdtuM3eModels.addDaysToIsoDate(w.startIso, 6);
+            if (endIso != null && endIso.compareTo(candidate) < 0) {
+                return new DayShiftResult(endIso, i, true);
+            }
+        }
+        return new DayShiftResult(currentDateIso, currentWeekIndex, false);
+    }
+
+    public static String resolveShiftedExamDay(
+            String currentDateIso,
+            String minWeekMondayIso,
+            String maxWeekMondayIso,
+            int deltaDays
+    ) {
+        if (deltaDays == 0 || currentDateIso == null) {
+            return null;
+        }
+        String candidate = TdtuM3eModels.addDaysToIsoDate(currentDateIso, deltaDays);
+        if (candidate == null) {
+            return null;
+        }
+        if (minWeekMondayIso != null && !minWeekMondayIso.isEmpty()
+                && candidate.compareTo(minWeekMondayIso) < 0) {
+            return null;
+        }
+        if (maxWeekMondayIso != null && !maxWeekMondayIso.isEmpty()) {
+            String maxSunday = TdtuM3eModels.addDaysToIsoDate(maxWeekMondayIso, 6);
+            if (maxSunday != null && candidate.compareTo(maxSunday) > 0) {
+                return null;
+            }
+        }
+        return candidate;
+    }
+
+    public static int resolveHorizontalSwipeDirection(
+            float dxPx,
+            float velocityXPxPerSec,
+            float commitDistancePx,
+            float minFlingVelocityPxPerSec,
+            float touchSlopPx
+    ) {
+        float absDx = Math.abs(dxPx);
+        if (absDx <= touchSlopPx) {
+            return 0;
+        }
+        if (absDx >= commitDistancePx) {
+            return dxPx < 0f ? 1 : -1;
+        }
+        if (Math.abs(velocityXPxPerSec) >= minFlingVelocityPxPerSec && (dxPx * velocityXPxPerSec) > 0f) {
+            return dxPx < 0f ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private boolean isAgendaSwipeEnabled() {
+        return TdtuM3eSession.isLoggedIn()
+                && !gridFullscreen
+                && viewMode == VIEW_MODE_AGENDA
+                && (activeDialog == null || !activeDialog.isShowing())
+                && !(section == SECTION_EXAMS && examAgendaScope == EXAM_SCOPE_ALL);
+    }
+
+    private boolean canShiftAgenda(int direction) {
+        if (direction == 0) {
+            return false;
+        }
+        if (section == SECTION_EXAMS) {
+            if (examAgendaScope == EXAM_SCOPE_DAY) {
+                return resolveShiftedExamDay(
+                        selectedExamDateIso, examMinWeekMondayIso, examMaxWeekMondayIso, direction) != null;
+            }
+            if (examAgendaScope == EXAM_SCOPE_WEEK) {
+                if (examWeekMondayIso == null || examWeekMondayIso.isEmpty()) {
+                    return false;
+                }
+                return direction > 0
+                        ? (examMaxWeekMondayIso != null && !examMaxWeekMondayIso.isEmpty()
+                            && examWeekMondayIso.compareTo(examMaxWeekMondayIso) < 0)
+                        : (examMinWeekMondayIso != null && !examMinWeekMondayIso.isEmpty()
+                            && examWeekMondayIso.compareTo(examMinWeekMondayIso) > 0);
+            }
+            return false;
+        }
+        if (!agendaAllWeek) {
+            List<TdtuM3eModels.WeekData> weeks = bundle != null ? bundle.weeks : null;
+            return resolveShiftedTimetableDay(weeks, activeWeekIndex, selectedDateIso, direction).changed;
+        }
+        if (bundle == null || bundle.weeks.isEmpty() || activeWeekIndex < 0) {
+            return true;
+        }
+        return direction > 0 ? activeWeekIndex < bundle.weeks.size() - 1 : activeWeekIndex > 0;
+    }
+
+    private boolean performAgendaSwipe(int direction) {
+        if (direction == 0) {
+            return false;
+        }
+        if (section == SECTION_EXAMS) {
+            if (examAgendaScope == EXAM_SCOPE_DAY) {
+                String nextIso = resolveShiftedExamDay(
+                        selectedExamDateIso, examMinWeekMondayIso, examMaxWeekMondayIso, direction);
+                if (nextIso == null) {
+                    return false;
+                }
+                selectedExamDateIso = nextIso;
+                String nextMon = mondayOfIso(nextIso);
+                if (nextMon != null && !nextMon.isEmpty()) {
+                    examWeekMondayIso = nextMon;
+                }
+                fsScrollY = 0;
+                examGridAnimateEntrance = true;
+                renderBody(direction > 0 ? ANIM_WEEK_NEXT : ANIM_WEEK_PREV);
+                return true;
+            }
+            if (examAgendaScope == EXAM_SCOPE_WEEK) {
+                String prevMon = examWeekMondayIso;
+                shiftExamWeek(direction);
+                return prevMon == null ? examWeekMondayIso != null : !prevMon.equals(examWeekMondayIso);
+            }
+            return false;
+        }
+        if (!agendaAllWeek) {
+            List<TdtuM3eModels.WeekData> weeks = bundle != null ? bundle.weeks : null;
+            DayShiftResult res = resolveShiftedTimetableDay(weeks, activeWeekIndex, selectedDateIso, direction);
+            if (!res.changed) {
+                return false;
+            }
+            selectedDateIso = res.dateIso;
+            activeWeekIndex = res.weekIndex;
+            fsScrollY = 0;
+            renderBody(direction > 0 ? ANIM_WEEK_NEXT : ANIM_WEEK_PREV);
+            return true;
+        }
+        int prevWeek = activeWeekIndex;
+        String prevDate = selectedDateIso;
+        shiftWeek(direction);
+        return activeWeekIndex != prevWeek
+                || (prevDate == null ? selectedDateIso != null : !prevDate.equals(selectedDateIso));
+    }
+
+    private final class AgendaSwipeScrollView extends ScrollView {
+        private static final int INVALID_POINTER = -1;
+
+        private final int touchSlop;
+        private final float minFlingVel;
+        private final float edgeSlopPx;
+        private final int[] locBuf = new int[2];
+
+        private int activePointerId = INVALID_POINTER;
+        private float downX;
+        private float downY;
+        private boolean swipeArmed;
+        private boolean dragging;
+        private boolean verticalLocked;
+        private VelocityTracker velocityTracker;
+
+        AgendaSwipeScrollView(Context c) {
+            super(c);
+            ViewConfiguration vc = ViewConfiguration.get(c);
+            this.touchSlop = vc.getScaledTouchSlop();
+            this.minFlingVel = Math.max(vc.getScaledMinimumFlingVelocity(), M3eComponents.dpF(c, 320f));
+            this.edgeSlopPx = M3eComponents.dpF(c, 24f);
+        }
+
+        void resetSwipeState() {
+            recycleTracker();
+            activePointerId = INVALID_POINTER;
+            swipeArmed = false;
+            dragging = false;
+            verticalLocked = false;
+        }
+
+        private void recycleTracker() {
+            if (velocityTracker != null) {
+                velocityTracker.recycle();
+                velocityTracker = null;
+            }
+        }
+
+        private boolean shouldArmSwipe(MotionEvent ev) {
+            if (!isAgendaSwipeEnabled()) {
+                return false;
+            }
+            float x = ev.getX(0);
+            int w = getWidth();
+            if (w <= 0 || x < edgeSlopPx || x > w - edgeSlopPx) {
+                return false;
+            }
+            float rawX = ev.getRawX();
+            float rawY = ev.getRawY();
+            if (bodyCol != null) {
+                bodyCol.getLocationOnScreen(locBuf);
+                if (rawY < locBuf[1]) {
+                    return false;
+                }
+            }
+            return !hitsHorizontalScrollChild(this, rawX, rawY);
+        }
+
+        private boolean hitsHorizontalScrollChild(View v, float rawX, float rawY) {
+            if (v == null || v.getVisibility() != View.VISIBLE) {
+                return false;
+            }
+            if (v instanceof HorizontalScrollView) {
+                v.getLocationOnScreen(locBuf);
+                return rawX >= locBuf[0] && rawX <= locBuf[0] + v.getWidth()
+                        && rawY >= locBuf[1] && rawY <= locBuf[1] + v.getHeight();
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                    if (hitsHorizontalScrollChild(vg.getChildAt(i), rawX, rawY)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void trackPointerDown(MotionEvent ev) {
+            activePointerId = ev.getPointerId(0);
+            downX = ev.getX(0);
+            downY = ev.getY(0);
+            dragging = false;
+            verticalLocked = false;
+            swipeArmed = shouldArmSwipe(ev);
+            recycleTracker();
+        }
+
+        private boolean maybeStartDrag(float x, float y) {
+            if (!swipeArmed || verticalLocked || dragging) {
+                return false;
+            }
+            float dx = x - downX;
+            float dy = y - downY;
+            if (Math.abs(dy) > touchSlop && Math.abs(dy) >= Math.abs(dx)) {
+                verticalLocked = true;
+                return false;
+            }
+            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.35f) {
+                dragging = true;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                velocityTracker = VelocityTracker.obtain();
+                return true;
+            }
+            return false;
+        }
+
+        private void applyDragVisual(float dx) {
+            if (weekBodySlot == null || !M3eMotion.areAnimationsEnabled()) {
+                return;
+            }
+            weekBodySlot.animate().setListener(null).cancel();
+            int dir = dx < 0f ? 1 : -1;
+            boolean canGo = canShiftAgenda(dir);
+            float visualDx = canGo
+                    ? dx * 0.55f
+                    : Math.signum(dx) * Math.min(M3eComponents.dpF(ctx, 28f), Math.abs(dx) * 0.18f);
+            float alpha = canGo
+                    ? 1f - Math.min(0.28f, Math.abs(dx) / Math.max(1f, getWidth() * 1.4f))
+                    : 1f;
+            weekBodySlot.setTranslationX(visualDx);
+            weekBodySlot.setAlpha(alpha);
+        }
+
+        private void springBackBody(boolean animate) {
+            final View slot = weekBodySlot;
+            if (slot == null) {
+                return;
+            }
+            slot.animate().setListener(null).cancel();
+            if (!animate || !M3eMotion.areAnimationsEnabled()) {
+                slot.setTranslationX(0f);
+                slot.setAlpha(1f);
+                return;
+            }
+            slot.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(M3eMotion.expressiveSpatial())
+                    .setListener(new AnimatorListenerAdapter() {
+                        private boolean done;
+
+                        private void finish() {
+                            if (done) {
+                                return;
+                            }
+                            done = true;
+                            slot.setTranslationX(0f);
+                            slot.setAlpha(1f);
+                            slot.animate().setListener(null);
+                        }
+
+                        @Override
+                        public void onAnimationCancel(Animator animation) {
+                            finish();
+                        }
+
+                        @Override
+                        public void onAnimationEnd(Animator animation) {
+                            finish();
+                        }
+                    })
+                    .start();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                trackPointerDown(ev);
+                return super.onInterceptTouchEvent(ev);
+            }
+            if (action == MotionEvent.ACTION_MOVE && swipeArmed && !verticalLocked) {
+                int idx = ev.findPointerIndex(activePointerId);
+                if (idx >= 0 && maybeStartDrag(ev.getX(idx), ev.getY(idx))) {
+                    velocityTracker.addMovement(ev);
+                    applyDragVisual(ev.getX(idx) - downX);
+                    return true;
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                resetSwipeState();
+            }
+            return super.onInterceptTouchEvent(ev);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN && !dragging) {
+                trackPointerDown(ev);
+                return super.onTouchEvent(ev);
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                int idx = ev.findPointerIndex(activePointerId);
+                if (idx >= 0) {
+                    float x = ev.getX(idx);
+                    float y = ev.getY(idx);
+                    if (!dragging && maybeStartDrag(x, y)) {
+                        velocityTracker.addMovement(ev);
+                        applyDragVisual(x - downX);
+                        return true;
+                    }
+                    if (dragging) {
+                        if (velocityTracker != null) {
+                            velocityTracker.addMovement(ev);
+                        }
+                        applyDragVisual(x - downX);
+                        return true;
+                    }
+                }
+            } else if (action == MotionEvent.ACTION_UP && dragging) {
+                int idx = ev.findPointerIndex(activePointerId);
+                float dx = idx >= 0 ? ev.getX(idx) - downX : 0f;
+                float vx = 0f;
+                if (velocityTracker != null) {
+                    velocityTracker.addMovement(ev);
+                    velocityTracker.computeCurrentVelocity(1000);
+                    vx = velocityTracker.getXVelocity(activePointerId);
+                }
+                resetSwipeState();
+                float commitDist = Math.min(
+                        M3eComponents.dpF(ctx, 72f),
+                        Math.max(M3eComponents.dpF(ctx, 48f), getWidth() * 0.20f));
+                int dir = resolveHorizontalSwipeDirection(dx, vx, commitDist, minFlingVel, touchSlop);
+                if (dir != 0 && performAgendaSwipe(dir)) {
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                } else {
+                    springBackBody(true);
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_CANCEL && dragging) {
+                resetSwipeState();
+                springBackBody(true);
+                return true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                resetSwipeState();
+            }
+            return super.onTouchEvent(ev);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            resetSwipeState();
+            springBackBody(false);
+            super.onDetachedFromWindow();
+        }
     }
 
     // -------------------------------------------------------------------------

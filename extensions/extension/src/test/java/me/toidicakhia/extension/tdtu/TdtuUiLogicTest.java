@@ -2,6 +2,7 @@ package me.toidicakhia.extension.tdtu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
@@ -15,7 +16,9 @@ import java.util.List;
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
 import me.toidicakhia.extension.tdtu.m3e.M3eNavigationRail;
 import me.toidicakhia.extension.tdtu.m3e.M3ePullRefreshLayout;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
+import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreenKit;
 import me.toidicakhia.extension.tdtu.ui.TdtuExtraDialog;
 
@@ -277,6 +280,77 @@ class TdtuUiLogicTest {
         assertTrue(M3eNavigationRail.shouldShowRailLabels(960, 3.0f));
         assertFalse(M3eNavigationRail.shouldShowRailLabels(840, 3.0f));
         assertFalse(M3eNavigationRail.shouldShowRailLabels(0, 3.0f));
+    }
+
+    @Test
+    void agendaDaySwipeResolvesTimetableDaysWeeksGapsAndBounds() {
+        List<TdtuM3eModels.WeekData> weeks = Arrays.asList(
+                new TdtuM3eModels.WeekData(1, "2026-12-14", "2026-12-20", "", "W1", "", ""),
+                new TdtuM3eModels.WeekData(2, "2026-12-21", "2026-12-27", "", "W2", "", ""),
+                // Non-contiguous gap week (skips 2026-12-28..2027-01-03)
+                new TdtuM3eModels.WeekData(3, "2027-01-04", "2027-01-10", "", "W3", "", "")
+        );
+
+        M3eScheduleScreen.DayShiftResult nextDay = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 0, "2026-12-15", 1);
+        assertTrue(nextDay.changed);
+        assertEquals("2026-12-16", nextDay.dateIso);
+        assertEquals(0, nextDay.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult crossFwd = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 0, "2026-12-20", 1);
+        assertTrue(crossFwd.changed);
+        assertEquals("2026-12-21", crossFwd.dateIso);
+        assertEquals(1, crossFwd.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult crossBack = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 1, "2026-12-21", -1);
+        assertTrue(crossBack.changed);
+        assertEquals("2026-12-20", crossBack.dateIso);
+        assertEquals(0, crossBack.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult gapFwd = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 1, "2026-12-27", 1);
+        assertTrue(gapFwd.changed);
+        assertEquals("2027-01-04", gapFwd.dateIso);
+        assertEquals(2, gapFwd.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult gapBack = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 2, "2027-01-04", -1);
+        assertTrue(gapBack.changed);
+        assertEquals("2026-12-27", gapBack.dateIso);
+        assertEquals(1, gapBack.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult atStart = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 0, "2026-12-14", -1);
+        assertFalse(atStart.changed);
+        assertEquals("2026-12-14", atStart.dateIso);
+        assertEquals(0, atStart.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult atEnd = M3eScheduleScreen.resolveShiftedTimetableDay(weeks, 2, "2027-01-10", 1);
+        assertFalse(atEnd.changed);
+        assertEquals("2027-01-10", atEnd.dateIso);
+        assertEquals(2, atEnd.weekIndex);
+
+        M3eScheduleScreen.DayShiftResult unbounded = M3eScheduleScreen.resolveShiftedTimetableDay(
+                Collections.emptyList(), -1, "2026-12-20", 1);
+        assertTrue(unbounded.changed);
+        assertEquals("2026-12-21", unbounded.dateIso);
+        assertEquals(-1, unbounded.weekIndex);
+    }
+
+    @Test
+    void agendaExamDaySwipeRespectsExamWeekBounds() {
+        assertEquals("2026-12-21", M3eScheduleScreen.resolveShiftedExamDay("2026-12-20", "2026-12-14", "2026-12-21", 1));
+        assertEquals("2026-12-20", M3eScheduleScreen.resolveShiftedExamDay("2026-12-21", "2026-12-14", "2026-12-21", -1));
+        assertNull(M3eScheduleScreen.resolveShiftedExamDay("2026-12-14", "2026-12-14", "2026-12-21", -1));
+        assertNull(M3eScheduleScreen.resolveShiftedExamDay("2026-12-27", "2026-12-14", "2026-12-21", 1));
+        assertNull(M3eScheduleScreen.resolveShiftedExamDay("2026-12-20", "2026-12-14", "2026-12-21", 0));
+    }
+
+    @Test
+    void agendaHorizontalSwipeDirectionCommitsDistanceOrAlignedFlingOnly() {
+        assertEquals(1, M3eScheduleScreen.resolveHorizontalSwipeDirection(-180f, 0f, 150f, 900f, 24f));
+        assertEquals(-1, M3eScheduleScreen.resolveHorizontalSwipeDirection(180f, 0f, 150f, 900f, 24f));
+        assertEquals(0, M3eScheduleScreen.resolveHorizontalSwipeDirection(-60f, -200f, 150f, 900f, 24f));
+        assertEquals(1, M3eScheduleScreen.resolveHorizontalSwipeDirection(-40f, -1200f, 150f, 900f, 24f));
+        assertEquals(-1, M3eScheduleScreen.resolveHorizontalSwipeDirection(40f, 1200f, 150f, 900f, 24f));
+        assertEquals(0, M3eScheduleScreen.resolveHorizontalSwipeDirection(40f, -1200f, 150f, 900f, 24f));
+        assertEquals(0, M3eScheduleScreen.resolveHorizontalSwipeDirection(-10f, -1200f, 150f, 900f, 24f));
     }
 
     private static boolean containsEmoji(String s) {
