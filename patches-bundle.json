@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T01:25:22",
-  "description": "Dev build 1.15.9-dev.8 from dev at d509ed9",
-  "download_url": "https://github.com/toidicakhia/morphe-app-patches/releases/download/v1.15.9-dev.8/patches-1.15.9-dev.8.mpp",
+  "created_at": "2026-12-21T01:47:24",
+  "description": "Dev build 1.15.9-dev.9 from dev at a9c97b1",
+  "download_url": "https://github.com/toidicakhia/morphe-app-patches/releases/download/v1.15.9-dev.9/patches-1.15.9-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.15.9-dev.8"
+  "version": "1.15.9-dev.9"
 }
