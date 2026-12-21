@@ -84,10 +84,10 @@ public final class LocketQuickSnap {
         hostActivity = new WeakReference<>(activity);
     }
 
-    /** Called from the send reactor lambda construction (`qf` kind 3). */
+    /** Called from the send reactor lambda construction (`ig` kind 4). */
     public static void captureSendReactor(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4,
             Object arg5, byte kind) {
-        if (kind == 3 && thiz != null) {
+        if (kind == 4 && thiz != null) {
             sendReactor = new WeakReference<>(thiz);
         }
     }

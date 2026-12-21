@@ -1709,6 +1709,45 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void buildCameraSection(Activity host, LinearLayout content) {
         LinearLayout card = ui.buildCard();
 
+        addFeatureToggle(host, card, LocketSettings.KEEP_CAPTION_ON_RETAKE, "ic_photo_camera", true,
+                "Keep caption on retake", ToggleMode.LIVE, FilterCategory.CAMERA, "retake caption", null);
+        addFeatureToggle(host, card, LocketSettings.SEND_CONFIRMATION, "ic_photo_camera", true,
+                "Send confirmation", ToggleMode.LIVE, FilterCategory.CAMERA, "send audience confirm", null);
+        if (LocketSettings.SEND_CONFIRMATION.isApplied()) {
+            final TextView[] chip = new TextView[1];
+            chip[0] = ui.addModeChoiceRow(card, "ic_clock", LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT,
+                    "Confirmation threshold", "Confirm when sending to this many friends or more", ToggleMode.LIVE,
+                    LocketSettings.SEND_CONFIRMATION_THRESHOLD.get() + " friends", () -> {
+                        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Confirmation threshold")
+                                .kind(LocketOptionPickerDialog.InputKind.NUMERIC).range(2, 100).unit("friends")
+                                .currentValue(Integer.toString(LocketSettings.SEND_CONFIRMATION_THRESHOLD.get()))
+                                .defaultValue("5").onSave(value -> {
+                                    LocketSettings.SEND_CONFIRMATION_THRESHOLD.set(host, Integer.parseInt(value));
+                                    chip[0].setText(value + " friends");
+                                }).build();
+                        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+                    });
+            pauseAffectedRows.add(rowFromChip(chip[0]));
+        }
+        addFeatureToggle(host, card, LocketSettings.UNDO_SEND, "ic_clock", true,
+                "Undo send", ToggleMode.LIVE, FilterCategory.CAMERA, "cancel delay sends", null);
+        if (LocketSettings.UNDO_SEND.isApplied()) {
+            final TextView[] chip = new TextView[1];
+            chip[0] = ui.addModeChoiceRow(card, "ic_clock", LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT,
+                    "Undo window", "Time to cancel a send", ToggleMode.LIVE,
+                    LocketSettings.UNDO_SEND_DURATION.get() + " seconds", () -> {
+                        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Undo window")
+                                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                                .currentValue(Integer.toString(LocketSettings.UNDO_SEND_DURATION.get()))
+                                .defaultValue("5").addPreset("3 seconds", "3").addPreset("5 seconds", "5")
+                                .addPreset("7 seconds", "7").addPreset("10 seconds", "10").onSave(value -> {
+                                    LocketSettings.UNDO_SEND_DURATION.set(host, Integer.parseInt(value));
+                                    chip[0].setText(value + " seconds");
+                                }).build();
+                        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+                    });
+            pauseAffectedRows.add(rowFromChip(chip[0]));
+        }
         addFeatureToggle(host, card, LocketSettings.QUICK_SNAP, "ic_photo_camera", true, LocketStrings.t("locket.quick_snap_instant_send"),
                 ToggleMode.LIVE, FilterCategory.CAMERA, "shutter immediate send", null);
 
@@ -2612,6 +2651,11 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void buildWidgetAndSystemSection(Activity host, LinearLayout content) {
         LinearLayout card = ui.buildCard();
 
+        addFeatureToggle(host, card, LocketSettings.PIN_A_LOCKET, "ic_photo_library", true,
+                "Pin a Locket", ToggleMode.LIVE, FilterCategory.SYSTEM, "history pin widget", enabled -> {
+                    LocketPreferences.flush(host);
+                    me.toidicakhia.extension.locket.widget.LocketPin.refresh(host);
+                });
         if (LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()) {
             final TextView[] refreshChipRef = new TextView[1];
             TextView refreshChip = ui.addModeChoiceRow(card, "ic_clock", LocketTheme.COLOR_GOLD,

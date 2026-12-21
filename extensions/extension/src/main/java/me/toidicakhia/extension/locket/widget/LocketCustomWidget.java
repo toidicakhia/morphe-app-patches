@@ -188,7 +188,7 @@ public final class LocketCustomWidget {
      * {@code com.locket.Locket.Widget}).
      */
     public static void requestWidgetRefresh(Context context) {
-        if (context == null || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
+        if (context == null) {
             return;
         }
         try {
