@@ -97,6 +97,12 @@ import me.toidicakhia.patches.wifikey.wifiKeySpoofDeviceIdentifiersPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
 import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
+import me.toidicakhia.patches.httpmock.disableAdsPatch as httpMockDisableAdsPatch
+import me.toidicakhia.patches.httpmock.extraPanelPatch as httpMockExtraPanelPatch
+import me.toidicakhia.patches.httpmock.httpMockExtraManifestPatch as httpMockExtraManifestPatch
+import me.toidicakhia.patches.httpmock.removeFeatureRestrictionsPatch as httpMockRemoveFeatureRestrictionsPatch
+import me.toidicakhia.patches.httpmock.unlockAiProfessionalPatch as httpMockUnlockAiProfessionalPatch
+import me.toidicakhia.patches.httpmock.unlockThemesPatch as httpMockUnlockThemesPatch
 import me.toidicakhia.patches.httpmock.unlockVipPatch as httpMockUnlockVipPatch
 
 class PatchDependenciesTest {
@@ -187,6 +193,23 @@ class PatchDependenciesTest {
         assertTrue(httpMockPayloadWorkspacePatch in httpMockBypassPairIpPatch.dependencies)
         assertTrue(httpMockBypassPairIpPatch in httpMockUnlockVipPatch.dependencies)
         assertTrue(httpMockPayloadWorkspacePatch in httpMockUnlockVipPatch.dependencies)
+
+        assertTrue(httpMockBypassPairIpPatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockPayloadWorkspacePatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockExtraManifestPatch in httpMockExtraPanelPatch.dependencies)
+
+        listOf(
+            httpMockDisableAdsPatch,
+            httpMockUnlockAiProfessionalPatch,
+            httpMockUnlockThemesPatch,
+            httpMockRemoveFeatureRestrictionsPatch,
+            httpMockExtraPanelPatch,
+        ).forEach { patch ->
+            assertTrue(httpMockBypassPairIpPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on bypassPairIpPatch")
+            assertTrue(httpMockPayloadWorkspacePatch in patch.dependencies,
+                "Expected ${patch.name} to depend on httpMockPayloadWorkspacePatch")
+        }
     }
 
     @Test

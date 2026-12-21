@@ -2923,6 +2923,38 @@
       "options": []
     },
     {
+      "name": "Disable ads",
+      "description": "Blocks banner, interstitial and rewarded ads and stops ad requests.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable all telemetry",
       "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase telemetry back on; the third-party SDKs stay off while this patch is applied.",
       "default": true,
@@ -4203,6 +4235,38 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extra panel",
+      "description": "Adds an HTTP Sniffer Extra panel (More-page row and httpsniffer://extra/open deep link) with runtime switches for ads, pro features, AI Professional and themes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -8024,6 +8088,38 @@
       ]
     },
     {
+      "name": "Remove feature restrictions",
+      "description": "Unlocks pro-only features such as request forwarding, cURL copy, bulk domain rules and decrypt tools.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove phone-state and legacy storage permissions",
       "description": "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
       "default": false,
@@ -9406,6 +9502,38 @@
       "options": []
     },
     {
+      "name": "Unlock AI Professional",
+      "description": "Grants the AI assistant the Professional tier entitlement.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Catch Up deck",
       "description": "Shows the Catch Up swipe deck for moments you missed. Applies after restart.",
       "default": true,
@@ -10102,6 +10230,38 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock themes",
+      "description": "Unlocks all theme colors and removes theme purchase prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]

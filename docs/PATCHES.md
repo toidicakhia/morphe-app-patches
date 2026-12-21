@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.9** (`dev`) · **269 patches** across **20 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.9** (`main`) · **274 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -109,6 +109,11 @@
 | Patch | Details |
 |---|---|
 | **Bypass PairIP** | Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks. |
+| **Disable ads** | Blocks banner, interstitial and rewarded ads and stops ad requests. |
+| **Extra panel** | Adds an HTTP Sniffer Extra panel (More-page row and httpsniffer://extra/open deep link) with runtime switches for ads, pro features, AI Professional and themes. |
+| **Remove feature restrictions** | Unlocks pro-only features such as request forwarding, cURL copy, bulk domain rules and decrypt tools. |
+| **Unlock AI Professional** | Grants the AI assistant the Professional tier entitlement. |
+| **Unlock themes** | Unlocks all theme colors and removes theme purchase prompts. |
 | **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts. |
 
 ---
