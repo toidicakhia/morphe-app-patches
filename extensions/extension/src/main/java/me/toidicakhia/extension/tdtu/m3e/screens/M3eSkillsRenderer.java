@@ -148,6 +148,9 @@ public final class M3eSkillsRenderer {
     private String catalogQuery = "";
     private int renderSeq = 0;
     private int dataGen = 0;
+    private int refreshBatchSeq = 0;
+    private int lastStaleToastBatchSeq = -1;
+    private boolean inRefreshBatch = false;
     private int lastAnimateViewKey = -1;
     private final Map<Integer, Integer> scrollPositions = new HashMap<>();
 
@@ -749,33 +752,39 @@ public final class M3eSkillsRenderer {
     }
 
     private void triggerRefreshCurrentView() {
-        switch (currentView) {
-            case VIEW_HOME:
-                loadHomeData(true);
-                break;
-            case VIEW_CATALOG:
-                loadCatalog(true);
-                break;
-            case VIEW_MY_COURSES:
-                loadMyCourses(true);
-                break;
-            case VIEW_ATTENDANCE:
-                loadAggregatedAttendance(true);
-                break;
-            case VIEW_COURSE_DETAIL:
-                if (selectedCourse != null) {
-                    loadCourseDetailHeader(selectedCourse.courseId, true);
-                    loadCourseTab(selectedTab, true);
-                }
-                break;
-            case VIEW_UNITS:
-                if (selectedLesson != null) {
-                    loadUnits(selectedLesson.id, true);
-                    loadLessonFiles(selectedLesson.id, true);
-                }
-                break;
-            default:
-                break;
+        refreshBatchSeq++;
+        inRefreshBatch = true;
+        try {
+            switch (currentView) {
+                case VIEW_HOME:
+                    loadHomeData(true);
+                    break;
+                case VIEW_CATALOG:
+                    loadCatalog(true);
+                    break;
+                case VIEW_MY_COURSES:
+                    loadMyCourses(true);
+                    break;
+                case VIEW_ATTENDANCE:
+                    loadAggregatedAttendance(true);
+                    break;
+                case VIEW_COURSE_DETAIL:
+                    if (selectedCourse != null) {
+                        loadCourseDetailHeader(selectedCourse.courseId, true);
+                        loadCourseTab(selectedTab, true);
+                    }
+                    break;
+                case VIEW_UNITS:
+                    if (selectedLesson != null) {
+                        loadUnits(selectedLesson.id, true);
+                        loadLessonFiles(selectedLesson.id, true);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        } finally {
+            inRefreshBatch = false;
         }
         if (activeContainer != null) {
             renderCurrent(activeContainer);
@@ -3474,41 +3483,70 @@ public final class M3eSkillsRenderer {
     // Async Data Loaders
     // -------------------------------------------------------------------------
 
+    private int beginRefreshBatch(boolean force) {
+        if (!force) {
+            return -1;
+        }
+        return inRefreshBatch ? refreshBatchSeq : ++refreshBatchSeq;
+    }
+
+    private void maybeToastStaleFallback(ApiResult<?> result, int batchSeq) {
+        if (batchSeq <= 0 || batchSeq == lastStaleToastBatchSeq || result == null || !result.isStaleFallback()) {
+            return;
+        }
+        lastStaleToastBatchSeq = batchSeq;
+        if (hostActions != null && !isBlank(result.staleError)) {
+            hostActions.showToast(result.staleError);
+        }
+    }
+
     private void loadHomeData(boolean force) {
         final int gen = dataGen;
-        if (force || !newsLoaded) {
-            newsLoading = true;
-            newsError = "";
-            TdtuSkillsApiClient.getInstance(activity).getTop5News(
-                    force,
-                    new TdtuM3eApiClient.Callback<ApiResult<List<SkillsAnnouncement>>>() {
-                        @Override
-                        public void onResult(ApiResult<List<SkillsAnnouncement>> result) {
-                            if (gen != dataGen) {
-                                return;
-                            }
-                            newsLoading = false;
-                            if (result != null && result.unauthorized401) {
-                                handleUnauthorizedIfNeeded(result);
-                                return;
-                            }
-                            if (result != null && result.ok && result.data != null) {
-                                announcements = new ArrayList<>(result.data);
-                                newsLoaded = true;
-                                newsFromCache = result.fromCache;
-                                newsError = "";
-                            } else {
-                                newsError = errMsg(result);
-                            }
-                            if (canUpdateUi(gen, VIEW_HOME, -1)) {
-                                renderCurrent(activeContainer);
+        final int batchSeq = beginRefreshBatch(force);
+        boolean startedBatch = force && !inRefreshBatch;
+        if (startedBatch) {
+            inRefreshBatch = true;
+        }
+        try {
+            if (force || !newsLoaded) {
+                newsLoading = true;
+                newsError = "";
+                TdtuSkillsApiClient.getInstance(activity).getTop5News(
+                        force,
+                        new TdtuM3eApiClient.Callback<ApiResult<List<SkillsAnnouncement>>>() {
+                            @Override
+                            public void onResult(ApiResult<List<SkillsAnnouncement>> result) {
+                                if (gen != dataGen) {
+                                    return;
+                                }
+                                newsLoading = false;
+                                if (result != null && result.unauthorized401) {
+                                    handleUnauthorizedIfNeeded(result);
+                                    return;
+                                }
+                                if (result != null && result.ok && result.data != null) {
+                                    announcements = new ArrayList<>(result.data);
+                                    newsLoaded = true;
+                                    newsFromCache = result.fromCache;
+                                    newsError = "";
+                                    maybeToastStaleFallback(result, batchSeq);
+                                } else {
+                                    newsError = errMsg(result);
+                                }
+                                if (canUpdateUi(gen, VIEW_HOME, -1)) {
+                                    renderCurrent(activeContainer);
+                                }
                             }
                         }
-                    }
-            );
-        }
-        if (force || !coursesLoaded) {
-            loadMyCourses(force);
+                );
+            }
+            if (force || !coursesLoaded) {
+                loadMyCourses(force);
+            }
+        } finally {
+            if (startedBatch) {
+                inRefreshBatch = false;
+            }
         }
     }
 
@@ -3517,6 +3555,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         subjectsLoading = true;
         subjectsError = "";
         TdtuSkillsApiClient.getInstance(activity).getSubjects(
@@ -3537,6 +3576,7 @@ public final class M3eSkillsRenderer {
                             subjectsLoaded = true;
                             subjectsFromCache = result.fromCache;
                             subjectsError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             subjectsError = errMsg(result);
                         }
@@ -3553,6 +3593,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         coursesLoading = true;
         coursesError = "";
         TdtuSkillsApiClient.getInstance(activity).getMyCourses(
@@ -3573,6 +3614,7 @@ public final class M3eSkillsRenderer {
                             coursesLoaded = true;
                             coursesFromCache = result.fromCache;
                             coursesError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             coursesError = errMsg(result);
                         }
@@ -3589,6 +3631,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         aggAttLoading = true;
         aggAttError = "";
         TdtuSkillsApiClient.getInstance(activity).getAggregatedAttendance(
@@ -3609,6 +3652,7 @@ public final class M3eSkillsRenderer {
                             aggAttLoaded = true;
                             aggAttFromCache = result.fromCache;
                             aggAttError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             aggAttError = errMsg(result);
                         }
@@ -3625,31 +3669,44 @@ public final class M3eSkillsRenderer {
             return;
         }
         String cid = selectedCourse.courseId;
-        switch (tab) {
-            case TAB_ONLINE:
-                loadLessons(cid, force);
-                break;
-            case TAB_RESULTS:
-                loadCourseResults(cid, force);
-                loadCourseSubmissions(cid, force);
-                break;
-            case TAB_ATTENDANCE:
-                loadCourseAttendance(cid, force);
-                break;
-            case TAB_REPORTS:
-                loadCourseSubmissions(cid, force);
-                loadSampleReports(cid, force);
-                break;
-            case TAB_GROUP:
-                loadGroupRoster(cid, selectedCourse.groupId, force);
-                break;
-            case TAB_INFO:
-                loadCourseDetailHeader(cid, force);
-                loadCourseRules(cid, force);
-                loadRefDocs(cid, force);
-                break;
-            default:
-                break;
+        if (force && !inRefreshBatch) {
+            refreshBatchSeq++;
+        }
+        boolean startedBatch = force && !inRefreshBatch;
+        if (startedBatch) {
+            inRefreshBatch = true;
+        }
+        try {
+            switch (tab) {
+                case TAB_ONLINE:
+                    loadLessons(cid, force);
+                    break;
+                case TAB_RESULTS:
+                    loadCourseResults(cid, force);
+                    loadCourseSubmissions(cid, force);
+                    break;
+                case TAB_ATTENDANCE:
+                    loadCourseAttendance(cid, force);
+                    break;
+                case TAB_REPORTS:
+                    loadCourseSubmissions(cid, force);
+                    loadSampleReports(cid, force);
+                    break;
+                case TAB_GROUP:
+                    loadGroupRoster(cid, selectedCourse.groupId, force);
+                    break;
+                case TAB_INFO:
+                    loadCourseDetailHeader(cid, force);
+                    loadCourseRules(cid, force);
+                    loadRefDocs(cid, force);
+                    break;
+                default:
+                    break;
+            }
+        } finally {
+            if (startedBatch) {
+                inRefreshBatch = false;
+            }
         }
     }
 
@@ -3661,6 +3718,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         detailCourseId = courseId;
         detailLoading = true;
         detailError = "";
@@ -3681,6 +3739,7 @@ public final class M3eSkillsRenderer {
                             detailCourse = result.data;
                             detailFromCache = result.fromCache;
                             detailError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             detailError = errMsg(result);
                         }
@@ -3700,6 +3759,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         rulesCourseId = courseId;
         rulesLoading = true;
         rulesError = "";
@@ -3720,6 +3780,7 @@ public final class M3eSkillsRenderer {
                             rulesHtml = result.data;
                             rulesFromCache = result.fromCache;
                             rulesError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             rulesError = errMsg(result);
                         }
@@ -3739,6 +3800,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         resultsCourseId = courseId;
         resultsLoading = true;
         resultsError = "";
@@ -3761,6 +3823,7 @@ public final class M3eSkillsRenderer {
                             resultsLoaded = true;
                             resultsFromCache = result.fromCache;
                             resultsError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             resultsError = errMsg(result);
                         }
@@ -3780,6 +3843,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         courseAttCourseId = courseId;
         courseAttLoading = true;
         courseAttError = "";
@@ -3801,6 +3865,7 @@ public final class M3eSkillsRenderer {
                             courseAttLoaded = true;
                             courseAttFromCache = result.fromCache;
                             courseAttError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             courseAttError = errMsg(result);
                         }
@@ -3820,6 +3885,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         submissionsCourseId = courseId;
         submissionsLoading = true;
         submissionsError = "";
@@ -3841,6 +3907,7 @@ public final class M3eSkillsRenderer {
                             submissionsLoaded = true;
                             submissionsFromCache = result.fromCache;
                             submissionsError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             submissionsError = errMsg(result);
                         }
@@ -3861,6 +3928,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         sampleReportsCourseId = courseId;
         sampleReportsLoading = true;
         TdtuSkillsApiClient.getInstance(activity).getSampleReports(
@@ -3875,6 +3943,7 @@ public final class M3eSkillsRenderer {
                         if (result != null && result.ok && result.data != null) {
                             sampleReports = new ArrayList<>(result.data);
                             sampleReportsLoaded = true;
+                            maybeToastStaleFallback(result, batchSeq);
                         }
                         if (canUpdateUi(gen, VIEW_COURSE_DETAIL, -1) && selectedTab == TAB_REPORTS) {
                             renderCurrent(activeContainer);
@@ -3892,6 +3961,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         refDocsCourseId = courseId;
         refDocsLoading = true;
         TdtuSkillsApiClient.getInstance(activity).getReferenceDocs(
@@ -3906,6 +3976,7 @@ public final class M3eSkillsRenderer {
                         if (result != null && result.ok && result.data != null) {
                             refDocs = new ArrayList<>(result.data);
                             refDocsLoaded = true;
+                            maybeToastStaleFallback(result, batchSeq);
                         }
                         if (canUpdateUi(gen, VIEW_COURSE_DETAIL, -1) && selectedTab == TAB_INFO) {
                             renderCurrent(activeContainer);
@@ -3924,6 +3995,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         groupRosterKey = key;
         groupLoading = true;
         groupError = "";
@@ -3945,6 +4017,7 @@ public final class M3eSkillsRenderer {
                             groupLoaded = true;
                             groupFromCache = result.fromCache;
                             groupError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             groupError = errMsg(result);
                         }
@@ -3964,6 +4037,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         lessonsCourseId = courseId;
         lessonsLoading = true;
         lessonsError = "";
@@ -3985,6 +4059,7 @@ public final class M3eSkillsRenderer {
                             lessonsLoaded = true;
                             lessonsFromCache = result.fromCache;
                             lessonsError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             lessonsError = errMsg(result);
                         }
@@ -4004,6 +4079,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         unitsLessonId = lessonId;
         unitsLoading = true;
         unitsError = "";
@@ -4025,6 +4101,7 @@ public final class M3eSkillsRenderer {
                             unitsLoaded = true;
                             unitsFromCache = result.fromCache;
                             unitsError = "";
+                            maybeToastStaleFallback(result, batchSeq);
                         } else {
                             unitsError = errMsg(result);
                         }
@@ -4044,6 +4121,7 @@ public final class M3eSkillsRenderer {
             return;
         }
         final int gen = dataGen;
+        final int batchSeq = beginRefreshBatch(force);
         lessonFilesLessonId = lessonId;
         lessonFilesLoading = true;
         TdtuSkillsApiClient.getInstance(activity).getLessonFiles(
@@ -4058,6 +4136,7 @@ public final class M3eSkillsRenderer {
                         if (result != null && result.ok && result.data != null) {
                             lessonFiles = new ArrayList<>(result.data);
                             lessonFilesLoaded = true;
+                            maybeToastStaleFallback(result, batchSeq);
                         }
                         if (canUpdateUi(gen, VIEW_UNITS, -1)) {
                             renderCurrent(activeContainer);

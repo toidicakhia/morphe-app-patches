@@ -493,8 +493,9 @@ public final class M3eTodayScreen implements M3eScreen {
         noticesError = null;
         resetAllCachedFlags();
         staleFallbackError = "";
+        final boolean[] refreshErrorToastShown = new boolean[]{false};
         if (includeNews) {
-            loadNews(force, activePullGen);
+            loadNews(force, activePullGen, refreshErrorToastShown);
         } else {
             newsGen++;
             loadingNews = false;
@@ -502,7 +503,6 @@ public final class M3eTodayScreen implements M3eScreen {
         }
         final boolean hasCachedData = profile != null || timetableBundle != null
                 || !exams.isEmpty() || drlBundle != null || !importantNotices.isEmpty();
-        final boolean[] refreshErrorToastShown = new boolean[]{false};
         if (timetableBundle == null && drlBundle == null && importantNotices.isEmpty()) {
             render();
         }
@@ -522,7 +522,7 @@ public final class M3eTodayScreen implements M3eScreen {
             } else if (force && hasCachedData && (result == null || !result.ok)) {
                 maybeShowRefreshErrorToast(refreshErrorToastShown, result);
             }
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
 
         loadTimetableAndExams(force, hasCachedData, refreshErrorToastShown, activePullGen);
@@ -552,7 +552,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 }
             }
             scheduleRender();
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
         api.getUnreadNotificationCount(result -> {
             if (gen != loadGeneration) {
@@ -567,7 +567,7 @@ public final class M3eTodayScreen implements M3eScreen {
             } else if (force && hasCachedData && (result == null || !result.ok)) {
                 maybeShowRefreshErrorToast(refreshErrorToastShown, result);
             }
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
     }
 
@@ -576,6 +576,10 @@ public final class M3eTodayScreen implements M3eScreen {
     }
 
     private void loadNews(boolean force, int activePullGen) {
+        loadNews(force, activePullGen, null);
+    }
+
+    private void loadNews(boolean force, int activePullGen, boolean[] refreshErrorToastShown) {
         if (!TdtuRuntimeConfig.m3eShowNews) {
             newsGen++;
             loadingNews = false;
@@ -584,6 +588,8 @@ public final class M3eTodayScreen implements M3eScreen {
             return;
         }
         final int gen = ++newsGen;
+        final boolean[] toastShown = refreshErrorToastShown != null
+                ? refreshErrorToastShown : new boolean[]{false};
         loadingNews = true;
         newsError = null;
         api.getNews(6, 0, force, result -> {
@@ -596,13 +602,14 @@ public final class M3eTodayScreen implements M3eScreen {
             if (ok) {
                 newsItems = new ArrayList<>(result.data);
                 newsError = null;
+                recordStaleFallback(result, force, toastShown);
             } else {
                 newsError = (result != null && !TextUtils.isEmpty(result.errorMessage))
                         ? result.errorMessage
                         : TdtuM3eStrings.get("error_generic");
             }
             scheduleRender();
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
     }
 
@@ -634,7 +641,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 }
             }
             scheduleRender();
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
     }
 
@@ -671,7 +678,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 }
             }
             scheduleRender();
-            onPullRefreshLegFinished(activePullGen, ok);
+            onPullRefreshLegFinished(activePullGen, ok && !result.isStaleFallback());
         });
 
         // Exams (preferred semester)
@@ -698,7 +705,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 examsError = null;
                 recordStaleFallback(termsRes, force, refreshErrorToastShown);
                 scheduleRender();
-                onPullRefreshLegFinished(activePullGen, true);
+                onPullRefreshLegFinished(activePullGen, !termsRes.isStaleFallback());
                 return;
             }
             recordStaleFallback(termsRes, force, refreshErrorToastShown);
@@ -709,7 +716,7 @@ public final class M3eTodayScreen implements M3eScreen {
                 exams.clear();
                 examsError = null;
                 scheduleRender();
-                onPullRefreshLegFinished(activePullGen, true);
+                onPullRefreshLegFinished(activePullGen, !termsRes.isStaleFallback());
                 return;
             }
             api.getExams(chosen.termId, force, examRes -> {
@@ -733,7 +740,7 @@ public final class M3eTodayScreen implements M3eScreen {
                     }
                 }
                 scheduleRender();
-                onPullRefreshLegFinished(activePullGen, ok);
+                onPullRefreshLegFinished(activePullGen, ok && !examRes.isStaleFallback());
             });
         });
     }
@@ -1195,12 +1202,21 @@ public final class M3eTodayScreen implements M3eScreen {
         }
 
         if (timetableError != null && timetableBundle == null) {
+            String msg = !TextUtils.isEmpty(timetableError)
+                    ? timetableError : TdtuM3eStrings.get("error_generic");
             TextView errTitle = M3eTypography.text(
                     ctx,
-                    !TextUtils.isEmpty(timetableError) ? timetableError : TdtuM3eStrings.get("error_generic"),
+                    M3eScreenKit.resolveErrorTitle(msg),
                     M3eTypography.Role.TITLE_MEDIUM,
                     scheme.onPrimaryContainer);
             inner.addView(errTitle);
+            TextView errDetail = M3eTypography.text(
+                    ctx,
+                    msg,
+                    M3eTypography.Role.BODY_MEDIUM,
+                    M3eColorScheme.withAlpha(scheme.onPrimaryContainer, 215));
+            inner.addView(errDetail, M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(ctx, 4), 0, 0));
             TextView retryBtn = buildInlinePillButton(
                     TdtuM3eStrings.get("retry"), scheme.primary, scheme.onPrimary, v -> loadData(true));
             inner.addView(retryBtn, M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(ctx, 14), 0, 0));

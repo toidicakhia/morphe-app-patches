@@ -146,6 +146,7 @@ public final class M3eNoticesScreen implements M3eScreen {
 
     private final boolean[] loading = new boolean[FILTER_COUNT];
     private final String[] errors = new String[FILTER_COUNT];
+    private final String[] staleErrors = new String[FILTER_COUNT];
     private final boolean[] loadedOnce = new boolean[FILTER_COUNT];
     private final int[] gens = new int[FILTER_COUNT];
     private int dataGeneration = 0;
@@ -573,6 +574,7 @@ public final class M3eNoticesScreen implements M3eScreen {
             gens[i]++;
             loading[i] = false;
             errors[i] = null;
+            staleErrors[i] = null;
             if (i != FILTER_NEWS) {
                 loadedOnce[i] = false;
             }
@@ -765,6 +767,7 @@ public final class M3eNoticesScreen implements M3eScreen {
         final int acctGen = dataGeneration;
         loading[filter] = true;
         errors[filter] = null;
+        staleErrors[filter] = null;
         loadedOnce[filter] = true;
         if (filter == activeFilter) {
             if (isCurrentListEmpty()) {
@@ -816,6 +819,7 @@ public final class M3eNoticesScreen implements M3eScreen {
                 allHasMore = res.data.size() >= NOTICE_PAGE_SIZE;
             }
             errors[FILTER_ALL] = null;
+            staleErrors[FILTER_ALL] = res.isStaleFallback() ? res.staleError : null;
             if (activeFilter == FILTER_ALL) {
                 if (force && res.isStaleFallback() && host != null) {
                     host.showToast(res.staleError);
@@ -885,6 +889,7 @@ public final class M3eNoticesScreen implements M3eScreen {
         newsLoadingMore = false;
         loading[FILTER_NEWS] = true;
         errors[FILTER_NEWS] = null;
+        staleErrors[FILTER_NEWS] = null;
         loadedOnce[FILTER_NEWS] = true;
         if (activeFilter == FILTER_NEWS) {
             if (newsList.isEmpty()) {
@@ -903,6 +908,7 @@ public final class M3eNoticesScreen implements M3eScreen {
                 newsOffset = res.data.size();
                 newsHasMore = res.data.size() >= NEWS_PAGE_SIZE;
                 errors[FILTER_NEWS] = null;
+                staleErrors[FILTER_NEWS] = res.isStaleFallback() ? res.staleError : null;
                 if (activeFilter == FILTER_NEWS) {
                     if (force && res.isStaleFallback() && host != null) {
                         host.showToast(res.staleError);
@@ -974,6 +980,7 @@ public final class M3eNoticesScreen implements M3eScreen {
                 personalList = new ArrayList<>(res.data);
             }
             errors[filter] = null;
+            staleErrors[filter] = res.isStaleFallback() ? res.staleError : null;
             if (filter == activeFilter) {
                 if (force && res.isStaleFallback() && host != null) {
                     host.showToast(res.staleError);
@@ -1268,6 +1275,15 @@ public final class M3eNoticesScreen implements M3eScreen {
             return;
         }
 
+        if (!isBlank(staleErrors[activeFilter])) {
+            View banner = M3eScreenKit.buildStaleHintBanner(
+                    ctx, scheme, staleErrors[activeFilter], v -> loadFilter(activeFilter, true));
+            if (banner != null) {
+                bodyCol.addView(banner, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 10)));
+            }
+        }
+
         M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(ctx, scheme);
         for (final TdtuM3eModels.NoticeItem item : filtered) {
             list.addRow(buildNoticeRow(item), v -> openNotice(item));
@@ -1322,6 +1338,15 @@ public final class M3eNoticesScreen implements M3eScreen {
                 bodyCol.addView(buildEmptyCard(TdtuM3eStrings.get("news_empty")), M3eComponents.matchWrap());
             }
             return;
+        }
+
+        if (!isBlank(staleErrors[activeFilter])) {
+            View banner = M3eScreenKit.buildStaleHintBanner(
+                    ctx, scheme, staleErrors[activeFilter], v -> loadFilter(activeFilter, true));
+            if (banner != null) {
+                bodyCol.addView(banner, M3eComponents.marginLp(
+                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(ctx, 10)));
+            }
         }
 
         int startIdx = 0;

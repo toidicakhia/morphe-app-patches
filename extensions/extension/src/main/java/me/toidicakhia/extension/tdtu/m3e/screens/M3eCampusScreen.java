@@ -2039,7 +2039,10 @@ public final class M3eCampusScreen implements M3eScreen {
                         })
         );
 
-        if (!tuitionStaleError.isEmpty()) {
+        boolean showingFullError = (tuitionTab == 2)
+                ? (!ledgerError.isEmpty() && accountLedger.isEmpty())
+                : !tuitionError.isEmpty();
+        if (!tuitionStaleError.isEmpty() && !showingFullError) {
             View banner = M3eScreenKit.buildStaleHintBanner(
                     activity, scheme, tuitionStaleError,
                     new View.OnClickListener() {
@@ -2405,7 +2408,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 && subContainer.getChildAt(0) instanceof ScrollView)
                 ? (ScrollView) subContainer.getChildAt(0) : null;
 
-        if (!drlStaleError.isEmpty()) {
+        if (!drlStaleError.isEmpty() && drlBundle != null) {
             View banner = M3eScreenKit.buildStaleHintBanner(
                     activity, scheme, drlStaleError,
                     new View.OnClickListener() {
