@@ -448,7 +448,7 @@ public final class M3eComponents {
                     }
                 }
                 if (pillAnimator == null && pendingPreDraw == null) {
-                    post(() -> positionActivePill(selectedIndex, false));
+                    positionActivePill(selectedIndex, false);
                 }
             }
         };
@@ -692,7 +692,11 @@ public final class M3eComponents {
             }
             selectedIndex = Math.max(0, Math.min(selectedIndex, items.size() - 1));
             refreshItemStyles(false, -1);
-            post(() -> positionActivePill(selectedIndex, false));
+            post(() -> {
+                if (pillAnimator == null && pendingPreDraw == null) {
+                    positionActivePill(selectedIndex, false);
+                }
+            });
         }
 
         public void setFabActions(List<FabAction> actions) {
@@ -912,6 +916,16 @@ public final class M3eComponents {
         }
 
         @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            post(() -> {
+                if (pillAnimator == null && pendingPreDraw == null) {
+                    positionActivePill(selectedIndex, false);
+                }
+            });
+        }
+
+        @Override
         protected void onDetachedFromWindow() {
             if (sizingPostScheduled) {
                 removeCallbacks(applySizingRunnable);
@@ -939,6 +953,14 @@ public final class M3eComponents {
             fabIcon.animate().setListener(null).cancel();
             cancelItemAnimators();
             clearPendingPreDraw();
+            resetActiveItemVisuals(selectedIndex);
+            if (selectedIndex >= 0 && selectedIndex < itemViews.size()) {
+                View s = itemViews.get(selectedIndex);
+                if (capsuleContainer.getWidth() > 0 && s.getWidth() > 0) {
+                    float left = itemsRow.getLeft() + s.getLeft();
+                    activePill.setSpan(left, left + s.getWidth(), 0f);
+                }
+            }
             super.onDetachedFromWindow();
         }
 
@@ -1348,7 +1370,11 @@ public final class M3eComponents {
                     fabMenuOpen ? "cd_close_quick_actions" : "cd_quick_actions"));
 
             refreshItemStyles(false, -1);
-            post(() -> positionActivePill(selectedIndex, false));
+            post(() -> {
+                if (pillAnimator == null && pendingPreDraw == null) {
+                    positionActivePill(selectedIndex, false);
+                }
+            });
             for (int i = 0; i < badgeCounts.size(); i++) {
                 setBadge(i, badgeCounts.get(i));
             }
@@ -1423,15 +1449,7 @@ public final class M3eComponents {
                         tv.setScaleX(0.90f);
                         tv.setTranslationX(-(selectedIndex >= prevSelectedIndex ? 1 : -1) * dpF(ctx, 10f));
                     } else {
-                        iv.setTranslationX(0f);
-                        iv.setTranslationY(0f);
-                        iv.setRotation(0f);
-                        iv.setScaleX(1f);
-                        iv.setScaleY(1f);
-                        iv.setAlpha(1f);
-                        tv.setAlpha(1f);
-                        tv.setScaleX(1f);
-                        tv.setTranslationX(0f);
+                        resetActiveItemVisuals(i);
                     }
                 } else {
                     if (curLp instanceof LinearLayout.LayoutParams
@@ -1481,6 +1499,26 @@ public final class M3eComponents {
                 updateSlotContentDescription(i);
             }
             itemsRow.requestLayout();
+        }
+
+        private void resetActiveItemVisuals(int index) {
+            if (index >= 0 && index < itemIcons.size()) {
+                ImageView activeIv = itemIcons.get(index);
+                activeIv.animate().setListener(null).cancel();
+                activeIv.setTranslationX(0f);
+                activeIv.setTranslationY(0f);
+                activeIv.setRotation(0f);
+                activeIv.setScaleX(1f);
+                activeIv.setScaleY(1f);
+                activeIv.setAlpha(1f);
+            }
+            if (index >= 0 && index < itemLabels.size()) {
+                TextView activeTv = itemLabels.get(index);
+                activeTv.animate().setListener(null).cancel();
+                activeTv.setTranslationX(0f);
+                activeTv.setScaleX(1f);
+                activeTv.setAlpha(1f);
+            }
         }
 
         private void resetSlotTranslations() {
@@ -1540,23 +1578,7 @@ public final class M3eComponents {
                 float targetRight = targetLeft + targetSlot.getWidth();
                 activePill.setSpan(targetLeft, targetRight, 0f);
                 resetSlotTranslations();
-                if (index < itemIcons.size()) {
-                    ImageView activeIv = itemIcons.get(index);
-                    activeIv.animate().setListener(null).cancel();
-                    activeIv.setTranslationX(0f);
-                    activeIv.setTranslationY(0f);
-                    activeIv.setRotation(0f);
-                    activeIv.setScaleX(1f);
-                    activeIv.setScaleY(1f);
-                    activeIv.setAlpha(1f);
-                }
-                if (index < itemLabels.size()) {
-                    TextView activeTv = itemLabels.get(index);
-                    activeTv.animate().setListener(null).cancel();
-                    activeTv.setTranslationX(0f);
-                    activeTv.setScaleX(1f);
-                    activeTv.setAlpha(1f);
-                }
+                resetActiveItemVisuals(index);
                 return;
             }
 
@@ -1580,23 +1602,7 @@ public final class M3eComponents {
                     }
                     View slot = itemViews.get(index);
                     if (capsuleContainer.getWidth() <= 0 || slot.getWidth() <= 0) {
-                        if (index < itemIcons.size()) {
-                            ImageView activeIv = itemIcons.get(index);
-                            activeIv.animate().setListener(null).cancel();
-                            activeIv.setTranslationX(0f);
-                            activeIv.setTranslationY(0f);
-                            activeIv.setRotation(0f);
-                            activeIv.setScaleX(1f);
-                            activeIv.setScaleY(1f);
-                            activeIv.setAlpha(1f);
-                        }
-                        if (index < itemLabels.size()) {
-                            TextView activeTv = itemLabels.get(index);
-                            activeTv.animate().setListener(null).cancel();
-                            activeTv.setTranslationX(0f);
-                            activeTv.setScaleX(1f);
-                            activeTv.setAlpha(1f);
-                        }
+                        resetActiveItemVisuals(index);
                         return true;
                     }
                     final float targetLeft = itemsRow.getLeft() + slot.getLeft();
@@ -1699,23 +1705,7 @@ public final class M3eComponents {
                     } else {
                         activePill.setSpan(targetLeft, targetRight, 0f);
                         resetSlotTranslations();
-                        if (index < itemIcons.size()) {
-                            ImageView activeIv = itemIcons.get(index);
-                            activeIv.animate().setListener(null).cancel();
-                            activeIv.setTranslationX(0f);
-                            activeIv.setTranslationY(0f);
-                            activeIv.setRotation(0f);
-                            activeIv.setScaleX(1f);
-                            activeIv.setScaleY(1f);
-                            activeIv.setAlpha(1f);
-                        }
-                        if (index < itemLabels.size()) {
-                            TextView activeTv = itemLabels.get(index);
-                            activeTv.animate().setListener(null).cancel();
-                            activeTv.setTranslationX(0f);
-                            activeTv.setScaleX(1f);
-                            activeTv.setAlpha(1f);
-                        }
+                        resetActiveItemVisuals(index);
                         return true;
                     }
                 }

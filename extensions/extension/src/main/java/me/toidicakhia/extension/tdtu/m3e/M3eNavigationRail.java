@@ -340,7 +340,11 @@ public final class M3eNavigationRail extends FrameLayout {
 
         selectedIndex = Math.max(0, Math.min(selectedIndex, items.size() - 1));
         refreshItemStyles(false, -1);
-        post(() -> positionActivePill(selectedIndex, false));
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
     public void setFabActions(List<FabAction> actions) {
@@ -487,7 +491,11 @@ public final class M3eNavigationRail extends FrameLayout {
             LinearLayout slot = itemViews.get(i);
             slot.setPadding(slot.getPaddingLeft(), padV, slot.getPaddingRight(), padV);
         }
-        post(() -> positionActivePill(selectedIndex, false));
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
     public boolean isRailIntendedVisible() {
@@ -895,7 +903,11 @@ public final class M3eNavigationRail extends FrameLayout {
         if (menuStack != null) {
             rebuildFabMenuItems();
         }
-        post(() -> positionActivePill(selectedIndex, false));
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
     private void refreshItemStyles(boolean animateChange, int prevIndex) {
@@ -1118,6 +1130,16 @@ public final class M3eNavigationRail extends FrameLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         if (hideOverlayRunnable != null) {
             removeCallbacks(hideOverlayRunnable);
@@ -1139,7 +1161,25 @@ public final class M3eNavigationRail extends FrameLayout {
         fabIcon.animate().setListener(null).cancel();
         cancelItemAnimators();
         cancelOverlayAnimators();
+        for (int i = 0; i < itemIcons.size(); i++) {
+            ImageView iv = itemIcons.get(i);
+            if (iv != null) {
+                iv.setTranslationX(0f);
+                iv.setTranslationY(0f);
+                iv.setRotation(0f);
+                iv.setScaleX(1f);
+                iv.setScaleY(1f);
+            }
+        }
         clearPendingPreDraw();
+        if (selectedIndex >= 0 && selectedIndex < itemViews.size() && selectedIndex < pillSlotWraps.size()) {
+            View slot = itemViews.get(selectedIndex);
+            View pillSlot = pillSlotWraps.get(selectedIndex);
+            if (navArea.getHeight() > 0 && slot.getHeight() > 0 && pillSlot.getHeight() > 0) {
+                float top = itemsCol.getTop() + slot.getTop() + pillSlot.getTop();
+                activePill.setSpan(top, top + pillSlot.getHeight(), 0f);
+            }
+        }
         super.onDetachedFromWindow();
     }
 }

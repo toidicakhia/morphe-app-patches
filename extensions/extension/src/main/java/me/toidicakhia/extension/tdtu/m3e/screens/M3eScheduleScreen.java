@@ -2227,6 +2227,8 @@ public final class M3eScheduleScreen implements M3eScreen {
                 && !gridFullscreen
                 && viewMode == VIEW_MODE_AGENDA
                 && (activeDialog == null || !activeDialog.isShowing())
+                && !(section == SECTION_TIMETABLE && bundle == null)
+                && !(section == SECTION_EXAMS && exams.isEmpty())
                 && !(section == SECTION_EXAMS && examAgendaScope == EXAM_SCOPE_ALL);
     }
 
@@ -2319,6 +2321,9 @@ public final class M3eScheduleScreen implements M3eScreen {
         private int activePointerId = INVALID_POINTER;
         private float downX;
         private float downY;
+        private float lastDragDx;
+        private boolean canGoNext;
+        private boolean canGoPrev;
         private boolean swipeArmed;
         private boolean dragging;
         private boolean verticalLocked;
@@ -2335,6 +2340,9 @@ public final class M3eScheduleScreen implements M3eScreen {
         void resetSwipeState() {
             recycleTracker();
             activePointerId = INVALID_POINTER;
+            lastDragDx = 0f;
+            canGoNext = false;
+            canGoPrev = false;
             swipeArmed = false;
             dragging = false;
             verticalLocked = false;
@@ -2358,11 +2366,12 @@ public final class M3eScheduleScreen implements M3eScreen {
             }
             float rawX = ev.getRawX();
             float rawY = ev.getRawY();
-            if (bodyCol != null) {
-                bodyCol.getLocationOnScreen(locBuf);
-                if (rawY < locBuf[1]) {
-                    return false;
-                }
+            if (weekBodySlot == null) {
+                return false;
+            }
+            weekBodySlot.getLocationOnScreen(locBuf);
+            if (rawY < locBuf[1]) {
+                return false;
             }
             return !hitsHorizontalScrollChild(this, rawX, rawY);
         }
@@ -2409,6 +2418,9 @@ public final class M3eScheduleScreen implements M3eScreen {
             }
             if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.35f) {
                 dragging = true;
+                canGoNext = canShiftAgenda(1);
+                canGoPrev = canShiftAgenda(-1);
+                lastDragDx = 0f;
                 if (getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
@@ -2419,12 +2431,12 @@ public final class M3eScheduleScreen implements M3eScreen {
         }
 
         private void applyDragVisual(float dx) {
+            lastDragDx = dx;
             if (weekBodySlot == null || !M3eMotion.areAnimationsEnabled()) {
                 return;
             }
             weekBodySlot.animate().setListener(null).cancel();
-            int dir = dx < 0f ? 1 : -1;
-            boolean canGo = canShiftAgenda(dir);
+            boolean canGo = dx < 0f ? canGoNext : canGoPrev;
             float visualDx = canGo
                     ? dx * 0.55f
                     : Math.signum(dx) * Math.min(M3eComponents.dpF(ctx, 28f), Math.abs(dx) * 0.18f);
@@ -2504,12 +2516,30 @@ public final class M3eScheduleScreen implements M3eScreen {
                 trackPointerDown(ev);
                 return super.onTouchEvent(ev);
             }
+            if (action == MotionEvent.ACTION_POINTER_UP && dragging) {
+                int pointerIndex = ev.getActionIndex();
+                if (ev.getPointerId(pointerIndex) == activePointerId) {
+                    int newIdx = pointerIndex == 0 ? 1 : 0;
+                    if (newIdx < ev.getPointerCount()) {
+                        activePointerId = ev.getPointerId(newIdx);
+                        downX = ev.getX(newIdx) - lastDragDx;
+                        downY = ev.getY(newIdx);
+                    } else {
+                        activePointerId = INVALID_POINTER;
+                    }
+                }
+                return true;
+            }
             if (action == MotionEvent.ACTION_MOVE) {
                 int idx = ev.findPointerIndex(activePointerId);
                 if (idx >= 0) {
                     float x = ev.getX(idx);
                     float y = ev.getY(idx);
                     if (!dragging && maybeStartDrag(x, y)) {
+                        MotionEvent cancel = MotionEvent.obtain(ev);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.onTouchEvent(cancel);
+                        cancel.recycle();
                         velocityTracker.addMovement(ev);
                         applyDragVisual(x - downX);
                         return true;
@@ -2521,6 +2551,8 @@ public final class M3eScheduleScreen implements M3eScreen {
                         applyDragVisual(x - downX);
                         return true;
                     }
+                } else if (dragging) {
+                    return true;
                 }
             } else if (action == MotionEvent.ACTION_UP && dragging) {
                 int idx = ev.findPointerIndex(activePointerId);
