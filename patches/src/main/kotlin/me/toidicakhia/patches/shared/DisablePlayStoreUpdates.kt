@@ -278,7 +278,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(session: 
 internal fun disablePlayStoreUpdatesPatch(name: String, description: String, default: Boolean,
     compatibilities: List<Compatibility>, packageName: String, mainActivityType: String, helperMethodPrefix: String,
     category: String? = null,
-    extraDependencies: List<Patch<*>> = emptyList(), onlyWhenPackageMatches: Boolean = false): BytecodePatch {
+    extraDependencies: List<Patch> = emptyList(), onlyWhenPackageMatches: Boolean = false): BytecodePatch {
     val session = PlayStoreUpdatesSession()
     val resourceDependency = disablePlayStoreUpdatesResourcePatch(session = session,
         guardPackageName = if (onlyWhenPackageMatches) packageName else null)
