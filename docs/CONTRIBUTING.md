@@ -54,6 +54,8 @@ CI is scoped to the integration branch:
 
 - Pushes to `dev` and pull requests targeting `dev` run the unit tests plus CodeQL
   analysis for GitHub Actions and Java/Kotlin.
+- A push to `dev` that passes all CI jobs also publishes a versioned dev
+  prerelease (see [Dev builds](#dev-builds)).
 - `main` has no CI. It is release-only, so a merge to `main` does not run tests or
   CodeQL.
 - The stable [release workflow](../.github/workflows/release.yml) is manual only; it
@@ -72,6 +74,34 @@ kept in `0..9`: a patch release after `1.13.9` becomes `1.14.0`, not `1.13.10`.
 Do not create releases or edit generated files by hand. Do not force-push
 semantic-release commits: if a release is broken, create a new release instead of
 rewriting the old one.
+
+### Dev builds
+
+The [dev build workflow](../.github/workflows/dev-build.yml) runs automatically after a
+push to `dev` passes CI, so every merged commit is published for on-device testing without
+cutting a stable release. You can also run it manually from any branch (**Run workflow**).
+Each build is its own prerelease tagged `v<next patch>-dev.<N>`, with `<N>` incrementing
+from `.1` for that target version (for example `v1.15.8-dev.1`). The tag always sorts
+above the last stable release and below the next one.
+
+Each release carries `patches-<version>.mpp`, `patches-list.json`, and
+`patches-bundle-dev.json`.
+
+Builds from `dev` also commit the new metadata to `patches-bundle.json` on the `dev`
+branch. That is the file Morphe Manager reads for a source's pre-release toggle, so add
+`https://github.com/toidicakhia/morphe-app-patches` as a source and turn on
+**pre-release** to be offered the latest dev build.
+
+A manual build from any other branch leaves the `dev` branch alone and does not move the
+pre-release channel. Test that build by adding its own `patches-bundle-dev.json` URL as a
+separate source:
+
+```
+https://github.com/toidicakhia/morphe-app-patches/releases/download/v<version>/patches-bundle-dev.json
+```
+
+Dev builds never write `gradle.properties` or `CHANGELOG.md`, and dev releases stay
+prereleases so `releases/latest` keeps pointing at the stable bundle.
 
 ## Upstream version check
 
