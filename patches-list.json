@@ -420,6 +420,73 @@
       "options": []
     },
     {
+      "name": "Block firmware upgrade prompts",
+      "description": "Blocks device firmware upgrade dialogs and the automatic firmware download service.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block installed-app list upload",
       "description": "Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022.",
       "default": true,
@@ -3185,6 +3252,73 @@
     },
     {
       "name": "Disable app update prompt",
+      "description": "Disables in-app update checks, upgrade tips and the update dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app update prompt",
       "description": "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
       "default": true,
       "category": null,
@@ -3618,6 +3752,73 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry & analytics",
+      "description": "Disables EZVIZ DCLOG, SensorsData analytics and mobile stat uploads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -5031,6 +5232,140 @@
       "options": []
     },
     {
+      "name": "Hide Mall tab",
+      "description": "Hides the Mall tab from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ShortPlay tab",
+      "description": "Hides the ShortPlay tab from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide UI clutter & prompts",
       "description": "Hides Gold upsell prompts and History friend-suggestion cards.",
       "default": true,
@@ -5126,6 +5461,73 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promos & upsells",
+      "description": "Blocks value-add popups, cloud trial prompts and the app rating dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -7299,7 +7701,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes banner, splash and app-open ads.",
+      "description": "Removes banner, splash, app-open, reward video ads and the offer wall.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -7716,6 +8118,73 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove video watermark (experimental)",
+      "description": "No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -8625,6 +9094,73 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress battery optimization prompt",
+      "description": "Reports battery optimization as already disabled and skips the system exemption prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
