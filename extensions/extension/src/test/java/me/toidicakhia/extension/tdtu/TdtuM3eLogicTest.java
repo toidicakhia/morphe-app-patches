@@ -2211,4 +2211,180 @@ class TdtuM3eLogicTest {
         assertEquals("20262", TdtuM3eModels.selectPreferredDrlTerm(noSummer, "hk_he").nhhk);
         assertEquals("20262", TdtuM3eModels.selectPreferredDrlTerm(noSummer, "hk3").nhhk);
     }
+
+    @Test
+    void tuitionTermsPreferDatabaseIdOverSemesterPart() {
+        String raw = "{\"result\":\"OK\",\"terms\":[{"
+                + "\"ID\":111,\"Semester\":0,\"Year\":0,"
+                + "\"DisplayName\":\"H\\u1ecdc k\\u1ef3 1/ 2026 - 2027 | 1st semester/2026 - 2027\","
+                + "\"strYear\":\"2026\",\"TermID\":1,\"intTermID\":0"
+                + "}]}";
+        List<TdtuM3eModels.TermData> tuitionTerms = TdtuM3eModels.parseTuitionTerms(raw);
+        assertEquals(1, tuitionTerms.size());
+        assertEquals("111", tuitionTerms.get(0).termId);
+        assertEquals("2026", tuitionTerms.get(0).year);
+
+        List<TdtuM3eModels.TermData> scheduleTerms = TdtuM3eModels.parseTerms(raw);
+        assertEquals(1, scheduleTerms.size());
+        assertEquals("1", scheduleTerms.get(0).termId);
+    }
+
+    @Test
+    void parseTuitionSummaryPreservesSignedRemainAndLiveFields() {
+        String raw = "{\"result\":\"OK\",\"lstStudentTuition\":[{"
+                + "\"ID\":2590524,\"SubTotal\":24950000,\"DebtBefore\":0,\"Decrease\":0,"
+                + "\"Total\":24950000,\"Paid\":29620000,\"Remain\":-4670000,"
+                + "\"StrTotal\":\"24,950,000\",\"StrSubTotal\":\"24,950,000\","
+                + "\"StrDebtBefore\":\"0\",\"StrDecrease\":\"0\",\"StrPaid\":\"29,620,000\","
+                + "\"StrRemain\":\"-4,670,000\","
+                + "\"StrThoiGianCapNhatSauCung\":\"20:16:21 08/12/2026\","
+                + "\"StrThoiGianCapNhatSauCung_EN\":\"20:16:21 on 08 December 2026\","
+                + "\"StrNgayBatDau\":\"01/09/2026\",\"StrNgayKetThuc\":\"30/09/2026\","
+                + "\"Note\":\"Ghi chu thu\",\"NoteBilling\":\"Dot 1\",\"IsBillingQuaHan\":true"
+                + "}],\"LuuY\":\"L\\u01b0u \\u00fd: kiem tra <a href=\\\"https://stdportal.tdtu.edu.vn/\\\">Cong thong tin</a>.<br/>Note: check portal.\"}";
+        TdtuM3eModels.TuitionSummaryData s = TdtuM3eModels.parseTuitionSummary("111", raw);
+        assertNotNull(s);
+        assertTrue(s.hasRecord);
+        assertEquals("111", s.termId);
+        assertEquals(24950000d, s.subTotal, 0.01d);
+        assertEquals(0d, s.oldDebt, 0.01d);
+        assertEquals(0d, s.discount, 0.01d);
+        assertEquals(24950000d, s.totalFee, 0.01d);
+        assertEquals(29620000d, s.paidAmount, 0.01d);
+        assertEquals(-4670000d, s.remainingAmount, 0.01d);
+        assertEquals("20:16:21 08/12/2026", s.updatedAtVi);
+        assertEquals("20:16:21 on 08 December 2026", s.updatedAtEn);
+        assertEquals("01/09/2026", s.startDate);
+        assertEquals("30/09/2026", s.endDate);
+        assertEquals("Ghi chu thu", s.note);
+        assertEquals("Dot 1", s.noteBilling);
+        assertTrue(s.isOverdue);
+        assertTrue(s.noticeHtml.contains("stdportal.tdtu.edu.vn"));
+    }
+
+    @Test
+    void parseTuitionSummaryEmptyArrayReturnsNoRecordWithNotice() {
+        String raw = "{\"result\":\"OK\",\"lstStudentTuition\":[],\"LuuY\":\"L\\u01b0u \\u00fd: test<br/>Note: test\"}";
+        TdtuM3eModels.TuitionSummaryData s = TdtuM3eModels.parseTuitionSummary("111", raw);
+        assertNotNull(s);
+        assertFalse(s.hasRecord);
+        assertEquals("111", s.termId);
+        assertEquals(0d, s.totalFee, 0.01d);
+        assertEquals(0d, s.remainingAmount, 0.01d);
+        assertTrue(s.noticeHtml.contains("L\u01b0u \u00fd: test"));
+    }
+
+    @Test
+    void parsePaymentReceiptsBundleExtractsTxIdMethodCodeAndGuide() {
+        String raw = "{\"result\":\"OK\",\"lstChiTietThanhToan\":[{"
+                + "\"ID\":\"000020260815185228111HP1000068\",\"TotalCost\":29620000,"
+                + "\"PaidDate\":\"2026-08-14T00:00:00\",\"StrPaidDate\":\"14/08/2026\","
+                + "\"HinhThucThanhToanID\":\"CK\",\"StrTotalCost\":\"29,620,000\""
+                + "}],\"HuongDanThanhToan\":\"<p>TM: tien mat. CK: Chuyen khoan | TM - Cash; CK: Transfer</p>\"}";
+        TdtuM3eModels.TuitionPaymentsData bundle = TdtuM3eModels.parsePaymentReceiptsBundle(raw);
+        assertEquals(1, bundle.receipts.size());
+        TdtuM3eModels.PaymentReceiptItem r = bundle.receipts.get(0);
+        assertEquals("000020260815185228111HP1000068", r.transactionId);
+        assertEquals("CK", r.methodCode);
+        assertEquals(29620000d, r.amount, 0.01d);
+        assertEquals("14/08/2026", r.dateStr);
+        assertTrue(bundle.paymentGuideHtml.contains("CK: Chuyen khoan"));
+
+        assertEquals("Chuy\u1ec3n kho\u1ea3n (CK)", TdtuM3eModels.formatPaymentMethod("", "CK", true));
+        assertEquals("Bank transfer (CK)", TdtuM3eModels.formatPaymentMethod("", "ck", false));
+        assertEquals("Ti\u1ec1n m\u1eb7t (TM)", TdtuM3eModels.formatPaymentMethod("", "TM", true));
+        assertEquals("Cash (TM)", TdtuM3eModels.formatPaymentMethod("", "TM", false));
+        assertEquals("QR Pay", TdtuM3eModels.formatPaymentMethod("QR Pay", "", true));
+    }
+
+    @Test
+    void parseUnbilledCoursesAndPaymentBatches() {
+        String unbilledRaw = "{\"result\":\"OK\",\"lstMonDangKys\":[{"
+                + "\"MonHocID\":\"503045\",\"TenMonHoc\":\"Software Engineering\","
+                + "\"Nhom\":\"01\",\"StrNgayDangKy\":\"20/08/2026\",\"TrangThai\":\"Cho xu ly\""
+                + "}]}";
+        List<TdtuM3eModels.UnbilledCourseItem> unbilled = TdtuM3eModels.parseUnbilledCourses(unbilledRaw);
+        assertEquals(1, unbilled.size());
+        assertEquals("503045", unbilled.get(0).courseCode);
+        assertEquals("Software Engineering", unbilled.get(0).courseName);
+        assertEquals("01", unbilled.get(0).group);
+        assertEquals("20/08/2026", unbilled.get(0).registrationDate);
+        assertEquals("Cho xu ly", unbilled.get(0).status);
+
+        String unbilledAlt = "{\"lstMonChuaTinhHocPhi\":[{\"MaMH\":\"502001\",\"TenMH\":\"Math\"}]}";
+        assertEquals(1, TdtuM3eModels.parseUnbilledCourses(unbilledAlt).size());
+        assertEquals("502001", TdtuM3eModels.parseUnbilledCourses(unbilledAlt).get(0).courseCode);
+
+        String batchesRaw = "{\"result\":\"OK\",\"lstChiTietMaDotThanhToan\":[{"
+                + "\"LoaiHoaDonID\":\"HP\",\"Comment\":\"Dot 1\","
+                + "\"NgayBatDauStr\":\"01/09/2026\",\"NgayKetThucStr\":\"15/09/2026\","
+                + "\"StrTotal\":\"1,500,000\",\"TrangThaiThanhToan\":\"Chua dong\""
+                + "}]}";
+        List<TdtuM3eModels.PaymentBatchItem> batches = TdtuM3eModels.parsePaymentBatches(batchesRaw);
+        assertEquals(1, batches.size());
+        assertEquals("HP", batches.get(0).invoiceType);
+        assertEquals("Dot 1", batches.get(0).comment);
+        assertEquals("01/09/2026", batches.get(0).startDate);
+        assertEquals("15/09/2026", batches.get(0).endDate);
+        assertEquals(1500000d, batches.get(0).amount, 0.01d);
+        assertEquals("Chua dong", batches.get(0).status);
+    }
+
+    @Test
+    void extractLocalizedHtmlNoticeSplitsLanguageAndValidatesPortalUrl() {
+        String bilingual = "L\u01b0u \u00fd: xem t\u1ea1i <a href=\"https://stdportal.tdtu.edu.vn/\">C\u1ed5ng &amp; Tin</a>."
+                + "<br/>Note: view at <a href=\"https://stdportal.tdtu.edu.vn/\">Student Portal</a>.";
+        TdtuM3eModels.LocalizedHtmlNotice vi = TdtuM3eModels.extractLocalizedHtmlNotice(bilingual, true);
+        TdtuM3eModels.LocalizedHtmlNotice en = TdtuM3eModels.extractLocalizedHtmlNotice(bilingual, false);
+        assertTrue(vi.text.contains("C\u1ed5ng & Tin"));
+        assertFalse(vi.text.contains("<a"));
+        assertFalse(vi.text.contains("Note: view"));
+        assertEquals("https://stdportal.tdtu.edu.vn/", vi.portalUrl);
+        assertTrue(en.text.startsWith("Note: view at Student Portal."));
+        assertEquals("https://stdportal.tdtu.edu.vn/", en.portalUrl);
+
+        String pipe = "<p>TM: tien mat | TM - Cash</p>";
+        assertEquals("TM: tien mat", TdtuM3eModels.extractLocalizedHtmlNotice(pipe, true).text);
+        assertEquals("TM - Cash", TdtuM3eModels.extractLocalizedHtmlNotice(pipe, false).text);
+
+        String evilJs = "Click <a href=\"javascript:alert(1)\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(evilJs, true).portalUrl);
+
+        String evilHost = "Click <a href=\"https://evil.example/\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(evilHost, true).portalUrl);
+
+        String spoofUserInfo = "Click <a href=\"https://stdportal.tdtu.edu.vn@evil.example/\">bad</a>";
+        assertEquals("", TdtuM3eModels.extractLocalizedHtmlNotice(spoofUserInfo, true).portalUrl);
+    }
+
+    @Test
+    void tuitionStringsExistInBothLanguagesWithoutEmojis() {
+        String[] keys = {
+                "tuition_tab_tuition", "tuition_tab_payments", "tuition_tab_ledger",
+                "tuition_main_info", "tuition_prev_debt", "tuition_semester_fee",
+                "tuition_total_payable", "tuition_total_paid", "tuition_remaining_payable",
+                "tuition_overpaid_status", "tuition_overpaid_sub", "tuition_overdue_badge",
+                "tuition_note", "tuition_updated_fmt", "tuition_deadline_fmt",
+                "tuition_billed_courses_title", "tuition_unbilled_courses_title",
+                "tuition_course_count_fmt", "tuition_semester_subtotal", "tuition_reg_date_fmt",
+                "tuition_payment_history_title", "tuition_tx_code_fmt",
+                "tuition_payment_batches_title", "tuition_payment_guide_title",
+                "tuition_notice_title", "tuition_open_portal",
+                "tuition_empty_courses", "tuition_empty_unbilled",
+                "tuition_empty_payments", "tuition_empty_batches",
+                "tuition_hub_credit_fmt"
+        };
+        for (String key : keys) {
+            String vi = TdtuM3eStrings.get(key, true);
+            String en = TdtuM3eStrings.get(key, false);
+            assertFalse(vi.isEmpty() || vi.equals(key), "Missing VI string for " + key);
+            assertFalse(en.isEmpty() || en.equals(key), "Missing EN string for " + key);
+            for (int i = 0; i < vi.length(); i++) {
+                assertFalse(Character.isSurrogate(vi.charAt(i)), "Emoji surrogate in VI " + key);
+            }
+            for (int i = 0; i < en.length(); i++) {
+                assertFalse(Character.isSurrogate(en.charAt(i)), "Emoji surrogate in EN " + key);
+            }
+        }
+    }
 }

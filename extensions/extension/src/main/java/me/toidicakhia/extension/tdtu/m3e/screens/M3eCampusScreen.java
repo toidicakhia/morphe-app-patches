@@ -62,13 +62,16 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.DrlBundle;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.DrlTermData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.FamilyData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.HandbookSection;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.PaymentBatchItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.PaymentReceiptItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.QrPayload;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.RegulationItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.StudentProfileData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TermData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionDetailItem;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionPaymentsData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionSummaryData;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.UnbilledCourseItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 
@@ -166,14 +169,18 @@ public final class M3eCampusScreen implements M3eScreen {
     // Tuition state
     private List<TermData> tuitionTerms = new ArrayList<>();
     private TermData selectedTuitionTerm;
-    private int tuitionTab = 0; // 0 = Học phí, 1 = Biến động TK
+    private int tuitionTab = 0; // 0 = Học phí, 1 = Thanh toán, 2 = Biến động TK
     private TuitionSummaryData tuitionSummary;
     private List<TuitionDetailItem> tuitionDetails = new ArrayList<>();
+    private List<UnbilledCourseItem> tuitionUnbilled = new ArrayList<>();
     private List<PaymentReceiptItem> tuitionReceipts = new ArrayList<>();
+    private String tuitionPaymentGuideHtml = "";
+    private List<PaymentBatchItem> tuitionPaymentBatches = new ArrayList<>();
     private List<AccountTxItem> accountLedger = new ArrayList<>();
     private boolean loadingTuition = false;
     private String tuitionError = "";
     private String ledgerError = "";
+    private final M3eTuitionRenderer tuitionRenderer = new M3eTuitionRenderer();
     private String profileError = "";
     private int lastSubScrollMode = -1;
     private int savedSubScrollY = 0;
@@ -401,7 +408,10 @@ public final class M3eCampusScreen implements M3eScreen {
         tuitionTab = 0;
         tuitionSummary = null;
         tuitionDetails.clear();
+        tuitionUnbilled.clear();
         tuitionReceipts.clear();
+        tuitionPaymentGuideHtml = "";
+        tuitionPaymentBatches.clear();
         accountLedger.clear();
         loadingTuition = false;
         tuitionError = "";
@@ -1461,8 +1471,10 @@ public final class M3eCampusScreen implements M3eScreen {
         String value;
         if (!loggedIn) {
             value = TdtuM3eStrings.get("campus_tile_tuition_sub");
-        } else if (tuitionSummary != null) {
-            if (tuitionSummary.remainingAmount <= 0.5) {
+        } else if (tuitionSummary != null && tuitionSummary.hasRecord) {
+            if (tuitionSummary.remainingAmount < -0.5) {
+                value = TdtuM3eStrings.format("tuition_hub_credit_fmt", formatVnd(Math.abs(tuitionSummary.remainingAmount)));
+            } else if (Math.abs(tuitionSummary.remainingAmount) <= 0.5) {
                 value = TdtuM3eStrings.get("tuition_status_paid");
             } else {
                 value = formatVnd(tuitionSummary.remainingAmount);
@@ -2022,249 +2034,48 @@ public final class M3eCampusScreen implements M3eScreen {
                         })
         );
 
-        // Term SplitButton (single-language label so long bilingual strings never clip chevron)
-        String termLabel = selectedTuitionTerm != null
-                ? localizeTermLabel(selectedTuitionTerm.displayName, vi)
-                : TdtuM3eStrings.get("tuition_term_picker");
-        M3eComponents.SplitButton termBtn = new M3eComponents.SplitButton(
-                activity, scheme, M3eComponents.SplitButton.Variant.TONAL, termLabel, M3eIcons.Icon.CALENDAR);
-        View.OnClickListener termPick = new View.OnClickListener() {
+        M3eTuitionRenderer.TuitionViewState state = new M3eTuitionRenderer.TuitionViewState(
+                tuitionTab,
+                loadingTuition,
+                tuitionError,
+                ledgerError,
+                selectedTuitionTerm,
+                tuitionSummary,
+                tuitionDetails,
+                tuitionUnbilled,
+                tuitionReceipts,
+                tuitionPaymentGuideHtml,
+                tuitionPaymentBatches,
+                accountLedger
+        );
+        tuitionRenderer.render(activity, scheme, content, vi, state, new M3eTuitionRenderer.Callbacks() {
             @Override
-            public void onClick(View v) {
-                openTuitionTermPicker();
-            }
-        };
-        termBtn.setOnPrimaryClick(termPick);
-        termBtn.setOnMenuClick(termPick);
-        content.addView(termBtn, M3eComponents.marginLp(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                0, 0, 0, M3eComponents.dp(activity, 12)));
-
-        // Connected toggle: Học phí | Biến động TK
-        M3eComponents.ConnectedButtonGroup switchTab = new M3eComponents.ConnectedButtonGroup(activity, scheme);
-        switchTab.setItems(new String[]{
-                vi ? "Học phí" : "Tuition",
-                vi ? "Biến động TK" : "Account Ledger"
-        });
-        switchTab.setSelectedIndex(tuitionTab, false);
-        switchTab.setOnSelectedListener(new M3eComponents.ConnectedButtonGroup.OnItemSelected() {
-            @Override
-            public void onSelected(int index, String label) {
-                tuitionTab = index;
+            public void onTabChanged(int tab) {
+                tuitionTab = tab;
+                savedSubScrollY = 0;
                 renderTuition();
             }
+
+            @Override
+            public void onPickTerm() {
+                openTuitionTermPicker();
+            }
+
+            @Override
+            public void onRetry() {
+                loadTuitionData(true);
+            }
+
+            @Override
+            public void onCopyText(String text, String label) {
+                copyText(label, text);
+            }
+
+            @Override
+            public void onOpenPortalUrl(String url) {
+                openPortalWebView(TdtuM3eStrings.get("tuition_title"), url);
+            }
         });
-        content.addView(switchTab, M3eComponents.marginLp(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                0, 0, 0, M3eComponents.dp(activity, 16)));
-
-        if (loadingTuition && tuitionSummary == null && accountLedger.isEmpty()) {
-            content.addView(buildLoadingState());
-            return;
-        }
-        if (!tuitionError.isEmpty() && tuitionSummary == null && accountLedger.isEmpty()) {
-            content.addView(buildErrorState(tuitionError, new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    loadTuitionData(true);
-                }
-            }));
-            return;
-        }
-
-        if (tuitionTab == 0) {
-            renderTuitionFeesBody(content, vi);
-        } else {
-            renderAccountLedgerBody(content);
-        }
-    }
-
-    private void renderTuitionFeesBody(LinearLayout content, boolean vi) {
-        if (tuitionSummary != null) {
-            double total = Math.max(0, tuitionSummary.totalFee);
-            double paid = Math.max(0, tuitionSummary.paidAmount);
-            double rem = Math.max(0, tuitionSummary.remainingAmount);
-            boolean paidInFull = rem <= 0.5;
-            boolean noneDue = total <= 0.5 && paidInFull;
-            float ratio = total > 0.0 ? (float) Math.min(1.0, paid / total) : (paidInFull ? 1f : 0f);
-
-            int heroBg = paidInFull ? scheme.secondaryContainer : scheme.tertiaryContainer;
-            int heroFg = paidInFull ? scheme.onSecondaryContainer : scheme.onTertiaryContainer;
-            int heroAccent = paidInFull ? scheme.secondary : scheme.tertiary;
-
-            LinearLayout hero = M3eComponents.col(activity);
-            hero.setBackground(M3eShapes.segmentedDrawable(
-                    activity, M3eShapes.SegPos.HERO, heroBg, Color.TRANSPARENT, 0f));
-            int pad = M3eComponents.dp(activity, 20);
-            hero.setPadding(pad, pad, pad, pad);
-
-            TextView remLbl = M3eTypography.text(
-                    activity,
-                    noneDue
-                            ? TdtuM3eStrings.get("tuition_none_due")
-                            : (paidInFull ? TdtuM3eStrings.get("tuition_status_paid") : TdtuM3eStrings.get("tuition_remaining")),
-                    M3eTypography.Role.LABEL_LARGE,
-                    heroFg);
-            hero.addView(remLbl);
-
-            TextView remVal = M3eTypography.tabularText(
-                    activity, formatVnd(rem), M3eTypography.Role.DISPLAY_MEDIUM, heroFg);
-            hero.addView(remVal, M3eComponents.marginLp(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    0, M3eComponents.dp(activity, 2), 0, M3eComponents.dp(activity, 14)));
-
-            M3eComponents.WavyProgressView wave =
-                    new M3eComponents.WavyProgressView(activity, M3eComponents.WavyProgressView.Mode.LINEAR);
-            wave.setIndeterminate(false);
-            wave.setTrackColor(M3eColorScheme.withAlpha(heroFg, 48));
-            wave.setIndicatorColor(heroAccent);
-            wave.setThicknessDp(5f);
-            wave.setAmplitudeDp(total > 0.0 ? 3f : 0f);
-            wave.setProgress(ratio);
-            hero.addView(wave, M3eComponents.marginLp(
-                    ViewGroup.LayoutParams.MATCH_PARENT, M3eComponents.dp(activity, 18),
-                    0, 0, 0, M3eComponents.dp(activity, 14)));
-
-            LinearLayout pair = M3eComponents.hRow(activity);
-            pair.addView(buildStatCol(
-                    TdtuM3eStrings.get("tuition_paid"), formatVnd(paid), heroFg),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            pair.addView(buildStatCol(
-                    TdtuM3eStrings.get("tuition_total_fee"), formatVnd(total), heroFg),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            hero.addView(pair, M3eComponents.matchWrap());
-
-            if (tuitionSummary.credits > 0 || tuitionSummary.discount > 0 || tuitionSummary.oldDebt > 0) {
-                LinearLayout metaRow = M3eComponents.hRow(activity);
-                if (tuitionSummary.credits > 0) {
-                    metaRow.addView(buildPillChip(
-                            TdtuM3eStrings.format("tuition_credits_fmt", formatScore(tuitionSummary.credits)),
-                            M3eColorScheme.withAlpha(heroFg, 24),
-                            heroFg
-                    ));
-                }
-                if (tuitionSummary.discount > 0) {
-                    metaRow.addView(M3eComponents.hSpacer(activity, 6));
-                    metaRow.addView(buildPillChip(
-                            TdtuM3eStrings.get("tuition_discount") + ": " + formatVnd(tuitionSummary.discount),
-                            M3eColorScheme.withAlpha(heroFg, 24),
-                            heroFg
-                    ));
-                }
-                hero.addView(metaRow, M3eComponents.marginLp(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                        0, M3eComponents.dp(activity, 12), 0, 0));
-            }
-            content.addView(hero, M3eComponents.marginLp(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    0, 0, 0, M3eComponents.dp(activity, 18)));
-        }
-
-        // Itemized course fees
-        if (!tuitionDetails.isEmpty()) {
-            content.addView(sectionHeading(TdtuM3eStrings.get("tuition_tab_details")));
-            M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-            for (TuitionDetailItem item : tuitionDetails) {
-                LinearLayout row = M3eComponents.hRow(activity);
-                row.setPadding(M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13),
-                        M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13));
-                LinearLayout left = M3eComponents.col(activity);
-                left.addView(M3eTypography.text(activity, item.courseName, M3eTypography.Role.TITLE_SMALL, scheme.onSurface));
-                String meta = joinMeta(
-                        item.courseCode,
-                        item.credits > 0 ? formatScore(item.credits) + " " + TdtuM3eStrings.get("credits_short") : "",
-                        item.group
-                );
-                if (!meta.isEmpty()) {
-                    left.addView(M3eTypography.tabularText(activity, meta, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant));
-                }
-                row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(M3eTypography.tabularText(
-                        activity, formatVnd(item.amount), M3eTypography.Role.TITLE_SMALL, scheme.primary));
-                list.addRow(row, null);
-            }
-            content.addView(list, M3eComponents.marginLp(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    0, 0, 0, M3eComponents.dp(activity, 18)));
-        }
-
-        // Payment receipts
-        if (!tuitionReceipts.isEmpty()) {
-            content.addView(sectionHeading(TdtuM3eStrings.get("tuition_tab_payments")));
-            M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-            for (PaymentReceiptItem item : tuitionReceipts) {
-                LinearLayout row = M3eComponents.hRow(activity);
-                row.setPadding(M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13),
-                        M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13));
-                LinearLayout left = M3eComponents.col(activity);
-                left.addView(M3eTypography.text(
-                        activity,
-                        !item.method.isEmpty() ? item.method : TdtuM3eStrings.get("tuition_paid"),
-                        M3eTypography.Role.TITLE_SMALL, scheme.onSurface));
-                String sub = joinMeta(item.dateStr, item.status);
-                if (!sub.isEmpty()) {
-                    left.addView(M3eTypography.tabularText(activity, sub, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant));
-                }
-                row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(M3eTypography.tabularText(
-                        activity, formatVnd(item.amount), M3eTypography.Role.TITLE_SMALL, scheme.secondary));
-                list.addRow(row, null);
-            }
-            content.addView(list, M3eComponents.matchWrap());
-        }
-
-        if (tuitionSummary == null && tuitionDetails.isEmpty() && tuitionReceipts.isEmpty()) {
-            content.addView(buildEmptyState(TdtuM3eStrings.get("tuition_empty_summary")));
-        }
-    }
-
-    private void renderAccountLedgerBody(LinearLayout content) {
-        if (accountLedger.isEmpty()) {
-            if (!ledgerError.isEmpty()) {
-                content.addView(buildErrorState(ledgerError, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        loadTuitionData(true);
-                    }
-                }));
-            } else {
-                content.addView(buildEmptyState(TdtuM3eStrings.get("ledger_empty")));
-            }
-            return;
-        }
-        M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-        for (AccountTxItem tx : accountLedger) {
-            LinearLayout row = M3eComponents.hRow(activity);
-            row.setPadding(M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13),
-                    M3eComponents.dp(activity, 16), M3eComponents.dp(activity, 13));
-            LinearLayout left = M3eComponents.col(activity);
-            left.addView(M3eTypography.text(
-                    activity,
-                    !tx.content.isEmpty() ? tx.content : tx.type,
-                    M3eTypography.Role.TITLE_SMALL, scheme.onSurface));
-            left.addView(M3eTypography.tabularText(
-                    activity, tx.timeStr, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant));
-            row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            LinearLayout right = M3eComponents.col(activity);
-            right.setGravity(Gravity.END);
-            int amtColor = tx.amount < 0 ? scheme.error : scheme.secondary;
-            String sign = tx.amount > 0 ? "+" : "";
-            TextView amtTv = M3eTypography.tabularText(
-                    activity, sign + formatVnd(tx.amount), M3eTypography.Role.TITLE_SMALL, amtColor);
-            amtTv.setGravity(Gravity.END);
-            right.addView(amtTv);
-            TextView balTv = M3eTypography.tabularText(
-                    activity, TdtuM3eStrings.get("ledger_balance") + ": " + formatVnd(tx.balance),
-                    M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant);
-            balTv.setGravity(Gravity.END);
-            right.addView(balTv);
-            row.addView(right, M3eComponents.marginLp(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    M3eComponents.dp(activity, 10), 0, 0, 0));
-            list.addRow(row, null);
-        }
-        content.addView(list, M3eComponents.matchWrap());
     }
 
     private void loadTuitionData(final boolean force) {
@@ -2335,14 +2146,38 @@ public final class M3eCampusScreen implements M3eScreen {
         });
     }
 
+    private void recordTuitionCallError(
+            ApiResult<?> r,
+            boolean[] hadError,
+            boolean[] unauthorizedSeen,
+            String[] firstError
+    ) {
+        hadError[0] = true;
+        if (r != null && r.unauthorized401) {
+            if (!unauthorizedSeen[0]) {
+                unauthorizedSeen[0] = true;
+                handleUnauthorized();
+            }
+            if (firstError[0].isEmpty()) {
+                firstError[0] = TdtuM3eStrings.get("error_unauthorized");
+            }
+        } else if (firstError[0].isEmpty()) {
+            firstError[0] = (r != null && !r.errorMessage.isEmpty())
+                    ? r.errorMessage : TdtuM3eStrings.get("error_generic");
+        }
+    }
+
     private void loadSelectedTuitionTerm(final boolean force, final int acctGen, final int tGen) {
         if (selectedTuitionTerm == null) {
             loadingTuition = false;
             return;
         }
         final String termId = selectedTuitionTerm.termId;
+        final TdtuM3eModels.TermPeriodInfo period = TdtuM3eModels.parseTermPeriod(selectedTuitionTerm);
+        final String hocKy = period.part > 0 ? String.valueOf(period.part) : "";
+        final String year = selectedTuitionTerm.year;
         final TdtuM3eApiClient client = TdtuM3eApiClient.getInstance(activity);
-        final int[] remaining = new int[]{3};
+        final int[] remaining = new int[]{5};
         final boolean[] hadError = new boolean[]{false};
         final boolean[] unauthorizedSeen = new boolean[]{false};
         final String[] firstError = new String[]{""};
@@ -2358,7 +2193,9 @@ public final class M3eCampusScreen implements M3eScreen {
                     if (hadError[0]) {
                         boolean hasAnyData = tuitionSummary != null
                                 || !tuitionDetails.isEmpty()
-                                || !tuitionReceipts.isEmpty();
+                                || !tuitionUnbilled.isEmpty()
+                                || !tuitionReceipts.isEmpty()
+                                || !tuitionPaymentBatches.isEmpty();
                         if (!hasAnyData) {
                             tuitionError = firstError[0];
                         } else if (force && !unauthorizedSeen[0] && mode == MODE_TUITION && hostActions != null) {
@@ -2380,19 +2217,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 if (r != null && r.ok) {
                     tuitionSummary = r.data;
                 } else {
-                    hadError[0] = true;
-                    if (r != null && r.unauthorized401) {
-                        if (!unauthorizedSeen[0]) {
-                            unauthorizedSeen[0] = true;
-                            handleUnauthorized();
-                        }
-                        if (firstError[0].isEmpty()) {
-                            firstError[0] = TdtuM3eStrings.get("error_unauthorized");
-                        }
-                    } else if (firstError[0].isEmpty()) {
-                        firstError[0] = (r != null && !r.errorMessage.isEmpty())
-                                ? r.errorMessage : TdtuM3eStrings.get("error_generic");
-                    }
+                    recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
                 doneCheck.run();
             }
@@ -2406,45 +2231,50 @@ public final class M3eCampusScreen implements M3eScreen {
                 if (r != null && r.ok && r.data != null) {
                     tuitionDetails = new ArrayList<>(r.data);
                 } else if (r == null || !r.ok) {
-                    hadError[0] = true;
-                    if (r != null && r.unauthorized401) {
-                        if (!unauthorizedSeen[0]) {
-                            unauthorizedSeen[0] = true;
-                            handleUnauthorized();
-                        }
-                        if (firstError[0].isEmpty()) {
-                            firstError[0] = TdtuM3eStrings.get("error_unauthorized");
-                        }
-                    } else if (firstError[0].isEmpty()) {
-                        firstError[0] = (r != null && !r.errorMessage.isEmpty())
-                                ? r.errorMessage : TdtuM3eStrings.get("error_generic");
-                    }
+                    recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
                 doneCheck.run();
             }
         });
-        client.getTuitionPayments(termId, force, new TdtuM3eApiClient.Callback<ApiResult<List<PaymentReceiptItem>>>() {
+        client.getTuitionPaymentsBundle(termId, force, new TdtuM3eApiClient.Callback<ApiResult<TuitionPaymentsData>>() {
             @Override
-            public void onResult(ApiResult<List<PaymentReceiptItem>> r) {
+            public void onResult(ApiResult<TuitionPaymentsData> r) {
                 if (acctGen != dataGeneration || tGen != tuitionGen) {
                     return;
                 }
                 if (r != null && r.ok && r.data != null) {
-                    tuitionReceipts = new ArrayList<>(r.data);
+                    tuitionReceipts = new ArrayList<>(r.data.receipts);
+                    tuitionPaymentGuideHtml = r.data.paymentGuideHtml;
                 } else if (r == null || !r.ok) {
-                    hadError[0] = true;
-                    if (r != null && r.unauthorized401) {
-                        if (!unauthorizedSeen[0]) {
-                            unauthorizedSeen[0] = true;
-                            handleUnauthorized();
-                        }
-                        if (firstError[0].isEmpty()) {
-                            firstError[0] = TdtuM3eStrings.get("error_unauthorized");
-                        }
-                    } else if (firstError[0].isEmpty()) {
-                        firstError[0] = (r != null && !r.errorMessage.isEmpty())
-                                ? r.errorMessage : TdtuM3eStrings.get("error_generic");
-                    }
+                    recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
+                }
+                doneCheck.run();
+            }
+        });
+        client.getTuitionUnbilled(termId, hocKy, year, force, new TdtuM3eApiClient.Callback<ApiResult<List<UnbilledCourseItem>>>() {
+            @Override
+            public void onResult(ApiResult<List<UnbilledCourseItem>> r) {
+                if (acctGen != dataGeneration || tGen != tuitionGen) {
+                    return;
+                }
+                if (r != null && r.ok && r.data != null) {
+                    tuitionUnbilled = new ArrayList<>(r.data);
+                } else if (r == null || !r.ok) {
+                    recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
+                }
+                doneCheck.run();
+            }
+        });
+        client.getTuitionPaymentBatches(termId, year, force, new TdtuM3eApiClient.Callback<ApiResult<List<PaymentBatchItem>>>() {
+            @Override
+            public void onResult(ApiResult<List<PaymentBatchItem>> r) {
+                if (acctGen != dataGeneration || tGen != tuitionGen) {
+                    return;
+                }
+                if (r != null && r.ok && r.data != null) {
+                    tuitionPaymentBatches = new ArrayList<>(r.data);
+                } else if (r == null || !r.ok) {
+                    recordTuitionCallError(r, hadError, unauthorizedSeen, firstError);
                 }
                 doneCheck.run();
             }
@@ -2471,7 +2301,10 @@ public final class M3eCampusScreen implements M3eScreen {
                                 selectedTuitionTerm = t;
                                 tuitionSummary = null;
                                 tuitionDetails.clear();
+                                tuitionUnbilled.clear();
                                 tuitionReceipts.clear();
+                                tuitionPaymentGuideHtml = "";
+                                tuitionPaymentBatches.clear();
                                 tuitionError = "";
                                 final int acctGen = dataGeneration;
                                 final int tGen = ++tuitionGen;
@@ -3480,14 +3313,6 @@ public final class M3eCampusScreen implements M3eScreen {
         return M3eScreenKit.createPillButton(activity, text, bg, fg, click);
     }
 
-    private View buildPillChip(String text, int bg, int fg) {
-        TextView tv = M3eTypography.text(activity, text, M3eTypography.Role.LABEL_MEDIUM, fg);
-        tv.setPadding(M3eComponents.dp(activity, 12), M3eComponents.dp(activity, 5),
-                M3eComponents.dp(activity, 12), M3eComponents.dp(activity, 5));
-        tv.setBackground(M3eShapes.pill(bg));
-        return tv;
-    }
-
     private View sectionHeading(String title) {
         TextView tv = M3eTypography.text(activity, title, M3eTypography.Role.TITLE_MEDIUM, scheme.onBackground);
         LinearLayout.LayoutParams lp = M3eComponents.marginLp(
@@ -3495,14 +3320,6 @@ public final class M3eCampusScreen implements M3eScreen {
                 M3eComponents.dp(activity, 4), 0, 0, M3eComponents.dp(activity, 10));
         tv.setLayoutParams(lp);
         return tv;
-    }
-
-    private View buildStatCol(String label, String value, int fg) {
-        LinearLayout col = M3eComponents.col(activity);
-        col.addView(M3eTypography.text(activity, label, M3eTypography.Role.LABEL_SMALL,
-                M3eColorScheme.withAlpha(fg, 195)));
-        col.addView(M3eTypography.tabularText(activity, value, M3eTypography.Role.TITLE_MEDIUM, fg));
-        return col;
     }
 
     private View buildLoadingState() {
@@ -3518,13 +3335,17 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     private void copyText(String value) {
+        copyText("MSSV", value);
+    }
+
+    private void copyText(String label, String value) {
         if (value == null || value.isEmpty()) {
             return;
         }
         try {
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("MSSV", value));
+                cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Text", value));
                 if (hostActions != null) {
                     hostActions.showToast(TdtuM3eStrings.get("copied"));
                 }

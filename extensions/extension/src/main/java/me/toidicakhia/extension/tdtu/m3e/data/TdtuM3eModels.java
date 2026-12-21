@@ -68,6 +68,10 @@ public final class TdtuM3eModels {
             Pattern.compile("^(?:[A-Za-z]{3,9},\\s*)?(\\d{1,2})/(\\d{1,2})/(\\d{4})(?:\\s*[-\\s].*)?$");
     private static final Pattern NEWS_PUB_DATE_WEEKDAY_PATTERN =
             Pattern.compile("^[A-Za-z]{3,9},\\s*(\\d{1,2})/(\\d{1,2})/(\\d{4})(?:\\s*[-\\s].*)?$");
+    private static final Pattern HTML_HREF_PATTERN =
+            Pattern.compile("<a\\b[^>]*\\bhref\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HTML_BR_SPLIT_PATTERN =
+            Pattern.compile("<br\\s*/?>", Pattern.CASE_INSENSITIVE);
     private static final String NEWS_BASE_ORIGIN = "https://tdtu.edu.vn";
     private static final String STUDENT_NEWS_ORIGIN = "https://studentnews.tdtu.edu.vn";
     private static final int NEWS_SUMMARY_MAX_CHARS = 240;
@@ -521,6 +525,8 @@ public final class TdtuM3eModels {
 
     public static final class TuitionSummaryData {
         public final String termId;
+        public final boolean hasRecord;
+        public final double subTotal;
         public final double totalFee;
         public final double paidAmount;
         public final double remainingAmount;
@@ -528,6 +534,14 @@ public final class TdtuM3eModels {
         public final double oldDebt;
         public final double credits;
         public final String status;
+        public final String note;
+        public final String noteBilling;
+        public final boolean isOverdue;
+        public final String updatedAtVi;
+        public final String updatedAtEn;
+        public final String startDate;
+        public final String endDate;
+        public final String noticeHtml;
 
         public TuitionSummaryData(
                 String termId,
@@ -539,7 +553,33 @@ public final class TdtuM3eModels {
                 double credits,
                 String status
         ) {
+            this(termId, true, totalFee, totalFee, paidAmount, remainingAmount, discount, oldDebt,
+                    credits, status, "", "", false, "", "", "", "", "");
+        }
+
+        public TuitionSummaryData(
+                String termId,
+                boolean hasRecord,
+                double subTotal,
+                double totalFee,
+                double paidAmount,
+                double remainingAmount,
+                double discount,
+                double oldDebt,
+                double credits,
+                String status,
+                String note,
+                String noteBilling,
+                boolean isOverdue,
+                String updatedAtVi,
+                String updatedAtEn,
+                String startDate,
+                String endDate,
+                String noticeHtml
+        ) {
             this.termId = safe(termId);
+            this.hasRecord = hasRecord;
+            this.subTotal = subTotal;
             this.totalFee = totalFee;
             this.paidAmount = paidAmount;
             this.remainingAmount = remainingAmount;
@@ -547,6 +587,14 @@ public final class TdtuM3eModels {
             this.oldDebt = oldDebt;
             this.credits = credits;
             this.status = safe(status);
+            this.note = safe(note);
+            this.noteBilling = safe(noteBilling);
+            this.isOverdue = isOverdue;
+            this.updatedAtVi = safe(updatedAtVi);
+            this.updatedAtEn = safe(updatedAtEn);
+            this.startDate = safe(startDate);
+            this.endDate = safe(endDate);
+            this.noticeHtml = safe(noticeHtml);
         }
     }
 
@@ -576,9 +624,11 @@ public final class TdtuM3eModels {
     }
 
     public static final class PaymentReceiptItem {
+        public final String transactionId;
         public final String dateStr;
         public final double amount;
         public final String method;
+        public final String methodCode;
         public final String status;
         public final String guide;
 
@@ -589,11 +639,94 @@ public final class TdtuM3eModels {
                 String status,
                 String guide
         ) {
+            this("", dateStr, amount, method, "", status, guide);
+        }
+
+        public PaymentReceiptItem(
+                String transactionId,
+                String dateStr,
+                double amount,
+                String method,
+                String methodCode,
+                String status,
+                String guide
+        ) {
+            this.transactionId = safe(transactionId);
             this.dateStr = safe(dateStr);
             this.amount = amount;
             this.method = safe(method);
+            this.methodCode = safe(methodCode);
             this.status = safe(status);
             this.guide = safe(guide);
+        }
+    }
+
+    public static final class TuitionPaymentsData {
+        public final List<PaymentReceiptItem> receipts;
+        public final String paymentGuideHtml;
+
+        public TuitionPaymentsData(List<PaymentReceiptItem> receipts, String paymentGuideHtml) {
+            this.receipts = receipts != null
+                    ? Collections.unmodifiableList(new ArrayList<>(receipts))
+                    : Collections.<PaymentReceiptItem>emptyList();
+            this.paymentGuideHtml = safe(paymentGuideHtml);
+        }
+    }
+
+    public static final class UnbilledCourseItem {
+        public final String courseCode;
+        public final String courseName;
+        public final String group;
+        public final String registrationDate;
+        public final String status;
+
+        public UnbilledCourseItem(
+                String courseCode,
+                String courseName,
+                String group,
+                String registrationDate,
+                String status
+        ) {
+            this.courseCode = safe(courseCode);
+            this.courseName = safe(courseName);
+            this.group = safe(group);
+            this.registrationDate = safe(registrationDate);
+            this.status = safe(status);
+        }
+    }
+
+    public static final class PaymentBatchItem {
+        public final String invoiceType;
+        public final String comment;
+        public final String startDate;
+        public final String endDate;
+        public final double amount;
+        public final String status;
+
+        public PaymentBatchItem(
+                String invoiceType,
+                String comment,
+                String startDate,
+                String endDate,
+                double amount,
+                String status
+        ) {
+            this.invoiceType = safe(invoiceType);
+            this.comment = safe(comment);
+            this.startDate = safe(startDate);
+            this.endDate = safe(endDate);
+            this.amount = amount;
+            this.status = safe(status);
+        }
+    }
+
+    public static final class LocalizedHtmlNotice {
+        public final String text;
+        public final String portalUrl;
+
+        public LocalizedHtmlNotice(String text, String portalUrl) {
+            this.text = safe(text);
+            this.portalUrl = safe(portalUrl);
         }
     }
 
@@ -1463,7 +1596,22 @@ public final class TdtuM3eModels {
         return Collections.unmodifiableList(list);
     }
 
+    private static final String[] SCHEDULE_TERM_ID_KEYS = {
+            "intTermID", "TermID", "termID", "TermId", "Semester", "NHHK", "ID", "Id"
+    };
+    private static final String[] TUITION_TERM_ID_KEYS = {
+            "ID", "Id", "intTermID", "TermID", "termID", "TermId", "Semester", "NHHK"
+    };
+
     public static List<TermData> parseTerms(String rawJson) {
+        return parseTermsWithKeyOrder(rawJson, SCHEDULE_TERM_ID_KEYS);
+    }
+
+    public static List<TermData> parseTuitionTerms(String rawJson) {
+        return parseTermsWithKeyOrder(rawJson, TUITION_TERM_ID_KEYS);
+    }
+
+    private static List<TermData> parseTermsWithKeyOrder(String rawJson, String[] termIdKeys) {
         JSONArray arr = extractArray(rawJson, "terms", "lstTerm", "lstTerms", "listTerm", "data", "items", "result");
         List<TermData> list = new ArrayList<>();
         for (int i = 0; i < arr.length(); i++) {
@@ -1471,7 +1619,7 @@ public final class TdtuM3eModels {
             if (obj == null) {
                 continue;
             }
-            String termId = firstNonZeroStr(obj, "intTermID", "TermID", "termID", "TermId", "Semester", "NHHK", "ID", "Id");
+            String termId = firstNonZeroStr(obj, termIdKeys);
             if (termId.isEmpty()) {
                 continue;
             }
@@ -2297,24 +2445,49 @@ public final class TdtuM3eModels {
     }
 
     public static TuitionSummaryData parseTuitionSummary(String termId, String rawJson) {
+        JSONObject root = parseObjectSafe(rawJson);
+        String noticeHtml = root != null ? firstStr(root, "LuuY") : "";
+        // Explicit empty lstStudentTuition[] means no billing record yet; preserve LuuY without fabricating zeros.
+        if (root != null) {
+            JSONArray explicit = root.optJSONArray("lstStudentTuition");
+            if (explicit != null && explicit.length() == 0) {
+                return new TuitionSummaryData(
+                        termId, false, 0d, 0d, 0d, 0d, 0d, 0d, 0d,
+                        "", "", "", false, "", "", "", "", noticeHtml
+                );
+            }
+        }
         JSONArray arr = extractArray(rawJson, "lstStudentTuition", "data", "items", "result");
-        JSONObject obj = arr.length() > 0 ? arr.optJSONObject(0) : parseObjectSafe(rawJson);
+        JSONObject obj = arr.length() > 0 ? arr.optJSONObject(0) : root;
         if (obj == null) {
             return null;
         }
-        double totalFee = firstDouble(obj, "TongTien", "HocPhi", "StrTongTien", "TotalFee");
-        double paid = firstDouble(obj, "DaThanhToan", "SoTienDaDong", "Paid", "StrDaThanhToan");
-        double remaining = firstDouble(obj, "ConLai", "SoTienConLai", "Remaining", "StrConLai");
-        double discount = firstDouble(obj, "MienGiam", "Discount", "StrMienGiam");
-        double oldDebt = firstDouble(obj, "NoCu", "OldDebt", "ConNoKyTruoc");
+        double totalFee = firstDouble(obj, "Total", "StrTotal", "TongTien", "HocPhi", "StrTongTien", "TotalFee");
+        double subTotal = firstDouble(obj, "SubTotal", "StrSubTotal");
+        if (subTotal == 0d && totalFee > 0d && !hasAnyKey(obj, "SubTotal", "StrSubTotal")) {
+            subTotal = totalFee;
+        }
+        double paid = firstDouble(obj, "Paid", "StrPaid", "DaThanhToan", "SoTienDaDong", "StrDaThanhToan");
+        String[] remainKeys = {"Remain", "StrRemain", "ConLai", "SoTienConLai", "Remaining", "StrConLai"};
+        double remaining = firstDouble(obj, remainKeys);
+        double discount = firstDouble(obj, "Decrease", "StrDecrease", "MienGiam", "Discount", "StrMienGiam");
+        double oldDebt = firstDouble(obj, "DebtBefore", "StrDebtBefore", "NoCu", "OldDebt", "ConNoKyTruoc");
         double credits = firstDouble(obj, "TongTinChi", "SoTinChi", "Credits");
         String status = firstStr(obj, "TrangThaiThanhToan", "TrangThai", "Status");
+        String note = firstStr(obj, "Note", "GhiChu");
+        String noteBilling = firstStr(obj, "NoteBilling");
+        boolean isOverdue = obj.optBoolean("IsBillingQuaHan", false);
+        String updatedAtVi = firstStr(obj, "StrThoiGianCapNhatSauCung", "TimeUpdateStr");
+        String updatedAtEn = firstStr(obj, "StrThoiGianCapNhatSauCung_EN");
+        String startDate = cleanDateDisplay(firstStr(obj, "StrNgayBatDau", "NgayBatDau"));
+        String endDate = cleanDateDisplay(firstStr(obj, "StrNgayKetThuc", "NgayKetThuc"));
 
-        if (remaining == 0 && totalFee > 0 && paid == 0 && status.isEmpty()) {
+        if (!hasAnyKey(obj, remainKeys) && totalFee > 0 && paid == 0 && status.isEmpty()) {
             remaining = Math.max(0, totalFee - discount);
         }
         return new TuitionSummaryData(
-                termId, totalFee, paid, remaining, discount, oldDebt, credits, status
+                termId, true, subTotal, totalFee, paid, remaining, discount, oldDebt, credits, status,
+                note, noteBilling, isOverdue, updatedAtVi, updatedAtEn, startDate, endDate, noticeHtml
         );
     }
 
@@ -2344,6 +2517,12 @@ public final class TdtuM3eModels {
     }
 
     public static List<PaymentReceiptItem> parsePaymentReceipts(String rawJson) {
+        return parsePaymentReceiptsBundle(rawJson).receipts;
+    }
+
+    public static TuitionPaymentsData parsePaymentReceiptsBundle(String rawJson) {
+        JSONObject root = parseObjectSafe(rawJson);
+        String guideHtml = root != null ? firstStr(root, "HuongDanThanhToan") : "";
         JSONArray arr = extractArray(rawJson, "lstChiTietThanhToan", "payments", "data", "items", "result");
         List<PaymentReceiptItem> list = new ArrayList<>();
         for (int i = 0; i < arr.length(); i++) {
@@ -2352,14 +2531,152 @@ public final class TdtuM3eModels {
                 continue;
             }
             list.add(new PaymentReceiptItem(
+                    firstStr(obj, "ID", "MaGiaoDich", "TransactionID"),
                     cleanDateDisplay(firstStr(obj, "StrPaidDate", "PaidDate", "NgayThanhToan")),
-                    firstDouble(obj, "StrTotalCost", "TotalCost", "SoTien", "Amount"),
+                    firstDouble(obj, "TotalCost", "StrTotalCost", "SoTien", "Amount"),
                     firstStr(obj, "HinhThucThanhToan", "Method"),
+                    firstStr(obj, "HinhThucThanhToanID", "MethodCode"),
                     firstStr(obj, "TrangThaiThanhToan", "TrangThai", "Status"),
                     firstStr(obj, "HuongDanThanhToan", "Guide", "GhiChu")
             ));
         }
+        return new TuitionPaymentsData(list, guideHtml);
+    }
+
+    public static List<UnbilledCourseItem> parseUnbilledCourses(String rawJson) {
+        JSONArray arr = extractArray(rawJson, "lstMonDangKys", "lstMonChuaTinhHocPhi", "data", "items", "result");
+        List<UnbilledCourseItem> list = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj == null) {
+                continue;
+            }
+            String code = firstStr(obj, "MonHocID", "MaMH", "SubjectID");
+            String name = firstStr(obj, "TenMonHoc", "TenMH", "SubjectName");
+            if (name.isEmpty()) {
+                name = code;
+            }
+            list.add(new UnbilledCourseItem(
+                    code,
+                    name,
+                    firstStr(obj, "Nhom", "Group"),
+                    cleanDateDisplay(firstStr(obj, "StrNgayDangKy", "NgayDangKy")),
+                    firstStr(obj, "TrangThai", "Status")
+            ));
+        }
         return Collections.unmodifiableList(list);
+    }
+
+    public static List<PaymentBatchItem> parsePaymentBatches(String rawJson) {
+        JSONArray arr = extractArray(rawJson, "lstChiTietMaDotThanhToan", "data", "items", "result");
+        List<PaymentBatchItem> list = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj == null) {
+                continue;
+            }
+            list.add(new PaymentBatchItem(
+                    firstStr(obj, "LoaiHoaDonID", "LoaiHoaDon", "InvoiceType"),
+                    firstStr(obj, "Comment", "NoiDung", "GhiChu"),
+                    cleanDateDisplay(firstStr(obj, "NgayBatDauStr", "NgayBatDau")),
+                    cleanDateDisplay(firstStr(obj, "NgayKetThucStr", "NgayKetThuc")),
+                    firstDouble(obj, "Total", "StrTotal", "TongTien", "Amount"),
+                    firstStr(obj, "TrangThaiThanhToan", "TrangThai", "Status")
+            ));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    public static String formatPaymentMethod(String method, String methodCode, boolean vi) {
+        String cleanMethod = safe(method).trim();
+        String code = safe(methodCode).trim().toUpperCase(Locale.US);
+        if (!cleanMethod.isEmpty()) {
+            return cleanMethod;
+        }
+        if ("CK".equals(code)) {
+            return vi ? "Chuy\u1ec3n kho\u1ea3n (CK)" : "Bank transfer (CK)";
+        }
+        if ("TM".equals(code)) {
+            return vi ? "Ti\u1ec1n m\u1eb7t (TM)" : "Cash (TM)";
+        }
+        return code;
+    }
+
+    public static LocalizedHtmlNotice extractLocalizedHtmlNotice(String html, boolean vi) {
+        if (isBlank(html)) {
+            return new LocalizedHtmlNotice("", "");
+        }
+        String segment = html;
+        String[] brParts = HTML_BR_SPLIT_PATTERN.split(html);
+        if (brParts.length >= 2) {
+            segment = vi ? brParts[0] : brParts[1];
+        } else {
+            String strippedFull = stripHtmlToSummaryText(html);
+            int pipe = strippedFull.indexOf('|');
+            if (pipe >= 0) {
+                String first = strippedFull.substring(0, pipe).trim();
+                String second = strippedFull.substring(pipe + 1).trim();
+                segment = (!vi && !second.isEmpty()) ? second : first;
+            }
+        }
+        String portalUrl = extractSafeTdtuHttpsUrl(segment);
+        if (portalUrl.isEmpty()) {
+            portalUrl = extractSafeTdtuHttpsUrl(html);
+        }
+        String text = stripHtmlToSummaryText(segment).replaceAll("\\s+([.,;:!?])", "$1");
+        return new LocalizedHtmlNotice(text, portalUrl);
+    }
+
+    private static String extractSafeTdtuHttpsUrl(String html) {
+        if (isBlank(html)) {
+            return "";
+        }
+        Matcher m = HTML_HREF_PATTERN.matcher(html);
+        while (m.find()) {
+            String candidate = unescapeHtmlEntities(safe(m.group(1))).trim();
+            if (isSafeTdtuHttpsUrl(candidate)) {
+                return candidate;
+            }
+        }
+        return "";
+    }
+
+    private static boolean isSafeTdtuHttpsUrl(String rawUrl) {
+        if (isBlank(rawUrl)) {
+            return false;
+        }
+        String lower = rawUrl.toLowerCase(Locale.US);
+        if (!lower.startsWith("https://")) {
+            return false;
+        }
+        int hostStart = "https://".length();
+        int hostEnd = rawUrl.length();
+        for (int i = hostStart; i < rawUrl.length(); i++) {
+            char c = rawUrl.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                hostEnd = i;
+                break;
+            }
+        }
+        String authority = rawUrl.substring(hostStart, hostEnd);
+        if (authority.isEmpty() || authority.indexOf('@') >= 0) {
+            return false;
+        }
+        int colon = authority.indexOf(':');
+        String host = (colon >= 0 ? authority.substring(0, colon) : authority).toLowerCase(Locale.US);
+        return host.equals("tdtu.edu.vn") || host.endsWith(".tdtu.edu.vn");
+    }
+
+    private static boolean hasAnyKey(JSONObject obj, String... keys) {
+        if (obj == null || keys == null) {
+            return false;
+        }
+        for (String key : keys) {
+            if (obj.has(key) && !obj.isNull(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static List<AccountTxItem> parseAccountLedger(String rawJson) {

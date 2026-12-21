@@ -47,6 +47,7 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.LoginResult;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NewsItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NoticeItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.NoticeTopic;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.PaymentBatchItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.PaymentReceiptItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.QrPayload;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.RegulationItem;
@@ -55,7 +56,9 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.StudentProfileData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TermData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TimetableBundle;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionDetailItem;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionPaymentsData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TuitionSummaryData;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.UnbilledCourseItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.WeekData;
 
 /**
@@ -994,7 +997,7 @@ public final class TdtuM3eApiClient {
                     deliver(callback, copyError(jsonRes));
                     return;
                 }
-                deliver(callback, ApiResult.success(TdtuM3eModels.parseTerms(jsonRes.data), jsonRes.fromCache));
+                deliver(callback, ApiResult.success(TdtuM3eModels.parseTuitionTerms(jsonRes.data), jsonRes.fromCache));
             }
         });
     }
@@ -1084,7 +1087,7 @@ public final class TdtuM3eApiClient {
                     deliver(callback, copyError(jsonRes));
                     return;
                 }
-                deliver(callback, ApiResult.success(TdtuM3eModels.parseTerms(jsonRes.data), jsonRes.fromCache));
+                deliver(callback, ApiResult.success(TdtuM3eModels.parseTuitionTerms(jsonRes.data), jsonRes.fromCache));
             }
         });
     }
@@ -1202,6 +1205,28 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<PaymentReceiptItem>>> callback
     ) {
+        getTuitionPaymentsBundle(termId, force, new Callback<ApiResult<TuitionPaymentsData>>() {
+            @Override
+            public void onResult(ApiResult<TuitionPaymentsData> r) {
+                if (r == null) {
+                    deliver(callback, ApiResult.<List<PaymentReceiptItem>>error(TdtuM3eStrings.get("error_generic")));
+                    return;
+                }
+                if (!r.ok || r.data == null) {
+                    deliver(callback, new ApiResult<List<PaymentReceiptItem>>(
+                            false, r.unauthorized401, null, r.errorMessage, r.fromCache));
+                    return;
+                }
+                deliver(callback, ApiResult.success(r.data.receipts, r.fromCache));
+            }
+        });
+    }
+
+    public void getTuitionPaymentsBundle(
+            final String termId,
+            final boolean force,
+            final Callback<ApiResult<TuitionPaymentsData>> callback
+    ) {
         final int expectedGen = SESSION_GENERATION.get();
         executor.execute(new Runnable() {
             @Override
@@ -1211,7 +1236,7 @@ public final class TdtuM3eApiClient {
                 }
                 String token = TdtuM3eSession.getToken();
                 if (isBlank(token)) {
-                    deliver(callback, ApiResult.<List<PaymentReceiptItem>>unauthorized());
+                    deliver(callback, ApiResult.<TuitionPaymentsData>unauthorized());
                     return;
                 }
                 String safeTerm = termId != null ? termId.trim() : "";
@@ -1230,7 +1255,7 @@ public final class TdtuM3eApiClient {
                             public void onResult(String staleJson) {
                                 if (isCurrentGen(expectedGen)) {
                                     deliverIfGen(callback, ApiResult.success(
-                                            TdtuM3eModels.parsePaymentReceipts(staleJson), true), expectedGen);
+                                            TdtuM3eModels.parsePaymentReceiptsBundle(staleJson), true), expectedGen);
                                 }
                             }
                         }
@@ -1246,7 +1271,127 @@ public final class TdtuM3eApiClient {
                     return;
                 }
                 deliverIfGen(callback, ApiResult.success(
-                        TdtuM3eModels.parsePaymentReceipts(jsonRes.data), jsonRes.fromCache), expectedGen);
+                        TdtuM3eModels.parsePaymentReceiptsBundle(jsonRes.data), jsonRes.fromCache), expectedGen);
+            }
+        });
+    }
+
+    public void getTuitionUnbilled(
+            final String termId,
+            final String hocKy,
+            final String year,
+            final boolean force,
+            final Callback<ApiResult<List<UnbilledCourseItem>>> callback
+    ) {
+        final int expectedGen = SESSION_GENERATION.get();
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!isCurrentGen(expectedGen)) {
+                    return;
+                }
+                String token = TdtuM3eSession.getToken();
+                if (isBlank(token)) {
+                    deliver(callback, ApiResult.<List<UnbilledCourseItem>>unauthorized());
+                    return;
+                }
+                String safeTerm = termId != null ? termId.trim() : "";
+                String safeHk = hocKy != null ? hocKy.trim() : "";
+                String safeYear = year != null ? year.trim() : "";
+                String body = "termID=" + enc(safeTerm)
+                        + "&hocKy=" + enc(safeHk)
+                        + "&namHoc=" + enc(safeYear)
+                        + "&" + deviceBody();
+                ApiResult<String> jsonRes = fetchCachedPostSwr(
+                        scopedKey("tuition_unbilled_" + safeTerm),
+                        "StudentTuition/GetListMonChuaTinhHocPhiByStudent_HocKyNamHoc",
+                        body,
+                        token,
+                        getRefreshIntervalMs(),
+                        force,
+                        true,
+                        expectedGen,
+                        new Callback<String>() {
+                            @Override
+                            public void onResult(String staleJson) {
+                                if (isCurrentGen(expectedGen)) {
+                                    deliverIfGen(callback, ApiResult.success(
+                                            TdtuM3eModels.parseUnbilledCourses(staleJson), true), expectedGen);
+                                }
+                            }
+                        }
+                );
+                if (jsonRes == null) {
+                    return;
+                }
+                if (!jsonRes.unauthorized401 && !isCurrentGen(expectedGen)) {
+                    return;
+                }
+                if (!jsonRes.ok) {
+                    deliver(callback, copyError(jsonRes));
+                    return;
+                }
+                deliverIfGen(callback, ApiResult.success(
+                        TdtuM3eModels.parseUnbilledCourses(jsonRes.data), jsonRes.fromCache), expectedGen);
+            }
+        });
+    }
+
+    public void getTuitionPaymentBatches(
+            final String termId,
+            final String year,
+            final boolean force,
+            final Callback<ApiResult<List<PaymentBatchItem>>> callback
+    ) {
+        final int expectedGen = SESSION_GENERATION.get();
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!isCurrentGen(expectedGen)) {
+                    return;
+                }
+                String token = TdtuM3eSession.getToken();
+                if (isBlank(token)) {
+                    deliver(callback, ApiResult.<List<PaymentBatchItem>>unauthorized());
+                    return;
+                }
+                String safeTerm = termId != null ? termId.trim() : "";
+                String safeYear = year != null ? year.trim() : "";
+                String body = "academicYear=" + enc(safeYear)
+                        + "&namHoc=" + enc(safeYear)
+                        + "&termID=" + enc(safeTerm)
+                        + "&" + deviceBody();
+                ApiResult<String> jsonRes = fetchCachedPostSwr(
+                        scopedKey("tuition_batches_" + safeYear + "_" + safeTerm),
+                        "StudentTuition/GetListChiTietMaDotThanhToanByStudent_NamHoc",
+                        body,
+                        token,
+                        getRefreshIntervalMs(),
+                        force,
+                        true,
+                        expectedGen,
+                        new Callback<String>() {
+                            @Override
+                            public void onResult(String staleJson) {
+                                if (isCurrentGen(expectedGen)) {
+                                    deliverIfGen(callback, ApiResult.success(
+                                            TdtuM3eModels.parsePaymentBatches(staleJson), true), expectedGen);
+                                }
+                            }
+                        }
+                );
+                if (jsonRes == null) {
+                    return;
+                }
+                if (!jsonRes.unauthorized401 && !isCurrentGen(expectedGen)) {
+                    return;
+                }
+                if (!jsonRes.ok) {
+                    deliver(callback, copyError(jsonRes));
+                    return;
+                }
+                deliverIfGen(callback, ApiResult.success(
+                        TdtuM3eModels.parsePaymentBatches(jsonRes.data), jsonRes.fromCache), expectedGen);
             }
         });
     }
