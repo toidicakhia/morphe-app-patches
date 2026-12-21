@@ -109,9 +109,9 @@ object Constants {
         ),
     )
 
-    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK.
-    // The signing certificate is unchanged and every fingerprint was verified
-    // against its base APK (SHA-256
+    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK
+    // (Android 12L+). The signing certificate is unchanged and every
+    // fingerprint was verified against its base APK (SHA-256
     // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
@@ -130,11 +130,14 @@ object Constants {
         ),
     )
 
-    // Universal Copy 8.0.2 (version code 116) distributed as an APKM bundle
-    // (APKMirror) with a base APK plus arch/density/locale splits. The signing
-    // certificate and version code are unchanged from the XAPK build, and the
-    // fingerprints were verified against the 8.0.2 base APK (SHA-256
-    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
+    // Same 8.0.2 build distributed as APKM bundles (APKMirror) with a base APK
+    // plus arch/density/locale splits. The Android 8.0+ bundle (base APK
+    // SHA-256 09f4d7089a00738aa00ff2204069fe9c702f7121e1ec38efece019fd2e392588)
+    // and the Android 12L+ bundle (base APK SHA-256
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b) share
+    // byte-identical DEX files with the XAPK build. The signing certificate and
+    // version code are unchanged, and every fingerprint was verified against
+    // the Android 8.0+ base APK.
     val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -147,7 +150,7 @@ object Constants {
             AppTarget(
                 version = "8.0.2",
                 versionCode = 116,
-                minSdk = 32,
+                minSdk = 26,
             ),
         ),
     )
