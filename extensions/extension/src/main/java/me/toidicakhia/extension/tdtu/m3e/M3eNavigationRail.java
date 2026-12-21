@@ -2,6 +2,7 @@ package me.toidicakhia.extension.tdtu.m3e;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
@@ -12,11 +13,13 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -53,7 +56,7 @@ public final class M3eNavigationRail extends FrameLayout {
     private final RippleDrawable fabRipple;
     private final ImageView fabIcon;
     private final FrameLayout navArea;
-    private final View activePill;
+    private final M3eComponents.SlidingPillView activePill;
     private final LinearLayout itemsCol;
 
     private final List<NavItem> items = new ArrayList<>();
@@ -170,11 +173,8 @@ public final class M3eNavigationRail extends FrameLayout {
         LinearLayout.LayoutParams navAreaLp = new LinearLayout.LayoutParams(MATCH, 0, 1f);
         railColumn.addView(navArea, navAreaLp);
 
-        activePill = new View(ctx);
-        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                M3eComponents.dp(ctx, 56), M3eComponents.dp(ctx, 32));
-        pillLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        navArea.addView(activePill, pillLp);
+        activePill = new M3eComponents.SlidingPillView(ctx, false, M3eComponents.dpF(ctx, 56f));
+        navArea.addView(activePill, new FrameLayout.LayoutParams(MATCH, MATCH));
 
         itemsCol = M3eComponents.col(ctx);
         itemsCol.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -314,6 +314,7 @@ public final class M3eNavigationRail extends FrameLayout {
                     closeFabMenu(true);
                 }
                 if (idx != selectedIndex) {
+                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     setSelectedIndex(idx, true);
                     if (onNavSelected != null) {
                         onNavSelected.onSelected(item.id, idx);
@@ -338,8 +339,12 @@ public final class M3eNavigationRail extends FrameLayout {
         }
 
         selectedIndex = Math.max(0, Math.min(selectedIndex, items.size() - 1));
-        refreshItemStyles();
-        post(() -> positionActivePill(selectedIndex, false));
+        refreshItemStyles(false, -1);
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
     public void setFabActions(List<FabAction> actions) {
@@ -390,9 +395,15 @@ public final class M3eNavigationRail extends FrameLayout {
         }
         int prev = this.selectedIndex;
         int clamped = Math.max(0, Math.min(items.size() - 1, index));
+        // Host callback echoes setSelectedIndex(idx, true) after tap; never cancel the in-flight pill glide.
+        if (M3eComponents.shouldSkipRedundantSelection(
+                prev, clamped, animate, pillAnimator != null || pendingPreDraw != null)) {
+            return;
+        }
         this.selectedIndex = clamped;
-        refreshItemStyles();
-        positionActivePill(clamped, animate && clamped != prev);
+        boolean willAnimate = animate && clamped != prev;
+        refreshItemStyles(willAnimate, prev);
+        positionActivePill(clamped, willAnimate, clamped >= prev ? 1 : -1);
     }
 
     public void setBadge(int index, int count) {
@@ -480,7 +491,11 @@ public final class M3eNavigationRail extends FrameLayout {
             LinearLayout slot = itemViews.get(i);
             slot.setPadding(slot.getPaddingLeft(), padV, slot.getPaddingRight(), padV);
         }
-        post(() -> positionActivePill(selectedIndex, false));
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
     public boolean isRailIntendedVisible() {
@@ -852,7 +867,8 @@ public final class M3eNavigationRail extends FrameLayout {
         this.scheme = newScheme;
         setBackgroundColor(scheme.surfaceContainerLow);
         rightHairline.setBackgroundColor(M3eColorScheme.withAlpha(scheme.outlineVariant, 90));
-        activePill.setBackground(M3eShapes.pill(scheme.secondaryContainer));
+        activePill.setColor(scheme.secondaryContainer,
+                M3eColorScheme.withAlpha(scheme.onSecondaryContainer, scheme.isDark ? 28 : 22));
 
         if (fabRadiusAnimator != null) {
             fabRadiusAnimator.cancel();
@@ -874,7 +890,7 @@ public final class M3eNavigationRail extends FrameLayout {
         fabContainer.setContentDescription(TdtuM3eStrings.get(
                 fabMenuOpen ? "cd_close_quick_actions" : "cd_quick_actions"));
 
-        refreshItemStyles();
+        refreshItemStyles(false, -1);
         for (int i = 0; i < badgeCounts.size(); i++) {
             setBadge(i, badgeCounts.get(i));
         }
@@ -887,10 +903,14 @@ public final class M3eNavigationRail extends FrameLayout {
         if (menuStack != null) {
             rebuildFabMenuItems();
         }
-        post(() -> positionActivePill(selectedIndex, false));
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
     }
 
-    private void refreshItemStyles() {
+    private void refreshItemStyles(boolean animateChange, int prevIndex) {
         Context ctx = getContext();
         for (int i = 0; i < items.size(); i++) {
             boolean active = (i == selectedIndex);
@@ -906,11 +926,30 @@ public final class M3eNavigationRail extends FrameLayout {
                     active ? 32 : 24
             )));
 
+            iv.animate().setListener(null).cancel();
+            iv.setTranslationX(0f);
+            iv.setTranslationY(0f);
+            iv.setRotation(0f);
             if (active) {
+                iv.setScaleX(1f);
+                iv.setScaleY(1f);
                 iv.setImageDrawable(M3eIcons.getFilled(ctx, item.icon, 22f, scheme.onSecondaryContainer));
                 tv.setTextColor(scheme.secondary);
                 tv.setTypeface(M3eTypography.typeface(700));
             } else {
+                if (animateChange && i == prevIndex && M3eMotion.areAnimationsEnabled()) {
+                    iv.setScaleX(1.08f);
+                    iv.setScaleY(1.08f);
+                    iv.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(180L)
+                            .setInterpolator(M3eMotion.defaultEffects())
+                            .start();
+                } else {
+                    iv.setScaleX(1f);
+                    iv.setScaleY(1f);
+                }
                 iv.setImageDrawable(M3eIcons.get(ctx, item.icon, 22f, scheme.onSurfaceVariant));
                 tv.setTextColor(scheme.onSurfaceVariant);
                 tv.setTypeface(M3eTypography.typeface(500));
@@ -936,6 +975,10 @@ public final class M3eNavigationRail extends FrameLayout {
     }
 
     private void positionActivePill(final int index, final boolean animate) {
+        positionActivePill(index, animate, 1);
+    }
+
+    private void positionActivePill(final int index, final boolean animate, final int dir) {
         if (items.isEmpty() || index < 0 || index >= itemViews.size() || index >= pillSlotWraps.size()) {
             return;
         }
@@ -948,7 +991,7 @@ public final class M3eNavigationRail extends FrameLayout {
         final View slot = itemViews.get(index);
         final View pillSlot = pillSlotWraps.get(index);
         if (navArea.getHeight() > 0 && slot.getHeight() > 0 && !itemsCol.isLayoutRequested()) {
-            applyPillTranslationY(index, slot, pillSlot, animate);
+            applyPillVerticalSpan(index, slot, pillSlot, animate, dir);
             return;
         }
 
@@ -972,7 +1015,7 @@ public final class M3eNavigationRail extends FrameLayout {
                 View targetSlot = itemViews.get(index);
                 View targetPillSlot = pillSlotWraps.get(index);
                 if (navArea.getHeight() > 0 && targetSlot.getHeight() > 0) {
-                    applyPillTranslationY(index, targetSlot, targetPillSlot, animate);
+                    applyPillVerticalSpan(index, targetSlot, targetPillSlot, animate, dir);
                 }
                 return true;
             }
@@ -980,33 +1023,69 @@ public final class M3eNavigationRail extends FrameLayout {
         vto.addOnPreDrawListener(pendingPreDraw);
     }
 
-    private void applyPillTranslationY(int index, View slot, View pillSlot, boolean animate) {
-        final float targetY = itemsCol.getTop() + slot.getTop() + pillSlot.getTop();
-        final float startY = activePill.getTranslationY();
-        if (!animate || !M3eMotion.areAnimationsEnabled() || Math.abs(targetY - startY) < 0.5f) {
-            activePill.setTranslationY(targetY);
-            activePill.setScaleX(1f);
-            activePill.setScaleY(1f);
+    private void applyPillVerticalSpan(int index, View slot, View pillSlot, boolean animate, int dir) {
+        final float targetTop = itemsCol.getTop() + slot.getTop() + pillSlot.getTop();
+        final float targetBottom = targetTop + pillSlot.getHeight();
+        final float minH = Math.max(1f, Math.min(M3eComponents.dpF(getContext(), 32f), pillSlot.getHeight()));
+        final float startTop = activePill.getCurrentMin();
+        final float startBottom = activePill.getCurrentMax();
+        if (!animate || !M3eMotion.areAnimationsEnabled() || !activePill.hasSpan()
+                || (Math.abs(targetTop - startTop) < 0.5f && Math.abs(targetBottom - startBottom) < 0.5f)) {
+            activePill.setSpan(targetTop, targetBottom, 0f);
             return;
         }
-        pillAnimator = M3eMotion.animateFloat(
-                0f, 1f, 320L, M3eMotion.expressiveSpatial(),
-                t -> {
-                    float clampedT = Math.max(0f, Math.min(1f, t));
-                    float stretch = (float) Math.sin(Math.PI * clampedT);
-                    activePill.setTranslationY(startY + (targetY - startY) * t);
-                    activePill.setScaleY(1f + stretch * 0.14f);
-                    activePill.setScaleX(1f - stretch * 0.08f);
-                },
-                () -> {
+        final float boundMax = Math.max(targetBottom, navArea.getHeight());
+        final TimeInterpolator spatial = M3eMotion.expressiveSpatial();
+        final ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(360L);
+        anim.setInterpolator(new LinearInterpolator());
+        anim.addUpdateListener(a -> {
+            float rawT = (float) a.getAnimatedValue();
+            float leadT = spatial.getInterpolation(M3eComponents.computeLiquidLeadInput(rawT));
+            float trailT = spatial.getInterpolation(M3eComponents.computeLiquidTrailInput(rawT));
+            float[] span = M3eComponents.computeLiquidPillSpan(
+                    startTop, startBottom, targetTop, targetBottom,
+                    rawT, leadT, trailT, minH, 0f, boundMax);
+            activePill.setSpan(span[0], span[1], span[2]);
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+                if (pillAnimator == anim) {
                     pillAnimator = null;
-                    activePill.setTranslationY(targetY);
-                    activePill.setScaleX(1f);
-                    activePill.setScaleY(1f);
                 }
-        );
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (pillAnimator == anim) {
+                    pillAnimator = null;
+                }
+                if (!cancelled) {
+                    activePill.setSpan(targetTop, targetBottom, 0f);
+                }
+            }
+        });
+        pillAnimator = anim;
+        anim.start();
         if (index >= 0 && index < itemIcons.size()) {
-            M3eMotion.animateIconHop(itemIcons.get(index));
+            ImageView activeIv = itemIcons.get(index);
+            activeIv.animate().setListener(null).cancel();
+            activeIv.setTranslationY(dir * M3eComponents.dpF(getContext(), 5f));
+            activeIv.setScaleX(0.78f);
+            activeIv.setScaleY(0.78f);
+            activeIv.setRotation(-dir * 8f);
+            activeIv.animate()
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .rotation(0f)
+                    .setDuration(300L)
+                    .setInterpolator(M3eMotion.bouncyFab())
+                    .start();
         }
     }
 
@@ -1051,6 +1130,16 @@ public final class M3eNavigationRail extends FrameLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        post(() -> {
+            if (pillAnimator == null && pendingPreDraw == null) {
+                positionActivePill(selectedIndex, false);
+            }
+        });
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         if (hideOverlayRunnable != null) {
             removeCallbacks(hideOverlayRunnable);
@@ -1061,8 +1150,6 @@ public final class M3eNavigationRail extends FrameLayout {
             pillAnimator.cancel();
             pillAnimator = null;
         }
-        activePill.setScaleX(1f);
-        activePill.setScaleY(1f);
         if (fabRadiusAnimator != null) {
             fabRadiusAnimator.cancel();
             fabRadiusAnimator = null;
@@ -1074,7 +1161,25 @@ public final class M3eNavigationRail extends FrameLayout {
         fabIcon.animate().setListener(null).cancel();
         cancelItemAnimators();
         cancelOverlayAnimators();
+        for (int i = 0; i < itemIcons.size(); i++) {
+            ImageView iv = itemIcons.get(i);
+            if (iv != null) {
+                iv.setTranslationX(0f);
+                iv.setTranslationY(0f);
+                iv.setRotation(0f);
+                iv.setScaleX(1f);
+                iv.setScaleY(1f);
+            }
+        }
         clearPendingPreDraw();
+        if (selectedIndex >= 0 && selectedIndex < itemViews.size() && selectedIndex < pillSlotWraps.size()) {
+            View slot = itemViews.get(selectedIndex);
+            View pillSlot = pillSlotWraps.get(selectedIndex);
+            if (navArea.getHeight() > 0 && slot.getHeight() > 0 && pillSlot.getHeight() > 0) {
+                float top = itemsCol.getTop() + slot.getTop() + pillSlot.getTop();
+                activePill.setSpan(top, top + pillSlot.getHeight(), 0f);
+            }
+        }
         super.onDetachedFromWindow();
     }
 }
