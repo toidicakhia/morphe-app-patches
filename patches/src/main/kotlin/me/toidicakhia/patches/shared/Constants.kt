@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
     const val GNAV_PACKAGE_NAME = "com.gnavigation.mobile"
+    const val TDTU_PACKAGE_NAME = "tdtu.edu.vn.apptdtsinhvien"
 
     // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
     // a base APK plus ABI/density splits (Android 12L+). Keep the version
@@ -483,6 +484,25 @@ object Constants {
                 versionCode = 124,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
+            )
+        )
+    )
+
+    // TDTU Student 2.0.21 (version code 52), distributed as an APKS bundle
+    // (Android 6.0+).
+    val TDTU_COMPATIBILITY = Compatibility(
+        name = "TDTU Student",
+        packageName = TDTU_PACKAGE_NAME,
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1D4ED8,
+        signatures = setOf(
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "2.0.21",
+                versionCode = 52,
+                minSdk = 23
             )
         )
     )
