@@ -12,19 +12,12 @@ private val TYPEWRITER_ENABLED_REGEX = Regex(
     """(\{speedMs:$IDENT,startDelayMs:$IDENT,enabled:)($IDENT&&$IDENT)(,punctuationPauseMs:$IDENT\})""",
 )
 
-internal val INSTANT_DIALOGUE_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_INSTANT_DIALOGUE,
-    title = "Instant dialogue",
-    description = "Render Lynx and lesson speech bubbles immediately without typing delay",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = false,
-)
+internal val INSTANT_DIALOGUE_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_INSTANT_DIALOGUE,
+    title = "Instant dialogue", description = "Render Lynx and lesson speech bubbles immediately without typing delay",
+    category = CATEGORY_INTERFACE, defaultEnabled = false)
 
 internal fun instantDialogueRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        INSTANT_DIALOGUE_TOGGLE.key,
-        INSTANT_DIALOGUE_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(INSTANT_DIALOGUE_TOGGLE.key, INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "InstantDialogue.typewriter",

@@ -1,11 +1,11 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsRuntimeVmTest.kt
 package me.toidicakhia.patches.w3schools
 
+import kotlin.test.Test
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.quoteJs
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.runNodeVmTest
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
-import kotlin.test.Test
 
 class W3SchoolsRuntimeVmTest {
     @Test
@@ -94,7 +94,9 @@ class W3SchoolsRuntimeVmTest {
         val startTabChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}starttab.js")
         val energyChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}energy.js")
         val topBarFn =
-            Regex("""function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
+            Regex(
+                """function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""",
+            ).find(energyChunk)?.value
                 ?: error("Missing patched TopBar function in energy.js")
 
         runNodeVmTest(
@@ -157,7 +159,9 @@ class W3SchoolsRuntimeVmTest {
             // Live multi-palette StatusBar & theme-color meta sync check
             let sbCalls = 0;
             b1.d = () => { sbCalls++; };
-            vm.runInNewContext('var a;' + ${quoteJs(statusBarFn)} + '; globalThis.__callU = u; globalThis.__getA = () => a;', b1);
+            vm.runInNewContext('var a;' + ${quoteJs(
+                statusBarFn,
+            )} + '; globalThis.__callU = u; globalThis.__getA = () => a;', b1);
             b1.__callU(true);
             assert.strictEqual(b1.__getA().color, '#2c2c2c');
             assert.strictEqual(themeColorMeta.content, '#2c2c2c');
@@ -549,10 +553,8 @@ class W3SchoolsRuntimeVmTest {
         val report = JsChunkEngineTest.applyAllProductionRules()
         val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
         val codeblockChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}codeblock.js")
-        val codePanelFn = codeblockChunk.substring(
-            codeblockChunk.indexOf("function d("),
-            codeblockChunk.indexOf("function g("),
-        )
+        val codePanelFn = codeblockChunk.substring(codeblockChunk.indexOf("function d("),
+            codeblockChunk.indexOf("function g("))
 
         runNodeVmTest(
             """

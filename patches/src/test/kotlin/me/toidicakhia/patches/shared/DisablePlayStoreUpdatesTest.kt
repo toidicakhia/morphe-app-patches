@@ -15,17 +15,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.concurrent.thread
+import kotlin.test.*
 import me.toidicakhia.patches.claude.system.claudeDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.fixes.locketDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.vtvgo.vtvgoDisablePlayStoreAutoUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.concurrent.thread
-import kotlin.test.*
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch as w3schoolsDisablePlayStoreUpdatesPatch
 
 class DisablePlayStoreUpdatesTest {
@@ -68,12 +68,8 @@ class DisablePlayStoreUpdatesTest {
         )
         assertEquals(1, locketDisablePlayStoreUpdatesPatch.dependencies.size)
 
-        listOf(
-            claudeDisablePlayStoreUpdatesPatch,
-            vtvgoDisablePlayStoreAutoUpdatesPatch,
-            w3schoolsDisablePlayStoreUpdatesPatch,
-            locketDisablePlayStoreUpdatesPatch,
-        ).forEach { patch ->
+        listOf(claudeDisablePlayStoreUpdatesPatch, vtvgoDisablePlayStoreAutoUpdatesPatch,
+            w3schoolsDisablePlayStoreUpdatesPatch, locketDisablePlayStoreUpdatesPatch).forEach { patch ->
             assertNotNull(patch.description)
             assertTrue(patch.description!!.contains("Int.MAX_VALUE"))
         }
@@ -88,7 +84,7 @@ class DisablePlayStoreUpdatesTest {
         var observedSucceeded = false
 
         thread(name = "execute-thread") {
-            session.originalVersionCode = 26121719
+            session.originalVersionCode = 26121819
             session.bytecodeSucceeded = true
             writerDone.countDown()
         }
@@ -102,7 +98,7 @@ class DisablePlayStoreUpdatesTest {
         }
         assertTrue(readerDone.await(5, TimeUnit.SECONDS))
 
-        assertEquals(26121719, observedVersion)
+        assertEquals(26121819, observedVersion)
         assertTrue(observedSucceeded)
         assertEquals(0, session.originalVersionCode)
         assertFalse(session.bytecodeSucceeded)

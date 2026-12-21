@@ -1,11 +1,5 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
-import me.toidicakhia.patches.gnav.extractInvokeRegisters
-import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
-import me.toidicakhia.patches.gnav.referencesString
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -34,43 +28,32 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.gnav.extractInvokeRegisters
+import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
+import me.toidicakhia.patches.gnav.referencesString
+import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 
 /**
  * Dynamically resolved DEX descriptors needed to route Xiaomi watch communication through Direct BLE/SPP
  * when a saved pairing profile exists in the direct pairing store, falling back to Mi Fitness XMS otherwise.
  */
-internal data class XiaomiDirectBleSymbols(
-    val directTransportType: String,
-    val directBleConfigType: String,
-    val velaConfigType: String,
-    val pairingStoreType: String,
-    val lookupProfileMethodName: String,
-    val activeLookupMethodName: String,
-    val pairingProfileType: String,
-    val pairingProfileAddressFieldName: String,
-    val settingsStateType: String,
-    val settingsDeviceAddressFieldName: String,
-    val settingsDeviceIdFieldName: String,
-)
+internal data class XiaomiDirectBleSymbols(val directTransportType: String, val directBleConfigType: String,
+    val velaConfigType: String, val pairingStoreType: String, val lookupProfileMethodName: String,
+    val activeLookupMethodName: String, val pairingProfileType: String, val pairingProfileAddressFieldName: String,
+    val settingsStateType: String, val settingsDeviceAddressFieldName: String, val settingsDeviceIdFieldName: String)
 
 internal fun BytecodePatchContext.resolveXiaomiDirectBleSymbols(): XiaomiDirectBleSymbols =
-    resolveXiaomiDirectBleSymbolsFromClasses(
-        directTransportClass = XiaomiDirectTransportFingerprint.classDef,
+    resolveXiaomiDirectBleSymbolsFromClasses(directTransportClass = XiaomiDirectTransportFingerprint.classDef,
         directBleConfigClass = XiaomiDirectBleConfigFingerprint.classDef,
         velaConfigClass = XiaomiVelaConfigFingerprint.classDef,
         pairingStoreClass = XiaomiDirectPairingStoreFingerprint.classDef,
         pairingProfileClass = XiaomiPairingProfileFingerprint.classDef,
-        settingsStateClass = DeviceSettingsStateFingerprint.classDef,
-    )
+        settingsStateClass = DeviceSettingsStateFingerprint.classDef)
 
-internal fun resolveXiaomiDirectBleSymbolsFromClasses(
-    directTransportClass: ClassDef,
-    directBleConfigClass: ClassDef,
-    velaConfigClass: ClassDef,
-    pairingStoreClass: ClassDef,
-    pairingProfileClass: ClassDef,
-    settingsStateClass: ClassDef,
-): XiaomiDirectBleSymbols {
+internal fun resolveXiaomiDirectBleSymbolsFromClasses(directTransportClass: ClassDef, directBleConfigClass: ClassDef,
+    velaConfigClass: ClassDef, pairingStoreClass: ClassDef,
+    pairingProfileClass: ClassDef, settingsStateClass: ClassDef): XiaomiDirectBleSymbols {
     val velaConfigType = resolveSingleStringInitType(velaConfigClass, "XiaomiVelaConfig")
     val directBleConfigType = resolveSingleStringInitType(directBleConfigClass, "XiaomiDirectBleConfig")
 
@@ -91,19 +74,12 @@ internal fun resolveXiaomiDirectBleSymbolsFromClasses(
         resolvePairingStoreLookupMethods(pairingStoreClass, pairingProfileType)
     val (settingsDeviceAddressFieldName, settingsDeviceIdFieldName) = resolveSettingsFields(settingsStateClass)
 
-    return XiaomiDirectBleSymbols(
-        directTransportType = directTransportType,
-        directBleConfigType = directBleConfigType,
-        velaConfigType = velaConfigType,
-        pairingStoreType = pairingStoreClass.type,
-        lookupProfileMethodName = lookupProfileMethodName,
-        activeLookupMethodName = activeLookupMethodName,
-        pairingProfileType = pairingProfileType,
-        pairingProfileAddressFieldName = pairingProfileAddressFieldName,
-        settingsStateType = settingsStateClass.type,
-        settingsDeviceAddressFieldName = settingsDeviceAddressFieldName,
-        settingsDeviceIdFieldName = settingsDeviceIdFieldName,
-    )
+    return XiaomiDirectBleSymbols(directTransportType = directTransportType, directBleConfigType = directBleConfigType,
+        velaConfigType = velaConfigType, pairingStoreType = pairingStoreClass.type,
+        lookupProfileMethodName = lookupProfileMethodName, activeLookupMethodName = activeLookupMethodName,
+        pairingProfileType = pairingProfileType, pairingProfileAddressFieldName = pairingProfileAddressFieldName,
+        settingsStateType = settingsStateClass.type, settingsDeviceAddressFieldName = settingsDeviceAddressFieldName,
+        settingsDeviceIdFieldName = settingsDeviceIdFieldName)
 }
 
 private fun resolveSingleStringInitType(classDef: ClassDef, label: String): String {
@@ -166,10 +142,8 @@ private fun resolvePairingProfileAddressField(pairingProfileClass: ClassDef): St
     return addrField
 }
 
-private fun resolvePairingStoreLookupMethods(
-    pairingStoreClass: ClassDef,
-    pairingProfileType: String,
-): Pair<String, String> {
+private fun resolvePairingStoreLookupMethods(pairingStoreClass: ClassDef,
+    pairingProfileType: String): Pair<String, String> {
     val storeType = pairingStoreClass.type
     pairingStoreClass.methods.singleOrNull { m ->
         m.name == "<init>" &&
@@ -179,9 +153,7 @@ private fun resolvePairingStoreLookupMethods(
     } ?: throw PatchException("Missing (Landroid/content/Context;)V constructor on $storeType")
 
     val activeSetMethod = pairingStoreClass.methods.singleOrNull { m ->
-        m.returnType == "Ljava/util/Set;" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesString("active_addresses")
+        m.returnType == "Ljava/util/Set;" && m.parameterTypes.isEmpty() && m.referencesString("active_addresses")
     } ?: throw PatchException("Missing active_addresses Set getter on $storeType")
 
     val activeSetDescriptor = "$storeType->${activeSetMethod.name}()Ljava/util/Set;"
@@ -194,9 +166,7 @@ private fun resolvePairingStoreLookupMethods(
 
     // In v2.8+, "addresses" may live in a helper Set getter instead of being inlined into the lookup method.
     val savedSetMethod = pairingStoreClass.methods.singleOrNull { m ->
-        m.returnType == "Ljava/util/Set;" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesString("addresses")
+        m.returnType == "Ljava/util/Set;" && m.parameterTypes.isEmpty() && m.referencesString("addresses")
     }
     val savedSetDescriptor = savedSetMethod?.let { "$storeType->${it.name}()Ljava/util/Set;" }
 
@@ -219,9 +189,7 @@ private fun resolvePairingStoreLookupMethods(
 private fun resolveSettingsFields(settingsStateClass: ClassDef): Pair<String, String> {
     val settingsType = settingsStateClass.type
     val toStringMethod = settingsStateClass.methods.singleOrNull { m ->
-        m.name == "toString" &&
-            m.parameterTypes.isEmpty() &&
-            m.returnType == "Ljava/lang/String;"
+        m.name == "toString" && m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;"
     } ?: throw PatchException("Missing toString() in $settingsType")
     val insns = toStringMethod.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation in $settingsType->toString")
@@ -234,11 +202,7 @@ private fun resolveSettingsFields(settingsStateClass: ClassDef): Pair<String, St
     return addrField to idField
 }
 
-private fun findStringFieldAfterLabel(
-    insns: List<Instruction>,
-    settingsType: String,
-    label: String,
-): String {
+private fun findStringFieldAfterLabel(insns: List<Instruction>, settingsType: String, label: String): String {
     val labelIdx = insns.indexOfFirst { insn ->
         (insn.opcode == Opcode.CONST_STRING || insn.opcode == Opcode.CONST_STRING_JUMBO) &&
             ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == label
@@ -255,34 +219,23 @@ private fun findStringFieldAfterLabel(
         ?: throw PatchException("Missing String field read after '$label' in $settingsType->toString")
 }
 
-private data class FallbackTransportMatch(
-    val index: Int,
-    val fallbackTransportType: String,
-    val destReg: Int,
-    val scratchReg: Int,
-    val ctxReg: Int,
-)
+private data class FallbackTransportMatch(val index: Int, val fallbackTransportType: String, val destReg: Int,
+    val scratchReg: Int, val ctxReg: Int)
 
 /**
  * Rewrites direct-transport pairing store lookups inside the direct transport class to use the saved
  * `"addresses"` lookup while leaving RPK-install UI guards on the active lookup intact.
  */
-internal fun patchXiaomiDirectTransportPairStoreLookups(
-    methods: Collection<MutableMethod>,
-    symbols: XiaomiDirectBleSymbols,
-): Int {
+internal fun patchXiaomiDirectTransportPairStoreLookups(methods: Collection<MutableMethod>,
+    symbols: XiaomiDirectBleSymbols): Int {
     if (symbols.lookupProfileMethodName == symbols.activeLookupMethodName) {
         throw PatchException(
             "Saved and active pairing lookup methods collided on '${symbols.lookupProfileMethodName}' in ${symbols.pairingStoreType}",
         )
     }
 
-    val newRef = ImmutableMethodReference(
-        symbols.pairingStoreType,
-        symbols.lookupProfileMethodName,
-        listOf("Ljava/lang/String;"),
-        symbols.pairingProfileType,
-    )
+    val newRef = ImmutableMethodReference(symbols.pairingStoreType, symbols.lookupProfileMethodName,
+        listOf("Ljava/lang/String;"), symbols.pairingProfileType)
     var rewritten = 0
 
     for (method in methods) {
@@ -301,22 +254,10 @@ internal fun patchXiaomiDirectTransportPairStoreLookups(
         }
         for (idx in matches) {
             val replacement = when (val insn = insns[idx]) {
-                is FiveRegisterInstruction -> BuilderInstruction35c(
-                    insn.opcode,
-                    insn.registerCount,
-                    insn.registerC,
-                    insn.registerD,
-                    insn.registerE,
-                    insn.registerF,
-                    insn.registerG,
-                    newRef,
-                )
-                is RegisterRangeInstruction -> BuilderInstruction3rc(
-                    insn.opcode,
-                    insn.startRegister,
-                    insn.registerCount,
-                    newRef,
-                )
+                is FiveRegisterInstruction -> BuilderInstruction35c(insn.opcode, insn.registerCount, insn.registerC,
+                    insn.registerD, insn.registerE, insn.registerF, insn.registerG, newRef)
+                is RegisterRangeInstruction -> BuilderInstruction3rc(insn.opcode, insn.startRegister,
+                    insn.registerCount, newRef)
                 else -> throw PatchException(
                     "Unsupported invoke instruction ${insn.opcode} in ${method.definingClass}->${method.name} at $idx",
                 )
@@ -334,10 +275,7 @@ internal fun patchXiaomiDirectTransportPairStoreLookups(
  * if a saved pairing profile exists, constructs Direct BLE/SPP transport, otherwise falls back
  * to the original Mi Fitness XMS transport.
  */
-internal fun patchXiaomiDirectBleTransport(
-    method: MutableMethod,
-    symbols: XiaomiDirectBleSymbols,
-): Boolean {
+internal fun patchXiaomiDirectBleTransport(method: MutableMethod, symbols: XiaomiDirectBleSymbols): Boolean {
     val impl = method.implementation
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     if (!AccessFlags.STATIC.isSet(method.accessFlags) ||
@@ -398,13 +336,8 @@ internal fun patchXiaomiDirectBleTransport(
     }
 
     val touchedBeforeBroker = collectTouchedRegisters(insns, brokerStrIdx)
-    val reservedRegs = setOf(
-        fallbackMatch.ctxReg,
-        settingsReg,
-        deviceIdReg,
-        fallbackMatch.destReg,
-        fallbackMatch.scratchReg,
-    )
+    val reservedRegs = setOf(fallbackMatch.ctxReg, settingsReg, deviceIdReg,
+        fallbackMatch.destReg, fallbackMatch.scratchReg)
     // Choose a local register untouched on every path up to "broker:" so ART verification remains
     // consistent across all switch arms and no later read can observe an uninitialized register.
     val addrReg = (0 until localRegLimit).firstOrNull { reg ->
@@ -413,26 +346,14 @@ internal fun patchXiaomiDirectBleTransport(
         "No free local register (< $localRegLimit) available for Xiaomi BLE address in ${method.definingClass}->${method.name}",
     )
 
-    val allUsedRegs = listOf(
-        fallbackMatch.ctxReg,
-        settingsReg,
-        deviceIdReg,
-        fallbackMatch.destReg,
-        fallbackMatch.scratchReg,
-        addrReg,
-    )
+    val allUsedRegs = listOf(fallbackMatch.ctxReg, settingsReg, deviceIdReg, fallbackMatch.destReg,
+        fallbackMatch.scratchReg, addrReg)
     if (allUsedRegs.any { it !in 0 until localRegLimit }) {
         throw PatchException(
             "Registers must be in 0 until $localRegLimit in ${method.definingClass}->${method.name}, found $allUsedRegs",
         )
     }
-    if (setOf(
-            fallbackMatch.ctxReg,
-            deviceIdReg,
-            fallbackMatch.destReg,
-            fallbackMatch.scratchReg,
-            addrReg,
-        ).size != 5
+    if (setOf(fallbackMatch.ctxReg, deviceIdReg, fallbackMatch.destReg, fallbackMatch.scratchReg, addrReg).size != 5
     ) {
         throw PatchException(
             "Expected distinct registers for ctx/deviceId/dest/scratch/addr in ${method.definingClass}->${method.name}, found $allUsedRegs",
@@ -452,10 +373,8 @@ internal fun patchXiaomiDirectBleTransport(
     // Patch the switch target in-place first (fallbackIdx > deviceIdGetIdx) so packed-switch-payload retains its
     // MethodLocation target on fallbackIdx and deviceIdGetIdx stays unshifted for the subsequent insertion.
     method.replaceInstruction(fallbackIdx, "new-instance v$destReg, $storeType")
-    method.replaceInstruction(
-        fallbackIdx + 1,
-        "invoke-direct {v$destReg, v$ctxReg}, $storeType-><init>(Landroid/content/Context;)V",
-    )
+    method.replaceInstruction(fallbackIdx + 1,
+        "invoke-direct {v$destReg, v$ctxReg}, $storeType-><init>(Landroid/content/Context;)V")
     method.replaceInstruction(
         fallbackIdx + 2,
         "invoke-virtual {v$destReg, v$addrReg}, $storeType->${symbols.lookupProfileMethodName}(Ljava/lang/String;)$profileType",
@@ -489,12 +408,8 @@ internal fun patchXiaomiDirectBleTransport(
     return true
 }
 
-private fun findFallbackTransportMatch(
-    insns: List<Instruction>,
-    symbols: XiaomiDirectBleSymbols,
-    deviceIdReg: Int,
-    deviceIdGetIdx: Int,
-): FallbackTransportMatch? {
+private fun findFallbackTransportMatch(insns: List<Instruction>, symbols: XiaomiDirectBleSymbols,
+    deviceIdReg: Int, deviceIdGetIdx: Int): FallbackTransportMatch? {
     val candidates = ArrayList<FallbackTransportMatch>()
     for (idx in (deviceIdGetIdx + 1)..(insns.size - 5)) {
         val xmsNew = insns[idx]
@@ -597,23 +512,12 @@ private fun collectTouchedRegisters(insns: List<Instruction>, endInclusive: Int)
     return touched
 }
 
-internal data class XiaomiDirectLifecycleSymbols(
-    val transportInterfaceType: String,
-    val directScopeFieldRef: String,
-    val coroutineLaunchMethodRef: String,
-    val directCoroutineType: String,
-    val directCoroutineInitRef: String,
-    val directConnectCaseByte: Int,
-    val directDisconnectMethodName: String,
-    val clearProofMethodName: String,
-    val stateFlowFieldRef: String,
-    val stateFlowSetMethodRef: String,
-    val unavailableStateFieldRef: String,
-    val sessionCollectorType: String,
-    val launchWatchCoroutineType: String,
-    val launchWatchCoroutineInitRef: String,
-    val launchWatchCoroutineCaseByte: Int,
-)
+internal data class XiaomiDirectLifecycleSymbols(val transportInterfaceType: String, val directScopeFieldRef: String,
+    val coroutineLaunchMethodRef: String, val directCoroutineType: String, val directCoroutineInitRef: String,
+    val directConnectCaseByte: Int, val directDisconnectMethodName: String, val clearProofMethodName: String,
+    val stateFlowFieldRef: String, val stateFlowSetMethodRef: String, val unavailableStateFieldRef: String,
+    val sessionCollectorType: String, val launchWatchCoroutineType: String,
+    val launchWatchCoroutineInitRef: String, val launchWatchCoroutineCaseByte: Int)
 
 internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
     symbols: XiaomiDirectBleSymbols,
@@ -727,8 +631,10 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
             !m.referencesString("XIAOMI_WATCH_PACKAGE_MISSING") &&
             m.implementation?.instructions?.any { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref != null && ref.definingClass == symbols.directTransportType &&
-                    ref.parameterTypes.isEmpty() && ref.returnType == "V"
+                ref != null &&
+                    ref.definingClass == symbols.directTransportType &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.returnType == "V"
             } == true
     } ?: throw PatchException("Failed to resolve disconnect method on ${symbols.directTransportType}")
 
@@ -739,9 +645,7 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .firstOrNull { ref ->
-            ref.definingClass == symbols.directTransportType &&
-                ref.parameterTypes.isEmpty() &&
-                ref.returnType == "V"
+            ref.definingClass == symbols.directTransportType && ref.parameterTypes.isEmpty() && ref.returnType == "V"
         }
         ?.name
         ?: throw PatchException("Missing clear-proof helper call in ${symbols.directTransportType}->${disconnectMatch.name}")
@@ -787,39 +691,22 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
 
     // Locate the MainActivity coroutine wrapper and its switch case byte that invokes `launchWearApp`.
     val (launchWatchType, launchWatchInitRef, launchWatchCase) = resolveMainActivityLaunchCoroutine(
-        transportInterfaceType,
-        launchWearMethodName,
-    )
+        transportInterfaceType, launchWearMethodName)
 
-    return XiaomiDirectLifecycleSymbols(
-        transportInterfaceType = transportInterfaceType,
-        directScopeFieldRef = directScopeFieldRef,
-        coroutineLaunchMethodRef = coroutineLaunchMethodRef,
-        directCoroutineType = directCoroutineType,
-        directCoroutineInitRef = directCoroutineInitRef,
-        directConnectCaseByte = directConnectCaseByte,
-        directDisconnectMethodName = disconnectMatch.name,
-        clearProofMethodName = clearProofMethodName,
-        stateFlowFieldRef = stateFlowFieldRef,
-        stateFlowSetMethodRef = stateFlowSetMethodRef,
-        unavailableStateFieldRef = unavailableStateFieldRef,
-        sessionCollectorType = sessionCollectorType,
-        launchWatchCoroutineType = launchWatchType,
-        launchWatchCoroutineInitRef = launchWatchInitRef,
-        launchWatchCoroutineCaseByte = launchWatchCase,
-    )
+    return XiaomiDirectLifecycleSymbols(transportInterfaceType = transportInterfaceType,
+        directScopeFieldRef = directScopeFieldRef, coroutineLaunchMethodRef = coroutineLaunchMethodRef,
+        directCoroutineType = directCoroutineType, directCoroutineInitRef = directCoroutineInitRef,
+        directConnectCaseByte = directConnectCaseByte, directDisconnectMethodName = disconnectMatch.name,
+        clearProofMethodName = clearProofMethodName, stateFlowFieldRef = stateFlowFieldRef,
+        stateFlowSetMethodRef = stateFlowSetMethodRef, unavailableStateFieldRef = unavailableStateFieldRef,
+        sessionCollectorType = sessionCollectorType, launchWatchCoroutineType = launchWatchType,
+        launchWatchCoroutineInitRef = launchWatchInitRef, launchWatchCoroutineCaseByte = launchWatchCase)
 }
 
-private data class SwitchSite(
-    val switchAddr: Int,
-    val payloadTargetAddr: Int,
-    val readsByteField: Boolean,
-)
+private data class SwitchSite(val switchAddr: Int, val payloadTargetAddr: Int, val readsByteField: Boolean)
 
-private fun BytecodePatchContext.resolveMainActivityLaunchCoroutine(
-    transportInterfaceType: String,
-    launchWearMethodName: String,
-): Triple<String, String, Int> {
+private fun BytecodePatchContext.resolveMainActivityLaunchCoroutine(transportInterfaceType: String,
+    launchWearMethodName: String): Triple<String, String, Int> {
     val matches = mutableListOf<Triple<String, String, Int>>()
 
     classDefForEach { cls ->
@@ -834,11 +721,8 @@ private fun BytecodePatchContext.resolveMainActivityLaunchCoroutine(
         )
 }
 
-internal fun matchMainActivityLaunchCoroutine(
-    cls: ClassDef,
-    transportInterfaceType: String,
-    launchWearMethodName: String,
-): Triple<String, String, Int>? {
+internal fun matchMainActivityLaunchCoroutine(cls: ClassDef,
+    transportInterfaceType: String, launchWearMethodName: String): Triple<String, String, Int>? {
     val mainActivityType = GNAV_MAIN_ACTIVITY_DESCRIPTOR
     if (cls.instanceFields.none { it.type == mainActivityType }) return null
     val ctor = cls.methods.firstOrNull { m ->
@@ -906,11 +790,7 @@ internal fun matchMainActivityLaunchCoroutine(
     val preferred = coveringMatches.filter { it.first }.ifEmpty { coveringMatches }
     val chosenCase = preferred.maxByOrNull { it.second }?.third ?: return null
 
-    return Triple(
-        cls.type,
-        "${cls.type}-><init>(${ctor.parameterTypes.joinToString("")})V",
-        chosenCase,
-    )
+    return Triple(cls.type, "${cls.type}-><init>(${ctor.parameterTypes.joinToString("")})V", chosenCase)
 }
 
 private fun isLoadedFromByteField(insns: List<Instruction>, switchIdx: Int, switchReg: Int): Boolean {
@@ -944,9 +824,7 @@ private fun findPrecedingIntConst(insns: List<Instruction>, beforeIndex: Int, ta
 internal fun patchXiaomiDirectWatchPageUri(configMethods: Collection<MutableMethod>): Boolean {
     val ctor = configMethods
         .singleOrNull { m ->
-            m.name == "<init>" &&
-                m.parameterTypes.size == 1 &&
-                m.parameterTypes[0].toString() == "Ljava/lang/String;"
+            m.name == "<init>" && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Ljava/lang/String;"
         }
         ?: throw PatchException("Missing 1-arg <init>(String) on direct BLE config class")
     return patchXiaomiDirectWatchPageUri(ctor)
@@ -1003,11 +881,8 @@ internal fun patchXiaomiDirectWatchAppStatus(method: MutableMethod): Boolean {
  * Injects an asynchronous `20/4 launchApp` call right before `"Test connection"` sends `HELLO`
  * when using Direct BLE/SPP, so tapping `"Test connection"` opens `Gnavi` on the watch screen.
  */
-internal fun patchXiaomiDirectLaunchOnTestConnection(
-    method: MutableMethod,
-    symbols: XiaomiDirectBleSymbols,
-    lifecycle: XiaomiDirectLifecycleSymbols,
-): Boolean {
+internal fun patchXiaomiDirectLaunchOnTestConnection(method: MutableMethod,
+    symbols: XiaomiDirectBleSymbols, lifecycle: XiaomiDirectLifecycleSymbols): Boolean {
     val impl = method.implementation
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     val insns = impl.instructions.toList()
@@ -1120,11 +995,8 @@ internal fun patchXiaomiDirectLaunchOnTestConnection(
  *    into its 60s/300s backoff, GNav holds RFCOMM channel 5 cleanly; if the watch is out of range, the single
  *    reconnect fails with state != Connected and stops automatically.
  */
-internal fun patchXiaomiDirectSppAutoReclaim(
-    directMethods: Collection<MutableMethod>,
-    collectorMethods: Collection<MutableMethod>,
-    lifecycle: XiaomiDirectLifecycleSymbols,
-): Boolean {
+internal fun patchXiaomiDirectSppAutoReclaim(directMethods: Collection<MutableMethod>,
+    collectorMethods: Collection<MutableMethod>, lifecycle: XiaomiDirectLifecycleSymbols): Boolean {
     val disconnectMethod = directMethods.singleOrNull { m ->
         m.name == lifecycle.directDisconnectMethodName && m.parameterTypes.size == 1
     } ?: throw PatchException(
@@ -1140,11 +1012,8 @@ internal fun patchXiaomiDirectSppAutoReclaim(
     return patchXiaomiDirectSppAutoReclaim(disconnectMethod, collectorMethod, lifecycle)
 }
 
-internal fun patchXiaomiDirectSppAutoReclaim(
-    disconnectMethod: MutableMethod,
-    collectorMethod: MutableMethod,
-    lifecycle: XiaomiDirectLifecycleSymbols,
-): Boolean {
+internal fun patchXiaomiDirectSppAutoReclaim(disconnectMethod: MutableMethod,
+    collectorMethod: MutableMethod, lifecycle: XiaomiDirectLifecycleSymbols): Boolean {
     // 1. Intentional disconnect: set StateFlow to unavailable BEFORE calling session disconnect.
     val discImpl = disconnectMethod.implementation
         ?: throw PatchException("Missing implementation in ${disconnectMethod.definingClass}->${disconnectMethod.name}")
@@ -1156,8 +1025,7 @@ internal fun patchXiaomiDirectSppAutoReclaim(
         val ref = (discInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
         ref.definingClass == disconnectMethod.definingClass &&
             ref.name == lifecycle.clearProofMethodName &&
-            ref.parameterTypes.isEmpty() &&
-            ref.returnType == "V"
+            ref.parameterTypes.isEmpty() && ref.returnType == "V"
     } ?: throw PatchException(
         "Missing ${lifecycle.clearProofMethodName}() call in ${disconnectMethod.definingClass}->${disconnectMethod.name}",
     )
@@ -1250,8 +1118,7 @@ internal fun patchXiaomiDirectSppAutoReclaim(
     val getDirectIdx = colInsns.indices.singleOrNull { idx ->
         colInsns[idx].opcode == Opcode.IGET_OBJECT &&
             ((colInsns[idx] as? ReferenceInstruction)?.reference as? FieldReference)?.let { fr ->
-                fr.definingClass == collectorMethod.definingClass &&
-                    fr.type == disconnectMethod.definingClass
+                fr.definingClass == collectorMethod.definingClass && fr.type == disconnectMethod.definingClass
             } == true
     } ?: throw PatchException(
         "Expected single ${disconnectMethod.definingClass} field read in ${collectorMethod.definingClass}->${collectorMethod.name}",
@@ -1286,7 +1153,9 @@ internal fun patchXiaomiDirectSppAutoReclaim(
     }
     val colNullInitIdx = ((colStateSetIdx - 1) downTo 0).firstOrNull { idx ->
         val op = colInsns[idx].opcode
-        if (op == Opcode.RETURN_VOID || op == Opcode.RETURN || op == Opcode.RETURN_WIDE ||
+        if (op == Opcode.RETURN_VOID ||
+            op == Opcode.RETURN ||
+            op == Opcode.RETURN_WIDE ||
             op == Opcode.RETURN_OBJECT || op == Opcode.THROW
         ) {
             return@firstOrNull true
@@ -1317,10 +1186,7 @@ internal fun patchXiaomiDirectSppAutoReclaim(
             addAll(instructionWrittenRegisters(colInsns[idx]))
         }
     }
-    val localUpper = minOf(
-        16,
-        colImpl.registerCount - collectorMethod.parameterTypes.size - 1,
-    )
+    val localUpper = minOf(16, colImpl.registerCount - collectorMethod.parameterTypes.size - 1)
     val saveReg = (0 until localUpper).firstOrNull { r ->
         r !in setOf(flowReg, colNullReg, stateReg) &&
             r !in clobberedBetween &&
@@ -1342,22 +1208,13 @@ internal fun patchXiaomiDirectSppAutoReclaim(
             invoke-static {v$saveReg, v$colNullReg, v$colNullReg, v$stateReg, v$flowReg}, ${lifecycle.coroutineLaunchMethodRef}
         """.trimIndent(),
     )
-    collectorMethod.addInstructions(
-        getDirectIdx + 1,
-        "move-object v$saveReg, v$directReg",
-    )
+    collectorMethod.addInstructions(getDirectIdx + 1, "move-object v$saveReg, v$directReg")
     return true
 }
 
-internal data class MethodLiveness(
-    val liveIn: Array<Set<Int>>,
-    val liveOut: Array<Set<Int>>,
-)
+internal data class MethodLiveness(val liveIn: Array<Set<Int>>, val liveOut: Array<Set<Int>>)
 
-internal fun computeLiveness(
-    insns: List<Instruction>,
-    tryBlocks: List<TryBlock<*>> = emptyList(),
-): MethodLiveness {
+internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<*>> = emptyList()): MethodLiveness {
     val count = insns.size
     if (count == 0) return MethodLiveness(emptyArray(), emptyArray())
 
@@ -1381,10 +1238,7 @@ internal fun computeLiveness(
     val succs = Array(count) { i ->
         val insn = insns[i]
         val op = insn.opcode
-        if (op == Opcode.PACKED_SWITCH_PAYLOAD ||
-            op == Opcode.SPARSE_SWITCH_PAYLOAD ||
-            op == Opcode.ARRAY_PAYLOAD
-        ) {
+        if (op == Opcode.PACKED_SWITCH_PAYLOAD || op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD) {
             return@Array emptyList<Int>()
         }
         buildList {

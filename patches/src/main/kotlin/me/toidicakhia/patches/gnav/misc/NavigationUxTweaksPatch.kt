@@ -26,25 +26,14 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 private const val MAIN_ACTIVITY_DESCRIPTOR = "Lcom/gnavigation/mobile/MainActivity;"
 
-internal object PrivacyConsentToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsent(policyVersion="),
-)
+internal object PrivacyConsentToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsent(policyVersion="))
 
-internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsentRecord(version="),
-)
+internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsentRecord(version="))
 
-internal object SignDisplaySwitchFingerprint : Fingerprint(
-    parameters = emptyList(),
-    returnType = "V",
-    strings = listOf("maps.sign_display", "gnavi", "route"),
-)
+internal object SignDisplaySwitchFingerprint : Fingerprint(parameters = emptyList(),
+    returnType = "V", strings = listOf("maps.sign_display", "gnavi", "route"))
 
 @Suppress("unused")
 val gnavNavigationUxTweaksPatch = bytecodePatch(
@@ -127,23 +116,18 @@ private fun BytecodePatchContext.patchPreserveUnpavedRoadSetting() {
     method.setRegisterConstAfter(moveResultIndex, 0)
 }
 
-internal fun resolveConsentGeneration(method: Method): String =
-    method.implementation?.instructions
-        ?.asSequence()
-        ?.filterIsInstance<WideLiteralInstruction>()
-        ?.map { it.wideLiteral }
-        ?.firstOrNull { it > 0L }
-        ?.toString()
-        ?: throw PatchException(
-            "Failed to resolve positive privacy consent generation literal in ${method.definingClass}->${method.name}",
-        )
+internal fun resolveConsentGeneration(method: Method): String = method.implementation?.instructions
+    ?.asSequence()
+    ?.filterIsInstance<WideLiteralInstruction>()
+    ?.map { it.wideLiteral }
+    ?.firstOrNull { it > 0L }
+    ?.toString()
+    ?: throw PatchException(
+        "Failed to resolve positive privacy consent generation literal in ${method.definingClass}->${method.name}",
+    )
 
-internal fun injectForceRoadSignDisplay(
-    method: MutableMethod,
-    stateFlowDesc: String,
-    bothEnumDesc: String,
-    setMethodDesc: String,
-) {
+internal fun injectForceRoadSignDisplay(method: MutableMethod, stateFlowDesc: String,
+    bothEnumDesc: String, setMethodDesc: String) {
     val registerCount = method.implementation?.registerCount
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     if (registerCount < 2) {
@@ -175,9 +159,7 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     // 2. MainActivity privacy consent check ()Z referencing PrivacyConsent -> true.
     val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_DESCRIPTOR)
     val mainActivityConsentMethod = mainActivityClass.methods.singleOrNull { m ->
-        m.returnType == "Z" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesDescriptorSubstring("$consentType->")
+        m.returnType == "Z" && m.parameterTypes.isEmpty() && m.referencesDescriptorSubstring("$consentType->")
     } ?: throw PatchException("Missing privacy consent check on $MAIN_ACTIVITY_DESCRIPTOR referencing $consentType")
     mainActivityConsentMethod.returnEarly(true)
 
@@ -256,9 +238,7 @@ private fun BytecodePatchContext.patchForceRoadSignDisplay() {
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .firstOrNull { mr ->
-            mr.definingClass == stateFlowField.type &&
-                mr.parameterTypes.size == 1 &&
-                mr.returnType == "V"
+            mr.definingClass == stateFlowField.type && mr.parameterTypes.size == 1 && mr.returnType == "V"
         }
         ?: throw PatchException(
             "Failed to resolve StateFlow setter on ${stateFlowField.type} in ${method.definingClass}->${method.name}",

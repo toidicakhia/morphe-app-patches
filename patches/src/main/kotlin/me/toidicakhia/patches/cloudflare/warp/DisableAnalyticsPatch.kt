@@ -14,11 +14,8 @@ private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val GMS_MEASUREMENT_PREFIX = "Lcom/google/android/gms/internal/measurement/"
 
 @Suppress("unused")
-val disableAnalyticsPatch = bytecodePatch(
-    name = "Disable analytics / telemetry",
-    description = "Disables Cloudflare analytics and Firebase event logging.",
-    default = true
-) {
+val disableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry",
+    description = "Disables Cloudflare analytics and Firebase event logging.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
 
     execute {
@@ -40,15 +37,14 @@ val disableAnalyticsPatch = bytecodePatch(
 
             for (method in classDef.methods) {
                 val matches = method.name == "invoke" &&
-                        method.returnType == "Ljava/lang/Object;" &&
-                        method.parameterTypes.size == 1 &&
-                        method.implementation?.instructions?.any { instruction ->
-                            instruction is ReferenceInstruction &&
-                                    (instruction.reference as? MethodReference)?.let { reference ->
-                                        reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) &&
-                                                reference.name == "n"
-                                    } == true
-                        } == true
+                    method.returnType == "Ljava/lang/Object;" &&
+                    method.parameterTypes.size == 1 &&
+                    method.implementation?.instructions?.any { instruction ->
+                        instruction is ReferenceInstruction &&
+                            (instruction.reference as? MethodReference)?.let { reference ->
+                                reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) && reference.name == "n"
+                            } == true
+                    } == true
                 if (matches) {
                     targets.add(classDef.type to method)
                 }
@@ -65,7 +61,7 @@ val disableAnalyticsPatch = bytecodePatch(
                 """
                     sget-object p1, Lkotlin/Unit;->a:Lkotlin/Unit;
                     return-object p1
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

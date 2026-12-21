@@ -14,30 +14,15 @@ private const val SNI_OCCURRENCES_PER_LIBRARY = 3
 // The four MASQUE hostnames appear three times each in .rodata, once per
 // connection path. Their lengths are materialized into registers beside the
 // string pointers and used as the TLS SNI slice length.
-private val ORIGINAL_SNIS = listOf(
-    "consumer-masque.cloudflareclient.com",
-    "consumer-masque-proxy.cloudflareclient.com",
-    "zt-masque.cloudflareclient.com",
-    "zt-masque-proxy.cloudflareclient.com",
-).map { it.toByteArray(Charsets.US_ASCII) }
+private val ORIGINAL_SNIS = listOf("consumer-masque.cloudflareclient.com", "consumer-masque-proxy.cloudflareclient.com",
+    "zt-masque.cloudflareclient.com", "zt-masque-proxy.cloudflareclient.com").map { it.toByteArray(Charsets.US_ASCII) }
 
-private class CodeSite(
-    val offset: Int,
-    val expected: ByteArray,
-    val patch: (Int) -> ByteArray,
-)
+private class CodeSite(val offset: Int, val expected: ByteArray, val patch: (Int) -> ByteArray)
 
-private class AbiSpec(
-    val path: String,
-    val sites: List<CodeSite>,
-)
+private class AbiSpec(val path: String, val sites: List<CodeSite>)
 
-private fun le32(value: Int): ByteArray = byteArrayOf(
-    (value and 0xFF).toByte(),
-    ((value ushr 8) and 0xFF).toByte(),
-    ((value ushr 16) and 0xFF).toByte(),
-    ((value ushr 24) and 0xFF).toByte(),
-)
+private fun le32(value: Int): ByteArray = byteArrayOf((value and 0xFF).toByte(), ((value ushr 8) and 0xFF).toByte(),
+    ((value ushr 16) and 0xFF).toByte(), ((value ushr 24) and 0xFF).toByte())
 
 private fun arm64Movz(offset: Int, register: Int, original: Int): CodeSite {
     fun encode(value: Int) = le32(0x52800000 or (value shl 5) or register)
@@ -46,17 +31,14 @@ private fun arm64Movz(offset: Int, register: Int, original: Int): CodeSite {
 
 private fun thumbMovs8(offset: Int, register: Int, original: Int): CodeSite {
     val opcode = (0x20 or register).toByte()
-    return CodeSite(
-        offset = offset,
-        expected = byteArrayOf(original.toByte(), opcode),
-    ) { length -> byteArrayOf(length.toByte(), opcode) }
+    return CodeSite(offset = offset,
+        expected = byteArrayOf(original.toByte(), opcode)) { length -> byteArrayOf(length.toByte(), opcode) }
 }
 
-private fun thumbMovw(offset: Int, register: Int, original: Int): CodeSite =
-    CodeSite(
-        offset = offset,
-        expected = byteArrayOf(0x4F, 0xF0.toByte(), original.toByte(), register.toByte()),
-    ) { length -> byteArrayOf(0x4F, 0xF0.toByte(), length.toByte(), register.toByte()) }
+private fun thumbMovw(offset: Int, register: Int, original: Int): CodeSite = CodeSite(
+    offset = offset,
+    expected = byteArrayOf(0x4F, 0xF0.toByte(), original.toByte(), register.toByte()),
+) { length -> byteArrayOf(0x4F, 0xF0.toByte(), length.toByte(), register.toByte()) }
 
 private fun x86MovImm32(offset: Int, original: Int, vararg opcodes: Int): CodeSite {
     val prefix = ByteArray(opcodes.size) { opcodes[it].toByte() }
@@ -173,7 +155,7 @@ private fun patchWarpLibrary(spec: AbiSpec, original: ByteArray, replacement: By
             val label = String(sni, Charsets.US_ASCII)
             throw PatchException(
                 "$PATCH: ${spec.path} expected $SNI_OCCURRENCES_PER_LIBRARY occurrences of $label " +
-                    "but found ${positions.size}; this patch targets 1.1.1.1 6.38.12"
+                    "but found ${positions.size}; this patch targets 1.1.1.1 6.38.12",
             )
         }
         positions.forEach { slots += it to sni.size }
@@ -196,14 +178,14 @@ private fun patchWarpLibrary(spec: AbiSpec, original: ByteArray, replacement: By
         val end = site.offset + site.expected.size
         if (site.offset < 0 || end > patched.size) {
             throw PatchException(
-                "$PATCH: ${spec.path} is too short for expected code offset 0x${site.offset.toString(16)}"
+                "$PATCH: ${spec.path} is too short for expected code offset 0x${site.offset.toString(16)}",
             )
         }
         val current = patched.copyOfRange(site.offset, end)
         if (!current.contentEquals(site.expected)) {
             throw PatchException(
                 "$PATCH: ${spec.path} does not match 1.1.1.1 6.38.12 at offset " +
-                    "0x${site.offset.toString(16)} (found ${current.toHex()}, expected ${site.expected.toHex()})"
+                    "0x${site.offset.toString(16)} (found ${current.toHex()}, expected ${site.expected.toHex()})",
             )
         }
         val bytes = site.patch(replacement.size)
@@ -215,8 +197,7 @@ private fun patchWarpLibrary(spec: AbiSpec, original: ByteArray, replacement: By
     return patched
 }
 
-private fun ByteArray.toHex(): String =
-    joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
 @Suppress("unused")
 val bypassSniCensorshipPatch = rawResourcePatch(

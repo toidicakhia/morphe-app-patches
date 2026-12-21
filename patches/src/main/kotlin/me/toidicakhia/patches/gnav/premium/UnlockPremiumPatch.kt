@@ -34,22 +34,17 @@ private fun MutableMethod.firstInstructionIndexMatching(predicate: (Int) -> Bool
     return -1
 }
 
-private fun MutableMethod.collectInstructionMethods(): List<MethodReference> =
-    implementation?.instructions.orEmpty()
-        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+private fun MutableMethod.collectInstructionMethods(): List<MethodReference> = implementation?.instructions.orEmpty()
+    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
 
-private fun MutableMethod.collectInstructionFields(): List<FieldReference> =
-    implementation?.instructions.orEmpty()
-        .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+private fun MutableMethod.collectInstructionFields(): List<FieldReference> = implementation?.instructions.orEmpty()
+    .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
 
 private fun formatConstBit(reg: Int, value: Int): String =
     if (reg < 16) "const/4 v$reg, 0x$value" else "const/16 v$reg, 0x$value"
 
-internal fun requireRegisterCount(
-    method: MutableMethod,
-    minRegisters: Int,
-    label: String = "${method.definingClass}->${method.name}",
-) {
+internal fun requireRegisterCount(method: MutableMethod,
+    minRegisters: Int, label: String = "${method.definingClass}->${method.name}") {
     val actual = method.implementation?.registerCount
         ?: throw PatchException("Missing implementation in $label")
     if (actual < minRegisters) {
@@ -57,11 +52,8 @@ internal fun requireRegisterCount(
     }
 }
 
-internal fun smaliParamRegister(
-    method: MutableMethod,
-    smaliParamIndex: Int,
-    label: String = "${method.definingClass}->${method.name}",
-): Int {
+internal fun smaliParamRegister(method: MutableMethod,
+    smaliParamIndex: Int, label: String = "${method.definingClass}->${method.name}"): Int {
     val impl = method.implementation
         ?: throw PatchException("Missing implementation in $label")
     val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
@@ -83,11 +75,8 @@ internal fun smaliParamRegister(
     return reg
 }
 
-internal fun requireParamRegisterBelow16(
-    method: MutableMethod,
-    smaliParamIndex: Int,
-    label: String = "${method.definingClass}->${method.name}",
-) {
+internal fun requireParamRegisterBelow16(method: MutableMethod,
+    smaliParamIndex: Int, label: String = "${method.definingClass}->${method.name}") {
     val reg = smaliParamRegister(method, smaliParamIndex, label)
     if (reg >= 16) {
         throw PatchException(
@@ -128,9 +117,11 @@ internal fun requireFirstInsnHoldsThisInV0(method: MutableMethod) {
     val insn0 = impl.instructions.firstOrNull()
         ?: throw PatchException("Empty method body in ${method.definingClass}->${method.name}")
     val thisReg = smaliParamRegister(method, 0)
-    val movesThisToV0 = (insn0.opcode == Opcode.MOVE_OBJECT ||
-        insn0.opcode == Opcode.MOVE_OBJECT_FROM16 ||
-        insn0.opcode == Opcode.MOVE_OBJECT_16) &&
+    val movesThisToV0 = (
+        insn0.opcode == Opcode.MOVE_OBJECT ||
+            insn0.opcode == Opcode.MOVE_OBJECT_FROM16 ||
+            insn0.opcode == Opcode.MOVE_OBJECT_16
+        ) &&
         (insn0 as? TwoRegisterInstruction)?.let { it.registerA == 0 && it.registerB == thisReg } == true
     val alreadyThisInV0 = thisReg == 0 &&
         !(insn0.opcode.setsRegister() && (insn0 as? OneRegisterInstruction)?.registerA == 0)
@@ -141,12 +132,8 @@ internal fun requireFirstInsnHoldsThisInV0(method: MutableMethod) {
     }
 }
 
-internal fun injectNullSafeStringEmptyCheck(
-    method: MutableMethod,
-    ownerType: String,
-    fieldName: String,
-    presentLabel: String,
-) {
+internal fun injectNullSafeStringEmptyCheck(method: MutableMethod, ownerType: String,
+    fieldName: String, presentLabel: String) {
     requireRegisterCount(method, 1)
     requireParamRegisterBelow16(method, 0)
     method.addInstructions(
@@ -186,160 +173,57 @@ internal fun neutralizeFileDelete(method: MutableMethod): Int {
     return fileDeleteIdx
 }
 
-private val INVOKE_OR_FILLED_NEW_ARRAY_OPCODES = setOf(
-    Opcode.INVOKE_VIRTUAL,
-    Opcode.INVOKE_SUPER,
-    Opcode.INVOKE_DIRECT,
-    Opcode.INVOKE_STATIC,
-    Opcode.INVOKE_INTERFACE,
-    Opcode.INVOKE_VIRTUAL_RANGE,
-    Opcode.INVOKE_SUPER_RANGE,
-    Opcode.INVOKE_DIRECT_RANGE,
-    Opcode.INVOKE_STATIC_RANGE,
-    Opcode.INVOKE_INTERFACE_RANGE,
-    Opcode.INVOKE_POLYMORPHIC,
-    Opcode.INVOKE_POLYMORPHIC_RANGE,
-    Opcode.INVOKE_CUSTOM,
-    Opcode.INVOKE_CUSTOM_RANGE,
-    Opcode.FILLED_NEW_ARRAY,
-    Opcode.FILLED_NEW_ARRAY_RANGE,
-)
+private val INVOKE_OR_FILLED_NEW_ARRAY_OPCODES = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_SUPER, Opcode.INVOKE_DIRECT,
+    Opcode.INVOKE_STATIC, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_SUPER_RANGE,
+    Opcode.INVOKE_DIRECT_RANGE, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_POLYMORPHIC,
+    Opcode.INVOKE_POLYMORPHIC_RANGE, Opcode.INVOKE_CUSTOM, Opcode.INVOKE_CUSTOM_RANGE,
+    Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE)
 
-private val IF_BRANCH_OPCODES = setOf(
-    Opcode.IF_EQ,
-    Opcode.IF_NE,
-    Opcode.IF_LT,
-    Opcode.IF_GE,
-    Opcode.IF_GT,
-    Opcode.IF_LE,
-    Opcode.IF_EQZ,
-    Opcode.IF_NEZ,
-    Opcode.IF_LTZ,
-    Opcode.IF_GEZ,
-    Opcode.IF_GTZ,
-    Opcode.IF_LEZ,
-)
+private val IF_BRANCH_OPCODES = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT,
+    Opcode.IF_LE, Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
 
 private val GOTO_OPCODES = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
-private val CONST_OPCODES = setOf(
-    Opcode.CONST_4,
-    Opcode.CONST_16,
-    Opcode.CONST,
-    Opcode.CONST_HIGH16,
-    Opcode.CONST_WIDE_16,
-    Opcode.CONST_WIDE_32,
-    Opcode.CONST_WIDE,
-    Opcode.CONST_WIDE_HIGH16,
-    Opcode.CONST_STRING,
-    Opcode.CONST_STRING_JUMBO,
-    Opcode.CONST_CLASS,
-)
+private val CONST_OPCODES = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16,
+    Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16, Opcode.CONST_STRING,
+    Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS)
 
-private val TWO_ADDR_OPCODES = setOf(
-    Opcode.ADD_INT_2ADDR,
-    Opcode.SUB_INT_2ADDR,
-    Opcode.MUL_INT_2ADDR,
-    Opcode.DIV_INT_2ADDR,
-    Opcode.REM_INT_2ADDR,
-    Opcode.AND_INT_2ADDR,
-    Opcode.OR_INT_2ADDR,
-    Opcode.XOR_INT_2ADDR,
-    Opcode.SHL_INT_2ADDR,
-    Opcode.SHR_INT_2ADDR,
-    Opcode.USHR_INT_2ADDR,
-    Opcode.ADD_LONG_2ADDR,
-    Opcode.SUB_LONG_2ADDR,
-    Opcode.MUL_LONG_2ADDR,
-    Opcode.DIV_LONG_2ADDR,
-    Opcode.REM_LONG_2ADDR,
-    Opcode.AND_LONG_2ADDR,
-    Opcode.OR_LONG_2ADDR,
-    Opcode.XOR_LONG_2ADDR,
-    Opcode.SHL_LONG_2ADDR,
-    Opcode.SHR_LONG_2ADDR,
-    Opcode.USHR_LONG_2ADDR,
-    Opcode.ADD_FLOAT_2ADDR,
-    Opcode.SUB_FLOAT_2ADDR,
-    Opcode.MUL_FLOAT_2ADDR,
-    Opcode.DIV_FLOAT_2ADDR,
-    Opcode.REM_FLOAT_2ADDR,
-    Opcode.ADD_DOUBLE_2ADDR,
-    Opcode.SUB_DOUBLE_2ADDR,
-    Opcode.MUL_DOUBLE_2ADDR,
-    Opcode.DIV_DOUBLE_2ADDR,
-    Opcode.REM_DOUBLE_2ADDR,
-)
+private val TWO_ADDR_OPCODES = setOf(Opcode.ADD_INT_2ADDR, Opcode.SUB_INT_2ADDR, Opcode.MUL_INT_2ADDR,
+    Opcode.DIV_INT_2ADDR, Opcode.REM_INT_2ADDR, Opcode.AND_INT_2ADDR, Opcode.OR_INT_2ADDR, Opcode.XOR_INT_2ADDR,
+    Opcode.SHL_INT_2ADDR, Opcode.SHR_INT_2ADDR, Opcode.USHR_INT_2ADDR, Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR,
+    Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR, Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR,
+    Opcode.XOR_LONG_2ADDR, Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR, Opcode.ADD_FLOAT_2ADDR,
+    Opcode.SUB_FLOAT_2ADDR, Opcode.MUL_FLOAT_2ADDR, Opcode.DIV_FLOAT_2ADDR, Opcode.REM_FLOAT_2ADDR,
+    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR,
+    Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR)
 
-private val WIDE_TWO_REG_SOURCE_OPCODES = setOf(
-    Opcode.MOVE_WIDE,
-    Opcode.MOVE_WIDE_FROM16,
-    Opcode.MOVE_WIDE_16,
-    Opcode.NEG_LONG,
-    Opcode.NOT_LONG,
-    Opcode.NEG_DOUBLE,
-    Opcode.LONG_TO_INT,
-    Opcode.LONG_TO_FLOAT,
-    Opcode.LONG_TO_DOUBLE,
-    Opcode.DOUBLE_TO_INT,
-    Opcode.DOUBLE_TO_LONG,
-    Opcode.DOUBLE_TO_FLOAT,
-    Opcode.ADD_LONG_2ADDR,
-    Opcode.SUB_LONG_2ADDR,
-    Opcode.MUL_LONG_2ADDR,
-    Opcode.DIV_LONG_2ADDR,
-    Opcode.REM_LONG_2ADDR,
-    Opcode.AND_LONG_2ADDR,
-    Opcode.OR_LONG_2ADDR,
-    Opcode.XOR_LONG_2ADDR,
-    Opcode.ADD_DOUBLE_2ADDR,
-    Opcode.SUB_DOUBLE_2ADDR,
-    Opcode.MUL_DOUBLE_2ADDR,
-    Opcode.DIV_DOUBLE_2ADDR,
-    Opcode.REM_DOUBLE_2ADDR,
-)
+private val WIDE_TWO_REG_SOURCE_OPCODES = setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+    Opcode.NEG_LONG, Opcode.NOT_LONG, Opcode.NEG_DOUBLE, Opcode.LONG_TO_INT, Opcode.LONG_TO_FLOAT,
+    Opcode.LONG_TO_DOUBLE, Opcode.DOUBLE_TO_INT, Opcode.DOUBLE_TO_LONG, Opcode.DOUBLE_TO_FLOAT, Opcode.ADD_LONG_2ADDR,
+    Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR, Opcode.AND_LONG_2ADDR,
+    Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR, Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR,
+    Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR)
 
-private val WIDE_THREE_REG_SOURCE_B_OPCODES = setOf(
-    Opcode.CMPL_DOUBLE,
-    Opcode.CMPG_DOUBLE,
-    Opcode.CMP_LONG,
-    Opcode.ADD_LONG,
-    Opcode.SUB_LONG,
-    Opcode.MUL_LONG,
-    Opcode.DIV_LONG,
-    Opcode.REM_LONG,
-    Opcode.AND_LONG,
-    Opcode.OR_LONG,
-    Opcode.XOR_LONG,
-    Opcode.SHL_LONG,
-    Opcode.SHR_LONG,
-    Opcode.USHR_LONG,
-    Opcode.ADD_DOUBLE,
-    Opcode.SUB_DOUBLE,
-    Opcode.MUL_DOUBLE,
-    Opcode.DIV_DOUBLE,
-    Opcode.REM_DOUBLE,
-)
+private val WIDE_THREE_REG_SOURCE_B_OPCODES = setOf(Opcode.CMPL_DOUBLE, Opcode.CMPG_DOUBLE, Opcode.CMP_LONG,
+    Opcode.ADD_LONG, Opcode.SUB_LONG, Opcode.MUL_LONG, Opcode.DIV_LONG, Opcode.REM_LONG, Opcode.AND_LONG,
+    Opcode.OR_LONG, Opcode.XOR_LONG, Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG, Opcode.ADD_DOUBLE,
+    Opcode.SUB_DOUBLE, Opcode.MUL_DOUBLE, Opcode.DIV_DOUBLE, Opcode.REM_DOUBLE)
 
 private val WIDE_THREE_REG_SOURCE_C_OPCODES =
     WIDE_THREE_REG_SOURCE_B_OPCODES - setOf(Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG)
 
-private fun isMoveResultOpcode(opcode: Opcode): Boolean =
-    opcode == Opcode.MOVE_RESULT ||
-        opcode == Opcode.MOVE_RESULT_WIDE ||
-        opcode == Opcode.MOVE_RESULT_OBJECT
+private fun isMoveResultOpcode(opcode: Opcode): Boolean = opcode == Opcode.MOVE_RESULT ||
+    opcode == Opcode.MOVE_RESULT_WIDE ||
+    opcode == Opcode.MOVE_RESULT_OBJECT
 
-private fun isInvokeOrFilledNewArray(opcode: Opcode): Boolean =
-    opcode in INVOKE_OR_FILLED_NEW_ARRAY_OPCODES
+private fun isInvokeOrFilledNewArray(opcode: Opcode): Boolean = opcode in INVOKE_OR_FILLED_NEW_ARRAY_OPCODES
 
 private fun isPreservedConstOpcode(opcode: Opcode): Boolean =
     opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST
 
-private fun isCodeBranchOpcode(opcode: Opcode): Boolean =
-    opcode in GOTO_OPCODES || opcode in IF_BRANCH_OPCODES
+private fun isCodeBranchOpcode(opcode: Opcode): Boolean = opcode in GOTO_OPCODES || opcode in IF_BRANCH_OPCODES
 
-private fun wideIf(reg: Int, wide: Boolean): List<Int> =
-    if (wide) listOf(reg, reg + 1) else listOf(reg)
+private fun wideIf(reg: Int, wide: Boolean): List<Int> = if (wide) listOf(reg, reg + 1) else listOf(reg)
 
 private fun instructionDefs(insn: Instruction): Set<Int> {
     val op = insn.opcode
@@ -562,13 +446,8 @@ internal fun neutralizeForcedSignOutWipe(method: MutableMethod, l86Type: String)
         }
     }
 
-    val liveAfterCurrent = computeLiveOutAfterRange(
-        insns = insns,
-        offsets = offsets,
-        offsetToIndex = offsetToIndex,
-        tryBlocks = impl.tryBlocks,
-        rangeEnd = rangeEnd,
-    ).toMutableSet()
+    val liveAfterCurrent = computeLiveOutAfterRange(insns = insns, offsets = offsets, offsetToIndex = offsetToIndex,
+        tryBlocks = impl.tryBlocks, rangeEnd = rangeEnd).toMutableSet()
 
     val preservedConsts = HashSet<Int>()
     for (idx in rangeEnd downTo rangeStart) {
@@ -626,9 +505,7 @@ val gnavUnlockPremiumPatch = bytecodePatch(
         val of6Type = hg1Ctor.parameterTypes[1].toString()
 
         val il8Ctor = parserMethods.firstOrNull { mr ->
-            mr.name == "<init>" &&
-                mr.parameterTypes.size == 2 &&
-                mr.parameterTypes[1].toString() == "Ljava/lang/Long;"
+            mr.name == "<init>" && mr.parameterTypes.size == 2 && mr.parameterTypes[1].toString() == "Ljava/lang/Long;"
         } ?: throw PatchException("Failed to locate VoiceReplyAccess constructor in $si3Type")
         val il8Type = il8Ctor.definingClass
         val rl8Type = il8Ctor.parameterTypes[0].toString()
@@ -811,12 +688,8 @@ val gnavUnlockPremiumPatch = bytecodePatch(
         val gm8TokenField = voiceTokenCheckMethod.collectInstructionFields().firstOrNull { fr ->
             fr.definingClass == gm8Type && fr.type == "Ljava/lang/String;"
         } ?: throw PatchException("Missing token field on $gm8Type")
-        injectNullSafeStringEmptyCheck(
-            method = voiceTokenCheckMethod,
-            ownerType = gm8Type,
-            fieldName = gm8TokenField.name,
-            presentLabel = "token_present",
-        )
+        injectNullSafeStringEmptyCheck(method = voiceTokenCheckMethod, ownerType = gm8Type,
+            fieldName = gm8TokenField.name, presentLabel = "token_present")
 
         val mn5Class = mutableClassDefBy(voiceTokenCheckMethod.definingClass)
         val voiceTokenClearMethod = mn5Class.methods.singleOrNull { m ->
@@ -899,12 +772,8 @@ val gnavUnlockPremiumPatch = bytecodePatch(
         val xx9TicketField = zeppRefreshMethod.collectInstructionFields().firstOrNull { fr ->
             fr.definingClass == xx9Type && fr.type == "Ljava/lang/String;"
         } ?: throw PatchException("Missing ticket field on $xx9Type")
-        injectNullSafeStringEmptyCheck(
-            method = zeppRefreshMethod,
-            ownerType = xx9Type,
-            fieldName = xx9TicketField.name,
-            presentLabel = "ticket_present",
-        )
+        injectNullSafeStringEmptyCheck(method = zeppRefreshMethod, ownerType = xx9Type,
+            fieldName = xx9TicketField.name, presentLabel = "ticket_present")
 
         // 10. MainActivity gates, state initialization, expiry timer, and sign-out wipe guards.
         MainActivityIsPremiumFingerprint.method.returnEarly(true)

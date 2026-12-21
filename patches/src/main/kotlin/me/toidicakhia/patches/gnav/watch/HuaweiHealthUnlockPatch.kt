@@ -21,22 +21,10 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 private const val PACKAGE_MANAGER_TYPE = "Landroid/content/pm/PackageManager;"
 private const val HAS_SIGNING_CERT_DESCRIPTOR =
     "Landroid/content/pm/PackageManager;->hasSigningCertificate(Ljava/lang/String;[BI)Z"
-private val PACKAGE_GUARD_METHODS = setOf(
-    "getPackagesForUid",
-    "getPackageInfo",
-    "getApplicationInfo",
-    "resolveContentProvider",
-)
-private val UNCONDITIONAL_CONTROL_TRANSFER = setOf(
-    Opcode.RETURN_VOID,
-    Opcode.RETURN,
-    Opcode.RETURN_WIDE,
-    Opcode.RETURN_OBJECT,
-    Opcode.THROW,
-    Opcode.GOTO,
-    Opcode.GOTO_16,
-    Opcode.GOTO_32,
-)
+private val PACKAGE_GUARD_METHODS = setOf("getPackagesForUid", "getPackageInfo",
+    "getApplicationInfo", "resolveContentProvider")
+private val UNCONDITIONAL_CONTROL_TRANSFER = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE,
+    Opcode.RETURN_OBJECT, Opcode.THROW, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 @Suppress("unused")
 val gnavUnlockHuaweiHealthPatch = bytecodePatch(
@@ -64,11 +52,7 @@ val gnavUnlockHuaweiHealthPatch = bytecodePatch(
                 totalPatched += patchHuaweiHealthSigningMethod(method)
             }
         }
-        requireMinMatches(
-            "Huawei Health signing certificate checks",
-            totalPatched,
-            minRequired = 6,
-        )
+        requireMinMatches("Huawei Health signing certificate checks", totalPatched, minRequired = 6)
     }
 }
 

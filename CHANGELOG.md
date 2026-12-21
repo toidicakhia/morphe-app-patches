@@ -1,3 +1,17 @@
+## [1.15.9](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.8...v1.15.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **locket:** address full Locket code review findings ([#210](https://github.com/toidicakhia/morphe-app-patches/issues/210)) ([cefb10c](https://github.com/toidicakhia/morphe-app-patches/commit/cefb10c69655253972215872da1ca1bf6ad49a4e))
+* **locket:** remove obsolete microphone and video unmute patches ([e7dc4fd](https://github.com/toidicakhia/morphe-app-patches/commit/e7dc4fd87ee43d2ac4882e3ecc85ed575d04f289))
+* **universal-copy:** support Android 8+ APKM bundle ([894f4dc](https://github.com/toidicakhia/morphe-app-patches/commit/894f4dcbe30f6569a470bb5220e5beb12b5343de))
+
+### ✨ New Features
+
+* **azota:** add Azota Student 9.7.2 patches, MicroG-RE support, and in-app Patches Settings ([#218](https://github.com/toidicakhia/morphe-app-patches/issues/218)) ([d509ed9](https://github.com/toidicakhia/morphe-app-patches/commit/d509ed99f56b6c05d61a7cfce1ba2ac4ad054a21))
+* **shopee:** add Facebook login fix and MicroG-RE support ([#211](https://github.com/toidicakhia/morphe-app-patches/issues/211)) ([d7f9bec](https://github.com/toidicakhia/morphe-app-patches/commit/d7f9bec52e5ff70fbac4f1f3b5395c9505c2b4c9))
+* **shopee:** port Shopee VN Farm assistant, daily check-in, rainwater, and friends patches ([#215](https://github.com/toidicakhia/morphe-app-patches/issues/215)) ([fd3cffe](https://github.com/toidicakhia/morphe-app-patches/commit/fd3cffe34e548f89084f0dd1628053fd9b533547))
+
 ## [1.15.8](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.7...v1.15.8) (2026-12-20)
 
 ### 🐛 Bug Fixes

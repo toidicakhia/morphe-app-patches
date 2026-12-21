@@ -14,32 +14,24 @@ private const val CUSTOM_FONT_MARKER = "html.akira-ui-sans{"
 internal val VALID_UI_FONTS = linkedSetOf("sans", "mono", "pixel")
 internal val VALID_CODE_FONTS = linkedSetOf("jetbrains", "sysmono", "sans")
 
-internal fun isValidUiFont(value: String?): Boolean =
-    value?.trim() in VALID_UI_FONTS
+internal fun isValidUiFont(value: String?): Boolean = value?.trim() in VALID_UI_FONTS
 
-internal fun isValidCodeFont(value: String?): Boolean =
-    value?.trim() in VALID_CODE_FONTS
+internal fun isValidCodeFont(value: String?): Boolean = value?.trim() in VALID_CODE_FONTS
 
 internal const val CUSTOM_FONT_CSS =
     "html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif);--font-font-pixel:var(--font-geist,system-ui,sans-serif)}" +
-            "html.akira-ui-mono{--font-pixel:\"JetBrains Mono\",ui-monospace,monospace;--font-font-pixel:\"JetBrains Mono\",ui-monospace,monospace}" +
-            ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
-            "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
-            "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"
+        "html.akira-ui-mono{--font-pixel:\"JetBrains Mono\",ui-monospace,monospace;--font-font-pixel:\"JetBrains Mono\",ui-monospace,monospace}" +
+        ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
+        "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
+        "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"
 
-internal fun customFontBootstrapSnippet(
-    defaultUi: String = "sans",
-    defaultCode: String = "jetbrains",
-): String {
+internal fun customFontBootstrapSnippet(defaultUi: String = "sans", defaultCode: String = "jetbrains"): String {
     val safeUi = if (defaultUi in VALID_UI_FONTS) defaultUi else "sans"
     val safeCode = if (defaultCode in VALID_CODE_FONTS) defaultCode else "jetbrains"
     return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CUSTOM_FONT}",!1),ru=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_UI}","$safeUi")||"$safeUi"),rc=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_CODE}","$safeCode")||"$safeCode"),u="sans"===ru||"mono"===ru||"pixel"===ru?ru:"$safeUi",d="jetbrains"===rc||"sysmono"===rc||"sans"===rc?rc:"$safeCode";c.toggle("akira-ui-sans",e&&"sans"===u),c.toggle("akira-ui-mono",e&&"mono"===u),c.toggle("akira-code-sysmono",e&&"sysmono"===d),c.toggle("akira-code-sans",e&&"sans"===d)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
-internal fun customFontToggle(
-    defaultUi: String = "sans",
-    defaultCode: String = "jetbrains",
-): AkiraToggleSpec {
+internal fun customFontToggle(defaultUi: String = "sans", defaultCode: String = "jetbrains"): AkiraToggleSpec {
     val safeUi = if (defaultUi in VALID_UI_FONTS) defaultUi else "sans"
     val safeCode = if (defaultCode in VALID_CODE_FONTS) defaultCode else "jetbrains"
     return AkiraToggleSpec(
@@ -119,9 +111,6 @@ val customFontPatch = rawResourcePatch(
 
         CssWorkspace.appendToPrimaryStylesheet(this, CUSTOM_FONT_MARKER, CUSTOM_FONT_CSS)
         JsChunkWorkspace.registerToggle(customFontToggle(resolvedUi, resolvedCode))
-        JsChunkWorkspace.registerBootstrapSnippet(
-            "customFont",
-            customFontBootstrapSnippet(resolvedUi, resolvedCode),
-        )
+        JsChunkWorkspace.registerBootstrapSnippet("customFont", customFontBootstrapSnippet(resolvedUi, resolvedCode))
     }
 }

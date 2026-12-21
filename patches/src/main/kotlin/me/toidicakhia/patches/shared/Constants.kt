@@ -23,9 +23,9 @@ object Constants {
                 version = "5.5.0",
                 versionCode = 289,
                 minSdk = 32,
-                description = "Requires Android 12L+."
-            )
-        )
+                description = "Requires Android 12L+.",
+            ),
+        ),
     )
 
     // EZVIZ 7.6.12.1208 (version code 2280) and 7.6.11.1125 (version code
@@ -43,14 +43,14 @@ object Constants {
             AppTarget(
                 version = "7.6.12.1208",
                 versionCode = 2280,
-                minSdk = 28
+                minSdk = 28,
             ),
             AppTarget(
                 version = "7.6.11.1125",
                 versionCode = 2236,
-                minSdk = 28
-            )
-        )
+                minSdk = 28,
+            ),
+        ),
     )
 
     // EZVIZ 7.6.11.1125 (version code 2236), also distributed as an XAPK
@@ -65,9 +65,9 @@ object Constants {
             AppTarget(
                 version = "7.6.11.1125",
                 versionCode = 2236,
-                minSdk = 28
-            )
-        )
+                minSdk = 28,
+            ),
+        ),
     )
 
     // HTTP Sniffer 3.1.1-ad_mob (version code 186), distributed as an APKCube
@@ -86,9 +86,9 @@ object Constants {
             AppTarget(
                 version = "3.1.1-ad_mob",
                 versionCode = 186,
-                minSdk = 29
-            )
-        )
+                minSdk = 29,
+            ),
+        ),
     )
 
     // TeraBox 4.31.0 (version code 714), distributed as an XAPK bundle
@@ -99,20 +99,20 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x226DF6,
         signatures = setOf(
-            "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993"
+            "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993",
         ),
         targets = listOf(
             AppTarget(
                 version = "4.31.0",
                 versionCode = 714,
-                minSdk = 23
-            )
-        )
+                minSdk = 23,
+            ),
+        ),
     )
 
-    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK.
-    // The signing certificate is unchanged and every fingerprint was verified
-    // against its base APK (SHA-256
+    // Universal Copy 8.0.2 (version code 116), distributed as an XAPK
+    // (Android 12L+). The signing certificate is unchanged and every
+    // fingerprint was verified against its base APK (SHA-256
     // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
@@ -120,37 +120,40 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x4B5CBA,
         signatures = setOf(
-            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8"
+            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8",
         ),
         targets = listOf(
             AppTarget(
                 version = "8.0.2",
                 versionCode = 116,
-                minSdk = 32
-            )
-        )
+                minSdk = 32,
+            ),
+        ),
     )
 
-    // Universal Copy 8.0.2 (version code 116) distributed as an APKM bundle
-    // (APKMirror) with a base APK plus arch/density/locale splits. The signing
-    // certificate and version code are unchanged from the XAPK build, and the
-    // fingerprints were verified against the 8.0.2 base APK (SHA-256
-    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b).
+    // Same 8.0.2 build distributed as APKM bundles (APKMirror) with a base APK
+    // plus arch/density/locale splits. The Android 8.0+ bundle (base APK
+    // SHA-256 09f4d7089a00738aa00ff2204069fe9c702f7121e1ec38efece019fd2e392588)
+    // and the Android 12L+ bundle (base APK SHA-256
+    // c4ed959cd1ceead15d1d8b7174ecb2fec04619d56b8a2bb9d3ed84a867ce6d6b) share
+    // byte-identical DEX files with the XAPK build. The signing certificate and
+    // version code are unchanged, and every fingerprint was verified against
+    // the Android 8.0+ base APK.
     val UNIVERSAL_COPY_APKM_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x4B5CBA,
         signatures = setOf(
-            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8"
+            "b9e533d4e4bab571fb513666d485fbe32a208c02995208812ab5fcbeb9a085d8",
         ),
         targets = listOf(
             AppTarget(
                 version = "8.0.2",
                 versionCode = 116,
-                minSdk = 32
-            )
-        )
+                minSdk = 26,
+            ),
+        ),
     )
 
     // VTVGo 12.12.18 (version code 260950), distributed as XAPK/APKM bundles
@@ -163,15 +166,15 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xDC0000,
         signatures = setOf(
-            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227",
         ),
         targets = listOf(
             AppTarget(
                 version = "12.12.18",
                 versionCode = 260950,
-                minSdk = 32
-            )
-        )
+                minSdk = 32,
+            ),
+        ),
     )
 
     // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
@@ -188,16 +191,16 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFFB000,
         signatures = setOf(
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16",
         ),
         targets = listOf(
             AppTarget(
                 version = "2.6.2",
                 versionCode = 688,
                 minSdk = 27,
-                description = "Requires Android 8.1+."
-            )
-        )
+                description = "Requires Android 8.1+.",
+            ),
+        ),
     )
 
     // WeDJ 1.1.4.5 (version code 1145), distributed as an APKM with arm64-v8a and
@@ -208,16 +211,16 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x007CFC,
         signatures = setOf(
-            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
+            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1",
         ),
         targets = listOf(
             AppTarget(
                 version = "1.1.4.5",
                 versionCode = 1145,
                 minSdk = 33,
-                description = "Requires Android 13+."
-            )
-        )
+                description = "Requires Android 13+.",
+            ),
+        ),
     )
 
     // Proxyman 1.34.0 (version code 75), distributed as an XAPK with a base APK
@@ -235,9 +238,9 @@ object Constants {
             AppTarget(
                 version = "1.34.0",
                 versionCode = 75,
-                minSdk = 32
-            )
-        )
+                minSdk = 32,
+            ),
+        ),
     )
 
     // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
@@ -250,15 +253,15 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x37474F,
         signatures = setOf(
-            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2",
         ),
         targets = listOf(
             AppTarget(
                 version = "7.7.8.345",
                 versionCode = 20261210,
-                minSdk = 32
-            )
-        )
+                minSdk = 32,
+            ),
+        ),
     )
 
     // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
@@ -271,15 +274,15 @@ object Constants {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x37474F,
         signatures = setOf(
-            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2",
         ),
         targets = listOf(
             AppTarget(
                 version = "7.7.8.345",
                 versionCode = 20261210,
-                minSdk = 24
-            )
-        )
+                minSdk = 24,
+            ),
+        ),
     )
 
     // WiFi Master 5.6.7 (version code 2611201), distributed as an APKM
@@ -291,15 +294,15 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x30A0FC,
         signatures = setOf(
-            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af",
         ),
         targets = listOf(
             AppTarget(
                 version = "5.6.7",
                 versionCode = 2611201,
-                minSdk = 23
-            )
-        )
+                minSdk = 23,
+            ),
+        ),
     )
 
     // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
@@ -312,9 +315,9 @@ object Constants {
             AppTarget(
                 version = "6.38.12",
                 versionCode = 5722,
-                minSdk = 24
-            )
-        )
+                minSdk = 24,
+            ),
+        ),
     )
 
     // W3Schools 1.0.12 (version code 900), distributed as an APKS bundle with a
@@ -328,22 +331,22 @@ object Constants {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x04AA6D,
         signatures = setOf(
-            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4",
         ),
         targets = listOf(
             AppTarget(
                 version = "1.0.12",
                 versionCode = 900,
-                minSdk = 24
-            )
-        )
+                minSdk = 24,
+            ),
+        ),
     )
 
-    // Claude 1.261217.19 (version code 26121719), distributed as an XAPK
+    // Claude 1.261218.19 (version code 26121819), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 8.0+). All fingerprints were verified against this exact build
+    // (Android 12L+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // e8c73c156ac839671a11c21516b8f279e745413c7e151c813c08f6493cf844c1).
+    // 62ab17b92577a91cd4a597950338dbcea9ea8510eea91acc0a1f0d99c53682db).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -351,15 +354,15 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xD97757,
         signatures = setOf(
-            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0",
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261217.19",
-                versionCode = 26121719,
-                minSdk = 26
-            )
-        )
+                version = "1.261218.19",
+                versionCode = 26121819,
+                minSdk = 32,
+            ),
+        ),
     )
 
     // QuickEdit Text Editor 1.12.13 (version code 286), distributed as an APKM
@@ -375,15 +378,15 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x5D75FE,
         signatures = setOf(
-            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce",
         ),
         targets = listOf(
             AppTarget(
                 version = "1.12.13",
                 versionCode = 286,
-                minSdk = 24
-            )
-        )
+                minSdk = 24,
+            ),
+        ),
     )
 
     // G Navigation 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
@@ -395,25 +398,25 @@ object Constants {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x1E88E5,
         signatures = setOf(
-            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07",
         ),
         targets = listOf(
             AppTarget(
                 version = "2.9",
                 versionCode = 2148,
-                minSdk = 32
+                minSdk = 32,
             ),
             AppTarget(
                 version = "2.8",
                 versionCode = 2130,
-                minSdk = 32
+                minSdk = 32,
             ),
             AppTarget(
                 version = "2.7",
                 versionCode = 2106,
-                minSdk = 32
-            )
-        )
+                minSdk = 32,
+            ),
+        ),
     )
 
     // NCT 8.5.04 (version code 297), distributed as an XAPK bundle from APKPure
@@ -429,15 +432,15 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x00D3E5,
         signatures = setOf(
-            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f",
         ),
         targets = listOf(
             AppTarget(
                 version = "8.5.04",
                 versionCode = 297,
-                minSdk = 24
-            )
-        )
+                minSdk = 24,
+            ),
+        ),
     )
 
     // Shopee 3.87.12 (version code 38712), distributed as an APKM bundle with
@@ -451,13 +454,36 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFC3810,
         signatures = setOf(
-            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02",
         ),
         targets = listOf(
             AppTarget(
                 version = "3.87.12",
                 versionCode = 38712,
-                minSdk = 23
+                minSdk = 23,
+            ),
+        ),
+    )
+
+    // Azota Student 9.7.2 (version code 124), distributed as an XAPK bundle
+    // with a base APK (azt.azt.apk) plus config.arm64_v8a, config.xxhdpi,
+    // config.en and config.vi splits (Android 8.1+). Verified against base
+    // APK SHA-256
+    // d31b28bfa4f3142a7d3777d6d882a1826dcd43bf737a2ad74ec0b2d87bf92d52.
+    val AZOTA_COMPATIBILITY = Compatibility(
+        name = "Azota Student",
+        packageName = "azt.azt",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x2361AE,
+        signatures = setOf(
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "9.7.2",
+                versionCode = 124,
+                minSdk = 27,
+                description = "Requires Android 8.1+."
             )
         )
     )

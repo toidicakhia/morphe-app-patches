@@ -179,7 +179,6 @@ class LocketCoverRailTest {
     void noCameraOverlayStaticFieldHoldsStrongActivityOrViewReference() throws Exception {
         Class<?>[] overlayClasses = {
                 LocketCoverRail.class,
-                LocketMicrophone.class,
                 LocketZoomPicker.class,
                 LocketTimer.class,
                 LocketDisableHaptics.class,
@@ -206,8 +205,7 @@ class LocketCoverRailTest {
                 }
                 assertFalse(
                         holdsActivityOrView(field.getType(), new HashSet<>()),
-                        overlayClass.getSimpleName() + "." + field.getName()
-                                + " (" + field.getType().getSimpleName()
+                        overlayClass.getSimpleName() + "." + field.getName() + " (" + field.getType().getSimpleName()
                                 + ") must not strongly hold an Activity, View, Window, Dialog, or View-holder");
             }
         }
@@ -216,7 +214,6 @@ class LocketCoverRailTest {
     @Test
     void overlayEntryPointsIgnoreNullActivitySafely() {
         assertDoesNotThrow(() -> LocketCoverRail.install(null));
-        assertDoesNotThrow(() -> LocketMicrophone.installButton(null));
         assertDoesNotThrow(() -> LocketZoomPicker.refresh());
         assertDoesNotThrow(() -> LocketTimer.apply(null));
         assertDoesNotThrow(() -> LocketTimer.refresh(null));
@@ -259,7 +256,6 @@ class LocketCoverRailTest {
             };
             for (StubActivity activity : activities) {
                 assertDoesNotThrow(() -> LocketCoverRail.install(activity));
-                assertDoesNotThrow(() -> LocketMicrophone.installButton(activity));
                 assertDoesNotThrow(() -> LocketZoomPicker.refresh());
                 assertDoesNotThrow(() -> LocketTimer.apply(activity));
                 assertDoesNotThrow(() -> LocketTimer.refresh(activity));

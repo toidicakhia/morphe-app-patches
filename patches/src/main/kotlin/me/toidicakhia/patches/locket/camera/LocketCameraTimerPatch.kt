@@ -49,19 +49,12 @@ val locketCameraTimerPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(
-        locketSettingsInitPatch,
-        locketExtraMenuPatch,
-        locketCameraControlsPatch,
-        locketViewfinderDrawerPatch,
-    )
+    dependsOn(locketSettingsInitPatch, locketExtraMenuPatch, locketCameraControlsPatch, locketViewfinderDrawerPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {}, $SETTINGS->markCameraTimerPatchApplied()V",
-        )
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {}, $SETTINGS->markCameraTimerPatchApplied()V")
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(
             1,

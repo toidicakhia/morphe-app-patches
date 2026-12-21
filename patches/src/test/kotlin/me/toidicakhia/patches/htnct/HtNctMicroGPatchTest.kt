@@ -2,10 +2,10 @@ package me.toidicakhia.patches.htnct
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.shared.gms.*
-import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
+import me.toidicakhia.patches.shared.gms.*
+import org.w3c.dom.Element
 
 class HtNctMicroGPatchTest {
     private fun parseXml(xml: String): org.w3c.dom.Document =
@@ -89,16 +89,11 @@ class HtNctMicroGPatchTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(
-            manifest,
-            "org.microg",
-            permReplacements,
-            "ht.nct",
-            HTNCT_ORIGINAL_CERT_SHA1,
-        )
+        applyMicroGManifestEdits(manifest, "org.microg", permReplacements, "ht.nct", HTNCT_ORIGINAL_CERT_SHA1)
 
         val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
@@ -131,19 +126,15 @@ class HtNctMicroGPatchTest {
             "com.google" to vendor,
             "com.google.android.gms" to "$vendor.android.gms",
             "com.google.android.gms.auth.GOOGLE_SIGN_IN" to
-                    "$vendor.android.gms.auth.GOOGLE_SIGN_IN",
+                "$vendor.android.gms.auth.GOOGLE_SIGN_IN",
         )
         val auths = GmsConstants.AUTHORITIES.associateWith { it.replaceFirst("com.google", vendor) }
 
         assertEquals("$vendor.android.gms", rewriteGmsString("com.google.android.gms", exact, auths))
-        assertEquals(
-            "$vendor.android.gms.auth.GOOGLE_SIGN_IN",
-            rewriteGmsString("com.google.android.gms.auth.GOOGLE_SIGN_IN", exact, auths),
-        )
-        assertEquals(
-            "content://app.revanced.android.gms.phenotype/foo?x=1",
-            rewriteGmsString("content://com.google.android.gms.phenotype/foo?x=1", exact, auths),
-        )
+        assertEquals("$vendor.android.gms.auth.GOOGLE_SIGN_IN",
+            rewriteGmsString("com.google.android.gms.auth.GOOGLE_SIGN_IN", exact, auths))
+        assertEquals("content://app.revanced.android.gms.phenotype/foo?x=1",
+            rewriteGmsString("content://com.google.android.gms.phenotype/foo?x=1", exact, auths))
         assertNull(rewriteGmsString("content://com.example/bar", exact, auths))
         assertNull(rewriteGmsString("ht.nct", exact, auths))
     }

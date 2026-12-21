@@ -11,23 +11,9 @@ import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 private const val PATCH_NAME = "Code syntax theme"
 private const val CODE_THEME_MARKER = "html.akira-code-dracula:not(#_){"
 
-internal data class CodePalette(
-    val id: String,
-    val label: String,
-    val bg: String,
-    val gutterBg: String,
-    val border: String,
-    val accent: String,
-    val text: String,
-    val comment: String,
-    val keyword: String,
-    val string: String,
-    val number: String,
-    val attr: String,
-    val builtin: String,
-    val tag: String,
-    val meta: String,
-)
+internal data class CodePalette(val id: String, val label: String, val bg: String, val gutterBg: String,
+    val border: String, val accent: String, val text: String, val comment: String, val keyword: String,
+    val string: String, val number: String, val attr: String, val builtin: String, val tag: String, val meta: String)
 
 internal val CODE_THEME_PALETTES = listOf(
     CodePalette(
@@ -45,7 +31,7 @@ internal val CODE_THEME_PALETTES = listOf(
         "#50fa7b",
         "#8be9fd",
         "#ff79c6",
-        "#ffb86c"
+        "#ffb86c",
     ),
     CodePalette(
         "tokyo-night",
@@ -62,7 +48,7 @@ internal val CODE_THEME_PALETTES = listOf(
         "#73daca",
         "#2ac3de",
         "#f7768e",
-        "#e0af68"
+        "#e0af68",
     ),
     CodePalette(
         "one-dark",
@@ -79,7 +65,7 @@ internal val CODE_THEME_PALETTES = listOf(
         "#d19a66",
         "#56b6c2",
         "#e06c75",
-        "#e5c07b"
+        "#e5c07b",
     ),
     CodePalette(
         "monokai",
@@ -96,7 +82,7 @@ internal val CODE_THEME_PALETTES = listOf(
         "#a6e22e",
         "#66d9ef",
         "#f92672",
-        "#fd971f"
+        "#fd971f",
     ),
     CodePalette(
         "github-dark",
@@ -113,26 +99,19 @@ internal val CODE_THEME_PALETTES = listOf(
         "#79c0ff",
         "#ffa657",
         "#7ee787",
-        "#d2a8ff"
+        "#d2a8ff",
     ),
 )
 
 internal val VALID_CODE_THEME_PALETTES = CODE_THEME_PALETTES.mapTo(LinkedHashSet()) { it.id }
 internal val VALID_CODE_FONT_SIZES = linkedSetOf("12", "13", "14", "15", "16")
 
-private val CODE_FONT_SIZE_REMS = mapOf(
-    "12" to "0.75rem",
-    "13" to "0.8125rem",
-    "14" to "0.875rem",
-    "15" to "0.9375rem",
-    "16" to "1rem",
-)
+private val CODE_FONT_SIZE_REMS = mapOf("12" to "0.75rem", "13" to "0.8125rem", "14" to "0.875rem",
+    "15" to "0.9375rem", "16" to "1rem")
 
-internal fun isValidCodeThemePalette(value: String?): Boolean =
-    value?.trim() in VALID_CODE_THEME_PALETTES
+internal fun isValidCodeThemePalette(value: String?): Boolean = value?.trim() in VALID_CODE_THEME_PALETTES
 
-internal fun isValidCodeFontSize(value: String?): Boolean =
-    value?.trim() in VALID_CODE_FONT_SIZES
+internal fun isValidCodeFontSize(value: String?): Boolean = value?.trim() in VALID_CODE_FONT_SIZES
 
 internal val CODE_THEME_CSS: String = buildString {
     for (p in CODE_THEME_PALETTES) {
@@ -157,10 +136,7 @@ internal val CODE_THEME_CSS: String = buildString {
     }
 }
 
-internal fun codeThemeBootstrapSnippet(
-    defaultPalette: String = "dracula",
-    defaultSize: String = "13",
-): String {
+internal fun codeThemeBootstrapSnippet(defaultPalette: String = "dracula", defaultSize: String = "13"): String {
     val safePalette = if (defaultPalette in VALID_CODE_THEME_PALETTES) defaultPalette else "dracula"
     val safeSize = if (defaultSize in VALID_CODE_FONT_SIZES) defaultSize else "13"
     val palListJs = CODE_THEME_PALETTES.joinToString(prefix = "[", postfix = "]") { "\"${it.id}\"" }
@@ -168,10 +144,7 @@ internal fun codeThemeBootstrapSnippet(
     return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!1),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
-internal fun codeThemeToggle(
-    defaultPalette: String = "dracula",
-    defaultSize: String = "13",
-): AkiraToggleSpec {
+internal fun codeThemeToggle(defaultPalette: String = "dracula", defaultSize: String = "13"): AkiraToggleSpec {
     val safePalette = if (defaultPalette in VALID_CODE_THEME_PALETTES) defaultPalette else "dracula"
     val safeSize = if (defaultSize in VALID_CODE_FONT_SIZES) defaultSize else "13"
     return AkiraToggleSpec(
@@ -244,9 +217,6 @@ val codeThemePatch = rawResourcePatch(
 
         CssWorkspace.appendToPrimaryStylesheet(this, CODE_THEME_MARKER, CODE_THEME_CSS)
         JsChunkWorkspace.registerToggle(codeThemeToggle(resolvedPalette, resolvedSize))
-        JsChunkWorkspace.registerBootstrapSnippet(
-            "codeTheme",
-            codeThemeBootstrapSnippet(resolvedPalette, resolvedSize),
-        )
+        JsChunkWorkspace.registerBootstrapSnippet("codeTheme", codeThemeBootstrapSnippet(resolvedPalette, resolvedSize))
     }
 }

@@ -30,8 +30,7 @@ import me.toidicakhia.extension.locket.settings.LocketPreferences;
 @SuppressWarnings("unused")
 public final class LocketScreenshotPrivacy {
 
-    private LocketScreenshotPrivacy() {
-    }
+    private LocketScreenshotPrivacy() {}
 
     static boolean shouldSkipClearFlags(boolean biometricLocked) {
         return biometricLocked;

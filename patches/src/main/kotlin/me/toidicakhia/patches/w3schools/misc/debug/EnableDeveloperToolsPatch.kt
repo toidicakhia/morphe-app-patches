@@ -21,9 +21,7 @@ private val MAP_DEBUG_OVERLAY_REGEX = Regex(
     """(debugMap:)("true"===$IDENT)(,isReturningFromCurriculum:)""",
 )
 
-internal fun enableDeveloperToolsToggle(
-    mapDebugDefault: Boolean = false,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun enableDeveloperToolsToggle(mapDebugDefault: Boolean = false): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
     title = "Developer tools",
     description = "Show Billing Debug and Developer Console in Settings, plus optional Phaser map debug",
@@ -41,17 +39,10 @@ internal fun enableDeveloperToolsToggle(
 
 internal val ENABLE_DEV_TOOLS_TOGGLE: AkiraToggleSpec = enableDeveloperToolsToggle()
 
-internal fun enableDeveloperToolsRules(
-    mapDebugDefault: Boolean = false,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
-        defaultEnabled = true,
-    )
-    val mapDebugCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
-        defaultEnabled = mapDebugDefault,
-    )
+internal fun enableDeveloperToolsRules(mapDebugDefault: Boolean = false): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_ENABLE_DEV_TOOLS, defaultEnabled = true)
+    val mapDebugCheck = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
+        defaultEnabled = mapDebugDefault)
     return listOf(
         ChunkRule(
             id = "EnableDeveloperTools.debugToolsEnv",

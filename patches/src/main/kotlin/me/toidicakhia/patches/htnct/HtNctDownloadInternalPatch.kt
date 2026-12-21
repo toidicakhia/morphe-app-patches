@@ -40,7 +40,7 @@ internal val htNctDownloadInternalPermissionPatch = resourcePatch {
 val htNctDownloadInternalPatch = bytecodePatch(
     name = "Save downloads to internal storage",
     description = "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
-    default = true
+    default = true,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
     dependsOn(htNctDownloadInternalPermissionPatch)
@@ -88,10 +88,7 @@ val htNctDownloadInternalPatch = bytecodePatch(
         val permissionRegister =
             (requestMethod.implementation?.instructions?.get(permissionStringIndex) as? OneRegisterInstruction)
                 ?.registerA ?: throw PatchException("Permission request string has no register.")
-        requestMethod.replaceInstruction(
-            permissionStringIndex,
-            "sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I",
-        )
+        requestMethod.replaceInstruction(permissionStringIndex, "sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I")
         requestMethod.addInstructions(
             permissionStringIndex + 1,
             """
@@ -125,9 +122,6 @@ val htNctDownloadInternalPatch = bytecodePatch(
             throw PatchException("Expected move-result after storage note permission check.")
         }
         val noteResultRegister = (noteResultInstruction as OneRegisterInstruction).registerA
-        grantedMethod.replaceInstruction(
-            noteResultIndex,
-            BuilderInstruction11n(Opcode.CONST_4, noteResultRegister, 1),
-        )
+        grantedMethod.replaceInstruction(noteResultIndex, BuilderInstruction11n(Opcode.CONST_4, noteResultRegister, 1))
     }
 }
