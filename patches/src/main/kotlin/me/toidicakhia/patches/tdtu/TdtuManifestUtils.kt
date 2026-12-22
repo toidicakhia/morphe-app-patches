@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.tdtu
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import org.w3c.dom.Document
 import org.w3c.dom.Element

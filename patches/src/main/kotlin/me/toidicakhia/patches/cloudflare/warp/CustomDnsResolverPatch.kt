@@ -1,9 +1,10 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -33,7 +34,7 @@ private fun parseHostname(value: String?): String? {
 }
 
 @Suppress("unused")
-val customDnsResolverPatch = bytecodePatch(
+val customDnsResolverPatch = patch(
     name = PATCH,
     description = "Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.",
     default = false,

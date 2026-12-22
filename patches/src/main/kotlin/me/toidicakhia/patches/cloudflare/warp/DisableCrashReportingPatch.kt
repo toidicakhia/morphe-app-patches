@@ -1,9 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
@@ -13,7 +13,7 @@ private const val HANDLER_WRAPPER = "Lcom/cloudflare/app/domain/bugreporting/Unc
 private const val ZENDESK_SERVICE = "Lcom/cloudflare/app/domain/bugreporting/zendesk/ZendeskService;"
 
 @Suppress("unused")
-val disableCrashReportingPatch = bytecodePatch(
+val disableCrashReportingPatch = patch(
     name = PATCH,
     description = "Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points.",
     default = true,
@@ -37,7 +37,7 @@ val disableCrashReportingPatch = bytecodePatch(
         if (delegateIndex < 0) {
             throw PatchException("$PATCH: delegate handler field load not found")
         }
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             "goto :cond_69",
             ExternalLabel("cond_69", delegateIndex),

@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.tdtu.system
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 import org.w3c.dom.Document
@@ -12,7 +13,7 @@ internal fun applyDisableImpellerManifest(doc: Document) {
 }
 
 @Suppress("unused")
-val tdtuDisableImpellerPatch = resourcePatch(
+val tdtuDisableImpellerPatch = patch(
     name = "Disable Impeller renderer",
     description = "Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices.",
     default = false,

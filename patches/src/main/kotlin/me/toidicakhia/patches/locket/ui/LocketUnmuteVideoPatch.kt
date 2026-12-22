@@ -20,10 +20,11 @@
 
 package me.toidicakhia.patches.locket.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -33,7 +34,7 @@ import me.toidicakhia.patches.locket.LocketPlayerVolumeFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
-val locketUnmuteVideoPatch = bytecodePatch(name = "Unmute video playback",
+val locketUnmuteVideoPatch = patch(name = "Unmute video playback",
     description = "Plays Locket videos with sound instead of muting them.", default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)

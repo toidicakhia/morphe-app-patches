@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import me.toidicakhia.patches.util.removePermissions
 import org.w3c.dom.Element
@@ -42,7 +43,7 @@ private val AD_ID_PERMISSIONS = setOf(
 )
 
 @Suppress("unused")
-val wifiKeyDisableAdSdkComponentsPatch = resourcePatch(
+val wifiKeyDisableAdSdkComponentsPatch = patch(
     name = "Disable ad SDK components",
     description = "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
     default = true,

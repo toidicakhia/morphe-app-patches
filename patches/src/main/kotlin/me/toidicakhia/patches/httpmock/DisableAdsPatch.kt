@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.httpmock
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 
 @Suppress("unused")
-val disableAdsPatch = bytecodePatch(
+val disableAdsPatch = patch(
     name = "Disable ads",
     description = "Blocks banner, interstitial and rewarded ads and stops ad requests.",
     default = true,

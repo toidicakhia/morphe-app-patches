@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 import me.toidicakhia.patches.shared.gms.CERT_SHA1_HEX
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex

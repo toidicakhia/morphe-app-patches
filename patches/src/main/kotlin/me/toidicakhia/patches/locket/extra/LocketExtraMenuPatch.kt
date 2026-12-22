@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.extra
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -49,7 +50,7 @@ private const val SETTINGS_ROW_METHOD =
  * - Appends a "Locket Extra" row to the Profile -> Support section composable (`Lnj6.invoke`)
  */
 @Suppress("unused")
-internal val locketExtraMenuPatch = bytecodePatch(
+internal val locketExtraMenuPatch = patch(
     description = "Adds the Locket Extra settings screen to the Support section of the profile " +
         "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {

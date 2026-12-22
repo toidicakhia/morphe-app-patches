@@ -1,8 +1,7 @@
 package me.toidicakhia.patches.tdtu.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.tdtu.TDTU_BIT_SETTINGS_MENU
@@ -64,7 +63,7 @@ internal fun applySettingsTileManifest(doc: Document) {
     application.appendChild(service)
 }
 
-internal val tdtuSettingsTileResourcePatch = resourcePatch {
+internal val tdtuSettingsTileResourcePatch = patch {
     compatibleWith(TDTU_COMPATIBILITY)
 
     execute {
@@ -98,7 +97,7 @@ internal fun hookExtraEntryOnNewIntent(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val tdtuSettingsMenuPatch = bytecodePatch(
+val tdtuSettingsMenuPatch = patch(
     name = "Patches settings menu",
     description = "Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.",
     default = true,

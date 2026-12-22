@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.tdtu.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.choiceOption
@@ -55,7 +55,7 @@ internal fun hookM3eOnRequestPermissionsResult(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val tdtuMaterial3ExpressivePatch = bytecodePatch(
+val tdtuMaterial3ExpressivePatch = patch(
     name = "Material 3 Expressive UI",
     description = "Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.",
     default = true,

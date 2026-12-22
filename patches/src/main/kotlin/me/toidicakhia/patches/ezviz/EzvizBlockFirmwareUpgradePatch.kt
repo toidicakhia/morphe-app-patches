@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.ezviz
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 
 @Suppress("unused")
-val ezvizBlockFirmwareUpgradePatch = bytecodePatch(
+val ezvizBlockFirmwareUpgradePatch = patch(
     name = "Block firmware upgrade prompts",
     description = "Blocks device firmware upgrade dialogs and the automatic firmware download service.",
     default = true,

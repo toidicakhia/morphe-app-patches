@@ -5,8 +5,9 @@
 
 package util
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import java.io.File

@@ -1,9 +1,10 @@
 package me.toidicakhia.patches.ezviz
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
@@ -12,7 +13,7 @@ import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 
 @Suppress("unused")
-val ezvizHideShortPlayTabPatch = bytecodePatch(
+val ezvizHideShortPlayTabPatch = patch(
     name = "Hide ShortPlay tab",
     description = "Hides the ShortPlay tab from the bottom navigation bar.",
     default = true,

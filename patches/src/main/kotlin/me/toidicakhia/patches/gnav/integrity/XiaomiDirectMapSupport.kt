@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
@@ -54,7 +54,7 @@ internal data class XiaomiDirectMapSymbols(val directTransportType: String, val 
     val controllerTransportFieldRef: String, val controllerCachedVersionMethodName: String,
     val controllerVersionMethodName: String, val controllerReadyMethodName: String)
 
-internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
+internal fun resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
     lifecycle: XiaomiDirectLifecycleSymbols): XiaomiDirectMapSymbols {
     val directType = symbols.directTransportType
     val directClass = classDefBy(directType)
@@ -538,7 +538,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (sendImpl.registerCount < 6) {
         throw PatchException("Expected >= 6 registers on ${velaClass.type}->${sendMethod.name}, found ${sendImpl.registerCount}")
     }
-    sendMethod.addInstructionsWithLabels(
+    sendMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -565,7 +565,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (sendTileImpl.registerCount < 7) {
         throw PatchException("Expected >= 7 registers on ${velaClass.type}->${sendTileMethod.name}, found ${sendTileImpl.registerCount}")
     }
-    sendTileMethod.addInstructionsWithLabels(
+    sendTileMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -615,7 +615,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (launchImpl.registerCount < 5) {
         throw PatchException("Expected >= 5 registers on ${velaClass.type}->${launchMethod.name}, found ${launchImpl.registerCount}")
     }
-    launchMethod.addInstructionsWithLabels(
+    launchMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -890,7 +890,7 @@ internal fun patchXiaomiDirectMapLauncher(launcherMethod: MutableMethod, mapSymb
         )
     }
 
-    launcherMethod.addInstructionsWithLabels(
+    launcherMethod.addInstructions(
         instanceOfIdx,
         """
             instance-of v$flagReg, v$transportReg, ${mapSymbols.directTransportType}
@@ -925,7 +925,7 @@ internal fun patchXiaomiDirectMapController(controllerMethods: Collection<Mutabl
     if (verImpl.registerCount < 3) {
         throw PatchException("Expected >= 3 registers on $controllerType->${versionMethod.name}, found ${verImpl.registerCount}")
     }
-    versionMethod.addInstructionsWithLabels(
+    versionMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -964,7 +964,7 @@ internal fun patchXiaomiDirectMapController(controllerMethods: Collection<Mutabl
     if (readyImpl.registerCount < 6) {
         throw PatchException("Expected >= 6 registers on $controllerType->${readyMethod.name}, found ${readyImpl.registerCount}")
     }
-    readyMethod.addInstructionsWithLabels(
+    readyMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1033,7 +1033,7 @@ private fun createSyntheticMethod(definingClass: String, name: String, parameter
             ),
         ),
     )
-    method.addInstructionsWithLabels(0, smaliBody)
+    method.addInstructions(0, smaliBody)
     val lastIdx = method.implementation!!.instructions.lastIndex
     method.removeInstruction(lastIdx)
     return method

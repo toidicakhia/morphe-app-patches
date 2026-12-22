@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.choiceOption
 
@@ -18,7 +19,7 @@ private val PROTOCOL_ENUM = mapOf(
 )
 
 @Suppress("unused")
-val tunnelProtocolPatch = bytecodePatch(
+val tunnelProtocolPatch = patch(
     name = PATCH,
     description = "Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.",
     default = false,

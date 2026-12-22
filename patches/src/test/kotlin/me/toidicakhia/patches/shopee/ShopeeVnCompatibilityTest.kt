@@ -19,7 +19,8 @@
  */
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 import java.io.File
 import kotlin.test.Test

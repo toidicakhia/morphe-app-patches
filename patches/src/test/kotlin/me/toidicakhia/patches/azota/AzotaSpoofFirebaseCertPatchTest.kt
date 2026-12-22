@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import kotlin.test.Test
 import kotlin.test.assertEquals

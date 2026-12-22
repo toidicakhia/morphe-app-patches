@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
@@ -23,7 +24,7 @@ private fun hideViewSmali(viewId: Int, useSecondLocal: Boolean): String {
 }
 
 @Suppress("unused")
-val hideUpsellPatch = bytecodePatch(
+val hideUpsellPatch = patch(
     name = PATCH,
     description = "Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact.",
     default = false,
