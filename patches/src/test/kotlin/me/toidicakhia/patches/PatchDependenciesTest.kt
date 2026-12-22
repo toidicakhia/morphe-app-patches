@@ -1,7 +1,8 @@
 package me.toidicakhia.patches
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.ResourcePatch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -317,8 +318,8 @@ class PatchDependenciesTest {
         assertTrue(tdtuUnusedAssetsCleanupPatch in tdtuPrivacyHardeningPatch.dependencies)
 
         val playStoreResourceDep = tdtuDisablePlayStoreUpdatesPatch.dependencies.single()
-        assertTrue(playStoreResourceDep is ResourcePatch)
         assertNull(playStoreResourceDep.name)
+        assertNull(playStoreResourceDep.description)
     }
 
     @Test

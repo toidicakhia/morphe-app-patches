@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +69,7 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  * Disabling the patch restores the stock layout.
  */
 @Suppress("unused")
-val locketCompactCameraPreviewPatch = bytecodePatch(
+val locketCompactCameraPreviewPatch = patch(
     name = "Compact camera layout for cover screens",
     description = "Adapts the camera screen to short cover-screen viewports: the preview " +
         "moves to the left and the capture buttons stack in a side rail so they stay " +

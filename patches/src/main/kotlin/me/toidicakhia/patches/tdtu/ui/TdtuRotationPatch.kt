@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.tdtu.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -81,7 +81,7 @@ internal fun applyRotationAndMultiWindowManifest(doc: Document) {
     }
 }
 
-internal val tdtuRotationManifestResourcePatch = resourcePatch {
+internal val tdtuRotationManifestResourcePatch = patch {
     compatibleWith(TDTU_COMPATIBILITY)
 
     execute {
@@ -116,7 +116,7 @@ internal fun addNoOpSetRequestedOrientation(mainActivityClass: MutableClass) {
 }
 
 @Suppress("unused")
-val tdtuRotationPatch = bytecodePatch(
+val tdtuRotationPatch = patch(
     name = "Unlock screen rotation and multi-window",
     description = "Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op.",
     default = true,

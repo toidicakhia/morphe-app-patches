@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.tdtu
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatch
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.tdtu.system.applyDisableImpellerManifest
 import me.toidicakhia.patches.tdtu.system.tdtuDisableImpellerPatch
@@ -50,8 +51,8 @@ class TdtuSystemPatchesTest {
         assertTrue(tdtuDisablePlayStoreUpdatesPatch.compatibility?.contains(TDTU_COMPATIBILITY) == true)
         assertEquals(1, tdtuDisablePlayStoreUpdatesPatch.dependencies.size)
         val manifestDep = tdtuDisablePlayStoreUpdatesPatch.dependencies.single()
-        assertTrue(manifestDep is ResourcePatch)
         assertNull(manifestDep.name)
+        assertNull(manifestDep.description)
 
         // 3. TdtuDisableImpellerPatch
         assertEquals("Disable Impeller renderer", tdtuDisableImpellerPatch.name)

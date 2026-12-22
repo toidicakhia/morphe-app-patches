@@ -37,9 +37,12 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -206,7 +209,9 @@ public final class M3eCampusScreen implements M3eScreen {
     private M3eColorScheme skillsSyncedScheme;
 
     private List<HandbookSection> handbookSections = new ArrayList<>();
-    private final Set<String> expandedHandbookIds = new HashSet<>();
+    private WebView handbookWebView;
+    private String activeHandbookAnchor = "";
+    private String handbookRenderedSignature = "";
     private boolean loadingHandbook = false;
     private String handbookError = "";
 
@@ -248,6 +253,15 @@ public final class M3eCampusScreen implements M3eScreen {
                         }
                     } else {
                         renderWebViewSubScreen();
+                    }
+                } else if (mode == MODE_HANDBOOK) {
+                    if (handbookWebView != null) {
+                        try {
+                            handbookWebView.onResume();
+                        } catch (Throwable ignored) {
+                        }
+                    } else {
+                        renderHandbook();
                     }
                 }
             }
@@ -293,7 +307,7 @@ public final class M3eCampusScreen implements M3eScreen {
                                 renderHub();
                             } else if (mode == MODE_MOODLE && subContainer != null) {
                                 ensureSkillsRenderer().onOrientationChanged(subContainer);
-                            } else if (mode != MODE_WEBVIEW) {
+                            } else if (mode != MODE_WEBVIEW && mode != MODE_HANDBOOK) {
                                 renderActiveSubScreen();
                             }
                         }
@@ -371,7 +385,8 @@ public final class M3eCampusScreen implements M3eScreen {
             }
             if (root != null) {
                 renderHub();
-                if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE) {
+                if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE
+                        && !(mode == MODE_HANDBOOK && handbookWebView != null)) {
                     renderActiveSubScreen();
                 }
             }
@@ -442,7 +457,8 @@ public final class M3eCampusScreen implements M3eScreen {
         }
 
         handbookSections.clear();
-        expandedHandbookIds.clear();
+        activeHandbookAnchor = "";
+        handbookRenderedSignature = "";
         loadingHandbook = false;
         handbookError = "";
 
@@ -478,6 +494,12 @@ public final class M3eCampusScreen implements M3eScreen {
             } catch (Throwable ignored) {
             }
         }
+        if (handbookWebView != null) {
+            try {
+                handbookWebView.onPause();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     @Override
@@ -508,7 +530,8 @@ public final class M3eCampusScreen implements M3eScreen {
         }
         this.bottomClearancePx = safe;
         applyHubPadding();
-        if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE && subContainer != null) {
+        if (mode != MODE_HUB && mode != MODE_WEBVIEW && mode != MODE_MOODLE
+                && mode != MODE_HANDBOOK && subContainer != null) {
             renderActiveSubScreen();
         }
     }
@@ -519,8 +542,8 @@ public final class M3eCampusScreen implements M3eScreen {
             return;
         }
         this.rawBottomInsetPx = safe;
-        if (mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE) {
-            if (mode == MODE_WEBVIEW) {
+        if (mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE || mode == MODE_HANDBOOK) {
+            if (mode == MODE_WEBVIEW || mode == MODE_HANDBOOK) {
                 updateWebViewInsets();
             } else if (mode == MODE_MOODLE) {
                 if (skillsRenderer != null) {
@@ -541,7 +564,7 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     public boolean isFullScreenSubScreen() {
-        return mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE;
+        return mode == MODE_ID_PASS || mode == MODE_WEBVIEW || mode == MODE_MOODLE || mode == MODE_HANDBOOK;
     }
 
     private void notifyChromeChanged() {
@@ -559,7 +582,7 @@ public final class M3eCampusScreen implements M3eScreen {
         this.topInsetPx = safe;
         applyHubPadding();
         if (mode != MODE_HUB && subContainer != null) {
-            if (mode == MODE_WEBVIEW) {
+            if (mode == MODE_WEBVIEW || mode == MODE_HANDBOOK) {
                 updateWebViewInsets();
             } else if (mode == MODE_MOODLE) {
                 if (skillsRenderer != null) {
@@ -729,6 +752,9 @@ public final class M3eCampusScreen implements M3eScreen {
         drlRenderer.cancelHeroAnimator();
         restoreWindowBrightness();
         qrCountdownView = null;
+        if (mode == MODE_HANDBOOK) {
+            destroyHandbookWebView();
+        }
         if (mode == MODE_WEBVIEW) {
             destroyWebView();
             if (previousMode != MODE_HUB && previousMode != MODE_WEBVIEW) {
@@ -2776,45 +2802,359 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     // -------------------------------------------------------------------------
-    // SUB-SCREEN 6: Student Handbook (native expandable sections)
+    // SUB-SCREEN 6: Student Handbook (continuous M3E HTML V2 reader + TOC)
     // -------------------------------------------------------------------------
 
-    private void openHandbook() {
-        if (!TdtuM3eSession.isLoggedIn()) {
-            if (hostActions != null) {
-                hostActions.openLogin();
+    public static final class HandbookTocEntry {
+        public final String anchorId;
+        public final String title;
+        public final String subtitle;
+        public final int level;
+
+        public HandbookTocEntry(String anchorId, String title, String subtitle, int level) {
+            this.anchorId = anchorId != null ? anchorId : "";
+            this.title = title != null ? title : "";
+            this.subtitle = subtitle != null ? subtitle : "";
+            this.level = level > 0 ? level : 1;
+        }
+    }
+
+    public static boolean isHandbookImageUrl(String url) {
+        if (!M3eScreenKit.isSafeHttpUrl(url)) {
+            return false;
+        }
+        String trimmed = url.trim();
+        int q = trimmed.indexOf('?');
+        if (q >= 0) {
+            trimmed = trimmed.substring(0, q);
+        }
+        int hash = trimmed.indexOf('#');
+        if (hash >= 0) {
+            trimmed = trimmed.substring(0, hash);
+        }
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".png")
+                || lower.endsWith(".jpg")
+                || lower.endsWith(".jpeg")
+                || lower.endsWith(".webp")
+                || lower.endsWith(".gif");
+    }
+
+    private static String allocateHandbookAnchor(String rawAnchor, String fallbackId, Set<String> used) {
+        String base = sanitizeDomId(rawAnchor);
+        if (base.isEmpty()) {
+            String cleanId = sanitizeDomId(fallbackId);
+            base = !cleanId.isEmpty() ? ("hb-" + cleanId) : ("hb-" + (used.size() + 1));
+        }
+        String candidate = base;
+        int suffix = 2;
+        while (used.contains(candidate)) {
+            candidate = base + "-" + suffix++;
+        }
+        used.add(candidate);
+        return candidate;
+    }
+
+    private static String sanitizeDomId(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+                sb.append(c);
             }
+        }
+        return sb.toString();
+    }
+
+    private static String formatHandbookHeading(String label, String title) {
+        String lbl = label != null ? label.trim() : "";
+        String t = title != null ? title.trim() : "";
+        if (lbl.isEmpty()) {
+            return t;
+        }
+        if (t.isEmpty()) {
+            return lbl;
+        }
+        return lbl.endsWith(".") ? (lbl + " " + t) : (lbl + ". " + t);
+    }
+
+    public static List<HandbookTocEntry> buildHandbookToc(List<HandbookSection> sections) {
+        if (sections == null || sections.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<HandbookTocEntry> out = new ArrayList<>();
+        Set<String> used = new HashSet<>();
+        appendHandbookTocEntries(sections, "", 1, used, out);
+        return out;
+    }
+
+    private static void appendHandbookTocEntries(
+            List<HandbookSection> sections,
+            String parentHeading,
+            int depth,
+            Set<String> used,
+            List<HandbookTocEntry> out
+    ) {
+        for (HandbookSection s : sections) {
+            if (s == null) {
+                continue;
+            }
+            String anchor = allocateHandbookAnchor(s.anchor, s.id, used);
+            String heading = formatHandbookHeading(s.label, s.title);
+            int entryLevel = depth <= 1 ? 1 : Math.max(depth, s.level);
+            String displayTitle = depth <= 1 ? heading : ("   " + heading);
+            String subtitle = depth <= 1 ? "" : parentHeading;
+            out.add(new HandbookTocEntry(anchor, displayTitle, subtitle, entryLevel));
+            if (!s.children.isEmpty()) {
+                appendHandbookTocEntries(s.children, heading, depth + 1, used, out);
+            }
+        }
+    }
+
+    public static String buildHandbookDocumentHtml(
+            List<HandbookSection> sections,
+            M3eColorScheme scheme,
+            int bottomPadDp
+    ) {
+        M3eColorScheme cs = scheme != null
+                ? scheme
+                : M3eColorScheme.resolve(null, M3eColorScheme.SCHEME_TDTU_EXPRESSIVE, M3eColorScheme.MODE_DARK, false);
+        String bg = toCssHex(cs.background);
+        String cardBg = toCssHex(cs.surfaceContainerLow);
+        String fg = toCssHex(cs.onSurface);
+        String primary = toCssHex(cs.primary);
+        String pCont = toCssHex(cs.primaryContainer);
+        String onPCont = toCssHex(cs.onPrimaryContainer);
+        String sCont = toCssHex(cs.secondaryContainer);
+        String onSCont = toCssHex(cs.onSecondaryContainer);
+        String outline = toCssHex(cs.outlineVariant);
+        int safePad = Math.max(16, bottomPadDp);
+
+        StringBuilder sb = new StringBuilder(4096);
+        sb.append("<!DOCTYPE html><html><head><meta charset='utf-8'/>")
+                .append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https:; style-src 'unsafe-inline'\"/>")
+                .append("<meta name='viewport' content='width=device-width,initial-scale=1.0'/>")
+                .append("<style>")
+                .append("*{box-sizing:border-box;}")
+                .append("::selection{background:").append(pCont).append(";color:").append(onPCont).append(";}")
+                .append("body{background:").append(bg).append(";color:").append(fg)
+                .append(";margin:0;padding:14px 16px ").append(safePad)
+                .append("px 16px;font-family:sans-serif;font-size:15px;line-height:1.62;word-wrap:break-word;}")
+                .append(".hb-wrap{max-width:720px;margin:0 auto;}")
+                .append(".hb-chapter{background:").append(cardBg)
+                .append(";border-radius:22px;padding:16px;margin-bottom:14px;border:1px solid ").append(outline).append(";}")
+                .append(".hb-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px 0;}")
+                .append(".hb-badge{display:inline-block;flex-shrink:0;padding:3px 10px;border-radius:999px;background:")
+                .append(pCont).append(";color:").append(onPCont)
+                .append(";font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}")
+                .append("h2.hb-title{margin:0;font-size:17px;line-height:1.32;font-weight:700;color:").append(fg).append(";}")
+                .append(".hb-sub{margin-top:16px;padding-top:14px;border-top:1px solid ").append(outline).append(";}")
+                .append("h3.hb-sub-title{margin:0 0 8px 0;font-size:15.5px;line-height:1.35;font-weight:700;color:")
+                .append(fg).append(";display:flex;align-items:baseline;gap:8px;}")
+                .append(".hb-body,.hb-body *{color:").append(fg)
+                .append("!important;background-image:none!important;background-color:transparent!important;border-color:")
+                .append(outline).append("!important;box-shadow:none!important;max-width:100%!important;}")
+                .append(".hb-body div{border-left:none!important;}")
+                .append(".hb-body p{margin:0 0 10px 0;text-align:left!important;}")
+                .append(".hb-body ul,.hb-body ol{margin:4px 0 12px 0;padding-left:20px;}")
+                .append(".hb-body li{margin-bottom:4px;}")
+                .append(".hb-body strong,.hb-body b{color:").append(primary).append("!important;}")
+                .append(".hb-body a,.hb-body a *{color:").append(primary)
+                .append("!important;text-decoration:underline;text-underline-offset:2px;}")
+                .append(".hb-body hr{border:none!important;border-top:1px solid ").append(outline)
+                .append("!important;margin:12px 0!important;}")
+                .append(".hb-body table{width:100%!important;border-collapse:collapse!important;display:block;overflow-x:auto;margin:10px 0;font-variant-numeric:tabular-nums;}")
+                .append(".hb-body thead tr{background-color:").append(pCont).append("!important;}")
+                .append(".hb-body thead th{color:").append(onPCont).append("!important;font-weight:700!important;}")
+                .append(".hb-body td,.hb-body th{border:1px solid ").append(outline)
+                .append("!important;padding:8px 10px!important;vertical-align:top;}")
+                .append(".hb-fig{margin:10px 0 4px 0;padding:0;}")
+                .append(".hb-fig img{max-width:100%!important;height:auto!important;border-radius:14px;display:block;border:1px solid ")
+                .append(outline).append(";}")
+                .append(".hb-link-pill{display:inline-block;padding:8px 14px;border-radius:999px;background:")
+                .append(sCont).append(";color:").append(onSCont)
+                .append("!important;text-decoration:none!important;font-size:13.5px;font-weight:600;margin-top:6px;}")
+                .append("</style></head><body><div class='hb-wrap'>");
+
+        if (sections != null && !sections.isEmpty()) {
+            Set<String> used = new HashSet<>();
+            String openLinkLabel = TdtuM3eStrings.get("handbook_open_link");
+            appendHandbookSectionsHtml(sections, 1, used, openLinkLabel, sb);
+        }
+        sb.append("</div></body></html>");
+        return sb.toString();
+    }
+
+    private static void appendHandbookSectionsHtml(
+            List<HandbookSection> sections,
+            int depth,
+            Set<String> used,
+            String openLinkLabel,
+            StringBuilder sb
+    ) {
+        for (HandbookSection s : sections) {
+            if (s == null) {
+                continue;
+            }
+            String anchor = allocateHandbookAnchor(s.anchor, s.id, used);
+            boolean rootSection = depth <= 1;
+            sb.append("<section id=\"").append(escapeHtmlAttr(anchor))
+                    .append("\" class=\"").append(rootSection ? "hb-chapter" : "hb-sub").append("\">");
+            if (rootSection) {
+                sb.append("<div class=\"hb-head\">");
+                if (!s.label.isEmpty()) {
+                    sb.append("<span class=\"hb-badge\">").append(escapeHtmlAttr(s.label)).append("</span>");
+                }
+                sb.append("<h2 class=\"hb-title\">").append(escapeHtmlAttr(s.title)).append("</h2></div>");
+            } else {
+                sb.append("<h3 class=\"hb-sub-title\">");
+                if (!s.label.isEmpty()) {
+                    sb.append("<span class=\"hb-badge\">").append(escapeHtmlAttr(s.label)).append("</span>");
+                }
+                sb.append("<span>").append(escapeHtmlAttr(s.title)).append("</span></h3>");
+            }
+            if (!s.htmlContent.trim().isEmpty()) {
+                String safeBody = M3eScreenKit.sanitizeArticleHtml(
+                        M3eScreenKit.resolveArticleRelativeUrls(s.htmlContent));
+                sb.append("<div class=\"hb-body\">").append(safeBody).append("</div>");
+            }
+            if (!s.linkUrl.isEmpty()) {
+                if (isHandbookImageUrl(s.linkUrl)) {
+                    sb.append("<figure class=\"hb-fig\"><img src=\"").append(escapeHtmlAttr(s.linkUrl))
+                            .append("\" loading=\"lazy\" alt=\"").append(escapeHtmlAttr(s.title))
+                            .append("\"/></figure>");
+                } else if (M3eScreenKit.isSafeHttpUrl(s.linkUrl)) {
+                    sb.append("<p><a class=\"hb-link-pill\" href=\"").append(escapeHtmlAttr(s.linkUrl))
+                            .append("\">").append(escapeHtmlAttr(openLinkLabel)).append("</a></p>");
+                }
+            }
+            if (!s.children.isEmpty()) {
+                appendHandbookSectionsHtml(s.children, depth + 1, used, openLinkLabel, sb);
+            }
+            sb.append("</section>");
+        }
+    }
+
+    private static String toCssHex(int argb) {
+        return String.format(Locale.US, "#%06X", (0xFFFFFF & argb));
+    }
+
+    private static String escapeHtmlAttr(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
+    private static String computeHandbookSignature(List<HandbookSection> sections, M3eColorScheme cs) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(cs != null ? (cs.background + "|" + cs.primary + "|" + cs.onSurface + "|" + cs.surfaceContainerLow) : "default");
+        sb.append("|").append(TdtuM3eStrings.getLanguage()).append("|");
+        appendHandbookSig(sections, sb);
+        return sb.toString();
+    }
+
+    private static void appendHandbookSig(List<HandbookSection> sections, StringBuilder sb) {
+        if (sections == null) {
             return;
         }
+        for (HandbookSection s : sections) {
+            if (s == null) {
+                continue;
+            }
+            sb.append(s.id).append(':').append(s.anchor).append(':').append(s.label).append(':')
+                    .append(s.title.hashCode()).append(':').append(s.htmlContent.hashCode()).append(':')
+                    .append(s.linkUrl.hashCode()).append(';');
+            appendHandbookSig(s.children, sb);
+        }
+    }
+
+    public void openHandbook() {
         ensureBuilt();
         previousMode = MODE_HUB;
         mode = MODE_HANDBOOK;
         switchToSubContainer();
+        notifyChromeChanged();
         renderHandbook();
         loadHandbook(false);
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     private void renderHandbook() {
         if (subContainer == null) {
             return;
         }
+        String sig = computeHandbookSignature(handbookSections, scheme);
+        if (!handbookSections.isEmpty() && handbookWebView != null
+                && handbookWebView.getParent() != null && sig.equals(handbookRenderedSignature)) {
+            return;
+        }
+        destroyHandbookWebView();
+        subContainer.removeAllViews();
         subContainer.setBackgroundColor(scheme.background);
-        LinearLayout content = createSubScrollContent(
-                TdtuM3eStrings.get("handbook_title"),
-                createHeaderIconBtn(M3eIcons.Icon.REFRESH, TdtuM3eStrings.get("fab_refresh"),
-                        new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                loadHandbook(true);
-                            }
-                        })
-        );
+
+        final LinearLayout shell = M3eComponents.col(activity);
+        shell.setPadding(0, topInsetPx, 0, rawBottomInsetPx);
+
+        LinearLayout topBar = M3eComponents.hRow(activity);
+        topBar.setBackgroundColor(scheme.surfaceContainerLow);
+        int barPad = M3eComponents.dp(activity, 6);
+        topBar.setPadding(barPad, barPad, barPad, barPad);
+        topBar.addView(createHeaderIconBtn(M3eIcons.Icon.BACK, TdtuM3eStrings.get("back"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        closeSubScreen();
+                    }
+                }));
+
+        TextView titleTv = M3eTypography.text(
+                activity, TdtuM3eStrings.get("handbook_title"), M3eTypography.Role.TITLE_MEDIUM, scheme.onSurface);
+        titleTv.setSingleLine(true);
+        titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        topBar.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (!handbookSections.isEmpty()) {
+            topBar.addView(createHeaderIconBtn(M3eIcons.Icon.LIST, TdtuM3eStrings.get("handbook_toc"),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            openHandbookTocSheet();
+                        }
+                    }));
+        }
+        topBar.addView(createHeaderIconBtn(M3eIcons.Icon.REFRESH, TdtuM3eStrings.get("fab_refresh"),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        loadHandbook(true);
+                    }
+                }));
+        shell.addView(topBar, M3eComponents.matchWrap());
+
         if (loadingHandbook && handbookSections.isEmpty()) {
-            content.addView(buildLoadingState());
+            LinearLayout box = M3eComponents.col(activity);
+            int p = M3eComponents.dp(activity, 16);
+            box.setPadding(p, p, p, p);
+            box.addView(buildLoadingState());
+            shell.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            subContainer.addView(shell, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return;
         }
         if (handbookSections.isEmpty()) {
-            content.addView(!handbookError.isEmpty()
+            LinearLayout box = M3eComponents.col(activity);
+            int p = M3eComponents.dp(activity, 16);
+            box.setPadding(p, p, p, p);
+            box.addView(!handbookError.isEmpty()
                     ? buildErrorState(handbookError, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -2822,68 +3162,190 @@ public final class M3eCampusScreen implements M3eScreen {
                 }
             })
                     : buildEmptyState(TdtuM3eStrings.get("handbook_empty")));
+            shell.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            subContainer.addView(shell, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return;
         }
-        M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(activity, scheme);
-        for (HandbookSection section : handbookSections) {
-            addHandbookRow(list, section, 0);
+
+        String html = buildHandbookDocumentHtml(handbookSections, scheme, 28);
+        try {
+            final WebView wv = new WebView(activity);
+            WebSettings settings = wv.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(false);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
+            settings.setAllowFileAccessFromFileURLs(false);
+            settings.setAllowUniversalAccessFromFileURLs(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            }
+            settings.setBuiltInZoomControls(true);
+            settings.setDisplayZoomControls(false);
+            wv.setBackgroundColor(scheme.background);
+            wv.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    String target = (request != null && request.getUrl() != null)
+                            ? request.getUrl().toString() : null;
+                    if (target != null && !target.trim().isEmpty()) {
+                        openExternalBrowser(target);
+                    }
+                    return true;
+                }
+
+                @Override
+                @SuppressWarnings("deprecation")
+                public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                    if (url != null && !url.trim().isEmpty()) {
+                        openExternalBrowser(url);
+                    }
+                    return true;
+                }
+
+                @Override
+                @TargetApi(Build.VERSION_CODES.O)
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    boolean isCurrent = view != null && handbookWebView == view && mode == MODE_HANDBOOK;
+                    if (view != null) {
+                        try {
+                            ViewGroup parent = view.getParent() instanceof ViewGroup
+                                    ? (ViewGroup) view.getParent() : null;
+                            if (parent != null) {
+                                parent.removeView(view);
+                            }
+                            view.destroy();
+                        } catch (Throwable ignored) {
+                        }
+                        if (handbookWebView == view) {
+                            handbookWebView = null;
+                            handbookRenderedSignature = "";
+                        }
+                    }
+                    if (isCurrent) {
+                        LinearLayout errBox = M3eComponents.col(activity);
+                        int p = M3eComponents.dp(activity, 16);
+                        errBox.setPadding(p, p, p, p);
+                        errBox.addView(buildErrorState(TdtuM3eStrings.get("error_generic"),
+                                new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        renderHandbook();
+                                    }
+                                }));
+                        shell.addView(errBox, new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                    }
+                    return true;
+                }
+            });
+            wv.loadDataWithBaseURL("https://mobile-api.tdtu.edu.vn/", html, "text/html", "UTF-8", null);
+            handbookWebView = wv;
+            handbookRenderedSignature = sig;
+            shell.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } catch (Throwable ignored) {
+            shell.addView(buildHandbookFallbackScroll(),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
-        content.addView(list, M3eComponents.matchWrap());
+
+        subContainer.addView(shell, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void addHandbookRow(
-            M3eComponents.SegmentedListContainer list,
-            final HandbookSection section,
-            int depth
-    ) {
-        final String key = section.id + "|" + section.title;
-        final boolean expanded = expandedHandbookIds.contains(key);
+    private ScrollView buildHandbookFallbackScroll() {
+        ScrollView sv = new ScrollView(activity);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout body = M3eComponents.col(activity);
+        int p = M3eComponents.dp(activity, 16);
+        body.setPadding(p, p, p, p + M3eComponents.dp(activity, 20));
+        appendHandbookFallbackRows(body, handbookSections, 0);
+        sv.addView(body, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return sv;
+    }
 
-        LinearLayout row = M3eComponents.col(activity);
-        int leftPad = M3eComponents.dp(activity, 16 + depth * 12);
-        row.setPadding(leftPad, M3eComponents.dp(activity, 14),
-                M3eComponents.dp(activity, 14), M3eComponents.dp(activity, 14));
-
-        LinearLayout head = M3eComponents.hRow(activity);
-        head.addView(M3eTypography.text(
-                activity, section.title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        ImageView chevron = new ImageView(activity);
-        chevron.setImageDrawable(M3eIcons.get(
-                activity, expanded ? M3eIcons.Icon.CHEVRON_DOWN : M3eIcons.Icon.CHEVRON_RIGHT,
-                20f, scheme.onSurfaceVariant));
-        head.addView(chevron, M3eComponents.marginLp(
-                M3eComponents.dp(activity, 20), M3eComponents.dp(activity, 20),
-                M3eComponents.dp(activity, 8), 0, 0, 0));
-        row.addView(head, M3eComponents.matchWrap());
-
-        if (expanded && !section.htmlContent.trim().isEmpty()) {
-            TextView body = M3eTypography.text(activity, "", M3eTypography.Role.BODY_MEDIUM, scheme.onSurfaceVariant);
-            body.setText(fromHtmlSafe(section.htmlContent));
-            body.setMovementMethod(LinkMovementMethod.getInstance());
-            body.setLinkTextColor(scheme.primary);
-            row.addView(body, M3eComponents.marginLp(
+    private void appendHandbookFallbackRows(LinearLayout container, List<HandbookSection> sections, int depth) {
+        for (HandbookSection s : sections) {
+            if (s == null) {
+                continue;
+            }
+            String heading = formatHandbookHeading(s.label, s.title);
+            TextView tv = M3eTypography.text(
+                    activity, heading,
+                    depth == 0 ? M3eTypography.Role.TITLE_SMALL : M3eTypography.Role.LABEL_LARGE,
+                    scheme.onSurface);
+            container.addView(tv, M3eComponents.marginLp(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    0, M3eComponents.dp(activity, 10), 0, 0));
+                    M3eComponents.dp(activity, depth * 12), M3eComponents.dp(activity, depth == 0 ? 14 : 10), 0, 0));
+            if (!s.htmlContent.trim().isEmpty()) {
+                TextView contentTv = M3eTypography.text(
+                        activity, "", M3eTypography.Role.BODY_MEDIUM, scheme.onSurfaceVariant);
+                contentTv.setText(fromHtmlSafe(s.htmlContent));
+                contentTv.setMovementMethod(LinkMovementMethod.getInstance());
+                contentTv.setLinkTextColor(scheme.primary);
+                container.addView(contentTv, M3eComponents.marginLp(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        M3eComponents.dp(activity, depth * 12), M3eComponents.dp(activity, 4), 0, 0));
+            }
+            if (!s.children.isEmpty()) {
+                appendHandbookFallbackRows(container, s.children, depth + 1);
+            }
         }
+    }
 
-        list.addRow(row, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (expanded) {
-                    expandedHandbookIds.remove(key);
-                } else {
-                    expandedHandbookIds.add(key);
+    private void openHandbookTocSheet() {
+        List<HandbookTocEntry> entries = buildHandbookToc(handbookSections);
+        if (entries.isEmpty()) {
+            return;
+        }
+        List<M3eComponents.SheetOption> opts = new ArrayList<>(entries.size());
+        for (HandbookTocEntry entry : entries) {
+            opts.add(new M3eComponents.SheetOption(entry.anchorId, entry.title, entry.subtitle));
+        }
+        M3eComponents.showM3eOptionSheet(
+                activity, scheme, TdtuM3eStrings.get("handbook_toc"), opts, activeHandbookAnchor,
+                new M3eComponents.OnOptionPicked() {
+                    @Override
+                    public void onPicked(M3eComponents.SheetOption option) {
+                        if (option == null) {
+                            return;
+                        }
+                        activeHandbookAnchor = option.value;
+                        scrollHandbookToAnchor(option.value);
+                    }
+                });
+    }
+
+    private void scrollHandbookToAnchor(String anchorId) {
+        if (handbookWebView == null || anchorId == null || anchorId.isEmpty()) {
+            return;
+        }
+        try {
+            String js = "(function(){var el=document.getElementById(" + JSONObject.quote(anchorId)
+                    + ");if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}})();";
+            handbookWebView.evaluateJavascript(js, null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void destroyHandbookWebView() {
+        if (handbookWebView != null) {
+            try {
+                ViewGroup parent = handbookWebView.getParent() instanceof ViewGroup
+                        ? (ViewGroup) handbookWebView.getParent() : null;
+                if (parent != null) {
+                    parent.removeView(handbookWebView);
                 }
-                renderHandbook();
+                handbookWebView.stopLoading();
+                handbookWebView.loadUrl("about:blank");
+                handbookWebView.removeAllViews();
+                handbookWebView.destroy();
+            } catch (Throwable ignored) {
             }
-        });
-
-        if (expanded && !section.children.isEmpty()) {
-            for (HandbookSection child : section.children) {
-                addHandbookRow(list, child, depth + 1);
-            }
+            handbookWebView = null;
         }
+        handbookRenderedSignature = "";
     }
 
     private void loadHandbook(boolean force) {
@@ -3305,6 +3767,7 @@ public final class M3eCampusScreen implements M3eScreen {
         webTitleTv = null;
         webExtBtn = null;
         webProgress = null;
+        destroyHandbookWebView();
     }
 
     // -------------------------------------------------------------------------

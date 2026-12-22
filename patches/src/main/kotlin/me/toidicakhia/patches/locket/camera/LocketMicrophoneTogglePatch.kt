@@ -20,12 +20,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -45,7 +45,7 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 // Locket does not declare RECORD_AUDIO, so the runtime request in
 // LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
 // recordings fail to start on real devices (issue #125).
-internal val locketMicrophonePermissionPatch = resourcePatch {
+internal val locketMicrophonePermissionPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             manifest.addPermission("android.permission.RECORD_AUDIO")
@@ -57,7 +57,7 @@ private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMi
 private const val AUDIO_RECORDER = "Lme/toidicakhia/extension/locket/camera/LocketAudioRecorder;"
 
 @Suppress("unused")
-val locketMicrophoneTogglePatch = bytecodePatch(
+val locketMicrophoneTogglePatch = patch(
     name = "Microphone toggle",
     description = "Adds a microphone mute toggle inside the viewfinder drawer to record " +
         "the next video with or without sound.",

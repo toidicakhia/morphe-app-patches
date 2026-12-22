@@ -233,6 +233,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -806,7 +818,7 @@
     },
     {
       "name": "Bypass SNI censorship",
-      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.",
+      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -838,20 +850,11 @@
         {
           "key": "sniHostname",
           "title": "MASQUE SNI hostname",
-          "description": "Frontable hostname used as the TLS SNI for MASQUE connections (1-30 ASCII characters). The default keeps working with Cloudflare's pinned MASQUE gateway certificate.",
+          "description": "Default frontable hostname built into the patched MASQUE TLS SNI (1-30 ASCII hostname characters). Default www.cloudflare.com works with Cloudflare's pinned MASQUE gateway certificate; other examples include cdnjs.cloudflare.com, imagedelivery.net, static.cloudflareinsights.com, developers.cloudflare.com or any custom hostname. The same value can be changed at runtime from WARP Settings > Advanced > Custom SNI.",
           "required": true,
           "type": "kotlin.String",
           "default": "www.cloudflare.com",
-          "values": {
-            "www.cloudflare.com (default)": "www.cloudflare.com",
-            "cdnjs.cloudflare.com": "cdnjs.cloudflare.com",
-            "imagedelivery.net": "imagedelivery.net",
-            "static.cloudflareinsights.com": "static.cloudflareinsights.com",
-            "developers.cloudflare.com": "developers.cloudflare.com",
-            "blog.cloudflare.com": "blog.cloudflare.com",
-            "speed.cloudflare.com": "speed.cloudflare.com",
-            "dash.cloudflare.com": "dash.cloudflare.com"
-          }
+          "values": null
         }
       ]
     },
@@ -974,12 +977,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1184,6 +1187,38 @@
                 "ARMEABI_V7A": 900,
                 "X86_64": 900,
                 "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass manage-devices gate",
+      "description": "Forces all RolePermissions flags true so parent-device management actions stay enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1918,6 +1953,57 @@
       "options": []
     },
     {
+      "name": "Custom DNS resolver host",
+      "description": "Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "dohResolverHost",
+          "title": "DoH resolver hostname",
+          "description": "Hostname used as the HTTPS DNS endpoint (https://<host>/dns-query). Blank keeps the built-in resolver address.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "dotResolverHost",
+          "title": "DoT resolver hostname",
+          "description": "Hostname used for DNS-over-TLS resolution and TLS hostname verification.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "cloudflare-dns.com",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -2288,12 +2374,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2322,12 +2408,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2371,6 +2457,89 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "De-Googled Maps support",
+      "description": "Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2.9",
+              "versionCodes": {
+                "ARM64_V8A": 2148,
+                "ARMEABI_V7A": 2148,
+                "X86_64": 2148,
+                "X86": 2148
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsPackageName",
+          "title": "Maps package",
+          "description": "The de-Googled Maps clone package G Navigation should use in place of stock Google Maps.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "org.ungoogled.android.apps.maps.microg",
+          "values": {
+            "microG Maps (org.ungoogled.android.apps.maps.microg)": "org.ungoogled.android.apps.maps.microg",
+            "Ungoogled Maps (org.ungoogled.android.apps.maps)": "org.ungoogled.android.apps.maps"
+          }
+        }
+      ]
     },
     {
       "name": "Default quick reaction",
@@ -3106,12 +3275,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3242,6 +3411,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -3367,12 +3548,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3410,6 +3591,38 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable crash reporting",
+      "description": "Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -3639,12 +3852,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3672,6 +3885,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -3876,6 +4101,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -3977,6 +4214,38 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable update nag",
+      "description": "Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Download without login",
@@ -4174,6 +4443,66 @@
       "options": []
     },
     {
+      "name": "Endpoint overrides",
+      "description": "Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "warpEndpoint",
+          "title": "WARP endpoint override",
+          "description": "Optional https:// endpoint written to AppConfiguration.override_warp_endpoint. Blank leaves the server value.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "dohEndpoint",
+          "title": "DoH endpoint override",
+          "description": "Optional https:// endpoint written to AppConfiguration.override_doh_endpoint. Blank leaves the server value.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "apiEndpoint",
+          "title": "API base URL",
+          "description": "Base URL used by the Retrofit API client and base URL interceptor.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://api.cloudflareclient.com",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Extended zoom tap stops",
       "description": "Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra.",
       "default": true,
@@ -4325,12 +4654,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4359,12 +4688,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4563,12 +4892,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4818,6 +5147,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Force Families block type",
+      "description": "Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "familiesBlockType",
+          "title": "Families block type",
+          "description": "Value emitted by the FamiliesBlockTypeStore flowable and used for resolver routing.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "block_malware_adult",
+          "values": {
+            "None": "none",
+            "Block malware": "block_malware",
+            "Block malware + adult content": "block_malware_adult"
+          }
+        }
+      ]
     },
     {
       "name": "Force OkHttp engine",
@@ -5769,6 +6144,38 @@
       "options": []
     },
     {
+      "name": "Hide upsell and referral UI",
+      "description": "Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "High refresh rate",
       "description": "Requests the highest supported Display.Mode matching the current resolution in BridgeActivity.onResume so W3Schools runs at 90Hz/120Hz+ instead of OEM 60Hz throttling. Applied at APK build time (not runtime-toggleable).",
       "default": false,
@@ -5935,6 +6342,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -6317,6 +6736,38 @@
       "options": []
     },
     {
+      "name": "Managed device posture bypass",
+      "description": "Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Material 3 Expressive UI",
       "description": "Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.",
       "default": true,
@@ -6431,6 +6882,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -6544,6 +7007,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -6683,12 +7158,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7106,6 +7581,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -7226,6 +7713,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -7283,6 +7782,52 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Post-quantum toggle",
+      "description": "Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "postQuantum",
+          "title": "Post-quantum support",
+          "description": "Value written to AppConfiguration.postQuantum (p24).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "enabled_with_downgrades",
+          "values": {
+            "Disabled": "disabled",
+            "Enabled": "enabled",
+            "Enabled with downgrades": "enabled_with_downgrades"
+          }
         }
       ]
     },
@@ -7450,6 +7995,38 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quiet VPN notification",
+      "description": "Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -7916,12 +8493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7983,6 +8560,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
             {
               "version": "9.7.2",
               "versionCodes": {
@@ -8374,12 +8963,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8723,6 +9312,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
             {
               "version": "9.7.2",
               "versionCodes": {
@@ -9366,6 +9967,52 @@
       "options": []
     },
     {
+      "name": "Tunnel protocol picker",
+      "description": "Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tunnelProtocol",
+          "title": "Tunnel protocol",
+          "description": "Auto leaves the server-provided protocol untouched; WireGuard or MASQUE overrides the AppConfiguration tunnelProtocol field.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (server default)": "auto",
+            "WireGuard": "wireguard",
+            "MASQUE": "masque"
+          }
+        }
+      ]
+    },
+    {
       "name": "Ultrawide camera",
       "description": "Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.",
       "default": true,
@@ -9585,6 +10232,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -9676,6 +10335,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -9802,6 +10473,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -10193,6 +10876,38 @@
                 "ARMEABI_V7A": 900,
                 "X86_64": 900,
                 "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock managed connection modes",
+      "description": "Clears the managed/administrator lock fields on AppConfiguration so modes and settings stay editable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
               "minSdk": 24,

@@ -1735,6 +1735,7 @@ public final class M3eComponents {
 
         private M3eColorScheme scheme;
         private int selectedIndex = 0;
+        private int tertiaryAccentIndex = -1;
         private OnItemSelected listener;
 
         public ConnectedButtonGroup(Context ctx, M3eColorScheme scheme) {
@@ -1857,7 +1858,9 @@ public final class M3eComponents {
                 if (ic != null) {
                     iv = new ImageView(ctx);
                     iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    btn.addView(iv, marginLp(dp(ctx, 18), dp(ctx, 18), 0, 0, dp(ctx, 4), 0));
+                    int iconSz = dp(ctx, compactFourPlus ? 15 : 18);
+                    int iconGap = dp(ctx, compactFourPlus ? 3 : 4);
+                    btn.addView(iv, marginLp(iconSz, iconSz, 0, 0, iconGap, 0));
                 }
                 TextView tv = M3eTypography.text(ctx, lbl, M3eTypography.Role.LABEL_LARGE, scheme.onSurface);
                 if (compactFourPlus) {
@@ -1908,6 +1911,13 @@ public final class M3eComponents {
             applyStyles(animate, prev);
         }
 
+        public void setTertiaryAccentIndex(int index) {
+            this.tertiaryAccentIndex = index;
+            if (!buttons.isEmpty()) {
+                applyStyles(false, selectedIndex);
+            }
+        }
+
         public void updateTheme(M3eColorScheme newScheme) {
             if (newScheme == null) {
                 return;
@@ -1926,8 +1936,16 @@ public final class M3eComponents {
             for (int i = 0; i < n; i++) {
                 final int idx = i;
                 boolean sel = (i == selectedIndex);
+                boolean isTertiary = (i == tertiaryAccentIndex);
                 final GradientDrawable bg = buttonBgs.get(i);
-                final int targetColor = sel ? scheme.primaryContainer : scheme.surfaceContainerHigh;
+                final int targetColor = isTertiary
+                        ? (sel ? scheme.tertiary : scheme.tertiaryContainer)
+                        : (sel ? scheme.primaryContainer : scheme.surfaceContainerHigh);
+                if (isTertiary && !sel) {
+                    bg.setStroke(Math.max(1, dp(ctx, 1)), M3eColorScheme.withAlpha(scheme.tertiary, 120));
+                } else {
+                    bg.setStroke(0, 0);
+                }
                 final float tl;
                 final float tr;
                 final float br;
@@ -2026,15 +2044,18 @@ public final class M3eComponents {
                     bg.setCornerRadii(c);
                 }
 
-                int fg = sel ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+                int fg = isTertiary
+                        ? (sel ? scheme.onTertiary : scheme.onTertiaryContainer)
+                        : (sel ? scheme.onPrimaryContainer : scheme.onSurfaceVariant);
                 TextView tv = buttonTexts.get(i);
                 tv.setTextColor(fg);
-                tv.setTypeface(M3eTypography.typeface(sel ? 800 : 600));
+                tv.setTypeface(M3eTypography.typeface(sel ? 800 : (isTertiary ? 700 : 600)));
                 ImageView iv = buttonIcons.get(i);
                 if (iv != null && icons.get(i) != null) {
+                    float iconDp = n >= 4 ? 15f : 18f;
                     iv.setImageDrawable(sel
-                            ? M3eIcons.getFilled(ctx, icons.get(i), 18f, fg)
-                            : M3eIcons.get(ctx, icons.get(i), 18f, fg));
+                            ? M3eIcons.getFilled(ctx, icons.get(i), iconDp, fg)
+                            : M3eIcons.get(ctx, icons.get(i), iconDp, fg));
                 }
                 View b = buttons.get(i);
                 b.setSelected(sel);

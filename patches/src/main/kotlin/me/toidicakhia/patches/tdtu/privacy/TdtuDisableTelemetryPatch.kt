@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.tdtu.privacy
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.tdtu.patchLibAppHex
 import me.toidicakhia.patches.tdtu.patchLibAppHexAcrossAbis
@@ -27,7 +28,7 @@ internal fun patchTelemetryAcrossAbis(resolveFile: (String) -> File): Int =
     )
 
 @Suppress("unused")
-val tdtuDisableTelemetryPatch = rawResourcePatch(
+val tdtuDisableTelemetryPatch = patch(
     name = "Disable activity telemetry",
     description = "Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so.",
     default = false,

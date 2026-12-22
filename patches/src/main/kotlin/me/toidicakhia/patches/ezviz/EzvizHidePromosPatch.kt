@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.ezviz
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 
 @Suppress("unused")
-val ezvizHidePromosPatch = bytecodePatch(
+val ezvizHidePromosPatch = patch(
     name = "Hide promos & upsells",
     description = "Blocks value-add popups, cloud trial prompts and the app rating dialog.",
     default = true,

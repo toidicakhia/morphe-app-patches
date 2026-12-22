@@ -193,6 +193,17 @@ public final class AzotaSettings {
         return normalizeLanguage(Locale.getDefault().getLanguage());
     }
 
+    public static void clearExamLogsOnStartup() {
+        if (!isClearExamLogsOnStartupActive()) {
+            return;
+        }
+        try {
+            clearExamLogsNow(null);
+        } catch (Throwable ignored) {
+            // Guard startup/storage edge cases.
+        }
+    }
+
     public static int clearExamLogsNow(Context context) {
         SharedPreferences flutter = getFlutterPrefs(context);
         if (flutter == null) {

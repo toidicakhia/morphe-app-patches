@@ -20,10 +20,9 @@
 
 package me.toidicakhia.patches.locket
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatch
-import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -38,7 +37,7 @@ internal fun locketMarkerPatch(
     default: Boolean = true,
     includeExtraMenu: Boolean = true,
     extraDependencies: List<Patch> = emptyList(),
-): BytecodePatch = bytecodePatch(name = name, description = description, default = default) {
+): Patch = patch(name = name, description = description, default = default) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(category)
     val dependencies = buildList<Patch> {
@@ -65,7 +64,7 @@ internal fun locketConfigTogglePatch(
     markMethod: String,
     default: Boolean = true,
     extraDependencies: List<Patch> = emptyList(),
-): BytecodePatch = locketMarkerPatch(name = name, description = description, category = category,
+): Patch = locketMarkerPatch(name = name, description = description, category = category,
     markMethod = markMethod, default = default,
     includeExtraMenu = true, extraDependencies = listOf(locketConfigConstantsPatch) + extraDependencies)
 
@@ -77,7 +76,7 @@ internal fun locketActivityHookPatch(
     helperClass: String,
     default: Boolean = true,
     extraDependencies: List<Patch> = emptyList(),
-): BytecodePatch = bytecodePatch(name = name, description = description, default = default) {
+): Patch = patch(name = name, description = description, default = default) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(category)
     dependsOn(

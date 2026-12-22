@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
@@ -11,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeyFollowSystemDarkModePatch = bytecodePatch(
+val wifiKeyFollowSystemDarkModePatch = patch(
     name = "Follow system dark mode",
     description = "Removes the forced light-mode override so the app follows the system dark mode setting.",
     default = false,

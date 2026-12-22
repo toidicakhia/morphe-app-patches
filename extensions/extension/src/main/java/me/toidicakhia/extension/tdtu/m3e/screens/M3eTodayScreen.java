@@ -1972,7 +1972,7 @@ public final class M3eTodayScreen implements M3eScreen {
             return new QuickAccessSpec(id, M3eShapes.ShapeType.COOKIE_7, M3eIcons.Icon.DOCUMENT,
                     vi ? "Sổ tay" : "Handbook",
                     scheme.tertiaryContainer, scheme.onTertiaryContainer,
-                    v -> { if (host != null) host.openPortalWebView(TdtuM3eStrings.get("handbook_title"), "https://stdportal.tdtu.edu.vn/"); });
+                    v -> { if (host != null) host.openHandbook(); });
         } else if ("notices".equals(id)) {
             return new QuickAccessSpec(id, M3eShapes.ShapeType.SOFT_BURST, M3eIcons.Icon.BELL,
                     TdtuM3eStrings.get("nav_notices"),
@@ -2351,7 +2351,7 @@ public final class M3eTodayScreen implements M3eScreen {
             addRailItem(row, M3eShapes.ShapeType.SUNNY, M3eIcons.Icon.DOCUMENT,
                     TdtuM3eStrings.isVietnamese() ? "Sổ tay" : "Handbook",
                     scheme.secondaryContainer, scheme.onSecondaryContainer,
-                    v -> { if (host != null) host.openPortalWebView(TdtuM3eStrings.get("handbook_title"), "https://tdtu.edu.vn/"); },
+                    v -> { if (host != null) host.openHandbook(); },
                     null);
             addRailItem(row, M3eShapes.ShapeType.CLOVER_4, M3eIcons.Icon.CLASSIC_APP,
                     TdtuM3eStrings.isVietnamese() ? "Bản cũ" : "Classic",

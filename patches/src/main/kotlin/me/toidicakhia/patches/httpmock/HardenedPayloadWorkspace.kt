@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.httpmock
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Format
@@ -933,7 +934,7 @@ internal object HttpMockPayloadWorkspace {
  * security-check method), re-encrypts with a fresh IV and refreshes the
  * metadata hashes the loader verifies at startup — all in one pass.
  */
-internal val httpMockPayloadWorkspacePatch = rawResourcePatch {
+internal val httpMockPayloadWorkspacePatch = patch {
     execute {
         HttpMockPayloadWorkspace.reset()
     }
@@ -943,9 +944,9 @@ internal val httpMockPayloadWorkspacePatch = rawResourcePatch {
             val options = HttpMockPayloadWorkspace.snapshotEnabledReplacements()
             if (!options.anyEnabled) return@finalize
 
-            val key = get(HARDENING_DIR + "key.bin").readBytes()
-            val payloadFile = get(HARDENING_DIR + "payload.bin")
-            val metadataFile = get(HARDENING_DIR + "metadata.json")
+            val key = resourceFile(HARDENING_DIR + "key.bin").readBytes()
+            val payloadFile = resourceFile(HARDENING_DIR + "payload.bin")
+            val metadataFile = resourceFile(HARDENING_DIR + "metadata.json")
             val payload = payloadFile.readBytes()
             if (key.size != 32 || payload.size < 28) {
                 throw PatchException("HTTP Sniffer: invalid hardening payload")

@@ -44,6 +44,7 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuScheduleAnalytics;
 import me.toidicakhia.extension.tdtu.m3e.qr.M3eQrActionRouter;
+import me.toidicakhia.extension.tdtu.m3e.screens.M3eCampusScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eClassicStudentIdCard;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eExamGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eNoticesScreen;
@@ -1908,6 +1909,131 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void sortTopicsByActivityOrdersByCountUnreadAndLocalizedName() {
+        List<TdtuM3eModels.NoticeTopic> input = Arrays.asList(
+                new TdtuM3eModels.NoticeTopic(1, "Bảo hiểm y tế", "Health Insurance", 7, 0),
+                new TdtuM3eModels.NoticeTopic(2, "Đăng ký môn học", "Course Registration", 97, 1),
+                new TdtuM3eModels.NoticeTopic(3, "Học phí", "Tuition", 14, 0),
+                new TdtuM3eModels.NoticeTopic(4, "Học vụ", "Academic", 14, 3),
+                new TdtuM3eModels.NoticeTopic(5, "Cơ sở vật chất", "Facilities", 7, 0),
+                new TdtuM3eModels.NoticeTopic(2, "Duplicate", "Duplicate", 999, 99),
+                new TdtuM3eModels.NoticeTopic(0, "Invalid", "Invalid", 500, 0),
+                new TdtuM3eModels.NoticeTopic(9, "", "", 500, 0)
+        );
+
+        List<TdtuM3eModels.NoticeTopic> viSorted = TdtuM3eModels.sortTopicsByActivity(input, true);
+        assertEquals(5, viSorted.size());
+        assertEquals(Arrays.asList(2, 4, 3, 1, 5), Arrays.asList(
+                viSorted.get(0).id, viSorted.get(1).id, viSorted.get(2).id, viSorted.get(3).id, viSorted.get(4).id));
+
+        List<TdtuM3eModels.NoticeTopic> enSorted = TdtuM3eModels.sortTopicsByActivity(input, false);
+        assertEquals(5, enSorted.size());
+        assertEquals(Arrays.asList(2, 4, 3, 5, 1), Arrays.asList(
+                enSorted.get(0).id, enSorted.get(1).id, enSorted.get(2).id, enSorted.get(3).id, enSorted.get(4).id));
+
+        assertTrue(TdtuM3eModels.sortTopicsByActivity(null, true).isEmpty());
+        assertTrue(TdtuM3eModels.sortTopicsByActivity(Collections.<TdtuM3eModels.NoticeTopic>emptyList(), false).isEmpty());
+    }
+
+    @Test
+    void selectQuickTopicsPromotesDeepSelectionWithoutReorderingVisibleChips() {
+        List<TdtuM3eModels.NoticeTopic> sorted = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            sorted.add(new TdtuM3eModels.NoticeTopic(i, "Topic " + i, "Topic " + i, 100 - i, 0));
+        }
+
+        List<TdtuM3eModels.NoticeTopic> def = TdtuM3eModels.selectQuickTopics(sorted, 0, 6);
+        assertEquals(6, def.size());
+        assertEquals(Arrays.asList(1, 2, 3, 4, 5, 6), Arrays.asList(
+                def.get(0).id, def.get(1).id, def.get(2).id, def.get(3).id, def.get(4).id, def.get(5).id));
+
+        List<TdtuM3eModels.NoticeTopic> alreadyVisible = TdtuM3eModels.selectQuickTopics(sorted, 4, 6);
+        assertEquals(Arrays.asList(1, 2, 3, 4, 5, 6), Arrays.asList(
+                alreadyVisible.get(0).id, alreadyVisible.get(1).id, alreadyVisible.get(2).id,
+                alreadyVisible.get(3).id, alreadyVisible.get(4).id, alreadyVisible.get(5).id));
+
+        List<TdtuM3eModels.NoticeTopic> promoted = TdtuM3eModels.selectQuickTopics(sorted, 8, 6);
+        assertEquals(6, promoted.size());
+        assertEquals(Arrays.asList(8, 1, 2, 3, 4, 5), Arrays.asList(
+                promoted.get(0).id, promoted.get(1).id, promoted.get(2).id,
+                promoted.get(3).id, promoted.get(4).id, promoted.get(5).id));
+
+        List<TdtuM3eModels.NoticeTopic> missing = TdtuM3eModels.selectQuickTopics(sorted, 999, 6);
+        assertEquals(Arrays.asList(1, 2, 3, 4, 5, 6), Arrays.asList(
+                missing.get(0).id, missing.get(1).id, missing.get(2).id,
+                missing.get(3).id, missing.get(4).id, missing.get(5).id));
+
+        assertTrue(TdtuM3eModels.selectQuickTopics(null, 1, 6).isEmpty());
+        assertTrue(TdtuM3eModels.selectQuickTopics(Collections.<TdtuM3eModels.NoticeTopic>emptyList(), 1, 6).isEmpty());
+        assertTrue(TdtuM3eModels.selectQuickTopics(sorted, 1, 0).isEmpty());
+    }
+
+    @Test
+    void noticesFilterAndNewsStringsAreSymmetricAndEmojiFree() {
+        String[] keys = {
+                "notices_topic_picker_title",
+                "notices_topic_picker_cd",
+                "notices_topic_all_sub",
+                "notices_topic_latest_sub",
+                "notices_topic_count_fmt",
+                "notices_topic_count_unread_fmt",
+                "notices_topic_more_fmt",
+                "news_more_stories",
+                "news_read_cta"
+        };
+        for (String key : keys) {
+            String vi = TdtuM3eStrings.get(key, true);
+            String en = TdtuM3eStrings.get(key, false);
+            assertFalse(vi.trim().isEmpty(), "Empty VI for " + key);
+            assertFalse(en.trim().isEmpty(), "Empty EN for " + key);
+            assertFalse(containsSurrogateEmoji(vi), "Emoji found in VI for " + key);
+            assertFalse(containsSurrogateEmoji(en), "Emoji found in EN for " + key);
+        }
+        String prevLang = TdtuM3eStrings.getLanguage();
+        try {
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
+            assertEquals("14 thông báo", TdtuM3eStrings.format("notices_topic_count_fmt", 14));
+            assertEquals("14 thông báo · 2 chưa đọc", TdtuM3eStrings.format("notices_topic_count_unread_fmt", 14, 2));
+            assertEquals("Tất cả (25)", TdtuM3eStrings.format("notices_topic_more_fmt", 25));
+
+            TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_EN);
+            assertEquals("14 notices", TdtuM3eStrings.format("notices_topic_count_fmt", 14));
+            assertEquals("14 notices · 2 unread", TdtuM3eStrings.format("notices_topic_count_unread_fmt", 14, 2));
+            assertEquals("All (25)", TdtuM3eStrings.format("notices_topic_more_fmt", 25));
+        } finally {
+            TdtuM3eStrings.setLanguage(prevLang);
+        }
+    }
+
+    @Test
+    void tertiarySegmentAccentColorsMeetWcagAcrossAllPalettes() {
+        String[] schemes = {
+                M3eColorScheme.SCHEME_DYNAMIC,
+                M3eColorScheme.SCHEME_TDTU_EXPRESSIVE,
+                M3eColorScheme.SCHEME_BOTANICAL_SAGE,
+                M3eColorScheme.SCHEME_SUNSET_IRIS,
+        };
+        String[] modes = {M3eColorScheme.MODE_DARK, M3eColorScheme.MODE_LIGHT};
+        for (String schemeId : schemes) {
+            for (String mode : modes) {
+                M3eColorScheme s = M3eColorScheme.resolve(null, schemeId, mode, M3eColorScheme.MODE_DARK.equals(mode));
+                String ctx = schemeId + "/" + mode + " ";
+                assertContrastAtLeast(4.5, s.onTertiary, s.tertiary, ctx + "onTertiary/tertiary");
+                assertContrastAtLeast(4.5, s.onTertiaryContainer, s.tertiaryContainer, ctx + "onTertiaryContainer/tertiaryContainer");
+            }
+        }
+    }
+
+    private static boolean containsSurrogateEmoji(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isSurrogate(s.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
     void parseNewsAndDetailHtmlHandleLiveShapeNestedDivsAndRejectUnsafeValues() {
         String newsJson = "["
                 + "{"
@@ -2819,5 +2945,122 @@ class TdtuM3eLogicTest {
         } finally {
             TdtuM3eStrings.setLanguage(prev);
         }
+    }
+
+    @Test
+    void handbookV2ParserExtractsTreeFieldsVisibilityOrderAndLegacyFallback() {
+        String v2Json = "{\"lstSoTaySinhVien\":["
+                + "{\"ID\":22,\"NoiDung\":null,\"level\":1,\"parent_id\":0,\"title\":\"TDTU CALENDAR\","
+                + "\"order_no\":2,\"label\":\"II\",\"anchor\":\"section-2\",\"content_type\":\"html\","
+                + "\"content\":\"<p>Calendar</p>\",\"link_url\":null,\"is_visible\":true,\"Children\":[]},"
+                + "{\"ID\":99,\"level\":1,\"title\":\"HIDDEN\",\"order_no\":0,\"label\":\"X\","
+                + "\"anchor\":\"section-hidden\",\"content\":\"<p>secret</p>\",\"is_visible\":false,\"Children\":[]},"
+                + "{\"ID\":15,\"NoiDung\":null,\"level\":1,\"parent_id\":0,\"title\":\"HƯỚNG DẪN XEM TKB\","
+                + "\"order_no\":1,\"label\":\"I\",\"anchor\":\"section-1\",\"content_type\":\"html\","
+                + "\"content\":null,\"link_url\":null,\"is_visible\":true,\"Children\":["
+                + "  {\"ID\":18,\"level\":2,\"parent_id\":15,\"title\":\"Chọn Đào tạo\",\"order_no\":2,"
+                + "   \"label\":\"2\",\"anchor\":\"section-1-2\",\"content_type\":\"all\","
+                + "   \"content\":\"<p>Step 2</p>\",\"link_url\":\"https://qltd.tdtu.edu.vn/Templates/B2.png\","
+                + "   \"is_visible\":true,\"Children\":[]},"
+                + "  {\"ID\":17,\"level\":2,\"parent_id\":15,\"title\":\"Đăng nhập\",\"order_no\":1,"
+                + "   \"label\":\"1\",\"anchor\":\"section-1-1\",\"content_type\":\"all\","
+                + "   \"content\":\"<p>Step 1</p>\",\"link_url\":\"https://qltd.tdtu.edu.vn/Templates/B1.png\","
+                + "   \"is_visible\":true,\"Children\":[]},"
+                + "  {\"ID\":19,\"level\":2,\"title\":\"Hidden child\",\"order_no\":3,\"is_visible\":false,\"Children\":[]}"
+                + "]}"
+                + "]}";
+
+        List<TdtuM3eModels.HandbookSection> sections = TdtuM3eModels.parseHandbook(v2Json);
+        assertEquals(2, sections.size());
+        assertEquals("15", sections.get(0).id);
+        assertEquals("I", sections.get(0).label);
+        assertEquals("HƯỚNG DẪN XEM TKB", sections.get(0).title);
+        assertEquals("section-1", sections.get(0).anchor);
+        assertEquals(1, sections.get(0).level);
+        assertEquals(1, sections.get(0).orderNo);
+        assertEquals(2, sections.get(0).children.size());
+
+        TdtuM3eModels.HandbookSection step1 = sections.get(0).children.get(0);
+        assertEquals("17", step1.id);
+        assertEquals("1", step1.label);
+        assertEquals("Đăng nhập", step1.title);
+        assertEquals("<p>Step 1</p>", step1.htmlContent);
+        assertEquals("all", step1.contentType);
+        assertEquals("https://qltd.tdtu.edu.vn/Templates/B1.png", step1.linkUrl);
+        assertEquals("18", sections.get(0).children.get(1).id);
+
+        assertEquals("22", sections.get(1).id);
+        assertEquals("<p>Calendar</p>", sections.get(1).htmlContent);
+
+        // Legacy fallback keys still parse cleanly
+        String legacyJson = "{\"lstMenu\":[{\"MenuID\":\"7\",\"TieuDe\":\"Legacy\",\"NoiDung\":\"<p>Hi</p>\"}]}";
+        List<TdtuM3eModels.HandbookSection> legacy = TdtuM3eModels.parseHandbook(legacyJson);
+        assertEquals(1, legacy.size());
+        assertEquals("Legacy", legacy.get(0).title);
+        assertEquals("<p>Hi</p>", legacy.get(0).htmlContent);
+    }
+
+    @Test
+    void handbookTocFlattensSectionsWithUniqueSafeAnchors() {
+        TdtuM3eModels.HandbookSection child1 = new TdtuM3eModels.HandbookSection(
+                "17", "Đăng nhập", "<p>Hi</p>", "1", "section-1-1", 2, 1, "all",
+                "https://qltd.tdtu.edu.vn/Templates/B1.png", Collections.emptyList());
+        TdtuM3eModels.HandbookSection child2 = new TdtuM3eModels.HandbookSection(
+                "18", "Duplicate & Unsafe", "<p>Two</p>", "2", "section-1-1", 2, 2, "html",
+                "", Collections.emptyList());
+        TdtuM3eModels.HandbookSection root1 = new TdtuM3eModels.HandbookSection(
+                "15", "HƯỚNG DẪN", "", "I", "bad 'anchor\" <x>", 1, 1, "html",
+                "", Arrays.asList(child1, child2));
+        TdtuM3eModels.HandbookSection root2 = new TdtuM3eModels.HandbookSection(
+                "22", "TDTU CALENDAR", "<p>Cal</p>", "II", "", 1, 2, "html",
+                "", Collections.emptyList());
+
+        List<M3eCampusScreen.HandbookTocEntry> toc =
+                M3eCampusScreen.buildHandbookToc(Arrays.asList(root1, root2));
+        assertEquals(4, toc.size());
+        assertEquals(1, toc.get(0).level);
+        assertTrue(toc.get(0).title.contains("I") && toc.get(0).title.contains("HƯỚNG DẪN"));
+        assertTrue(toc.get(0).anchorId.matches("[A-Za-z0-9_-]+"));
+        assertEquals("section-1-1", toc.get(1).anchorId);
+        assertEquals(2, toc.get(1).level);
+        assertNotEquals(toc.get(1).anchorId, toc.get(2).anchorId);
+        assertTrue(toc.get(2).anchorId.matches("[A-Za-z0-9_-]+"));
+        assertTrue(toc.get(3).anchorId.matches("[A-Za-z0-9_-]+"));
+    }
+
+    @Test
+    void handbookHtmlBuilderRendersChaptersImagesLinksThemeCssAndSanitizes() {
+        TdtuM3eModels.HandbookSection imgStep = new TdtuM3eModels.HandbookSection(
+                "17", "Bước 1",
+                "<p onclick=\"alert(1)\">Truy cập</p><script>evil()</script>",
+                "1", "section-1-1", 2, 1, "all",
+                "https://qltd.tdtu.edu.vn/Templates/B1.png?v=1", Collections.emptyList());
+        TdtuM3eModels.HandbookSection linkStep = new TdtuM3eModels.HandbookSection(
+                "18", "Cổng thông tin", "<p>Link</p>", "2", "section-1-2", 2, 2, "all",
+                "https://stdportal.tdtu.edu.vn/guide", Collections.emptyList());
+        TdtuM3eModels.HandbookSection badLinkStep = new TdtuM3eModels.HandbookSection(
+                "19", "Bad", "<p>Safe</p>", "3", "section-1-3", 2, 3, "all",
+                "javascript:alert(1)", Collections.emptyList());
+        TdtuM3eModels.HandbookSection chapter = new TdtuM3eModels.HandbookSection(
+                "15", "HƯỚNG DẪN", "", "I", "section-1", 1, 1, "html",
+                "", Arrays.asList(imgStep, linkStep, badLinkStep));
+
+        assertTrue(M3eCampusScreen.isHandbookImageUrl("https://qltd.tdtu.edu.vn/Templates/B1.png?v=1"));
+        assertFalse(M3eCampusScreen.isHandbookImageUrl("https://stdportal.tdtu.edu.vn/guide"));
+        assertFalse(M3eCampusScreen.isHandbookImageUrl("javascript:alert(1).png"));
+
+        M3eColorScheme dark = M3eColorScheme.resolve(
+                null, M3eColorScheme.SCHEME_TDTU_EXPRESSIVE, M3eColorScheme.MODE_DARK, false);
+        String html = M3eCampusScreen.buildHandbookDocumentHtml(Collections.singletonList(chapter), dark, 24);
+
+        assertTrue(html.contains("default-src 'none'; img-src https:; style-src 'unsafe-inline'"));
+        assertTrue(html.contains("id=\"section-1\""));
+        assertTrue(html.contains("id=\"section-1-1\""));
+        assertTrue(html.contains("<img src=\"https://qltd.tdtu.edu.vn/Templates/B1.png?v=1\""));
+        assertTrue(html.contains("href=\"https://stdportal.tdtu.edu.vn/guide\""));
+        assertTrue(html.contains("background-image:none!important"));
+        assertFalse(html.contains("<script"));
+        assertFalse(html.contains("onclick="));
+        assertFalse(html.contains("javascript:alert"));
     }
 }

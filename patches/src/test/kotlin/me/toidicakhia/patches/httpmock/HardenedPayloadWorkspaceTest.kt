@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.httpmock
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory

@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.httpmock
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 
 @Suppress("unused")
-val unlockThemesPatch = bytecodePatch(
+val unlockThemesPatch = patch(
     name = "Unlock themes",
     description = "Unlocks all theme colors and removes theme purchase prompts.",
     default = true,

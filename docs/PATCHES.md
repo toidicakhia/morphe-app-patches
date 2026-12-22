@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.0** (`main`) · **274 patches** across **20 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.0** (`main`) · **287 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -12,10 +12,22 @@
 
 | Patch | Details |
 |---|---|
-| **Bypass SNI censorship** | Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.<br><sub>Options: MASQUE SNI hostname</sub> |
+| **Bypass manage-devices gate** | Forces all RolePermissions flags true so parent-device management actions stay enabled. |
+| **Bypass SNI censorship** | Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.<br><sub>Options: MASQUE SNI hostname</sub> |
+| **Custom DNS resolver host** | Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.<br><sub>Options: DoH resolver hostname, DoT resolver hostname</sub> |
 | **Disable analytics / telemetry** | Disables Cloudflare analytics and Firebase event logging. |
+| **Disable crash reporting** | Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points. |
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
+| **Disable update nag** | Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts. |
+| **Endpoint overrides** | Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.<br><sub>Options: WARP endpoint override, DoH endpoint override, API base URL</sub> |
+| **Force Families block type** | Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.<br><sub>Options: Families block type</sub> |
+| **Hide upsell and referral UI** | Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact. |
+| **Managed device posture bypass** | Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests. |
+| **Post-quantum toggle** | Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.<br><sub>Options: Post-quantum support</sub> |
+| **Quiet VPN notification** | Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet. |
 | **Spoof WARP+ unlimited UI** | Shows every account as WARP+ unlimited. |
+| **Tunnel protocol picker** | Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.<br><sub>Options: Tunnel protocol</sub> |
+| **Unlock managed connection modes** | Clears the managed/administrator lock fields on AppConfiguration so modes and settings stay editable. |
 
 ---
 
@@ -23,7 +35,7 @@
 
 ## <img src="../.github/assets/apps/azt.azt.png" alt="" width="24" height="24"> Azota Student (azt.azt)
 
-**Supported versions:** `9.7.2` (Requires Android 8.1+.)
+**Supported versions:** `9.7.3` (Requires Android 8.1+.), `9.7.2` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -84,10 +96,11 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `2.9`, `2.8`, `2.7`
+**Supported versions:** `3.0`, `2.9`, `2.8`, `2.7`
 
 | Patch | Details |
 |---|---|
+| **De-Googled Maps support** | Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Disable app & watch update prompts** | Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working. |
 | **Disable signature & license verification** | Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
 | **Disable telemetry & traffic traces** | Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs. |
@@ -321,7 +334,7 @@
 
 ## <img src="../.github/assets/apps/com.shopee.vn.png" alt="" width="24" height="24"> Shopee (com.shopee.vn)
 
-**Supported versions:** `3.87.12`
+**Supported versions:** `3.88.15`
 
 | Patch | Details |
 |---|---|

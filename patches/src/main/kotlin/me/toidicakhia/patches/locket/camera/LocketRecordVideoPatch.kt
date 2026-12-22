@@ -20,12 +20,13 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -69,7 +70,7 @@ private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
 }
 
 @Suppress("unused")
-val locketRecordVideoPatch = bytecodePatch(
+val locketRecordVideoPatch = patch(
     name = "Record video",
     description = "Shows Locket's video camera mode and records clips with audio without " +
         "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +

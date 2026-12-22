@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.tdtu.system
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.TDTU_PACKAGE_NAME
 import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
@@ -11,7 +12,7 @@ import me.toidicakhia.patches.tdtu.setTdtuConfigBoolean
 import me.toidicakhia.patches.tdtu.tdtuPrefsHookPatch
 
 @Suppress("unused")
-val tdtuDisableInAppUpdatesPatch = bytecodePatch(
+val tdtuDisableInAppUpdatesPatch = patch(
     name = "Disable in-app update prompts",
     description = "Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version.",
     default = true,
