@@ -511,6 +511,23 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "quickSnap")
             .desc(
                     "Pressing the shutter button immediately sends the Locket without stopping on the review screen. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
+    public static final FeatureBoolSetting SEND_CONFIRMATION = new FeatureBoolSetting(
+            "locket_extra_send_confirmation", false, LocketPreferences.PROVIDER, "sendConfirmation")
+            .desc("Confirm before sending to everyone or many friends.");
+    public static final FeatureBoolSetting UNDO_SEND = new FeatureBoolSetting(
+            "locket_extra_undo_send", true, LocketPreferences.PROVIDER, "undoSend")
+            .desc("Hold a Locket in review briefly so you can cancel the send.");
+    public static final FeatureBoolSetting KEEP_CAPTION_ON_RETAKE = new FeatureBoolSetting(
+            "locket_extra_keep_caption_on_retake", false, LocketPreferences.PROVIDER, "keepCaptionOnRetake")
+            .desc("Keep the caption and available recipients when you retake a Locket.");
+    public static final FeatureIntSetting SEND_CONFIRMATION_THRESHOLD = new FeatureIntSetting(
+            "locket_extra_send_confirmation_threshold", 5, 2, 100, LocketPreferences.PROVIDER, "sendConfirmation");
+    public static final FeatureIntSetting UNDO_SEND_DURATION = new FeatureIntSetting(
+            "locket_extra_undo_send_duration", 5, 3, 10, LocketPreferences.PROVIDER, "undoSend");
+    public static final FeatureBoolSetting PIN_A_LOCKET = new FeatureBoolSetting(
+            "locket_extra_pin_a_locket", false, LocketPreferences.PROVIDER, "pinALocket")
+            .desc("Pin a History moment to general home-screen widgets.");
+
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting(
                     "locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.", "locket.replaces_friend_display_names_with_custom_nicknames_you_set");
@@ -1074,6 +1091,22 @@ public final class LocketSettings {
 
     public static void markQuickSnapPatchApplied() {
         markApplied("quickSnap");
+    }
+
+    public static void markSendConfirmationPatchApplied() {
+        markApplied("sendConfirmation");
+    }
+
+    public static void markUndoSendPatchApplied() {
+        markApplied("undoSend");
+    }
+
+    public static void markPinALocketPatchApplied() {
+        markApplied("pinALocket");
+    }
+
+    public static void markKeepCaptionOnRetakePatchApplied() {
+        markApplied("keepCaptionOnRetake");
     }
 
     public static void markFriendNicknamePatchApplied() {
