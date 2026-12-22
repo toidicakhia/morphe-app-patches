@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeySkipRegionCheckPatch = bytecodePatch(
+val wifiKeySkipRegionCheckPatch = patch(
     name = "Skip region check",
     description = "Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog.",
     default = true,

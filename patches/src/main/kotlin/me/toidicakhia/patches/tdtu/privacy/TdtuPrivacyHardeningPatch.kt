@@ -1,12 +1,10 @@
 package me.toidicakhia.patches.tdtu.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -171,7 +169,7 @@ internal fun disableDeadLocationPluginRegistration(method: MutableMethod) {
     method.replaceInstruction(addCallIdx, "nop")
 }
 
-internal val tdtuPrivacyManifestResourcePatch = resourcePatch {
+internal val tdtuPrivacyManifestResourcePatch = patch {
     compatibleWith(TDTU_COMPATIBILITY)
 
     execute {
@@ -182,7 +180,7 @@ internal val tdtuPrivacyManifestResourcePatch = resourcePatch {
         try {
             val allowUserCerts = PrivacyHardeningSession.consumeAllowUserCertsIfManifestEnabled() ?: return@finalize
             document("AndroidManifest.xml").use(::applyPrivacyManifestHardening)
-            val configFile = get(NETWORK_SECURITY_CONFIG_PATH)
+            val configFile = resourceFile(NETWORK_SECURITY_CONFIG_PATH)
             configFile.parentFile?.mkdirs()
             configFile.writeText(buildNetworkSecurityConfigXml(allowUserCerts), Charsets.UTF_8)
         } finally {
@@ -191,7 +189,7 @@ internal val tdtuPrivacyManifestResourcePatch = resourcePatch {
     }
 }
 
-internal val tdtuUnusedAssetsCleanupPatch = rawResourcePatch {
+internal val tdtuUnusedAssetsCleanupPatch = patch {
     compatibleWith(TDTU_COMPATIBILITY)
 
     execute {
@@ -204,7 +202,7 @@ internal val tdtuUnusedAssetsCleanupPatch = rawResourcePatch {
                 return@finalize
             }
             for (assetPath in VERIFIED_UNUSED_ASSETS) {
-                delete(assetPath)
+                deleteResource(assetPath)
             }
         } finally {
             PrivacyHardeningSession.resetCleanup()
@@ -213,7 +211,7 @@ internal val tdtuUnusedAssetsCleanupPatch = rawResourcePatch {
 }
 
 @Suppress("unused")
-val tdtuPrivacyHardeningPatch = bytecodePatch(
+val tdtuPrivacyHardeningPatch = patch(
     name = "Remove dead permissions and harden privacy",
     description = "Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.",
     default = true,

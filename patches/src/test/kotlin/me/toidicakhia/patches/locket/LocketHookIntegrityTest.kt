@@ -462,8 +462,8 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("STOCK_EMPTY_STATE_GROUP_KEY = 0x37aa1aa7") &&
                 historyBridge.contains("Opcode.MOVE_FROM16") &&
                 historyBridge.contains("viewerMethod.getInstruction(notLoadingGroupConstIdx)") &&
-                historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingGroupConstIdx,") &&
-                !historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingEmptyIdx,") &&
+                historyBridge.contains("viewerMethod.addInstructions(\n            notLoadingGroupConstIdx,") &&
+                !historyBridge.contains("viewerMethod.addInstructions(\n            notLoadingEmptyIdx,") &&
                 historyBridge.contains("scratchReadInMergePreamble"),
             "Expected Hook 8 in Lno7.a to insert at notLoadingGroupConstIdx (not branch-target notLoadingEmptyIdx), verify move/from16 preamble + zero incoming branches + 0x37aa1aa7 group const, and preserve balanced Lso6 h0/r",
         )
@@ -475,8 +475,8 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("cameraBoxedResultReg == cameraFocusedReg") &&
                 historyBridge.contains("cameraFocusLocalIncoming") &&
                 historyBridge.contains("homePageMethod.getInstruction(cameraFocusLocalIdx)") &&
-                historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusLocalIdx,") &&
-                !historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusBoxIdx,"),
+                historyBridge.contains("homePageMethod.addInstructions(\n            cameraFocusLocalIdx,") &&
+                !historyBridge.contains("homePageMethod.addInstructions(\n            cameraFocusBoxIdx,"),
             "Expected Hook 9 in Luu7.a and Hook 10 in Lyu7.d (inserted at cameraFocusLocalIdx after move-result-object, not branch-target cameraFocusBoxIdx) to clear historyVisibleFlag on real navigation transitions",
         )
 

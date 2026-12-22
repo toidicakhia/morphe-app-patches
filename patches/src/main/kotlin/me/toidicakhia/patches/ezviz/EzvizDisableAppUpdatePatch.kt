@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.ezviz
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 
 @Suppress("unused")
-val ezvizDisableAppUpdatePatch = bytecodePatch(
+val ezvizDisableAppUpdatePatch = patch(
     name = "Disable app update prompt",
     description = "Disables in-app update checks, upgrade tips and the update dialog.",
     default = true,

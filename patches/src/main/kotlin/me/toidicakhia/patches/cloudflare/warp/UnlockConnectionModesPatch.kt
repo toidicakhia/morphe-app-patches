@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 @Suppress("unused")
-val unlockConnectionModesPatch = bytecodePatch(
+val unlockConnectionModesPatch = patch(
     name = "Unlock managed connection modes",
     description = "Clears the managed/administrator lock fields on AppConfiguration so modes and settings stay editable.",
     default = false,

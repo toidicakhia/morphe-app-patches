@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -12,7 +13,7 @@ private const val PATCH = "Quiet VPN notification"
 private const val HEARTBEAT_CHANNEL = "Lcom/google/firebase/heartbeatinfo/d;"
 
 @Suppress("unused")
-val notificationCleanupPatch = bytecodePatch(
+val notificationCleanupPatch = patch(
     name = PATCH,
     description = "Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet.",
     default = false,

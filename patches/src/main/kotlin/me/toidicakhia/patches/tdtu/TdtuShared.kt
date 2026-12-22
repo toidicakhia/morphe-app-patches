@@ -1,13 +1,12 @@
 package me.toidicakhia.patches.tdtu
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -124,13 +123,13 @@ internal fun patchLibAppHexAcrossAbis(
     return patchedCount
 }
 
-internal fun ResourcePatchContext.patchLibAppHex(
+internal fun patchLibAppHex(
     patternBytes: ByteArray,
     replacementBytes: ByteArray,
     label: String,
     requirePresent: Boolean,
 ): Int = patchLibAppHexAcrossAbis(patternBytes, replacementBytes, label, requirePresent) { path ->
-    get(path, copy = true)
+    resourceFile(path, copy = true)
 }
 
 internal fun escapeSmaliString(value: String): String = buildString(value.length + 8) {
@@ -248,13 +247,13 @@ internal fun hookBeforeAllReturnVoid(method: MutableMethod, smali: String) {
     }
 }
 
-internal fun BytecodePatchContext.appendRuntimeConfigInit(smali: String) {
+internal fun appendRuntimeConfigInit(smali: String) {
     val configClass = mutableClassDefBy(TDTU_RUNTIME_CONFIG_TYPE)
     val initMethod = ensureMinRegisterCount(configClass, "init", 2)
     appendSmaliBeforeReturnVoid(initMethod, smali)
 }
 
-internal fun BytecodePatchContext.setTdtuConfigBoolean(field: String, value: Boolean) {
+internal fun setTdtuConfigBoolean(field: String, value: Boolean) {
     val literal = if (value) "0x1" else "0x0"
     appendRuntimeConfigInit(
         """
@@ -264,7 +263,7 @@ internal fun BytecodePatchContext.setTdtuConfigBoolean(field: String, value: Boo
     )
 }
 
-internal fun BytecodePatchContext.setTdtuConfigInt(field: String, value: Int) {
+internal fun setTdtuConfigInt(field: String, value: Int) {
     appendRuntimeConfigInit(
         """
             const v0, ${formatSmaliInt(value)}
@@ -273,7 +272,7 @@ internal fun BytecodePatchContext.setTdtuConfigInt(field: String, value: Int) {
     )
 }
 
-internal fun BytecodePatchContext.setTdtuConfigString(field: String, value: String) {
+internal fun setTdtuConfigString(field: String, value: String) {
     val escaped = escapeSmaliString(value)
     appendRuntimeConfigInit(
         """
@@ -294,11 +293,11 @@ internal fun appendAppliedPatchBitSmali(method: MutableMethod, bit: Int) {
     appendSmaliBeforeReturnVoid(method, appliedPatchBitSmali(bit))
 }
 
-internal fun BytecodePatchContext.setTdtuAppliedPatchBit(bit: Int) {
+internal fun setTdtuAppliedPatchBit(bit: Int) {
     appendRuntimeConfigInit(appliedPatchBitSmali(bit))
 }
 
-internal fun BytecodePatchContext.findFlutterFragmentActivityClass(): MutableClass =
+internal fun findFlutterFragmentActivityClass(): MutableClass =
     mutableClassDefBy(FlutterFragmentActivityOnCreateFingerprint.matchSingle().classDef.type)
 
 internal fun findMethodOnClass(
@@ -510,7 +509,7 @@ internal fun hookSharedPrefsSetString(method: MutableMethod) {
     )
 }
 
-internal val tdtuRuntimeConfigPatch = bytecodePatch(
+internal val tdtuRuntimeConfigPatch = patch(
     description = "Bundles the TDTU Student runtime configuration and hook extension classes.",
 ) {
     compatibleWith(TDTU_COMPATIBILITY)
@@ -632,7 +631,7 @@ internal fun hookPlatformPluginSystemChromeStyle(method: MutableMethod) {
     )
 }
 
-internal val tdtuWindowHookPatch = bytecodePatch(
+internal val tdtuWindowHookPatch = patch(
     description = "Hooks FlutterFragmentActivity onCreate/onPostResume and Flutter PlatformPlugin SystemChrome overlay style for TDTU window tweaks.",
 ) {
     compatibleWith(TDTU_COMPATIBILITY)
@@ -652,7 +651,7 @@ internal val tdtuWindowHookPatch = bytecodePatch(
     }
 }
 
-internal val tdtuPrefsHookPatch = bytecodePatch(
+internal val tdtuPrefsHookPatch = patch(
     description = "Hooks Flutter shared_preferences getAll for TDTU runtime preference overrides.",
 ) {
     compatibleWith(TDTU_COMPATIBILITY)
@@ -663,7 +662,7 @@ internal val tdtuPrefsHookPatch = bytecodePatch(
     }
 }
 
-internal val tdtuPrefsSetStringHookPatch = bytecodePatch(
+internal val tdtuPrefsSetStringHookPatch = patch(
     description = "Hooks Flutter shared_preferences setString to capture auth token updates.",
 ) {
     compatibleWith(TDTU_COMPATIBILITY)
@@ -694,7 +693,7 @@ internal fun hookNotificationChannelSetup(method: MutableMethod) {
     )
 }
 
-internal val tdtuNotificationHookPatch = bytecodePatch(
+internal val tdtuNotificationHookPatch = patch(
     description = "Hooks FlutterLocalNotificationsPlugin.setupNotificationChannel to sanitize channel metadata.",
 ) {
     compatibleWith(TDTU_COMPATIBILITY)

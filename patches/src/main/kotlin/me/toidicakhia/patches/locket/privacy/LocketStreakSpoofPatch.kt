@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -38,7 +39,7 @@ private const val WIDGET_VIEW_INIT =
         "Ljava/lang/String;Ln5a;ZIIILjava/lang/Long;)V"
 
 @Suppress("unused")
-val locketStreakSpoofPatch = bytecodePatch(
+val locketStreakSpoofPatch = patch(
     name = "Spoof streak",
     description = "Shows a custom streak day count instead of the real one on the widget, " +
         "profile/journal and streak ring, including offline. Set the count in Locket Extra. " +

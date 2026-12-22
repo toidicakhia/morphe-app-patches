@@ -1,8 +1,7 @@
 package me.toidicakhia.patches.tdtu.fixes
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.textOption
 import me.toidicakhia.patches.tdtu.TDTU_BIT_NOTIFICATION_FIX
@@ -101,7 +100,7 @@ internal fun applyNotificationManifestFixes(doc: Document, registerReceivers: Bo
     }
 }
 
-internal val tdtuNotificationManifestPatch = resourcePatch {
+internal val tdtuNotificationManifestPatch = patch {
     compatibleWith(TDTU_COMPATIBILITY)
 
     execute {
@@ -121,7 +120,7 @@ internal val tdtuNotificationManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val tdtuNotificationFixPatch = bytecodePatch(
+val tdtuNotificationFixPatch = patch(
     name = "Fix notification channels",
     description = "Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.",
     default = true,

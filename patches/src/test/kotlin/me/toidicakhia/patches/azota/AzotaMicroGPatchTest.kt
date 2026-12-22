@@ -1,9 +1,7 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.patch.ApkArchitecture
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchAvailability
 import kotlin.test.Test
 import kotlin.test.assertEquals

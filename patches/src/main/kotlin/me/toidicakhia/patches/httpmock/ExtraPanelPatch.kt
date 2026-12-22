@@ -18,9 +18,9 @@
  */
 package me.toidicakhia.patches.httpmock
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -124,7 +124,7 @@ internal fun applyExtraPanelManifest(document: Document) {
     }
 }
 
-internal val httpMockExtraManifestPatch = resourcePatch {
+internal val httpMockExtraManifestPatch = patch {
     compatibleWith(HTTPMOCK_COMPATIBILITY)
 
     execute {
@@ -142,7 +142,7 @@ internal val httpMockExtraManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val extraPanelPatch = bytecodePatch(
+val extraPanelPatch = patch(
     name = "Extra panel",
     description = "Adds an HTTP Sniffer Extra panel (More-page row and httpsniffer://extra/open deep link) " +
         "with runtime switches for ads, pro features, AI Professional and themes.",

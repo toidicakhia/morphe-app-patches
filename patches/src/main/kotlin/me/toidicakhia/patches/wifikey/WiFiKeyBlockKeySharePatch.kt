@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeyBlockKeySharePatch = bytecodePatch(
+val wifiKeyBlockKeySharePatch = patch(
     name = "Block Wi-Fi password upload",
     description = "Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.",
     default = true,

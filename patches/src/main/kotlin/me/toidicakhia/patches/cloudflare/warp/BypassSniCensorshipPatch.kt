@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
@@ -204,7 +204,7 @@ private fun patchWarpLibrary(spec: AbiSpec, original: ByteArray, replacement: By
 
 private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
-private val warpSniUiPatch = bytecodePatch(
+private val warpSniUiPatch = patch(
     description = "Adds the Custom SNI settings row and applies the configured MASQUE SNI at startup.",
 ) {
     compatibleWith(WARP_COMPATIBILITY)
@@ -259,7 +259,7 @@ private val warpSniUiPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val bypassSniCensorshipPatch = rawResourcePatch(
+val bypassSniCensorshipPatch = patch(
     name = PATCH,
     description = "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.",
     default = true,
@@ -283,7 +283,7 @@ val bypassSniCensorshipPatch = rawResourcePatch(
         val replacement = hostname.toByteArray(Charsets.US_ASCII)
         var patchedAbis = 0
         for (spec in ABI_SPECS) {
-            val library = get(spec.path, copy = true)
+            val library = resourceFile(spec.path, copy = true)
             if (!library.exists()) continue
             val original = library.readBytes()
             library.writeBytes(patchWarpLibrary(spec, original, replacement))

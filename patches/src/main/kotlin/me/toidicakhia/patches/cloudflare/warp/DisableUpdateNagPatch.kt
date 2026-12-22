@@ -1,15 +1,16 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 private const val PATCH = "Disable update nag"
 private const val UPDATE_MANAGER = "Lcom/cloudflare/app/presentation/appupdate/AppUpdateManager;"
 
 @Suppress("unused")
-val disableUpdateNagPatch = bytecodePatch(
+val disableUpdateNagPatch = patch(
     name = PATCH,
     description = "Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts.",
     default = true,

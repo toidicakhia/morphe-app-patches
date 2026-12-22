@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 private const val PATCH = "Managed device posture bypass"
@@ -10,7 +11,7 @@ private const val POLICY_MANAGER = "Lcom/cloudflare/app/domain/emm/TunnelEnableP
 private const val DEVICE_STATE_REQUEST = "Lcom/cloudflare/app/data/warpapi/DeviceStateRequest;"
 
 @Suppress("unused")
-val managedDeviceBypassPatch = bytecodePatch(
+val managedDeviceBypassPatch = patch(
     name = PATCH,
     description = "Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests.",
     default = false,

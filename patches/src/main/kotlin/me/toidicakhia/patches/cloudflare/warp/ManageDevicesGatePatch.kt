@@ -1,15 +1,16 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 private const val PATCH = "Bypass manage-devices gate"
 private const val ROLE_PERMISSIONS = "Lcom/cloudflare/app/domain/warp/account/RolePermissions;"
 
 @Suppress("unused")
-val manageDevicesGatePatch = bytecodePatch(
+val manageDevicesGatePatch = patch(
     name = PATCH,
     description = "Forces all RolePermissions flags true so parent-device management actions stay enabled.",
     default = false,

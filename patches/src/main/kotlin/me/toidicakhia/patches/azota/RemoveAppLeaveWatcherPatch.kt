@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -57,7 +58,7 @@ private const val INPUT_AWARE_WEBVIEW_CLASS =
     "Lcom/pichillilorenzo/flutter_inappwebview_android/webview/in_app_webview/InputAwareWebView;"
 
 @Suppress("unused")
-val removeAppLeaveWatcherPatch = bytecodePatch(
+val removeAppLeaveWatcherPatch = patch(
     name = "Remove app-leave watcher",
     description = "Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.",
     default = true

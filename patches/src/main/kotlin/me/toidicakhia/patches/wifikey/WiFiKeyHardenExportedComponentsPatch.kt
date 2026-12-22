@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import org.w3c.dom.Element
 
@@ -10,7 +11,7 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private val KEPT_EXPORTED_COMPONENTS = setOf("com.lantern.launcher.ui.MainActivity")
 
 @Suppress("unused")
-val wifiKeyHardenExportedComponentsPatch = resourcePatch(
+val wifiKeyHardenExportedComponentsPatch = patch(
     name = "Harden exported components",
     description = "Marks exported activities, services, receivers and providers other than the launcher activity as not exported.",
     default = true,

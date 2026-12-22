@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.gnav.watch
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -28,7 +29,7 @@ private val UNCONDITIONAL_CONTROL_TRANSFER = setOf(Opcode.RETURN_VOID, Opcode.RE
     Opcode.RETURN_OBJECT, Opcode.THROW)
 
 @Suppress("unused")
-val gnavUnlockHuaweiHealthPatch = bytecodePatch(
+val gnavUnlockHuaweiHealthPatch = patch(
     name = "Unlock Huawei Health host",
     description = "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
     default = true,
