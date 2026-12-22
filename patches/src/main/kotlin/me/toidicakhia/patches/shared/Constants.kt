@@ -448,10 +448,10 @@ object Constants {
         ),
     )
 
-    // Shopee 3.87.12 (version code 38712), distributed as an APKM bundle with
+    // Shopee 3.88.15 (version code 38815), distributed as an APKM bundle with
     // a base APK plus ABI, density and locale splits (Android 6.0+). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 826d0da418d0c220d6b78fa13f352588d387aba2b2a96c11ed10c0fa2fb331f5).
+    // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
     val SHOPEE_COMPATIBILITY = Compatibility(
         name = "Shopee",
         packageName = "com.shopee.vn",
@@ -463,8 +463,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.87.12",
-                versionCode = 38712,
+                version = "3.88.15",
+                versionCode = 38815,
                 minSdk = 23,
             ),
         ),

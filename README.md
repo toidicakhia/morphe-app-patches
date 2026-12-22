@@ -46,7 +46,7 @@ This bundle currently contains **286 patches** across **20 apps**. Only the **ex
 | 10 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 11 | **[QuickEdit Text Editor](docs/PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](docs/PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `3` | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
-| 13 | **[Shopee](docs/PATCHES.md#shopee-comshopeevn)** | `12` | `3.87.12` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
+| 13 | **[Shopee](docs/PATCHES.md#shopee-comshopeevn)** | `12` | `3.88.15` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
 | 14 | **[TDTU Student](docs/PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `10` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
 | 15 | **[TeraBox](docs/PATCHES.md#terabox-comduboxdrive)** | `1` | `4.31.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 16 | **[Universal Copy](docs/PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
