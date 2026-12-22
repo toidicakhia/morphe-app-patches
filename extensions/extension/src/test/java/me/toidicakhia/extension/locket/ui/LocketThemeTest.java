@@ -387,7 +387,7 @@ class LocketThemeTest {
         assertTrue(extraSrc.contains("LocketAlwaysOnFlash.refresh()"));
 
         // CAMERA -> Extended zoom tap stops LIVE with 0.5, 1, 2, 3 default
-        assertTrue(extraSrc.contains("\"Extended zoom tap stops\""));
+        assertTrue(extraSrc.contains("LocketStrings.t(\"locket.extended_zoom_tap_stops\")"));
         assertTrue(extraSrc.contains(".defaultValue(\"0.5, 1, 2, 3\")"));
 
         // CAPTIONS -> Custom captions studio LIVE
@@ -395,7 +395,7 @@ class LocketThemeTest {
 
         // PRIVACY -> Ghost Lockets & Ghost Chat LIVE + Show Mark as Viewed / Read icon (ic_eye)
         assertTrue(extraSrc.contains("GHOST_SHOW_MARK_ICON"));
-        assertTrue(extraSrc.contains("\"Show Mark as Viewed / Read icon\""));
+        assertTrue(extraSrc.contains("LocketStrings.t(\"locket.show_mark_as_viewed_read_icon\")"));
         assertTrue(extraSrc.contains("\"ic_eye\""));
         assertTrue(extraSrc.contains("LocketGhostMode.install(host)"));
 

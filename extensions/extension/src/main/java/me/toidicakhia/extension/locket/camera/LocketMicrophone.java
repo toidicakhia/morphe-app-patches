@@ -47,6 +47,7 @@ import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicReference;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -418,7 +419,9 @@ public final class LocketMicrophone {
     private static void refreshButton(MicButtonView button) {
         boolean enabled = LocketSettings.MICROPHONE.get();
         button.setMicEnabled(enabled);
-        button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
+        button.setContentDescription(enabled
+                ? LocketStrings.t("locket.microphone_on")
+                : LocketStrings.t("locket.microphone_off"));
     }
 
     private static final class MicButtonView extends View {

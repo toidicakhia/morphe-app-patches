@@ -306,7 +306,7 @@ public final class LocketDraftDialog extends Dialog {
         header.setPaddingRelative(dp(20), dp(4), dp(12), dp(12));
 
         TextView title = new TextView(getContext());
-        title.setText(LocketStrings.t("Saved Drafts"));
+        title.setText(LocketStrings.t("locket.saved_drafts_2"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(fontBold);
@@ -374,7 +374,7 @@ public final class LocketDraftDialog extends Dialog {
 
     private View buildCloseButton() {
         return LocketBottomSheetChrome.buildCloseButton(getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
-                LocketStrings.t("Close saved drafts"), this::animateAndDismiss);
+                LocketStrings.t("locket.close_saved_drafts"), this::animateAndDismiss);
     }
 
     private TextView buildGoldPill(String text, float textSp) {
@@ -409,7 +409,7 @@ public final class LocketDraftDialog extends Dialog {
         card.addView(spinner, spLp);
 
         TextView label = new TextView(getContext());
-        label.setText(LocketStrings.t("Loading saved drafts\u2026"));
+        label.setText(LocketStrings.t("locket.loading_saved_drafts"));
         label.setTextColor(COLOR_WHITE_60);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         label.setTypeface(fontMedium);
@@ -455,7 +455,7 @@ public final class LocketDraftDialog extends Dialog {
         }
 
         TextView clearAllBtn = new TextView(getContext());
-        clearAllBtn.setText(LocketStrings.t("Clear all drafts"));
+        clearAllBtn.setText(LocketStrings.t("locket.clear_all_drafts"));
         clearAllBtn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         clearAllBtn.setTextColor(COLOR_DANGER);
         clearAllBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -486,6 +486,16 @@ public final class LocketDraftDialog extends Dialog {
         return "Tap DRAFT in the top-start of the post-capture screen after taking a photo or video to save it here.";
     }
 
+    private static String resolveEmptyStateHintLocalized(boolean draftsActive, boolean pillEnabled) {
+        if (!draftsActive) {
+            return LocketStrings.t("locket.moment_drafts_is_currently_turned_off_or_paused_enable_it_in");
+        }
+        if (!pillEnabled) {
+            return LocketStrings.t("locket.the_floating_draft_pill_is_turned_off_turn_on_show_floating");
+        }
+        return LocketStrings.t("locket.tap_draft_in_the_top_start_of_the_post_capture_screen_after");
+    }
+
     private View buildEmptyStateCard() {
         LinearLayout card = buildCard();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -511,7 +521,9 @@ public final class LocketDraftDialog extends Dialog {
         boolean pillEnabled = LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get();
 
         TextView title = new TextView(getContext());
-        title.setText(LocketStrings.t(draftsActive ? "No saved drafts yet" : "Moment drafts is OFF"));
+        title.setText(draftsActive
+                ? LocketStrings.t("locket.no_saved_drafts_yet_2")
+                : LocketStrings.t("locket.moment_drafts_is_off"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(fontBold);
@@ -519,7 +531,7 @@ public final class LocketDraftDialog extends Dialog {
         card.addView(title);
 
         TextView hint = new TextView(getContext());
-        hint.setText(LocketStrings.t(resolveEmptyStateHint(draftsActive, pillEnabled)));
+        hint.setText(resolveEmptyStateHintLocalized(draftsActive, pillEnabled));
         hint.setTextColor(COLOR_WHITE_60);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hint.setTypeface(fontMedium);
@@ -573,7 +585,9 @@ public final class LocketDraftDialog extends Dialog {
         thumbImage.setLayoutParams(
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         thumbImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumbImage.setContentDescription(LocketStrings.t(draft.isVideo() ? "Video draft thumbnail" : "Photo draft thumbnail"));
+        thumbImage.setContentDescription(draft.isVideo()
+                ? LocketStrings.t("locket.video_draft_thumbnail")
+                : LocketStrings.t("locket.photo_draft_thumbnail"));
         thumbImage.setTag(draft.id);
         thumbBox.addView(thumbImage);
         topRow.addView(thumbBox);
@@ -590,7 +604,9 @@ public final class LocketDraftDialog extends Dialog {
         badgeRow.setOrientation(LinearLayout.HORIZONTAL);
         badgeRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView mediaBadge = buildGoldPill(LocketStrings.t(draft.isVideo() ? "VIDEO" : "PHOTO"), 11f);
+        TextView mediaBadge = buildGoldPill(draft.isVideo()
+                ? LocketStrings.t("locket.video")
+                : LocketStrings.t("locket.photo"), 11f);
         badgeRow.addView(mediaBadge);
 
         StringBuilder meta = new StringBuilder();
@@ -619,7 +635,7 @@ public final class LocketDraftDialog extends Dialog {
 
         TextView captionView = new TextView(getContext());
         boolean hasCaption = draft.caption != null && !draft.caption.trim().isEmpty();
-        captionView.setText(hasCaption ? draft.caption.trim() : LocketStrings.t("No caption note"));
+        captionView.setText(hasCaption ? draft.caption.trim() : LocketStrings.t("locket.no_caption_note"));
         captionView.setTextColor(hasCaption ? COLOR_WHITE : COLOR_WHITE_50);
         captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         captionView.setTypeface(hasCaption ? fontBold : fontMedium);
@@ -644,22 +660,22 @@ public final class LocketDraftDialog extends Dialog {
         actionsLp.topMargin = dp(10);
         actionsRow.setLayoutParams(actionsLp);
 
-        TextView openBtn = buildCardActionButton(LocketStrings.t("Open"), ActionStyle.PRIMARY);
-        openBtn.setContentDescription(LocketStrings.t("Open draft in composer"));
+        TextView openBtn = buildCardActionButton(LocketStrings.t("locket.open"), ActionStyle.PRIMARY);
+        openBtn.setContentDescription(LocketStrings.t("locket.open_draft_in_composer"));
         openBtn.setOnClickListener(v -> openDraft(draft));
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
         openLp.setMarginEnd(dp(8));
         actionsRow.addView(openBtn, openLp);
 
-        TextView editNoteBtn = buildCardActionButton(LocketStrings.t("Edit note"), ActionStyle.SECONDARY);
-        editNoteBtn.setContentDescription(LocketStrings.t("Edit draft note"));
+        TextView editNoteBtn = buildCardActionButton(LocketStrings.t("locket.edit_note"), ActionStyle.SECONDARY);
+        editNoteBtn.setContentDescription(LocketStrings.t("locket.edit_draft_note"));
         editNoteBtn.setOnClickListener(v -> promptEditNote(draft));
         LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         editLp.setMarginEnd(dp(8));
         actionsRow.addView(editNoteBtn, editLp);
 
-        TextView deleteBtn = buildCardActionButton(LocketStrings.t("Delete"), ActionStyle.DANGER);
-        deleteBtn.setContentDescription(LocketStrings.t("Delete draft"));
+        TextView deleteBtn = buildCardActionButton(LocketStrings.t("locket.delete"), ActionStyle.DANGER);
+        deleteBtn.setContentDescription(LocketStrings.t("locket.delete_draft"));
         deleteBtn.setOnClickListener(v -> confirmDeleteDraft(draft));
         LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
         actionsRow.addView(deleteBtn, delLp);
@@ -728,7 +744,7 @@ public final class LocketDraftDialog extends Dialog {
     private void openDraft(final LocketDraftStore.DraftRecord draft) {
         if (!LocketSettings.MOMENT_DRAFTS.isActive()) {
             Toast.makeText(hostActivity.getApplicationContext(),
-                            LocketStrings.t("Moment drafts is disabled or paused"), Toast.LENGTH_SHORT)
+                            LocketStrings.t("locket.moment_drafts_is_disabled_or_paused"), Toast.LENGTH_SHORT)
                     .show();
             return;
         }
@@ -745,7 +761,7 @@ public final class LocketDraftDialog extends Dialog {
         body.setPaddingRelative(dp(20), dp(22), dp(20), dp(16));
 
         TextView title = new TextView(hostActivity);
-        title.setText(LocketStrings.t("Edit draft note"));
+        title.setText(LocketStrings.t("locket.edit_draft_note"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         title.setTypeface(fontBold);
@@ -765,8 +781,8 @@ public final class LocketDraftDialog extends Dialog {
         input.setHintTextColor(COLOR_WHITE_50);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         input.setTypeface(fontMedium);
-        input.setHint(LocketStrings.t("Add a note or caption\u2026"));
-        input.setContentDescription(LocketStrings.t("Draft note"));
+        input.setHint(LocketStrings.t("locket.add_a_note_or_caption"));
+        input.setContentDescription(LocketStrings.t("locket.draft_note"));
         input.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         input.setPaddingRelative(dp(14), dp(12), dp(14), dp(12));
         input.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD_ELEVATED, dp(12), dp(1), COLOR_WHITE_20));
@@ -789,7 +805,7 @@ public final class LocketDraftDialog extends Dialog {
         actions.setLayoutParams(actLp);
 
         TextView cancelBtn =
-                LocketUiKit.buildModalButton(hostActivity, LocketStrings.t("Cancel"), LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+                LocketUiKit.buildModalButton(hostActivity, LocketStrings.t("locket.cancel"), LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
                     if (dlgRef[0] != null) {
                         dlgRef[0].dismiss();
                     }
@@ -799,7 +815,7 @@ public final class LocketDraftDialog extends Dialog {
         cancelLp.setMarginEnd(dp(LocketUiKit.BUTTON_GAP_DP));
         actions.addView(cancelBtn, cancelLp);
 
-        TextView saveBtn = LocketUiKit.buildModalButton(hostActivity, LocketStrings.t("Save"), LocketUiKit.BUTTON_PRIMARY, () -> {
+        TextView saveBtn = LocketUiKit.buildModalButton(hostActivity, LocketStrings.t("locket.save"), LocketUiKit.BUTTON_PRIMARY, () -> {
             final String updated = input.getText() != null ? input.getText().toString() : "";
             if (dlgRef[0] != null) {
                 dlgRef[0].dismiss();
@@ -810,7 +826,7 @@ public final class LocketDraftDialog extends Dialog {
                     if (!ok) {
                         if (LocketUiKit.isActivityAlive(hostActivity)) {
                             Toast.makeText(hostActivity.getApplicationContext(),
-                                            LocketStrings.t("Could not update note"), Toast.LENGTH_SHORT)
+                                            LocketStrings.t("locket.could_not_update_note"), Toast.LENGTH_SHORT)
                                     .show();
                         }
                         return;
@@ -839,12 +855,14 @@ public final class LocketDraftDialog extends Dialog {
         if (!LocketUiKit.isActivityAlive(hostActivity)) {
             return;
         }
-        String label = LocketStrings.t(draft.isVideo() ? "video draft" : "photo draft");
+        String label = draft.isVideo()
+                ? LocketStrings.t("locket.video_draft")
+                : LocketStrings.t("locket.photo_draft");
         String captionSnippet =
                 draft.caption != null && !draft.caption.trim().isEmpty() ? " (\"" + draft.caption.trim() + "\")" : "";
-        LocketUiKit.showConfirmDialog(hostActivity, LocketStrings.t("Delete draft?"),
-                LocketStrings.t("This permanently deletes this %s%s and its local media file.", label, captionSnippet),
-                LocketStrings.t("Delete"), true, () -> deleteDraftAsync(draft));
+        LocketUiKit.showConfirmDialog(hostActivity, LocketStrings.t("locket.delete_draft_2"),
+                LocketStrings.t("locket.this_permanently_deletes_this_s_s_and_its_local_media_file", label, captionSnippet),
+                LocketStrings.t("locket.delete"), true, () -> deleteDraftAsync(draft));
     }
 
     private void deleteDraftAsync(final LocketDraftStore.DraftRecord draft) {
@@ -864,19 +882,19 @@ public final class LocketDraftDialog extends Dialog {
             return;
         }
         String message = count == 1
-                ? LocketStrings.t("This permanently deletes all 1 saved draft and its local media file.")
-                : LocketStrings.t("This permanently deletes all %d saved drafts and their local media files.", count);
+                ? LocketStrings.t("locket.this_permanently_deletes_all_1_saved_draft_and_its_local_med")
+                : LocketStrings.t("locket.this_permanently_deletes_all_d_saved_drafts_and_their_local", count);
         LocketUiKit.showConfirmDialog(
                 hostActivity,
-                LocketStrings.t("Clear all drafts?"),
+                LocketStrings.t("locket.clear_all_drafts_2"),
                 message,
-                LocketStrings.t("Clear all"),
+                LocketStrings.t("locket.clear_all"),
                 true,
                 () -> LocketDraftStore.clearAllAsync(() -> AppMainHandlerHolder.INSTANCE.post(() -> {
                     LocketDraftOverlay.refresh();
                     notifyChanged();
                     if (LocketUiKit.isActivityAlive(hostActivity)) {
-                        Toast.makeText(hostActivity.getApplicationContext(), LocketStrings.t("Cleared all drafts"), Toast.LENGTH_SHORT)
+                        Toast.makeText(hostActivity.getApplicationContext(), LocketStrings.t("locket.cleared_all_drafts"), Toast.LENGTH_SHORT)
                                 .show();
                     }
                     if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
@@ -1070,16 +1088,27 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private static String formatRelativeTimeLocalized(long timestampMs, long nowMs) {
-        String raw = formatRelativeTime(timestampMs, nowMs);
-        String translated = LocketStrings.t(raw);
-        if (translated != null && !translated.equals(raw)) {
-            return translated;
+        if (timestampMs <= 0L) {
+            return LocketStrings.t("locket.saved_2");
         }
-        if (timestampMs > 0L && nowMs - timestampMs >= 7L * 24L * 60L * 60L * 1000L) {
-            Locale locale = LocketStrings.isVietnamese() ? new Locale("vi", "VN") : Locale.US;
-            return new SimpleDateFormat("MMM d", locale).format(new Date(timestampMs));
+        long diffMs = Math.max(0L, nowMs - timestampMs);
+        long minutes = diffMs / 60_000L;
+        if (minutes < 1L) {
+            return LocketStrings.t("locket.just_now");
         }
-        return raw;
+        if (minutes < 60L) {
+            return LocketStrings.t("locket.d_m_ago", minutes);
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return LocketStrings.t("locket.d_h_ago", hours);
+        }
+        long days = hours / 24L;
+        if (days < 7L) {
+            return LocketStrings.t("locket.d_d_ago", days);
+        }
+        Locale locale = LocketStrings.isVietnamese() ? new Locale("vi", "VN") : Locale.US;
+        return new SimpleDateFormat("MMM d", locale).format(new Date(timestampMs));
     }
 
     static String formatRelativeTime(long timestampMs, long nowMs) {

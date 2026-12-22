@@ -23,15 +23,32 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.Reader;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import me.toidicakhia.extension.locket.history.LocketHistoryEmptyState;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LocketLocalizationTest {
+
+    private static final Path I18N_DIR =
+            Path.of("src/main/resources/me/toidicakhia/extension/locket/i18n");
+    private static final Path MAIN_PACKAGE = Path.of("src/main/java/me/toidicakhia/extension/locket");
+    private static final Pattern LITERAL_TRANSLATION_CALL =
+            Pattern.compile("LocketStrings\\.t\\(\\s*\"([^\"]+)\"");
 
     private InMemorySharedPreferences prefs;
     private InMemorySharedPreferences flutterPrefs;
@@ -86,62 +103,138 @@ class LocketLocalizationTest {
     }
 
     @Test
-    void vietnameseTranslatesDictionaryAndFormats() {
+    void vietnameseTranslatesIdsAndFormatsPlaceholders() {
         LocketStrings.setLanguage(LocketStrings.LANG_VI);
         assertTrue(LocketStrings.isVietnamese());
+        assertEquals("vi", LocketStrings.language());
         assertEquals("Tiếng Việt", LocketStrings.languageLabel("vi"));
         assertEquals("English", LocketStrings.languageLabel("en"));
         assertEquals("Tự động", LocketStrings.languageLabel("auto"));
-        assertEquals("Tất cả", LocketStrings.t("All"));
-        assertEquals("Chính", LocketStrings.t("Master"));
-        assertEquals("Tải thêm (3 còn lại)", LocketStrings.t("Load more (%d remaining)", 3));
-        assertEquals("Phải từ 5 đến 10.", LocketStrings.t("Must be between 5 and 10."));
-        assertEquals("Chính · Công cụ", LocketStrings.t("Master · Tools"));
-        assertEquals("Đang bật · Đang hiện 3 ngày", LocketStrings.t("Active · Showing 3 days"));
+        assertEquals("Tất cả", LocketStrings.t("locket.all"));
+        assertEquals("Chính", LocketStrings.t("locket.master"));
+        assertEquals("Tải thêm (3 còn lại)", LocketStrings.t("locket.load_more_d_remaining", 3));
+        assertEquals("Phải từ 5 đến 10.", LocketStrings.t("locket.must_be_between_d_and_d", 5, 10));
+        assertEquals("Đang bật · Đang hiện 3 ngày", LocketStrings.t("locket.active_showing_d_days", 3));
         assertEquals("Bật · Chọn thành phố hoặc nhập toạ độ",
-                LocketStrings.t("On · Pick a city or enter coordinates"));
-        assertEquals("Tắt · Đồng hồ thiết bị thật", LocketStrings.t("Off · Real device clock"));
-        assertEquals("Không có trang công khai cho @foo.", LocketStrings.t("No public page for @foo."));
+                LocketStrings.t("locket.on_pick_a_city_or_enter_coordinates"));
+        assertEquals("Tắt · Đồng hồ thiết bị thật",
+                LocketStrings.t("locket.off_real_device_clock"));
+        assertEquals("Không có trang công khai cho @foo.",
+                LocketStrings.t("locket.no_public_page_for_s", "foo"));
         assertEquals("Không tìm thấy người dùng Locket cho @bar.",
-                LocketStrings.t("No Locket user found for @bar."));
-        assertEquals("Đang tra cứu @foo…", LocketStrings.t("Looking up %s…", "@foo"));
-        assertEquals("Giá trị cho key", LocketStrings.t("Value for %s", "key"));
-        assertEquals("Không có trang công khai cho @baz.",
-                LocketStrings.t("No public page for @baz."));
-        assertEquals("Không có trong từ điển", LocketStrings.t("Không có trong từ điển"));
+                LocketStrings.t("locket.no_locket_user_found_for_s", "bar"));
+        assertEquals("Đang tra cứu @foo…", LocketStrings.t("locket.looking_up_s", "@foo"));
+        assertEquals("Giá trị cho key", LocketStrings.t("locket.value_for_s", "key"));
+        assertEquals("locket.unknown_test_id", LocketStrings.t("locket.unknown_test_id"));
         assertEquals("", LocketStrings.t(""));
         assertEquals(null, LocketStrings.t((String) null));
     }
 
     @Test
-    void englishModeLeavesTextUnchanged() {
+    void englishModeUsesEnglishResourceValues() {
         LocketStrings.setLanguage(LocketStrings.LANG_EN);
         assertFalse(LocketStrings.isVietnamese());
-        assertEquals("All", LocketStrings.t("All"));
-        assertEquals("Load more (3 remaining)", LocketStrings.t("Load more (%d remaining)", 3));
-        assertEquals("Must be between 5 and 10.", LocketStrings.t("Must be between 5 and 10."));
-        assertEquals("Master · Tools", LocketStrings.t("Master · Tools"));
+        assertEquals("en", LocketStrings.language());
+        assertEquals("All", LocketStrings.t("locket.all"));
+        assertEquals("Load more (3 remaining)", LocketStrings.t("locket.load_more_d_remaining", 3));
+        assertEquals("Must be between 5 and 10.", LocketStrings.t("locket.must_be_between_d_and_d", 5, 10));
+        assertEquals("Original", LocketStrings.t("locket.original"));
     }
 
     @Test
-    void coreSettingsStringsHaveVietnameseEntries() {
-        String[] keys = {
-            "Locket Extra", "Search patches & options...", "Settings", "Display language",
-            "Pause Locket Extra", "Viewfinder icons", "Quick-action pill",
-            "Restart Locket", "Reset settings", "Clean now",
-            "Bookmarks Vault", "Saved Drafts", "Custom Captions Studio", "Profile Picture",
-            "Location Spoofer", "Streak Spoofer", "Time Spoofer", "VIP Friends Auto-Save"
+    void coreSettingsIdsExistWithVietnameseEntries() {
+        String[] ids = {
+            "locket.locket_extra", "locket.search_patches_options", "locket.settings", "locket.display_language",
+            "locket.pause_locket_extra", "locket.viewfinder_icons", "locket.quick_action_pill",
+            "locket.restart_locket", "locket.reset_settings", "locket.clean_now",
+            "locket.bookmarks_vault", "locket.saved_drafts_2", "locket.custom_captions_studio",
+            "locket.profile_picture", "locket.location_spoofer", "locket.streak_spoofer",
+            "locket.time_spoofer", "locket.vip_friends_auto_save"
         };
-        for (String key : keys) {
-            assertTrue(LocketStrings.hasTranslationForTest(key), "Missing translation key: " + key);
+        for (String id : ids) {
+            assertTrue(LocketStrings.hasEnglishForTest(id), "Missing English key: " + id);
+            assertTrue(LocketStrings.hasTranslationForTest(id), "Missing Vietnamese key: " + id);
+            assertNotEquals("", LocketStrings.englishForTest(id), "Empty English value: " + id);
         }
-        assertTrue(LocketStrings.dictionarySizeForTest() > 800);
+        assertTrue(LocketStrings.dictionarySizeForTest() > 1000);
+        assertEquals(LocketStrings.dictionarySizeForTest(), LocketStrings.vietnameseSizeForTest());
+
         LocketStrings.setLanguage(LocketStrings.LANG_VI);
-        assertNotEquals("All", LocketStrings.t("All"));
-        String[] settingsKeys = {"Display language", "Settings", "Search patches & options..."};
+        for (String id : ids) {
+            assertNotEquals(id, LocketStrings.t(id), "Expected Vietnamese value for: " + id);
+        }
+        assertEquals("Tạm dừng Locket Extra", LocketStrings.t("locket.pause_locket_extra"));
+        assertEquals("Ngôn ngữ hiển thị", LocketStrings.t("locket.display_language"));
+    }
+
+    @Test
+    void propertiesFilesHaveFullKeyParityAndNoDuplicates() throws Exception {
+        Properties en = loadProperties(I18N_DIR.resolve("strings_en.properties"));
+        Properties vi = loadProperties(I18N_DIR.resolve("strings_vi.properties"));
+        assertTrue(en.size() > 1000, "Expected full English dictionary");
+        assertEquals(en.stringPropertyNames(), vi.stringPropertyNames(),
+                "English and Vietnamese string IDs must match exactly");
+        for (String id : en.stringPropertyNames()) {
+            assertTrue(id.startsWith("locket."), "Unexpected resource key: " + id);
+            assertFalse(en.getProperty(id).isEmpty(), "Blank English value: " + id);
+            assertFalse(vi.getProperty(id).isEmpty(), "Blank Vietnamese value: " + id);
+        }
+        assertNoDuplicateKeys(I18N_DIR.resolve("strings_en.properties"));
+        assertNoDuplicateKeys(I18N_DIR.resolve("strings_vi.properties"));
+    }
+
+    @Test
+    void everyLiteralTranslationCallUsesAnExistingResourceId() throws Exception {
+        Properties en = loadProperties(I18N_DIR.resolve("strings_en.properties"));
+        Properties vi = loadProperties(I18N_DIR.resolve("strings_vi.properties"));
+        List<String> problems = new ArrayList<>();
+        Pattern p = LITERAL_TRANSLATION_CALL;
+        try (Stream<Path> files = Files.walk(MAIN_PACKAGE)) {
+            for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
+                String source = Files.readString(file, StandardCharsets.UTF_8);
+                Matcher m = p.matcher(source);
+                while (m.find()) {
+                    String id = m.group(1);
+                    if (!id.startsWith("locket.") || !en.containsKey(id) || !vi.containsKey(id)) {
+                        problems.add(file.getFileName() + ": " + id);
+                    }
+                }
+            }
+        }
+        assertTrue(problems.isEmpty(), "Literal translation calls need property IDs: " + problems);
+    }
+
+    @Test
+    void localizedEmptyStateUsesVietnameseWhileEnglishHelperStaysStable() {
         LocketStrings.setLanguage(LocketStrings.LANG_VI);
-        for (String key : settingsKeys) {
-            assertNotEquals(key, LocketStrings.t(key), "Expected Vietnamese for: " + key);
+        LocketHistoryEmptyState.EmptyStateCopy localized =
+                LocketHistoryEmptyState.resolveEmptyStateCopyLocalized(true, false, "", 4);
+        assertEquals(LocketStrings.t("locket.no_bookmarked_moments"), localized.headline);
+        assertEquals(LocketStrings.t("locket.open_bookmarks_vault_cta"), localized.secondaryCtaLabel);
+        assertEquals("Không có khoảnh khắc nào được đánh dấu", localized.headline);
+        assertEquals("Mở Kho đánh dấu", localized.secondaryCtaLabel);
+
+        LocketHistoryEmptyState.EmptyStateCopy english =
+                LocketHistoryEmptyState.resolveEmptyStateCopy(true, false, "", 4);
+        assertEquals("No bookmarked moments", english.headline);
+        assertEquals("Open Bookmarks Vault", english.secondaryCtaLabel);
+    }
+
+    @Test
+    void auxiliaryUiResourceIdsExistWithVietnameseEntries() {
+        String[] ids = {
+            "locket.custom_captions", "locket.view_full_res_profile_picture",
+            "locket.no_uploads_yet", "locket.uploading_s", "locket.uploading_media",
+            "locket.uploaded_size_unavailable", "locket.no_bookmarked_moments",
+            "locket.no_matching_moments", "locket.show_all_moments",
+            "locket.open_bookmarks_vault_cta", "locket.filters_cleared",
+            "locket.locket_is_locked", "locket.unlock_locket", "locket.mark_chat_as_read",
+            "locket.locket_snap", "locket.copy_at_user", "locket.chat_preview_s"
+        };
+        for (String id : ids) {
+            assertTrue(LocketStrings.hasEnglishForTest(id), "Missing English key: " + id);
+            assertTrue(LocketStrings.hasTranslationForTest(id), "Missing Vietnamese key: " + id);
+            assertNotEquals("", LocketStrings.englishForTest(id), "Empty English value: " + id);
         }
     }
 
@@ -167,6 +260,30 @@ class LocketLocalizationTest {
         assertTrue(applyBody.contains("LocketSettings.DISPLAY_LANGUAGE.set(host, value);"));
         assertTrue(applyBody.contains("LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());"));
         assertTrue(applyBody.contains("buildUi(host);"));
+    }
+
+    private static Properties loadProperties(Path path) throws Exception {
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            properties.load(reader);
+        }
+        return properties;
+    }
+
+    private static void assertNoDuplicateKeys(Path path) throws Exception {
+        Set<String> seen = new HashSet<>();
+        int lineNo = 0;
+        for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+            lineNo++;
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                continue;
+            }
+            int eq = line.indexOf('=');
+            assertTrue(eq > 0, "Malformed properties line " + lineNo + " in " + path.getFileName());
+            String key = line.substring(0, eq).trim();
+            assertTrue(seen.add(key), "Duplicate key " + key + " at line " + lineNo + " in " + path.getFileName());
+        }
     }
 
     private static void setStaticField(String name, Object value) throws Exception {

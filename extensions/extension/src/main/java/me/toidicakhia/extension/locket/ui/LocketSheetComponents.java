@@ -63,20 +63,26 @@ public final class LocketSheetComponents {
     private static final String TAG_ROW_SUBTITLE = "lp_row_subtitle";
 
     public enum ToggleMode {
-        LIVE("LIVE", LocketTheme.COLOR_LIVE_BG, LocketTheme.COLOR_LIVE_TEXT, false),
-        RESTART("RESTART", LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD, true),
-        PATCH_TIME("PATCH-TIME", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60, false);
+        LIVE("LIVE", "locket.live", LocketTheme.COLOR_LIVE_BG, LocketTheme.COLOR_LIVE_TEXT, false),
+        RESTART("RESTART", "locket.restart", LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD, true),
+        PATCH_TIME("PATCH-TIME", "locket.patch_time", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60, false);
 
         public final String label;
+        public final String labelId;
         public final int bgColor;
         public final int textColor;
         public final boolean needsRestart;
 
-        ToggleMode(String label, int bgColor, int textColor, boolean needsRestart) {
+        ToggleMode(String label, String labelId, int bgColor, int textColor, boolean needsRestart) {
             this.label = label;
+            this.labelId = labelId;
             this.bgColor = bgColor;
             this.textColor = textColor;
             this.needsRestart = needsRestart;
+        }
+
+        public String localizedLabel() {
+            return LocketStrings.t(labelId);
         }
     }
 
@@ -523,9 +529,9 @@ public final class LocketSheetComponents {
         private void updateTriggerContentDescription() {
             if (summaryTrigger != null) {
                 String localizedSummary = LocketStrings.t(currentSummary);
-                String state = LocketStrings.t(expanded ? "expanded" : "collapsed");
+                String state = LocketStrings.t(expanded ? "locket.expanded" : "locket.collapsed");
                 summaryTrigger.setContentDescription(
-                        LocketStrings.t("Options: %s, %s", localizedSummary, state));
+                        LocketStrings.t("locket.options_s_s", localizedSummary, state));
             }
         }
 
@@ -734,7 +740,7 @@ public final class LocketSheetComponents {
         final LocketModalSheetDialog[] dialogRef = new LocketModalSheetDialog[1];
 
         TextView cancelBtn = new TextView(activity);
-        cancelBtn.setText(LocketStrings.t(cancelLabel != null ? cancelLabel : "Cancel"));
+        cancelBtn.setText(LocketStrings.t(cancelLabel != null ? cancelLabel : "locket.cancel"));
         cancelBtn.setTextColor(LocketTheme.COLOR_WHITE);
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         cancelBtn.setTypeface(theme.fontBold);
@@ -813,7 +819,7 @@ public final class LocketSheetComponents {
     public View buildCloseButton(String contentDescription, Runnable onClick) {
         return buildIconTouchButton("ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(34),
                 theme.dp(16),
-                LocketStrings.t(contentDescription != null && !contentDescription.isEmpty() ? contentDescription : "Close"), onClick);
+                LocketStrings.t(contentDescription != null && !contentDescription.isEmpty() ? contentDescription : "locket.close"), onClick);
     }
 
     /**
@@ -1058,7 +1064,7 @@ public final class LocketSheetComponents {
         titleRow.addView(title);
 
         if (mode != null) {
-            TextView modePill = buildPill(mode.label, mode.bgColor, mode.textColor);
+            TextView modePill = buildPill(mode.localizedLabel(), mode.bgColor, mode.textColor);
             LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             pillLp.leftMargin = theme.dp(8);
@@ -1078,12 +1084,12 @@ public final class LocketSheetComponents {
 
         row.addView(textCol);
 
-        String modeLabel = mode != null ? LocketStrings.t(mode.label) : null;
+        String modeLabel = mode != null ? mode.localizedLabel() : null;
         String rowDesc = buildToggleRowDescription(displayTitle, modeLabel, displaySubtitle);
         if (listener == null) {
-            TextView activePill = buildPill("ACTIVE", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60);
+            TextView activePill = buildPill("locket.active", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60);
             row.addView(activePill);
-            row.setContentDescription(rowDesc + ", " + LocketStrings.t("Active"));
+            row.setContentDescription(rowDesc + ", " + LocketStrings.t("locket.active_2"));
         } else {
             final LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked);
             toggle.setOnToggleListener(isChecked -> {
@@ -1475,7 +1481,7 @@ public final class LocketSheetComponents {
         titleRow.addView(title);
 
         if (mode != null) {
-            TextView modePill = buildPill(mode.label, mode.bgColor, mode.textColor);
+            TextView modePill = buildPill(mode.localizedLabel(), mode.bgColor, mode.textColor);
             LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             pillLp.leftMargin = theme.dp(8);
@@ -1600,7 +1606,7 @@ public final class LocketSheetComponents {
             header.addView(title);
 
             TextView editHint = new TextView(theme.context);
-            editHint.setText(LocketStrings.t("Edit"));
+            editHint.setText(LocketStrings.t("locket.edit"));
             editHint.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
             editHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             editHint.setTypeface(theme.fontSemibold);

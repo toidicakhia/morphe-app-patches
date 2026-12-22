@@ -43,6 +43,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
@@ -327,8 +328,9 @@ public final class LocketViewfinderDrawer {
                                         activeTimerSec, filmButtonVisible);
                                 float hitBottomDp = computeTimerBadgeHitBottomDp(viewportHeightDp);
                                 float hitWidthDp = computeTimerBadgeHitWidthDp(viewportHeightDp, activeTimerSec);
-                                String desc = "Self-timer " + activeTimerSec
-                                        + " seconds active. Tap to change duration, long-press to turn off";
+                                String desc = LocketStrings.t(
+                                        "locket.self_timer_d_seconds_active_tap_to_change_duration_long_press_to_turn_off",
+                                        activeTimerSec);
                                 Object mod = LocketComposeBridge.alignInBox(null, companion, bottomStart);
                                 mod = LocketComposeBridge.padding(mod, hitStartDp, 0f, 0f, hitBottomDp);
                                 mod = LocketComposeBridge.size(mod, hitWidthDp, COLLAPSED_HIT_SIZE_DP);
@@ -379,7 +381,7 @@ public final class LocketViewfinderDrawer {
                             mod = LocketComposeBridge.padding(mod, 0f, 0f, endMarginDp, bottomMarginDp);
                             mod = LocketComposeBridge.size(mod, COLLAPSED_HIT_SIZE_DP, COLLAPSED_HIT_SIZE_DP);
                             mod = LocketComposeBridge.clipCircle(mod);
-                            mod = LocketComposeBridge.clickable(mod, "Expand viewfinder tools",
+                            mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.expand_viewfinder_tools"),
                                     true, () -> toggleExpanded(true));
                             LocketComposeBridge.emitBox(mod, composer);
                         });
@@ -398,7 +400,7 @@ public final class LocketViewfinderDrawer {
                                 mod = LocketComposeBridge.padding(mod, 0f, 0f, capsuleEndDp, handleBottomDp);
                                 mod = LocketComposeBridge.size(mod, capsuleWDp, handleHDp);
                                 mod = LocketComposeBridge.clipCircle(mod);
-                                mod = LocketComposeBridge.clickable(mod, "Collapse viewfinder tools",
+                                mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.collapse_viewfinder_tools"),
                                         true, () -> toggleExpanded(false));
                                 LocketComposeBridge.emitBox(mod, composer);
                             });
@@ -415,16 +417,16 @@ public final class LocketViewfinderDrawer {
                                     mod = LocketComposeBridge.size(mod, capsuleWDp, slotHDp);
                                     mod = LocketComposeBridge.clipCircle(mod);
                                     if (iconId == BTN_GRID) {
-                                        mod = LocketComposeBridge.combinedClickable(mod, "Grid overlay", true,
+                                        mod = LocketComposeBridge.combinedClickable(mod, LocketStrings.t("locket.grid_overlay"), true,
                                                 () -> handleLongPress(BTN_GRID), () -> handleTap(BTN_GRID));
                                     } else if (iconId == BTN_TIMER) {
-                                        mod = LocketComposeBridge.combinedClickable(mod, "Camera timer", true,
+                                        mod = LocketComposeBridge.combinedClickable(mod, LocketStrings.t("locket.camera_timer"), true,
                                                 () -> handleLongPress(BTN_TIMER), () -> handleTap(BTN_TIMER));
                                     } else if (iconId == BTN_MIC) {
-                                        mod = LocketComposeBridge.clickable(mod, "Microphone",
+                                        mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.microphone"),
                                                 true, () -> handleTap(BTN_MIC));
                                     } else if (iconId == BTN_DRAFTS) {
-                                        mod = LocketComposeBridge.clickable(mod, "Drafts",
+                                        mod = LocketComposeBridge.clickable(mod, LocketStrings.t("locket.drafts"),
                                                 true, () -> handleTap(BTN_DRAFTS));
                                     }
                                     LocketComposeBridge.emitBox(mod, composer);
@@ -1123,6 +1125,20 @@ public final class LocketViewfinderDrawer {
         return "Rule of Thirds";
     }
 
+    static String formatGridStyleLabelLocalized(String style) {
+        String resolved = normalizeGridStyle(style);
+        if (STYLE_GRID4.equals(resolved)) {
+            return LocketStrings.t("locket.grid_4x4");
+        }
+        if (STYLE_GOLDEN.equals(resolved)) {
+            return LocketStrings.t("locket.golden_ratio");
+        }
+        if (STYLE_CROSSHAIR.equals(resolved)) {
+            return LocketStrings.t("locket.crosshair");
+        }
+        return LocketStrings.t("locket.rule_of_thirds");
+    }
+
     /** Computes guide line endpoints {@code [x0, y0, x1, y1, ...]} for a viewport. */
     public static float[] computeGuideSegments(String style, float width, float height) {
         if (width <= 0f || height <= 0f) {
@@ -1239,16 +1255,16 @@ public final class LocketViewfinderDrawer {
                 showSafeToast(
                         ctx,
                         hasPerm
-                                ? "Mic ON \u2014 next video records audio"
-                                : "Grant Microphone permission to record audio");
+                                ? LocketStrings.t("locket.mic_on_next_video_records_audio")
+                                : LocketStrings.t("locket.grant_microphone_permission_to_record_audio"));
             } else if (!hasPerm) {
                 if (isAlive(activity)) {
                     LocketMicrophone.requestIfNeeded(activity, true);
                 }
-                showSafeToast(ctx, "Grant Microphone permission to record audio");
+                showSafeToast(ctx, LocketStrings.t("locket.grant_microphone_permission_to_record_audio"));
             } else {
                 LocketSettings.MICROPHONE.set(ctx, false);
-                showSafeToast(ctx, "Mic OFF \u2014 next video is silent");
+                showSafeToast(ctx, LocketStrings.t("locket.mic_off_next_video_is_silent"));
             }
             performSafeHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
             LocketComposeBridge.notifyCameraChanged();
@@ -1273,7 +1289,7 @@ public final class LocketViewfinderDrawer {
                 LocketSettings.CAMERA_GRID_OVERLAY.set(ctx, true);
             }
             performSafeHaptic(HapticFeedbackConstants.LONG_PRESS);
-            showSafeToast(ctx, "Grid: " + formatGridStyleLabel(next));
+            showSafeToast(ctx, LocketStrings.t("locket.grid_s", formatGridStyleLabelLocalized(next)));
             refresh();
         } else if (btn == BTN_TIMER) {
             int current = currentTimerSecondsLive();
