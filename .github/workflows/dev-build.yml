@@ -21,7 +21,6 @@ on:
 
 permissions:
   contents: write
-  packages: read
 
 # Serialize: automatic and manual builds overlapping would race on the dev
 # release assets. Never cancel a running build, it may be mid-upload.
@@ -80,8 +79,6 @@ jobs:
       # into (see the comment in patches/build.gradle.kts).
       - name: Build bundle
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           ./gradlew clean :patches:buildAndroid -Pversion="$VERSION" --no-daemon
