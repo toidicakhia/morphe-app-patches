@@ -94,6 +94,7 @@ class LocketHookIntegrityTest {
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
             "locket/history/LocketHistoryBridgePatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_ACTION_PILL->install(Landroid/app/Activity;)V",
+            "locket/extra/LocketExtraMenuPatch.kt" to "invoke-static/range {p0 .. p0}, \$LOCKET_LOCALE->applyToActivity(Landroid/app/Activity;)V",
             "locket/privacy/LocketPrivacyGhostChatPatch.kt" to "invoke-static/range {p0 .. p0}, \$GHOST_MODE->install(Landroid/app/Activity;)V",
             "locket/ui/LocketOledBlackPatch.kt" to
                 "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V",

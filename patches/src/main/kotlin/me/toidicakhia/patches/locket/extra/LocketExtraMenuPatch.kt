@@ -30,6 +30,7 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnNewIntentFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
 import me.toidicakhia.patches.locket.LocketProfileSupportSectionFingerprint
@@ -39,6 +40,7 @@ import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
+private const val LOCKET_LOCALE = "Lme/toidicakhia/extension/locket/LocketLocale;"
 
 private const val SETTINGS_ROW_METHOD =
     "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" + "Ljava/lang/String;JZZLso6;II)V"
@@ -59,6 +61,11 @@ internal val locketExtraMenuPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+
+        LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(
+            1,
+            "invoke-static/range {p0 .. p0}, $LOCKET_LOCALE->applyToActivity(Landroid/app/Activity;)V",
+        )
 
         LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
             "invoke-static/range {p0 .. p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V")

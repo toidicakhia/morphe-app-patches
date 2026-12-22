@@ -66,6 +66,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketLocale;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketAlwaysOnFlash;
@@ -3432,6 +3433,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         LocketPreferences.flush(host);
         LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
         buildUi(host);
+        LocketLocale.applyHostLanguage(host, value);
         if (contentScrollView != null) {
             contentScrollView.post(() -> {
                 if (contentScrollView != null) {

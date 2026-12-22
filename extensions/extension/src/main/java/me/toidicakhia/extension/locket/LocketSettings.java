@@ -678,6 +678,7 @@ public final class LocketSettings {
     public static void init(Context context) {
         LocketPreferences.init(context);
         LocketLogger.setLevel(getLogLevel());
+        LocketLocale.applyToApplication(context);
     }
 
     // ------------------------------------------------------------------

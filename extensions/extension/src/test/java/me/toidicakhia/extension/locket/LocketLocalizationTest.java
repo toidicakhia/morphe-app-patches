@@ -260,6 +260,18 @@ class LocketLocalizationTest {
         assertTrue(applyBody.contains("LocketSettings.DISPLAY_LANGUAGE.set(host, value);"));
         assertTrue(applyBody.contains("LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());"));
         assertTrue(applyBody.contains("buildUi(host);"));
+        assertTrue(applyBody.contains("LocketLocale.applyHostLanguage(host, value);"));
+    }
+
+    @Test
+    void hostLanguageResolutionCoversExplicitAndAutoChoices() {
+        assertEquals("vi", LocketLocale.explicitHostLanguage("vi"));
+        assertEquals("en", LocketLocale.explicitHostLanguage("en"));
+        assertEquals(null, LocketLocale.explicitHostLanguage("auto"));
+        assertEquals(null, LocketLocale.explicitHostLanguage("fr"));
+        assertEquals("vi", LocketLocale.languageTagFor("vi"));
+        assertEquals("en", LocketLocale.languageTagFor("en"));
+        assertEquals(null, LocketLocale.languageTagFor("auto"));
     }
 
     private static Properties loadProperties(Path path) throws Exception {
