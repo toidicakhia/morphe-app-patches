@@ -333,7 +333,7 @@
 
 ## <img src="../.github/assets/apps/com.shopee.vn.png" alt="" width="24" height="24"> Shopee (com.shopee.vn)
 
-**Supported versions:** `3.87.12`
+**Supported versions:** `3.88.15`
 
 | Patch | Details |
 |---|---|
