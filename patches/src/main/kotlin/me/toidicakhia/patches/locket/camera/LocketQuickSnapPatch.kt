@@ -33,7 +33,7 @@ val locketQuickSnapPatch = patch(
         }
         LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(1,
             "invoke-static/range {p0 .. p0}, $QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V")
-        // Capture the stock send reactor (`Lig` kind 4) at construction
+        // Capture the stock send reactor (`Lig` kind 3) at construction
         // (byte kind passed directly, mirroring LocketCoverRail).
         val reactorInit = LocketSendReactorInitFingerprint.matchSingle().method
         val reactorSuper = findObjectSuperInit(reactorInit, "Lig;-><init>")

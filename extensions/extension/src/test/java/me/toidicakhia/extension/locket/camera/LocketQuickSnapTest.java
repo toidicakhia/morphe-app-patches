@@ -49,15 +49,15 @@ class LocketQuickSnapTest {
     }
 
     @Test
-    void captureSendReactorAcceptsOnlyKindFour() throws Exception {
+    void captureSendReactorAcceptsOnlyKindThree() throws Exception {
         Object ignored = new Object();
         Object expected = new Object();
-        LocketQuickSnap.captureSendReactor(ignored, null, null, null, null, null, (byte) 3);
+        LocketQuickSnap.captureSendReactor(ignored, null, null, null, null, null, (byte) 2);
         Field reactorField = LocketQuickSnap.class.getDeclaredField("sendReactor");
         reactorField.setAccessible(true);
         assertEquals(null, ((WeakReference<?>) reactorField.get(null)).get());
 
-        LocketQuickSnap.captureSendReactor(expected, null, null, null, null, null, (byte) 4);
+        LocketQuickSnap.captureSendReactor(expected, null, null, null, null, null, (byte) 3);
         assertSame(expected, ((WeakReference<?>) reactorField.get(null)).get());
     }
 

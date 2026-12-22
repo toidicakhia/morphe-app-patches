@@ -481,8 +481,10 @@ public class LocketRuntimeModulesTest {
 
         AtomicInteger reactorCalls = new AtomicInteger();
         FakeSendReactor reactor = new FakeSendReactor(reactorCalls);
+        // Non-kind-3 is ignored
+        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 2);
+        // Kind 3 captures reactor
         LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 3);
-        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 4);
 
         AtomicReference<Runnable> pending = new AtomicReference<>();
         AtomicInteger scheduleCount = new AtomicInteger();
@@ -559,7 +561,7 @@ public class LocketRuntimeModulesTest {
 
         AtomicInteger reactorCalls = new AtomicInteger();
         FakeSendReactor reactor = new FakeSendReactor(reactorCalls);
-        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 4);
+        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 3);
 
         AtomicInteger cancelCallbacks = new AtomicInteger();
         AtomicReference<Boolean> invokeOnCancel = new AtomicReference<>(Boolean.FALSE);

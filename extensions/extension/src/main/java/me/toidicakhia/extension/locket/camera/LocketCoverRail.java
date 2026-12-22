@@ -196,7 +196,7 @@ public final class LocketCoverRail {
      */
     public static void captureSendReactor(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4,
             Object arg5, byte kind) {
-        if (kind == 4 && thiz != null) {
+        if (kind == 3 && thiz != null) {
             sendReactor = thiz;
         }
     }

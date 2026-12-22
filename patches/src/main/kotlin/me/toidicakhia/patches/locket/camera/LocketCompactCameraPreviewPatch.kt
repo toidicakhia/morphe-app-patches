@@ -201,7 +201,7 @@ val locketCompactCameraPreviewPatch = patch(
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;B)V",
         )
 
-        // Capture the stock send reactor (`Lig` kind 4) at
+        // Capture the stock send reactor (`Lig` kind 3) at
         // construction so the cover rail Send button can invoke the
         // exact stock send sequence.
         val sendReactorInitMethod = LocketSendReactorInitFingerprint.matchSingle().method
