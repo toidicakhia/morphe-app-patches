@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 286 bản vá cho 20 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 287 bản vá cho 20 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-286-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-20-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-287-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-20-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,7 +30,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ patch này hiện có **286 bản vá** cho **20 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
+Bộ patch này hiện có **287 bản vá** cho **20 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
 
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -38,7 +38,7 @@ Bộ patch này hiện có **286 bản vá** cho **20 ứng dụng**. Lưu ý l�
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `5` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
 | 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261218.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
-| 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `9` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
+| 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
