@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.0** (`main`) · **286 patches** across **20 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.0** (`main`) · **287 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -100,6 +100,7 @@
 
 | Patch | Details |
 |---|---|
+| **De-Googled Maps support** | Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Disable app & watch update prompts** | Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working. |
 | **Disable signature & license verification** | Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
 | **Disable telemetry & traffic traces** | Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs. |

@@ -2459,6 +2459,89 @@
       "options": []
     },
     {
+      "name": "De-Googled Maps support",
+      "description": "Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2.9",
+              "versionCodes": {
+                "ARM64_V8A": 2148,
+                "ARMEABI_V7A": 2148,
+                "X86_64": 2148,
+                "X86": 2148
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsPackageName",
+          "title": "Maps package",
+          "description": "The de-Googled Maps clone package G Navigation should use in place of stock Google Maps.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "org.ungoogled.android.apps.maps.microg",
+          "values": {
+            "microG Maps (org.ungoogled.android.apps.maps.microg)": "org.ungoogled.android.apps.maps.microg",
+            "Ungoogled Maps (org.ungoogled.android.apps.maps)": "org.ungoogled.android.apps.maps"
+          }
+        }
+      ]
+    },
+    {
       "name": "Default quick reaction",
       "description": "Chooses which emoji appears first in the quick-reaction row. Applies after restart.",
       "default": false,

@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.gnav.misc.gnavDeGoogledMapsSupportPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
 import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
 import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
@@ -34,11 +35,12 @@ class GNavPatchesTest {
         val defaultEnabledPatches = listOf(gnavBypassIntegrityPatch, gnavUnlockPremiumPatch, gnavUnlockMiFitnessPatch,
             gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
             gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch)
-        val defaultDisabledPatches = listOf(gnavMicroGSupportPatch, gnavNavigationUxTweaksPatch)
+        val defaultDisabledPatches = listOf(gnavMicroGSupportPatch, gnavNavigationUxTweaksPatch,
+            gnavDeGoogledMapsSupportPatch)
         val allPatches = defaultEnabledPatches + defaultDisabledPatches
 
-        assertEquals(9, allPatches.size)
-        assertEquals(9, allPatches.mapNotNull { it.name }.toSet().size)
+        assertEquals(10, allPatches.size)
+        assertEquals(10, allPatches.mapNotNull { it.name }.toSet().size)
 
         for (patch in defaultEnabledPatches) {
             assertNotNull(patch.name)
@@ -54,7 +56,8 @@ class GNavPatchesTest {
 
         val dependentPatches = listOf(gnavUnlockPremiumPatch, gnavMicroGSupportPatch, gnavUnlockMiFitnessPatch,
             gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch, gnavDisableTelemetryPatch,
-            gnavDisableForcedSignOutPatch, gnavNavigationUxTweaksPatch)
+            gnavDisableForcedSignOutPatch, gnavNavigationUxTweaksPatch,
+            gnavDeGoogledMapsSupportPatch)
         for (patch in dependentPatches) {
             assertTrue(gnavBypassIntegrityPatch in patch.dependencies,
                 "Expected gnavBypassIntegrityPatch dependency on ${patch.name}")
