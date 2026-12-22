@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.LocketFonts;
 
 /**
@@ -549,7 +550,7 @@ public final class LocketUiKit {
 
     public static TextView buildModalButton(Context context, String label, int variant, Runnable onClick) {
         TextView btn = new TextView(context);
-        btn.setText(label);
+        btn.setText(LocketStrings.t(label));
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         btn.setTypeface(LocketFonts.brandSemiBold(context));
         btn.setGravity(Gravity.CENTER);
@@ -601,7 +602,7 @@ public final class LocketUiKit {
 
     public static TextView createModalTitle(Context context, String titleText) {
         TextView title = new TextView(context);
-        title.setText(titleText);
+        title.setText(LocketStrings.t(titleText));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         title.setTextColor(COLOR_TEXT_PRIMARY);
         title.setTypeface(LocketFonts.brandBold(context));
@@ -612,7 +613,7 @@ public final class LocketUiKit {
 
     public static TextView createModalSubtitle(Context context, String text) {
         TextView sub = new TextView(context);
-        sub.setText(text);
+        sub.setText(LocketStrings.t(text));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         sub.setTextColor(COLOR_TEXT_SECONDARY);
         sub.setTypeface(LocketFonts.brandRegular(context));
@@ -688,7 +689,7 @@ public final class LocketUiKit {
             input.setSelection(initialValue.length());
         }
         if (hint != null) {
-            input.setHint(hint);
+            input.setHint(LocketStrings.t(hint));
         }
         input.setTextColor(COLOR_TEXT_PRIMARY);
         input.setHintTextColor(COLOR_TEXT_SECONDARY);
@@ -740,7 +741,7 @@ public final class LocketUiKit {
             if (validator != null) {
                 String error = validator.validate(text);
                 if (error != null && !error.isEmpty()) {
-                    errorView.setText(error);
+                    errorView.setText(LocketStrings.t(error));
                     errorView.setVisibility(View.VISIBLE);
                     input.setBackground(errorBg);
                     return;

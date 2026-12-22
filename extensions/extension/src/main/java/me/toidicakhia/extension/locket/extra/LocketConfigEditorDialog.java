@@ -67,6 +67,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -195,13 +196,13 @@ final class LocketConfigEditorDialog {
         Runnable renderSnapshot = () -> {
             if (snapshot == null || snapshot.isEmpty()) {
                 currentText[0] = "";
-                body.setText("No feature-config snapshot captured yet. "
-                        + "Restart Locket once with this patch applied, then check again.");
+                body.setText(LocketStrings.t(
+                        "No feature-config snapshot captured yet. Restart Locket once with this patch applied, then check again."));
             } else {
                 String query = search.getText() == null ? "" : search.getText().toString();
                 String formatted = formatRemoteSnapshotText(snapshot, query);
                 currentText[0] = formatted;
-                body.setText(formatted.isEmpty() ? "No matching snapshot keys." : formatted);
+                body.setText(formatted.isEmpty() ? LocketStrings.t("No matching snapshot keys.") : formatted);
             }
         };
         renderSnapshot.run();
@@ -235,12 +236,12 @@ final class LocketConfigEditorDialog {
             String toCopy = (snapshot == null || snapshot.isEmpty()) ? "" : formatRemoteSnapshotText(snapshot, query);
             currentText[0] = toCopy;
             if (toCopy == null || toCopy.isEmpty()) {
-                Toast.makeText(activity, "Nothing to copy", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t("Nothing to copy"), Toast.LENGTH_SHORT).show();
                 return;
             }
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null) {
-                Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT)
+                Toast.makeText(activity, LocketStrings.t("Couldn't access the clipboard."), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
@@ -248,13 +249,13 @@ final class LocketConfigEditorDialog {
                 String safeText = LocketUiKit.truncateForClipboard(LocketLogger.sanitize(toCopy));
                 cm.setPrimaryClip(ClipData.newPlainText("Remote Config snapshot", safeText));
                 if (LocketUiKit.shouldShowClipboardToast()) {
-                    Toast.makeText(activity, "Snapshot copied", Toast.LENGTH_SHORT)
+                    Toast.makeText(activity, LocketStrings.t("Snapshot copied"), Toast.LENGTH_SHORT)
                             .show();
                 }
             } catch (RuntimeException error) {
                 LocketLogger.w("LocketConfigEditor", "Failed to copy Remote Config snapshot", error);
                 if (LocketUiKit.isActivityAlive(activity)) {
-                    Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT)
+                    Toast.makeText(activity, LocketStrings.t("Couldn't copy to clipboard."), Toast.LENGTH_SHORT)
                             .show();
                 }
             }
@@ -289,8 +290,8 @@ final class LocketConfigEditorDialog {
         content.addView(title);
 
         TextView hint = new TextView(activity);
-        hint.setText("Every hidden feature-config key from the last snapshot. Tap a key to edit "
-                + "its value \u2014 overrides win over other toggles and apply after restart.");
+        hint.setText(LocketStrings.t(
+                "Every hidden feature-config key from the last snapshot. Tap a key to edit its value \u2014 overrides win over other toggles and apply after restart."));
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         hint.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
         hint.setTypeface(LocketFonts.brandRegular(activity));
@@ -351,9 +352,8 @@ final class LocketConfigEditorDialog {
             if (filtered.isEmpty()) {
                 emptyView.setText(
                         allKeys.isEmpty()
-                                ? "No keys yet. Restart Locket once so a config snapshot is captured, "
-                                        + "or tap Add key to create an override."
-                                : "No keys match \"" + query.trim() + "\".");
+                                ? LocketStrings.t("No keys yet. Restart Locket once so a config snapshot is captured, or tap Add key to create an override.")
+                                : LocketStrings.t("No keys match \"%s\".", query.trim()));
                 emptyView.setVisibility(View.VISIBLE);
                 listView.setVisibility(View.GONE);
             } else {
@@ -441,11 +441,11 @@ final class LocketConfigEditorDialog {
                                     onEntryChanged.run();
                                     Toast.makeText(
                                                     activity,
-                                                    "Overrides cleared. Restart Locket to apply.",
+                                                    LocketStrings.t("Overrides cleared. Restart Locket to apply."),
                                                     Toast.LENGTH_SHORT)
                                             .show();
                                 })));
-        clearAllBtn.setContentDescription("Clear all config overrides");
+        clearAllBtn.setContentDescription(LocketStrings.t("Clear all config overrides"));
         LinearLayout.LayoutParams clearLp =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clearLp.setMarginEnd(gapPx);
@@ -511,8 +511,8 @@ final class LocketConfigEditorDialog {
 
     private static EditText createSearchInput(Activity activity, String hint) {
         EditText search = new EditText(activity);
-        search.setHint(hint);
-        search.setContentDescription(hint);
+        search.setHint(LocketStrings.t(hint));
+        search.setContentDescription(LocketStrings.t(hint));
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -701,7 +701,7 @@ final class LocketConfigEditorDialog {
                 holder.keyView.setTextColor(overridden ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
             }
             holder.keyView.setText(key);
-            holder.valueView.setText(configValuePreview(effective) + (overridden ? "  \u2022 overridden" : ""));
+            holder.valueView.setText(configValuePreview(effective) + (overridden ? "  \u2022 " + LocketStrings.t("overridden") : ""));
             return convertView;
         }
     }
@@ -732,9 +732,9 @@ final class LocketConfigEditorDialog {
         body.addView(title);
 
         String message = snapshotValue == null
-                ? "Not present in the last snapshot; saving creates an override."
-                : "Stock value: " + configValuePreview(snapshotValue)
-                        + (wasOverridden ? "\nCurrently overridden." : "");
+                ? LocketStrings.t("Not present in the last snapshot; saving creates an override.")
+                : LocketStrings.t("Stock value: %s", configValuePreview(snapshotValue))
+                        + (wasOverridden ? "\n" + LocketStrings.t("Currently overridden.") : "");
         TextView subtitle = new TextView(activity);
         subtitle.setText(message);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
@@ -746,8 +746,8 @@ final class LocketConfigEditorDialog {
 
         EditText input = new EditText(activity);
         input.setText(current == null ? "" : current);
-        input.setHint("Config value");
-        input.setContentDescription("Value for " + key);
+        input.setHint(LocketStrings.t("Config value"));
+        input.setContentDescription(LocketStrings.t("Value for %s", key));
         input.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
         input.setHintTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
         input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -847,7 +847,7 @@ final class LocketConfigEditorDialog {
                             if (dialogRef[0] != null) {
                                 dialogRef[0].dismiss();
                             }
-                            Toast.makeText(activity, "Override removed. Restart Locket to apply.", Toast.LENGTH_SHORT)
+                            Toast.makeText(activity, LocketStrings.t("Override removed. Restart Locket to apply."), Toast.LENGTH_SHORT)
                                     .show();
                         });
                 helperActions.addView(removeBtn);
@@ -877,7 +877,7 @@ final class LocketConfigEditorDialog {
             String rawValue = input.getText() == null ? "" : input.getText().toString();
             String validationError = validateConfigOverrideValue(rawValue);
             if (validationError != null) {
-                errorView.setText(validationError);
+                errorView.setText(LocketStrings.t(validationError));
                 errorView.setVisibility(View.VISIBLE);
                 return;
             }
@@ -887,7 +887,7 @@ final class LocketConfigEditorDialog {
             if (dialogRef[0] != null) {
                 dialogRef[0].dismiss();
             }
-            Toast.makeText(activity, "Saved. Restart Locket to apply.", Toast.LENGTH_SHORT)
+            Toast.makeText(activity, LocketStrings.t("Saved. Restart Locket to apply."), Toast.LENGTH_SHORT)
                     .show();
         });
         actionBar.addView(saveBtn);

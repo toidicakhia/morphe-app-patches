@@ -67,6 +67,7 @@ import java.util.concurrent.Executors;
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketAlwaysOnFlash;
 import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
 import me.toidicakhia.extension.locket.camera.LocketDisableHaptics;
@@ -471,6 +472,51 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         return count + " of " + maxDrafts + " drafts saved.";
     }
 
+    private static String localizedSavedDraftsDescription(int count, int maxDrafts) {
+        if (count <= 0) {
+            return LocketStrings.t("No saved drafts yet.");
+        }
+        return LocketStrings.t("%d of %d drafts saved.", count, maxDrafts);
+    }
+
+    private static String localizedAutoDeleteDuration(int hours) {
+        if (hours <= 0) {
+            return LocketStrings.t("Off");
+        }
+        if (hours == 24) {
+            return LocketStrings.t("24 hours");
+        }
+        if (hours % 24 == 0) {
+            int days = hours / 24;
+            return days == 1 ? LocketStrings.t("1 day") : LocketStrings.t("%d days", days);
+        }
+        return LocketStrings.t("%d hours", hours);
+    }
+
+    private static String localizedLogAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return LocketStrings.t("Off — Saved logs are kept until cleared manually.");
+        }
+        return LocketStrings.t("%s · Auto-deletes older extension and exported logs.",
+                localizedAutoDeleteDuration(hours));
+    }
+
+    private static String localizedCacheAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return LocketStrings.t("Off — Temporary extension files are kept until cleared manually.");
+        }
+        return LocketStrings.t("%s · Prunes extension temp files (preserving files < 1h old).",
+                localizedAutoDeleteDuration(hours));
+    }
+
+    private static String localizedDraftAutoDeleteDescription(int hours) {
+        if (hours <= 0) {
+            return LocketStrings.t("Off — Saved drafts are never auto-deleted.");
+        }
+        return LocketStrings.t("%s · Deletes saved drafts older than this interval.",
+                localizedAutoDeleteDuration(hours));
+    }
+
     public static String fontDisplayName(String family) {
         String normalized = LocketFonts.normalizeFontFamily(family);
         if (LocketFonts.FAMILY_DEFAULT.equals(normalized)) {
@@ -541,6 +587,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     // ------------------------------------------------------------------
 
     private void buildUi(Activity host) {
+        LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
         pauseAffectedRows.clear();
         pauseAffectedOptionGroups.clear();
         searchEntries.clear();
@@ -644,7 +691,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         header.addView(logoBadge);
 
         TextView title = new TextView(host);
-        title.setText("Locket Extra");
+        title.setText(LocketStrings.t("Locket Extra"));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(theme.fontBold);
@@ -694,8 +741,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         }
 
         EditText input = new EditText(host);
-        input.setHint("Search patches & options...");
-        input.setContentDescription("Search patches and options");
+        input.setHint(LocketStrings.t("Search patches & options..."));
+        input.setContentDescription(LocketStrings.t("Search patches and options"));
         input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         input.setTextColor(LocketTheme.COLOR_WHITE);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -758,7 +805,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         bar.addView(countPill);
 
         View clearBtn = ui.buildIconTouchButton("ic_close_v2", LocketTheme.COLOR_WHITE_60, LocketTheme.COLOR_WHITE_08,
-                theme.dp(24), theme.dp(11), "Clear search", () -> clearSearch(true));
+                theme.dp(24), theme.dp(11), LocketStrings.t("Clear search"), () -> clearSearch(true));
         clearBtn.setVisibility(View.GONE);
         this.searchClearBtn = clearBtn;
         bar.addView(clearBtn);
@@ -782,12 +829,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         for (final FilterCategory category : FilterCategory.values()) {
             TextView chip = new TextView(host);
-            chip.setText(category.label);
+            chip.setText(LocketStrings.t(category.label));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             chip.setGravity(Gravity.CENTER);
             chip.setMinimumHeight(theme.dp(38));
             chip.setPadding(theme.dp(14), theme.dp(8), theme.dp(14), theme.dp(8));
-            chip.setContentDescription("Filter by " + category.label);
+            chip.setContentDescription(LocketStrings.t("Filter by %s", LocketStrings.t(category.label)));
             chip.setClickable(true);
             chip.setFocusable(true);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -846,7 +893,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         banner.setLayoutParams(lp);
 
         TextView label = new TextView(host);
-        label.setText("Restart Locket to apply changes");
+        label.setText(LocketStrings.t("Restart Locket to apply changes"));
         label.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         label.setTypeface(theme.fontSemibold);
@@ -854,7 +901,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         banner.addView(label);
 
         TextView btn = new TextView(host);
-        btn.setText("Restart");
+        btn.setText(LocketStrings.t("Restart"));
         btn.setTextColor(LocketTheme.COLOR_SHEET_BG);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         btn.setTypeface(theme.fontBold);
@@ -891,7 +938,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         banner.setLayoutParams(lp);
 
         TextView label = new TextView(host);
-        label.setText("Locket Extra is paused — runtime hooks are skipped until unpaused.");
+        label.setText(LocketStrings.t("Locket Extra is paused — runtime hooks are skipped until unpaused."));
         label.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         label.setTypeface(theme.fontMedium);
@@ -902,7 +949,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private TextView buildLegendFooter(Activity host) {
         TextView legend = new TextView(host);
-        legend.setText("LIVE changes take effect right away \u00B7 RESTART changes apply after restarting Locket");
+        legend.setText(LocketStrings.t("LIVE changes take effect right away \u00B7 RESTART changes apply after restarting Locket"));
         legend.setTextColor(LocketTheme.COLOR_WHITE_50);
         legend.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         legend.setTypeface(theme.fontMedium);
@@ -930,7 +977,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         card.addView(badge);
 
         TextView title = new TextView(host);
-        title.setText("No matching settings");
+        title.setText(LocketStrings.t("No matching settings"));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         title.setTypeface(theme.fontBold);
@@ -938,7 +985,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         card.addView(title);
 
         TextView subtitle = new TextView(host);
-        subtitle.setText("Try searching for another feature, option, or category");
+        subtitle.setText(LocketStrings.t("Try searching for another feature, option, or category"));
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         subtitle.setTypeface(theme.fontMedium);
@@ -947,7 +994,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         card.addView(subtitle);
 
         TextView clearBtn = new TextView(host);
-        clearBtn.setText("Clear search");
+        clearBtn.setText(LocketStrings.t("Clear search"));
         clearBtn.setTextColor(LocketTheme.COLOR_SHEET_BG);
         clearBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         clearBtn.setTypeface(theme.fontBold);
@@ -1162,6 +1209,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             || isBoolModified(LocketSettings.PILL_SHOW_SEARCH)
                             || isBoolModified(LocketSettings.PILL_SHOW_VIP));
         }
+
+        addDisplayLanguageRow(host, card);
 
         registerSection(content, "MASTER", card);
     }
@@ -1437,7 +1486,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                                     }
                                     Toast.makeText(
                                                     live,
-                                                    "Cleaned " + LocketCacheCleaner.formatBytes(freed),
+                                                    LocketStrings.t("Cleaned %s", LocketCacheCleaner.formatBytes(freed)),
                                                     Toast.LENGTH_SHORT)
                                             .show();
                                 });
@@ -1847,7 +1896,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.VIDEO_NO_CROP.get(),
                     checked -> LocketSettings.VIDEO_NO_CROP.set(host, checked), null);
             pauseAffectedRows.add(vncRow);
-            final OptionGroupViews vncGroup = ui.addCollapsibleOptionGroup(card, "Video size: " + formatVideoSizeChip());
+            final OptionGroupViews vncGroup = ui.addCollapsibleOptionGroup(card, LocketStrings.t("Video size: %s", formatVideoSizeChip()));
             pauseAffectedOptionGroups.add(vncGroup);
             vncGroup.setLazyContentBuilder(() -> {
                 final TextView[] sizeChip = new TextView[1];
@@ -1861,7 +1910,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             if (sizeChip[0] != null) {
                                 sizeChip[0].setText(label);
                             }
-                            vncGroup.refreshSummary("Video size: " + label);
+                            vncGroup.refreshSummary(LocketStrings.t("Video size: %s", LocketStrings.t(label)));
                         }));
             });
             registerSearchEntry(
@@ -2056,7 +2105,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         () -> showCustomQuickReactionsPicker(host, () -> {
                             String summary = formatQuickReactionsSummary();
                             if (emojiPreview[0] != null) {
-                                emojiPreview[0].setText(summary);
+                                emojiPreview[0].setText(LocketStrings.t(summary));
                             }
                             qrGroup.refreshSummary(summary);
                         }));
@@ -2459,7 +2508,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     checked -> LocketSettings.BIOMETRIC_LOCK.set(host, checked), null);
             pauseAffectedRows.add(bioRow);
             OptionGroupViews bioGroup = ui.addCollapsibleOptionGroup(card,
-                    "Lock timeout: " + LocketSettings.BIOMETRIC_TIMEOUT.description());
+                    LocketStrings.t("Lock timeout: %s", LocketStrings.t(LocketSettings.BIOMETRIC_TIMEOUT.description())));
             pauseAffectedOptionGroups.add(bioGroup);
             bioGroup.setLazyContentBuilder(() -> {
                 final TextView[] timeoutChip = new TextView[1];
@@ -2471,9 +2520,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         () -> showBiometricTimeoutPicker(host, () -> {
                             String d = LocketSettings.BIOMETRIC_TIMEOUT.description();
                             if (timeoutChip[0] != null) {
-                                timeoutChip[0].setText(d);
+                                timeoutChip[0].setText(LocketStrings.t(d));
                             }
-                            bioGroup.refreshSummary("Lock timeout: " + d);
+                            bioGroup.refreshSummary(LocketStrings.t("Lock timeout: %s", LocketStrings.t(d)));
                         }));
             });
             registerSearchEntry(
@@ -2554,7 +2603,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.WIDGET_PAUSE_NIGHT.get(),
                     checked -> LocketSettings.WIDGET_PAUSE_NIGHT.set(host, checked), null);
             pauseAffectedRows.add(nightRow);
-            OptionGroupViews nightGroup = ui.addCollapsibleOptionGroup(card, "Sleep window: " + formatWidgetNightHours());
+            OptionGroupViews nightGroup = ui.addCollapsibleOptionGroup(card, LocketStrings.t("Sleep window: %s", formatWidgetNightHours()));
             pauseAffectedOptionGroups.add(nightGroup);
             nightGroup.setLazyContentBuilder(() -> {
                 final TextView[] windowChip = new TextView[1];
@@ -2568,7 +2617,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             if (windowChip[0] != null) {
                                 windowChip[0].setText(w);
                             }
-                            nightGroup.refreshSummary("Sleep window: " + w);
+                            nightGroup.refreshSummary(LocketStrings.t("Sleep window: %s", w));
                         }));
             });
             registerSearchEntry(
@@ -2589,7 +2638,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     checked -> LocketSettings.WIDGET_PAUSE_LOW_BATTERY.set(host, checked), null);
             pauseAffectedRows.add(battRow);
             OptionGroupViews battGroup = ui.addCollapsibleOptionGroup(card,
-                    "Threshold: " + LocketSettings.WIDGET_LOW_BATTERY_PCT.get() + "%");
+                    LocketStrings.t("Threshold: %s", LocketSettings.WIDGET_LOW_BATTERY_PCT.get() + "%"));
             pauseAffectedOptionGroups.add(battGroup);
             battGroup.setLazyContentBuilder(() -> {
                 final TextView[] battChip = new TextView[1];
@@ -2603,7 +2652,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             if (battChip[0] != null) {
                                 battChip[0].setText(pct);
                             }
-                            battGroup.refreshSummary("Threshold: " + pct);
+                            battGroup.refreshSummary(LocketStrings.t("Threshold: %s", pct));
                         }));
             });
             registerSearchEntry(
@@ -2647,7 +2696,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     null);
             pauseAffectedRows.add(blurRow);
             OptionGroupViews blurGroup = ui.addCollapsibleOptionGroup(card,
-                    "Blur strength: " + LocketSettings.WIDGET_BLUR_STRENGTH.description());
+                    LocketStrings.t("Blur strength: %s", LocketStrings.t(LocketSettings.WIDGET_BLUR_STRENGTH.description())));
             pauseAffectedOptionGroups.add(blurGroup);
             blurGroup.setLazyContentBuilder(() -> {
                 final TextView[] blurChip = new TextView[1];
@@ -2659,9 +2708,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         () -> showWidgetBlurStrengthPicker(host, () -> {
                             String d = LocketSettings.WIDGET_BLUR_STRENGTH.description();
                             if (blurChip[0] != null) {
-                                blurChip[0].setText(d);
+                                blurChip[0].setText(LocketStrings.t(d));
                             }
-                            blurGroup.refreshSummary("Blur strength: " + d);
+                            blurGroup.refreshSummary(LocketStrings.t("Blur strength: %s", LocketStrings.t(d)));
                         }));
             });
             registerSearchEntry(
@@ -2716,7 +2765,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         float d = theme.density();
 
         View hero = ui.addAuthorSpotlightCard(card, "T", "toidicakhia", "OWNER",
-                "morphe-app-patches \u00B7 " + bundleVersion(), OWNER_REPO_LABEL + " \u00B7 App v" + appVersion(host),
+                LocketStrings.t("morphe-app-patches \u00B7 %s", bundleVersion()),
+                LocketStrings.t("%s \u00B7 App v%s", OWNER_REPO_LABEL, appVersion(host)),
                 LocketIcons.buildGitHubDrawable(d, LocketTheme.COLOR_GOLD), "GitHub",
                 () -> openExternalUrl(host, OWNER_REPO_URL, "GitHub URL"),
                 () -> copyTextWithToast(host, "GitHub URL", OWNER_REPO_URL, "Copied repository URL"),
@@ -2772,7 +2822,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             LocketSettings.setGoldColor(host, val);
             LocketPreferences.flush(host);
             if (chip != null) {
-                chip.setText(goldColorLabel(val));
+                chip.setText(LocketStrings.t(goldColorLabel(val)));
             }
             showRestartBanner();
         });
@@ -2832,7 +2882,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             LocketSettings.setCameraFilmStyle(host, val);
             LocketPreferences.flush(host);
             if (chip != null) {
-                chip.setText(LocketSettings.CAMERA_FILM_STYLE.description());
+                chip.setText(LocketStrings.t(LocketSettings.CAMERA_FILM_STYLE.description()));
             }
             invalidateFilmTint(host);
         });
@@ -2883,16 +2933,16 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.setZoomTapStops(host, normalizeZoomTapStopsInput(val));
                     LocketPreferences.flush(host);
                     if (chip != null) {
-                        chip.setText(formatZoomStopsChip());
+                        chip.setText(LocketStrings.t(formatZoomStopsChip()));
                     }
-                    Toast.makeText(host, "Zoom stops updated live", Toast.LENGTH_SHORT)
+                    Toast.makeText(host, LocketStrings.t("Zoom stops updated live"), Toast.LENGTH_SHORT)
                             .show();
                 })
                 .onReset(() -> {
                     LocketSettings.setZoomTapStops(host, LocketSettings.ZOOM_TAP_STOPS.defaultValue());
                     LocketPreferences.flush(host);
                     if (chip != null) {
-                        chip.setText(formatZoomStopsChip());
+                        chip.setText(LocketStrings.t(formatZoomStopsChip()));
                     }
                 })
                 .build();
@@ -3002,7 +3052,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.DEFAULT_REACTION.set(host, val);
                     LocketPreferences.flush(host);
                     if (chip != null) {
-                        chip.setText(LocketSettings.DEFAULT_REACTION.description());
+                        chip.setText(LocketStrings.t(LocketSettings.DEFAULT_REACTION.description()));
                     }
                     showRestartBanner();
                 })
@@ -3177,7 +3227,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         card.addView(nickInput);
 
                         TextView current = new TextView(a);
-                        current.setText("Saved: " + LocketSettings.getFriendNicknamesJson());
+                        current.setText(LocketStrings.t("Saved: %s", LocketSettings.getFriendNicknamesJson()));
                         current.setTextColor(LocketTheme.COLOR_WHITE_60);
                         current.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                         current.setTypeface(theme.fontMedium);
@@ -3193,7 +3243,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                                     ? ""
                                     : nickInput.getText().toString().trim();
                             if (friendKey.isEmpty()) {
-                                friendInput.setError("Enter a friend name or username.");
+                                friendInput.setError(LocketStrings.t("Enter a friend name or username."));
                                 return;
                             }
                             LocketFriendExtras.setNickname(a, friendKey, nickname);
@@ -3206,7 +3256,9 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private void showFriendLastSendSheet(Activity host) {
         List<String> lines = LocketFriendExtras.getFormattedLastSends();
-        String message = lines.isEmpty() ? "No friend Locket timestamps recorded yet." : TextUtils.join("\n", lines);
+        String message = lines.isEmpty()
+                ? LocketStrings.t("No friend Locket timestamps recorded yet.")
+                : TextUtils.join("\n", lines);
         showTrackedChildDialog(
                 new SimpleModalSheet(
                         host, theme, "Friend Last Locket Sent", "Most recent recorded moment per friend", false) {
@@ -3215,7 +3267,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         LinearLayout card = ui.buildCard();
                         card.setPadding(theme.dp(16), theme.dp(14), theme.dp(16), theme.dp(14));
                         TextView tv = new TextView(a);
-                        tv.setText(message);
+                        tv.setText(LocketStrings.t(message));
                         tv.setTextColor(LocketTheme.COLOR_WHITE_88);
                         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
                         tv.setTypeface(theme.fontMedium);
@@ -3267,15 +3319,15 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                                 start = Integer.parseInt(startRaw);
                                 end = Integer.parseInt(endRaw);
                             } catch (NumberFormatException ignored) {
-                                startInput.setError("Enter hours between 0 and 23.");
+                                startInput.setError(LocketStrings.t("Enter hours between 0 and 23."));
                                 return;
                             }
                             if (start < 0 || start > 23) {
-                                startInput.setError("Start hour must be 0\u201323.");
+                                startInput.setError(LocketStrings.t("Start hour must be 0\u201323."));
                                 return;
                             }
                             if (end < 0 || end > 23) {
-                                endInput.setError("End hour must be 0\u201323.");
+                                endInput.setError(LocketStrings.t("End hour must be 0\u201323."));
                                 return;
                             }
                             LocketSettings.setWidgetNightHours(a, start, end);
@@ -3300,6 +3352,50 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         return "Normal \u2014 Errors, warnings, and key events.";
     }
 
+    private void addDisplayLanguageRow(Activity host, LinearLayout card) {
+        String current = LocketSettings.DISPLAY_LANGUAGE.get();
+        ui.addModeChoiceRow(
+                card,
+                "ic_settings",
+                LocketTheme.COLOR_GOLD,
+                LocketTheme.COLOR_GOLD_TINT,
+                "Display language",
+                "Applies to every Locket Extra screen right away",
+                null,
+                LocketStrings.languageLabel(current),
+                () -> showDisplayLanguagePicker(host));
+    }
+
+    private void showDisplayLanguagePicker(Activity host) {
+        String current = LocketSettings.DISPLAY_LANGUAGE.get();
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Choose display language")
+                .subtitle("Applies to every Locket Extra screen right away")
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(current)
+                .defaultValue("auto")
+                .addPreset("Auto", "auto")
+                .addPreset(LocketStrings.t("Tiếng Việt"), "vi")
+                .addPreset("English", "en")
+                .onSave(val -> applyDisplayLanguage(host, val))
+                .build();
+        showTrackedChildDialog(new LocketOptionPickerDialog(host, theme, spec, null));
+    }
+
+    private void applyDisplayLanguage(Activity host, String value) {
+        int scrollY = contentScrollView != null ? contentScrollView.getScrollY() : 0;
+        LocketSettings.DISPLAY_LANGUAGE.set(host, value);
+        LocketPreferences.flush(host);
+        LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
+        buildUi(host);
+        if (contentScrollView != null) {
+            contentScrollView.post(() -> {
+                if (contentScrollView != null) {
+                    contentScrollView.scrollTo(0, scrollY);
+                }
+            });
+        }
+    }
+
     private void showLogLevelPicker(Activity host) {
         LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder("Log level")
                 .subtitle("Controls verbosity and local log retention cap. Takes effect immediately.")
@@ -3313,7 +3409,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.setLogLevel(host, val);
                     LocketPreferences.flush(host);
                     if (logLevelSubtitle != null) {
-                        logLevelSubtitle.setText(logLevelDescription(LocketSettings.getLogLevel()));
+                        logLevelSubtitle.setText(LocketStrings.t(logLevelDescription(LocketSettings.getLogLevel())));
                     }
                 })
                 .build();
@@ -3357,7 +3453,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketSettings.setLogAutoDeleteHours(host, hours);
                     LocketPreferences.flush(host);
                     if (logAutoDeleteSubtitle != null) {
-                        logAutoDeleteSubtitle.setText(logAutoDeleteDescription(LocketSettings.getLogAutoDeleteHours()));
+                        logAutoDeleteSubtitle.setText(localizedLogAutoDeleteDescription(LocketSettings.getLogAutoDeleteHours()));
                     }
                 })
                 .build();
@@ -3388,7 +3484,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                     if (cacheAutoDeleteSubtitle != null) {
                         cacheAutoDeleteSubtitle.setText(
-                                cacheAutoDeleteDescription(LocketSettings.getCacheAutoDeleteHours()));
+                                localizedCacheAutoDeleteDescription(LocketSettings.getCacheAutoDeleteHours()));
                     }
                 })
                 .build();
@@ -3418,7 +3514,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                     if (draftAutoDeleteSubtitle != null) {
                         draftAutoDeleteSubtitle.setText(
-                                draftAutoDeleteDescription(LocketSettings.getDraftAutoDeleteHours()));
+                                localizedDraftAutoDeleteDescription(LocketSettings.getDraftAutoDeleteHours()));
                     }
                 })
                 .build();
@@ -3441,15 +3537,14 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     return;
                 }
                 boolean includeAppCache = LocketSettings.isAutoCleanAppCacheEnabled();
-                StringBuilder summary = new StringBuilder();
-                summary.append("Logs: ")
-                        .append(LocketStorageCleaner.formatBytes(stats.logBytes))
-                        .append(" \u00B7 Temp cache: ")
-                        .append(LocketStorageCleaner.formatBytes(stats.extensionCacheBytes));
+                String summary = LocketStrings.t("Logs: %s \u00B7 Temp cache: %s",
+                        LocketStorageCleaner.formatBytes(stats.logBytes),
+                        LocketStorageCleaner.formatBytes(stats.extensionCacheBytes));
                 if (includeAppCache) {
-                    summary.append(" \u00B7 App cache: ").append(LocketStorageCleaner.formatBytes(stats.appCacheBytes));
+                    summary += LocketStrings.t(" \u00B7 App cache: %s",
+                            LocketStorageCleaner.formatBytes(stats.appCacheBytes));
                 }
-                targetSub.setText(summary.toString());
+                targetSub.setText(summary);
             });
         });
     }
@@ -3479,10 +3574,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                             return;
                         }
                         int count = result.totalDeletedFiles();
+                        String freed = LocketStorageCleaner.formatBytes(result.totalFreedBytes());
                         String toastText = count > 0
-                                ? "Cleaned " + count + (count == 1 ? " file (" : " files (")
-                                        + LocketStorageCleaner.formatBytes(result.totalFreedBytes()) + " freed)"
-                                : "Nothing to clean";
+                                ? LocketStrings.t(
+                                        count == 1 ? "Cleaned %d file (%s freed)" : "Cleaned %d files (%s freed)",
+                                        count, freed)
+                                : LocketStrings.t("Nothing to clean");
                         Toast.makeText(live, toastText, Toast.LENGTH_SHORT).show();
                         refreshStorageUsageSubtitle();
                     });
@@ -3504,7 +3601,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                     LocketPreferences.flush(host);
                     LocketAccountPrivacy.invalidate(host);
                     showRestartBanner();
-                    Toast.makeText(host, "Settings reset to defaults", Toast.LENGTH_SHORT)
+                    Toast.makeText(host, LocketStrings.t("Settings reset to defaults"), Toast.LENGTH_SHORT)
                             .show();
                     dismiss();
                 });
@@ -3545,10 +3642,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 },
                 mode == ToggleMode.RESTART ? this::showRestartBanner : null);
         pauseAffectedRows.add(row);
+        String description = setting.description();
         registerSearchEntry(
                 row,
                 null,
-                category.label + " " + title + " " + setting.description() + " "
+                category.label + " " + title + " " + description + " "
+                        + LocketStrings.t(title) + " " + LocketStrings.t(description) + " "
                         + (extraKeywords != null ? extraKeywords : ""),
                 "",
                 category,
@@ -3569,8 +3668,45 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (rowView == null) {
             return;
         }
-        searchEntries.add(new SearchEntry(rowView, optionGroup, normalizeForSearch(primaryText),
-                normalizeForSearch(subOptionsText), category, modifiedCheck));
+        String renderedText = collectRenderedText(rowView);
+        String primaryWithRendered = primaryText + " " + renderedText;
+        String subWithRendered = subOptionsText + (renderedText.isEmpty() ? "" : " " + renderedText);
+        searchEntries.add(new SearchEntry(rowView, optionGroup, normalizeForSearch(primaryWithRendered),
+                normalizeForSearch(subWithRendered), category, modifiedCheck));
+    }
+
+    private static String collectRenderedText(View root) {
+        StringBuilder sb = new StringBuilder();
+        int[] budget = {48};
+        appendRenderedText(root, sb, budget);
+        return sb.toString();
+    }
+
+    private static void appendRenderedText(View view, StringBuilder out, int[] budget) {
+        if (view == null || budget[0] <= 0) {
+            return;
+        }
+        budget[0]--;
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0) {
+                if (out.length() > 0) {
+                    out.append(' ');
+                }
+                out.append(text);
+            }
+            CharSequence desc = view.getContentDescription();
+            if (desc != null && desc.length() > 0) {
+                out.append(' ').append(desc);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int count = Math.min(group.getChildCount(), 24);
+            for (int i = 0; i < count; i++) {
+                appendRenderedText(group.getChildAt(i), out, budget);
+            }
+        }
     }
 
     private void clearSearch(boolean dismissKeyboard) {
@@ -3676,14 +3812,14 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
         if (searchCountPill != null) {
             if (filtering) {
-                searchCountPill.setText(visibleCount == 1 ? "1 match" : (visibleCount + " matches"));
+                searchCountPill.setText(LocketStrings.t(visibleCount == 1 ? "1 match" : (visibleCount + " matches")));
                 searchCountPill.setVisibility(View.VISIBLE);
             } else {
                 searchCountPill.setVisibility(View.GONE);
             }
         }
         if (emptySearchBtn != null) {
-            emptySearchBtn.setText(queryActive ? "Clear search" : "Show all");
+            emptySearchBtn.setText(LocketStrings.t(queryActive ? "Clear search" : "Show all"));
         }
         if (emptySearchView != null) {
             emptySearchView.setVisibility(filtering && visibleCount == 0 ? View.VISIBLE : View.GONE);
@@ -3741,28 +3877,33 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                 refreshStorageUsageSubtitle();
                 if (needBookmarks) {
                     String bmSub = bmCount <= 0
-                            ? "No bookmarked moments yet \u2014 tap bookmark in History"
-                            : bmCount
-                                    + (bmCount == 1 ? " saved moment cached offline" : " saved moments cached offline");
+                            ? LocketStrings.t("No bookmarked moments yet \u2014 tap bookmark in History")
+                            : LocketStrings.t(
+                                    bmCount == 1 ? "%d saved moment cached offline" : "%d saved moments cached offline",
+                                    bmCount);
                     if (bookmarksToolSubtitle != null) {
                         bookmarksToolSubtitle.setText(bmSub);
                     }
                     if (bookmarksOptionChip != null) {
-                        bookmarksOptionChip.setText(bmCount > 0 ? (bmCount + " saved") : "Open");
+                        bookmarksOptionChip.setText(bmCount > 0 ? LocketStrings.t("%d saved", bmCount) : LocketStrings.t("Open"));
                     }
                 }
                 if (needVip && vipToolSubtitle != null) {
-                    vipToolSubtitle.setText((LocketSettings.VIP_AUTO_SAVE.get() ? "ON" : "OFF")
-                            + " \u00B7 " + vipCount + (vipCount == 1 ? " VIP" : " VIPs")
-                            + " \u00B7 " + vipSaved + " archived \u00B7 " + buildVipFolderPreviewNow());
+                    vipToolSubtitle.setText(LocketStrings.t(
+                            "%s \u00B7 %d %s \u00B7 %d archived \u00B7 %s",
+                            LocketStrings.t(LocketSettings.VIP_AUTO_SAVE.get() ? "ON" : "OFF"),
+                            vipCount,
+                            LocketStrings.t(vipCount == 1 ? "VIP" : "VIPs"),
+                            vipSaved,
+                            buildVipFolderPreviewNow()));
                 }
                 if (needDrafts) {
-                    String draftSub = formatSavedDraftsDescription(draftCount, LocketDraftStore.MAX_DRAFTS);
+                    String draftSub = localizedSavedDraftsDescription(draftCount, LocketDraftStore.MAX_DRAFTS);
                     if (savedDraftsToolSubtitle != null) {
                         savedDraftsToolSubtitle.setText(draftSub);
                     }
                     if (savedDraftsOptionChip != null) {
-                        savedDraftsOptionChip.setText(draftCount > 0 ? (draftCount + " saved") : "Open");
+                        savedDraftsOptionChip.setText(draftCount > 0 ? LocketStrings.t("%d saved", draftCount) : LocketStrings.t("Open"));
                     }
                 }
                 if (needFont) {
@@ -3770,7 +3911,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
                         customFontToolSubtitle.setText(fontImportSub);
                     }
                     if (customFontValueChip != null && fontChipText != null) {
-                        customFontValueChip.setText(fontChipText);
+                        customFontValueChip.setText(LocketStrings.t(fontChipText));
                     }
                 }
             });
@@ -3814,10 +3955,10 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
     private void syncHistoryFilterUi() {
         String summary = LocketHistoryFilterDialog.getActiveFilterSummary();
         if (historyFilterToolSubtitle != null) {
-            historyFilterToolSubtitle.setText(summary);
+            historyFilterToolSubtitle.setText(LocketStrings.t(summary));
         }
         if (historyFilterOptionChip != null) {
-            historyFilterOptionChip.setText(summary);
+            historyFilterOptionChip.setText(LocketStrings.t(summary));
         }
     }
 
@@ -3834,13 +3975,13 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             vipPerPersonSwitch.setChecked(LocketSettings.VIP_PER_PERSON_SUBFOLDER.get(), false);
         }
         if (vipPerPersonSubtitle != null) {
-            vipPerPersonSubtitle.setText("Save into " + preview);
+            vipPerPersonSubtitle.setText(LocketStrings.t("Save into %s", preview));
         }
         if (vipFolderOptionChip != null) {
-            vipFolderOptionChip.setText(LocketSettings.VIP_SAVE_BASE_DIR.description());
+            vipFolderOptionChip.setText(LocketStrings.t(LocketSettings.VIP_SAVE_BASE_DIR.description()));
         }
         if (vipOptionGroup != null) {
-            vipOptionGroup.refreshSummary("Folder: " + preview);
+            vipOptionGroup.refreshSummary(LocketStrings.t("Folder: %s", preview));
         }
         if (refreshVipAsync && vipToolSubtitle != null) {
             refreshDynamicSubtitlesAsync();
@@ -3861,7 +4002,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             streakSpoofToolSubtitle.setText(buildStreakSpoofSubtitle());
         }
         if (streakSpoofOptionChip != null) {
-            streakSpoofOptionChip.setText(LocketSettings.STREAK_SPOOF_DAYS.description());
+            streakSpoofOptionChip.setText(LocketStrings.t(LocketSettings.STREAK_SPOOF_DAYS.description()));
         }
         if (streakSpoofSwitch != null) {
             streakSpoofSwitch.setChecked(LocketSettings.STREAK_SPOOF_ENABLED.get(), false);
@@ -3870,7 +4011,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             timeSpoofToolSubtitle.setText(buildTimeSpoofSubtitle());
         }
         if (timeSpoofOptionChip != null) {
-            timeSpoofOptionChip.setText(LocketSettings.TIME_SPOOF_MILLIS.description());
+            timeSpoofOptionChip.setText(LocketStrings.t(LocketSettings.TIME_SPOOF_MILLIS.description()));
         }
         if (timeSpoofSwitch != null) {
             timeSpoofSwitch.setChecked(LocketSettings.TIME_SPOOF_ENABLED.get(), false);
@@ -3901,7 +4042,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             customFontToolSubtitle.setText(buildCustomFontImportSubtitle(ctx));
         }
         if (customFontValueChip != null) {
-            customFontValueChip.setText(currentFontLabel(ctx));
+            customFontValueChip.setText(LocketStrings.t(currentFontLabel(ctx)));
         }
     }
 
@@ -3933,7 +4074,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private void applyPausedVisualState(boolean paused) {
         if (headerStatusPill != null) {
-            headerStatusPill.setText(paused ? "PAUSED" : "LIVE");
+            headerStatusPill.setText(LocketStrings.t(paused ? "PAUSED" : "LIVE"));
             headerStatusPill.setTextColor(paused ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_LIVE_TEXT);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(paused ? LocketTheme.COLOR_GOLD_TINT : LocketTheme.COLOR_LIVE_BG);
@@ -3998,19 +4139,19 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_TIMER.get(), "Timer");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_MIC.get(), "Mic");
         appendSummaryItem(sb, LocketSettings.DRAWER_SHOW_DRAFTS.get(), "Drafts");
-        return sb.length() > 0 ? sb.toString() : "All tools hidden";
+        return sb.length() > 0 ? sb.toString() : LocketStrings.t("All tools hidden");
     }
 
     private String buildAlwaysOnFlashSummary() {
         StringBuilder sb = new StringBuilder(48);
-        sb.append("Hold ").append(LocketSettings.TORCH_HOLD_DELAY_MS.get()).append(" ms");
+        sb.append(LocketStrings.t("Hold %d ms", LocketSettings.TORCH_HOLD_DELAY_MS.get()));
         if (LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE.get()) {
-            sb.append(" \u00B7 Auto-off");
+            sb.append(LocketStrings.t(" \u00B7 Auto-off"));
         }
         sb.append(
                 LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get()
-                        ? " \u00B7 Front boost ON"
-                        : " \u00B7 Front boost OFF");
+                        ? LocketStrings.t(" \u00B7 Front boost ON")
+                        : LocketStrings.t(" \u00B7 Front boost OFF"));
         return sb.toString();
     }
 
@@ -4021,19 +4162,19 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         if (sb.length() > 0) {
             sb.append(" \u00B7 ");
         }
-        sb.append(label);
+        sb.append(LocketStrings.t(label));
     }
 
     private String buildQuickActionPillSummary() {
         StringBuilder sb = new StringBuilder(32);
         if (LocketSettings.PILL_SHOW_BOOKMARK.isApplied() && LocketSettings.PILL_SHOW_BOOKMARK.get()) {
-            sb.append("Bookmark");
+            sb.append(LocketStrings.t("Bookmark"));
         }
         if (LocketSettings.PILL_SHOW_SEARCH.isApplied() && LocketSettings.PILL_SHOW_SEARCH.get()) {
             if (sb.length() > 0) {
                 sb.append(" \u00B7 ");
             }
-            sb.append("Search");
+            sb.append(LocketStrings.t("Search"));
         }
         if (LocketSettings.PILL_SHOW_VIP.isApplied() && LocketSettings.PILL_SHOW_VIP.get()) {
             if (sb.length() > 0) {
@@ -4041,7 +4182,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             }
             sb.append("VIP");
         }
-        return sb.length() > 0 ? sb.toString() : "All buttons hidden";
+        return sb.length() > 0 ? sb.toString() : LocketStrings.t("All buttons hidden");
     }
 
     private String buildVipFolderPreviewNow() {
@@ -4057,49 +4198,53 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         int userCount = LocketCaptionPresets.parseCustomCards(LocketSettings.CUSTOM_CAPTIONS_SPEC.get()).size();
         int patchCount = LocketCaptionPresets.parseCustomCards(LocketCaptionPresets.getPatchCustomPresets()).size();
         if (userCount <= 0 && patchCount <= 0) {
-            return "0 / " + LocketCaptionPresets.MAX_CUSTOM_CARDS + " cards \u00B7 design emoji & gradient captions";
+            return LocketStrings.t("0 / %d cards \u00B7 design emoji & gradient captions",
+                    LocketCaptionPresets.MAX_CUSTOM_CARDS);
         }
         StringBuilder sb = new StringBuilder();
-        sb.append(userCount)
-                .append(" / ")
-                .append(LocketCaptionPresets.MAX_CUSTOM_CARDS)
-                .append(userCount == 1 ? " studio card" : " studio cards");
+        sb.append(LocketStrings.t(
+                userCount == 1 ? "%d / %d studio card" : "%d / %d studio cards",
+                userCount, LocketCaptionPresets.MAX_CUSTOM_CARDS));
         if (patchCount > 0) {
-            sb.append(" (+").append(patchCount).append(" patch)");
+            sb.append(LocketStrings.t(" (+%d patch)", patchCount));
         }
         return sb.toString();
     }
 
     private String buildCustomCaptionsChipLabel() {
         int count = LocketCaptionPresets.parseCustomCards(LocketSettings.CUSTOM_CAPTIONS_SPEC.get()).size();
-        return count > 0 ? (count + " cards") : "Open";
+        return count > 0 ? LocketStrings.t("%d cards", count) : LocketStrings.t("Open");
     }
 
     private String buildLocationSpoofChip() {
         return LocketSettings.hasSpoofCoordinates()
                 ? String.format(Locale.US, "%.4f, %.4f",
                         LocketSettings.getSpoofLatitude(), LocketSettings.getSpoofLongitude())
-                : "Real location";
+                : LocketStrings.t("Real location");
     }
 
     private String buildLocationSpoofSubtitle() {
-        return (LocketSettings.LOCATION_SPOOF_ENABLED.get() ? "ON" : "OFF") + " \u00B7 " + buildLocationSpoofChip();
+        return LocketStrings.t("%s \u00B7 %s",
+                LocketStrings.t(LocketSettings.LOCATION_SPOOF_ENABLED.get() ? "ON" : "OFF"),
+                buildLocationSpoofChip());
     }
 
     private String buildStreakSpoofSubtitle() {
-        return (LocketSettings.STREAK_SPOOF_ENABLED.get() ? "ON" : "OFF") + " \u00B7 "
-                + LocketSettings.STREAK_SPOOF_DAYS.description();
+        return LocketStrings.t("%s \u00B7 %s",
+                LocketStrings.t(LocketSettings.STREAK_SPOOF_ENABLED.get() ? "ON" : "OFF"),
+                LocketStrings.t(LocketSettings.STREAK_SPOOF_DAYS.description()));
     }
 
     private String buildTimeSpoofSubtitle() {
-        return (LocketSettings.TIME_SPOOF_ENABLED.get() ? "ON" : "OFF") + " \u00B7 "
-                + LocketSettings.TIME_SPOOF_MILLIS.description();
+        return LocketStrings.t("%s \u00B7 %s",
+                LocketStrings.t(LocketSettings.TIME_SPOOF_ENABLED.get() ? "ON" : "OFF"),
+                LocketStrings.t(LocketSettings.TIME_SPOOF_MILLIS.description()));
     }
 
     private String buildCustomFontImportSubtitle(Context ctx) {
         return LocketFonts.hasCustomImportedFont(ctx)
-                ? "Custom font file imported \u2014 tap to replace"
-                : "Select a .ttf or .otf file from device storage";
+                ? LocketStrings.t("Custom font file imported \u2014 tap to replace")
+                : LocketStrings.t("Select a .ttf or .otf file from device storage");
     }
 
     private String currentFontLabel(Context ctx) {
@@ -4114,21 +4259,29 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private String buildRcExplorerSubtitle() {
         Map<String, String> snapshot = LocketSettings.getLastSnapshot();
-        return snapshot == null ? "No snapshot captured yet" : snapshot.size() + " feature-config keys captured";
+        return snapshot == null
+                ? LocketStrings.t("No snapshot captured yet")
+                : LocketStrings.t("%d feature-config keys captured", snapshot.size());
     }
 
     private String buildConfigOverridesSubtitle() {
-        return formatOverridesDescription(LocketSettings.getConfigOverrides().size());
+        int count = LocketSettings.getConfigOverrides().size();
+        if (count <= 0) {
+            return LocketStrings.t("No overrides \u2014 stock values");
+        }
+        return count == 1
+                ? LocketStrings.t("1 override active")
+                : LocketStrings.t("%d overrides active", count);
     }
 
     private String buildRecordVideoSummary() {
-        return LocketSettings.VIDEO_BITRATE.get() + " kbps \u00B7 " + LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get()
-                + " s max";
+        return LocketStrings.t("%d kbps \u00B7 %d s max",
+                LocketSettings.VIDEO_BITRATE.get(), LocketSettings.MAX_VIDEO_LENGTH_SECONDS.get());
     }
 
     private String formatVideoSizeChip() {
         int size = LocketSettings.VIDEO_SIZE.get();
-        return size <= 0 ? "Auto (6 MiB)" : (size + "\u00D7" + size);
+        return size <= 0 ? LocketStrings.t("Auto (6 MiB)") : (size + "\u00D7" + size);
     }
 
     private String formatZoomStopsChip() {
@@ -4157,7 +4310,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
     private String formatQuickReactionsSummary() {
         List<String> list = LocketSettings.getCustomQuickReactionsList();
-        return list.isEmpty() ? "Not set" : String.join(" ", list);
+        return list.isEmpty() ? LocketStrings.t("Not set") : String.join(" ", list);
     }
 
     private String formatWidgetNightHours() {
@@ -4197,12 +4350,12 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             return;
         }
         if (!LocketPreferences.flush(host)) {
-            Toast.makeText(host, "Couldn't save settings. Try again.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, LocketStrings.t("Couldn't save settings. Try again."), Toast.LENGTH_SHORT).show();
             return;
         }
         Intent launch = host.getPackageManager().getLaunchIntentForPackage(host.getPackageName());
         if (launch == null) {
-            Toast.makeText(host, "Couldn't restart Locket.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, LocketStrings.t("Couldn't restart Locket."), Toast.LENGTH_SHORT).show();
             return;
         }
         pendingRestart = false;
@@ -4218,7 +4371,8 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         try {
             host.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException | SecurityException ignored) {
-            copyTextWithToast(host, fallbackLabel, url, "No browser found \u2014 copied " + fallbackLabel);
+            copyTextWithToast(host, fallbackLabel, url,
+                    LocketStrings.t("No browser found \u2014 copied %s", fallbackLabel));
         }
     }
 
@@ -4228,7 +4382,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             if (clipboard != null) {
                 clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, text));
                 if (toastMessage != null && !toastMessage.isEmpty() && LocketUiKit.shouldShowClipboardToast()) {
-                    Toast.makeText(host, toastMessage, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(host, LocketStrings.t(toastMessage), Toast.LENGTH_SHORT).show();
                 }
             }
         } catch (RuntimeException ignored) {
@@ -4289,14 +4443,14 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             titles.setOrientation(LinearLayout.VERTICAL);
             titles.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView title = new TextView(host);
-            title.setText(titleText);
+            title.setText(LocketStrings.t(titleText));
             title.setTextColor(LocketTheme.COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             title.setTypeface(theme.fontBold);
             titles.addView(title);
             if (subtitleText != null && !subtitleText.isEmpty()) {
                 TextView sub = new TextView(host);
-                sub.setText(subtitleText);
+                sub.setText(LocketStrings.t(subtitleText));
                 sub.setTextColor(LocketTheme.COLOR_WHITE_60);
                 sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 sub.setTypeface(theme.fontMedium);
@@ -4333,7 +4487,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         protected EditText buildModalInput(Activity a, String initial, String hint, int inputType) {
             EditText input = new EditText(a);
             input.setText(initial != null ? initial : "");
-            input.setHint(hint);
+            input.setHint(LocketStrings.t(hint));
             input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
             input.setTextColor(LocketTheme.COLOR_WHITE);
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
@@ -4360,7 +4514,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             row.setLayoutParams(rlp);
 
             TextView sec = new TextView(a);
-            sec.setText(secondaryLabel);
+            sec.setText(LocketStrings.t(secondaryLabel));
             sec.setTextColor(LocketTheme.COLOR_WHITE);
             sec.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             sec.setTypeface(theme.fontBold);
@@ -4378,7 +4532,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             row.addView(sec);
 
             TextView pri = new TextView(a);
-            pri.setText(primaryLabel);
+            pri.setText(LocketStrings.t(primaryLabel));
             pri.setTextColor(LocketTheme.COLOR_SHEET_BG);
             pri.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             pri.setTypeface(theme.fontBold);

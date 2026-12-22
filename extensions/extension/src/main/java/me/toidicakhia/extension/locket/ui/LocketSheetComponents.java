@@ -51,6 +51,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 
 /**
  * Composable Android View factories styled after Locket's dark bottom-sheet design system.
@@ -493,6 +494,7 @@ public final class LocketSheetComponents {
             this.chevronIcon = chevronIcon;
             this.trayContainer = trayContainer;
             this.currentSummary = initialSummary != null ? initialSummary : "";
+            summaryLabel.setText(LocketStrings.t(this.currentSummary));
             updateTriggerContentDescription();
         }
 
@@ -520,8 +522,10 @@ public final class LocketSheetComponents {
 
         private void updateTriggerContentDescription() {
             if (summaryTrigger != null) {
+                String localizedSummary = LocketStrings.t(currentSummary);
+                String state = LocketStrings.t(expanded ? "expanded" : "collapsed");
                 summaryTrigger.setContentDescription(
-                        "Options: " + currentSummary + (expanded ? ", expanded" : ", collapsed"));
+                        LocketStrings.t("Options: %s, %s", localizedSummary, state));
             }
         }
 
@@ -638,7 +642,7 @@ public final class LocketSheetComponents {
 
         public void refreshSummary(String text) {
             this.currentSummary = text != null ? text : "";
-            summaryLabel.setText(this.currentSummary);
+            summaryLabel.setText(LocketStrings.t(this.currentSummary));
             updateTriggerContentDescription();
         }
 
@@ -696,7 +700,7 @@ public final class LocketSheetComponents {
         card.setPadding(theme.dp(18), theme.dp(16), theme.dp(18), theme.dp(16));
 
         TextView titleView = new TextView(activity);
-        titleView.setText(titleText);
+        titleView.setText(LocketStrings.t(titleText));
         titleView.setTextColor(LocketTheme.COLOR_WHITE);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
         titleView.setTypeface(theme.fontBold);
@@ -704,7 +708,7 @@ public final class LocketSheetComponents {
 
         if (messageText != null && !messageText.isEmpty()) {
             TextView msgView = new TextView(activity);
-            msgView.setText(messageText);
+            msgView.setText(LocketStrings.t(messageText));
             msgView.setTextColor(LocketTheme.COLOR_WHITE_60);
             msgView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             msgView.setTypeface(theme.fontMedium);
@@ -730,7 +734,7 @@ public final class LocketSheetComponents {
         final LocketModalSheetDialog[] dialogRef = new LocketModalSheetDialog[1];
 
         TextView cancelBtn = new TextView(activity);
-        cancelBtn.setText(cancelLabel != null ? cancelLabel : "Cancel");
+        cancelBtn.setText(LocketStrings.t(cancelLabel != null ? cancelLabel : "Cancel"));
         cancelBtn.setTextColor(LocketTheme.COLOR_WHITE);
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         cancelBtn.setTypeface(theme.fontBold);
@@ -753,7 +757,7 @@ public final class LocketSheetComponents {
         btnRow.addView(cancelBtn);
 
         TextView confirmBtn = new TextView(activity);
-        confirmBtn.setText(confirmLabel);
+        confirmBtn.setText(LocketStrings.t(confirmLabel));
         confirmBtn.setTextColor(dangerConfirm ? LocketTheme.COLOR_WHITE : LocketTheme.COLOR_SHEET_BG);
         confirmBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         confirmBtn.setTypeface(theme.fontBold);
@@ -809,7 +813,7 @@ public final class LocketSheetComponents {
     public View buildCloseButton(String contentDescription, Runnable onClick) {
         return buildIconTouchButton("ic_close_v2", LocketTheme.COLOR_WHITE, LocketTheme.COLOR_WHITE_08, theme.dp(34),
                 theme.dp(16),
-                contentDescription != null && !contentDescription.isEmpty() ? contentDescription : "Close", onClick);
+                LocketStrings.t(contentDescription != null && !contentDescription.isEmpty() ? contentDescription : "Close"), onClick);
     }
 
     /**
@@ -855,7 +859,7 @@ public final class LocketSheetComponents {
 
     public TextView addSection(LinearLayout parent, String titleText, LinearLayout card) {
         TextView label = new TextView(theme.context);
-        label.setText(titleText);
+        label.setText(LocketStrings.t(titleText));
         label.setTextColor(LocketTheme.COLOR_WHITE_50);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         label.setTypeface(theme.fontBold);
@@ -887,7 +891,7 @@ public final class LocketSheetComponents {
         }
         TextView header = new TextView(theme.context);
         header.setTag(TAG_SUBGROUP_HEADER);
-        header.setText(label);
+        header.setText(LocketStrings.t(label));
         header.setTextColor(LocketTheme.COLOR_WHITE_50);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         header.setTypeface(theme.fontBold);
@@ -998,7 +1002,7 @@ public final class LocketSheetComponents {
 
     public TextView buildPill(String text, int bgColor, int textColor) {
         TextView pill = new TextView(theme.context);
-        pill.setText(text);
+        pill.setText(LocketStrings.t(text));
         pill.setTextColor(textColor);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         pill.setTypeface(theme.fontBold);
@@ -1015,6 +1019,8 @@ public final class LocketSheetComponents {
             String subtitleText, ToggleMode mode, boolean initialChecked,
             ToggleListener listener, Runnable onRestartRequired) {
         addDivider(card);
+        String displayTitle = LocketStrings.t(titleText);
+        String displaySubtitle = LocketStrings.t(subtitleText);
 
         LinearLayout row = new LinearLayout(theme.context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1044,7 +1050,7 @@ public final class LocketSheetComponents {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(displayTitle);
         title.setTextColor(listener == null ? LocketTheme.COLOR_WHITE_60 : LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
@@ -1063,7 +1069,7 @@ public final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setTag(TAG_ROW_SUBTITLE);
-        subtitle.setText(subtitleText);
+        subtitle.setText(displaySubtitle);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
@@ -1072,11 +1078,12 @@ public final class LocketSheetComponents {
 
         row.addView(textCol);
 
-        String rowDesc = buildToggleRowDescription(titleText, mode != null ? mode.label : null, subtitleText);
+        String modeLabel = mode != null ? LocketStrings.t(mode.label) : null;
+        String rowDesc = buildToggleRowDescription(displayTitle, modeLabel, displaySubtitle);
         if (listener == null) {
             TextView activePill = buildPill("ACTIVE", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_60);
             row.addView(activePill);
-            row.setContentDescription(rowDesc + ", Active");
+            row.setContentDescription(rowDesc + ", " + LocketStrings.t("Active"));
         } else {
             final LocketToggleView toggle = new LocketToggleView(theme.context, initialChecked);
             toggle.setOnToggleListener(isChecked -> {
@@ -1116,6 +1123,8 @@ public final class LocketSheetComponents {
     public TextView addActionRow(LinearLayout card, String iconName, int iconTint, int iconBg, String titleText,
             String subtitleText, int titleColor, Runnable action) {
         addDivider(card);
+        String displayTitle = LocketStrings.t(titleText);
+        String displaySubtitle = LocketStrings.t(subtitleText);
 
         LinearLayout row = new LinearLayout(theme.context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1139,7 +1148,7 @@ public final class LocketSheetComponents {
         textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(displayTitle);
         title.setTextColor(titleColor);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
@@ -1147,7 +1156,7 @@ public final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setTag(TAG_ROW_SUBTITLE);
-        subtitle.setText(subtitleText);
+        subtitle.setText(displaySubtitle);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
@@ -1226,7 +1235,7 @@ public final class LocketSheetComponents {
 
         if (roleBadgeText != null && !roleBadgeText.isEmpty()) {
             TextView rolePill = new TextView(theme.context);
-            rolePill.setText(roleBadgeText);
+            rolePill.setText(LocketStrings.t(roleBadgeText));
             rolePill.setTextColor(LocketTheme.COLOR_GOLD);
             rolePill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
             rolePill.setTypeface(theme.fontBold);
@@ -1243,7 +1252,7 @@ public final class LocketSheetComponents {
         idCol.addView(nameRow);
 
         TextView roleTv = new TextView(theme.context);
-        roleTv.setText(roleSubtitle);
+        roleTv.setText(LocketStrings.t(roleSubtitle));
         roleTv.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         roleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         roleTv.setTypeface(theme.fontSemibold);
@@ -1251,7 +1260,7 @@ public final class LocketSheetComponents {
         idCol.addView(roleTv);
 
         TextView metaTv = new TextView(theme.context);
-        metaTv.setText(metaLine);
+        metaTv.setText(LocketStrings.t(metaLine));
         metaTv.setTextColor(LocketTheme.COLOR_WHITE_50);
         metaTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         metaTv.setTypeface(theme.fontMedium);
@@ -1305,7 +1314,7 @@ public final class LocketSheetComponents {
         pill.setBackground(theme.buildCreditPillBackground(primaryGold));
         pill.setClickable(true);
         pill.setFocusable(true);
-        pill.setContentDescription(labelText);
+        pill.setContentDescription(LocketStrings.t(labelText));
         if (onClick != null) {
             pill.setOnClickListener(v -> onClick.run());
         }
@@ -1329,7 +1338,7 @@ public final class LocketSheetComponents {
         }
 
         TextView tv = new TextView(theme.context);
-        tv.setText(labelText);
+        tv.setText(LocketStrings.t(labelText));
         tv.setTextColor(primaryGold ? LocketTheme.COLOR_GOLD_LIGHT : LocketTheme.COLOR_WHITE);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, primaryGold ? 13f : 12.5f);
         tv.setTypeface(theme.fontSemibold);
@@ -1381,7 +1390,7 @@ public final class LocketSheetComponents {
         textCol.setPadding(0, 0, theme.dp(8), 0);
 
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(LocketStrings.t(titleText));
         title.setTextColor(LocketTheme.COLOR_WHITE_88);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         title.setTypeface(theme.fontSemibold);
@@ -1389,7 +1398,7 @@ public final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setTag(TAG_ROW_SUBTITLE);
-        subtitle.setText(subtitleText);
+        subtitle.setText(LocketStrings.t(subtitleText));
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_50);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         subtitle.setTypeface(theme.fontMedium);
@@ -1426,6 +1435,8 @@ public final class LocketSheetComponents {
     public TextView addModeChoiceRow(LinearLayout card, String iconName, int iconTint, int iconBg, String titleText,
             String subtitleText, ToggleMode mode, String initialValueText, Runnable onClick) {
         addDivider(card);
+        String displayTitle = LocketStrings.t(titleText);
+        String displaySubtitle = LocketStrings.t(subtitleText);
 
         LinearLayout row = new LinearLayout(theme.context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1456,7 +1467,7 @@ public final class LocketSheetComponents {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(displayTitle);
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(theme.fontSemibold);
@@ -1475,7 +1486,7 @@ public final class LocketSheetComponents {
 
         TextView subtitle = new TextView(theme.context);
         subtitle.setTag(TAG_ROW_SUBTITLE);
-        subtitle.setText(subtitleText);
+        subtitle.setText(displaySubtitle);
         subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTypeface(theme.fontMedium);
@@ -1485,7 +1496,7 @@ public final class LocketSheetComponents {
         row.addView(textCol);
 
         TextView valueChip = new TextView(theme.context);
-        valueChip.setText(initialValueText);
+        valueChip.setText(LocketStrings.t(initialValueText));
         valueChip.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         valueChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         valueChip.setTypeface(theme.fontBold);
@@ -1521,7 +1532,7 @@ public final class LocketSheetComponents {
         trigger.setLayoutParams(triggerLp);
 
         TextView summaryLabel = new TextView(theme.context);
-        summaryLabel.setText(initialSummaryText);
+        summaryLabel.setText(LocketStrings.t(initialSummaryText));
         summaryLabel.setTextColor(LocketTheme.COLOR_WHITE_60);
         summaryLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summaryLabel.setTypeface(theme.fontMedium);
@@ -1581,7 +1592,7 @@ public final class LocketSheetComponents {
             header.setGravity(Gravity.CENTER_VERTICAL);
 
             TextView title = new TextView(theme.context);
-            title.setText(titleText);
+            title.setText(LocketStrings.t(titleText));
             title.setTextColor(LocketTheme.COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             title.setTypeface(theme.fontSemibold);
@@ -1589,7 +1600,7 @@ public final class LocketSheetComponents {
             header.addView(title);
 
             TextView editHint = new TextView(theme.context);
-            editHint.setText("Edit");
+            editHint.setText(LocketStrings.t("Edit"));
             editHint.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
             editHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             editHint.setTypeface(theme.fontSemibold);
@@ -1605,7 +1616,7 @@ public final class LocketSheetComponents {
             col.addView(header);
 
             TextView preview = new TextView(theme.context);
-            preview.setText(initialValueText);
+            preview.setText(LocketStrings.t(initialValueText));
             preview.setTextColor(LocketTheme.COLOR_WHITE);
             preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             preview.setTypeface(theme.fontMedium);
@@ -1634,7 +1645,7 @@ public final class LocketSheetComponents {
         }
 
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(LocketStrings.t(titleText));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         title.setTypeface(theme.fontSemibold);
@@ -1645,7 +1656,7 @@ public final class LocketSheetComponents {
         row.addView(title);
 
         TextView valueChip = new TextView(theme.context);
-        valueChip.setText(initialValueText);
+        valueChip.setText(LocketStrings.t(initialValueText));
         valueChip.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
         valueChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         valueChip.setTypeface(theme.fontBold);
@@ -1682,8 +1693,10 @@ public final class LocketSheetComponents {
         textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         textCol.setPadding(0, 0, theme.dp(10), 0);
 
+        String displayTitle = LocketStrings.t(titleText);
+        String displaySubtitle = LocketStrings.t(subtitleText);
         TextView title = new TextView(theme.context);
-        title.setText(titleText);
+        title.setText(displayTitle);
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         title.setTypeface(theme.fontSemibold);
@@ -1692,7 +1705,7 @@ public final class LocketSheetComponents {
         if (subtitleText != null && !subtitleText.isEmpty()) {
             TextView subtitle = new TextView(theme.context);
             subtitle.setTag(TAG_ROW_SUBTITLE);
-            subtitle.setText(subtitleText);
+            subtitle.setText(displaySubtitle);
             subtitle.setTextColor(LocketTheme.COLOR_WHITE_50);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             subtitle.setTypeface(theme.fontMedium);
@@ -1711,7 +1724,7 @@ public final class LocketSheetComponents {
                 onRestartRequired.run();
             }
         });
-        bindSwitchAccessibility(row, toggle, buildToggleRowDescription(titleText, null, subtitleText));
+        bindSwitchAccessibility(row, toggle, buildToggleRowDescription(displayTitle, null, displaySubtitle));
         row.setOnClickListener(v -> toggle.toggle());
         row.addView(toggle);
 

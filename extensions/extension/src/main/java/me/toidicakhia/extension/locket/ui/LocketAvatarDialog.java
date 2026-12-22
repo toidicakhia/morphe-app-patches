@@ -71,6 +71,7 @@ import java.net.URL;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -140,7 +141,7 @@ public final class LocketAvatarDialog extends Dialog {
         }
         String sanitized = sanitizeAvatarUrl(rawUrl);
         if (sanitized == null) {
-            Toast.makeText(activity, "Invalid avatar URL", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, LocketStrings.t("Invalid avatar URL"), Toast.LENGTH_SHORT).show();
             return;
         }
         LocketAvatarDialog existing = activeDialog.get();
@@ -398,7 +399,7 @@ public final class LocketAvatarDialog extends Dialog {
         header.setPaddingRelative(dp(20), dp(4), dp(12), dp(4));
 
         TextView title = new TextView(getContext());
-        title.setText("Profile Picture");
+        title.setText(LocketStrings.t("Profile Picture"));
         title.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(fontBold);
@@ -419,7 +420,7 @@ public final class LocketAvatarDialog extends Dialog {
         card.setPaddingRelative(dp(18), dp(4), dp(18), dp(12));
 
         metaLabel = new TextView(getContext());
-        metaLabel.setText("Loading full resolution\u2026");
+        metaLabel.setText(LocketStrings.t("Loading full resolution\u2026"));
         metaLabel.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
         metaLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         metaLabel.setTypeface(fontMedium);
@@ -446,7 +447,7 @@ public final class LocketAvatarDialog extends Dialog {
 
         previewImage = new ImageView(getContext());
         previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        previewImage.setContentDescription("Profile photo preview");
+        previewImage.setContentDescription(LocketStrings.t("Profile photo preview"));
         box.addView(
                 previewImage,
                 new FrameLayout.LayoutParams(
@@ -455,7 +456,7 @@ public final class LocketAvatarDialog extends Dialog {
         loadingSpinner = new ProgressBar(getContext());
         loadingSpinner.setIndeterminate(true);
         loadingSpinner.setIndeterminateTintList(ColorStateList.valueOf(LocketUiKit.COLOR_ACCENT));
-        loadingSpinner.setContentDescription("Loading profile photo");
+        loadingSpinner.setContentDescription(LocketStrings.t("Loading profile photo"));
         FrameLayout.LayoutParams spinLp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER);
         box.addView(loadingSpinner, spinLp);
 
@@ -479,7 +480,7 @@ public final class LocketAvatarDialog extends Dialog {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView retryButton =
-                LocketUiKit.buildModalButton(getContext(), "Retry", LocketUiKit.BUTTON_OUTLINED, this::retryFetch);
+                LocketUiKit.buildModalButton(getContext(), LocketStrings.t("Retry"), LocketUiKit.BUTTON_OUTLINED, this::retryFetch);
         LinearLayout.LayoutParams retryLp =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         retryLp.topMargin = dp(12);
@@ -498,12 +499,12 @@ public final class LocketAvatarDialog extends Dialog {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         actLp.topMargin = dp(16);
 
-        saveButton = buildActionButton("Save to Gallery", true);
+        saveButton = buildActionButton(LocketStrings.t("Save to Gallery"), true);
         saveButton.setEnabled(false);
         saveButton.setAlpha(0.45f);
         saveButton.setOnClickListener(v -> saveAvatarToGallery());
 
-        TextView copyButton = buildActionButton("Copy URL", false);
+        TextView copyButton = buildActionButton(LocketStrings.t("Copy URL"), false);
         copyButton.setOnClickListener(v -> copyUrlToClipboard());
 
         LinearLayout.LayoutParams leftBtnLp =
@@ -533,7 +534,7 @@ public final class LocketAvatarDialog extends Dialog {
 
     private View buildCloseButton() {
         return LocketBottomSheetChrome.buildCloseButton(getContext(), density, LocketUiKit.COLOR_TEXT_SECONDARY,
-                COLOR_CLOSE_BG, "Close avatar preview", this::dismissAnimated);
+                COLOR_CLOSE_BG, LocketStrings.t("Close avatar preview"), this::dismissAnimated);
     }
 
     private TextView buildActionButton(String label, boolean primary) {
@@ -563,7 +564,7 @@ public final class LocketAvatarDialog extends Dialog {
         downloadedBytes = null;
         errorContainer.setVisibility(View.GONE);
         loadingSpinner.setVisibility(View.VISIBLE);
-        metaLabel.setText("Loading full resolution\u2026");
+        metaLabel.setText(LocketStrings.t("Loading full resolution\u2026"));
         saveButton.setEnabled(false);
         saveButton.setAlpha(0.45f);
         startFetch();
@@ -760,8 +761,8 @@ public final class LocketAvatarDialog extends Dialog {
                 return;
             }
             loadingSpinner.setVisibility(View.GONE);
-            metaLabel.setText("Couldn't load profile picture");
-            errorMessageView.setText(message);
+            metaLabel.setText(LocketStrings.t("Couldn't load profile picture"));
+            errorMessageView.setText(LocketStrings.t(message));
             errorContainer.setVisibility(View.VISIBLE);
             saveButton.setEnabled(false);
             saveButton.setAlpha(0.45f);
@@ -774,7 +775,7 @@ public final class LocketAvatarDialog extends Dialog {
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Avatar URL", avatarUrl));
                 if (LocketUiKit.shouldShowClipboardToast()) {
-                    Toast.makeText(getContext(), "Copied avatar URL", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), LocketStrings.t("Copied avatar URL"), Toast.LENGTH_SHORT).show();
                 }
             }
         } catch (RuntimeException ex) {
@@ -829,7 +830,7 @@ public final class LocketAvatarDialog extends Dialog {
         saving = true;
         saveButton.setEnabled(false);
         saveButton.setAlpha(0.6f);
-        saveButton.setText("Saving\u2026");
+        saveButton.setText(LocketStrings.t("Saving\u2026"));
         final Context appCtx = getContext().getApplicationContext();
         final String mime = contentType;
         final String ext = extensionForMimeType(mime);
@@ -842,11 +843,11 @@ public final class LocketAvatarDialog extends Dialog {
                         saving = false;
                         Toast.makeText(
                                         appCtx,
-                                        saved ? "Saved avatar to Pictures/Locket" : "Could not save avatar",
+                                        saved ? LocketStrings.t("Saved avatar to Pictures/Locket") : LocketStrings.t("Could not save avatar"),
                                         Toast.LENGTH_SHORT)
                                 .show();
                         if (!cancelled && isShowing()) {
-                            saveButton.setText("Save to Gallery");
+                            saveButton.setText(LocketStrings.t("Save to Gallery"));
                             saveButton.setEnabled(true);
                             saveButton.setAlpha(1f);
                         }

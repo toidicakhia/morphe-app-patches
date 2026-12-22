@@ -21,6 +21,8 @@
 
 package me.toidicakhia.extension.locket.ui;
 
+import me.toidicakhia.extension.locket.LocketStrings;
+
 import android.app.Activity;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -607,31 +609,34 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         if (spec.kind != InputKind.PRESET_ONLY) {
             LinearLayout customCard = ui.buildCard();
             customCard.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
-            String activeSuffix = (matchedPreset || spec.currentValue.isEmpty()) ? "" : " \u00B7 ACTIVE";
+            String activeSuffix = (matchedPreset || spec.currentValue.isEmpty())
+                    ? ""
+                    : " · " + LocketStrings.t("ACTIVE");
             switch (spec.kind) {
                 case NUMERIC:
                     buildCustomNumberSection(host, customCard);
+                    String rangeLabel = spec.minValue + "\u2013" + spec.maxValue
+                            + (spec.unit.isEmpty() ? "" : " " + spec.unit);
                     ui.addSection(
                             body,
-                            "CUSTOM (" + spec.minValue + "\u2013" + spec.maxValue
-                                    + (spec.unit.isEmpty() ? "" : " " + spec.unit) + ")" + activeSuffix,
+                            LocketStrings.t("CUSTOM (%s)", rangeLabel) + activeSuffix,
                             customCard);
                     break;
                 case ZOOM_STOPS:
                     buildCustomZoomStopsSection(host, customCard);
-                    ui.addSection(body, "CUSTOM STOPS (2\u20138)" + activeSuffix, customCard);
+                    ui.addSection(body, LocketStrings.t("CUSTOM STOPS (2\u20138)") + activeSuffix, customCard);
                     break;
                 case EMOJI_TEXT:
                     buildCustomEmojiSection(host, customCard);
                     String emojiTitle = spec.maxValue == 1
-                            ? "CUSTOM EMOJI"
-                            : ("CUSTOM EMOJIS (" + Math.max(MIN_EMOJIS, spec.minValue) + "\u2013"
-                                    + Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)) + ")");
+                            ? LocketStrings.t("CUSTOM EMOJI")
+                            : LocketStrings.t("CUSTOM EMOJIS (%d\u2013%d)", Math.max(MIN_EMOJIS, spec.minValue),
+                                    Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)));
                     ui.addSection(body, emojiTitle + activeSuffix, customCard);
                     break;
                 case FOLDER_PATH:
                     buildCustomFolderSection(host, customCard);
-                    ui.addSection(body, "CUSTOM FOLDER" + activeSuffix, customCard);
+                    ui.addSection(body, LocketStrings.t("CUSTOM FOLDER") + activeSuffix, customCard);
                     break;
                 default:
                     break;
@@ -656,7 +661,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         titles.setPadding(0, 0, theme.dp(10), 0);
 
         TextView title = new TextView(host);
-        title.setText(spec.title);
+        title.setText(LocketStrings.t(spec.title));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(theme.fontBold);
@@ -664,7 +669,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (!spec.subtitle.isEmpty()) {
             TextView subtitle = new TextView(host);
-            subtitle.setText(spec.subtitle);
+            subtitle.setText(LocketStrings.t(spec.subtitle));
             subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             subtitle.setTypeface(theme.fontMedium);
@@ -676,8 +681,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (spec.isModified() && (spec.onReset != null || spec.onSave != null)) {
             TextView resetBtn = new TextView(host);
-            resetBtn.setText("Reset");
-            resetBtn.setContentDescription("Reset option to default");
+            resetBtn.setText(LocketStrings.t("Reset"));
+            resetBtn.setContentDescription(LocketStrings.t("Reset option to default"));
             resetBtn.setGravity(Gravity.CENTER);
             resetBtn.setMinimumHeight(theme.dp(48));
             resetBtn.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
@@ -712,9 +717,11 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(theme.dp(48));
-        String contentDesc = preset.label + (selected ? ", selected" : "");
+        String displayLabel = LocketStrings.t(preset.label);
+        String displayDesc = LocketStrings.t(preset.description);
+        String contentDesc = displayLabel + (selected ? ", " + LocketStrings.t("selected") : "");
         if (preset.description != null && !preset.description.isEmpty()) {
-            contentDesc = contentDesc + ". " + preset.description;
+            contentDesc = contentDesc + ". " + displayDesc;
         }
         row.setContentDescription(contentDesc);
         row.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
@@ -732,7 +739,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         textCol.setPadding(0, 0, theme.dp(10), 0);
 
         TextView label = new TextView(host);
-        label.setText(preset.label);
+        label.setText(displayLabel);
         label.setTextColor(selected ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         label.setTypeface(selected ? theme.fontBold : theme.fontSemibold);
@@ -740,7 +747,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (preset.description != null && !preset.description.isEmpty()) {
             TextView desc = new TextView(host);
-            desc.setText(preset.description);
+            desc.setText(displayDesc);
             desc.setTextColor(LocketTheme.COLOR_WHITE_60);
             desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             desc.setTypeface(theme.fontMedium);
@@ -905,8 +912,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         String safeInitial = initialText != null ? initialText : "";
         input.setText(safeInitial);
         input.setSelection(safeInitial.length());
-        input.setHint(hint);
-        input.setContentDescription(hint);
+        input.setHint(LocketStrings.t(hint));
+        input.setContentDescription(LocketStrings.t(hint));
         input.setMinimumHeight(theme.dp(48));
         input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         input.setTextColor(LocketTheme.COLOR_WHITE);
@@ -925,7 +932,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
     private TextView buildSaveButton(Activity host) {
         TextView btn = new TextView(host);
-        btn.setText("Apply");
+        btn.setText(LocketStrings.t("Apply"));
         btn.setGravity(Gravity.CENTER);
         btn.setMinimumHeight(theme.dp(48));
         btn.setTextColor(LocketTheme.COLOR_SHEET_BG);
@@ -952,7 +959,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     }
 
     private static void setError(TextView errorView, TextView saveBtn, String message) {
-        errorView.setText(message);
+        errorView.setText(LocketStrings.t(message));
         errorView.setVisibility(View.VISIBLE);
         saveBtn.setAlpha(0.45f);
         saveBtn.setEnabled(false);

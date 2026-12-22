@@ -54,6 +54,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.Locale;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -186,7 +187,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         hexRow.addView(previewDot);
 
         TextView hexLabel = new TextView(context);
-        hexLabel.setText("HEX");
+        hexLabel.setText(LocketStrings.t("HEX"));
         hexLabel.setTextColor(COLOR_WHITE_50);
         hexLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hexLabel.setTypeface(fontBold);
@@ -200,7 +201,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
 
         hexInput = new EditText(context);
         hexInput.setHint("#FF512F");
-        hexInput.setContentDescription("Hex color code");
+        hexInput.setContentDescription(LocketStrings.t("Hex color code"));
         hexInput.setHintTextColor(COLOR_WHITE_50);
         hexInput.setTextColor(COLOR_WHITE);
         hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
@@ -273,7 +274,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
                 cell.setBackground(LocketUiKit.rippleBackground(null, dp(12), LocketUiKit.COLOR_RIPPLE));
                 cell.setClickable(true);
                 cell.setFocusable(true);
-                cell.setContentDescription("Color swatch " + describeAnchorColor(idx));
+                cell.setContentDescription(LocketStrings.t("Color swatch %s", describeAnchorColorLocalized(idx)));
 
                 View dot = new View(context);
                 dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -308,6 +309,13 @@ final class LocketHsvColorPickerView extends LinearLayout {
 
     void setOnColorChangedListener(OnColorChangedListener listener) {
         this.listener = listener;
+    }
+
+    private static String describeAnchorColorLocalized(int index) {
+        if (index < 0 || index >= ANCHOR_COLOR_NAMES.length) {
+            return "";
+        }
+        return LocketStrings.t(ANCHOR_COLOR_NAMES[index]) + ", " + formatHexRgb(ANCHOR_COLORS[index]);
     }
 
     static String formatHexRgb(int color) {
@@ -536,16 +544,16 @@ final class LocketHsvColorPickerView extends LinearLayout {
         private String buildStateText() {
             int satPct = Math.round(hsv[1] * 100f);
             int valPct = Math.round(hsv[2] * 100f);
-            return "Saturation " + satPct + "%, brightness " + valPct + "%, " + formatHexRgb(currentColor);
+            return LocketStrings.t("Saturation %d%%, brightness %d%%, %s", satPct, valPct, formatHexRgb(currentColor));
         }
 
         void updateAccessibilityState() {
             String state = buildStateText();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                setContentDescription("Color saturation and brightness");
+                setContentDescription(LocketStrings.t("Color saturation and brightness"));
                 setStateDescription(state);
             } else {
-                setContentDescription("Color saturation and brightness, " + state);
+                setContentDescription(LocketStrings.t("Color saturation and brightness, %s", state));
             }
         }
 
@@ -712,16 +720,16 @@ final class LocketHsvColorPickerView extends LinearLayout {
         }
 
         private String buildStateText() {
-            return Math.round(hsv[0]) + " degrees, " + formatHexRgb(currentColor);
+            return LocketStrings.t("Hue %d degrees, %s", Math.round(hsv[0]), formatHexRgb(currentColor));
         }
 
         void updateAccessibilityState() {
             String state = buildStateText();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                setContentDescription("Hue slider");
+                setContentDescription(LocketStrings.t("Hue slider"));
                 setStateDescription(state);
             } else {
-                setContentDescription("Hue slider, " + state);
+                setContentDescription(LocketStrings.t("Hue slider, %s", state));
             }
         }
 

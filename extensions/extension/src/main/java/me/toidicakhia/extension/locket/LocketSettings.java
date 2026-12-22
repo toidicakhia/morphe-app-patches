@@ -45,6 +45,7 @@ import me.toidicakhia.extension.locket.settings.FeatureLongSetting;
 import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
+import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
 import me.toidicakhia.extension.shared.settings.StringSetting;
@@ -609,6 +610,61 @@ public final class LocketSettings {
     public static void init(Context context) {
         LocketPreferences.init(context);
         LocketLogger.setLevel(getLogLevel());
+    }
+
+    // ------------------------------------------------------------------
+    // Display language
+    // ------------------------------------------------------------------
+
+    private static final String FLUTTER_PREFS_NAME = "FlutterSharedPreferences";
+    private static volatile SharedPreferences testFlutterPrefs;
+
+    public static final ChoiceSetting<String> DISPLAY_LANGUAGE =
+            new ChoiceSetting<>("locket_extra_display_language", "auto", LocketPreferences.PROVIDER,
+                    "auto", "vi", "en");
+
+    /**
+     * Resolves the display language: an explicit "vi" or "en" choice wins; "auto" follows the
+     * host app's Flutter locale, falling back to English when nothing is available.
+     */
+    public static String resolveEffectiveLanguage() {
+        String configured = DISPLAY_LANGUAGE.get();
+        if (LocketStrings.LANG_VI.equals(configured) || LocketStrings.LANG_EN.equals(configured)) {
+            return configured;
+        }
+        SharedPreferences flutter = getFlutterPrefs();
+        if (flutter != null) {
+            String appLang = flutter.getString("flutter.APP_LANGUAGE_CODE", null);
+            if (appLang != null && !appLang.trim().isEmpty()) {
+                return normalizeLanguage(appLang);
+            }
+        }
+        return LocketStrings.LANG_EN;
+    }
+
+    private static SharedPreferences getFlutterPrefs() {
+        SharedPreferences override = testFlutterPrefs;
+        if (override != null) {
+            return override;
+        }
+        Context ctx = LocketPreferences.getAppContext();
+        return ctx == null ? null : ctx.getSharedPreferences(FLUTTER_PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static String normalizeLanguage(String raw) {
+        return raw != null && raw.trim().toLowerCase(Locale.ROOT).startsWith("vi")
+                ? LocketStrings.LANG_VI
+                : LocketStrings.LANG_EN;
+    }
+
+    /** Test hook: binds host-app Flutter preferences for language auto-detection. */
+    static void setFlutterPrefsForTest(SharedPreferences flutterPrefs) {
+        testFlutterPrefs = flutterPrefs;
+    }
+
+    /** Test hook: clears the bound Flutter preferences. */
+    static void resetFlutterPrefsForTest() {
+        testFlutterPrefs = null;
     }
 
     // ------------------------------------------------------------------

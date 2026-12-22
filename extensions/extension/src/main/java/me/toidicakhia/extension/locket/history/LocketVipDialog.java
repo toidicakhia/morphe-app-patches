@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -139,8 +140,8 @@ public final class LocketVipDialog {
         TextView title = new TextView(activity);
         title.setText(
                 currentlyVip
-                        ? ("Remove " + resolvedName + " from VIP?")
-                        : ("Add " + resolvedName + " to VIP Auto-Save?"));
+                        ? LocketStrings.t("Remove %s from VIP?", resolvedName)
+                        : LocketStrings.t("Add %s to VIP Auto-Save?", resolvedName));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(resolveTypeface(activity, true));
@@ -149,8 +150,8 @@ public final class LocketVipDialog {
         TextView msg = new TextView(activity);
         msg.setText(
                 currentlyVip
-                        ? ("Future Lockets from " + resolvedName + " will stop auto-saving to " + exactFolder + ".")
-                        : ("Save future Lockets from " + resolvedName + " to " + exactFolder));
+                        ? LocketStrings.t("Future Lockets from %s will stop auto-saving to %s.", resolvedName, exactFolder)
+                        : LocketStrings.t("Save future Lockets from %s to %s", resolvedName, exactFolder));
         msg.setTextColor(COLOR_WHITE_60);
         msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         msg.setTypeface(resolveTypeface(activity, false));
@@ -182,7 +183,7 @@ public final class LocketVipDialog {
         LinearLayout btnRow = new LinearLayout(activity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView manageBtn = buildButton(activity, d, "Manage VIP", false, false);
+        TextView manageBtn = buildButton(activity, d, LocketStrings.t("Manage VIP"), false, false);
         LinearLayout.LayoutParams mblp = new LinearLayout.LayoutParams(0, dp(d, 46), 1f);
         mblp.rightMargin = dp(d, 8);
         manageBtn.setLayoutParams(mblp);
@@ -196,7 +197,7 @@ public final class LocketVipDialog {
         btnRow.addView(manageBtn);
 
         TextView confirmBtn =
-                buildButton(activity, d, currentlyVip ? "Remove VIP" : "Add to VIP", !currentlyVip, currentlyVip);
+                buildButton(activity, d, LocketStrings.t(currentlyVip ? "Remove VIP" : "Add to VIP"), !currentlyVip, currentlyVip);
         confirmBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 46), 1.3f));
         confirmBtn.setOnClickListener(v -> {
             Activity a = actRef.get();
@@ -214,10 +215,10 @@ public final class LocketVipDialog {
                 if (nextVip) {
                     LocketVipStore.forceSyncNow();
                     if (isAlive(cur)) {
-                        toast(cur, "Added " + resolvedName + " -> " + exactFolder);
+                        toast(cur, LocketStrings.t("Added %s -> %s", resolvedName, exactFolder));
                     }
                 } else if (isAlive(cur)) {
-                    toast(cur, "Removed " + resolvedName + " from VIP");
+                    toast(cur, LocketStrings.t("Removed %s from VIP", resolvedName));
                 }
                 if (onChanged != null) {
                     try {
@@ -304,7 +305,7 @@ public final class LocketVipDialog {
             header.setPadding(dp(d, 20), dp(d, 4), dp(d, 16), dp(d, 10));
 
             TextView title = new TextView(activity);
-            title.setText("VIP Friends Auto-Save");
+            title.setText(LocketStrings.t("VIP Friends Auto-Save"));
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
             title.setTypeface(resolveTypeface(activity, true));
@@ -312,7 +313,7 @@ public final class LocketVipDialog {
             header.addView(title);
 
             header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
-                    "Close VIP manager", this::dismiss));
+                    LocketStrings.t("Close VIP manager"), this::dismiss));
             sheet.addView(header);
 
             ScrollView scroll = new ScrollView(activity);
@@ -327,7 +328,7 @@ public final class LocketVipDialog {
             folderCard.setPadding(dp(d, 16), dp(d, 14), dp(d, 16), dp(d, 14));
 
             TextView folderHeader = new TextView(activity);
-            folderHeader.setText("SAVE FOLDER");
+            folderHeader.setText(LocketStrings.t("SAVE FOLDER"));
             folderHeader.setTextColor(COLOR_WHITE_60);
             folderHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             folderHeader.setTypeface(resolveTypeface(activity, true));
@@ -371,14 +372,14 @@ public final class LocketVipDialog {
                     refreshFolderPreview();
                     populateFriendsAsync();
                     notifyChanged();
-                    toast(a, "VIP folder set to " + preset);
+                    toast(a, LocketStrings.t("VIP folder set to %s", preset));
                 });
                 presetRow.addView(chip);
             }
             folderCard.addView(presetRow);
 
             // Custom base folder button
-            TextView customFolderBtn = buildButton(activity, d, "Set custom base folder...", false, false);
+            TextView customFolderBtn = buildButton(activity, d, LocketStrings.t("Set custom base folder..."), false, false);
             LinearLayout.LayoutParams cfLp =
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 42));
             cfLp.topMargin = dp(d, 8);
@@ -396,14 +397,14 @@ public final class LocketVipDialog {
             ppCol.setOrientation(LinearLayout.VERTICAL);
             ppCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView ppTitle = new TextView(activity);
-            ppTitle.setText("Per-person subfolder (.../<Name>)");
+            ppTitle.setText(LocketStrings.t("Per-person subfolder (.../<Name>)"));
             ppTitle.setTextColor(COLOR_WHITE);
             ppTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             ppTitle.setTypeface(resolveTypeface(activity, true));
             ppCol.addView(ppTitle);
 
             TextView ppSub = new TextView(activity);
-            ppSub.setText("Uses custom nickname if set, else sender name");
+            ppSub.setText(LocketStrings.t("Uses custom nickname if set, else sender name"));
             ppSub.setTextColor(COLOR_WHITE_60);
             ppSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             ppSub.setTypeface(resolveTypeface(activity, false));
@@ -446,7 +447,7 @@ public final class LocketVipDialog {
             arLp.topMargin = dp(d, 10);
             actionRow.setLayoutParams(arLp);
 
-            TextView syncBtn = buildButton(activity, d, "Sync VIP Now", true, false);
+            TextView syncBtn = buildButton(activity, d, LocketStrings.t("Sync VIP Now"), true, false);
             LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(0, dp(d, 44), 1.3f);
             sbLp.rightMargin = dp(d, 8);
             syncBtn.setLayoutParams(sbLp);
@@ -454,30 +455,30 @@ public final class LocketVipDialog {
                 Activity a = hostRef.get();
                 if (!isAlive(a)) return;
                 if (LocketSettings.isPaused()) {
-                    toast(a, "Hooks are paused — unpause first");
+                    toast(a, LocketStrings.t("Hooks are paused — unpause first"));
                     return;
                 }
                 if (LocketVipStore.getVipCountFast() == 0) {
-                    toast(a, "Select at least one VIP friend first");
+                    toast(a, LocketStrings.t("Select at least one VIP friend first"));
                     return;
                 }
                 if (!LocketSettings.VIP_AUTO_SAVE.get()) {
                     LocketSettings.VIP_AUTO_SAVE.set(a, true);
                 }
                 boolean ok = LocketVipStore.forceSyncNow();
-                toast(a, ok ? "Scanning History for VIP moments..." : "Open History once to index moments");
+                toast(a, LocketStrings.t(ok ? "Scanning History for VIP moments..." : "Open History once to index moments"));
                 notifyChanged();
             });
             actionRow.addView(syncBtn);
 
-            TextView clearBtn = buildButton(activity, d, "Clear Ledger", false, true);
+            TextView clearBtn = buildButton(activity, d, LocketStrings.t("Clear Ledger"), false, true);
             clearBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 44), 1f));
             clearBtn.setOnClickListener(v -> {
                 Activity a = hostRef.get();
                 if (!isAlive(a)) return;
                 LocketVipStore.clearVipSavedLedger(a);
                 populateFriendsAsync();
-                toast(a, "Cleared saved VIP ledger");
+                toast(a, LocketStrings.t("Cleared saved VIP ledger"));
                 notifyChanged();
             });
             actionRow.addView(clearBtn);
@@ -486,7 +487,7 @@ public final class LocketVipDialog {
 
             // 3. Friends List
             TextView secLabel = new TextView(activity);
-            secLabel.setText("SELECT VIP FRIENDS");
+            secLabel.setText(LocketStrings.t("SELECT VIP FRIENDS"));
             secLabel.setTextColor(COLOR_WHITE_60);
             secLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             secLabel.setTypeface(resolveTypeface(activity, true));
@@ -572,14 +573,14 @@ public final class LocketVipDialog {
             body.setPadding(dp(d, 18), 0, dp(d, 18), 0);
 
             TextView title = new TextView(activity);
-            title.setText("VIP Base Folder");
+            title.setText(LocketStrings.t("VIP Base Folder"));
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             title.setTypeface(resolveTypeface(activity, true));
             body.addView(title);
 
             TextView hint = new TextView(activity);
-            hint.setText("Rooted under Pictures/, DCIM/, or Movies/ (e.g. Pictures/image, DCIM/Locket, or image)");
+            hint.setText(LocketStrings.t("Rooted under Pictures/, DCIM/, or Movies/ (e.g. Pictures/image, DCIM/Locket, or image)"));
             hint.setTextColor(COLOR_WHITE_60);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             hint.setTypeface(resolveTypeface(activity, false));
@@ -591,7 +592,7 @@ public final class LocketVipDialog {
             EditText input = new EditText(activity);
             input.setText(LocketSettings.VIP_SAVE_BASE_DIR.get());
             input.setSelection(input.getText().length());
-            input.setHint("Pictures/image");
+            input.setHint(LocketStrings.t("Pictures/image"));
             input.setHintTextColor(COLOR_WHITE_60);
             input.setTextColor(COLOR_WHITE);
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -602,7 +603,7 @@ public final class LocketVipDialog {
             inputBox.addView(input);
             body.addView(inputBox);
 
-            TextView saveBtn = buildButton(activity, d, "Save Folder", true, false);
+            TextView saveBtn = buildButton(activity, d, LocketStrings.t("Save Folder"), true, false);
             LinearLayout.LayoutParams slp =
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(d, 46));
             slp.topMargin = dp(d, 14);
@@ -619,7 +620,7 @@ public final class LocketVipDialog {
                 refreshFolderPreview();
                 populateFriendsAsync();
                 notifyChanged();
-                toast(a, "VIP folder set to " + normalized);
+                toast(a, LocketStrings.t("VIP folder set to %s", normalized));
                 prompt.dismiss();
             });
             body.addView(saveBtn);
@@ -661,8 +662,9 @@ public final class LocketVipDialog {
             }
             friendsListContainer.removeAllViews();
             int vipCount = vipSet.size();
-            summaryView.setText(vipCount + (vipCount == 1 ? " VIP friend" : " VIP friends") + "  \u2022  " + savedCount
-                    + (savedCount == 1 ? " moment archived" : " moments archived"));
+            summaryView.setText(vipCount == 1
+                    ? LocketStrings.t("1 VIP friend  \u2022  %d moment archived", savedCount)
+                    : LocketStrings.t("%d VIP friends  \u2022  %d moments archived", vipCount, savedCount));
 
             // Merge observed History friends + persisted VIP friends.
             LinkedHashMap<String, String> merged = new LinkedHashMap<>();
@@ -674,7 +676,7 @@ public final class LocketVipDialog {
 
             if (merged.isEmpty()) {
                 TextView empty = new TextView(activity);
-                empty.setText("No friends observed yet. Open Locket History once, then reopen this menu!");
+                empty.setText(LocketStrings.t("No friends observed yet. Open Locket History once, then reopen this menu!"));
                 empty.setTextColor(COLOR_WHITE_60);
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 empty.setTypeface(resolveTypeface(activity, false));
@@ -731,7 +733,7 @@ public final class LocketVipDialog {
                 row.addView(col);
 
                 TextView badge = new TextView(activity);
-                badge.setText(isVip ? "\u2605 VIP" : "Add");
+                badge.setText(isVip ? LocketStrings.t("\u2605 VIP") : LocketStrings.t("Add"));
                 badge.setTextColor(isVip ? 0xFF121212 : COLOR_WHITE_60);
                 badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 badge.setTypeface(resolveTypeface(activity, true));
@@ -768,7 +770,7 @@ public final class LocketVipDialog {
                 friendsListContainer.addView(div,
                         new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
                 TextView loadMore = new TextView(activity);
-                loadMore.setText("Load more (" + remaining + " remaining)");
+                loadMore.setText(LocketStrings.t("Load more (%d remaining)", remaining));
                 loadMore.setTextColor(COLOR_GOLD);
                 loadMore.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
                 loadMore.setTypeface(resolveTypeface(activity, true));
@@ -794,7 +796,7 @@ public final class LocketVipDialog {
 
     private static TextView buildButton(Context ctx, float d, String text, boolean primary, boolean danger) {
         TextView btn = new TextView(ctx);
-        btn.setText(text);
+        btn.setText(LocketStrings.t(text));
         btn.setGravity(Gravity.CENTER);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         btn.setTypeface(resolveTypeface(ctx, true));
@@ -822,7 +824,7 @@ public final class LocketVipDialog {
 
     private static void toast(Context ctx, String msg) {
         try {
-            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, LocketStrings.t(msg), Toast.LENGTH_SHORT).show();
         } catch (RuntimeException ignored) {
         }
     }

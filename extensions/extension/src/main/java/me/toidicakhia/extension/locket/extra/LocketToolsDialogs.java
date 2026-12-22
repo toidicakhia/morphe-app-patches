@@ -53,6 +53,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
@@ -141,7 +142,7 @@ final class LocketToolsDialogs {
                             logText.setText(LocketLogger.getLogText());
                         }
                         if (LocketUiKit.isActivityAlive(activity)) {
-                            Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT)
+                            Toast.makeText(activity, LocketStrings.t("Logs cleared"), Toast.LENGTH_SHORT)
                                     .show();
                         }
                     });
@@ -212,8 +213,8 @@ final class LocketToolsDialogs {
                         boolean shouldScrollToBottom = followTail[0];
                         String sanitizedNativeLog = LocketLogger.sanitize(nativeLog);
                         String current = tv.getText() != null ? tv.getText().toString() : "";
-                        tv.setText(current + "\n\n=== Recent process logcat (native included) ===\n"
-                                + (sanitizedNativeLog.isEmpty() ? "No logcat output." : sanitizedNativeLog));
+                        tv.setText(current + "\n\n=== " + LocketStrings.t("Recent process logcat (native included)") + " ===\n"
+                                + (sanitizedNativeLog.isEmpty() ? LocketStrings.t("No logcat output.") : sanitizedNativeLog));
                         if (shouldScrollToBottom && sv != null) {
                             sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
                         }
@@ -274,7 +275,7 @@ final class LocketToolsDialogs {
                 String scheme = uri.getScheme();
                 if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
                     status.setTextColor(LocketUiKit.COLOR_DANGER);
-                    status.setText("Invalid invite link.");
+                    status.setText(LocketStrings.t("Invalid invite link."));
                     return;
                 }
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -283,7 +284,7 @@ final class LocketToolsDialogs {
                 }
             } catch (ActivityNotFoundException | SecurityException ignored) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Couldn't open Locket's invite screen.");
+                status.setText(LocketStrings.t("Couldn't open Locket's invite screen."));
             }
         });
         openBtn.setVisibility(View.GONE);
@@ -309,15 +310,15 @@ final class LocketToolsDialogs {
             spinner.setVisibility(View.GONE);
             searchBtnRef[0].setEnabled(true);
             searchBtnRef[0].setAlpha(1f);
-            searchBtnRef[0].setText("Search");
-            closeOrCancelRef[0].setText("Close");
+            searchBtnRef[0].setText(LocketStrings.t("Search"));
+            closeOrCancelRef[0].setText(LocketStrings.t("Close"));
         };
 
         Runnable runSearch = () -> {
             String raw = input.getText() != null ? input.getText().toString().trim() : "";
             if (raw.isEmpty()) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Enter a Locket @username first.");
+                status.setText(LocketStrings.t("Enter a Locket @username first."));
                 return;
             }
             cancelInFlight.run();
@@ -329,12 +330,12 @@ final class LocketToolsDialogs {
             LocketUiKit.applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             searchBtnRef[0].setEnabled(false);
             searchBtnRef[0].setAlpha(0.55f);
-            searchBtnRef[0].setText("Searching\u2026");
-            closeOrCancelRef[0].setText("Cancel");
+            searchBtnRef[0].setText(LocketStrings.t("Searching\u2026"));
+            closeOrCancelRef[0].setText(LocketStrings.t("Cancel"));
             spinner.setVisibility(View.VISIBLE);
             status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
             String handleDisplay = raw.startsWith("@") ? raw : "@" + raw;
-            status.setText("Looking up " + handleDisplay + "\u2026");
+            status.setText(LocketStrings.t("Looking up %s\u2026", handleDisplay));
 
             activeRequest[0] = LocketCelebFinder.searchCancellable(raw, result -> {
                 if (seq != requestSeq.get()
@@ -348,17 +349,17 @@ final class LocketToolsDialogs {
 
                 if (result.error != null) {
                     status.setTextColor(LocketUiKit.COLOR_DANGER);
-                    status.setText(result.error);
+                    status.setText(LocketStrings.t(result.error));
                     return;
                 }
                 if (!result.found) {
                     status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                    status.setText("No public Locket page for @" + result.username + ".");
+                    status.setText(LocketStrings.t("No public Locket page for @%s.", result.username));
                     return;
                 }
                 if (!result.celebrity) {
                     status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                    status.setText("@" + result.username + " is not a public celebrity account.");
+                    status.setText(LocketStrings.t("@%s is not a public celebrity account.", result.username));
                     return;
                 }
                 status.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
@@ -375,7 +376,7 @@ final class LocketToolsDialogs {
                         cancelInFlight.run();
                         resetToIdle.run();
                         status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        status.setText("Search cancelled.");
+                        status.setText(LocketStrings.t("Search cancelled."));
                     } else if (dialogRef[0] != null) {
                         dialogRef[0].dismiss();
                     }
@@ -581,15 +582,15 @@ final class LocketToolsDialogs {
             spinner.setVisibility(View.GONE);
             lookupBtnRef[0].setEnabled(true);
             lookupBtnRef[0].setAlpha(1f);
-            lookupBtnRef[0].setText("Look up");
-            closeOrCancelRef[0].setText("Close");
+            lookupBtnRef[0].setText(LocketStrings.t("Look up"));
+            closeOrCancelRef[0].setText(LocketStrings.t("Close"));
         };
 
         Runnable runLookup = () -> {
             String query = input.getText() != null ? input.getText().toString().trim() : "";
             if (query.isEmpty()) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Enter a username or user ID first.");
+                status.setText(LocketStrings.t("Enter a username or user ID first."));
                 return;
             }
             cancelInFlight.run();
@@ -603,11 +604,11 @@ final class LocketToolsDialogs {
             LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             lookupBtnRef[0].setEnabled(false);
             lookupBtnRef[0].setAlpha(0.55f);
-            lookupBtnRef[0].setText("Looking up\u2026");
-            closeOrCancelRef[0].setText("Cancel");
+            lookupBtnRef[0].setText(LocketStrings.t("Looking up\u2026"));
+            closeOrCancelRef[0].setText(LocketStrings.t("Cancel"));
             spinner.setVisibility(View.VISIBLE);
             status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-            status.setText("Looking up " + query + "\u2026");
+            status.setText(LocketStrings.t("Looking up %s\u2026", query));
 
             Runnable timeoutTask = () -> {
                 if (seq != requestSeq.get()
@@ -619,7 +620,7 @@ final class LocketToolsDialogs {
                 cancelInFlight.run();
                 resetToIdle.run();
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Lookup timed out. Check your connection and try again.");
+                status.setText(LocketStrings.t("Lookup timed out. Check your connection and try again."));
             };
             activeTimeout[0] = timeoutTask;
             mainHandler.postDelayed(timeoutTask, LocketUsernameLookup.FRIEND_INFO_DEADLINE_MS);
@@ -664,14 +665,14 @@ final class LocketToolsDialogs {
                     if (lb != null) {
                         lb.setEnabled(true);
                         lb.setAlpha(1f);
-                        lb.setText("Look up");
+                        lb.setText(LocketStrings.t("Look up"));
                     }
-                    if (cb != null) cb.setText("Close");
+                    if (cb != null) cb.setText(LocketStrings.t("Close"));
 
                     if (!profile.ok) {
                         if (st != null) {
                             st.setTextColor(LocketUiKit.COLOR_DANGER);
-                            st.setText(profile.error != null ? profile.error : "Couldn't look up this user.");
+                            st.setText(profile.error != null ? LocketStrings.t(profile.error) : LocketStrings.t("Couldn't look up this user."));
                         }
                         return;
                     }
@@ -679,12 +680,12 @@ final class LocketToolsDialogs {
                     currentProfile[0] = profile;
                     if (st != null) {
                         st.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        st.setText("Profile found.");
+                        st.setText(LocketStrings.t("Profile found."));
                     }
 
                     TextView nv = nameWeak.get();
                     if (nv != null) {
-                        nv.setText(profile.displayName.isEmpty() ? "(No display name)" : profile.displayName);
+                        nv.setText(profile.displayName.isEmpty() ? LocketStrings.t("(No display name)") : profile.displayName);
                     }
                     TextView hv = handleWeak.get();
                     TextView chb = copyHandleWeak.get();
@@ -699,18 +700,24 @@ final class LocketToolsDialogs {
                         if (chb != null) chb.setVisibility(View.VISIBLE);
                     }
                     TextView uv = uidWeak.get();
-                    if (uv != null) uv.setText("UID: " + profile.uid);
+                    if (uv != null) uv.setText(LocketStrings.t("UID: %s", profile.uid));
 
                     StringBuilder details = new StringBuilder();
-                    details.append("Locket Gold: ").append(profile.goldStatus);
+                    details.append(LocketStrings.t("Locket Gold: %s", LocketStrings.t(profile.goldStatus)));
                     if (!profile.friendshipStatus.isEmpty()) {
-                        details.append("\nFriendship: ").append(profile.friendshipStatus);
+                        details.append("\n")
+                                .append(LocketStrings.t("Friendship: %s",
+                                        LocketStrings.t(profile.friendshipStatus)));
                     }
                     if (profile.temporaryAccount != null) {
-                        details.append("\nTemporary account: ").append(profile.temporaryAccount ? "Yes" : "No");
+                        details.append("\n")
+                                .append(LocketStrings.t("Temporary account: %s",
+                                        LocketStrings.t(profile.temporaryAccount ? "Yes" : "No")));
                     }
                     String safeAvatar = LocketAvatarDialog.sanitizeAvatarUrl(profile.profilePictureUrl);
-                    details.append("\nProfile picture: ").append(safeAvatar != null ? "Available" : "None");
+                    details.append("\n")
+                            .append(LocketStrings.t("Profile picture: %s",
+                                    LocketStrings.t(safeAvatar != null ? "Available" : "None")));
                     TextView dv = detailsWeak.get();
                     if (dv != null) dv.setText(details.toString());
 
@@ -735,7 +742,7 @@ final class LocketToolsDialogs {
                         cancelInFlight.run();
                         resetToIdle.run();
                         status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        status.setText("Lookup cancelled.");
+                        status.setText(LocketStrings.t("Lookup cancelled."));
                     } else if (dialogRef[0] != null) {
                         dialogRef[0].dismiss();
                     }
@@ -769,7 +776,7 @@ final class LocketToolsDialogs {
 
     private static EditText createSearchInput(Context context, String hint) {
         EditText input = new EditText(context);
-        input.setHint(hint);
+        input.setHint(LocketStrings.t(hint));
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -834,18 +841,18 @@ final class LocketToolsDialogs {
     private static void copyTextToClipboard(Activity activity, String label, String text, String toastMessage) {
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard == null) {
-            Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, LocketStrings.t("Couldn't access the clipboard."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
             clipboard.setPrimaryClip(ClipData.newPlainText(label, LocketUiKit.truncateForClipboard(text)));
             if (LocketUiKit.shouldShowClipboardToast()) {
-                Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t(toastMessage), Toast.LENGTH_SHORT).show();
             }
         } catch (RuntimeException error) {
             LocketLogger.w("LocketTools", "Failed to copy to clipboard", error);
             if (LocketUiKit.isActivityAlive(activity)) {
-                Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t("Couldn't copy to clipboard."), Toast.LENGTH_SHORT).show();
             }
         }
     }
