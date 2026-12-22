@@ -31,7 +31,10 @@ import java.util.Properties;
 /**
  * Looks up localized Locket Extra UI text by string ID.
  *
- * <p>Messages live in {@code src/main/resources/me/toidicakhia/extension/locket/i18n/}:
+ * <p>Messages live in the patches project at
+ * {@code patches/src/main/resources/locket/i18n/} and are shipped into the
+ * patched APK at the same classpath path by {@code locketExtraStringsPatch}
+ * (the dex-only extension bundle cannot carry resources itself):
  * {@code strings_en.properties} is the source of truth and fallback, and
  * {@code strings_vi.properties} holds Vietnamese translations. Calls pass IDs such as
  * {@code locket.all}; missing Vietnamese entries fall back to English, and unknown IDs
@@ -41,7 +44,7 @@ public final class LocketStrings {
     public static final String LANG_EN = "en";
     public static final String LANG_VI = "vi";
 
-    private static final String RESOURCE_DIR = "/me/toidicakhia/extension/locket/i18n/";
+    private static final String RESOURCE_DIR = "/locket/i18n/";
     private static final Map<String, String> ENGLISH = load("strings_en.properties");
     private static final Map<String, String> VIETNAMESE = load("strings_vi.properties");
     private static volatile String activeLanguage = LANG_EN;

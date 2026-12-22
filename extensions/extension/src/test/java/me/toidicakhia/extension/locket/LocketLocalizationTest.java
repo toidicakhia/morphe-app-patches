@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 class LocketLocalizationTest {
 
     private static final Path I18N_DIR =
-            Path.of("src/main/resources/me/toidicakhia/extension/locket/i18n");
+            Path.of("../../patches/src/main/resources/locket/i18n");
     private static final Path MAIN_PACKAGE = Path.of("src/main/java/me/toidicakhia/extension/locket");
     private static final Pattern LITERAL_TRANSLATION_CALL =
             Pattern.compile("LocketStrings\\.t\\(\\s*\"([^\"]+)\"");

@@ -57,7 +57,7 @@ internal val locketExtraMenuPatch = patch(
         "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
-    dependsOn(locketSettingsInitPatch)
+    dependsOn(locketSettingsInitPatch, locketExtraStringsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
