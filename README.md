@@ -72,6 +72,8 @@ This bundle currently contains **286 patches** across **20 apps**. Only the **ex
 > [!WARNING]
 > **Azota Student:** Use these patches only with permission. Using them during an exam may violate your school’s rules. You’re responsible for how you use them.
 >
+> **Shopee:** These patches are unofficial and not affiliated with Shopee. Automated Farm/check-in actions, certificate-pinning/root/update bypasses, and telemetry changes may violate Shopee’s terms of service and can lead to account restrictions or permanent suspension. Use them at your own risk, preferably on an account you can afford to lose.
+>
 > If your build includes **Patches Settings**, all runtime switches default to off. To use a patch, turn on its main switch, confirm the warning, and enable at least one of its options.
 
 ---

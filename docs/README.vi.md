@@ -72,6 +72,8 @@ Bộ patch này hiện có **286 bản vá** cho **20 ứng dụng**. Lưu ý l�
 > [!WARNING]
 > **Azota Student:** Chỉ sử dụng các bản vá này khi được phép. Việc sử dụng chúng trong kỳ thi có thể vi phạm quy định của nhà trường. Bạn chịu trách nhiệm về cách mình sử dụng các bản vá này.
 >
+> **Shopee:** Các bản vá này là không chính thức và không liên kết với Shopee. Tự động hóa Nông Trại/điểm danh, bỏ qua chứng chỉ/kiểm tra root/cập nhật và thay đổi telemetry có thể vi phạm điều khoản sử dụng của Shopee và dẫn đến hạn chế hoặc khóa tài khoản vĩnh viễn. Bạn tự chịu trách nhiệm khi sử dụng, tốt nhất chỉ dùng trên tài khoản bạn có thể chấp nhận mất.
+>
 > Nếu bản dựng có **Cài đặt bản vá**, tất cả công tắc bản vá khi chạy mặc định đều tắt. Để sử dụng một bản vá, hãy bật công tắc chính, xác nhận cảnh báo rồi bật ít nhất một tùy chọn của bản vá.
 
 ---
