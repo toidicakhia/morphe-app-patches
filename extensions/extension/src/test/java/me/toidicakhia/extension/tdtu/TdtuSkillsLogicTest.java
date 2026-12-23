@@ -408,6 +408,17 @@ class TdtuSkillsLogicTest {
     }
 
     @Test
+    void inlineReasonsDoNotRepeatRequirementHeadings() {
+        for (boolean vi : new boolean[]{true, false}) {
+            for (String suffix : new String[]{"online", "practice_generic", "practice_unsubmitted", "attendance"}) {
+                String subject = suffix.startsWith("practice") ? "practice" : suffix;
+                String reason = TdtuM3eStrings.get("skills_result_reason_" + suffix, vi);
+                assertFalse(reason.startsWith(TdtuM3eStrings.get("skills_results_" + subject, vi) + ":"), reason);
+            }
+        }
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void skillsStringsAreSymmetricAndNonEmptyInViAndEn() throws Exception {
         assertEquals(64, EXPECTED_SKILLS_STRING_KEYS.length);

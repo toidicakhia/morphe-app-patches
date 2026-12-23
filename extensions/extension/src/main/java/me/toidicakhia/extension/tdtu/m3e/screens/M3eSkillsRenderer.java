@@ -201,6 +201,7 @@ public final class M3eSkillsRenderer {
     private String resultsCourseId = "";
     private SkillsResult courseResult;
     private boolean resultsLoaded = false;
+    private boolean resultReasonsExpanded;
     private boolean resultsLoading = false;
     private boolean resultsFromCache = false;
     private String resultsError = "";
@@ -637,6 +638,7 @@ public final class M3eSkillsRenderer {
         resultsCourseId = "";
         courseResult = null;
         resultsLoaded = false;
+        resultReasonsExpanded = false;
         resultsLoading = false;
         resultsFromCache = false;
         resultsError = "";
@@ -2601,25 +2603,26 @@ public final class M3eSkillsRenderer {
             return;
         }
 
-        // Calm MD3EX status hero
         int overallTone = classifyStatusTone(courseResult.overallResult);
+        boolean darkError = overallTone < 0 && scheme.isDark;
         int heroBg = overallTone > 0 ? positiveBg()
-                : (overallTone < 0 ? mutedErrorBg() : scheme.primaryContainer);
+                : (overallTone < 0 ? (darkError ? 0xFF591D22 : mutedErrorBg()) : scheme.primaryContainer);
         int heroFg = overallTone > 0 ? positiveFg()
                 : (overallTone < 0 ? mutedErrorFg() : scheme.onPrimaryContainer);
-        int heroStroke = overallTone < 0 ? mutedErrorStroke() : M3eColorScheme.withAlpha(heroFg, 38);
+        int verdictFg = darkError ? 0xFFFFDAD6 : heroFg;
 
         LinearLayout hero = M3eComponents.hRow(activity);
         hero.setGravity(Gravity.CENTER_VERTICAL);
-        int hPad = M3eComponents.dp(activity, 18);
-        hero.setPadding(hPad, hPad, hPad, hPad);
-        hero.setBackground(M3eShapes.roundedRectWithStroke(activity, heroBg, 28f, heroStroke, 1f));
+        int hPad = M3eComponents.dp(activity, 16);
+        int vPad = M3eComponents.dp(activity, 19);
+        hero.setPadding(hPad, vPad, hPad, vPad);
+        hero.setBackground(M3eShapes.roundedRect(activity, heroBg, 32f));
 
         FrameLayout medal = new FrameLayout(activity);
-        int mSz = M3eComponents.dp(activity, 52);
+        int mSz = M3eComponents.dp(activity, 76);
         M3eShapes.ShapeType mShape = overallTone > 0 ? M3eShapes.ShapeType.CLOVER_4 : M3eShapes.ShapeType.COOKIE_7;
         M3eShapes.ExpressiveShapeView mShapeView = new M3eShapes.ExpressiveShapeView(
-                activity, mShape, M3eColorScheme.withAlpha(heroFg, scheme.isDark ? 42 : 28));
+                activity, mShape, heroFg);
         mShapeView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         medal.addView(mShapeView, new FrameLayout.LayoutParams(MATCH, MATCH));
         ImageView mIcon = new ImageView(activity);
@@ -2627,63 +2630,58 @@ public final class M3eSkillsRenderer {
                 activity,
                 overallTone > 0 ? M3eIcons.Icon.CHECK
                         : (overallTone < 0 ? M3eIcons.Icon.ERROR : M3eIcons.Icon.STAR),
-                24f, heroFg));
+                34f, heroBg));
         mIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         medal.addView(mIcon, new FrameLayout.LayoutParams(
-                M3eComponents.dp(activity, 24), M3eComponents.dp(activity, 24), Gravity.CENTER));
+                M3eComponents.dp(activity, 34), M3eComponents.dp(activity, 34), Gravity.CENTER));
         hero.addView(medal, M3eComponents.marginLp(
                 mSz, mSz, 0, 0, M3eComponents.dp(activity, 16), 0));
 
         LinearLayout heroText = M3eComponents.col(activity);
         heroText.addView(M3eTypography.text(
                 activity, TdtuM3eStrings.get("skills_results_overall"),
-                M3eTypography.Role.LABEL_LARGE, M3eColorScheme.withAlpha(heroFg, 215)));
+                M3eTypography.Role.LABEL_LARGE, heroFg));
         TextView overallTv = M3eTypography.text(
                 activity,
                 !isBlank(courseResult.overallResult) ? courseResult.overallResult : "-",
-                M3eTypography.Role.HEADLINE_MEDIUM,
-                heroFg
+                M3eTypography.Role.DISPLAY_MEDIUM,
+                verdictFg
         );
-        overallTv.setTypeface(M3eTypography.typeface(900));
+        overallTv.setTextSize(32f);
+        overallTv.setTypeface(M3eTypography.typeface(850));
         heroText.addView(overallTv, M3eComponents.marginLp(
                 WRAP, WRAP, 0, M3eComponents.dp(activity, 2), 0, 0));
         hero.addView(heroText, new LinearLayout.LayoutParams(0, WRAP, 1f));
         parent.addView(hero, M3eComponents.marginLp(
                 MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
 
-        // Actionable "Why it's not passed yet" callout card
         int onlineTone = classifyStatusTone(courseResult.onlineResult);
         int attTone = classifyStatusTone(courseResult.attendanceResult);
         int practiceTone = classifyStatusTone(courseResult.practiceResult);
-        if (overallTone < 0 || onlineTone < 0 || attTone < 0 || practiceTone < 0) {
-            View whyCard = buildResultWhyCard(onlineTone, attTone, practiceTone);
-            if (whyCard != null) {
-                parent.addView(whyCard, M3eComponents.marginLp(
-                        MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
-            }
+        if (onlineTone < 0 || attTone < 0 || practiceTone < 0) {
+            parent.addView(buildResultWhyCard(onlineTone, attTone, practiceTone), M3eComponents.marginLp(
+                    MATCH, WRAP, 0, 0, 0, M3eComponents.dp(activity, 12)));
         }
 
-        // Balanced 3-row breakdown
         M3eComponents.SegmentedListContainer breakdown = new M3eComponents.SegmentedListContainer(activity, scheme);
-        breakdown.addRow(buildResultBreakdownRow(
-                M3eIcons.Icon.EXPLORE,
-                scheme.primaryContainer,
-                scheme.onPrimaryContainer,
-                TdtuM3eStrings.get("skills_results_online"),
-                courseResult.onlineResult), null);
-        breakdown.addRow(buildResultBreakdownRow(
-                M3eIcons.Icon.CALENDAR,
-                scheme.secondaryContainer,
-                scheme.onSecondaryContainer,
-                TdtuM3eStrings.get("skills_results_attendance"),
-                courseResult.attendanceResult), null);
-        breakdown.addRow(buildResultBreakdownRow(
-                M3eIcons.Icon.DOCUMENT,
-                scheme.tertiaryContainer,
-                scheme.onTertiaryContainer,
-                TdtuM3eStrings.get("skills_results_practice"),
-                courseResult.practiceResult), null);
-        parent.addView(breakdown, M3eComponents.matchWrap());
+        if (onlineTone >= 0) {
+            breakdown.addRow(buildResultBreakdownRow(M3eIcons.Icon.EXPLORE,
+                    scheme.primaryContainer, scheme.onPrimaryContainer,
+                    TdtuM3eStrings.get("skills_results_online"), courseResult.onlineResult), null);
+        }
+        if (attTone >= 0) {
+            breakdown.addRow(buildResultBreakdownRow(M3eIcons.Icon.CALENDAR,
+                    scheme.secondaryContainer, scheme.onSecondaryContainer,
+                    TdtuM3eStrings.get("skills_results_attendance"), courseResult.attendanceResult), null);
+        }
+        if (practiceTone >= 0) {
+            breakdown.addRow(buildResultBreakdownRow(M3eIcons.Icon.DOCUMENT,
+                    scheme.tertiaryContainer, scheme.onTertiaryContainer,
+                    TdtuM3eStrings.get("skills_results_practice"), courseResult.practiceResult), null);
+        }
+        if (breakdown.getChildCount() > 0) {
+            parent.addView(breakdown, M3eComponents.matchWrap());
+        }
 
         if (!isBlank(courseResult.note)) {
             LinearLayout noteCard = M3eComponents.col(activity);
@@ -2698,104 +2696,162 @@ public final class M3eSkillsRenderer {
     }
 
     private View buildResultWhyCard(int onlineTone, int attTone, int practiceTone) {
-        LinearLayout card = M3eComponents.col(activity);
-        int pad = M3eComponents.dp(activity, 16);
-        card.setPadding(pad, pad, pad, pad);
-        card.setBackground(M3eShapes.roundedRectWithStroke(
-                activity, cautionBg(), 24f,
-                M3eColorScheme.withAlpha(cautionFg(), 64), 1f));
-
+        LinearLayout group = M3eComponents.col(activity);
+        LinearLayout body = M3eComponents.col(activity);
         LinearLayout header = M3eComponents.hRow(activity);
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.INFO, 18f, cautionFg()));
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        header.addView(icon, M3eComponents.marginLp(
-                M3eComponents.dp(activity, 18), M3eComponents.dp(activity, 18),
-                0, 0, M3eComponents.dp(activity, 8), 0));
-        TextView title = M3eTypography.text(
-                activity, TdtuM3eStrings.get("skills_result_why_title"),
-                M3eTypography.Role.TITLE_SMALL, cautionFg());
-        title.setTypeface(M3eTypography.typeface(800));
-        header.addView(title, M3eComponents.wrapWrap());
-        card.addView(header, M3eComponents.matchWrap());
+        int pad = M3eComponents.dp(activity, 16);
+        header.setPadding(pad, M3eComponents.dp(activity, 13), pad, M3eComponents.dp(activity, 13));
+        header.setMinimumHeight(M3eComponents.dp(activity, 48));
 
-        int reasonsAdded = 0;
-        long nowMs = System.currentTimeMillis();
+        M3eShapes.ExpressiveShapeView mark = new M3eShapes.ExpressiveShapeView(
+                activity, M3eShapes.ShapeType.SUNNY, cautionBg());
+        mark.setIcon(M3eIcons.get(activity, M3eIcons.Icon.INFO, 20f, cautionFg()), 0.62f);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int markSize = M3eComponents.dp(activity, 32);
+        header.addView(mark, M3eComponents.marginLp(markSize, markSize, 0, 0, M3eComponents.dp(activity, 10), 0));
+        String heading = TdtuM3eStrings.get("skills_result_why_title");
+        TextView title = M3eTypography.text(activity, heading, M3eTypography.Role.TITLE_LARGE, cautionBg());
+        header.addView(title, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        ImageView chevron = new ImageView(activity);
+        chevron.setImageDrawable(M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_DOWN, 22f, cautionBg()));
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int chevronSize = M3eComponents.dp(activity, 22);
+        header.addView(chevron, M3eComponents.marginLp(chevronSize, chevronSize, M3eComponents.dp(activity, 8), 0, 0, 0));
+        group.addView(header, M3eComponents.matchWrap());
+        group.addView(body, M3eComponents.matchWrap());
 
+        Runnable updateDisclosure = () -> {
+            body.setVisibility(resultReasonsExpanded ? View.VISIBLE : View.GONE);
+            float bottom = resultReasonsExpanded ? 6f : 28f;
+            header.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(M3eColorScheme.withAlpha(cautionBg(), 40)),
+                    M3eShapes.asymmetricRect(activity, cautionFg(), 28f, 28f, bottom, bottom), null));
+            chevron.setRotation(resultReasonsExpanded ? 180f : 0f);
+        };
+        header.setContentDescription(heading);
+        header.setFocusable(true);
+        header.setOnClickListener(v -> {
+            resultReasonsExpanded = !resultReasonsExpanded;
+            updateDisclosure.run();
+            header.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        });
+        header.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+                info.addAction(resultReasonsExpanded ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                        : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+                if ((!resultReasonsExpanded && action == AccessibilityNodeInfo.ACTION_EXPAND)
+                        || (resultReasonsExpanded && action == AccessibilityNodeInfo.ACTION_COLLAPSE)) {
+                    return host.performClick();
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        updateDisclosure.run();
+
+        if (onlineTone < 0) {
+            LinearLayout section = addReasonSection(body, M3eIcons.Icon.EXPLORE, "skills_results_online",
+                    courseResult.onlineResult, "skills_result_reason_online");
+            SkillsCourse c = detailCourse != null ? detailCourse : selectedCourse;
+            if (c != null && !isBlank(c.endOnlineTime)) {
+                String date = formatSkillsDate(c.endOnlineTime);
+                addReasonDeadline(section, formatWithFallback("skills_online_until_fmt", date, date));
+            }
+            addReasonAction(section, "skills_result_go_online", TAB_ONLINE);
+        }
         if (practiceTone < 0) {
-            SkillsSubmission targetSub = null;
-            for (int i = 0; i < submissions.size(); i++) {
-                SkillsSubmission s = submissions.get(i);
-                if (!s.isSubmitted()) {
-                    targetSub = s;
+            SkillsSubmission target = null;
+            for (SkillsSubmission submission : submissions) {
+                if (!submission.isSubmitted()) {
+                    target = submission;
                     break;
                 }
             }
-            if (targetSub == null && !submissions.isEmpty()) {
-                targetSub = submissions.get(0);
+            if (target == null && !submissions.isEmpty()) {
+                target = submissions.get(0);
             }
-            boolean hasUnsubmitted = (targetSub != null && !targetSub.isSubmitted());
-            String msg = hasUnsubmitted
-                    ? TdtuM3eStrings.get("skills_result_reason_practice_unsubmitted")
-                    : TdtuM3eStrings.get("skills_result_reason_practice_generic");
-            TextView rTv = M3eTypography.text(activity, msg, M3eTypography.Role.BODY_MEDIUM, cautionFg());
-            card.addView(rTv, M3eComponents.marginLp(
-                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-
-            if (targetSub != null && !isBlank(targetSub.endTime)) {
-                String dueText = formatDueBadge(targetSub.endTime, nowMs);
-                card.addView(buildWrappingPill(
-                        M3eIcons.Icon.CLOCK, dueText,
-                        M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 36 : 26),
-                        cautionFg(), true
-                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+            LinearLayout section = addReasonSection(body, M3eIcons.Icon.DOCUMENT, "skills_results_practice",
+                    courseResult.practiceResult, target != null && !target.isSubmitted()
+                            ? "skills_result_reason_practice_unsubmitted" : "skills_result_reason_practice_generic");
+            if (target != null && !isBlank(target.endTime)) {
+                addReasonDeadline(section, formatDueBadge(target.endTime, System.currentTimeMillis()));
             }
-            card.addView(M3eScreenKit.createPillButton(
-                    activity,
-                    TdtuM3eStrings.get("skills_result_go_reports"),
-                    M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 38 : 28),
-                    cautionFg(),
-                    v -> switchCourseTab(TAB_REPORTS)
-            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-            reasonsAdded++;
+            addReasonAction(section, "skills_result_go_reports", TAB_REPORTS);
         }
-
-        if (onlineTone < 0) {
-            TextView oTv = M3eTypography.text(
-                    activity, TdtuM3eStrings.get("skills_result_reason_online"),
-                    M3eTypography.Role.BODY_MEDIUM, cautionFg());
-            card.addView(oTv, M3eComponents.marginLp(
-                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-            SkillsCourse c = detailCourse != null ? detailCourse : selectedCourse;
-            if (c != null && !isBlank(c.endOnlineTime)) {
-                String onDue = formatSkillsDate(c.endOnlineTime);
-                card.addView(buildWrappingPill(
-                        M3eIcons.Icon.CLOCK,
-                        formatWithFallback("skills_online_until_fmt", onDue, onDue),
-                        M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 36 : 26),
-                        cautionFg(), true
-                ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
-            }
-            card.addView(M3eScreenKit.createPillButton(
-                    activity,
-                    TdtuM3eStrings.get("skills_result_go_online"),
-                    M3eColorScheme.withAlpha(cautionFg(), scheme.isDark ? 38 : 28),
-                    cautionFg(),
-                    v -> switchCourseTab(TAB_ONLINE)
-            ), M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-            reasonsAdded++;
-        }
-
         if (attTone < 0) {
-            TextView aTv = M3eTypography.text(
-                    activity, TdtuM3eStrings.get("skills_result_reason_attendance"),
-                    M3eTypography.Role.BODY_MEDIUM, cautionFg());
-            card.addView(aTv, M3eComponents.marginLp(
-                    MATCH, WRAP, 0, M3eComponents.dp(activity, 10), 0, 0));
-            reasonsAdded++;
+            addReasonSection(body, M3eIcons.Icon.CALENDAR, "skills_results_attendance",
+                    courseResult.attendanceResult, "skills_result_reason_attendance");
         }
+        body.getChildAt(body.getChildCount() - 1).setBackground(
+                M3eShapes.asymmetricRect(activity, cautionBg(), 6f, 6f, 28f, 28f));
+        return group;
+    }
 
-        return reasonsAdded > 0 ? card : null;
+    private LinearLayout addReasonSection(LinearLayout body, M3eIcons.Icon icon, String titleKey,
+                                          String status, String reasonKey) {
+        LinearLayout section = M3eComponents.col(activity);
+        int pad = M3eComponents.dp(activity, 16);
+        section.setPadding(pad, pad, pad, pad);
+        section.setBackground(M3eShapes.roundedRect(activity, cautionBg(), 6f));
+        TextView label = M3eTypography.text(activity, TdtuM3eStrings.get(titleKey),
+                M3eTypography.Role.TITLE_MEDIUM, cautionFg());
+        label.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                M3eIcons.get(activity, icon, 20f, cautionFg()), null, null, null);
+        label.setCompoundDrawablePadding(M3eComponents.dp(activity, 8));
+        TextView badge = M3eTypography.text(activity, status, M3eTypography.Role.LABEL_SMALL, cautionFg());
+        int bh = M3eComponents.dp(activity, 8), bv = M3eComponents.dp(activity, 3);
+        badge.setPadding(bh, bv, bh, bv);
+        badge.setBackground(M3eShapes.roundedRect(activity,
+                M3eColorScheme.withAlpha(cautionFg(), 32), 8f));
+        int gap = M3eComponents.dp(activity, 10);
+        // Measure actual localized text, not screen width or character counts.
+        LinearLayout line = new LinearLayout(activity) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                label.measure(unspecified, unspecified);
+                badge.measure(unspecified, unspecified);
+                boolean stack = MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED
+                        && (long) label.getMeasuredWidth() + gap + badge.getMeasuredWidth() > MeasureSpec.getSize(widthSpec);
+                setOrientation(stack ? VERTICAL : HORIZONTAL);
+                setGravity(stack ? Gravity.START : Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) badge.getLayoutParams();
+                lp.setMargins(stack ? 0 : gap, stack ? M3eComponents.dp(activity, 4) : 0, 0, 0);
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
+        line.addView(label, M3eComponents.wrapWrap());
+        line.addView(badge, M3eComponents.wrapWrap());
+        section.addView(line, M3eComponents.matchWrap());
+        section.addView(M3eTypography.text(activity, TdtuM3eStrings.get(reasonKey),
+                M3eTypography.Role.BODY_MEDIUM, cautionFg()), M3eComponents.marginLp(
+                MATCH, WRAP, 0, M3eComponents.dp(activity, 6), 0, 0));
+        body.addView(section, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 3), 0, 0));
+        return section;
+    }
+
+    private void addReasonDeadline(LinearLayout section, String date) {
+        TextView text = M3eTypography.tabularText(activity, date, M3eTypography.Role.BODY_SMALL, cautionFg());
+        text.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                M3eIcons.get(activity, M3eIcons.Icon.CLOCK, 16f, cautionFg()), null, null, null);
+        text.setCompoundDrawablePadding(M3eComponents.dp(activity, 8));
+        section.addView(text, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(activity, 8), 0, 0));
+    }
+
+    private void addReasonAction(LinearLayout section, String labelKey, int tab) {
+        TextView action = M3eScreenKit.createPillButton(activity, TdtuM3eStrings.get(labelKey),
+                M3eColorScheme.withAlpha(cautionFg(), 56), cautionFg(), v -> switchCourseTab(tab));
+        action.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                M3eIcons.get(activity, M3eIcons.Icon.CHEVRON_RIGHT, 18f, cautionFg()), null);
+        action.setCompoundDrawablePadding(M3eComponents.dp(activity, 12));
+        section.addView(action, M3eComponents.marginLp(WRAP, WRAP, 0, M3eComponents.dp(activity, 12), 0, 0));
     }
 
     private void switchCourseTab(int tabIdx) {

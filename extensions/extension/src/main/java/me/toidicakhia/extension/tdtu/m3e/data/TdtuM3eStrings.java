@@ -521,10 +521,10 @@ public final class TdtuM3eStrings {
         put("skills_report_not_submitted_msg", "Bạn chưa tải lên tệp báo cáo thực hành. Hãy mở web Elearning kỹ năng để nộp trước hạn.", "You haven't uploaded your practice report file yet. Open ELearning - Skills web to submit before the deadline.");
         put("skills_report_overdue_msg", "Đã hết hạn nộp báo cáo thực hành. Hãy kiểm tra trạng thái nộp bài trên web Elearning kỹ năng.", "The practice report deadline has passed. Check your submission status on ELearning - Skills web.");
         put("skills_result_why_title", "Lý do chưa đạt", "Why it's not passed yet");
-        put("skills_result_reason_practice_unsubmitted", "Thực hành: Bạn chưa nộp tệp báo cáo thực hành.", "Practice: You haven't submitted your practice report file yet.");
-        put("skills_result_reason_practice_generic", "Thực hành: Chưa đạt hoặc đang chờ giảng viên chấm báo cáo.", "Practice: Not passed yet or awaiting grading.");
-        put("skills_result_reason_online", "Học online: Chưa hoàn thành 100% tiến độ bài học trực tuyến.", "Online study: Online lessons are not 100% completed yet.");
-        put("skills_result_reason_attendance", "Điểm danh: Chưa đủ điều kiện điểm danh buổi học tại hội trường.", "Attendance: Hall attendance requirement not met yet.");
+        put("skills_result_reason_practice_unsubmitted", "Bạn chưa nộp tệp báo cáo thực hành.", "You haven't submitted your practice report file yet.");
+        put("skills_result_reason_practice_generic", "Chưa đạt hoặc đang chờ giảng viên chấm báo cáo.", "Not passed yet or awaiting grading.");
+        put("skills_result_reason_online", "Chưa hoàn thành 100% tiến độ bài học trực tuyến.", "Online lessons are not 100% completed yet.");
+        put("skills_result_reason_attendance", "Chưa đủ điều kiện điểm danh buổi học tại hội trường.", "Hall attendance requirement not met yet.");
         put("skills_result_go_reports", "Xem mục Báo cáo", "Open Reports tab");
         put("skills_result_go_online", "Xem bài học online", "Open Online lessons");
         put("skills_portals_section", "Cổng truy cập web", "Web portals");
