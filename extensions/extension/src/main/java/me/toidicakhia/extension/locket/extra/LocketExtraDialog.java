@@ -123,6 +123,9 @@ import me.toidicakhia.extension.shared.settings.BoolSetting;
  * Searchable, filterable bottom-sheet Settings GUI styled after Locket's dark sheet design system
  * and {@code LocketPatchesDialog}, integrating all PR #144, #146, #149, and restored Phase 2–4
  * features.
+ *
+ * <p>Built in the compact card/section style used by hxreborn's patches menu
+ * (https://github.com/hxreborn/morphe-patches).
  */
 public final class LocketExtraDialog extends LocketBaseSheetDialog {
 
