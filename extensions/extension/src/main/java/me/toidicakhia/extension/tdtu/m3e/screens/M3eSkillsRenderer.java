@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.screens;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Dialog;
@@ -4731,9 +4732,6 @@ public final class M3eSkillsRenderer {
         return s != null ? s.toLowerCase(Locale.ROOT) : "";
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 
     private static void applyButtonAccessibility(View view) {
         view.setAccessibilityDelegate(new View.AccessibilityDelegate() {

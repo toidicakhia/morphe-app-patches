@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.screens;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -2610,9 +2611,6 @@ public final class M3eNoticesScreen implements M3eScreen {
         }
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 
     private static String normalizeBodyHtml(String raw) {
         if (isBlank(raw)) {
