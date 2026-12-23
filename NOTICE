@@ -80,8 +80,8 @@ Nity Mods — Nityanantan
   combined patch bundle as such).
 - Notice: Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
   Modified 2026 by toidicakhia/morphe-app-patches.
-- Derived components: Shopee VN in-app Farm runner, Egret Farm script
-  (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), Vietnam daily
+- Derived components: Shopee VN/PH in-app Farm runner, Egret Farm script
+  (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), region daily
   schedule policy (ShopeeFarmDailyPolicy), verification policy
   (ShopeeFarmPolicy), Daily check-in, Farm rainwater (HeavyRain), Farm visible
   friends (Ask4WaterScene), and Morphe patches (patches/shopee/).

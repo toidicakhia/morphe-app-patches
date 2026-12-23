@@ -453,11 +453,32 @@ object Constants {
     // fingerprints were verified against this exact build (base APK SHA-256
     // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
     val SHOPEE_COMPATIBILITY = Compatibility(
-        name = "Shopee",
+        name = "Shopee VN",
         packageName = "com.shopee.vn",
         description = "Shopee Vietnam shopping app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFC3810,
+        signatures = setOf(
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "3.88.15",
+                versionCode = 38815,
+                minSdk = 23,
+            ),
+        ),
+    )
+
+    // Shopee PH 3.88.15 shares version code and signing certificate with
+    // Shopee VN 3.88.15 (APKM bundle: base + config splits; base APK SHA-256
+    // 39828293324a6360ca86c50964c3eadc5b7e1ddb797fa59992b0bbcca69c7825).
+    val SHOPEE_PH_COMPATIBILITY = Compatibility(
+        name = "Shopee PH",
+        packageName = "com.shopee.ph",
+        description = "Shopee Philippines shopping app.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFC5830,
         signatures = setOf(
             "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02",
         ),
