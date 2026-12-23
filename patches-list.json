@@ -279,12 +279,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1104,12 +1104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1138,12 +1138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2880,12 +2880,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3050,12 +3050,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4150,12 +4150,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4493,12 +4493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -4770,12 +4770,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -5437,12 +5437,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7176,12 +7176,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9669,12 +9669,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10216,12 +10216,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261218.19",
+              "version": "1.261221.19",
               "versionCodes": {
-                "ARM64_V8A": 26121819,
-                "ARMEABI_V7A": 26121819,
-                "X86_64": 26121819,
-                "X86": 26121819
+                "ARM64_V8A": 26122119,
+                "ARMEABI_V7A": 26122119,
+                "X86_64": 26122119,
+                "X86": 26122119
               },
               "isExperimental": false,
               "minSdk": 32,
