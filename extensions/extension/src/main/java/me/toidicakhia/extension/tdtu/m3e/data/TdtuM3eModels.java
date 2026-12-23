@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -4449,7 +4450,4 @@ public final class TdtuM3eModels {
         return s != null ? s.trim() : "";
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
 }
