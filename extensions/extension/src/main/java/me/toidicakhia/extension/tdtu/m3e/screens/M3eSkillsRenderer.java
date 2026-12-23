@@ -78,7 +78,7 @@ import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels.SkillsUnit;
 public final class M3eSkillsRenderer {
 
     public interface Host {
-        void closeSkillsToHub();
+        void onSkillsBack();
 
         void openPortalWeb(String title, String url);
 
@@ -575,8 +575,9 @@ public final class M3eSkillsRenderer {
         }
         currentView = nextView;
         renderSeq++;
-        lastAnimateViewKey = -1;
+        lastAnimateViewKey = resetScroll ? -1 : viewKey();
         renderCurrent(container);
+        if (!resetScroll) M3eMotion.animateSharedAxisX(container, null, -1, 220L);
     }
 
     private void hideSoftKeyboard() {
@@ -601,7 +602,7 @@ public final class M3eSkillsRenderer {
         }
     }
 
-    private void saveCurrentScrollPosition() {
+    void saveCurrentScrollPosition() {
         if (activeScroll != null) {
             scrollPositions.put(viewKey(), activeScroll.getScrollY());
         }
@@ -830,10 +831,9 @@ public final class M3eSkillsRenderer {
                 TdtuM3eStrings.get("back"),
                 scheme.onSurface,
                 v -> {
-                    if (!onBackPressed(activeContainer) && host != null) {
-                        hideSoftKeyboard();
-                        host.closeSkillsToHub();
-                    }
+                    if (currentView == VIEW_HOME) hideSoftKeyboard();
+                    if (host != null) host.onSkillsBack();
+                    else onBackPressed(activeContainer);
                 }
         );
         bar.addView(backBtn, new LinearLayout.LayoutParams(

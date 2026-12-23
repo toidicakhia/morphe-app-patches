@@ -475,8 +475,8 @@ public final class M3eCampusScreen implements M3eScreen {
             hubScroll.setVisibility(View.VISIBLE);
         }
         if (subContainer != null) {
-            subContainer.removeAllViews();
-            subContainer.setVisibility(View.GONE);
+            subContainer.animate().cancel();
+            finishSubScreenExit();
         }
         if (root != null) {
             renderHub();
@@ -504,6 +504,10 @@ public final class M3eCampusScreen implements M3eScreen {
 
     @Override
     public boolean onBackPressed() {
+        if (mode == MODE_HUB && subContainer != null && subContainer.getVisibility() == View.VISIBLE) {
+            subContainer.animate().cancel();
+            finishSubScreenExit();
+        }
         if (mode == MODE_WEBVIEW && portalWebView != null && portalWebView.canGoBack()) {
             portalWebView.goBack();
             return true;
@@ -606,7 +610,10 @@ public final class M3eCampusScreen implements M3eScreen {
             }
             return;
         }
-        previousMode = MODE_HUB;
+        if (mode != MODE_ID_PASS) {
+            previousMode = mode;
+            if (mode == MODE_MOODLE && skillsRenderer != null) skillsRenderer.saveCurrentScrollPosition();
+        }
         mode = MODE_ID_PASS;
         switchToSubContainer();
         notifyChromeChanged();
@@ -692,10 +699,8 @@ public final class M3eCampusScreen implements M3eScreen {
             skillsSyncedScheme = scheme;
             skillsRenderer = new M3eSkillsRenderer(activity, scheme, hostActions, new M3eSkillsRenderer.Host() {
                 @Override
-                public void closeSkillsToHub() {
-                    if (mode == MODE_MOODLE) {
-                        closeSubScreen();
-                    }
+                public void onSkillsBack() {
+                    if (mode == MODE_MOODLE) backFromToolbar();
                 }
 
                 @Override
@@ -738,6 +743,7 @@ public final class M3eCampusScreen implements M3eScreen {
         }
         if (mode != MODE_WEBVIEW) {
             previousMode = mode;
+            if (mode == MODE_MOODLE && skillsRenderer != null) skillsRenderer.saveCurrentScrollPosition();
         }
         this.webTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "TDTU Portal";
         this.webUrl = trimmed;
@@ -747,35 +753,45 @@ public final class M3eCampusScreen implements M3eScreen {
         renderWebViewSubScreen();
     }
 
+    private void backFromToolbar() {
+        if (hostActions != null) hostActions.handleBack();
+        else onBackPressed();
+    }
+
     public void closeSubScreen() {
         stopQrTimer();
         drlRenderer.cancelHeroAnimator();
         restoreWindowBrightness();
         qrCountdownView = null;
-        if (mode == MODE_HANDBOOK) {
-            destroyHandbookWebView();
-        }
-        if (mode == MODE_WEBVIEW) {
-            destroyWebView();
-            if (previousMode != MODE_HUB && previousMode != MODE_WEBVIEW) {
-                mode = previousMode;
-                previousMode = MODE_HUB;
-                notifyChromeChanged();
-                renderActiveSubScreen();
-                return;
-            }
+        if (previousMode != MODE_HUB) {
+            if (mode == MODE_WEBVIEW) destroyWebView();
+            mode = previousMode;
+            previousMode = MODE_HUB;
+            notifyChromeChanged();
+            renderActiveSubScreen();
+            M3eMotion.animateSharedAxisX(subContainer, null, -1, 220L);
+            return;
         }
         mode = MODE_HUB;
-        previousMode = MODE_HUB;
         notifyChromeChanged();
-        if (hubScroll != null) {
-            hubScroll.setVisibility(View.VISIBLE);
-        }
-        if (subContainer != null) {
-            subContainer.removeAllViews();
-            subContainer.setVisibility(View.GONE);
-        }
+        if (hubScroll == null || subContainer == null) return;
+        hubScroll.setVisibility(View.VISIBLE);
         renderHub();
+        subContainer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        if (M3eMotion.areAnimationsEnabled()) {
+            subContainer.animate().cancel();
+            subContainer.animate().translationX(M3eComponents.dpF(activity, 28f)).alpha(0f)
+                    .setDuration(180L).setInterpolator(M3eMotion.defaultEffects())
+                    .withEndAction(this::finishSubScreenExit).start();
+        } else {
+            finishSubScreenExit();
+        }
+    }
+
+    private void finishSubScreenExit() {
+        destroyWebView();
+        subContainer.removeAllViews();
+        subContainer.setVisibility(View.GONE);
     }
 
     public void releaseTransientState() {
@@ -797,12 +813,13 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     private void switchToSubContainer() {
-        if (hubScroll != null) {
-            hubScroll.setVisibility(View.GONE);
-        }
-        if (subContainer != null) {
-            subContainer.setVisibility(View.VISIBLE);
-        }
+        subContainer.animate().cancel();
+        subContainer.setAlpha(1f);
+        subContainer.setTranslationX(0f);
+        subContainer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if (portalWebView != null || handbookWebView != null) destroyWebView();
+        hubScroll.setVisibility(View.GONE);
+        subContainer.setVisibility(View.VISIBLE);
     }
 
     private void renderActiveSubScreen() {
@@ -2808,13 +2825,11 @@ public final class M3eCampusScreen implements M3eScreen {
     public static final class HandbookTocEntry {
         public final String anchorId;
         public final String title;
-        public final String subtitle;
-        public final int level;
-
-        public HandbookTocEntry(String anchorId, String title, String subtitle, int level) {
-            this.anchorId = anchorId != null ? anchorId : "";
-            this.title = title != null ? title : "";
-            this.subtitle = subtitle != null ? subtitle : "";
+         public final int level;
+ 
+         HandbookTocEntry(String anchorId, String title, int level) {
+             this.anchorId = anchorId;
+             this.title = title;
             this.level = level > 0 ? level : 1;
         }
     }
@@ -2888,14 +2903,13 @@ public final class M3eCampusScreen implements M3eScreen {
         }
         List<HandbookTocEntry> out = new ArrayList<>();
         Set<String> used = new HashSet<>();
-        appendHandbookTocEntries(sections, "", 1, used, out);
+         appendHandbookTocEntries(sections, 1, used, out);
         return out;
     }
 
     private static void appendHandbookTocEntries(
             List<HandbookSection> sections,
-            String parentHeading,
-            int depth,
+             int depth,
             Set<String> used,
             List<HandbookTocEntry> out
     ) {
@@ -2906,11 +2920,9 @@ public final class M3eCampusScreen implements M3eScreen {
             String anchor = allocateHandbookAnchor(s.anchor, s.id, used);
             String heading = formatHandbookHeading(s.label, s.title);
             int entryLevel = depth <= 1 ? 1 : Math.max(depth, s.level);
-            String displayTitle = depth <= 1 ? heading : ("   " + heading);
-            String subtitle = depth <= 1 ? "" : parentHeading;
-            out.add(new HandbookTocEntry(anchor, displayTitle, subtitle, entryLevel));
-            if (!s.children.isEmpty()) {
-                appendHandbookTocEntries(s.children, heading, depth + 1, used, out);
+             out.add(new HandbookTocEntry(anchor, heading, entryLevel));
+             if (!s.children.isEmpty()) {
+                 appendHandbookTocEntries(s.children, depth + 1, used, out);
             }
         }
     }
@@ -2937,28 +2949,33 @@ public final class M3eCampusScreen implements M3eScreen {
         StringBuilder sb = new StringBuilder(4096);
         sb.append("<!DOCTYPE html><html><head><meta charset='utf-8'/>")
                 .append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https:; style-src 'unsafe-inline'\"/>")
-                .append("<meta name='viewport' content='width=device-width,initial-scale=1.0'/>")
+                 .append("<meta name='viewport' content='width=device-width,initial-scale=1,minimum-scale=1'/>")
                 .append("<style>")
                 .append("*{box-sizing:border-box;}")
                 .append("::selection{background:").append(pCont).append(";color:").append(onPCont).append(";}")
                 .append("body{background:").append(bg).append(";color:").append(fg)
-                .append(";margin:0;padding:14px 16px ").append(safePad)
-                .append("px 16px;font-family:sans-serif;font-size:15px;line-height:1.62;word-wrap:break-word;}")
-                .append(".hb-wrap{max-width:720px;margin:0 auto;}")
+                 .append(";margin:0;padding:12px 12px ").append(safePad)
+                 .append("px;font-family:sans-serif;font-size:16px;line-height:1.5;overflow-wrap:anywhere;}")
+                 .append(".hb-wrap{width:100%;max-width:720px;margin:0 auto;}")
+                 .append(".hb-head>*,.hb-sub-title>*{min-width:0;}")
                 .append(".hb-chapter{background:").append(cardBg)
                 .append(";border-radius:22px;padding:16px;margin-bottom:14px;border:1px solid ").append(outline).append(";}")
                 .append(".hb-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px 0;}")
                 .append(".hb-badge{display:inline-block;flex-shrink:0;padding:3px 10px;border-radius:999px;background:")
                 .append(pCont).append(";color:").append(onPCont)
                 .append(";font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}")
-                .append("h2.hb-title{margin:0;font-size:17px;line-height:1.32;font-weight:700;color:").append(fg).append(";}")
+                 .append("h2.hb-title{margin:0;font-size:18px;line-height:1.32;font-weight:700;color:").append(fg).append(";}")
                 .append(".hb-sub{margin-top:16px;padding-top:14px;border-top:1px solid ").append(outline).append(";}")
                 .append("h3.hb-sub-title{margin:0 0 8px 0;font-size:15.5px;line-height:1.35;font-weight:700;color:")
                 .append(fg).append(";display:flex;align-items:baseline;gap:8px;}")
                 .append(".hb-body,.hb-body *{color:").append(fg)
                 .append("!important;background-image:none!important;background-color:transparent!important;border-color:")
                 .append(outline).append("!important;box-shadow:none!important;max-width:100%!important;}")
-                .append(".hb-body div{border-left:none!important;}")
+                 // The directory ships desktop grids (including 350px 1fr). Keep overflow local to each entry.
+                 .append(".hb-body{overflow-x:auto;}")
+                 .append(".hb-body div{border-left:none!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important;}")
+                 .append(".hb-body div>*,.hb-body span{min-width:0;}")
+                 .append(".hb-body img{height:auto!important;}")
                 .append(".hb-body p{margin:0 0 10px 0;text-align:left!important;}")
                 .append(".hb-body ul,.hb-body ol{margin:4px 0 12px 0;padding-left:20px;}")
                 .append(".hb-body li{margin-bottom:4px;}")
@@ -2967,13 +2984,13 @@ public final class M3eCampusScreen implements M3eScreen {
                 .append("!important;text-decoration:underline;text-underline-offset:2px;}")
                 .append(".hb-body hr{border:none!important;border-top:1px solid ").append(outline)
                 .append("!important;margin:12px 0!important;}")
-                .append(".hb-body table{width:100%!important;border-collapse:collapse!important;display:block;overflow-x:auto;margin:10px 0;font-variant-numeric:tabular-nums;}")
+                 .append(".hb-body table{width:100%!important;border-collapse:collapse!important;display:block;overflow-x:auto!important;margin:10px 0;font-variant-numeric:tabular-nums;}")
                 .append(".hb-body thead tr{background-color:").append(pCont).append("!important;}")
                 .append(".hb-body thead th{color:").append(onPCont).append("!important;font-weight:700!important;}")
                 .append(".hb-body td,.hb-body th{border:1px solid ").append(outline)
                 .append("!important;padding:8px 10px!important;vertical-align:top;}")
                 .append(".hb-fig{margin:10px 0 4px 0;padding:0;}")
-                .append(".hb-fig img{max-width:100%!important;height:auto!important;border-radius:14px;display:block;border:1px solid ")
+                 .append(".hb-fig img{max-width:100%!important;height:auto!important;margin:auto;border-radius:14px;display:block;border:1px solid ")
                 .append(outline).append(";}")
                 .append(".hb-link-pill{display:inline-block;padding:8px 14px;border-radius:999px;background:")
                 .append(sCont).append(";color:").append(onSCont)
@@ -3112,7 +3129,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        closeSubScreen();
+                        backFromToolbar();
                     }
                 }));
 
@@ -3181,9 +3198,11 @@ public final class M3eCampusScreen implements M3eScreen {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             }
-            settings.setBuiltInZoomControls(true);
-            settings.setDisplayZoomControls(false);
-            wv.setBackgroundColor(scheme.background);
+             settings.setUseWideViewPort(true);
+             settings.setLoadWithOverviewMode(false);
+             settings.setBuiltInZoomControls(true);
+             settings.setDisplayZoomControls(false);
+             wv.setBackgroundColor(scheme.background);
             wv.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -3301,7 +3320,7 @@ public final class M3eCampusScreen implements M3eScreen {
         }
         List<M3eComponents.SheetOption> opts = new ArrayList<>(entries.size());
         for (HandbookTocEntry entry : entries) {
-            opts.add(new M3eComponents.SheetOption(entry.anchorId, entry.title, entry.subtitle));
+             opts.add(new M3eComponents.SheetOption(entry.anchorId, entry.title, entry.level));
         }
         M3eComponents.showM3eOptionSheet(
                 activity, scheme, TdtuM3eStrings.get("handbook_toc"), opts, activeHandbookAnchor,
@@ -3322,8 +3341,9 @@ public final class M3eCampusScreen implements M3eScreen {
             return;
         }
         try {
-            String js = "(function(){var el=document.getElementById(" + JSONObject.quote(anchorId)
-                    + ");if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}})();";
+             String behavior = M3eMotion.areAnimationsEnabled() ? "smooth" : "auto";
+             String js = "(function(){var el=document.getElementById(" + JSONObject.quote(anchorId)
+                     + ");if(el){el.scrollIntoView({behavior:'" + behavior + "',block:'start'});}})();";
             handbookWebView.evaluateJavascript(js, null);
         } catch (Throwable ignored) {
         }
@@ -3546,7 +3566,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        closeSubScreen();
+                        backFromToolbar();
                     }
                 });
         topBar.addView(webBackBtn);
@@ -3827,7 +3847,7 @@ public final class M3eCampusScreen implements M3eScreen {
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        closeSubScreen();
+                        backFromToolbar();
                     }
                 }));
         TextView tv = M3eTypography.text(

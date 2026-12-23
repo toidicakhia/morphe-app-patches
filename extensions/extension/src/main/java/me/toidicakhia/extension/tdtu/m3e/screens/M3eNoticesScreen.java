@@ -1937,18 +1937,17 @@ public final class M3eNoticesScreen implements M3eScreen {
         row.setGravity(Gravity.TOP);
         row.setMinimumHeight(M3eComponents.dp(ctx, 68));
         row.setPadding(
-                M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 15),
-                M3eComponents.dp(ctx, 14), M3eComponents.dp(ctx, 15)
+                M3eComponents.dp(ctx, 12), M3eComponents.dp(ctx, 12),
+                M3eComponents.dp(ctx, 16), M3eComponents.dp(ctx, 12)
         );
 
-        if (n.isUnread) {
-            View dot = new View(ctx);
-            int sz = M3eComponents.dp(ctx, 9);
-            dot.setBackground(M3eShapes.pill(scheme.primary));
-            LinearLayout.LayoutParams dlp = M3eComponents.marginLp(
-                    sz, sz, 0, M3eComponents.dp(ctx, 6), M3eComponents.dp(ctx, 10), 0);
-            row.addView(dot, dlp);
-        }
+        View dot = new View(ctx);
+        int sz = M3eComponents.dp(ctx, 7);
+        dot.setBackground(M3eShapes.pill(scheme.primary));
+        dot.setVisibility(n.isUnread ? View.VISIBLE : View.INVISIBLE);
+        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(dot, M3eComponents.marginLp(
+                sz, sz, 0, M3eComponents.dp(ctx, 7), M3eComponents.dp(ctx, 11), 0));
 
         LinearLayout col = M3eComponents.col(ctx);
         TextView title = M3eTypography.text(ctx, n.title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
@@ -1959,37 +1958,17 @@ public final class M3eNoticesScreen implements M3eScreen {
         title.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(title);
 
-        if (!n.summary.isEmpty()) {
+        if (!isBlank(n.summary)) {
             TextView sum = M3eTypography.text(ctx, n.summary, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant);
-            sum.setMaxLines(2);
+            sum.setMaxLines(1);
             sum.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(sum, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 4), 0, 0));
         }
 
-        LinearLayout meta = M3eComponents.hRow(ctx);
-        meta.setGravity(Gravity.CENTER_VERTICAL);
-        if (n.isImportant) {
-            View imp = buildSmallPill(TdtuM3eStrings.get("notices_badge_important"),
-                    scheme.tertiaryContainer, scheme.onTertiaryContainer, false);
-            meta.addView(imp, M3eComponents.marginLp(WRAP, WRAP, 0, 0, M3eComponents.dp(ctx, 6), 0));
+        if (n.isImportant || !isBlank(n.department) || !isBlank(n.dateStr)) {
+            col.addView(buildNoticeMetadata(n), M3eComponents.marginLp(
+                    MATCH, WRAP, 0, M3eComponents.dp(ctx, 8), 0, 0));
         }
-        if (!n.department.isEmpty()) {
-            View dep = buildSmallPill(shorten(n.department, 22),
-                    scheme.secondaryContainer, scheme.onSecondaryContainer, false);
-            LinearLayout.LayoutParams depLp = M3eComponents.marginLp(0, WRAP, 0, 0, M3eComponents.dp(ctx, 6), 0);
-            depLp.weight = 1f;
-            if (n.dateStr.isEmpty()) {
-                depLp.width = WRAP;
-                depLp.weight = 0f;
-            }
-            meta.addView(dep, depLp);
-        }
-        if (!n.dateStr.isEmpty()) {
-            TextView dTv = M3eTypography.tabularText(ctx, n.dateStr, M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant);
-            dTv.setSingleLine(true);
-            meta.addView(dTv);
-        }
-        col.addView(meta, M3eComponents.marginLp(MATCH, WRAP, 0, M3eComponents.dp(ctx, 8), 0, 0));
 
         row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
@@ -2017,12 +1996,59 @@ public final class M3eNoticesScreen implements M3eScreen {
             row.setContentDescription(cd.toString());
         }
 
-        ImageView chev = new ImageView(ctx);
-        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        chev.setImageDrawable(M3eIcons.get(ctx, M3eIcons.Icon.CHEVRON_RIGHT, 18f, scheme.onSurfaceVariant));
-        row.addView(chev, M3eComponents.marginLp(
-                M3eComponents.dp(ctx, 18), M3eComponents.dp(ctx, 18), M3eComponents.dp(ctx, 8), M3eComponents.dp(ctx, 4), 0, 0));
         return row;
+    }
+
+    private View buildNoticeMetadata(TdtuM3eModels.NoticeItem n) {
+        View important = n.isImportant ? buildSmallPill(TdtuM3eStrings.get("notices_badge_important"),
+                scheme.tertiaryContainer, scheme.onTertiaryContainer, false) : null;
+        View sender = !isBlank(n.department) ? buildSmallPill(n.department,
+                scheme.secondaryContainer, scheme.onSecondaryContainer, false) : null;
+        TextView date = !isBlank(n.dateStr) ? M3eTypography.tabularText(ctx, n.dateStr,
+                M3eTypography.Role.LABEL_SMALL, scheme.onSurfaceVariant) : null;
+        if (date != null) date.setGravity(Gravity.END);
+
+        // Only the uncolored slot expands to fill spare width; the pill wraps its text.
+        FrameLayout slot = new FrameLayout(ctx);
+        if (sender != null) {
+            slot.addView(sender, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.START | Gravity.CENTER_VERTICAL));
+        }
+        int gap = M3eComponents.dp(ctx, 6);
+        int dateGap = M3eComponents.dp(ctx, 12);
+        LinearLayout meta = new LinearLayout(ctx) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                if (important != null) important.measure(free, free);
+                if (sender != null) sender.measure(free, free);
+                if (date != null) date.measure(free, free);
+                int required = important != null ? important.getMeasuredWidth() + gap : 0;
+                if (date != null) required += date.getMeasuredWidth() + dateGap;
+                if (sender != null) required += Math.min(sender.getMeasuredWidth(), M3eComponents.dp(ctx, 80));
+                boolean stack = MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED
+                        && required > MeasureSpec.getSize(widthSpec);
+                setOrientation(stack ? VERTICAL : HORIZONTAL);
+                setGravity(stack ? Gravity.START : Gravity.CENTER_VERTICAL);
+                if (important != null) {
+                    LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) important.getLayoutParams();
+                    p.setMargins(0, 0, stack ? 0 : gap, stack ? gap : 0);
+                }
+                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) slot.getLayoutParams();
+                p.width = stack ? MATCH : date != null ? 0 : WRAP;
+                p.weight = !stack && date != null ? 1f : 0f;
+                p.rightMargin = !stack && date != null && sender != null ? dateGap : 0;
+                if (date != null) {
+                    LinearLayout.LayoutParams d = (LinearLayout.LayoutParams) date.getLayoutParams();
+                    d.gravity = stack ? Gravity.END : Gravity.CENTER_VERTICAL;
+                    d.topMargin = stack && (important != null || sender != null) ? gap : 0;
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+        };
+        if (important != null) meta.addView(important, M3eComponents.wrapWrap());
+        meta.addView(slot, M3eComponents.wrapWrap());
+        if (date != null) meta.addView(date, M3eComponents.wrapWrap());
+        return meta;
     }
 
     private List<TdtuM3eModels.NoticeItem> getCurrentNoticeSource() {
@@ -2097,7 +2123,6 @@ public final class M3eNoticesScreen implements M3eScreen {
         if (listScroll != null) {
             listScroll.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
-        destroyActiveWebView();
         if (M3eMotion.areAnimationsEnabled()) {
             readerOverlay.animate()
                     .translationY(M3eComponents.dpF(ctx, 64f))
@@ -2106,12 +2131,14 @@ public final class M3eNoticesScreen implements M3eScreen {
                     .setInterpolator(M3eMotion.defaultEffects())
                     .withEndAction(() -> {
                         if (!readerOpen && readerOverlay != null) {
+                            destroyActiveWebView();
                             readerOverlay.setVisibility(View.GONE);
                             readerOverlay.removeAllViews();
                         }
                     })
                     .start();
         } else {
+            destroyActiveWebView();
             readerOverlay.setVisibility(View.GONE);
             readerOverlay.removeAllViews();
         }
@@ -2171,7 +2198,10 @@ public final class M3eNoticesScreen implements M3eScreen {
         FrameLayout backBtn = buildIconButton(
                 M3eIcons.Icon.BACK,
                 TdtuM3eStrings.get("back"),
-                v -> closeReaderOverlay()
+                v -> {
+                    if (host != null) host.handleBack();
+                    else closeReaderOverlay();
+                }
         );
         topBar.addView(backBtn, new LinearLayout.LayoutParams(M3eComponents.dp(ctx, 48), M3eComponents.dp(ctx, 48)));
         backBtn.post(() -> {
@@ -2730,10 +2760,4 @@ public final class M3eNoticesScreen implements M3eScreen {
         return text != null && text.toLowerCase(Locale.ROOT).contains(queryLower);
     }
 
-    private static String shorten(String s, int max) {
-        if (s == null || s.length() <= max) {
-            return s != null ? s : "";
-        }
-        return s.substring(0, max - 1) + "…";
-    }
 }
