@@ -54,7 +54,7 @@ This bundle currently contains **299 patches** across **21 apps**. Only the **ex
 | 18 | **[VTVGo](docs/PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `12.12.18` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 19 | **[W3Schools](docs/PATCHES.md#w3schools-comw3schoolsappprod)** | `31` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 20 | **[WeDJ](docs/PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 21 | **[WiFi Master](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 21 | **[WiFi Master](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 > Full patch descriptions, options, and compatibility notes are available in **[PATCHES.md](docs/PATCHES.md)**. Release history is tracked in **[CHANGELOG.md](CHANGELOG.md)**.
 
