@@ -43,6 +43,11 @@ KazeXor Patches — k4z3x0r
     LocketMonthlyRewind247Patch)
   - No-Crop gallery photo blur fit (LocketNoCropPhoto, LocketNoCropPhotoPatch)
   - Community Locket patch research
+  - Received through RyuuseiAkira/locket-patches, whose NOTICE credits them to
+    k4z3x0r: reCAPTCHA gate bypasses, auto-save sent moments, notification
+    privacy shield, Recents privacy shield, high refresh rate, keep screen
+    awake, camera brightness boost, camera orientation rotation,
+    high-quality JPEG thumbnail uploads, and History friend-suggestion hiding
 - Additional GPL-3.0 §7(b)/(c) terms: Upstream copyright, author attribution,
   and repository notices are preserved in derived files and in-app About
   credits. The names "KazeXor", "KazeXor Patches", and "Aurora X0R" are not
