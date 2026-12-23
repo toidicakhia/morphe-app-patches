@@ -43,6 +43,7 @@ public final class LocketRuntime {
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
 
+    /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
     private static final String RECAPTCHA_DISABLED_ACTIONS_JSON =
             "[\"signup\",\"send_friend_request\",\"group_membership\","
                     + "\"validate_username\",\"claim_username\",\"suggest_usernames\","
