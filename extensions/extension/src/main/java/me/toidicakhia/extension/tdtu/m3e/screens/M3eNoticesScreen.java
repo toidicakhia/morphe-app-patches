@@ -2123,7 +2123,6 @@ public final class M3eNoticesScreen implements M3eScreen {
         if (listScroll != null) {
             listScroll.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
-        destroyActiveWebView();
         if (M3eMotion.areAnimationsEnabled()) {
             readerOverlay.animate()
                     .translationY(M3eComponents.dpF(ctx, 64f))
@@ -2132,12 +2131,14 @@ public final class M3eNoticesScreen implements M3eScreen {
                     .setInterpolator(M3eMotion.defaultEffects())
                     .withEndAction(() -> {
                         if (!readerOpen && readerOverlay != null) {
+                            destroyActiveWebView();
                             readerOverlay.setVisibility(View.GONE);
                             readerOverlay.removeAllViews();
                         }
                     })
                     .start();
         } else {
+            destroyActiveWebView();
             readerOverlay.setVisibility(View.GONE);
             readerOverlay.removeAllViews();
         }
@@ -2197,7 +2198,10 @@ public final class M3eNoticesScreen implements M3eScreen {
         FrameLayout backBtn = buildIconButton(
                 M3eIcons.Icon.BACK,
                 TdtuM3eStrings.get("back"),
-                v -> closeReaderOverlay()
+                v -> {
+                    if (host != null) host.handleBack();
+                    else closeReaderOverlay();
+                }
         );
         topBar.addView(backBtn, new LinearLayout.LayoutParams(M3eComponents.dp(ctx, 48), M3eComponents.dp(ctx, 48)));
         backBtn.post(() -> {

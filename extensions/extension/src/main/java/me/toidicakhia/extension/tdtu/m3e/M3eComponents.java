@@ -3699,11 +3699,22 @@ public final class M3eComponents {
         public final Integer swatchColor;
         public final M3eIcons.Icon icon;
 
+         private final int level;
+ 
+         public SheetOption(String value, String title, int level) {
+             this(value, title, null, null, null, level);
+         }
+ 
         public SheetOption(String value, String title, String subtitle) {
             this(value, title, subtitle, null, null);
         }
 
         public SheetOption(String value, String title, String subtitle, Integer swatchColor, M3eIcons.Icon icon) {
+             this(value, title, subtitle, swatchColor, icon, 0);
+         }
+ 
+         private SheetOption(String value, String title, String subtitle, Integer swatchColor, M3eIcons.Icon icon, int level) {
+             this.level = level;
             this.value = value;
             this.title = title;
             this.subtitle = subtitle;
@@ -3811,11 +3822,20 @@ public final class M3eComponents {
             if (selected) {
                 matchedOne = true;
             }
-            LinearLayout row = hRow(ctx);
-            row.setMinimumHeight(dp(ctx, 56));
-            row.setPadding(dp(ctx, 16), dp(ctx, 12), dp(ctx, 16), dp(ctx, 12));
-
-            if (opt.swatchColor != null) {
+             LinearLayout row = hRow(ctx);
+             boolean chapter = opt.level == 1;
+             boolean step = opt.level > 1;
+             int indent = step ? 20 * Math.min(opt.level - 1, 3) : 0;
+             row.setMinimumHeight(dp(ctx, step ? 48 : 56));
+             row.setPaddingRelative(dp(ctx, 16 + indent), dp(ctx, 12), dp(ctx, 16), dp(ctx, 12));
+             if (chapter && Build.VERSION.SDK_INT >= 28) {
+                 row.setAccessibilityHeading(true);
+             }
+             if (opt.level > 0) {
+                 row.setSelected(selected);
+             }
+ 
+             if (opt.swatchColor != null) {
                 View dot = new View(ctx);
                 dot.setBackground(M3eShapes.pillWithStroke(ctx, opt.swatchColor, cs.outline, 1f));
                 row.addView(dot, marginLp(dp(ctx, 22), dp(ctx, 22), 0, 0, dp(ctx, 14), 0));
@@ -3827,7 +3847,8 @@ public final class M3eComponents {
 
             LinearLayout textCol = col(ctx);
             TextView tvTitle = M3eTypography.text(
-                    ctx, opt.title, M3eTypography.Role.TITLE_SMALL, selected ? cs.primary : cs.onSurface);
+                     ctx, opt.title, step ? M3eTypography.Role.BODY_MEDIUM : M3eTypography.Role.TITLE_SMALL,
+                     selected || chapter ? cs.primary : cs.onSurface);
             textCol.addView(tvTitle);
             if (opt.subtitle != null && !opt.subtitle.isEmpty()) {
                 TextView tvSub = M3eTypography.text(
