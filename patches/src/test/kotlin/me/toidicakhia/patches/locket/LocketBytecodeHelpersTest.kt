@@ -54,6 +54,7 @@ import me.toidicakhia.patches.locket.history.computeCodeUnits
 import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
 import me.toidicakhia.patches.locket.history.readsRegister
+import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.widget.patchWidgetRenderMethod
 
 class LocketBytecodeHelpersTest {
@@ -79,7 +80,6 @@ class LocketBytecodeHelpersTest {
             const/16 v9, 0
             const/16 v10, 0
             const/16 v11, 0
-            const/16 v12, 0
             const/16 v13, 0
             const/16 v14, 0
             const-wide/16 v15, 0
@@ -93,6 +93,7 @@ class LocketBytecodeHelpersTest {
             const/4 v1, 0x1
             if-eqz v0, :done
             sget-object v8, Lc9g;->J0:Lc9g;
+            sget-object v12, LTestClass;->stockAction:Lkotlin/jvm/functions/Function1;
             const/16 v19, 0
             $rowArguments
             invoke-static/range {v8 .. v21}, $row
@@ -104,8 +105,14 @@ class LocketBytecodeHelpersTest {
             return-void
         """.trimIndent())
         // Traverse with both true and false values for each conditional register.
-        injectExtraPrivacyRow(method)
+        val helper = injectExtraPrivacyRow(method)
         val insns = method.instructions.toList()
+        val stockCallIndices = insns.indices.filter { (insns[it] as? ReferenceInstruction)?.reference?.toString() == row }
+        assertFalse(insns.subList(stockCallIndices[0] + 1, stockCallIndices[1]).any { writesRegister(it, 12) })
+        val helperCall = insns[stockCallIndices[0] + 1] as RegisterRangeInstruction
+        assertEquals(19, helperCall.startRegister)
+        assertEquals(1, helperCall.registerCount)
+        assertTrue(helper.instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == row })
         val addresses = computeCodeUnits(insns)
         fun rows(render: Boolean, optional: Boolean): List<String> = buildList {
             var index = 0
@@ -123,7 +130,7 @@ class LocketBytecodeHelpersTest {
                     }
                     reference == "Lc9g;->J0:Lc9g;" -> rowKind = "J0"
                     reference == "Lc9g;->K0:Lc9g;" -> rowKind = "K0"
-                    reference?.contains("LocketExtraEntry;->menuAction()") == true -> rowKind = "Extra"
+                    reference == "${helper.definingClass}->${helper.name}(Lso6;)V" -> add("Extra")
                     reference == row -> add(rowKind)
                 }
                 index++
