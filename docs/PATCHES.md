@@ -507,7 +507,7 @@
 
 ## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" width="24" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
 
-**Supported versions:** `5.6.7`
+**Supported versions:** `5.6.9`
 
 | Patch | Details |
 |---|---|

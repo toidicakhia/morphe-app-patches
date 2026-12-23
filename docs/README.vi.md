@@ -54,7 +54,7 @@ Bộ patch này hiện có **299 bản vá** cho **21 ứng dụng**. Lưu ý l�
 | 18 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `12.12.18` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 19 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `31` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 20 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 21 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 21 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 > Xem mô tả chi tiết, các tùy chọn và lưu ý tương thích của từng bản vá tại **[PATCHES.md](PATCHES.md)**, và lịch sử cập nhật tại **[CHANGELOG.md](../CHANGELOG.md)**.
 
