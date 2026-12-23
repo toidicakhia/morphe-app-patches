@@ -4,12 +4,16 @@
 
 ## Approaches
 
-- **Results:** A compact verdict and neutral list removed too much of the existing identity. Keeping both the warning and all three status rows repeated the work of reading each requirement. Keep the original overall result card unchanged and put each unmet requirement once in the yellow card, including its status. Keep the remaining statuses below.
+- **Results:** Choose the richer dark red verdict with a bright leading rosette over the solid coral alternative. Keep each unmet requirement once in the yellow group, including its status. Keep the remaining statuses below.
 - **Notices:** Plain metadata lost the sender badge. A stretched badge wastes space even while truncating the name. Keep the teal badge, fit it to the text, and let the date constrain its maximum width. Prefer a compact preview to more lines of text.
 
 ## Results
 
-Keep the cached indication, loading, empty, retry, overall verdict and optional course note. The original icon, shape, label, color and typography of the verdict are out of scope. Use the existing yellow surface, information icon and localized heading only when at least one component is negative. Order those sections Online study, Practice, Attendance. Use thin dividers between sections, not more cards. Put the localized requirement opposite its original status; stack on narrow widths when needed. Remove the duplicated subject prefix from each reason in both languages, retaining the factual text. Dates are supporting text with a clock, not buttons. Use a text action with a directional icon and a 48 dp minimum target for Online and Reports. Attendance has no action. Preserve current submission selection and date formatting.
+Keep the cached indication, loading, empty, retry and optional course note. Give the verdict a larger, heavier value, a solid leading rosette and 32 dp corners. Use deep red with coral accents for a negative result in dark mode. Keep the source verdict, localized label and distinct positive, negative and neutral semantics. The verdict itself is not clickable.
+
+Only when at least one component is negative, show a bright amber disclosure with a scalloped warning icon and localized heading. Start collapsed for each newly opened course. Tap anywhere on the heading to show or hide the connected sections in Online study, Practice, Attendance order. Preserve expansion on same-course redraws. Use a down/up chevron, rounded outer corners when closed and tight joining corners when open. Announce the state and exclude hidden content from focus. Keep independent statuses and the course note outside the disclosure.
+
+Lead each section with a subject icon and localized title. Place its original status in a compact, noninteractive badge immediately beside the title, even when all values match. Do not pool statuses in the header or align them to the far edge. Wrap the badge below the title if needed. Remove the duplicated subject prefix from each reason in both languages, retaining the factual text. Dates are supporting text with a clock, not buttons. Use a tonal pill action with a directional icon and a 48 dp minimum target for Online and Reports. Attendance has no action. Preserve current submission selection and date formatting.
 
 Passed, missing or unrecognized components remain in the existing neutral breakdown in their existing relative order. Never infer a failure from the overall result alone. No empty containers or duplicates.
 
