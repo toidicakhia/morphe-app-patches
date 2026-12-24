@@ -1121,6 +1121,65 @@
       "options": []
     },
     {
+      "name": "Bypass anti-fraud checks",
+      "description": "Empties SHPSSDK risk assessments, risk/long tokens and install reports so daily check-in and coin claims are not rejected by server-side B05 device flags.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee VN",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass forced updates",
       "description": "Prevents the server-mandated update screen from blocking this build.",
       "default": false,

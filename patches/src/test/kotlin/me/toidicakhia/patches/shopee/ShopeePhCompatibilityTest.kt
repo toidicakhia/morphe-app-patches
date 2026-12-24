@@ -31,6 +31,7 @@ class ShopeePhCompatibilityTest {
     @Test
     fun `every Shopee patch targets both Shopee VN and Shopee PH`() {
         val patches = listOf(
+            shopeeBypassAntiFraudPatch,
             shopeeBypassSslPinningPatch,
             shopeeDailyCheckinPatch,
             shopeeDailyFarmSchedulePatch,

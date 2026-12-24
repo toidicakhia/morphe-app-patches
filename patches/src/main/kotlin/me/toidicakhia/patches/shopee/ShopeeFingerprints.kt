@@ -34,6 +34,85 @@ val ShopeeOkHttpPinnerCheckFingerprint = Fingerprint(definingClass = "Lokhttp3/C
     parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC))
 
+/**
+ * SHPSSDK risk aggregation seam in 3.88.15. vvvvwvvvu.vwvvvwuwv(int) builds
+ * the List<SPSAssessRisk> used by assessRisk, getRiskSync (31),
+ * getExtRiskSync (1952), periodic callbacks and every app/RN/web bridge.
+ */
+val ShopeeShpssdkRiskFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/utils/uuwuuwuuu/vvvvwvvvu;",
+    name = "vwvvvwuwv",
+    parameters = listOf("I"),
+    returnType = "Ljava/util/List;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/**
+ * ShpssInstall mini-report sender (String, int) in 3.88.15. Posts the
+ * mini-token body to /mini/rp with retry types 1-6 (report() is type 3).
+ */
+val ShopeeShpssInstallReportFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/ShpssInstall;",
+    name = "wwvvuvvuv",
+    parameters = listOf("Ljava/lang/String;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+)
+
+/**
+ * ShpssInstall.getCustomData() in 3.88.15. Supplies miniUuid/miniToken to
+ * ShopeeTrackerConfigInterface.getSecurityData() for UBT tracking events.
+ */
+val ShopeeShpssInstallCustomDataFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/ShpssInstall;",
+    name = "getCustomData",
+    parameters = emptyList(),
+    returnType = "Ljava/util/Map;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/**
+ * wwwvwvwwu sync risk-token builder in 3.88.15. Backs
+ * SHPSSDK.getRiskToken(Context) and the NativeUtil.getRiskToken JS bridge.
+ */
+val ShopeeRiskTokenFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/utils/wwwvwvwwu;",
+    name = "vuvvwvwwu",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/** Async fallback risk-token builder in wwwvwvwwu (same class/manager). */
+val ShopeeRiskTokenFallbackFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/utils/wwwvwvwwu;",
+    name = "vvwvwvwwu",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/** Long-token builder in wwwvwvwwu; backs SHPSSDK.getLongToken() (op 65535). */
+val ShopeeLongTokenFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/utils/wwwvwvwwu;",
+    name = "wwvwwuwvv",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+/**
+ * Async risk-token delivery in wwwvwvwwu: (requestId, token) forwarded to
+ * SPSRiskTokenCallback once the native op 59 request completes.
+ */
+val ShopeeRiskTokenCallbackFingerprint = Fingerprint(
+    definingClass = "Lcom/shopee/shpssdk/utils/wwwvwvwwu;",
+    name = "vvwuvuwuu",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PRIVATE),
+)
+
 val ShopeeShpSslTrustFingerprint = Fingerprint(
     definingClass = "Lcom/shopee/shpssdk/uuuvwwuuw/wwwuvvwvu/wwvwuwvuw/wwuuwwuvu\$uuuwwvwuu;",
     name = "checkServerTrusted", parameters = listOf("[Ljava/security/cert/X509Certificate;", "Ljava/lang/String;"),
