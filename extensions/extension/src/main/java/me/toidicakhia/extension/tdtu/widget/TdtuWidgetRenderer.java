@@ -196,9 +196,6 @@ public final class TdtuWidgetRenderer {
 
         boolean end = refresh == TdtuWidgetLogic.Refresh.END;
         show(frame, "end", end);
-        // A 40dp widget needs its whole height for the target.
-        int vertical = end && height < 60 ? 0 : px(6);
-        frame.setViewPadding(id("body"), px(6), vertical, px(6), vertical);
         if (end) {
             tint(frame, id("end_bg"), "setColorFilter", card);
             icon(frame, "end_icon", Icon.REFRESH, 20, onCard);
@@ -210,26 +207,32 @@ public final class TdtuWidgetRenderer {
         Event next = kind == Kind.COUNTDOWN && hasData()
                 ? TdtuWidgetLogic.countdownEvent(snapshot, today, now, options)
                 : null;
-        String message = null;
+        String key = null;
         PendingIntent tap = null;
         if (!snapshot.signedIn) {
-            message = TdtuM3eStrings.get("widget_sign_in");
+            key = "widget_sign_in";
             tap = TdtuWidgets.openApp(ctx);
         } else if (!hasData()) {
-            message = TdtuM3eStrings.get("widget_no_data");
+            key = "widget_no_data";
             tap = TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
         } else if (kind == Kind.AGENDA ? rows.isEmpty() : kind == Kind.COUNTDOWN && next == null) {
-            message = TdtuM3eStrings.get("widget_empty");
+            key = "widget_empty";
             tap = TdtuWidgets.openSchedule(ctx, today, false);
         }
 
+        String message = key == null ? null : TdtuM3eStrings.get(key);
+        // A narrow Countdown says it shorter, in two smaller lines; the description stays whole.
+        boolean wrap = message != null && kind == Kind.COUNTDOWN && contentWidth() < 120;
+        // A 40dp widget needs its whole height for the refresh target or the two lines.
+        int vertical = (end || wrap) && height < 60 ? 0 : px(6);
+        frame.setViewPadding(id("body"), px(6), vertical, px(6), vertical);
+
         show(frame, "message", message != null);
         show(frame, "message_bg", message != null && transparent);
-        text(frame, "message", message, onFill);
+        text(frame, "message", wrap ? TdtuM3eStrings.get(key + "_short") : message, onFill);
+        frame.setContentDescription(id("message"), message);
         tint(frame, id("message_bg"), "setColorFilter", card);
         // 14sp lines of about 19dp, less the 8dp padding of the message.
-        // A tight Countdown wraps into two smaller lines rather than cut off after a word.
-        boolean wrap = tightCountdown();
         frame.setInt(id("message"), "setMaxLines",
                 wrap ? 2 : Math.max(1, Math.min(3, (height - PADDING_DP - 8) / 19)));
         textSize(frame, "message", wrap ? 12 : 14);
