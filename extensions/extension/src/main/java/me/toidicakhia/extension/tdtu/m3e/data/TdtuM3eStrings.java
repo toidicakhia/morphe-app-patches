@@ -168,6 +168,7 @@ public final class TdtuM3eStrings {
         put("exams_jump_next_week", "Tuần thi gần nhất", "Next exam week");
         put("exams_jump_short", "Gần nhất", "Nearest");
         put("exams_date_tbd", "Chưa có ngày thi", "Date TBD");
+        put("exams_time_tbd", "Chưa có giờ thi", "Time TBD");
         put("exams_overlap_banner", "Phát hiện %d cặp trùng giờ thi", "%d overlapping exam pairs");
         put("exams_upcoming_count", "%d môn sắp thi", "%d upcoming exams");
         put("exams_filter_all", "Tất cả", "All");
@@ -592,8 +593,11 @@ public final class TdtuM3eStrings {
         put("widget_target", "Đếm ngược đến", "Count down to");
         put("widget_target_next", "Buổi học hoặc thi kế tiếp", "Next class or exam");
         put("widget_sign_in", "Đăng nhập TDTU Student để xem lịch", "Sign in to TDTU Student to see your schedule");
+        put("widget_sign_in_short", "Đăng nhập", "Sign in");
         put("widget_no_data", "Chưa có dữ liệu. Chạm để tải lại.", "No data yet. Tap to refresh.");
+        put("widget_no_data_short", "Chạm để tải", "Tap to reload");
         put("widget_empty", "Không có lịch sắp tới", "Nothing coming up");
+        put("widget_empty_short", "Không có lịch", "No plans");
         put("widget_empty_day", "Không có lịch", "Nothing scheduled");
         put("widget_nothing_left", "Hôm nay không còn lịch", "Nothing left today");
         put("widget_makeup", "Dạy bù", "Makeup");

@@ -122,6 +122,47 @@ public final class TdtuWidgetLogic {
         return day < 0 || (day == 0 && event.endMin >= 0 && event.endMin <= nowMin);
     }
 
+    // ---- availability and refresh ----
+
+    /** Whether what {@code content} asks for was available; a valid empty feed counts. */
+    public static boolean hasData(ScheduleSnapshot snapshot, String content) {
+        boolean classes = snapshot.timetable != null;
+        boolean exams = snapshot.examsAvailable;
+        return snapshot.signedIn && ("classes".equals(content) ? classes
+                : "exams".equals(content) ? exams : classes || exams);
+    }
+
+    /**
+     * The message for a widget with nothing to show, or null to draw it.
+     *
+     * @param noEvent a list or countdown found no event
+     * @param blank   it would also have nothing to draw
+     */
+    public static String emptyKey(ScheduleSnapshot snapshot, String content, boolean noEvent, boolean blank) {
+        // With the exams missing, "nothing" is not known.
+        if (noEvent && !"classes".equals(content) && !snapshot.examsAvailable) {
+            return "widget_no_data";
+        }
+        return blank ? "widget_empty" : null;
+    }
+
+    /** Where Manual only adds a refresh: a header row below the content, or a column beside it. */
+    public enum Refresh {NONE, ROW, END}
+
+    public static Refresh refreshPlacement(
+            boolean manual, boolean populated, boolean headerHasIt, boolean rowFits) {
+        if (!manual || !populated || headerHasIt) {
+            return Refresh.NONE;
+        }
+        return rowFits ? Refresh.ROW : Refresh.END;
+    }
+
+    /** A Month header stays away from the current month, being the only way back. */
+    public static boolean monthHasHeader(boolean manual, int heightDp, int weeks, boolean away) {
+        // 80dp of padding, weekday names and header; Manual only trades 2dp a row for its refresh.
+        return away || (heightDp - 80) / weeks >= (manual ? 20 : 22);
+    }
+
     // ---- list rows ----
 
     public static final class Row {
