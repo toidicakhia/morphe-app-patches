@@ -44,6 +44,7 @@ class ShopeePhCompatibilityTest {
             shopeeFarmResourcesPatch,
             shopeeMicroGSupportPatch,
             shopeeRemoveAdsPatch,
+            shopeeSpoofSignaturePatch,
         )
         for (patch in patches) {
             val packages = patch.compatibility.orEmpty().map { it.packageName }.toSet()

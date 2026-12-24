@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 299 bản vá cho 21 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 301 bản vá cho 21 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-299-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-21-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-301-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-21-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,7 +30,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ patch này hiện có **299 bản vá** cho **21 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
+Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
 
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -46,8 +46,8 @@ Bộ patch này hiện có **299 bản vá** cho **21 ứng dụng**. Lưu ý l�
 | 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `3` | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
-| 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `12` | `3.88.15` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
-| 14 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `12` | `3.88.15` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
+| 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `13` | `3.88.15` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
+| 14 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `13` | `3.88.15` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
 | 15 | **[TDTU Student](PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `10` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
 | 16 | **[TeraBox](PATCHES.md#terabox-comduboxdrive)** | `1` | `4.31.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 17 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
@@ -166,6 +166,7 @@ Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong 
 * **[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)** — Patch Claude và TeraBox, cùng các tham chiếu thiết kế GmsCore / patches menu (GPL-3.0-only).
 * **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Bản tham chiếu cho patch Claude GmsCore/MicroG: stub cổng Play Integrity, dò hook theo cấu trúc và chỉnh manifest giả mạo chữ ký.
 * **[Nity Mods — Nityanantan](https://github.com/nityanantan23/nity-mods)** — Trình chạy Nông Trại Shopee trong ứng dụng, bảng điều khiển, lịch chạy hằng ngày và bộ chuyển đổi Egret (AGPL-3.0-or-later).
+* **[Roveridev Patches — GabrielCR99](https://github.com/GabrielCR99/roveridev-morphe-patches)** — Patch và extension Spoof signature cho Shopee (GPL-3.0-only).
 
 Xem [NOTICE](../NOTICE) để biết đầy đủ thông tin ghi công bên thứ ba.
 
