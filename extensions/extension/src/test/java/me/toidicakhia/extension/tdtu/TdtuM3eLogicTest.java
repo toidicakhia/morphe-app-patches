@@ -823,6 +823,55 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void signedOutScheduleUsesGuestScopeEvenWhenUsernameRemainsStored() {
+        TdtuM3eSession.initForTest(null, "device", "student-a", null, null);
+
+        TdtuM3eApiClient.ScheduleSnapshot snapshot =
+                TdtuM3eApiClient.getInstance().loadScheduleSnapshot(false, false);
+        assertFalse(snapshot.signedIn);
+        assertEquals("guest", TdtuM3eSession.getAccountCacheScope());
+        assertEquals("guest", snapshot.account);
+        assertTrue(snapshot.runIfCurrent(() -> {}));
+    }
+
+    @Test
+    void scheduleCacheClearInvalidatesPrefetchedRowsButNotTheirListBinding() {
+        TdtuM3eSession.initForTest("token-a", "device", "student-a", null, null);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot before = api.loadScheduleSnapshot(false, false);
+        assertTrue(before.runIfCurrent(() -> {}));
+
+        api.clearAllCache();
+
+        assertFalse(before.runIfCurrent(() -> { throw new AssertionError("Old rows must not publish"); }));
+        TdtuM3eApiClient.ScheduleSnapshot after = api.loadScheduleSnapshot(false, false);
+        assertEquals(before.listIdentity, after.listIdentity);
+        assertEquals(before.listStableId, after.listStableId);
+        assertTrue(after.runIfCurrent(() -> {}));
+    }
+
+    @Test
+    void scheduleListFromPreviousAccountCannotBindEvenAfterReturningToThatAccount() {
+        String tokenA = makeTestJwt("{\"sub\":\"student-a\"}");
+        String tokenB = makeTestJwt("{\"sub\":\"student-b\"}");
+        TdtuM3eSession.initForTest(tokenA, "device", "student-a", null, null);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot before = api.loadScheduleSnapshot(false, false);
+
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", tokenB);
+        TdtuM3eApiClient.ScheduleSnapshot other = api.loadScheduleSnapshot(false, false);
+        assertNotEquals(before.account, other.account);
+        assertNotEquals(before.listStableId, other.listStableId);
+        assertFalse(api.loadScheduleSnapshot(false, false, before.listIdentity).signedIn);
+        assertFalse(before.runIfCurrent(() -> { throw new AssertionError("Previous account must not publish"); }));
+        assertTrue(api.loadScheduleSnapshot(false, false, other.listIdentity).signedIn);
+
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", tokenA);
+        assertEquals(before.account, api.loadScheduleSnapshot(false, false).account);
+        assertFalse(api.loadScheduleSnapshot(false, false, before.listIdentity).signedIn);
+    }
+
+    @Test
     void externalAuthTokenChangeHandlesNoOpSameStudentRotationAndAccountSwitch() {
         String jwtA1 = makeTestJwt("{\"unique_name\":\"523H0001\",\"exp\":1800000001}");
         String jwtA2 = makeTestJwt("{\"unique_name\":\"523H0001\",\"exp\":1800000999}");

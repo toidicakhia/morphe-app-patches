@@ -42,7 +42,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -452,13 +451,16 @@ public final class TdtuM3eHost {
                 TdtuM3eSession.init(a);
                 HostState state = getState(a);
                 if (state != null) {
-                    state.handleAuthStateChanged(a);
+                    state.handleAuthStateChanged();
                 }
             }
         });
     }
 
     public static void onAuthTokenChanged(final String key, final String value) {
+        if (activeActivityRef.get() == null) {
+            return;
+        }
         TdtuLiveBridge.runOnMainThread(new Runnable() {
             @Override
             public void run() {
@@ -468,7 +470,7 @@ public final class TdtuM3eHost {
                 }
                 HostState state = getState(a);
                 if (state != null) {
-                    state.handleAuthStateChanged(a);
+                    state.handleAuthStateChanged();
                 }
             }
         });
@@ -522,7 +524,7 @@ public final class TdtuM3eHost {
         if (state == null) {
             return;
         }
-        state.syncAuthState();
+        state.handleAuthStateChanged();
         state.applyThemeLive();
         state.syncCoveredAccessibility(state.expressiveVisible);
         state.updatePredictiveBackRegistration();
@@ -595,6 +597,7 @@ public final class TdtuM3eHost {
         if (state == null) {
             return;
         }
+        state.handleAuthStateChanged();
         state.setExpressiveVisible(true, false);
         state.navigateToTab(tabIndex);
     }
@@ -1161,9 +1164,6 @@ public final class TdtuM3eHost {
                     cancelRefreshRunnables();
                     closeQrScannerImmediate();
                     M3eBlur.applyViewBlur(screenHost, a, false);
-                    if (a != null) {
-                        TdtuM3eApiClient.getInstance(a).clearAllCache();
-                    }
                     clearWebViewSessionData();
                     resetAllScreensForAccountChange();
                     if (loginScreen != null) {
@@ -1407,18 +1407,7 @@ public final class TdtuM3eHost {
         }
 
         private static String computeAccountScope() {
-            if (TdtuM3eSession.isLoggedIn()) {
-                String u = TdtuM3eSession.getUsername();
-                if (u == null || u.trim().isEmpty()) {
-                    u = TdtuM3eSession.extractJwtSubject(TdtuM3eSession.getToken());
-                }
-                if (u != null && !u.trim().isEmpty()) {
-                    return "in:u:" + u.trim().toLowerCase(Locale.US);
-                }
-                String t = TdtuM3eSession.getToken();
-                return "in:t:" + (t != null ? t.hashCode() : 0);
-            }
-            return TdtuM3eSession.isGuestMode() ? "guest" : "out";
+            return TdtuM3eSession.getHostAccountScope();
         }
 
         private void resetAllScreensForAccountChange() {
@@ -1431,7 +1420,7 @@ public final class TdtuM3eHost {
             }
         }
 
-        private void handleAuthStateChanged(Activity a) {
+        private void handleAuthStateChanged() {
             if (destroyed) {
                 return;
             }
@@ -1440,14 +1429,9 @@ public final class TdtuM3eHost {
             boolean scopeChanged = !currentScope.equals(previousScope);
             if (scopeChanged) {
                 lastAccountScope = currentScope;
-                if (!TdtuM3eSession.isLoggedIn()) {
-                    didLaunchForceRefresh = false;
-                    cancelRefreshRunnables();
-                    closeQrScannerImmediate();
-                }
-                if (a != null) {
-                    TdtuM3eApiClient.getInstance(a).clearAllCache();
-                }
+                didLaunchForceRefresh = false;
+                cancelRefreshRunnables();
+                closeQrScannerImmediate();
                 if (!TdtuM3eSession.isLoggedIn() || (previousScope != null && previousScope.startsWith("in:"))) {
                     clearWebViewSessionData();
                 }
@@ -1761,7 +1745,11 @@ public final class TdtuM3eHost {
                         new M3eLoginScreen.OnLoginListener() {
                             @Override
                             public void onLoginSuccess() {
-                                lastAccountScope = computeAccountScope();
+                                String scope = computeAccountScope();
+                                if (!scope.equals(lastAccountScope)) {
+                                    lastAccountScope = scope;
+                                    resetAllScreensForAccountChange();
+                                }
                                 didLaunchForceRefresh = true;
                                 lastAutoRefreshMs = System.currentTimeMillis();
                                 hideLoginOverlay();
@@ -1852,8 +1840,11 @@ public final class TdtuM3eHost {
                 if (a != null) {
                     applyThemeLive();
                 }
-                if (!wasVisible && !loginVisible && TdtuM3eSession.isLoggedIn()) {
-                    onHostResumedInternal();
+                if (!wasVisible) {
+                    handleAuthStateChanged();
+                    if (!loginVisible && TdtuM3eSession.isLoggedIn()) {
+                        onHostResumedInternal();
+                    }
                 }
             }
             syncCoveredAccessibility(visible);

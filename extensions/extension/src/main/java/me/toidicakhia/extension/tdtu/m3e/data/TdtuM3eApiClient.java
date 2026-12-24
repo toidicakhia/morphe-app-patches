@@ -46,6 +46,7 @@ import me.toidicakhia.extension.tdtu.TdtuLiveBridge;
 import me.toidicakhia.extension.tdtu.TdtuPreferences;
 import me.toidicakhia.extension.tdtu.TdtuRuntimeConfig;
 import me.toidicakhia.extension.tdtu.TdtuTodayScheduleEngine;
+import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.AccountTxItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.ApiResult;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.DecisionData;
@@ -241,7 +242,7 @@ public final class TdtuM3eApiClient {
             }
         } catch (Throwable ignored) {
         }
-        TdtuM3eSession.init(appContext);
+        TdtuM3eSession.initIfNeeded(appContext);
     }
 
     private static boolean isCurrentGen(int expectedGen) {
@@ -291,6 +292,7 @@ public final class TdtuM3eApiClient {
         TdtuM3eSession.advanceSessionGeneration();
         clearMemoryCache();
         clearDiskAndImageCaches();
+        TdtuWidgets.requestCacheRedraw(appContext);
     }
 
     void clearDiskAndImageCaches() {
@@ -1100,41 +1102,63 @@ public final class TdtuM3eApiClient {
 
     public static final class ScheduleSnapshot {
         public final boolean signedIn;
+        public final String account;
+        public final String listIdentity;
+        public final int listStableId;
+        private final TdtuM3eSession.ScheduleScope scope;
         /** Null when nothing is cached or loaded. */
         public final TimetableBundle timetable;
         /** Never null. */
         public final List<ExamItem> exams;
 
         public ScheduleSnapshot(boolean signedIn, TimetableBundle timetable, List<ExamItem> exams) {
+            this(null, signedIn, timetable, exams);
+        }
+
+        private ScheduleSnapshot(TdtuM3eSession.ScheduleScope scope, boolean signedIn,
+                                 TimetableBundle timetable, List<ExamItem> exams) {
+            this.scope = scope;
             this.signedIn = signedIn;
+            this.account = scope == null ? "guest" : scope.account;
+            this.listIdentity = scope == null ? null : scope.listIdentity;
+            this.listStableId = scope == null ? 0 : scope.listId;
             this.timetable = timetable;
             this.exams = exams != null ? exams : Collections.<ExamItem>emptyList();
+        }
+
+        public boolean isCurrent() {
+            return scope != null && scope.isCurrent();
+        }
+
+        public boolean runIfCurrent(Runnable action) {
+            return scope != null && scope.runIfCurrent(action);
         }
     }
 
     /** Blocking; call off the main thread. network=false reads cache only (any age). */
     public ScheduleSnapshot loadScheduleSnapshot(boolean network, boolean force) {
-        final int expectedGen = getSessionGeneration();
-        String account = TdtuM3eSession.getAccountCacheScope();
-        String token = TdtuM3eSession.getToken();
-        if (isBlank(token)) {
-            return new ScheduleSnapshot(false, null, null);
-        }
-        TimetableBundle timetable = loadTimetableBlocking(token, network, force, expectedGen);
-        List<ExamItem> exams = loadExamsBlocking(token, network, force, expectedGen);
-        // A 401, logout or account switch always advances the generation. The account changes just
-        // before that, so compare it too: old account data must never leave this method. The token
-        // alone proves nothing, since it can be renewed for the same student.
-        if (!isCurrentGen(expectedGen) || !account.equals(TdtuM3eSession.getAccountCacheScope())) {
-            return new ScheduleSnapshot(false, null, null);
-        }
-        return new ScheduleSnapshot(true, timetable, exams);
+        return loadScheduleSnapshot(network, force, null);
     }
 
-    private TimetableBundle loadTimetableBlocking(String token, boolean network, boolean force, int expectedGen) {
+    /** An adapter may only read for the list identity carried by its binding Intent. */
+    public ScheduleSnapshot loadScheduleSnapshot(boolean network, boolean force, String listIdentity) {
+        TdtuM3eSession.ScheduleScope scope = TdtuM3eSession.captureScheduleScope();
+        if (listIdentity != null && !listIdentity.equals(scope.listIdentity)) {
+            return new ScheduleSnapshot(false, null, null);
+        }
+        if (isBlank(scope.token)) {
+            return new ScheduleSnapshot(scope, false, null, null);
+        }
+        TimetableBundle timetable = loadTimetableBlocking(scope, network, force);
+        List<ExamItem> exams = loadExamsBlocking(scope, network, force);
+        return scope.isCurrent() ? new ScheduleSnapshot(scope, true, timetable, exams)
+                : new ScheduleSnapshot(false, null, null);
+    }
+
+    private TimetableBundle loadTimetableBlocking(TdtuM3eSession.ScheduleScope scope, boolean network, boolean force) {
         long refreshTtl = getRefreshIntervalMs();
         String rawTerms = loadJsonBlocking("tkb_terms", "ThoiKhoaBieu/GetListTerm", deviceBody(),
-                token, Math.max(TTL_TERMS_MS, refreshTtl), network, force, expectedGen);
+                scope, Math.max(TTL_TERMS_MS, refreshTtl), network, force);
         if (rawTerms == null) {
             return null;
         }
@@ -1145,13 +1169,13 @@ public final class TdtuM3eApiClient {
         }
         String baseBody = deviceBody() + "&termID=" + enc(term.termId) + "&year=" + enc(term.year);
         String cn1 = loadJsonBlocking("tkb_" + term.termId + "_cn1", "ThoiKhoaBieu/GetThoiKhoaBieuV2",
-                baseBody + "&cn=1", token, refreshTtl, network, force, expectedGen);
+                baseBody + "&cn=1", scope, refreshTtl, network, force);
         if (cn1 == null) {
             return null;
         }
         List<ScheduleClassItem> classes = new ArrayList<>(TdtuM3eModels.parseTimetableClasses(cn1));
         String cn2 = loadJsonBlocking("tkb_" + term.termId + "_cn2", "ThoiKhoaBieu/GetThoiKhoaBieuV2",
-                baseBody + "&cn=2", token, refreshTtl, network, force, expectedGen);
+                baseBody + "&cn=2", scope, refreshTtl, network, force);
         if (cn2 != null) {
             classes.addAll(TdtuM3eModels.parseTimetableClasses(cn2));
         }
@@ -1162,10 +1186,10 @@ public final class TdtuM3eApiClient {
         return TdtuM3eModels.buildTimetableBundle(terms, weeks, classes, term);
     }
 
-    private List<ExamItem> loadExamsBlocking(String token, boolean network, boolean force, int expectedGen) {
+    private List<ExamItem> loadExamsBlocking(TdtuM3eSession.ScheduleScope scope, boolean network, boolean force) {
         long refreshTtl = getRefreshIntervalMs();
         String rawTerms = loadJsonBlocking("exam_terms", "LichThi/GetListTerm", deviceBody(),
-                token, Math.max(TTL_TERMS_MS, refreshTtl), network, force, expectedGen);
+                scope, Math.max(TTL_TERMS_MS, refreshTtl), network, force);
         List<TermData> terms = TdtuM3eModels.parseTerms(rawTerms);
         if (terms.isEmpty()) {
             return Collections.emptyList();
@@ -1178,7 +1202,7 @@ public final class TdtuM3eApiClient {
         );
         String termId = (term != null ? term : terms.get(0)).termId.trim();
         String json = loadJsonBlocking("exams_" + termId, "LichThi/GetLichThi",
-                deviceBody() + "&termID=" + enc(termId), token, refreshTtl, network, force, expectedGen);
+                deviceBody() + "&termID=" + enc(termId), scope, refreshTtl, network, force);
         return json != null ? TdtuM3eModels.parseExams(json) : Collections.<ExamItem>emptyList();
     }
 
@@ -1187,22 +1211,22 @@ public final class TdtuM3eApiClient {
             String keySuffix,
             String relativeUrl,
             String formBody,
-            String token,
+            TdtuM3eSession.ScheduleScope scope,
             long ttlMs,
             boolean network,
-            boolean force,
-            int expectedGen
+            boolean force
     ) {
-        if (!isCurrentGen(expectedGen)) {
+        if (!scope.isCurrent()) {
             return null;
         }
-        String key = scopedKey(keySuffix);
+        int expectedGen = scope.generation;
+        String key = scope.account + "_" + keySuffix;
         if (!network) {
             CacheEntry entry = readCache(key, ttlMs, true, true, expectedGen);
             return entry != null && entry.data != null ? new String(entry.data, StandardCharsets.UTF_8) : null;
         }
         ApiResult<String> res = fetchCachedPost(
-                key, relativeUrl, formBody, token, ttlMs, force, true, expectedGen
+                key, relativeUrl, formBody, scope.token, ttlMs, force, true, expectedGen
         );
         return res.ok ? res.data : null;
     }
@@ -3233,6 +3257,9 @@ public final class TdtuM3eApiClient {
         }
         long now = System.currentTimeMillis();
         putMemoryCache(key, new CacheEntry(bytes, now), expectedGen);
+        if (isCurrentGen(expectedGen) && isScheduleCacheKey(key)) {
+            TdtuWidgets.requestCacheRedraw(appContext);
+        }
         if (!persistToDisk) {
             return;
         }
@@ -3436,6 +3463,12 @@ public final class TdtuM3eApiClient {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static boolean isScheduleCacheKey(String key) {
+        int suffix = key.indexOf('_', key.indexOf('_') + 1) + 1;
+        return key.startsWith("tkb_", suffix) || key.startsWith("exams_", suffix)
+                || key.startsWith("exam_terms", suffix);
     }
 
     private static String scopedKey(String suffix) {

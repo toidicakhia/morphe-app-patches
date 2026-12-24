@@ -45,7 +45,6 @@ import me.toidicakhia.extension.tdtu.m3e.M3eShapes.SegPos;
 import me.toidicakhia.extension.tdtu.m3e.M3eShapes.ShapeType;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eApiClient.ScheduleSnapshot;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels;
-import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eStrings;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuScheduleAnalytics;
 import me.toidicakhia.extension.tdtu.widget.TdtuWidgetLogic.Countdown;
@@ -211,17 +210,17 @@ public final class TdtuWidgetRenderer {
         show(frame, "content", message == null && !list);
         show(frame, "side", kind == Kind.TODAY && message == null);
         if (list) {
-            // A list keeps its old rows until new ones arrive, so each student gets a list of
-            // their own. The action is part of the adapter's identity, extras are not.
-            int account = TdtuM3eSession.getAccountCacheScope().hashCode();
+            // The action participates in adapter identity; extras do not. A different stable ID
+            // removes the old child and its launcher-cached rows instead of reapplying to it.
             RemoteViews listView = layout("list");
             Intent rowsIntent = new Intent(ctx, TdtuWidgetListService.class)
-                    .setAction(widgetId + ":" + height + ":" + account)
+                    .setAction(widgetId + ":" + height + ":" + snapshot.listIdentity)
+                    .putExtra(TdtuWidgetListService.EXTRA_LIST_IDENTITY, snapshot.listIdentity)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                     .putExtra(TdtuWidgetListService.EXTRA_HEIGHT, height);
             if (Build.VERSION.SDK_INT >= 31) {
                 // Same id = same view, which keeps the scroll position.
-                frame.addStableView(id("list_slot"), listView, account);
+                frame.addStableView(id("list_slot"), listView, snapshot.listStableId);
             } else {
                 frame.addView(id("list_slot"), listView);
             }

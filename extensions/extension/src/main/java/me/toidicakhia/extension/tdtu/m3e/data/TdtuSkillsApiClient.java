@@ -155,7 +155,7 @@ public final class TdtuSkillsApiClient {
             }
         } catch (Throwable ignored) {
         }
-        TdtuM3eSession.init(appContext);
+        TdtuM3eSession.initIfNeeded(appContext);
     }
 
     private static long getRefreshIntervalMs() {
