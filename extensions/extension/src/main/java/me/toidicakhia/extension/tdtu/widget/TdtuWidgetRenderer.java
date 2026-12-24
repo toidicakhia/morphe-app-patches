@@ -228,14 +228,21 @@ public final class TdtuWidgetRenderer {
         text(frame, "message", message, onFill);
         tint(frame, id("message_bg"), "setColorFilter", card);
         // 14sp lines of about 19dp, less the 8dp padding of the message.
+        // A tight Countdown wraps into two smaller lines rather than cut off after a word.
+        boolean wrap = tightCountdown();
         frame.setInt(id("message"), "setMaxLines",
-                Math.max(1, Math.min(3, (height - PADDING_DP - 8) / 19)));
+                wrap ? 2 : Math.max(1, Math.min(3, (height - PADDING_DP - 8) / 19)));
+        textSize(frame, "message", wrap ? 12 : 14);
+        frame.setViewPadding(id("message"), px(wrap ? 2 : 12), px(wrap ? 0 : 4),
+                px(wrap ? 2 : 12), px(wrap ? 0 : 4));
         click(frame, android.R.id.background, message, tap);
 
         boolean list = kind.hasList() && message == null && !preview;
         frame.removeAllViews(id("list_slot"));
         show(frame, "content", message == null && !list);
-        show(frame, "side", kind == Kind.TODAY && message == null);
+        // Beside the end column a narrow Today has no room for both the date tile and a title.
+        show(frame, "side", kind == Kind.TODAY && message == null
+                && !(refresh == TdtuWidgetLogic.Refresh.END && width < 250));
         if (list) {
             // The action participates in adapter identity; extras do not. A different stable ID
             // removes the old child and its launcher-cached rows instead of reapplying to it.
@@ -314,6 +321,11 @@ public final class TdtuWidgetRenderer {
 
     private int shownMonth(int current) {
         return preview ? current : TdtuWidgets.shownMonth(ctx, widgetId, current);
+    }
+
+    /** A Countdown with too little width beside the end column for one line of text. */
+    private boolean tightCountdown() {
+        return kind == Kind.COUNTDOWN && refresh == TdtuWidgetLogic.Refresh.END && contentWidth() < 100;
     }
 
     /** Width beside the end column, if there is one. */
@@ -630,7 +642,9 @@ public final class TdtuWidgetRenderer {
         // Seven tiles beside the end column are about 16dp wide at the minimum width.
         boolean tight = kind == Kind.WEEK && (contentWidth() - PADDING_DP) / 7 - 2 < 22;
         textSize(tile, "weekday", tight ? 8 : 10);
-        textSize(tile, "number", tight ? 13 : 16);
+        // In dp when tight: two digits at a large font scale would not fit.
+        tile.setTextViewTextSize(id("number"),
+                tight ? TypedValue.COMPLEX_UNIT_DIP : TypedValue.COMPLEX_UNIT_SP, tight ? 13 : 16);
         int[] dim = isToday ? onPrimary : onCardDim;
         tile.setImageViewResource(id("tile_bg"), res("drawable", isToday ? "single" : "cell"));
         tint(tile, id("tile_bg"), "setColorFilter", isToday ? primary : card);
@@ -659,7 +673,9 @@ public final class TdtuWidgetRenderer {
         Countdown c = TdtuWidgetLogic.countdown(event, today, now);
         plate(view, id("countdown"), "single");
         show(view, "badge", height >= 56 && contentWidth() >= 170 * fontScale()); // The time left matters more.
-        boolean tight = refresh == TdtuWidgetLogic.Refresh.END && contentWidth() < 100;
+        boolean tight = tightCountdown();
+        view.setBoolean(id("value"), "setSingleLine", !tight);
+        view.setInt(id("value"), "setMaxLines", tight ? 2 : 1);
         textSize(view, "title", tight ? 11 : 13);
         textSize(view, "value", tight ? 14 : 20);
         textSize(view, "clock", tight ? 14 : 20);
@@ -671,6 +687,8 @@ public final class TdtuWidgetRenderer {
                 event.exam ? pair(light.onTertiary, dark.onTertiary) : onPrimary);
 
         boolean clock = c.unit == Unit.CLOCK && Build.VERSION.SDK_INT >= 24;
+        // The chronometer takes the line; the content description still says starts or ends.
+        show(view, "value", !(tight && clock));
         String value;
         if (c.unit == Unit.DAYS) {
             value = c.amount == 1
