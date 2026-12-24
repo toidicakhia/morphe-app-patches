@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.1** (`main`) · **301 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.2** (`main`) · **302 patches** across **21 apps** · back to [README](../README.md)
 
 ---
 
@@ -391,6 +391,7 @@
 | **Disable in-app update prompts** | Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version. |
 | **Disable Play Store auto-updates** | Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app. |
 | **Fix notification channels** | Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.<br><sub>Options: Notification channel name, Notification channel description, Register missing scheduled notification receivers</sub> |
+| **Home screen schedule widgets** | Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch. |
 | **Keep screen awake** | Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON. |
 | **Material 3 Expressive UI** | Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.<br><sub>Options: Color palette, Theme mode, Expressive spring motion, Start in Expressive UI, API refresh interval</sub> |
 | **Patches settings menu** | Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.<br><sub>Options: Register Quick Settings tile</sub> |
