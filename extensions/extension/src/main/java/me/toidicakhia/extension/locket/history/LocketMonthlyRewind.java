@@ -83,6 +83,17 @@ public final class LocketMonthlyRewind {
         }
     }
 
+    /**
+     * Whether last December's yearly event is still configured in January. Locket
+     * prefers it over December's monthly recap because both cover the same month,
+     * then rejects it as ended, which leaves no Rewind at all.
+     */
+    public static boolean isLastYearsEvent(String eventJson, Calendar now) {
+        JSONObject event = parse(eventJson);
+        return event != null && now.get(Calendar.MONTH) == Calendar.JANUARY
+                && event.optString("override_monthly_schedule").equals((now.get(Calendar.YEAR) - 1) + "-12");
+    }
+
     private static int closesHoursForDay(int dayOfMonth) {
         int clampedDay = Math.max(1, Math.min(31, dayOfMonth));
         return Math.min(MAX_CLOSES_HOURS, Math.max(MIN_CLOSES_HOURS, clampedDay * HOURS_PER_DAY + HOURS_PER_DAY));
