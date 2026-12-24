@@ -277,7 +277,7 @@ public final class TdtuWidgets {
         int[] size = portraitSize(ctx, kind, id);
         RemoteViews views = TdtuWidgetRenderer.render(
                 ctx, kind, id, options, snapshot, size[0], size[1], false);
-        if (kind == Kind.MONTH || kind == Kind.TODAY || kind == Kind.COUNTDOWN) {
+        if (kind == Kind.MONTH || kind == Kind.TODAY || kind == Kind.COUNTDOWN || kind == Kind.WEEK) {
             size = landscapeSize(ctx, kind, id);
             views = new RemoteViews(TdtuWidgetRenderer.render(
                     ctx, kind, id, options, snapshot, size[0], size[1], false), views);
