@@ -1693,26 +1693,49 @@ class TdtuM3eLogicTest {
     }
 
     @Test
-    void concurrentUnauthorizedReportsUnauthorizedForLosingSameGenOnly() {
-        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
-        client.resetUnauthorizedStateForTest();
-        TdtuM3eSession.initForTest("tok-401", "dev-1", "523H0001", "Alice", "a@tdtu.edu.vn");
-        try {
-            int gen = TdtuM3eApiClient.getSessionGenerationForTest();
-            assertTrue(client.handleUnauthorizedForTest(gen));
-            assertFalse(TdtuM3eSession.isLoggedInFast());
-            assertFalse(client.handleUnauthorizedForTest(gen));
-            assertTrue(client.shouldReportUnauthorizedForTest(gen));
+    void unauthorizedFromOldGenerationLeavesReloginWithSameTokenIntact() {
+        TdtuM3eSession.initForTest("test-token", "test-device", "test-student", null, null);
+        int oldGen = TdtuM3eApiClient.getSessionGenerationForTest();
+        TdtuM3eSession.saveLoginSession(null, "test-token", "test-student", null, null, "test-device");
 
-            // After a new login on a newer generation, a stale gen from an unrelated login does not falsely 401
-            client.resetUnauthorizedStateForTest();
-            TdtuM3eSession.initForTest("tok-new", "dev-1", "523H0002", "Bob", "b@tdtu.edu.vn");
-            TdtuM3eApiClient.advanceSessionGenerationForTest();
-            assertFalse(client.shouldReportUnauthorizedForTest(gen));
-        } finally {
-            client.resetUnauthorizedStateForTest();
-            TdtuM3eSession.resetForTest();
-        }
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        assertFalse(client.handleUnauthorizedForTest("test-token", oldGen).unauthorized401);
+        assertEquals("test-token", TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void unauthorizedFromBeforeSameStudentRenewalLeavesNewTokenIntact() {
+        String oldToken = makeTestJwt("{\"sub\":\"test-student\",\"exp\":1800000001}");
+        String newToken = makeTestJwt("{\"sub\":\"test-student\",\"exp\":1800000002}");
+        TdtuM3eSession.initForTest(oldToken, "test-device", "test-student", null, null);
+        int gen = TdtuM3eApiClient.getSessionGenerationForTest();
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", newToken);
+        assertEquals(gen, TdtuM3eApiClient.getSessionGenerationForTest());
+
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        TdtuM3eModels.ApiResult<?> result = client.handleUnauthorizedForTest(oldToken, gen);
+        assertFalse(result.unauthorized401);
+        assertFalse(result.ok);
+        assertEquals(newToken, TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void currentUnauthorizedLogsOutAndCoalescesOnlyUntilRelogin() {
+        String token = "test-token";
+        TdtuM3eSession.initForTest(token, "test-device", "test-student", null, null);
+        TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
+        int gen = TdtuM3eApiClient.getSessionGenerationForTest();
+
+        assertTrue(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertNull(TdtuM3eSession.getToken());
+        int loggedOutGen = TdtuM3eApiClient.getSessionGenerationForTest();
+        assertTrue(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertFalse(client.handleUnauthorizedForTest("older-token", gen).unauthorized401);
+        assertEquals(loggedOutGen, TdtuM3eApiClient.getSessionGenerationForTest());
+
+        TdtuM3eSession.saveLoginSession(null, "new-test-token", "test-student", null, null, "test-device");
+        assertFalse(client.handleUnauthorizedForTest(token, gen).unauthorized401);
+        assertEquals("new-test-token", TdtuM3eSession.getToken());
     }
 
     @Test

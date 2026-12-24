@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eSession.getSessionGeneration;
 import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -141,9 +142,6 @@ public final class TdtuM3eApiClient {
         }
     }
 
-    private static final AtomicInteger SESSION_GENERATION = new AtomicInteger(0);
-    private static volatile int lastUnauthorizedGen = -1;
-
     private static final class CacheEntry {
         final byte[] data;
         final long savedAtMs;
@@ -189,7 +187,6 @@ public final class TdtuM3eApiClient {
     private static final TdtuM3eApiClient INSTANCE = new TdtuM3eApiClient();
 
     private final ExecutorService executor;
-    private final Object authLock = new Object();
     private final Object cacheLock = new Object();
     private final Object diskLock = new Object();
     private final LinkedHashMap<String, CacheEntry> memoryCache =
@@ -247,26 +244,16 @@ public final class TdtuM3eApiClient {
         TdtuM3eSession.init(appContext);
     }
 
-    static void advanceSessionGeneration() {
-        SESSION_GENERATION.incrementAndGet();
-    }
-
     private static boolean isCurrentGen(int expectedGen) {
-        return SESSION_GENERATION.get() == expectedGen;
+        return getSessionGeneration() == expectedGen;
     }
 
-    static boolean isSessionGen(int expectedGen) {
-        return SESSION_GENERATION.get() == expectedGen;
-    }
-
-    int clearMemoryCacheAndAdvanceGen() {
-        int nextGen = SESSION_GENERATION.incrementAndGet();
+    void clearMemoryCache() {
         synchronized (cacheLock) {
             memoryCache.clear();
             memoryCacheBytes = 0L;
         }
         avatarCache = null;
-        return nextGen;
     }
 
     void clearDiskCache() {
@@ -301,7 +288,12 @@ public final class TdtuM3eApiClient {
     }
 
     public void clearAllCache() {
-        clearMemoryCacheAndAdvanceGen();
+        TdtuM3eSession.advanceSessionGeneration();
+        clearMemoryCache();
+        clearDiskAndImageCaches();
+    }
+
+    void clearDiskAndImageCaches() {
         clearDiskCache();
         try {
             M3eImageLoader.getInstance().clearCache();
@@ -318,7 +310,7 @@ public final class TdtuM3eApiClient {
             final String password,
             final Callback<ApiResult<LoginResult>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -400,7 +392,7 @@ public final class TdtuM3eApiClient {
     // =========================================================================
 
     public void getProfile(final boolean force, final Callback<ApiResult<StudentProfileData>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -442,7 +434,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getProfilePhoto(final boolean force, final Callback<ApiResult<Bitmap>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -493,9 +485,7 @@ public final class TdtuM3eApiClient {
                 }
                 HttpResponse res = executeRequest("GET", url, null, token, true);
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<Bitmap>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -534,7 +524,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getFamily(final boolean force, final Callback<ApiResult<List<FamilyData>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -563,7 +553,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getDecisions(final boolean force, final Callback<ApiResult<List<DecisionData>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -592,7 +582,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getMyQr(final Callback<ApiResult<QrPayload>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -606,9 +596,7 @@ public final class TdtuM3eApiClient {
                 }
                 HttpResponse res = executeRequest("POST", BASE_URL + "Api/GetMyQR", deviceBody(), token, true);
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<QrPayload>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -634,7 +622,7 @@ public final class TdtuM3eApiClient {
             final boolean accept,
             final Callback<ApiResult<String>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -656,9 +644,7 @@ public final class TdtuM3eApiClient {
                         + "&action=" + (accept ? "1" : "0");
                 HttpResponse res = executeRequest("POST", BASE_URL + "QRCodeProcess/Action", body, token, true);
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<String>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -678,7 +664,7 @@ public final class TdtuM3eApiClient {
             final String code,
             final Callback<ApiResult<String>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -698,9 +684,7 @@ public final class TdtuM3eApiClient {
                 String body = "code=" + enc(safeCode) + "&" + deviceBody();
                 HttpResponse res = executeRequest("POST", ATTENDANCE_CHECK_CODE_URL, body, token, true);
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<String>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -786,7 +770,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<TimetableBundle>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -890,7 +874,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<TimetableBundle>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1027,7 +1011,7 @@ public final class TdtuM3eApiClient {
     // =========================================================================
 
     public void getExamTerms(final boolean force, final Callback<ApiResult<List<TermData>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1059,7 +1043,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<ExamItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1130,7 +1114,7 @@ public final class TdtuM3eApiClient {
 
     /** Blocking; call off the main thread. network=false reads cache only (any age). */
     public ScheduleSnapshot loadScheduleSnapshot(boolean network, boolean force) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         String account = TdtuM3eSession.getAccountCacheScope();
         String token = TdtuM3eSession.getToken();
         if (isBlank(token)) {
@@ -1228,7 +1212,7 @@ public final class TdtuM3eApiClient {
     // =========================================================================
 
     public void getTuitionTerms(final boolean force, final Callback<ApiResult<List<TermData>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1262,7 +1246,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<TuitionSummaryData>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1316,7 +1300,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<TuitionDetailItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1391,7 +1375,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<TuitionPaymentsData>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1447,7 +1431,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<UnbilledCourseItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1507,7 +1491,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<PaymentBatchItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1561,7 +1545,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getAccountLedger(final boolean force, final Callback<ApiResult<List<AccountTxItem>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1602,7 +1586,7 @@ public final class TdtuM3eApiClient {
     // =========================================================================
 
     public void getDrlTerms(final boolean force, final Callback<ApiResult<List<DrlTermData>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1731,7 +1715,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<DrlBundle>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1929,7 +1913,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NoticeItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1992,7 +1976,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NoticeItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2046,7 +2030,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getNoticeTopics(final boolean force, final Callback<ApiResult<List<NoticeTopic>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2102,7 +2086,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NoticeItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2160,7 +2144,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NoticeItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2273,7 +2257,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NoticeItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2321,7 +2305,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getUnreadNotificationCount(final Callback<ApiResult<Integer>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2347,9 +2331,7 @@ public final class TdtuM3eApiClient {
                         true
                 );
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<Integer>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -2365,7 +2347,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getNoticeDetail(final NoticeItem notice, final Callback<ApiResult<NoticeItem>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2459,7 +2441,7 @@ public final class TdtuM3eApiClient {
             final boolean force,
             final Callback<ApiResult<List<NewsItem>>> callback
     ) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2512,7 +2494,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getNewsDetail(final NewsItem item, final Callback<ApiResult<NewsItem>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2566,7 +2548,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void markNotificationRead(final String id, final Callback<ApiResult<Boolean>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2590,9 +2572,7 @@ public final class TdtuM3eApiClient {
                         true
                 );
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<Boolean>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -2610,7 +2590,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void markAllNotificationsRead(final Callback<ApiResult<Boolean>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2630,9 +2610,7 @@ public final class TdtuM3eApiClient {
                         true
                 );
                 if (res.unauthorized) {
-                    if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                        deliver(callback, ApiResult.<Boolean>unauthorized());
-                    }
+                    deliverUnauthorized(callback, token, expectedGen);
                     return;
                 }
                 if (!isCurrentGen(expectedGen)) {
@@ -2654,7 +2632,7 @@ public final class TdtuM3eApiClient {
     // =========================================================================
 
     public void getHandbook(final boolean force, final Callback<ApiResult<List<HandbookSection>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2699,7 +2677,7 @@ public final class TdtuM3eApiClient {
     }
 
     public void getRegulations(final boolean force, final Callback<ApiResult<List<RegulationItem>>> callback) {
-        final int expectedGen = SESSION_GENERATION.get();
+        final int expectedGen = getSessionGeneration();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -2849,10 +2827,8 @@ public final class TdtuM3eApiClient {
         boolean sendAuth = !isBlank(token);
         HttpResponse res = executeRequest(method, fullUrl, formBody, token, sendAuth);
         if (res.unauthorized && sendAuth) {
-            if (handleUnauthorized(expectedGen) || shouldReportUnauthorized(expectedGen)) {
-                return ApiResult.unauthorized();
-            }
-            return deliveredStale ? null : ApiResult.error(TdtuM3eStrings.get("error_generic"));
+            ApiResult<String> result = unauthorizedResult(token, expectedGen);
+            return deliveredStale && !result.unauthorized401 ? null : result;
         }
         if (!isCurrentGen(expectedGen)) {
             return deliveredStale ? null : ApiResult.error(TdtuM3eStrings.get("error_generic"));
@@ -2906,7 +2882,7 @@ public final class TdtuM3eApiClient {
             if (requireAuth) {
                 String normalized = TdtuM3eSession.normalizeBearerToken(bearerToken);
                 if (normalized == null) {
-                    return new HttpResponse(401, null, true, TdtuM3eStrings.get("error_unauthorized"));
+                    return new HttpResponse(-1, null, false, TdtuM3eStrings.get("error_unauthorized"));
                 }
                 conn.setRequestProperty("Authorization", "Bearer " + normalized);
             }
@@ -3392,24 +3368,19 @@ public final class TdtuM3eApiClient {
         return new File(dir, safeName + ".cache");
     }
 
-    private boolean handleUnauthorized(int expectedGen) {
-        boolean won;
-        synchronized (authLock) {
-            if (SESSION_GENERATION.compareAndSet(expectedGen, expectedGen + 1)) {
-                lastUnauthorizedGen = expectedGen;
-                won = true;
-            } else {
-                won = false;
-            }
-        }
-        if (won) {
-            TdtuM3eSession.clearSession(appContext);
-        }
-        return won;
+    private <T> ApiResult<T> unauthorizedResult(String token, int expectedGen) {
+        return TdtuM3eSession.invalidateUnauthorizedSession(appContext, token, expectedGen)
+                ? ApiResult.unauthorized()
+                : ApiResult.error(TdtuM3eStrings.get("error_generic"));
     }
 
-    private boolean shouldReportUnauthorized(int expectedGen) {
-        return lastUnauthorizedGen == expectedGen || !TdtuM3eSession.isLoggedInFast();
+    private <T> void deliverUnauthorized(Callback<ApiResult<T>> callback, String token, int expectedGen) {
+        ApiResult<T> result = unauthorizedResult(token, expectedGen);
+        if (result.unauthorized401) {
+            deliver(callback, result);
+        } else {
+            deliverIfGen(callback, result, expectedGen);
+        }
     }
 
     public static boolean computeMultiCallFromCache(
@@ -3589,11 +3560,11 @@ public final class TdtuM3eApiClient {
     // --- Safe unit-test helpers ---
 
     public static int getSessionGenerationForTest() {
-        return SESSION_GENERATION.get();
+        return getSessionGeneration();
     }
 
     public static void advanceSessionGenerationForTest() {
-        SESSION_GENERATION.incrementAndGet();
+        TdtuM3eSession.advanceSessionGeneration();
     }
 
     public void putMemoryCacheForTest(String key, byte[] bytes, int expectedGen) {
@@ -3607,18 +3578,8 @@ public final class TdtuM3eApiClient {
         return getMemoryCache(key) != null;
     }
 
-    public boolean handleUnauthorizedForTest(int expectedGen) {
-        return handleUnauthorized(expectedGen);
-    }
-
-    public boolean shouldReportUnauthorizedForTest(int expectedGen) {
-        return shouldReportUnauthorized(expectedGen);
-    }
-
-    public void resetUnauthorizedStateForTest() {
-        synchronized (authLock) {
-            lastUnauthorizedGen = -1;
-        }
+    public ApiResult<?> handleUnauthorizedForTest(String token, int expectedGen) {
+        return unauthorizedResult(token, expectedGen);
     }
 
     public static void resetHostCircuitForTest() {

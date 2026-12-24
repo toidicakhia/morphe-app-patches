@@ -101,6 +101,10 @@ public final class TdtuM3eSession {
     }
 
     private static final Object LOCK = new Object();
+    private static volatile int sessionGeneration;
+    // Guarded by LOCK. Keep only a fingerprint of the rejected token for concurrent 401s.
+    private static int lastUnauthorizedGen;
+    private static String lastUnauthorizedTokenFingerprint;
 
     private static volatile Context appContext;
     private static volatile String cachedToken;
@@ -237,6 +241,7 @@ public final class TdtuM3eSession {
                         }
                     }
                     explicitLoggedOut = true;
+                    lastUnauthorizedTokenFingerprint = null;
                     cachedToken = null;
                     activeTokenKey = null;
                     cachedUsername = null;
@@ -284,9 +289,13 @@ public final class TdtuM3eSession {
                         guestMode = false;
                     }
                 }
+                if (shouldClearCaches) {
+                    advanceSessionGeneration();
+                    TdtuM3eApiClient.getInstance().clearMemoryCache();
+                }
             }
             if (shouldClearCaches) {
-                clearApiAndScheduleCaches();
+                TdtuM3eApiClient.getInstance().clearDiskAndImageCaches();
             }
             return;
         }
@@ -316,9 +325,13 @@ public final class TdtuM3eSession {
                     }
                     cachedUsername = trimmed;
                 }
+                if (accountChanged) {
+                    advanceSessionGeneration();
+                    TdtuM3eApiClient.getInstance().clearMemoryCache();
+                }
             }
             if (accountChanged) {
-                clearApiAndScheduleCaches();
+                TdtuM3eApiClient.getInstance().clearDiskAndImageCaches();
             }
             return;
         }
@@ -612,9 +625,9 @@ public final class TdtuM3eSession {
             }
 
             if (accountChanged) {
-                clearApiAndScheduleCaches();
+                TdtuM3eApiClient.getInstance().clearAllCache();
             } else {
-                TdtuM3eApiClient.advanceSessionGeneration();
+                advanceSessionGeneration();
             }
         }
     }
@@ -648,51 +661,93 @@ public final class TdtuM3eSession {
         }
     }
 
-    public static void clearSession(Context context) {
-        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+    static int getSessionGeneration() {
+        return sessionGeneration;
+    }
+
+    static int advanceSessionGeneration() {
+        synchronized (LOCK) {
+            return ++sessionGeneration;
+        }
+    }
+
+    static boolean invalidateUnauthorizedSession(Context context, String requestToken, int expectedGen) {
         final int clearGen;
         synchronized (LOCK) {
-            Context ctx = resolveContext(context);
-            explicitLoggedOut = true;
-            cachedToken = null;
-            activeTokenKey = null;
-            cachedUsername = null;
-            cachedFullName = null;
-            cachedEmail = null;
-            guestMode = false;
-            clearGen = api.clearMemoryCacheAndAdvanceGen();
-            // A cache clear or a busy API worker must not delay or cancel durable sign-out.
-            SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
-            if (flutterPrefs != null) {
-                try {
-                    SharedPreferences.Editor ed = flutterPrefs.edit();
-                    for (String key : TOKEN_KEYS) {
-                        ed.remove(key);
-                    }
-                    for (String key : USERNAME_KEYS) {
-                        ed.remove(key);
-                    }
-                    for (String key : FULL_NAME_KEYS) {
-                        ed.remove(key);
-                    }
-                    for (String key : EMAIL_KEYS) {
-                        ed.remove(key);
-                    }
-                    ed.remove("flutter.is_enable_login");
-                    ed.commit();
-                } catch (Throwable ignored) {
-                }
+            if (requestToken == null) {
+                return false;
             }
-            SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
-            if (patchPrefs != null) {
-                try {
-                    patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
-                } catch (Throwable ignored) {
+            if (explicitLoggedOut && lastUnauthorizedTokenFingerprint != null
+                    && lastUnauthorizedGen == expectedGen) {
+                return lastUnauthorizedTokenFingerprint.equals(sha256HexSafe(requestToken));
+            }
+            if (sessionGeneration != expectedGen || !requestToken.equals(cachedToken)) {
+                return false;
+            }
+            clearGen = clearSessionLocked(context);
+            lastUnauthorizedGen = expectedGen;
+            lastUnauthorizedTokenFingerprint = sha256HexSafe(requestToken);
+        }
+        clearSessionDiskCache(clearGen);
+        return true;
+    }
+
+    public static void clearSession(Context context) {
+        final int clearGen;
+        synchronized (LOCK) {
+            clearGen = clearSessionLocked(context);
+        }
+        clearSessionDiskCache(clearGen);
+    }
+
+    private static int clearSessionLocked(Context context) {
+        Context ctx = resolveContext(context);
+        explicitLoggedOut = true;
+        lastUnauthorizedTokenFingerprint = null;
+        cachedToken = null;
+        activeTokenKey = null;
+        cachedUsername = null;
+        cachedFullName = null;
+        cachedEmail = null;
+        guestMode = false;
+        int clearGen = advanceSessionGeneration();
+        TdtuM3eApiClient.getInstance().clearMemoryCache();
+        // A cache clear or a busy API worker must not delay or cancel durable sign-out.
+        SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
+        if (flutterPrefs != null) {
+            try {
+                SharedPreferences.Editor ed = flutterPrefs.edit();
+                for (String key : TOKEN_KEYS) {
+                    ed.remove(key);
                 }
+                for (String key : USERNAME_KEYS) {
+                    ed.remove(key);
+                }
+                for (String key : FULL_NAME_KEYS) {
+                    ed.remove(key);
+                }
+                for (String key : EMAIL_KEYS) {
+                    ed.remove(key);
+                }
+                ed.remove("flutter.is_enable_login");
+                ed.commit();
+            } catch (Throwable ignored) {
             }
         }
+        SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
+        if (patchPrefs != null) {
+            try {
+                patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
+            } catch (Throwable ignored) {
+            }
+        }
+        return clearGen;
+    }
+
+    private static void clearSessionDiskCache(int clearGen) {
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
         api.runBackgroundTask(() -> {
-            if (TdtuM3eApiClient.isSessionGen(clearGen)) {
+            if (sessionGeneration == clearGen) {
                 api.clearDiskCache();
             }
         });
@@ -886,6 +941,7 @@ public final class TdtuM3eSession {
         synchronized (LOCK) {
             appContext = null;
             explicitLoggedOut = false;
+            lastUnauthorizedTokenFingerprint = null;
             cachedToken = null;
             activeTokenKey = null;
             cachedDeviceId = null;
@@ -911,13 +967,6 @@ public final class TdtuM3eSession {
             }
         }
         return appContext;
-    }
-
-    private static void clearApiAndScheduleCaches() {
-        try {
-            TdtuM3eApiClient.getInstance().clearAllCache();
-        } catch (Throwable ignored) {
-        }
     }
 
     private static String resolveLanguageLocked(
