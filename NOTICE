@@ -92,3 +92,15 @@ Nity Mods — Nityanantan
   friends (Ask4WaterScene), and Morphe patches (patches/shopee/).
 - Non-endorsement note: "Nity Mods" is not used as branding for this project
   and implies no affiliation or endorsement.
+
+Roveridev Patches — GabrielCR99
+-------------------------------
+- Source: https://github.com/GabrielCR99/roveridev-morphe-patches
+- License: GNU General Public License v3.0 only (GPL-3.0-only)
+- Notice: Copyright (C) 2026 roveridev
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components:
+  - Shopee signature spoof patch and extension
+    (patches/shopee/ShopeeSpoofSignaturePatch.kt,
+    patches/shared/signature/SignatureSpoof.kt,
+    extensions/extension/.../shared/signature/SignatureSpoof.java)

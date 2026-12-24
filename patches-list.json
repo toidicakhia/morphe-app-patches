@@ -9962,6 +9962,65 @@
       "options": []
     },
     {
+      "name": "Spoof signature",
+      "description": "Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee VN",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.15",
+              "versionCodes": {
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof streak",
       "description": "Shows a custom streak day count instead of the real one on the widget, profile/journal and streak ring, including offline. Set the count in Locket Extra. Display only; the server streak is unchanged.",
       "default": true,
