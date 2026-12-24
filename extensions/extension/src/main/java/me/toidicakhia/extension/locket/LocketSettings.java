@@ -283,7 +283,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting MONTHLY_REWIND = new FeatureBoolSetting("locket_extra_monthly_rewind", true,
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
-                    "Keeps the monthly recap window open throughout the month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
+                    "Shows the yearly Rewind in December and keeps the monthly recap open in every other month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
     public static final FeatureBoolSetting MOTION_PHOTO_VIDEO = new FeatureBoolSetting(
                     "locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER, "motionPhotoVideo")
             .desc(

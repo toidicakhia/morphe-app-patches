@@ -7747,7 +7747,7 @@
     },
     {
       "name": "Monthly Rewind 24/7",
-      "description": "Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart.",
+      "description": "Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart.",
       "default": true,
       "category": "History",
       "compatiblePackages": [

@@ -261,7 +261,11 @@ public final class LocketRuntime {
         if (values == null || !LocketSettings.MONTHLY_REWIND.isActive()) {
             return;
         }
-        values.put(MONTHLY_REWIND_SCHEDULE_KEY, LocketMonthlyRewind.buildScheduleJsonNow());
+        String schedule = LocketMonthlyRewind.scheduleFor(
+                values.get(MONTHLY_REWIND_SCHEDULE_KEY), java.util.Calendar.getInstance());
+        if (schedule != null) {
+            values.put(MONTHLY_REWIND_SCHEDULE_KEY, schedule);
+        }
     }
 
     public static void addBypassRecaptchaConfigConstant(Map<String, String> values) {
