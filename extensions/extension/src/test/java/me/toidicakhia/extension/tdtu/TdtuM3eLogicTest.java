@@ -48,6 +48,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eCampusScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eClassicStudentIdCard;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eExamGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eNoticesScreen;
+import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleGridRenderer;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreenKit;
 import me.toidicakhia.extension.tdtu.ui.TdtuExtraDialog;
 
@@ -1749,6 +1750,24 @@ class TdtuM3eLogicTest {
             assertEquals("Nearest", TdtuM3eStrings.get("exams_jump_short"));
         } finally {
             TdtuM3eStrings.setLanguage(prev);
+        }
+    }
+
+    @Test
+    void emptyGridSlotsStandOutFromTheBackground() {
+        for (String palette : new String[]{M3eColorScheme.SCHEME_TDTU_EXPRESSIVE,
+                M3eColorScheme.SCHEME_BOTANICAL_SAGE, M3eColorScheme.SCHEME_SUNSET_IRIS}) {
+            M3eColorScheme dark = M3eColorScheme.resolve(null, palette, M3eColorScheme.MODE_DARK, false);
+            int slot = M3eScheduleGridRenderer.slotFill(dark, false);
+            int today = M3eScheduleGridRenderer.slotFill(dark, true);
+            assertTrue(M3eColorScheme.relativeLuminance(slot)
+                    > M3eColorScheme.relativeLuminance(dark.background), palette);
+            assertTrue(M3eColorScheme.relativeLuminance(today)
+                    > M3eColorScheme.relativeLuminance(slot), palette);
+
+            M3eColorScheme light = M3eColorScheme.resolve(null, palette, M3eColorScheme.MODE_LIGHT, false);
+            assertEquals(light.surfaceContainerLowest, M3eScheduleGridRenderer.slotFill(light, false));
+            assertNotEquals(light.surfaceContainerLowest, M3eScheduleGridRenderer.slotFill(light, true));
         }
     }
 

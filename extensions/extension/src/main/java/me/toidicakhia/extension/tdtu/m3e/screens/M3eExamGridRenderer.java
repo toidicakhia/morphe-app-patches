@@ -287,14 +287,11 @@ public final class M3eExamGridRenderer {
         final View[] colBackgrounds = new View[DAYS_IN_WEEK];
         int colStroke = M3eColorScheme.withAlpha(
                 activeScheme.outlineVariant, activeScheme.isDark ? 45 : 68);
-        int normalColFill = activeScheme.surfaceContainerLowest;
-        int todayColFill = M3eColorScheme.withAlpha(
-                activeScheme.primary, activeScheme.isDark ? 20 : 14);
         int colRadius = fit ? M3eScheduleGridRenderer.COMPACT_HEADER_RADIUS_DP : M3eScheduleGridRenderer.CELL_RADIUS_DP;
 
         for (int dayIdx = 0; dayIdx < DAYS_IN_WEEK; dayIdx++) {
             View colBg = new View(ctx);
-            int fill = (dayIdx == todayIndex && dayIdx != selectedIndex) ? todayColFill : normalColFill;
+            int fill = M3eScheduleGridRenderer.slotFill(activeScheme, dayIdx == todayIndex && dayIdx != selectedIndex);
             colBg.setBackground(M3eShapes.roundedRectWithStroke(ctx, fill, colRadius, colStroke, 0.75f));
             FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(colWidths[dayIdx], totalGridH);
             cLp.leftMargin = M3eScheduleGridRenderer.colLeftOffset(colWidths, dayIdx, dayColGap);
