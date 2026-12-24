@@ -108,7 +108,7 @@ public final class TdtuM3eSession {
     // Guarded by LOCK. Request generation is process-local; the launcher binding is durable.
     private static String scheduleAccount = "guest";
     private static String scheduleAccountKey = "guest";
-    private static int scheduleListId = new java.util.Random().nextInt(Integer.MAX_VALUE);
+    private static int scheduleListId = new java.security.SecureRandom().nextInt(Integer.MAX_VALUE);
     private static SharedPreferences schedulePrefs;
     private static String savedScheduleBinding;
     private static String opaqueLoginProof;
@@ -1157,7 +1157,7 @@ public final class TdtuM3eSession {
             opaqueLoginProof = null;
             opaqueLoginAccount = null;
             scheduleAccount = scheduleAccountKey = "guest";
-            scheduleListId = new java.util.Random().nextInt(Integer.MAX_VALUE);
+            scheduleListId = new java.security.SecureRandom().nextInt(Integer.MAX_VALUE);
             ++sessionGeneration;
         }
     }

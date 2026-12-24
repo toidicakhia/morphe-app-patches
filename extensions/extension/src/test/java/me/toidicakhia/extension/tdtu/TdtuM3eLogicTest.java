@@ -61,11 +61,36 @@ class TdtuM3eLogicTest {
     }
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws Exception {
         TdtuPreferences.resetForTest();
         TdtuRuntimeConfig.resetDefaults();
         M3eMotion.expressiveMotionEnabled = true;
+        drainApiWorkers();
         TdtuM3eSession.resetForTest();
+    }
+
+    /**
+     * A sign-out queues a cache wipe that can initialize the session from that test's context.
+     * Let it finish before the reset, or the next test inherits those preferences.
+     */
+    private static void drainApiWorkers() throws Exception {
+        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
+        field.setAccessible(true);
+        java.util.concurrent.ThreadPoolExecutor workers =
+                (java.util.concurrent.ThreadPoolExecutor) field.get(TdtuM3eApiClient.getInstance());
+        int size = workers.getCorePoolSize();
+        // The queue is FIFO: once every worker waits here, everything queued earlier is done.
+        java.util.concurrent.CyclicBarrier idle = new java.util.concurrent.CyclicBarrier(size + 1);
+        for (int i = 0; i < size; i++) {
+            workers.execute(() -> {
+                try {
+                    idle.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Exception ignored) {
+                    // The test thread reports the broken barrier.
+                }
+            });
+        }
+        idle.await(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private static void assertContrastAtLeast(double minRatio, int fg, int bg, String label) {
