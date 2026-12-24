@@ -1385,6 +1385,18 @@ internal object LocketSendViewModelInitFingerprint : Fingerprint(
 )
 
 /**
+ * Collector that replaces the Send ViewModel's caption sections (`La5e.q`) in 2.6.2 (`Lk2e.d`).
+ * Its `List` branch is the only place Locket writes sections, on every catalog emission.
+ * Anchored on the state copy mask that replaces only the sections and the selected caption.
+ */
+internal object LocketSendCaptionSectionsCollectorFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/Object;", "L"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(literal(0x39ffff)),
+)
+
+/**
  * Compose `VerticalPager` wrapper in 2.5.2 (`Lju7.f`). Called by only two sites in the APK:
  * `"home-vertical-pager"` (`Lqt7.f`, passing `Lgu7` in `p8` with `(p15 & 0x800) == 0`) and
  * `"history-viewer-pager"` (`Lao7.a`, passing `null` with `(p15 & 0x800) != 0`).

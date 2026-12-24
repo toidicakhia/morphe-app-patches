@@ -243,20 +243,11 @@ public final class LocketCaptionPresets {
                 return false;
             }
 
-            Object newCustomSection = null;
-            if (!LocketSettings.isPaused() && LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
-                String effective = resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
-                List<CustomCard> cards = parseCustomCards(effective);
-                if (!cards.isEmpty()) {
-                    newCustomSection = buildNativeCustomSection(cards);
-                    if (newCustomSection == null) {
-                        return false;
-                    }
-                }
+            List<Object> updatedSections = mergeCustomSection(existingSections,
+                    LocketCaptionPresets::buildNativeCustomSection, LocketCaptionPresets::readNativeSectionTitle);
+            if (updatedSections == null) {
+                return false;
             }
-
-            List<Object> updatedSections = replaceCustomSectionInList(existingSections,
-                    LocketCaptionPresets::readNativeSectionTitle, newCustomSection);
 
             Object selectedObj = readField(currentState, "r");
             String currentSelected = selectedObj instanceof String ? (String) selectedObj : null;
@@ -271,6 +262,46 @@ public final class LocketCaptionPresets {
             LocketLogger.w(LOG_TAG, "Failed to push live custom captions to SendViewModel", error);
             return false;
         }
+    }
+
+    /**
+     * Hooked where Locket stores each caption section list it emits, so the list always carries
+     * the currently saved cards. Returns {@code sections} unchanged when they cannot be merged.
+     */
+    public static List<?> mergeCustomSection(List<?> sections) {
+        if (sections == null || sections.isEmpty()) {
+            return sections;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object> existing = (List<Object>) sections;
+            List<Object> merged = mergeCustomSection(existing,
+                    LocketCaptionPresets::buildNativeCustomSection, LocketCaptionPresets::readNativeSectionTitle);
+            return merged == null ? sections : merged;
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to merge custom captions into emitted sections", error);
+            return sections;
+        }
+    }
+
+    /**
+     * Returns {@code existing} with its custom section rebuilt from current settings, or
+     * {@code null} when saved cards exist but the section could not be built.
+     */
+    static List<Object> mergeCustomSection(List<Object> existing,
+            Function<List<CustomCard>, Object> sectionBuilder, Function<Object, String> titleFn) {
+        Object newCustomSection = null;
+        if (!LocketSettings.isPaused() && LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
+            String effective = resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
+            List<CustomCard> cards = parseCustomCards(effective);
+            if (!cards.isEmpty()) {
+                newCustomSection = sectionBuilder.apply(cards);
+                if (newCustomSection == null) {
+                    return null;
+                }
+            }
+        }
+        return replaceCustomSectionInList(existing, titleFn, newCustomSection);
     }
 
     private static Object buildNativeCustomSection(List<CustomCard> cards) {
