@@ -943,6 +943,89 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void storedUsernameDoesNotScopeOpaqueTokenFromAnotherAccount() throws Exception {
+        String jwtA = makeTestJwt("{\"sub\":\"student-a\"}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        flutterPrefs.edit().putString("flutter.token", jwtA).putString("flutter.username", "student-a").commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot a = api.loadScheduleSnapshot(false, false);
+
+        flutterPrefs.edit().remove("flutter.token").commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.token", "opaque-b");
+        TdtuM3eApiClient.ScheduleSnapshot b = api.loadScheduleSnapshot(false, false);
+        assertTrue(b.signedIn);
+        assertTrue(b.account.startsWith("t_"));
+        assertNotEquals(a.account, b.account);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+
+        flutterPrefs.edit().putString("flutter.token", "opaque-b").commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertEquals(b.account, api.loadScheduleSnapshot(false, false).account);
+        assertTrue(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+    }
+
+    @Test
+    void launcherBindingSurvivesRestartOnlyUntilTheAccountChanges() throws Exception {
+        String jwtA = makeTestJwt("{\"sub\":\"student-a\"}");
+        String jwtB = makeTestJwt("{\"sub\":\"student-b\"}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        flutterPrefs.edit().putString("flutter.token", jwtA).commit();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot a = api.loadScheduleSnapshot(false, false);
+
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot restarted = api.loadScheduleSnapshot(false, false, a.listIdentity);
+        assertTrue(restarted.signedIn);
+        assertEquals(a.listStableId, restarted.listStableId);
+
+        flutterPrefs.edit().putString("flutter.token", jwtB).commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+        TdtuM3eApiClient.ScheduleSnapshot b = api.loadScheduleSnapshot(false, false);
+        assertTrue(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+
+        flutterPrefs.edit().putString("flutter.token", jwtA).commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot returned = api.loadScheduleSnapshot(false, false);
+        assertEquals(a.account, returned.account);
+        assertNotEquals(a.listStableId, returned.listStableId);
+        assertFalse(api.loadScheduleSnapshot(false, false, a.listIdentity).signedIn);
+        assertFalse(api.loadScheduleSnapshot(false, false, b.listIdentity).signedIn);
+    }
+
+    @Test
+    void explicitOpaqueLoginKeepsEstablishedAccountAfterRestart() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.saveLoginSession(context, "opaque-b", "student-b", null, null, "device");
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        TdtuM3eApiClient.ScheduleSnapshot established = api.loadScheduleSnapshot(false, false);
+        assertTrue(established.account.startsWith("u_"));
+
+        flutterPrefs.edit().putString("flutter.username", "student-a").commit();
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        TdtuM3eApiClient.ScheduleSnapshot restored = api.loadScheduleSnapshot(false, false, established.listIdentity);
+        assertTrue(restored.signedIn);
+        assertEquals(established.account, restored.account);
+    }
+
+    @Test
     void sessionExplicitLogoutTombstonePreventsStaleDiskResurrectionAndCrossAccountSwitchScopesToNewSubject() throws Exception {
         String jwtA = makeTestJwt("{\"userID\":\"523H0001\",\"exp\":1800000001}");
         String jwtB = makeTestJwt("{\"userID\":\"52200002\",\"exp\":1800000999}");

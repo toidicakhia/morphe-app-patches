@@ -104,9 +104,15 @@ public final class TdtuM3eSession {
 
     private static final Object LOCK = new Object();
     private static volatile int sessionGeneration;
-    // Distinct from request generation: a manual cache clear must not replace a launcher list.
+    private static final String PREF_SCHEDULE_BINDING = "m3e_schedule_binding";
+    // Guarded by LOCK. Request generation is process-local; the launcher binding is durable.
     private static String scheduleAccount = "guest";
+    private static String scheduleAccountKey = "guest";
     private static int scheduleListId = new java.util.Random().nextInt(Integer.MAX_VALUE);
+    private static SharedPreferences schedulePrefs;
+    private static String savedScheduleBinding;
+    private static String opaqueLoginProof;
+    private static String opaqueLoginAccount;
     private static boolean initialized;
 
     static final class ScheduleScope {
@@ -159,16 +165,61 @@ public final class TdtuM3eSession {
         }
     }
 
-    // Caller holds LOCK. Bump both guards on every real account boundary, including A -> B -> A.
-    private static boolean updateScheduleAccountLocked() {
-        String account = accountScopeLocked();
-        if (scheduleAccount.equals(account)) {
-            return false;
+    // Only the session lock orders binding reads/writes. Never acquire API or widget locks here.
+    private static void restoreScheduleBindingLocked() {
+        if (schedulePrefs != null || appContext == null) {
+            return;
         }
-        scheduleAccount = account;
-        scheduleListId = (scheduleListId + 1) & Integer.MAX_VALUE;
-        ++sessionGeneration;
-        return true;
+        schedulePrefs = safePrefs(appContext, PATCH_PREFS_NAME);
+        String saved = readStringSafe(schedulePrefs, PREF_SCHEDULE_BINDING);
+        if (saved == null) {
+            return;
+        }
+        String[] fields = saved.split(":", -1);
+        if (fields.length != 3) {
+            return;
+        }
+        try {
+            int id = Integer.parseInt(fields[0]);
+            if (id >= 0) {
+                scheduleListId = id;
+                scheduleAccountKey = fields[1];
+                savedScheduleBinding = saved;
+                if (scheduleAccountKey.startsWith("u_") && !fields[2].isEmpty()) {
+                    opaqueLoginProof = fields[2];
+                    opaqueLoginAccount = scheduleAccountKey;
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            // Invalid persisted binding: start with a fresh list ID.
+        }
+    }
+
+    // Caller holds LOCK. Compare with the durable account even on a cold sign-out or switch.
+    private static boolean updateScheduleAccountLocked() {
+        restoreScheduleBindingLocked();
+        String account = accountScopeLocked();
+        // The launcher and preferences never receive a bearer token. Keep only a digest of the
+        // opaque cache scope in the durable record, plus proof for an explicit opaque login.
+        String key = account.startsWith("t_") ? "t_" + sha256HexSafe(account) : account;
+        boolean replace = !scheduleAccountKey.equals(key);
+        boolean changed = replace || !scheduleAccount.equals(account);
+        if (replace) {
+            scheduleListId = (scheduleListId + 1) & Integer.MAX_VALUE;
+            scheduleAccountKey = key;
+        }
+        if (changed) {
+            scheduleAccount = account;
+            ++sessionGeneration;
+        }
+        if (schedulePrefs != null) {
+            String binding = scheduleListId + ":" + key + ':' + (opaqueLoginProof == null ? "" : opaqueLoginProof);
+            if (!binding.equals(savedScheduleBinding)
+                    && schedulePrefs.edit().putString(PREF_SCHEDULE_BINDING, binding).commit()) {
+                savedScheduleBinding = binding;
+            }
+        }
+        return changed;
     }
 
     private static void redrawScheduleWidgets() {
@@ -632,6 +683,11 @@ public final class TdtuM3eSession {
             String previousToken = cachedToken;
             String prevSub = extractJwtSubject(previousToken);
             String nextSub = extractJwtSubject(normalizedToken);
+            restoreScheduleBindingLocked();
+            if (normalizedToken != null && isBlank(nextSub) && !safeUser.isEmpty()) {
+                opaqueLoginProof = sha256HexSafe(opaqueCacheScope(normalizedToken));
+                opaqueLoginAccount = usernameCacheScope(safeUser);
+            }
             boolean subChanged = !isBlank(nextSub) && (
                     (!isBlank(prevSub) && !prevSub.equalsIgnoreCase(nextSub))
                     || (!previousUser.isEmpty() && !previousUser.equalsIgnoreCase(nextSub))
@@ -911,13 +967,25 @@ public final class TdtuM3eSession {
     }
 
     private static String accountScopeLocked() {
-        if (isBlank(cachedToken)) {
-            return "guest";
-        }
         String subject = extractJwtSubject(cachedToken);
-        String user = !isBlank(subject) ? subject : cachedUsername;
-        return !isBlank(user) ? "u_" + shortHash16(user.toLowerCase(Locale.US))
-                : "t_" + shortHash16(cachedToken);
+        String opaqueScope = cachedToken != null && isBlank(subject) ? opaqueCacheScope(cachedToken) : null;
+        if (opaqueScope != null && opaqueLoginProof != null
+                && opaqueLoginProof.equals(sha256HexSafe(opaqueScope))) {
+            return opaqueLoginAccount;
+        }
+        // Flutter's separately stored username may belong to the prior token. Only a JWT
+        // subject or the username supplied with a successful native login establishes identity.
+        opaqueLoginProof = null;
+        opaqueLoginAccount = null;
+        return !isBlank(subject) ? usernameCacheScope(subject) : opaqueScope != null ? opaqueScope : "guest";
+    }
+
+    private static String opaqueCacheScope(String token) {
+        return "t_" + sha256HexSafe(token);
+    }
+
+    private static String usernameCacheScope(String username) {
+        return "u_" + shortHash16(username.toLowerCase(Locale.US));
     }
 
     private static String shortHash16(String input) {
@@ -1065,7 +1133,13 @@ public final class TdtuM3eSession {
             guestMode = false;
             cachedLanguage = TdtuM3eStrings.LANG_VI;
             TdtuM3eStrings.setLanguage(TdtuM3eStrings.LANG_VI);
-            updateScheduleAccountLocked();
+            schedulePrefs = null;
+            savedScheduleBinding = null;
+            opaqueLoginProof = null;
+            opaqueLoginAccount = null;
+            scheduleAccount = scheduleAccountKey = "guest";
+            scheduleListId = new java.util.Random().nextInt(Integer.MAX_VALUE);
+            ++sessionGeneration;
         }
     }
 
