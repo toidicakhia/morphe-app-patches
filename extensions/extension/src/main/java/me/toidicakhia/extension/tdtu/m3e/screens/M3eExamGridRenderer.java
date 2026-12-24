@@ -20,8 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.tdtu.m3e.M3eColorScheme;
 import me.toidicakhia.extension.tdtu.m3e.M3eComponents;
@@ -59,8 +57,6 @@ public final class M3eExamGridRenderer {
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final float PAST_EXAM_ALPHA = 0.72f;
-    private static final Pattern TIME_HM_PATTERN =
-            Pattern.compile("(\\d{1,2})\\s*[:hHgG]\\s*(\\d{2})");
 
     private static final String EN_DASH = M3eScheduleGridRenderer.EN_DASH;
 
@@ -823,32 +819,12 @@ public final class M3eExamGridRenderer {
         return -1;
     }
 
-    static int parseMinutesOfDay(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return -1;
-        }
-        Matcher m = TIME_HM_PATTERN.matcher(raw.trim());
-        if (!m.find()) {
-            return -1;
-        }
-        try {
-            int hour = Integer.parseInt(m.group(1));
-            int minute = Integer.parseInt(m.group(2));
-            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-                return -1;
-            }
-            return hour * 60 + minute;
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
-    }
-
     static int parseExamEndMinutes(TdtuM3eModels.ExamItem exam) {
         if (exam == null) {
             return -1;
         }
-        int start = parseMinutesOfDay(exam.startTime);
-        int end = parseMinutesOfDay(exam.endTime);
+        int start = TdtuM3eModels.parseMinutesOfDay(exam.startTime);
+        int end = TdtuM3eModels.parseMinutesOfDay(exam.endTime);
         if (end >= 0 && (start < 0 || end > start)) {
             return end;
         }

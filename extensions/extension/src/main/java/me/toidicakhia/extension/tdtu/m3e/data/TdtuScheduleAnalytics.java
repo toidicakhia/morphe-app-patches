@@ -1,5 +1,7 @@
 package me.toidicakhia.extension.tdtu.m3e.data;
 
+import static me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.parseMinutesOfDay;
+
 import static me.toidicakhia.extension.tdtu.m3e.data.TdtuText.isBlank;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,8 +42,6 @@ public final class TdtuScheduleAnalytics {
             Pattern.compile("^(?:phong|p\\.|room)\\s+", Pattern.CASE_INSENSITIVE);
     private static final Pattern ROOM_CODE_PATTERN =
             Pattern.compile("^([A-Za-z])[\\s._-]?(\\d{3,4})(?:$|[^0-9].*)");
-    private static final Pattern TIME_HM_PATTERN =
-            Pattern.compile("(\\d{1,2})\\s*[:hHgG]\\s*(\\d{2})");
     private static final Pattern COLOR_KEY_PATTERN =
             Pattern.compile("^[A-Za-z0-9._-]+$");
     private static final Pattern SECOND_FINAL_PATTERN =
@@ -1376,26 +1376,6 @@ public final class TdtuScheduleAnalytics {
             end = start + exam.durationMin;
         }
         return end > start ? new int[]{start, end} : null;
-    }
-
-    private static int parseMinutesOfDay(String raw) {
-        if (isBlank(raw)) {
-            return -1;
-        }
-        Matcher m = TIME_HM_PATTERN.matcher(raw.trim());
-        if (!m.find()) {
-            return -1;
-        }
-        try {
-            int hour = Integer.parseInt(m.group(1));
-            int minute = Integer.parseInt(m.group(2));
-            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-                return -1;
-            }
-            return hour * 60 + minute;
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
     }
 
     private static String formatMinutesHm(int totalMinutes) {

@@ -940,6 +940,47 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void signOutRemovesStoredCredentialsEvenWhenApiWorkersAreBusy() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.id_token", "old-token")
+                .putBoolean("flutter.is_enable_login", true).apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        Field field = TdtuM3eApiClient.class.getDeclaredField("executor");
+        field.setAccessible(true);
+        java.util.concurrent.ThreadPoolExecutor executor =
+                (java.util.concurrent.ThreadPoolExecutor) field.get(api);
+        java.util.concurrent.CountDownLatch started =
+                new java.util.concurrent.CountDownLatch(executor.getCorePoolSize());
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        try {
+            for (int i = 0; i < executor.getCorePoolSize(); i++) {
+                executor.execute(() -> {
+                    started.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
+            assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            TdtuM3eSession.clearSession(context);
+            api.clearAllCache(); // The host does this immediately after explicit sign-out.
+            TdtuM3eSession.resetForTest(); // Simulate process restart with the same preferences.
+            TdtuM3eSession.init(context);
+            assertNull(TdtuM3eSession.getToken());
+            assertFalse(flutterPrefs.contains("flutter.is_enable_login"));
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
     void apiClientPutMemoryCacheRespectsSessionGenerationBump() {
         TdtuM3eApiClient client = TdtuM3eApiClient.getInstance();
         client.clearAllCache();

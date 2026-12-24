@@ -649,9 +649,10 @@ public final class TdtuM3eSession {
     }
 
     public static void clearSession(Context context) {
-        final Context ctx;
+        TdtuM3eApiClient api = TdtuM3eApiClient.getInstance();
+        final int clearGen;
         synchronized (LOCK) {
-            ctx = resolveContext(context);
+            Context ctx = resolveContext(context);
             explicitLoggedOut = true;
             cachedToken = null;
             activeTokenKey = null;
@@ -659,53 +660,42 @@ public final class TdtuM3eSession {
             cachedFullName = null;
             cachedEmail = null;
             guestMode = false;
-        }
-
-        final int clearGen = TdtuM3eApiClient.getInstance().clearMemoryCacheAndAdvanceGen();
-        TdtuM3eApiClient.getInstance().runBackgroundTask(new Runnable() {
-            @Override
-            public void run() {
-                if (ctx != null && isStillLoggedOutAtGen(clearGen)) {
-                    SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
-                    if (flutterPrefs != null) {
-                        try {
-                            SharedPreferences.Editor ed = flutterPrefs.edit();
-                            for (String key : TOKEN_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : USERNAME_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : FULL_NAME_KEYS) {
-                                ed.remove(key);
-                            }
-                            for (String key : EMAIL_KEYS) {
-                                ed.remove(key);
-                            }
-                            ed.remove("flutter.is_enable_login");
-                            ed.commit();
-                        } catch (Throwable ignored) {
-                        }
+            clearGen = api.clearMemoryCacheAndAdvanceGen();
+            // A cache clear or a busy API worker must not delay or cancel durable sign-out.
+            SharedPreferences flutterPrefs = safePrefs(ctx, FLUTTER_PREFS_NAME);
+            if (flutterPrefs != null) {
+                try {
+                    SharedPreferences.Editor ed = flutterPrefs.edit();
+                    for (String key : TOKEN_KEYS) {
+                        ed.remove(key);
                     }
-                    SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
-                    if (patchPrefs != null) {
-                        try {
-                            patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
-                        } catch (Throwable ignored) {
-                        }
+                    for (String key : USERNAME_KEYS) {
+                        ed.remove(key);
                     }
-                }
-                if (TdtuM3eApiClient.isSessionGen(clearGen)) {
-                    TdtuM3eApiClient.getInstance().clearDiskCache();
+                    for (String key : FULL_NAME_KEYS) {
+                        ed.remove(key);
+                    }
+                    for (String key : EMAIL_KEYS) {
+                        ed.remove(key);
+                    }
+                    ed.remove("flutter.is_enable_login");
+                    ed.commit();
+                } catch (Throwable ignored) {
                 }
             }
-        });
-    }
-
-    private static boolean isStillLoggedOutAtGen(int clearGen) {
-        synchronized (LOCK) {
-            return explicitLoggedOut && TdtuM3eApiClient.isSessionGen(clearGen);
+            SharedPreferences patchPrefs = safePrefs(ctx, PATCH_PREFS_NAME);
+            if (patchPrefs != null) {
+                try {
+                    patchPrefs.edit().putBoolean(PREF_M3E_GUEST_MODE, false).apply();
+                } catch (Throwable ignored) {
+                }
+            }
         }
+        api.runBackgroundTask(() -> {
+            if (TdtuM3eApiClient.isSessionGen(clearGen)) {
+                api.clearDiskCache();
+            }
+        });
     }
 
     public static String getLanguage(Context context) {
