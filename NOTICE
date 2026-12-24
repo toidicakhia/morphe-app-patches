@@ -104,3 +104,23 @@ Roveridev Patches — GabrielCR99
     (patches/shopee/ShopeeSpoofSignaturePatch.kt,
     patches/shared/signature/SignatureSpoof.kt,
     extensions/extension/.../shared/signature/SignatureSpoof.java)
+
+Calendula by Jean-Luc Makiola
+-----------------------------
+- Source: https://codeberg.org/jlmakiola/calendula
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later) with
+  additional terms under GPL-3.0 §7
+- Notice: Copyright (C) 2026 Jean-Luc Makiola
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components: TDTU Student home screen widgets
+  (extensions/extension/.../tdtu/widget/, patches/tdtu/ui/TdtuHomeWidgetsPatch):
+  the widget set, per-widget options, and row and countdown rules,
+  reimplemented in Java for TDTU.
+- Additional GPL-3.0 §7(b)/(c)/(e) terms: The attribution "Calendula by
+  Jean-Luc Makiola" and copyright notices are preserved in source and in-app
+  About credits, modified versions must be marked as different from the
+  original, and no trademark rights to the names "Calendula", "Agendula" or
+  "floret", or their logos, are granted. Full terms: NOTICE in Calendula's
+  repository (https://codeberg.org/jlmakiola/calendula/src/branch/main/NOTICE).
+- Non-endorsement note: "Calendula" is not used as branding for this project
+  and implies no affiliation with or endorsement by Jean-Luc Makiola.
