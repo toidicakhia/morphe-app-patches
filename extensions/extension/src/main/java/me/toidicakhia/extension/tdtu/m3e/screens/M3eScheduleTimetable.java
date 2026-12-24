@@ -205,7 +205,8 @@ final class M3eScheduleTimetable {
         }
     }
 
-    private void onTermPicked(String pickedValue, boolean isExamRow) {
+    void onTermPicked(String pickedValue, boolean isExamRow) {
+        self.widgetTimetableDateIso = null;
         self.widgetExamDateIso = null;
         if (M3eScheduleScreen.TERM_AUTO_VALUE.equals(pickedValue)) {
             self.manualTermOverride = false;
@@ -552,7 +553,10 @@ final class M3eScheduleTimetable {
         if (shifted != null) {
             self.selectedDateIso = shifted;
             self.fsScrollY = 0;
-            self.loader.syncActiveWeekToSelectedDate();
+            // No snapping into the term: that could move against the arrow.
+            self.activeWeekIndex = self.bundle == null
+                    ? -1
+                    : TdtuM3eModels.findWeekIndexForDate(self.bundle.weeks, shifted);
             self.renderBody(deltaWeeks >= 0 ? M3eScheduleScreen.ANIM_WEEK_NEXT : M3eScheduleScreen.ANIM_WEEK_PREV);
             if (self.gridFullscreen) {
                 self.fullscreenGrid.renderFullscreenOverlay();

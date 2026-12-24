@@ -601,7 +601,7 @@ public final class TdtuScheduleAnalytics {
                 List<TdtuM3eModels.ExamItem> datelessExams,
                 List<TdtuM3eModels.ExamItem> untimedExams
         ) {
-            this.untimedExams = untimedExams;
+            this.untimedExams = Collections.unmodifiableList(new ArrayList<>(untimedExams));
             this.dayIsos = dayIsos != null
                     ? Collections.unmodifiableList(new ArrayList<>(dayIsos))
                     : Collections.emptyList();

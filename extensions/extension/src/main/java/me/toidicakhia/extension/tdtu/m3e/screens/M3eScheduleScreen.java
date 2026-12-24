@@ -184,6 +184,8 @@ public final class M3eScheduleScreen implements M3eScreen {
     int activeWeekIndex = -1;
     String selectedDateIso;
     String widgetTimetableDateIso;
+    /** Shows the opened day's cancelled classes despite Hide absent, until that chip is used. */
+    boolean widgetShowCancelled;
 
     List<TdtuM3eModels.TermData> examTerms = new ArrayList<>();
     TdtuM3eModels.TermData activeExamTerm;
@@ -374,6 +376,7 @@ public final class M3eScheduleScreen implements M3eScreen {
             examGridAnimateEntrance = true;
         } else {
             widgetTimetableDateIso = iso;
+            widgetShowCancelled = true;
             selectedDateIso = iso;
             agendaAllWeek = false;
             loader.syncActiveWeekToSelectedDate();
@@ -1075,7 +1078,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (item == null) {
             return false;
         }
-        boolean openedDay = widgetTimetableDateIso != null && !agendaAllWeek
+        boolean openedDay = widgetShowCancelled && widgetTimetableDateIso != null && !agendaAllWeek
                 && widgetTimetableDateIso.equals(selectedDateIso)
                 && widgetTimetableDateIso.equals(item.dateIso);
         if (hideAbsent && !openedDay && "absent".equalsIgnoreCase(item.status)) {

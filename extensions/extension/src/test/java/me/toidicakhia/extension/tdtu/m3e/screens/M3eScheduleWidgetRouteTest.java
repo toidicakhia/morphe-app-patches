@@ -2,6 +2,7 @@ package me.toidicakhia.extension.tdtu.m3e.screens;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.ExamItem;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuScheduleAnalytics;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.ScheduleClassItem;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TermData;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.TimetableBundle;
 import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels.WeekData;
 
@@ -86,6 +88,58 @@ class M3eScheduleWidgetRouteTest {
     }
 
     @Test
+    void hideAbsentChipEndsOnlyTheCancelledExceptionNotTheOpenedDay() {
+        M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
+        screen.bundle = bundle("2098-12-15", "2098-12-21");
+        screen.openDate(OPENED, false);
+
+        screen.header.toggleHideAbsent(); // on
+        screen.loader.syncActiveWeekToSelectedDate();
+
+        assertEquals(OPENED, screen.selectedDateIso);
+        assertEquals(-1, screen.activeWeekIndex);
+        assertFalse(screen.passesClassFilters(cancelled(OPENED), Set.of(), Map.of()));
+    }
+
+    @Test
+    void pickingATermReleasesTheOpenedDay() {
+        for (String picked : List.of("0", M3eScheduleScreen.TERM_AUTO_VALUE)) {
+            M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
+            screen.terms = new ArrayList<>(List.of(new TermData("1", "2098", "Term", false)));
+            screen.openDate(OPENED, false);
+
+            screen.timetable.onTermPicked(picked, false);
+            screen.bundle = bundle("2098-12-15", "2098-12-21");
+            screen.loader.syncActiveWeekToSelectedDate();
+
+            assertEquals(0, screen.activeWeekIndex, picked);
+        }
+    }
+
+    @Test
+    void weekArrowsFromAnUnmatchedDayMoveSevenDays() {
+        M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
+        screen.bundle = bundle("2098-12-15", "2098-12-21");
+        screen.openDate(OPENED, false);
+
+        screen.timetable.shiftWeek(1);
+
+        assertEquals("2099-01-21", screen.selectedDateIso);
+        assertEquals(-1, screen.activeWeekIndex);
+    }
+
+    @Test
+    void loadedExamsOfANewTermKeepTheOpenedDay() {
+        M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
+        screen.openDate(OPENED, true);
+
+        screen.loader.applyExams(List.of(exam("2098-12-15", "08:00", 60)));
+
+        assertEquals(OPENED, screen.selectedExamDateIso);
+        assertEquals("2099-01-12", screen.examWeekMondayIso);
+    }
+
+    @Test
     void gridLayoutKeepsDatedExamsWithoutAPlottableTime() {
         ExamItem untimed = exam(OPENED, "", 60);
         ExamItem noEnd = exam(OPENED, "08:00", 0);
@@ -95,6 +149,7 @@ class M3eScheduleWidgetRouteTest {
         assertEquals(List.of(untimed, noEnd), layout.untimedExams);
         assertEquals(1, layout.blocks.size());
         assertTrue(layout.datelessExams.isEmpty());
+        assertThrows(UnsupportedOperationException.class, () -> layout.untimedExams.clear());
     }
 
     private static TimetableBundle bundle(String start, String end) {
