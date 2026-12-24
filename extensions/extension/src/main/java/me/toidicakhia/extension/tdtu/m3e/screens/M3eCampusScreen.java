@@ -772,6 +772,22 @@ public final class M3eCampusScreen implements M3eScreen {
         subContainer.setVisibility(View.GONE);
     }
 
+    static boolean needsWebViewRestore(int mode, boolean hasPortal, boolean hasHandbook) {
+        return (mode == MODE_WEBVIEW && !hasPortal) || (mode == MODE_HANDBOOK && !hasHandbook);
+    }
+
+    /** Rebuilds a portal or handbook WebView released while the tab was hidden without detaching. */
+    public void restoreWebViewIfDestroyed() {
+        if (root == null || !needsWebViewRestore(mode, portalWebView != null, handbookWebView != null)) {
+            return;
+        }
+        if (mode == MODE_WEBVIEW) {
+            portalView.renderWebViewSubScreen();
+        } else {
+            handbookView.renderHandbook();
+        }
+    }
+
     public void releaseTransientState() {
         studentIdView.stopQrTimer();
         drlRenderer.cancelHeroAnimator();

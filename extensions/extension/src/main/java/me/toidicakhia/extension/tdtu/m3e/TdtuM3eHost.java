@@ -1977,7 +1977,20 @@ public final class TdtuM3eHost {
             syncAdaptiveNavigation(true);
             syncQrOverlayAccessibility();
             updateToastBottomMargin(hide);
+            // Posted: this also runs mid-navigation, before the destination sub-screen is chosen.
+            getMainHandler().removeCallbacks(restoreCampusWebView);
+            getMainHandler().post(restoreCampusWebView);
         }
+
+        private final Runnable restoreCampusWebView = new Runnable() {
+            @Override
+            public void run() {
+                if (!destroyed && expressiveVisible && !loginVisible
+                        && currentTab == TAB_ME && !isQrScannerOpen()) {
+                    campusScreen.restoreWebViewIfDestroyed();
+                }
+            }
+        };
 
         private void syncQrOverlayAccessibility() {
             int target = isQrScannerOpen()
