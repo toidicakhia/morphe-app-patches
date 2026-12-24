@@ -21,7 +21,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * a release build tag.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk16/c;",
+    definingClass = "Lk14/d;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -46,18 +46,18 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
  * The patch answers with clean values for these cases only; every other
  * case runs the stock probe.
  */
-private object DeviceSignalsFingerprint : Fingerprint(definingClass = "Ld44/g1;", name = "invoke",
+private object DeviceSignalsFingerprint : Fingerprint(definingClass = "Ld42/fp;", name = "invoke",
     parameters = emptyList(), returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("adb_enabled"))
 
 /**
- * Companion signal lambdas. Byte cases 23 = su binary present, 24 = qemu
- * emulator artefacts present, 25 = debugger connected. Cases are answered
+ * Companion signal lambdas. Byte cases 0 = su binary present, 1 = qemu
+ * emulator artefacts present, 2 = debugger connected. Cases are answered
  * clean (false); the remaining identity probes (Build fields, CPU info,
  * codecs) keep their real values.
  */
 private object BuildSignalsFingerprint : Fingerprint(
-    definingClass = "Lh43/b8;",
+    definingClass = "Lh46/n;",
     name = "invoke",
     parameters = emptyList(),
     returnType = "Ljava/lang/Object;",
@@ -69,18 +69,18 @@ private object BuildSignalsFingerprint : Fingerprint(
 )
 
 /**
- * Signal lambda branch: runs raw `getprop` (dispatched as byte case 9).
+ * Signal lambda branch: runs raw `getprop` (dispatched as byte case 16).
  * Answered null.
  */
-private object GetpropDumpFingerprint : Fingerprint(definingClass = "Lh48/p;", name = "invoke",
+private object GetpropDumpFingerprint : Fingerprint(definingClass = "Lh46/n;", name = "invoke",
     parameters = emptyList(), returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("getprop"))
 
 /**
- * Shell-dump companion lambda: byte case 10 runs raw `service list`.
+ * Shell-dump companion lambda: byte case 17 runs raw `service list`.
  * Answered null.
  */
-private object ServiceListDumpFingerprint : Fingerprint(definingClass = "Lh48/p;", name = "invoke",
+private object ServiceListDumpFingerprint : Fingerprint(definingClass = "Lh46/n;", name = "invoke",
     parameters = emptyList(), returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("service", "list"))
 
@@ -98,7 +98,7 @@ private fun fakeBooleanReturnSmali(owner: String, field: String, case: Int, valu
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq06/b9;->CG:Lq06/b9;
+        sget-object v0, Lq04/b8;->CG:Lq04/b8;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;
@@ -125,15 +125,15 @@ private fun deviceSignalsSmali(owner: String): String =
 
 private fun buildSignalsSmali(owner: String): String =
     """
-        ${fakeBooleanReturnSmali(owner, "CG", 23, false, "su")}
-        ${fakeBooleanReturnSmali(owner, "CG", 24, false, "qemu")}
-        ${fakeBooleanReturnSmali(owner, "CG", 25, false, "debugger")}
+        ${fakeBooleanReturnSmali(owner, "CG", 0, false, "su")}
+        ${fakeBooleanReturnSmali(owner, "CG", 1, false, "qemu")}
+        ${fakeBooleanReturnSmali(owner, "CG", 2, false, "debugger")}
     """.trimIndent()
 
 private fun getpropDumpSmali(owner: String): String =
     """
         iget-byte v0, p0, $owner->CG:B
-        const/16 v1, 0x9
+        const/16 v1, 0x10
         if-ne v0, v1, :not_getprop
         const/4 v0, 0x0
         return-object v0
@@ -143,7 +143,7 @@ private fun getpropDumpSmali(owner: String): String =
 private fun serviceListDumpSmali(owner: String): String =
     """
         iget-byte v0, p0, $owner->CG:B
-        const/16 v1, 0xa
+        const/16 v1, 0x11
         if-ne v0, v1, :not_services
         const/4 v0, 0x0
         return-object v0
