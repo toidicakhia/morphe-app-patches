@@ -42,6 +42,7 @@ public final class LocketRuntime {
     private static final String STREAK_CONFIG_KEY = "streak_config";
     private static final String ACCOUNT_DATA_EXPORT_KEY = "android_user_data_export_enabled";
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
+    private static final String REWIND_EVENT_KEY = "widget_rewind_event";
     private static final String RECAPTCHA_DISABLED_ACTIONS_KEY = "android_recaptcha_disabled_actions";
 
     /** Native 2.2.3 action names corresponding to Akira's five Hermes gates. */
@@ -261,7 +262,14 @@ public final class LocketRuntime {
         if (values == null || !LocketSettings.MONTHLY_REWIND.isActive()) {
             return;
         }
-        values.put(MONTHLY_REWIND_SCHEDULE_KEY, LocketMonthlyRewind.buildScheduleJsonNow());
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        if (LocketMonthlyRewind.isLastYearsEvent(values.get(REWIND_EVENT_KEY), now)) {
+            values.remove(REWIND_EVENT_KEY);
+        }
+        String schedule = LocketMonthlyRewind.scheduleFor(values.get(MONTHLY_REWIND_SCHEDULE_KEY), now);
+        if (schedule != null) {
+            values.put(MONTHLY_REWIND_SCHEDULE_KEY, schedule);
+        }
     }
 
     public static void addBypassRecaptchaConfigConstant(Map<String, String> values) {

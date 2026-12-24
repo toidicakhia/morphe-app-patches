@@ -719,7 +719,7 @@ final class LocketExtraMediaSections {
         }
 
         self.search.addFeatureToggle(host, card, LocketSettings.MONTHLY_REWIND, "ic_videocam", true, LocketStrings.t("locket.monthly_rewind_24_7"),
-                ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history recap monthly", null);
+                ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history recap monthly yearly december", null);
         self.search.addFeatureToggle(host, card, LocketSettings.CATCH_UP_DECK, "ic_sparkle", false, LocketStrings.t("locket.unlock_catch_up_deck"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "history missed swipe deck", null);
         self.search.addFeatureToggle(host, card, LocketSettings.HISTORY_CACHE_BOOST, "ic_flash_small", false,
