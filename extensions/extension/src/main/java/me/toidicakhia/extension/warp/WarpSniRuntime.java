@@ -262,9 +262,9 @@ public final class WarpSniRuntime {
         } else {
             editor.putString(KEY_SNI, normalized);
         }
-        // commit() rather than apply(): the dialog tells the user to restart
-        // WARP right away, and an async apply() write can be lost if the
-        // process dies before the flush.
+        // commit() rather than apply(): Save & restart kills the process
+        // right away, and an async apply() write can be lost if the process
+        // dies before the flush.
         editor.commit();
     }
 

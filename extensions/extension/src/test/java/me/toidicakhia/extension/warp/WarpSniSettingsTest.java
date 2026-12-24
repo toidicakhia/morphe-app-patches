@@ -147,6 +147,13 @@ class WarpSniSettingsTest {
     }
 
     @Test
+    void restartAppWithoutActivityDoesNothing() {
+        // No activity means no launch intent to restart with; the caller
+        // falls back to telling the user to restart WARP manually.
+        assertFalse(WarpSniSettings.restartApp(null));
+    }
+
+    @Test
     void codeSiteEncodingMatchesLengthsWrittenByThePatcher() throws Exception {
         // Length immediates the runtime re-patches into libwarp_mobile.so
         // after the user saves a custom SNI; these bytes must match the

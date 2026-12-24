@@ -20,6 +20,7 @@ package me.toidicakhia.extension.warp;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.Resources;
 import android.text.InputType;
 import android.util.Log;
@@ -128,6 +129,50 @@ public final class WarpSniSettings {
         return WarpSniRuntime.normalizeHostname(raw) == null && !raw.trim().isEmpty();
     }
 
+    private static boolean saveInput(Activity activity, EditText input) {
+        String raw = input.getText().toString();
+        if (shouldRejectInput(raw)) {
+            input.setError("Enter 1-30 ASCII hostname characters");
+            return false;
+        }
+        // saveCustomHostname commits synchronously, so the value is on disk
+        // before restartApp kills the process below.
+        WarpSniRuntime.saveCustomHostname(activity, WarpSniRuntime.normalizeHostname(raw));
+        return true;
+    }
+
+    /**
+     * Restarts the WARP process so the saved custom SNI native library is
+     * loaded on the next start (the library is loaded once per process).
+     * Returns false without killing the process when no launch intent is
+     * available, so the caller can fall back to a manual restart.
+     */
+    static boolean restartApp(Activity activity) {
+        if (activity == null) {
+            return false;
+        }
+        Intent launch;
+        try {
+            launch = activity.getPackageManager()
+                    .getLaunchIntentForPackage(activity.getPackageName());
+        } catch (Throwable t) {
+            Log.w(TAG, "Unable to resolve launch intent for restart", t);
+            return false;
+        }
+        if (launch == null || launch.getComponent() == null) {
+            return false;
+        }
+        Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
+        try {
+            activity.startActivity(restart);
+        } catch (Throwable t) {
+            Log.w(TAG, "Unable to restart WARP for custom SNI", t);
+            return false;
+        }
+        Runtime.getRuntime().exit(0);
+        return true;
+    }
+
     private static void refreshValue(Activity activity, TextView valueView) {
         valueView.setText(WarpSniRuntime.getConfiguredHostname(activity));
     }
@@ -157,7 +202,7 @@ public final class WarpSniSettings {
         TextView description = new TextView(activity);
         description.setText("MASQUE TLS SNI hostname (1-30 ASCII characters). "
                 + "Leave blank or tap Reset to use the build default (" + buildDefault + "). "
-                + "Changes apply the next time WARP starts.");
+                + "Save applies the next time WARP starts; Save & restart applies right away.");
         description.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         container.addView(description, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -173,6 +218,13 @@ public final class WarpSniSettings {
         inputLp.topMargin = dp(activity, 12);
         container.addView(input, inputLp);
 
+        Button saveAndRestart = new Button(activity);
+        saveAndRestart.setText("Save & restart");
+        LinearLayout.LayoutParams restartLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        restartLp.topMargin = dp(activity, 12);
+        container.addView(saveAndRestart, restartLp);
+
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Custom SNI hostname")
                 .setView(container)
@@ -185,13 +237,9 @@ public final class WarpSniSettings {
             Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (save != null) {
                 save.setOnClickListener(v -> {
-                    String raw = input.getText().toString();
-                    String normalized = WarpSniRuntime.normalizeHostname(raw);
-                    if (shouldRejectInput(raw)) {
-                        input.setError("Enter 1-30 ASCII hostname characters");
+                    if (!saveInput(activity, input)) {
                         return;
                     }
-                    WarpSniRuntime.saveCustomHostname(activity, normalized);
                     refreshValue(activity, valueView);
                     Toast.makeText(activity,
                             "Custom SNI saved. Restart WARP to apply.",
@@ -199,6 +247,18 @@ public final class WarpSniSettings {
                     dialog.dismiss();
                 });
             }
+            saveAndRestart.setOnClickListener(v -> {
+                if (!saveInput(activity, input)) {
+                    return;
+                }
+                refreshValue(activity, valueView);
+                dialog.dismiss();
+                if (!restartApp(activity)) {
+                    Toast.makeText(activity,
+                            "Custom SNI saved. Restart WARP to apply.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
             Button reset = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
             if (reset != null) {
                 reset.setOnClickListener(v -> {

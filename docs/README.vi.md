@@ -83,7 +83,7 @@ Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý l�
 
 ### 1.1.1.1 — Custom SNI có hiệu lực sau khi khởi động lại
 
-**Bypass SNI censorship** thêm mục **WARP Settings → Advanced → Custom SNI** với nút Save và Reset. Thay đổi có hiệu lực từ lần khởi động WARP tiếp theo: hostname tùy chỉnh sẽ tải bản sao đã vá của `libwarp_mobile.so` từ bộ nhớ riêng của ứng dụng, còn để trống hoặc bấm **Reset** sẽ dùng hostname mặc định được nhúng trong APK. Kiểm tra chứng chỉ gateway đã ghim vẫn được giữ nguyên.
+**Bypass SNI censorship** thêm mục **WARP Settings → Advanced → Custom SNI** với nút Save và Reset. Thay đổi có hiệu lực từ lần khởi động WARP tiếp theo, hoặc ngay lập tức bằng nút **Save & restart** trong cùng hộp thoại: hostname tùy chỉnh sẽ tải bản sao đã vá của `libwarp_mobile.so` từ bộ nhớ riêng của ứng dụng, còn để trống hoặc bấm **Reset** sẽ dùng hostname mặc định được nhúng trong APK. Kiểm tra chứng chỉ gateway đã ghim vẫn được giữ nguyên.
 
 ### Claude — đăng nhập cần Play Integrity xác nhận ứng dụng
 

@@ -83,7 +83,7 @@ This bundle currently contains **301 patches** across **21 apps**. Only the **ex
 
 ### 1.1.1.1 — Custom SNI applies after restart
 
-**Bypass SNI censorship** adds **WARP Settings → Advanced → Custom SNI** with Save and Reset. Changes take effect the next time WARP starts: a custom hostname loads a patched copy of `libwarp_mobile.so` from the app's private files, while blank or **Reset** uses the default hostname built into the APK. Pinned gateway certificate checks stay intact.
+**Bypass SNI censorship** adds **WARP Settings → Advanced → Custom SNI** with Save and Reset. Changes take effect the next time WARP starts, or immediately from **Save & restart** in the same dialog: a custom hostname loads a patched copy of `libwarp_mobile.so` from the app's private files, while blank or **Reset** uses the default hostname built into the APK. Pinned gateway certificate checks stay intact.
 
 ### Claude — sign-in needs Play Integrity app recognition
 
