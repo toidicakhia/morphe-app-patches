@@ -414,11 +414,8 @@ public final class TdtuWidgetRenderer {
         show(view, "gutter", visible);
         show(view, "gutter_date", row.firstOfDay);
         show(view, "gutter_bg", row.firstOfDay && (isToday || transparent));
-        if (isToday) {
-            view.setImageViewBitmap(id("gutter_bg"), shape(ShapeType.COOKIE_7, 48));
-        } else {
-            view.setImageViewResource(id("gutter_bg"), res("drawable", "cell"));
-        }
+        // Android 16 can display the wrong bitmap in collection rows.
+        view.setImageViewResource(id("gutter_bg"), res("drawable", isToday ? "cookie" : "cell"));
         tint(view, id("gutter_bg"), "setColorFilter", isToday ? primary : card);
         text(view, "weekday", weekday(row.dateIso), isToday ? onPrimary : onFillDim);
         text(view, "day", dayOfMonth(row.dateIso), isToday ? onPrimary : onFill);
