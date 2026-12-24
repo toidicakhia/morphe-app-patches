@@ -21,10 +21,12 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.tdtu.TdtuPreferences;
@@ -143,6 +145,22 @@ public final class TdtuWidgets {
             CACHE_REDRAW_PENDING.set(false);
             renderFromCache(context, EnumSet.allOf(Kind.class));
         }, 150, TimeUnit.MILLISECONDS);
+    }
+
+    /** For a caller about to end the process: draws now and waits, for a bounded time. */
+    public static void redrawBeforeExit(Context context) {
+        if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) == 0) {
+            return;
+        }
+        try {
+            RENDER.submit(() -> {
+                renderFromCache(context, EnumSet.allOf(Kind.class));
+            }).get(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            Log.w(TAG, "Widgets not redrawn before exit", e);
+        }
     }
 
     /**

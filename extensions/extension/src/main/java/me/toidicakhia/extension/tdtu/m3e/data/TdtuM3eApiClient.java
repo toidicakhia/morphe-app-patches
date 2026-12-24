@@ -257,7 +257,7 @@ public final class TdtuM3eApiClient {
         avatarCache = null;
     }
 
-    void clearDiskCache() {
+    public void clearDiskCache() {
         synchronized (diskLock) {
             File dir = cacheDir;
             if (dir != null && dir.isDirectory()) {

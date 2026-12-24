@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -139,6 +140,9 @@ public final class TdtuM3eHost {
             };
     private static volatile WeakReference<Activity> activeActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Window> activeWindowRef = new WeakReference<>(null);
+
+    private static final long SIGN_OUT_RESTART_DELAY_MS = 300L;
+    private static final AtomicBoolean SIGN_OUT_RESTART_PENDING = new AtomicBoolean();
 
     private TdtuM3eHost() {
     }
@@ -580,15 +584,8 @@ public final class TdtuM3eHost {
         }
     }
 
-    private static void clearWebViewSessionData() {
-        try {
-            CookieManager cm = CookieManager.getInstance();
-            if (cm != null) {
-                cm.removeAllCookies(null);
-                cm.flush();
-            }
-        } catch (Throwable ignored) {
-        }
+    /** {@code done} (may be null) runs on the main thread once cookie removal is flushed or has failed. */
+    private static void clearWebViewSessionData(final Runnable done) {
         try {
             WebStorage ws = WebStorage.getInstance();
             if (ws != null) {
@@ -596,6 +593,59 @@ public final class TdtuM3eHost {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            if (cm != null) {
+                cm.removeAllCookies(removed -> {
+                    try {
+                        cm.flush();
+                    } catch (Throwable ignored) {
+                    }
+                    if (done != null) {
+                        done.run();
+                    }
+                });
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        if (done != null) {
+            done.run();
+        }
+    }
+
+    /**
+     * The Flutter engine behind the overlay can write its token back after a native sign-out and sign
+     * the user in again. A dead process writes nothing, so clear up and relaunch.
+     */
+    private static void restartAfterSignOut(Context context) {
+        Intent launch = context == null ? null
+                : context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (launch == null || launch.getComponent() == null) {
+            clearWebViewSessionData(null);
+            return;
+        }
+        if (!SIGN_OUT_RESTART_PENDING.compareAndSet(false, true)) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
+        // ponytail: WebStorage.deleteAllData has no completion callback, so allow it a fixed delay;
+        // use androidx.webkit's WebStorageCompat callback if that dependency is ever added.
+        clearWebViewSessionData(() -> getMainHandler().postDelayed(() -> {
+            try {
+                TdtuM3eSession.clearSession(app);
+                // clearSession only queues this, and the exit would drop the queue.
+                TdtuM3eApiClient.getInstance(app).clearDiskCache();
+                TdtuWidgets.redrawBeforeExit(app);
+                app.startActivity(restart);
+            } catch (Throwable t) {
+                Log.w("TdtuM3eHost", "Could not restart after sign-out", t);
+                SIGN_OUT_RESTART_PENDING.set(false);
+                return;
+            }
+            Runtime.getRuntime().exit(0);
+        }, SIGN_OUT_RESTART_DELAY_MS));
     }
 
     private static HostState ensureState(Activity activity) {
@@ -1160,12 +1210,12 @@ public final class TdtuM3eHost {
                     cancelRefreshRunnables();
                     closeQrScannerImmediate();
                     M3eBlur.applyViewBlur(screenHost, a, false);
-                    clearWebViewSessionData();
                     resetAllScreensForAccountChange();
                     if (loginScreen != null) {
                         loginScreen.resetForDisplay();
                     }
                     showLoginOverlay();
+                    restartAfterSignOut(a);
                 }
             });
 
@@ -1429,7 +1479,7 @@ public final class TdtuM3eHost {
                 cancelRefreshRunnables();
                 closeQrScannerImmediate();
                 if (!TdtuM3eSession.isLoggedIn() || (previousScope != null && previousScope.startsWith("in:"))) {
-                    clearWebViewSessionData();
+                    clearWebViewSessionData(null);
                 }
                 resetAllScreensForAccountChange();
                 if (loginScreen != null) {
@@ -1721,7 +1771,9 @@ public final class TdtuM3eHost {
         }
 
         private void syncAuthState() {
-            if (!TdtuM3eSession.isLoggedIn() && !TdtuM3eSession.isGuestMode()) {
+            // A late Flutter write must not uncover the signed-in UI while the restart is pending.
+            if (SIGN_OUT_RESTART_PENDING.get()
+                    || (!TdtuM3eSession.isLoggedIn() && !TdtuM3eSession.isGuestMode())) {
                 showLoginOverlay();
             } else {
                 hideLoginOverlay();
