@@ -1110,6 +1110,8 @@ public final class TdtuM3eApiClient {
         public final TimetableBundle timetable;
         /** Never null. */
         public final List<ExamItem> exams;
+        /** False when the exam feed gave nothing; an empty {@link #exams} is then not a fact. */
+        public final boolean examsAvailable;
 
         public ScheduleSnapshot(boolean signedIn, TimetableBundle timetable, List<ExamItem> exams) {
             this(null, signedIn, timetable, exams);
@@ -1123,6 +1125,7 @@ public final class TdtuM3eApiClient {
             this.listIdentity = scope == null ? null : scope.listIdentity;
             this.listStableId = scope == null ? 0 : scope.listId;
             this.timetable = timetable;
+            this.examsAvailable = exams != null;
             this.exams = exams != null ? exams : Collections.<ExamItem>emptyList();
         }
 
@@ -1186,10 +1189,14 @@ public final class TdtuM3eApiClient {
         return TdtuM3eModels.buildTimetableBundle(terms, weeks, classes, term);
     }
 
+    /** Null when the feed is unavailable. */
     private List<ExamItem> loadExamsBlocking(TdtuM3eSession.ScheduleScope scope, boolean network, boolean force) {
         long refreshTtl = getRefreshIntervalMs();
         String rawTerms = loadJsonBlocking("exam_terms", "LichThi/GetListTerm", deviceBody(),
                 scope, Math.max(TTL_TERMS_MS, refreshTtl), network, force);
+        if (rawTerms == null) {
+            return null;
+        }
         List<TermData> terms = TdtuM3eModels.parseTerms(rawTerms);
         if (terms.isEmpty()) {
             return Collections.emptyList();
@@ -1203,7 +1210,7 @@ public final class TdtuM3eApiClient {
         String termId = (term != null ? term : terms.get(0)).termId.trim();
         String json = loadJsonBlocking("exams_" + termId, "LichThi/GetLichThi",
                 deviceBody() + "&termID=" + enc(termId), scope, refreshTtl, network, force);
-        return json != null ? TdtuM3eModels.parseExams(json) : Collections.<ExamItem>emptyList();
+        return json != null ? TdtuM3eModels.parseExams(json) : null;
     }
 
     /** JSON body, or null when unavailable or when the session changed since expectedGen. */

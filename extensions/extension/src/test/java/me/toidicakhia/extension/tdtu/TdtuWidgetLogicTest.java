@@ -555,6 +555,51 @@ class TdtuWidgetLogicTest {
         assertEquals(31, next(today, 600, null, e));
     }
 
+    // ---- availability and refresh ----
+
+    @Test
+    void missingExamFeedIsNotAnEmptyOne() {
+        TdtuM3eModels.TimetableBundle timetable = snapshot().timetable;
+        ScheduleSnapshot noExams = new ScheduleSnapshot(true, timetable, null);
+        ScheduleSnapshot emptyExams = new ScheduleSnapshot(true, null, Collections.emptyList());
+        ScheduleSnapshot nothing = new ScheduleSnapshot(true, null, null);
+        ScheduleSnapshot signedOut = new ScheduleSnapshot(false, timetable, Collections.emptyList());
+
+        assertFalse(TdtuWidgetLogic.hasData(noExams, "exams"));
+        assertTrue(TdtuWidgetLogic.hasData(noExams, "classes"));
+        assertTrue(TdtuWidgetLogic.hasData(noExams, "both"));
+        assertTrue(TdtuWidgetLogic.hasData(emptyExams, "exams"));
+        assertFalse(TdtuWidgetLogic.hasData(emptyExams, "classes"));
+        assertTrue(TdtuWidgetLogic.hasData(emptyExams, "both"));
+        for (String content : TdtuWidgetOptions.CONTENTS) {
+            assertFalse(TdtuWidgetLogic.hasData(nothing, content), content);
+            assertFalse(TdtuWidgetLogic.hasData(signedOut, content), content);
+        }
+    }
+
+    @Test
+    void manualOnlyAlwaysLeavesARefreshOnPopulatedWidgets() {
+        assertEquals(TdtuWidgetLogic.Refresh.ROW,
+                TdtuWidgetLogic.refreshPlacement(true, true, false, true));
+        assertEquals(TdtuWidgetLogic.Refresh.END,
+                TdtuWidgetLogic.refreshPlacement(true, true, false, false));
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(true, true, true, true));
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(false, true, false, true));
+        // Sign-in and no-data states have their own tap.
+        assertEquals(TdtuWidgetLogic.Refresh.NONE,
+                TdtuWidgetLogic.refreshPlacement(true, false, false, true));
+    }
+
+    @Test
+    void manualMonthKeepsItsHeaderWhereTheDayNumbersStillFit() {
+        assertFalse(TdtuWidgetLogic.monthHasHeader(false, 200, 6, false));
+        assertTrue(TdtuWidgetLogic.monthHasHeader(true, 200, 6, false));
+        assertFalse(TdtuWidgetLogic.monthHasHeader(true, 199, 6, false));
+        assertTrue(TdtuWidgetLogic.monthHasHeader(false, 100, 6, true));
+    }
+
     // ---- sample ----
 
     @Test
