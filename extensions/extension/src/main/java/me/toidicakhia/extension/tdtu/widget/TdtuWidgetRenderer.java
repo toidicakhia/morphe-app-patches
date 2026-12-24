@@ -643,6 +643,8 @@ public final class TdtuWidgetRenderer {
 
     private RemoteViews tile(String iso, boolean showMonth, int missing) {
         RemoteViews tile = layout("tile");
+        int side = px(kind == Kind.WEEK ? TdtuWidgetLogic.weekTileGapDp(contentWidth(), fontScale()) / 2 : 1);
+        tile.setViewPadding(id("tile"), side, 0, side, 0);
         List<Event> events = TdtuWidgetLogic.eventsOn(snapshot, iso, options);
         boolean isToday = iso.equals(today);
         int room = height - PADDING_DP;

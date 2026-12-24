@@ -163,6 +163,12 @@ public final class TdtuWidgetLogic {
         return away || (heightDp - 80) / weeks >= (manual ? 20 : 22);
     }
 
+    public static int weekTileGapDp(int contentWidthDp, float fontScale) {
+        int slotDp = (contentWidthDp - 12) / 7; // The frame insets content by 6dp on each side.
+        // ponytail: Reserve 32dp at 10sp for “Thg 12”; measure text if labels get longer.
+        return slotDp - 4 >= 32 * fontScale ? 4 : 2; // Calendula uses a 4dp gap.
+    }
+
     // ---- list rows ----
 
     public static final class Row {

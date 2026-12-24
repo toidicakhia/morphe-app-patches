@@ -614,6 +614,19 @@ class TdtuWidgetLogicTest {
         assertTrue(TdtuWidgetLogic.monthHasHeader(false, 100, 6, true));
     }
 
+    @Test
+    void weekTilesSpreadOutOnlyWhereTheirTextStillFits() {
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(264, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(263, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(250, 1f));
+        // Minimum width beside the Manual only refresh column.
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(180 - 42, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(264, 1.3f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1.3f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(365, 2f));
+    }
+
     // ---- sample ----
 
     @Test
