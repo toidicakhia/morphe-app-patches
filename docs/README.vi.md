@@ -39,7 +39,7 @@ Bộ patch này hiện có **301 bản vá** cho **21 ứng dụng**. Lưu ý l�
 | 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261222.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
-| 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
+| 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `117` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `6` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |

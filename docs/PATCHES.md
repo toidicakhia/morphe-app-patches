@@ -117,7 +117,7 @@
 
 ## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" width="24" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
-**Supported versions:** `3.1.1-ad_mob`
+**Supported versions:** `3.1.2-ad_mob`
 
 | Patch | Details |
 |---|---|
