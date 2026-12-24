@@ -180,7 +180,6 @@ final class M3eScheduleLoader {
                 self.loadingExams = false;
                 self.examTerms = new ArrayList<>();
                 self.exams = new ArrayList<>();
-                self.pendingExamDateIso = null;
                 self.showingCachedExams = termsRes.fromCache;
                 self.examsStaleError = termsStale;
                 if (force && !termsStale.isEmpty() && self.section == M3eScheduleScreen.SECTION_EXAMS && self.host != null) {
@@ -230,14 +229,9 @@ final class M3eScheduleLoader {
                         self.fsScrollY = 0;
                         self.examGridAnimateEntrance = true;
                     }
-                    String pending = self.pendingExamDateIso;
-                    if (pending != null) {
-                        self.examWeekMondayIso = M3eScheduleUi.mondayOfIso(pending);
-                        self.selectedExamDateIso = pending;
-                        // Old data may lack the exam; the fresh result that follows gets another try.
-                        if (!exRes.interim || self.hasExamOn(pending)) {
-                            self.pendingExamDateIso = null;
-                        }
+                    if (self.widgetExamDateIso != null) {
+                        self.examWeekMondayIso = M3eScheduleUi.mondayOfIso(self.widgetExamDateIso);
+                        self.selectedExamDateIso = self.widgetExamDateIso;
                     }
                     self.examSection.recomputeExamWeekBounds();
                     self.examsError = null;
@@ -293,6 +287,11 @@ final class M3eScheduleLoader {
         int matched = TdtuM3eModels.findWeekIndexForDate(self.bundle.weeks, self.selectedDateIso);
         if (matched >= 0) {
             self.activeWeekIndex = matched;
+            return;
+        }
+        // A day opened from a widget stays put; with no teaching week it renders from the date alone.
+        if (self.selectedDateIso != null && self.selectedDateIso.equals(self.widgetTimetableDateIso)) {
+            self.activeWeekIndex = -1;
             return;
         }
         if (self.bundle.activeWeekIndex >= 0 && self.bundle.activeWeekIndex < self.bundle.weeks.size()) {

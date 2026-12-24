@@ -168,6 +168,7 @@ public final class TdtuM3eStrings {
         put("exams_jump_next_week", "Tuần thi gần nhất", "Next exam week");
         put("exams_jump_short", "Gần nhất", "Nearest");
         put("exams_date_tbd", "Chưa có ngày thi", "Date TBD");
+        put("exams_time_tbd", "Chưa có giờ thi", "Time TBD");
         put("exams_overlap_banner", "Phát hiện %d cặp trùng giờ thi", "%d overlapping exam pairs");
         put("exams_upcoming_count", "%d môn sắp thi", "%d upcoming exams");
         put("exams_filter_all", "Tất cả", "All");

@@ -590,14 +590,18 @@ public final class TdtuScheduleAnalytics {
         public final int endHour;
         public final List<ExamGridBlock> blocks;
         public final List<TdtuM3eModels.ExamItem> datelessExams;
+        /** Exams dated in this week whose time cannot be plotted. */
+        public final List<TdtuM3eModels.ExamItem> untimedExams;
 
         public ExamTimeGridLayout(
                 List<String> dayIsos,
                 int startHour,
                 int endHour,
                 List<ExamGridBlock> blocks,
-                List<TdtuM3eModels.ExamItem> datelessExams
+                List<TdtuM3eModels.ExamItem> datelessExams,
+                List<TdtuM3eModels.ExamItem> untimedExams
         ) {
+            this.untimedExams = untimedExams;
             this.dayIsos = dayIsos != null
                     ? Collections.unmodifiableList(new ArrayList<>(dayIsos))
                     : Collections.emptyList();
@@ -647,8 +651,9 @@ public final class TdtuScheduleAnalytics {
         }
 
         List<TdtuM3eModels.ExamItem> dateless = new ArrayList<>();
+        List<TdtuM3eModels.ExamItem> untimed = new ArrayList<>();
         if (exams == null || exams.isEmpty()) {
-            return new ExamTimeGridLayout(dayIsos, 7, 18, Collections.<ExamGridBlock>emptyList(), dateless);
+            return new ExamTimeGridLayout(dayIsos, 7, 18, Collections.<ExamGridBlock>emptyList(), dateless, untimed);
         }
 
         Map<Integer, List<RawExamGridEntry>> byDay = new LinkedHashMap<>();
@@ -670,6 +675,7 @@ public final class TdtuScheduleAnalytics {
             }
             int[] range = examTimeRangeMinutes(exam);
             if (range == null) {
+                untimed.add(exam);
                 continue;
             }
             int dayIdx = dayIdxObj;
@@ -745,7 +751,7 @@ public final class TdtuScheduleAnalytics {
             }
         }
 
-        return new ExamTimeGridLayout(dayIsos, startHour, endHour, blocks, dateless);
+        return new ExamTimeGridLayout(dayIsos, startHour, endHour, blocks, dateless, untimed);
     }
 
     private static void flushExamGridCluster(

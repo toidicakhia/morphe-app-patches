@@ -63,6 +63,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eTodayScreen;
 import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
+import me.toidicakhia.extension.tdtu.TdtuTodayScheduleEngine;
 
 /**
  * Activity host coordinator attaching the native Material 3 Expressive shell directly over
@@ -228,31 +229,36 @@ public final class TdtuM3eHost {
         return -1;
     }
 
-    /** Call after opening {@code tab}. Any app can send these extras, so the screen validates the date. */
-    private static void consumeOpenDateExtras(HostState state, Intent intent, int tab) {
-        if (state == null || intent == null) {
+    /** Opens {@code tab}. Any app can send the date extras, so the date is validated before it changes anything. */
+    private static void routeOpenTab(HostState state, Intent intent, int tab, boolean showExpressive) {
+        if (state == null || intent == null || tab < 0) {
             return;
         }
         String date = null;
         boolean exams = false;
         try {
-            date = intent.getStringExtra(EXTRA_OPEN_DATE);
-            exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            // Relaunching from recents delivers the original intent again, extras included.
+            if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+                date = TdtuTodayScheduleEngine.parseTdtuDate(intent.getStringExtra(EXTRA_OPEN_DATE));
+                exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            }
             intent.removeExtra(EXTRA_OPEN_DATE);
             intent.removeExtra(EXTRA_OPEN_EXAMS);
         } catch (RuntimeException ignored) {
+            date = null;
         }
-        // Relaunching from recents delivers the original intent again, extras included.
-        if (date == null || tab != TAB_SCHEDULE
-                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
-            return;
+        if (date != null && tab == TAB_SCHEDULE) {
+            TdtuExtraEntry.dismissForActivity(state.activityRef.get());
+            state.closeQrScannerImmediate();
+            state.dismissTrackedDialogs();
+            // Set the destination and start its load before the first build of the schedule tab.
+            state.scheduleScreen.openDate(date, exams);
+            showExpressive = true;
         }
-        TdtuExtraEntry.dismissForActivity(state.activityRef.get());
-        state.closeQrScannerImmediate();
-        state.scheduleScreen.openDate(date, exams);
-        if (!state.expressiveVisible) { // Cold start with "Start in Expressive UI" off.
+        if (showExpressive && !state.expressiveVisible) {
             state.setExpressiveVisible(true, false);
         }
+        state.navigateToTab(tab);
     }
 
     // -------------------------------------------------------------------------
@@ -367,9 +373,12 @@ public final class TdtuM3eHost {
                     TdtuPreferences.init(a);
                     syncPrefs(a);
                     TdtuM3eSession.init(a);
-                    openTabOnMain(a, tab);
+                    HostState state = ensureState(a);
+                    if (state != null) {
+                        state.handleAuthStateChanged();
+                        routeOpenTab(state, intent, tab, true);
+                    }
                 }
-                consumeOpenDateExtras(getState(a), intent, tab);
             }
         });
     }
@@ -530,10 +539,7 @@ public final class TdtuM3eHost {
         state.updatePredictiveBackRegistration();
 
         int tab = consumeOpenTabExtra(activity.getIntent());
-        if (tab >= 0) {
-            state.navigateToTab(tab);
-        }
-        consumeOpenDateExtras(state, activity.getIntent(), tab);
+        routeOpenTab(state, activity.getIntent(), tab, false);
         replayPendingQrResults(state);
         state.onHostResumedInternal();
     }
@@ -590,16 +596,6 @@ public final class TdtuM3eHost {
             }
         } catch (Throwable ignored) {
         }
-    }
-
-    private static void openTabOnMain(Activity activity, int tabIndex) {
-        HostState state = ensureState(activity);
-        if (state == null) {
-            return;
-        }
-        state.handleAuthStateChanged();
-        state.setExpressiveVisible(true, false);
-        state.navigateToTab(tabIndex);
     }
 
     private static HostState ensureState(Activity activity) {
@@ -1507,6 +1503,19 @@ public final class TdtuM3eHost {
             trackedDialogs.add(new WeakReference<>(dialog));
         }
 
+        private void dismissTrackedDialogs() {
+            for (WeakReference<Dialog> ref : trackedDialogs) {
+                Dialog d = ref.get();
+                if (d != null && d.isShowing()) {
+                    try {
+                        d.dismiss();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            trackedDialogs.clear();
+        }
+
         private void cancelLaunchRefreshRunnable() {
             if (launchRefreshRunnable != null) {
                 getMainHandler().removeCallbacks(launchRefreshRunnable);
@@ -1682,16 +1691,7 @@ public final class TdtuM3eHost {
                 rootView.removeOnLayoutChangeListener(rootLayoutChangeListener);
                 rootLayoutChangeListener = null;
             }
-            for (WeakReference<Dialog> ref : trackedDialogs) {
-                Dialog d = ref.get();
-                if (d != null && d.isShowing()) {
-                    try {
-                        d.dismiss();
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            trackedDialogs.clear();
+            dismissTrackedDialogs();
             navBar.closeFabMenu(false);
             navRail.closeFabMenu(false);
             navBar.detachBackdropSource();

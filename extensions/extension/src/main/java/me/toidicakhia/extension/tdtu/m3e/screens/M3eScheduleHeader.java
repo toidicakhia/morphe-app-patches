@@ -651,6 +651,7 @@ final class M3eScheduleHeader {
                     false,
                     v -> {
                         self.hideAbsent = !self.hideAbsent;
+                        self.widgetTimetableDateIso = null; // An explicit choice applies to the opened day too.
                         self.persistHideAbsent(self.hideAbsent);
                         renderFilterChips();
                         self.renderBody(M3eScheduleScreen.ANIM_NONE);

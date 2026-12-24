@@ -167,7 +167,7 @@ final class M3eScheduleExams {
                     return dayList != null ? Math.min(3, dayList.size()) : 0;
                 },
                 dayIso -> {
-                    self.pendingExamDateIso = null;
+                    self.widgetExamDateIso = null;
                     if (self.viewMode == M3eScheduleScreen.VIEW_MODE_GRID) {
                         self.selectedExamDateIso = dayIso;
                         self.loader.renderBodyPreservingScroll();
@@ -659,7 +659,7 @@ final class M3eScheduleExams {
         TdtuScheduleAnalytics.ExamTimeGridLayout layout =
                 TdtuScheduleAnalytics.computeExamTimeGridLayout(ec.filteredAllExams, ec.weekMondayIso);
 
-        if (layout.blocks.isEmpty()) {
+        if (layout.blocks.isEmpty() && layout.untimedExams.isEmpty()) {
             boolean hasFilters = !self.searchQuery.trim().isEmpty()
                     || self.conflictsOnly
                     || !M3eScheduleScreen.EXAM_FILTER_ALL.equals(self.examKindFilter);
@@ -675,7 +675,7 @@ final class M3eScheduleExams {
                         M3eComponents.matchWrap()
                 );
             }
-        } else {
+        } else if (!layout.blocks.isEmpty()) {
             if (!fullscreen) {
                 List<TdtuM3eModels.ExamItem> visibleExams = new ArrayList<>(layout.blocks.size());
                 for (int i = 0; i < layout.blocks.size(); i++) {
@@ -723,7 +723,7 @@ final class M3eScheduleExams {
                         public void onDayHeaderClick(String dateIso) {
                             if (dateIso != null && !dateIso.isEmpty()) {
                                 self.selectedExamDateIso = dateIso;
-                                self.pendingExamDateIso = null;
+                                self.widgetExamDateIso = null;
                             }
                             self.loader.renderBodyPreservingScroll();
                         }
@@ -744,18 +744,32 @@ final class M3eScheduleExams {
             target.addView(gridView, M3eComponents.matchWrap());
         }
 
-        if (!fullscreen && !layout.datelessExams.isEmpty()) {
-            target.addView(M3eComponents.spacer(self.ctx, 16));
-            self.agendaViews.addPlainSectionHeader(target, TdtuM3eStrings.get("exams_date_tbd"), layout.datelessExams.size());
-            boolean vi = TdtuM3eStrings.isVietnamese();
-            M3eComponents.SegmentedListContainer datelessList = new M3eComponents.SegmentedListContainer(self.ctx, self.scheme);
-            for (final TdtuM3eModels.ExamItem e : layout.datelessExams) {
-                final TdtuScheduleAnalytics.ExamOverlap exOv = ec.examOverlapByExam.get(e);
-                final TdtuScheduleAnalytics.ExamClassClash clsCl = ec.classClashByExam.get(e);
-                datelessList.addRow(buildExamAgendaRow(e, exOv, clsCl, vi), v -> self.detailSheets.showExamDetailSheet(e, exOv, clsCl));
-            }
-            target.addView(datelessList, M3eComponents.matchWrap());
+        addExamList(target, ec, "exams_time_tbd", layout.untimedExams);
+        if (!fullscreen) {
+            addExamList(target, ec, "exams_date_tbd", layout.datelessExams);
         }
+    }
+
+    /** Rows for exams the time grid cannot place. */
+    private void addExamList(
+            LinearLayout target,
+            M3eScheduleScreen.ExamContext ec,
+            String titleKey,
+            List<TdtuM3eModels.ExamItem> items
+    ) {
+        if (items.isEmpty()) {
+            return;
+        }
+        target.addView(M3eComponents.spacer(self.ctx, 16));
+        self.agendaViews.addPlainSectionHeader(target, TdtuM3eStrings.get(titleKey), items.size());
+        boolean vi = TdtuM3eStrings.isVietnamese();
+        M3eComponents.SegmentedListContainer list = new M3eComponents.SegmentedListContainer(self.ctx, self.scheme);
+        for (final TdtuM3eModels.ExamItem e : items) {
+            final TdtuScheduleAnalytics.ExamOverlap exOv = ec.examOverlapByExam.get(e);
+            final TdtuScheduleAnalytics.ExamClassClash clsCl = ec.classClashByExam.get(e);
+            list.addRow(buildExamAgendaRow(e, exOv, clsCl, vi), v -> self.detailSheets.showExamDetailSheet(e, exOv, clsCl));
+        }
+        target.addView(list, M3eComponents.matchWrap());
     }
 
     private void addExamKindChip(LinearLayout parent, final String kind, String label) {
@@ -803,7 +817,7 @@ final class M3eScheduleExams {
             return;
         }
         self.examWeekMondayIso = candidate;
-        self.pendingExamDateIso = null;
+        self.widgetExamDateIso = null;
         self.fsScrollY = 0;
         self.examGridAnimateEntrance = true;
         self.selectedExamDateIso = pickDefaultDateInExamWeek(candidate, TdtuTodayScheduleEngine.todayIsoDateVietnam());
@@ -827,7 +841,7 @@ final class M3eScheduleExams {
         }
         self.examWeekMondayIso = anchor;
         self.selectedExamDateIso = pickDefaultDateInExamWeek(anchor, todayIso);
-        self.pendingExamDateIso = null;
+        self.widgetExamDateIso = null;
         if (self.examAgendaScope == M3eScheduleScreen.EXAM_SCOPE_ALL) {
             self.examAgendaScope = M3eScheduleScreen.EXAM_SCOPE_WEEK;
         }
@@ -842,11 +856,16 @@ final class M3eScheduleExams {
         String todayMonday = M3eScheduleUi.mondayOfIso(todayIso);
         String minMon = todayMonday;
         String maxMon = todayMonday;
+        List<String> dates = new ArrayList<>(self.exams.size() + 1);
+        // The widget's day stays reachable before, or without, its exam being loaded.
+        dates.add(self.widgetExamDateIso);
         for (TdtuM3eModels.ExamItem e : self.exams) {
-            if (e == null) {
-                continue;
+            if (e != null) {
+                dates.add(e.dateIso);
             }
-            String iso = TdtuTodayScheduleEngine.parseTdtuDate(e.dateIso);
+        }
+        for (String date : dates) {
+            String iso = TdtuTodayScheduleEngine.parseTdtuDate(date);
             if (iso == null) {
                 continue;
             }
