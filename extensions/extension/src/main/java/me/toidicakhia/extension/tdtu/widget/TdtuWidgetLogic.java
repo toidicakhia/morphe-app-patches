@@ -132,6 +132,20 @@ public final class TdtuWidgetLogic {
                 : "exams".equals(content) ? exams : classes || exams);
     }
 
+    /**
+     * The message for a widget with nothing to show, or null to draw it.
+     *
+     * @param noEvent a list or countdown found no event
+     * @param blank   it would also have nothing to draw
+     */
+    public static String emptyKey(ScheduleSnapshot snapshot, String content, boolean noEvent, boolean blank) {
+        // With the exams missing, "nothing" is not known.
+        if (noEvent && !"classes".equals(content) && !snapshot.examsAvailable) {
+            return "widget_no_data";
+        }
+        return blank ? "widget_empty" : null;
+    }
+
     /** Where Manual only adds a refresh: a header row below the content, or a column beside it. */
     public enum Refresh {NONE, ROW, END}
 

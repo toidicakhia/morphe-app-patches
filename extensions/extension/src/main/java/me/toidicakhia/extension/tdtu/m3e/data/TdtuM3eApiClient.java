@@ -295,10 +295,10 @@ public final class TdtuM3eApiClient {
         TdtuWidgets.requestCacheRedraw(appContext);
     }
 
-    void clearDiskAndImageCaches() {
+    public void clearDiskAndImageCaches() {
         clearDiskCache();
         try {
-            M3eImageLoader.getInstance().clearCache();
+            M3eImageLoader.getInstance(appContext).clearCache();
         } catch (Throwable ignored) {
         }
     }

@@ -189,6 +189,20 @@ class TdtuWidgetLogicTest {
         }
     }
 
+    @Test
+    void nothingFoundWithoutTheExamsSaysNoData() {
+        TdtuM3eModels.TimetableBundle empty =
+                new TdtuM3eModels.TimetableBundle(null, null, new ArrayList<>(), null, -1);
+        ScheduleSnapshot failed = new ScheduleSnapshot(true, empty, null);
+        ScheduleSnapshot loaded = new ScheduleSnapshot(true, empty, new ArrayList<>());
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, true));
+        // A placeholder row would still say that nothing is left.
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, false));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(failed, "classes", true, true));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(loaded, "both", true, true));
+        assertNull(TdtuWidgetLogic.emptyKey(failed, "both", false, false));
+    }
+
     // ---- events ----
 
     @Test

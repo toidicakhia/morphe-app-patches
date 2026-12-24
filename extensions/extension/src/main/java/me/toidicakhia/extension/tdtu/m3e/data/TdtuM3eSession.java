@@ -393,6 +393,7 @@ public final class TdtuM3eSession {
                     shouldClearCaches = true;
                 } else {
                     explicitLoggedOut = false;
+                    updateStoredTokensLocked(key, normalized);
                     String prev = cachedToken;
                     if (prev != null && prev.equals(normalized)) {
                         if (activeTokenKey == null) {
@@ -494,6 +495,24 @@ public final class TdtuM3eSession {
                 cachedEmail = isBlank(value) ? null : value.trim();
             }
         }
+    }
+
+    /**
+     * Flutter renews one token key only, while {@link #init} takes the first stored one, so an old
+     * value left in another key would replace the renewed token.
+     */
+    private static void updateStoredTokensLocked(String writtenKey, String token) {
+        SharedPreferences flutterPrefs = safePrefs(appContext, FLUTTER_PREFS_NAME);
+        if (flutterPrefs == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = flutterPrefs.edit();
+        for (String key : TOKEN_KEYS) {
+            if (!key.equals(writtenKey) && flutterPrefs.contains(key)) {
+                editor.putString(key, token);
+            }
+        }
+        editor.apply();
     }
 
     public static String getToken() {

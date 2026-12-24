@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.tdtu.m3e.screens;
 
+import java.util.concurrent.CountDownLatch;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Collections;
@@ -89,7 +90,8 @@ public final class M3eCampusScreen implements M3eScreen {
     }
 
     public interface AccountActionCallback {
-        void onSignedOut();
+        /** {@code logoutSent} opens once the server logout request has finished. */
+        void onSignedOut(CountDownLatch logoutSent);
     }
 
     final Activity activity;

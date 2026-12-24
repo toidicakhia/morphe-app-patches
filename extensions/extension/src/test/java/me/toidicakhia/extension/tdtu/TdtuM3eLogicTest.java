@@ -1072,6 +1072,70 @@ class TdtuM3eLogicTest {
     }
 
     @Test
+    void restartWipeRemovesATokenFlutterWritesDuringTheRedraw() throws Exception {
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.token", "old-token").apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        TdtuM3eHost.wipeForRestart(context,
+                () -> flutterPrefs.edit().putString("flutter.id_token", "old-token").apply());
+
+        TdtuM3eSession.resetForTest(); // The relaunched process.
+        TdtuM3eSession.init(context);
+        assertNull(TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void renewedTokenSurvivesResumeAndColdStart() throws Exception {
+        String old = makeTestJwt("{\"sub\":\"student-a\",\"exp\":1}");
+        String renewed = makeTestJwt("{\"sub\":\"student-a\",\"exp\":2}");
+        TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();
+        flutterPrefs.edit().putString("flutter.token", old).putString("flutter.id_token", old).apply();
+        StubPrefsContext context = allocateStubPrefsContext(flutterPrefs,
+                new TdtuPreferencesAndTriggerTest.FakeSharedPreferences());
+        TdtuM3eSession.init(context);
+
+        // Flutter renews only id_token.
+        TdtuM3eSession.onExternalAuthKeyChanged("flutter.id_token", renewed);
+        flutterPrefs.edit().putString("flutter.id_token", renewed).apply();
+
+        TdtuM3eSession.init(context);
+        assertEquals(renewed, TdtuM3eSession.getToken());
+        TdtuM3eSession.resetForTest();
+        TdtuM3eSession.init(context);
+        assertEquals(renewed, TdtuM3eSession.getToken());
+    }
+
+    @Test
+    void signOutRestartWaitsForBothSignalsAndRunsOnce() throws Exception {
+        java.util.concurrent.CountDownLatch logout = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch cookies = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+        Thread waiter = TdtuM3eHost.runAfter(runs::incrementAndGet, 60_000, logout, cookies);
+        cookies.countDown();
+        waiter.join(100);
+        assertEquals(0, runs.get(), "the logout request is not sent yet");
+        logout.countDown();
+        waiter.join(5_000);
+        assertEquals(1, runs.get());
+    }
+
+    @Test
+    void signOutRestartRunsAfterTheTimeLimitWhenACallbackNeverFires() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+        long start = System.nanoTime();
+        Thread waiter = TdtuM3eHost.runAfter(runs::incrementAndGet, 200,
+                new java.util.concurrent.CountDownLatch(1), new java.util.concurrent.CountDownLatch(1));
+        waiter.join(5_000);
+        assertEquals(1, runs.get());
+        assertTrue(System.nanoTime() - start >= 200_000_000L);
+    }
+
+    @Test
     void signOutRemovesStoredCredentialsEvenWhenApiWorkersAreBusy() throws Exception {
         TdtuPreferencesAndTriggerTest.FakeSharedPreferences flutterPrefs =
                 new TdtuPreferencesAndTriggerTest.FakeSharedPreferences();

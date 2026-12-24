@@ -44,6 +44,8 @@ import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.WeakHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.tdtu.TdtuExtraEntry;
@@ -142,6 +144,7 @@ public final class TdtuM3eHost {
     private static volatile WeakReference<Window> activeWindowRef = new WeakReference<>(null);
 
     private static final long SIGN_OUT_RESTART_DELAY_MS = 300L;
+    private static final long SIGN_OUT_RESTART_TIMEOUT_MS = 3_000L;
     private static final AtomicBoolean SIGN_OUT_RESTART_PENDING = new AtomicBoolean();
 
     private TdtuM3eHost() {
@@ -189,6 +192,8 @@ public final class TdtuM3eHost {
         }
         // The home screen only shows once the app has paused, so this covers every change made in it.
         if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) != 0) {
+            // The classic UI signs out with remove/clear, which no hook reports.
+            TdtuM3eSession.init(activity);
             TdtuWidgets.refresh(activity.getApplicationContext(),
                     EnumSet.allOf(TdtuWidgets.Kind.class), false, false, null);
         }
@@ -614,11 +619,37 @@ public final class TdtuM3eHost {
         }
     }
 
+    /** Removes the session and its files before the process exits. */
+    public static void wipeForRestart(Context app, Runnable redrawWidgets) {
+        TdtuM3eSession.clearSession(app);
+        // clearSession only queues this, and the exit would drop the queue.
+        TdtuM3eApiClient.getInstance(app).clearDiskAndImageCaches();
+        redrawWidgets.run();
+        // Flutter may have written its token back during the redraw.
+        TdtuM3eSession.clearSession(app);
+    }
+
+    /** Runs {@code action} once, when all signals have arrived or after {@code timeoutMs} in total. */
+    public static Thread runAfter(Runnable action, long timeoutMs, CountDownLatch... signals) {
+        Thread waiter = new Thread(() -> {
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+            try {
+                for (CountDownLatch signal : signals) {
+                    signal.await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+                }
+            } catch (InterruptedException ignored) {
+            }
+            action.run();
+        });
+        waiter.start();
+        return waiter;
+    }
+
     /**
      * The Flutter engine behind the overlay can write its token back after a native sign-out and sign
      * the user in again. A dead process writes nothing, so clear up and relaunch.
      */
-    private static void restartAfterSignOut(Context context) {
+    private static void restartAfterSignOut(Context context, CountDownLatch logoutSent) {
         Intent launch = context == null ? null
                 : context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launch == null || launch.getComponent() == null) {
@@ -632,12 +663,12 @@ public final class TdtuM3eHost {
         Intent restart = Intent.makeRestartActivityTask(launch.getComponent());
         // ponytail: WebStorage.deleteAllData has no completion callback, so allow it a fixed delay;
         // use androidx.webkit's WebStorageCompat callback if that dependency is ever added.
-        clearWebViewSessionData(() -> getMainHandler().postDelayed(() -> {
+        CountDownLatch cookiesRemoved = new CountDownLatch(1);
+        clearWebViewSessionData(cookiesRemoved::countDown);
+        // The exit would drop an unsent logout request. Neither wait may hold up the restart for long.
+        runAfter(() -> getMainHandler().postDelayed(() -> {
             try {
-                TdtuM3eSession.clearSession(app);
-                // clearSession only queues this, and the exit would drop the queue.
-                TdtuM3eApiClient.getInstance(app).clearDiskCache();
-                TdtuWidgets.redrawBeforeExit(app);
+                wipeForRestart(app, () -> TdtuWidgets.redrawBeforeExit(app));
                 app.startActivity(restart);
             } catch (Throwable t) {
                 Log.w("TdtuM3eHost", "Could not restart after sign-out", t);
@@ -645,7 +676,7 @@ public final class TdtuM3eHost {
                 return;
             }
             Runtime.getRuntime().exit(0);
-        }, SIGN_OUT_RESTART_DELAY_MS));
+        }, SIGN_OUT_RESTART_DELAY_MS), SIGN_OUT_RESTART_TIMEOUT_MS, logoutSent, cookiesRemoved);
     }
 
     private static HostState ensureState(Activity activity) {
@@ -1203,7 +1234,7 @@ public final class TdtuM3eHost {
             });
             campusScreen.setAccountActionCallback(new M3eCampusScreen.AccountActionCallback() {
                 @Override
-                public void onSignedOut() {
+                public void onSignedOut(CountDownLatch logoutSent) {
                     Activity a = activityRef.get();
                     lastAccountScope = computeAccountScope();
                     didLaunchForceRefresh = false;
@@ -1215,7 +1246,7 @@ public final class TdtuM3eHost {
                         loginScreen.resetForDisplay();
                     }
                     showLoginOverlay();
-                    restartAfterSignOut(a);
+                    restartAfterSignOut(a, logoutSent);
                 }
             });
 
@@ -1797,6 +1828,8 @@ public final class TdtuM3eHost {
                         new M3eLoginScreen.OnLoginListener() {
                             @Override
                             public void onLoginSuccess() {
+                                // Portal cookies may belong to the previous account.
+                                clearWebViewSessionData(null);
                                 String scope = computeAccountScope();
                                 if (!scope.equals(lastAccountScope)) {
                                     lastAccountScope = scope;
@@ -1893,6 +1926,7 @@ public final class TdtuM3eHost {
                     applyThemeLive();
                 }
                 if (!wasVisible) {
+                    TdtuM3eSession.init(a);
                     handleAuthStateChanged();
                     if (!loginVisible && TdtuM3eSession.isLoggedIn()) {
                         onHostResumedInternal();

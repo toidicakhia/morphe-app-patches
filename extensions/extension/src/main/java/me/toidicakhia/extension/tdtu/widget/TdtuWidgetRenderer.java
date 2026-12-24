@@ -215,9 +215,18 @@ public final class TdtuWidgetRenderer {
         } else if (!hasData()) {
             key = "widget_no_data";
             tap = TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
-        } else if (kind == Kind.AGENDA ? rows.isEmpty() : kind == Kind.COUNTDOWN && next == null) {
-            key = "widget_empty";
-            tap = TdtuWidgets.openSchedule(ctx, today, false);
+        } else if (kind == Kind.AGENDA || kind == Kind.COUNTDOWN) {
+            boolean noEvent = next == null;
+            for (Row row : rows) {
+                noEvent &= row.type != Row.Type.EVENT;
+            }
+            key = TdtuWidgetLogic.emptyKey(snapshot, options.content, noEvent,
+                    kind == Kind.AGENDA ? rows.isEmpty() : noEvent);
+            if (key != null) {
+                tap = "widget_empty".equals(key)
+                        ? TdtuWidgets.openSchedule(ctx, today, false)
+                        : TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
+            }
         }
 
         String message = key == null ? null : TdtuM3eStrings.get(key);
