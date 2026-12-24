@@ -192,6 +192,8 @@ public final class M3eScheduleScreen implements M3eScreen {
     String examMinWeekMondayIso;
     String examMaxWeekMondayIso;
     String selectedExamDateIso;
+    /** Date to show once its exam is loaded; until then rendering moves the selection into the loaded range. */
+    String pendingExamDateIso;
 
     boolean loadingTimetable = false;
     String timetableError = null;
@@ -270,6 +272,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         String todayIso = TdtuTodayScheduleEngine.todayIsoDateVietnam();
         selectedDateIso = todayIso;
         selectedExamDateIso = todayIso;
+        pendingExamDateIso = null;
         examsError = null;
         examKindFilter = EXAM_FILTER_ALL;
         fsScrollY = 0;
@@ -321,6 +324,55 @@ public final class M3eScheduleScreen implements M3eScreen {
         header.renderFilterChips();
         renderBody(ANIM_SECTION_SWITCH);
         header.syncViewToggleVisuals(true);
+    }
+
+    /** Shows one day of classes or exams; ignores a malformed date. */
+    public void openDate(String raw, boolean exams) {
+        String iso = TdtuTodayScheduleEngine.parseTdtuDate(raw);
+        if (iso == null) {
+            return;
+        }
+        pendingExamDateIso = null;
+        exitFullscreenIfActive();
+        // Filters could hide the tapped item.
+        conflictsOnly = false;
+        examKindFilter = EXAM_FILTER_ALL;
+        searchQuery = "";
+        if (searchBar != null) {
+            searchBar.setQuery("");
+        }
+        header.syncSearchIndicatorDot();
+        if (manualTermOverride || manualExamTermOverride || selectedMajor != 0) {
+            // Widgets show both majors of the automatic term; the date may not exist in what is
+            // picked here.
+            selectedMajor = 0;
+            onDefaultSemesterChanged();
+        }
+        if (exams) {
+            selectedExamDateIso = iso;
+            examWeekMondayIso = M3eScheduleUi.mondayOfIso(iso);
+            examAgendaScope = EXAM_SCOPE_DAY;
+            if (TdtuM3eSession.isLoggedIn()) {
+                // The widget may have cached newer exams than the ones loaded here.
+                pendingExamDateIso = iso;
+                loader.loadExams(false);
+            }
+            setMode(MODE_EXAMS);
+        } else {
+            selectedDateIso = iso;
+            agendaAllWeek = false;
+            loader.syncActiveWeekToSelectedDate();
+            setMode(viewMode == VIEW_MODE_GRID ? MODE_GRID : MODE_AGENDA);
+        }
+    }
+
+    boolean hasExamOn(String iso) {
+        for (TdtuM3eModels.ExamItem e : exams) {
+            if (e != null && iso.equals(TdtuTodayScheduleEngine.parseTdtuDate(e.dateIso))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -601,6 +653,7 @@ public final class M3eScheduleScreen implements M3eScreen {
         examMinWeekMondayIso = null;
         examMaxWeekMondayIso = null;
         selectedExamDateIso = todayIso;
+        pendingExamDateIso = null;
         examAgendaScope = EXAM_SCOPE_WEEK;
         gridFitToViewport = false;
         loadingTimetable = false;

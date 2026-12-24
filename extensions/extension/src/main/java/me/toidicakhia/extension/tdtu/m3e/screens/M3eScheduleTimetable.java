@@ -206,6 +206,7 @@ final class M3eScheduleTimetable {
     }
 
     private void onTermPicked(String pickedValue, boolean isExamRow) {
+        self.pendingExamDateIso = null;
         if (M3eScheduleScreen.TERM_AUTO_VALUE.equals(pickedValue)) {
             self.manualTermOverride = false;
             self.manualExamTermOverride = false;
