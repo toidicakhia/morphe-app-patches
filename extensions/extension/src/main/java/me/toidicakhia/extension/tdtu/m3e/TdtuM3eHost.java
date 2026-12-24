@@ -39,6 +39,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +63,7 @@ import me.toidicakhia.extension.tdtu.m3e.screens.M3eQrScannerScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScheduleScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eScreen;
 import me.toidicakhia.extension.tdtu.m3e.screens.M3eTodayScreen;
+import me.toidicakhia.extension.tdtu.widget.TdtuWidgets;
 
 /**
  * Activity host coordinator attaching the native Material 3 Expressive shell directly over
@@ -74,6 +76,8 @@ public final class TdtuM3eHost {
 
     public static final String ROOT_TAG = "tdtu_m3e_root";
     public static final String EXTRA_OPEN_TAB = "tdtu_m3e_open_tab";
+    public static final String EXTRA_OPEN_DATE = "tdtu_m3e_open_date";
+    public static final String EXTRA_OPEN_EXAMS = "tdtu_m3e_open_exams";
 
     public static final int TAB_TODAY = 0; // Home
     public static final int TAB_SCHEDULE = 1;
@@ -179,6 +183,11 @@ public final class TdtuM3eHost {
         if (state != null) {
             state.onHostPaused();
         }
+        // The home screen only shows once the app has paused, so this covers every change made in it.
+        if ((TdtuRuntimeConfig.appliedPatchesMask & TdtuRuntimeConfig.BIT_WIDGETS) != 0) {
+            TdtuWidgets.refresh(activity.getApplicationContext(),
+                    EnumSet.allOf(TdtuWidgets.Kind.class), false, false, null);
+        }
     }
 
     public static void onDestroy(Activity activity) {
@@ -218,6 +227,33 @@ public final class TdtuM3eHost {
         } catch (RuntimeException ignored) {
         }
         return -1;
+    }
+
+    /** Call after opening {@code tab}. Any app can send these extras, so the screen validates the date. */
+    private static void consumeOpenDateExtras(HostState state, Intent intent, int tab) {
+        if (state == null || intent == null) {
+            return;
+        }
+        String date = null;
+        boolean exams = false;
+        try {
+            date = intent.getStringExtra(EXTRA_OPEN_DATE);
+            exams = intent.getBooleanExtra(EXTRA_OPEN_EXAMS, false);
+            intent.removeExtra(EXTRA_OPEN_DATE);
+            intent.removeExtra(EXTRA_OPEN_EXAMS);
+        } catch (RuntimeException ignored) {
+        }
+        // Relaunching from recents delivers the original intent again, extras included.
+        if (date == null || tab != TAB_SCHEDULE
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        TdtuExtraEntry.dismissForActivity(state.activityRef.get());
+        state.closeQrScannerImmediate();
+        state.scheduleScreen.openDate(date, exams);
+        if (!state.expressiveVisible) { // Cold start with "Start in Expressive UI" off.
+            state.setExpressiveVisible(true, false);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -324,9 +360,17 @@ public final class TdtuM3eHost {
                     return;
                 }
                 int tab = consumeOpenTabExtra(intent);
+                // After process death this runs before attachOrSync, which must not then
+                // go back to the date of the older launch intent.
+                consumeOpenTabExtra(a.getIntent());
                 if (tab >= 0) {
+                    // This can create the state, which remembers the account it starts with.
+                    TdtuPreferences.init(a);
+                    syncPrefs(a);
+                    TdtuM3eSession.init(a);
                     openTabOnMain(a, tab);
                 }
+                consumeOpenDateExtras(getState(a), intent, tab);
             }
         });
     }
@@ -487,6 +531,7 @@ public final class TdtuM3eHost {
         if (tab >= 0) {
             state.navigateToTab(tab);
         }
+        consumeOpenDateExtras(state, activity.getIntent(), tab);
         replayPendingQrResults(state);
         state.onHostResumedInternal();
     }

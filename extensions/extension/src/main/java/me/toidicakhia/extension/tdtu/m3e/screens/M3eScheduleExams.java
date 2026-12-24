@@ -167,6 +167,7 @@ final class M3eScheduleExams {
                     return dayList != null ? Math.min(3, dayList.size()) : 0;
                 },
                 dayIso -> {
+                    self.pendingExamDateIso = null;
                     if (self.viewMode == M3eScheduleScreen.VIEW_MODE_GRID) {
                         self.selectedExamDateIso = dayIso;
                         self.loader.renderBodyPreservingScroll();
@@ -722,6 +723,7 @@ final class M3eScheduleExams {
                         public void onDayHeaderClick(String dateIso) {
                             if (dateIso != null && !dateIso.isEmpty()) {
                                 self.selectedExamDateIso = dateIso;
+                                self.pendingExamDateIso = null;
                             }
                             self.loader.renderBodyPreservingScroll();
                         }
@@ -801,6 +803,7 @@ final class M3eScheduleExams {
             return;
         }
         self.examWeekMondayIso = candidate;
+        self.pendingExamDateIso = null;
         self.fsScrollY = 0;
         self.examGridAnimateEntrance = true;
         self.selectedExamDateIso = pickDefaultDateInExamWeek(candidate, TdtuTodayScheduleEngine.todayIsoDateVietnam());
@@ -824,6 +827,7 @@ final class M3eScheduleExams {
         }
         self.examWeekMondayIso = anchor;
         self.selectedExamDateIso = pickDefaultDateInExamWeek(anchor, todayIso);
+        self.pendingExamDateIso = null;
         if (self.examAgendaScope == M3eScheduleScreen.EXAM_SCOPE_ALL) {
             self.examAgendaScope = M3eScheduleScreen.EXAM_SCOPE_WEEK;
         }
