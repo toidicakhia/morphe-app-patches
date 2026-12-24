@@ -115,6 +115,19 @@ public final class WarpSniSettings {
         parent.addView(row, index);
     }
 
+    static String initialDialogText(String customHostname) {
+        return customHostname == null ? "" : customHostname;
+    }
+
+    static boolean shouldRejectInput(String raw) {
+        if (raw == null) {
+            return true;
+        }
+        // Blank input is accepted: it clears the custom hostname and falls
+        // back to the build default, same as the Reset button.
+        return WarpSniRuntime.normalizeHostname(raw) == null && !raw.trim().isEmpty();
+    }
+
     private static void refreshValue(Activity activity, TextView valueView) {
         valueView.setText(WarpSniRuntime.getConfiguredHostname(activity));
     }
@@ -128,7 +141,12 @@ public final class WarpSniSettings {
         if (activity.isFinishing()) {
             return;
         }
-        final String current = WarpSniRuntime.getConfiguredHostname(activity);
+        // Prefill only the saved custom hostname, not the effective one:
+        // with no custom hostname the field starts blank (hint shows the
+        // build default), so tapping Save cannot silently turn the build
+        // default into a redundant custom entry that re-patches the
+        // native library on the next start.
+        final String customHostname = WarpSniRuntime.getCustomHostname(activity);
         final String buildDefault = WarpSniRuntime.getBuildDefaultHostname(activity);
 
         LinearLayout container = new LinearLayout(activity);
@@ -148,7 +166,7 @@ public final class WarpSniSettings {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setHint(buildDefault);
-        input.setText(current);
+        input.setText(initialDialogText(customHostname));
         input.setSelection(input.getText().length());
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -169,7 +187,7 @@ public final class WarpSniSettings {
                 save.setOnClickListener(v -> {
                     String raw = input.getText().toString();
                     String normalized = WarpSniRuntime.normalizeHostname(raw);
-                    if (normalized == null && !raw.trim().isEmpty()) {
+                    if (shouldRejectInput(raw)) {
                         input.setError("Enter 1-30 ASCII hostname characters");
                         return;
                     }
