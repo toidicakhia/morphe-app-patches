@@ -20,7 +20,7 @@
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
 | **Disable update nag** | Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts. |
 | **Endpoint overrides** | Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.<br><sub>Options: WARP endpoint override, DoH endpoint override, API base URL</sub> |
-| **Force Families block type** | Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.<br><sub>Options: Families block type</sub> |
+| **Force Families block type** | Sets the initial 1.1.1.1 Families block type (none/malware/malware+adult) when no preference is stored, while leaving the DNS settings option switchable.<br><sub>Options: Families block type</sub> |
 | **Hide upsell and referral UI** | Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact. |
 | **Managed device posture bypass** | Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests. |
 | **Post-quantum toggle** | Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.<br><sub>Options: Post-quantum support</sub> |
