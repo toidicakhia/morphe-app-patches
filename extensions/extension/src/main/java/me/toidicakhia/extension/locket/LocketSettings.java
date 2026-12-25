@@ -288,6 +288,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
                     "Shows the yearly Rewind in December and keeps the monthly recap open in every other month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
+    public static final FeatureBoolSetting MOTION_PHOTO_STILL = new FeatureBoolSetting(
+                    "locket_extra_motion_photo_still", false, LocketPreferences.PROVIDER, "motionPhotoStill")
+            .desc(
+                    "Always sends the still picture of a motion (live) photo, never its video. Turns off uploading them as videos.", "locket.motion_photo_still_note");
     public static final FeatureBoolSetting MOTION_PHOTO_VIDEO = new FeatureBoolSetting(
                     "locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER, "motionPhotoVideo")
             .desc(
@@ -1095,6 +1099,15 @@ public final class LocketSettings {
 
     public static void markPhotoNoCropPatchApplied() {
         markApplied("photoNoCrop");
+    }
+
+    /** The still option wins if both are ever on, for example after importing settings. */
+    public static boolean sendsMotionPhotosAsVideo() {
+        return MOTION_PHOTO_VIDEO.isActive() && !MOTION_PHOTO_STILL.isActive();
+    }
+
+    public static void markMotionPhotoStillPatchApplied() {
+        markApplied("motionPhotoStill");
     }
 
     public static void markMotionPhotoVideoPatchApplied() {

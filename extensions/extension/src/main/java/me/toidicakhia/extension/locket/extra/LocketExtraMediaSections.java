@@ -419,9 +419,21 @@ final class LocketExtraMediaSections {
 
         self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_NO_CROP, "ic_photo_library", false, LocketStrings.t("locket.fit_photos_uncropped"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA, "no crop gallery portrait landscape blur", null);
-        self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
+        final View[] motionRows = new View[2];
+        motionRows[0] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.upload_motion_photos_as_videos"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "live photo embedded video", null);
+                "live photo embedded video", enabled -> {
+                    if (enabled) {
+                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_STILL, motionRows[1]);
+                    }
+                });
+        motionRows[1] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_STILL, "ic_photo_library", false,
+                LocketStrings.t("locket.motion_photo_still"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "live photo picture image no video", enabled -> {
+                    if (enabled) {
+                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_VIDEO, motionRows[0]);
+                    }
+                });
         self.search.addFeatureToggle(
                 host,
                 card,

@@ -113,7 +113,7 @@ public final class LocketVideoUpload {
 
     private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
         try {
-            if (!LocketSettings.MOTION_PHOTO_VIDEO.isActive()) {
+            if (!LocketSettings.sendsMotionPhotosAsVideo()) {
                 return false;
             }
             String type = null;

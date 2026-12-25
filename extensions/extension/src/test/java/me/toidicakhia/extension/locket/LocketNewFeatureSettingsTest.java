@@ -60,6 +60,23 @@ class LocketNewFeatureSettingsTest {
     }
 
     @Test
+    void testMotionPhotoStillOptionWinsOverVideo() {
+        LocketSettings.markMotionPhotoVideoPatchApplied();
+        LocketSettings.markMotionPhotoStillPatchApplied();
+        try {
+            assertFalse(LocketSettings.MOTION_PHOTO_STILL.get());
+            assertFalse(LocketSettings.sendsMotionPhotosAsVideo());
+            prefs.edit().putBoolean(LocketSettings.MOTION_PHOTO_VIDEO.key(), true).apply();
+            assertTrue(LocketSettings.sendsMotionPhotosAsVideo());
+            prefs.edit().putBoolean(LocketSettings.MOTION_PHOTO_STILL.key(), true).apply();
+            assertFalse(LocketSettings.sendsMotionPhotosAsVideo());
+        } finally {
+            LocketSettings.unmarkApplied("motionPhotoVideo");
+            LocketSettings.unmarkApplied("motionPhotoStill");
+        }
+    }
+
+    @Test
     void testLevelLineFollowsItsSwitchAndPause() {
         assertFalse(LocketSettings.LEVEL_LINE.isActive());
         LocketSettings.markLevelLinePatchApplied();
