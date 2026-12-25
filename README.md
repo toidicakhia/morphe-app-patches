@@ -95,6 +95,9 @@ Without root, the patched app cannot be signed in to — use Claude in a browser
 
 ### Locket Widget — Camera Styles limits
 
+> [!WARNING]
+> **Known limitation: the live preview does not look the same as the final photo.** Camera filters (Camera Styles) are only approximated in the viewfinder, so colors, grain and framing can differ from the result. Capture the photo first, then check the review screen for the correct image. A fix has not been found yet.
+
 Camera Styles grades still photos, thumbnails and posters, but recorded video frames are not graded — CameraX's recorder writes video directly, bypassing both the bitmap writers and the preview surface. Live preview only runs the full GPU shader for Fisheye (API 33+ via `RenderEffect`, older releases via a GLES surface warp); every other style uses the overlay approximation, so the 13 iOS preset looks are approximate. Preview framing and rotation on front and rear cameras still need on-device verification. See [camera-styles.md](docs/camera-styles.md) for the rendering pipeline details.
 
 ### W3Schools — Quiz study helper scope
