@@ -1471,3 +1471,36 @@ internal object LocketSettingsProfileHeaderFingerprint : Fingerprint(definingCla
 internal object LocketZoomLabelRowFingerprint : Fingerprint(definingClass = "Leb2;", name = "a",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
+/** Friend directory state; the current friends are the first list (`p5`). */
+internal object LocketFriendsStateInitFingerprint : Fingerprint(definingClass = "Llg6;", name = "<init>",
+    parameters = listOf("Z", "Lhx3;", "Z", "Z", "Ljava/util/List;", "Ljava/util/List;", "Ljava/util/List;",
+        "Ljava/util/List;", "Ljava/util/List;", "Ljava/util/Set;", "Ljava/util/Map;", "Ljava/util/Set;",
+        "Ljava/util/Set;", "Lhc6;", "Z"), returnType = "V")
+
+/** Chat inbox state; the rows are the first parameter. */
+internal object LocketInboxStateInitFingerprint : Fingerprint(definingClass = "Lb78;", name = "<init>",
+    parameters = listOf("Ljava/util/List;", "Ljava/util/List;", "Z", "Lhx3;", "Z", "Lhx3;", "Z", "Z", "Z", "Z",
+        "Z", "Z", "Ljava/lang/String;", "Ljava/util/List;", "Lx68;", "Ls58;"), returnType = "V")
+
+/** Picture shown on the review screen: photo, live frame, failed, resolution, default mask. */
+internal object LocketReviewImageInitFingerprint : Fingerprint(definingClass = "Lk5d;", name = "<init>",
+    parameters = listOf("Landroid/graphics/Bitmap;", "Lw4c;", "Z", "I", "I"), returnType = "V")
+
+/** Send screen state; recipients then the selected ids. */
+internal object LocketSendStateInitFingerprint : Fingerprint(definingClass = "La5e;", name = "<init>",
+    parameters = listOf("Ljava/util/List;", "Ljava/util/Set;", "Z", "Z", "Z", "Z", "Z", "Z", "Ljava/lang/String;",
+        "I", "I", "J", "Ljava/time/LocalDate;", "Li5d;", "Lgpb;", "Z", "Ljava/util/List;", "Ljava/lang/String;",
+        "Z", "Ljava/util/List;", "Ljava/lang/String;"), returnType = "V")
+
+/** History screen state; the friend picker's people are `p14`. */
+internal object LocketHistoryStateInitFingerprint : Fingerprint(definingClass = "Lqq7;", name = "<init>",
+    parameters = listOf("Ljava/util/List;", "Ljava/util/List;", "Ljava/util/Map;", "Z", "Z", "Lcj7;", "Z", "Lhx3;",
+        "Lhx3;", "Z", "Z", "Lhx3;", "Ljava/lang/String;", "Ljava/util/List;", "Ljava/lang/String;", "Z", "Z",
+        "Ljava/util/Set;", "Lhx3;", "Ljh7;", "Ljava/util/Map;", "Ljava/util/Set;", "Ljava/util/Set;",
+        "Ljava/util/Set;", "Ljava/util/Set;", "Ljava/util/Map;", "Ljava/util/Map;", "Z"), returnType = "V")
+
+/** Shared friend row composable: person, flag, trailing, subtitle, subtitle style, modifier, ... */
+internal object LocketFriendRowFingerprint : Fingerprint(definingClass = "Li12;", name = "d",
+    parameters = listOf("Lgd6;", "Z", "Ldc3;", "Ljava/lang/String;", "Lcpf;", "La5a;", "F", "F", "J", "Z",
+        "Ldc3;", "Lso6;", "I", "I"), returnType = "V")

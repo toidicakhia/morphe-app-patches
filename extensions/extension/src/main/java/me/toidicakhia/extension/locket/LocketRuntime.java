@@ -660,7 +660,8 @@ public final class LocketRuntime {
         }
         boolean presets = LocketSettings.PRESET_CAPTIONS.isApplied();
         boolean keepHoliday = LocketSettings.KEEP_HOLIDAY_CAPTIONS.isApplied();
-        boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive();
+        boolean customActive = LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()
+                || LocketSettings.BATTERY_TAG.isActive();
         if (!presets && !keepHoliday && !customActive) {
             return;
         }
@@ -680,8 +681,7 @@ public final class LocketRuntime {
                 catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
             }
             catalog = LocketCaptionPresets.removeSectionByTitle(catalog, LocketCaptionPresets.CUSTOM_SECTION_TITLE);
-            JSONObject customSection = customActive ? LocketCaptionPresets.buildCustomSection(
-                    LocketCaptionPresets.resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get())) : null;
+            JSONObject customSection = customActive ? LocketCaptionPresets.buildShownSection() : null;
             if (catalog.length() == 0 && (presets || customSection != null)) {
                 // ponytail: Locket 2.6.2's built-in fallback; recheck against the host when porting.
                 // Supplying patch-only JSON would keep Locket from using this fallback itself.
