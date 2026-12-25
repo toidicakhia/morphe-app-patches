@@ -373,7 +373,7 @@ public final class LocketSettings {
                     "locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides badge and streak overlays on the home screen widget.", "locket.hides_badge_and_streak_overlays_on_the_home_screen_widget");
     public static final FeatureBoolSetting WIDGET_HIDE_CAPTIONS = new FeatureBoolSetting(
-                    "locket_extra_widget_hide_captions", true, LocketPreferences.PROVIDER, "customWidget")
+                    "locket_extra_widget_hide_captions", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides caption text overlays on the home screen widget.", "locket.hides_caption_text_overlays_on_the_home_screen_widget");
     public static final FeatureBoolSetting WIDGET_HIDE_FRAME = new FeatureBoolSetting("locket_extra_widget_hide_frame",
                     false, LocketPreferences.PROVIDER, "customWidget")
