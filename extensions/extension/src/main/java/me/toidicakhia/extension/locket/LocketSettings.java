@@ -545,6 +545,10 @@ public final class LocketSettings {
                     "Uses your colour for the screen light when you shoot with the front camera and flash. Off keeps Locket's white.", "locket.front_flash_color_note");
     public static final FeatureIntSetting FRONT_FLASH_COLOR = new FeatureIntSetting(
                     "locket_extra_front_flash_color", 0xFFFFFFFF, LocketPreferences.PROVIDER, "frontFlashColor");
+    public static final FeatureBoolSetting CHAT_PREVIEW = new FeatureBoolSetting("locket_extra_chat_preview", true,
+                    LocketPreferences.PROVIDER, "chatPreview")
+            .desc(
+                    "Hold a conversation in the Chat list to read its latest message without opening it or marking it as seen.", "locket.chat_preview_note");
     public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
@@ -983,6 +987,10 @@ public final class LocketSettings {
 
     public static void markFrontFlashColorPatchApplied() {
         markApplied("frontFlashColor");
+    }
+
+    public static void markChatPreviewPatchApplied() {
+        markApplied("chatPreview");
     }
 
     public static void markLevelLinePatchApplied() {

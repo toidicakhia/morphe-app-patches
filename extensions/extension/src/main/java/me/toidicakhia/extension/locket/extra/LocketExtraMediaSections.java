@@ -56,6 +56,7 @@ import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.OptionGroupViews;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
 
 /** Builds the Appearance, Camera, Captions and History sections of the Locket Extra sheet. */
@@ -575,6 +576,9 @@ final class LocketExtraMediaSections {
                             || !LocketSettings.CUSTOM_CAPTIONS_SPEC.get().isEmpty());
         }
 
+        self.search.addFeatureToggle(host, card, LocketSettings.CHAT_PREVIEW, "ic_text", true,
+                LocketStrings.t("locket.chat_preview"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "conversation message long press hold peek unread seen", enabled -> LocketComposeBridge.notifySettingsChanged());
         self.search.addFeatureToggle(host, card, LocketSettings.UNSEND_MESSAGE, "ic_delete", true, LocketStrings.t("locket.unsend_message"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send dm 24h", null);
 
