@@ -114,8 +114,11 @@ final class M3eScheduleExams {
 
     private void renderExamTermRow() {
         int upcoming = 0;
+        String today = TdtuTodayScheduleEngine.todayIsoDateVietnam();
+        int now = TdtuM3eModels.currentMinutesOfDayVietnam();
         for (TdtuM3eModels.ExamItem e : self.exams) {
-            if (e != null && e.daysFromToday >= 0) {
+            if (e != null && e.dateIso.compareTo(today) >= 0
+                    && (!e.dateIso.equals(today) || !M3eExamGridRenderer.isPastExamToday(e, now))) {
                 upcoming++;
             }
         }
@@ -204,6 +207,7 @@ final class M3eScheduleExams {
                 : TdtuM3eStrings.get("exams_jump_short");
 
         if (self.viewMode == M3eScheduleScreen.VIEW_MODE_AGENDA) {
+            boolean stack = !land && (showJump || self.header.isNarrowPortrait());
             LinearLayout scopeGroup = self.weekStrip.buildM3eConnectedGroup();
             self.weekStrip.addM3eConnectedSegment(
                     scopeGroup,
@@ -264,7 +268,12 @@ final class M3eScheduleExams {
                         }
                     }
             );
-            bar.addView(scopeGroup, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
+            if (stack) {
+                self.bodyCol.addView(scopeGroup, M3eComponents.matchWrap());
+                bar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            } else {
+                bar.addView(scopeGroup, new LinearLayout.LayoutParams(0, M3eScheduleScreen.WRAP, 1f));
+            }
 
             if (showJump) {
                 FrameLayout jumpBtn = self.uiHelpers.buildTouchPill(
@@ -532,16 +541,19 @@ final class M3eScheduleExams {
                 M3eComponents.dp(self.ctx, 14), M3eComponents.dp(self.ctx, 14),
                 M3eComponents.dp(self.ctx, 16), M3eComponents.dp(self.ctx, 14));
 
-        boolean dateless = e.daysFromToday == Integer.MIN_VALUE;
-        boolean passed = !dateless && e.daysFromToday < 0;
+        String today = TdtuTodayScheduleEngine.todayIsoDateVietnam();
+        boolean dateless = e.dateIso.isEmpty() || "0001-01-01".equals(e.dateIso);
+        int daysUntil = dateless ? 0 : TdtuM3eModels.diffDaysIso(today, e.dateIso);
+        boolean passed = !dateless && (daysUntil < 0 || (daysUntil == 0
+                && M3eExamGridRenderer.isPastExamToday(e, TdtuM3eModels.currentMinutesOfDayVietnam())));
         boolean neutral = dateless || passed;
         int badgeBg = neutral ? self.scheme.surfaceContainerHighest
-                : (e.daysFromToday <= 3 ? self.scheme.tertiary : self.scheme.primaryContainer);
+                : (daysUntil <= 3 ? self.scheme.tertiary : self.scheme.primaryContainer);
         int badgeFg = neutral ? self.scheme.onSurfaceVariant
-                : (e.daysFromToday <= 3 ? self.scheme.onTertiary : self.scheme.onPrimaryContainer);
+                : (daysUntil <= 3 ? self.scheme.onTertiary : self.scheme.onPrimaryContainer);
         M3eShapes.ExpressiveShapeView badge = new M3eShapes.ExpressiveShapeView(
                 self.ctx, M3eShapes.ShapeType.COOKIE_4, badgeBg);
-        badge.setLabel(neutral ? "\u2014" : String.valueOf(e.daysFromToday), badgeFg, 16f);
+        badge.setLabel(neutral ? "\u2014" : String.valueOf(daysUntil), badgeFg, 16f);
         row.addView(badge, M3eComponents.marginLp(
                 M3eComponents.dp(self.ctx, 48), M3eComponents.dp(self.ctx, 48),
                 0, 0, M3eComponents.dp(self.ctx, 14), 0));
@@ -592,12 +604,12 @@ final class M3eScheduleExams {
             cdText = TdtuM3eStrings.get("unknown");
         } else if (passed) {
             cdText = TdtuM3eStrings.get("exams_countdown_passed");
-        } else if (e.daysFromToday == 0) {
+        } else if (daysUntil == 0) {
             cdText = TdtuM3eStrings.get("exams_countdown_today");
-        } else if (e.daysFromToday == 1) {
+        } else if (daysUntil == 1) {
             cdText = TdtuM3eStrings.get("exams_countdown_tomorrow");
         } else {
-            cdText = TdtuM3eStrings.format("exams_countdown_in_days", e.daysFromToday);
+            cdText = TdtuM3eStrings.format("exams_countdown_in_days", daysUntil);
         }
 
         M3eScheduleUi.FlowRowLayout pills = new M3eScheduleUi.FlowRowLayout(self.ctx, M3eComponents.dp(self.ctx, 6), M3eComponents.dp(self.ctx, 6));

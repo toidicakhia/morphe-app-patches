@@ -139,11 +139,15 @@ public final class TdtuWidgetLogic {
      * @param blank   it would also have nothing to draw
      */
     public static String emptyKey(ScheduleSnapshot snapshot, String content, boolean noEvent, boolean blank) {
-        // With the exams missing, "nothing" is not known.
-        if (noEvent && !"classes".equals(content) && !snapshot.examsAvailable) {
+        if (noEvent && !hasAllRequestedData(snapshot, content)) {
             return "widget_no_data";
         }
         return blank ? "widget_empty" : null;
+    }
+
+    static boolean hasAllRequestedData(ScheduleSnapshot snapshot, String content) {
+        return ("exams".equals(content) || snapshot.timetable != null)
+                && ("classes".equals(content) || snapshot.examsAvailable);
     }
 
     /** Where Manual only adds a refresh: a header row below the content, or a column beside it. */
@@ -161,6 +165,12 @@ public final class TdtuWidgetLogic {
     public static boolean monthHasHeader(boolean manual, int heightDp, int weeks, boolean away) {
         // 80dp of padding, weekday names and header; Manual only trades 2dp a row for its refresh.
         return away || (heightDp - 80) / weeks >= (manual ? 20 : 22);
+    }
+
+    public static int weekTileGapDp(int contentWidthDp, float fontScale) {
+        int slotDp = (contentWidthDp - 12) / 7; // The frame insets content by 6dp on each side.
+        // ponytail: Reserve 32dp at 10sp for “Thg 12”; measure text if labels get longer.
+        return slotDp - 4 >= 32 * fontScale ? 4 : 2; // Calendula uses a 4dp gap.
     }
 
     // ---- list rows ----
@@ -197,7 +207,14 @@ public final class TdtuWidgetLogic {
     public static List<Row> agendaRows(
             ScheduleSnapshot snapshot, String todayIso, int nowMin, TdtuWidgetOptions options
     ) {
-        boolean labels = "classic".equals(options.style) || "inline".equals(options.dayLabels);
+        return agendaRows(snapshot, todayIso, nowMin, options,
+                !"classic".equals(options.style) && "side".equals(options.dayLabels));
+    }
+
+    static List<Row> agendaRows(
+            ScheduleSnapshot snapshot, String todayIso, int nowMin, TdtuWidgetOptions options,
+            boolean sideDates
+    ) {
         int days = rangeDays(options.range, todayIso);
         int shownMonth = monthIndex(todayIso);
         List<Row> rows = new ArrayList<>();
@@ -210,7 +227,7 @@ public final class TdtuWidgetLogic {
             int month = monthIndex(iso);
             String monthLabel = options.showMonth && month != shownMonth ? iso : null;
             shownMonth = month;
-            if (labels) {
+            if (!sideDates) {
                 rows.add(new Row(Row.Type.LABEL, iso, null, false, false, false, monthLabel));
                 monthLabel = null;
             }

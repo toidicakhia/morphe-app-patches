@@ -23,6 +23,16 @@ class M3eScheduleWidgetRouteTest {
     private static final String OPENED = "2099-01-14";
 
     @Test
+    void homeShortcutPreservesGridWhenReturningFromExams() {
+        M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
+        screen.viewMode = M3eScheduleScreen.VIEW_MODE_GRID;
+        screen.section = M3eScheduleScreen.SECTION_EXAMS;
+        screen.setMode(M3eScheduleScreen.MODE_SAVED);
+        assertEquals(M3eScheduleScreen.SECTION_TIMETABLE, screen.section);
+        assertEquals(M3eScheduleScreen.VIEW_MODE_GRID, screen.viewMode);
+    }
+
+    @Test
     void malformedDateLeavesTheOpenScreenAlone() {
         M3eScheduleScreen screen = new M3eScheduleScreen(null, null, null);
         screen.gridFullscreen = true;

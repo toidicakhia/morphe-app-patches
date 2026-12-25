@@ -190,12 +190,15 @@ class TdtuWidgetLogicTest {
     }
 
     @Test
-    void nothingFoundWithoutTheExamsSaysNoData() {
+    void nothingFoundWithAnUnavailableRequestedFeedSaysNoData() {
         TdtuM3eModels.TimetableBundle empty =
                 new TdtuM3eModels.TimetableBundle(null, null, new ArrayList<>(), null, -1);
         ScheduleSnapshot failed = new ScheduleSnapshot(true, empty, null);
+        ScheduleSnapshot missingClasses = new ScheduleSnapshot(true, null, new ArrayList<>());
         ScheduleSnapshot loaded = new ScheduleSnapshot(true, empty, new ArrayList<>());
         assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, true));
+        assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(missingClasses, "both", true, true));
+        assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(missingClasses, "exams", true, true));
         // A placeholder row would still say that nothing is left.
         assertEquals("widget_no_data", TdtuWidgetLogic.emptyKey(failed, "both", true, false));
         assertEquals("widget_empty", TdtuWidgetLogic.emptyKey(failed, "classes", true, true));
@@ -612,6 +615,19 @@ class TdtuWidgetLogicTest {
         assertTrue(TdtuWidgetLogic.monthHasHeader(true, 200, 6, false));
         assertFalse(TdtuWidgetLogic.monthHasHeader(true, 199, 6, false));
         assertTrue(TdtuWidgetLogic.monthHasHeader(false, 100, 6, true));
+    }
+
+    @Test
+    void weekTilesSpreadOutOnlyWhereTheirTextStillFits() {
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(264, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(263, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(250, 1f));
+        // Minimum width beside the Manual only refresh column.
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(180 - 42, 1f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(264, 1.3f));
+        assertEquals(4, TdtuWidgetLogic.weekTileGapDp(365, 1.3f));
+        assertEquals(2, TdtuWidgetLogic.weekTileGapDp(365, 2f));
     }
 
     // ---- sample ----
