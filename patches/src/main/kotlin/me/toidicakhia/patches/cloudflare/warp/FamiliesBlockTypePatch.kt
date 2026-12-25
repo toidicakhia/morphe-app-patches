@@ -29,6 +29,8 @@ val familiesBlockTypePatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     val familiesBlockType by choiceOption(
         key = FAMILIES_OPTION_KEY,
@@ -44,6 +46,7 @@ val familiesBlockTypePatch = patch(
     )
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.FAMILIES_BLOCK_TYPE)
         val enumField = FAMILIES_ENUM[familiesBlockType]
             ?: throw PatchException("$PATCH: unknown families block type $familiesBlockType")
         val enumType = "Lcom/cloudflare/app/domain/resolver/FamiliesBlockType;"

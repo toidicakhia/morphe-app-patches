@@ -21,8 +21,11 @@ val disableCrashReportingPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.DISABLE_CRASH_REPORTING)
         document("AndroidManifest.xml").use { manifest ->
             manifest.addMetaData("firebase_crashlytics_collection_enabled", "false")
             manifest.addMetaData("firebase_sessions_enabled", "false")

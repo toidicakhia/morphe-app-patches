@@ -19,8 +19,11 @@ private const val GMS_MEASUREMENT_PREFIX = "Lcom/google/android/gms/internal/mea
 val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Cloudflare analytics and Firebase event logging.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.DISABLE_ANALYTICS)
         document("AndroidManifest.xml").use { manifest ->
             manifest.addMetaData("firebase_data_collection_default_enabled", "false")
             manifest.addMetaData("firebase_analytics_collection_enabled", "false")

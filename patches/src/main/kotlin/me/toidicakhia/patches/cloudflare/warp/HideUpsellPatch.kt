@@ -37,8 +37,11 @@ val hideUpsellPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.HIDE_UPSELL)
         val targets = listOf(
             "Lcom/cloudflare/app/presentation/warp/dashboarddrawer/WarpDrawerFragment;" to listOf(SUBSCRIBE_TO_WARP_ID),
             "Lcom/cloudflare/app/presentation/warp/dashboarddrawer/WarpPlusDrawerFragment;" to listOf(SUBSCRIBE_TO_WARP_ID, INVITE_BUTTON_ID),

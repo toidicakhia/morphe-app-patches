@@ -22,9 +22,12 @@ private val warpTrustUserCertificatesPatch = patch(
 val disableSslPinningPatch = patch(name = PATCH,
     description = "Bypasses OkHttp certificate pinning for TLS inspection.", default = false) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
     dependsOn(warpTrustUserCertificatesPatch)
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.DISABLE_SSL_PINNING)
         var patched = false
         for (fingerprint in listOf(WarpCertificatePinnerCheckFingerprint,
             WarpCertificatePinnerCheckOkHttpFingerprint)) {

@@ -30,6 +30,8 @@ val endpointOverridesPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     val warpEndpoint by textOption(
         key = WARP_ENDPOINT_KEY,
@@ -57,6 +59,7 @@ val endpointOverridesPatch = patch(
     )
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.ENDPOINT_OVERRIDES)
         val warpUrl = warpEndpoint.trim()
         val dohUrl = dohEndpoint.trim()
         val apiUrl = apiEndpoint.trim().trimEnd('/')

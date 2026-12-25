@@ -16,8 +16,11 @@ val manageDevicesGatePatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.MANAGE_DEVICES_GATE)
         val permissionsClass = mutableClassDefBy(ROLE_PERMISSIONS)
         val ctor = permissionsClass.methods.firstOrNull {
             it.name == "<init>" &&

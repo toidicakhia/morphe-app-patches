@@ -22,8 +22,11 @@ val notificationCleanupPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(patchesInfoPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        markWarpPatchApplied(WarpPatchMarker.QUIET_VPN_NOTIFICATION)
         val channelClass = mutableClassDefBy(HEARTBEAT_CHANNEL)
         val method = channelClass.methods.firstOrNull {
             it.name == "z" &&
