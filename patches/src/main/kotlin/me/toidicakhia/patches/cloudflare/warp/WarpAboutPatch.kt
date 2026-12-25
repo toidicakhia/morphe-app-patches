@@ -1,17 +1,17 @@
 package me.toidicakhia.patches.cloudflare.warp
 
-import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.*
 import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 /**
  * Hidden always-on patch: unnamed so Morphe does not list it, and pulled in as a
- * dependency by every WARP patch. It adds the Patches info row and the
- * About & Credits dialog to WARP Settings > Advanced.
+ * dependency by every WARP patch. It adds the About row and the Locket-styled
+ * About & Credits bottom sheet to WARP Settings.
  */
 @Suppress("unused")
-val patchesInfoPatch = patch(
+val warpAboutPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
@@ -21,16 +21,16 @@ val patchesInfoPatch = patch(
         val settingsClass = mutableClassDefBy("Lcom/cloudflare/app/presentation/settings/SettingsActivity;")
         val settingsOnCreate = settingsClass.methods.firstOrNull {
             it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
-        } ?: throw PatchException("Patches info: SettingsActivity.onCreate(Bundle) not found")
+        } ?: throw PatchException("Warp about: SettingsActivity.onCreate(Bundle) not found")
         val settingsInstructions = settingsOnCreate.implementation?.instructions
-            ?: throw PatchException("Patches info: SettingsActivity.onCreate(Bundle) has no implementation")
+            ?: throw PatchException("Warp about: SettingsActivity.onCreate(Bundle) has no implementation")
         val returnIndex = settingsInstructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         if (returnIndex < 0) {
-            throw PatchException("Patches info: SettingsActivity.onCreate(Bundle) return not found")
+            throw PatchException("Warp about: SettingsActivity.onCreate(Bundle) return not found")
         }
         settingsOnCreate.addInstructions(
             returnIndex,
-            "invoke-static {p0}, Lme/toidicakhia/extension/warp/WarpPatchesInfoSettings;->attach(Landroid/app/Activity;)V",
+            "invoke-static {p0}, Lme/toidicakhia/extension/warp/WarpAboutSettings;->attach(Landroid/app/Activity;)V",
         )
     }
 }

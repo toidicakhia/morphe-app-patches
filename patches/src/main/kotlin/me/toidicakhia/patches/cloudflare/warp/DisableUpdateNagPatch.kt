@@ -16,11 +16,9 @@ val disableUpdateNagPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(warpAboutPatch)
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.DISABLE_UPDATE_NAG)
         val classDef = mutableClassDefBy(UPDATE_MANAGER)
         val targets = classDef.methods.filter { method ->
             val params = method.parameterTypes

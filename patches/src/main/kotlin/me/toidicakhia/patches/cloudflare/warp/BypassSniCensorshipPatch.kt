@@ -265,7 +265,7 @@ val bypassSniCensorshipPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
+    dependsOn(warpAboutPatch)
     dependsOn(warpSniUiPatch)
 
     val sniHostname by textOption(
@@ -279,7 +279,6 @@ val bypassSniCensorshipPatch = patch(
     )
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.BYPASS_SNI_CENSORSHIP)
         val hostname = parseSniHostname(sniHostname)
             ?: throw PatchException("$PATCH: invalid SNI hostname; use 1-$MAX_SNI_BYTES ASCII hostname characters")
         val replacement = hostname.toByteArray(Charsets.US_ASCII)

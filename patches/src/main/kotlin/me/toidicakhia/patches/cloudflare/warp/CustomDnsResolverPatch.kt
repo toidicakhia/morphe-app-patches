@@ -41,7 +41,7 @@ val customDnsResolverPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
+    dependsOn(warpAboutPatch)
     extendWith("extensions/extension.mpe")
 
     val dohResolverHost by textOption(
@@ -62,7 +62,6 @@ val customDnsResolverPatch = patch(
     )
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.CUSTOM_DNS_RESOLVER)
         val dohHost = dohResolverHost.trim()
         val dotHost = dotResolverHost.trim().ifEmpty { DEFAULT_DOT_HOST }
         val normalizedDot = parseHostname(dotHost)

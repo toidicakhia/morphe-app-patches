@@ -26,8 +26,7 @@ val postQuantumPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(warpAboutPatch)
 
     val postQuantum by choiceOption(
         key = PQ_OPTION_KEY,
@@ -43,7 +42,6 @@ val postQuantumPatch = patch(
     )
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.POST_QUANTUM)
         val enumField = PQ_ENUM[postQuantum]
             ?: throw PatchException("$PATCH: unknown post-quantum option $postQuantum")
         // p24=post_quantum, boxed enum PostQuantumSupport.

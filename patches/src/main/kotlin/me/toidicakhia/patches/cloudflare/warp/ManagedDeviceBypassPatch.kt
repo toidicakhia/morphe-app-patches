@@ -17,11 +17,9 @@ val managedDeviceBypassPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(warpAboutPatch)
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.MANAGED_DEVICE_BYPASS)
         val managerClass = mutableClassDefBy(POLICY_MANAGER)
         val policyFlow = managerClass.methods.firstOrNull {
             it.name == "b" && it.returnType == "Lio/reactivex/Flowable;" && it.parameterTypes.isEmpty()

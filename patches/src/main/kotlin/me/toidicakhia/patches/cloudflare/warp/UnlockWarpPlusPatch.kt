@@ -9,11 +9,9 @@ import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 val unlockWarpPlusPatch = patch(name = "Spoof WARP+ unlimited UI",
     description = "Shows every account as WARP+ unlimited.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(warpAboutPatch)
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.WARP_PLUS_UI)
         // AccountData.b is a final val written only by the constructor, so the
         // account type parameter must be overwritten before the iput-object.
         AccountDataConstructorFingerprint.match().method.addInstructions(

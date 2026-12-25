@@ -25,8 +25,7 @@ val tunnelProtocolPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
-    dependsOn(patchesInfoPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(warpAboutPatch)
 
     val protocol by choiceOption(
         key = PROTOCOL_OPTION_KEY,
@@ -42,7 +41,6 @@ val tunnelProtocolPatch = patch(
     )
 
     execute {
-        markWarpPatchApplied(WarpPatchMarker.TUNNEL_PROTOCOL)
         val chosen = protocol
         if (chosen != PROTOCOL_AUTO) {
             val enumField = PROTOCOL_ENUM[chosen]
