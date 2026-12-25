@@ -192,6 +192,19 @@ public final class LocketAccounts {
         return entry;
     }
 
+    /** A saved slot nobody is signed in to, or a new one, so cancelled sign-ups do not pile up. */
+    static JSONObject unused(JSONObject index) throws JSONException {
+        JSONArray accounts = index.getJSONArray("accounts");
+        for (int i = 0; i < accounts.length(); i++) {
+            JSONObject entry = accounts.getJSONObject(i);
+            if (entry.optString("uid").isEmpty() && entry.optString("nickname").isEmpty()
+                    && !entry.optString("id").equals(index.optString("active"))) {
+                return entry;
+            }
+        }
+        return add(index);
+    }
+
     static void remove(JSONObject index, String id) throws JSONException {
         JSONArray kept = new JSONArray();
         JSONArray accounts = index.getJSONArray("accounts");
@@ -351,7 +364,7 @@ public final class LocketAccounts {
                 JSONObject index = files.index();
                 String target = id;
                 if (target == null) {
-                    target = add(index).getString("id");
+                    target = unused(index).getString("id");
                     files.saveIndex(index);
                 }
                 files.requestSwitch(index.getString("active"), target);

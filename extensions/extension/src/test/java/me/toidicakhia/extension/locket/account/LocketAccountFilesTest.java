@@ -169,4 +169,16 @@ public class LocketAccountFilesTest {
         assertEquals("up", LocketAccountWelcome.pick(LocketAccountWelcome.START_REGISTER, "in", "up"));
         assertEquals(null, LocketAccountWelcome.pick(null, "in", "up"));
     }
+
+    @Test
+    void aCancelledSignUpIsReusedButASavedLoginNeverIs() throws Exception {
+        JSONObject index = files.index();
+        JSONObject active = LocketAccounts.add(index);
+        JSONObject saved = LocketAccounts.add(index).put("uid", "u1");
+        index.put("active", active.getString("id"));
+        JSONObject fresh = LocketAccounts.unused(index);
+        assertFalse(fresh == active || fresh == saved);
+        assertEquals(fresh, LocketAccounts.unused(index));
+        assertEquals(3, index.getJSONArray("accounts").length());
+    }
 }
