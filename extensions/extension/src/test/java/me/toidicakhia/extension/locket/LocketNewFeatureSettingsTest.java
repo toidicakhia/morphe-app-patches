@@ -60,6 +60,22 @@ class LocketNewFeatureSettingsTest {
     }
 
     @Test
+    void testLevelLineFollowsItsSwitchAndPause() {
+        assertFalse(LocketSettings.LEVEL_LINE.isActive());
+        LocketSettings.markLevelLinePatchApplied();
+        try {
+            assertTrue(LocketSettings.LEVEL_LINE.isActive());
+            prefs.edit().putBoolean(LocketSettings.LEVEL_LINE.key(), false).apply();
+            assertFalse(LocketSettings.LEVEL_LINE.isActive());
+            prefs.edit().putBoolean(LocketSettings.LEVEL_LINE.key(), true)
+                    .putBoolean(LocketSettings.PAUSED.key(), true).apply();
+            assertFalse(LocketSettings.LEVEL_LINE.isActive());
+        } finally {
+            LocketSettings.unmarkApplied("levelLine");
+        }
+    }
+
+    @Test
     void testAvatarDraftsAndCustomCaptionsActiveGuards() {
         // Inactive when unapplied
         assertFalse(LocketSettings.FULL_RES_AVATAR.isApplied());

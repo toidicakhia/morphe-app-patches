@@ -464,7 +464,7 @@ final class LocketExtraMediaSections {
                 "edit straighten turn review", enabled -> LocketPhotoEditor.syncButton());
         self.search.addFeatureToggle(host, card, LocketSettings.LEVEL_LINE, "ic_photo_camera", true,
                 LocketStrings.t("locket.level_line"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "horizon straight tilt gyro", enabled -> LocketLevelLine.apply(host));
+                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> LocketLevelLine.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true, LocketStrings.t("locket.flashlight"), ToggleMode.LIVE,
                 LocketExtraDialog.FilterCategory.CAMERA, "led torch light", enabled -> LocketFlashlight.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.REMOVE_SHARE_WATERMARKS, "ic_locket_watermark", false,
