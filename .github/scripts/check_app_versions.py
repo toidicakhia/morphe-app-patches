@@ -149,6 +149,9 @@ _APKMIRROR_TITLE_RE = re.compile(
 )
 _APKMIRROR_LINK_RE = re.compile(r'href="(/apk/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/)"')
 _APKMIRROR_ICON_RE = re.compile(r"_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)\.png")
+_APKMIRROR_DEVELOPER_RE = re.compile(
+    r'<a[^>]*class="[^"]*byDeveloper[^"]*"[^>]*>(.*?)</a>', re.S
+)
 _APKMIRROR_FEED_ITEM_RE = re.compile(r"<item>(.*?)</item>", re.S)
 _APKMIRROR_FEED_TITLE_RE = re.compile(
     r"<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>", re.S
@@ -594,12 +597,24 @@ def parse_apkmirror_search(html: str) -> list[dict[str, str]]:
         if not title_match or not link_match:
             continue
         title = html_lib.unescape(_TAG_RE.sub("", title_match.group(1))).strip()
-        icon_match = _APKMIRROR_ICON_RE.search(block[:3000])
+        # The icon goes through ap_resize.php?src=<percent-encoded URL> on newer
+        # rows, so decode first to recover the "<hash>_<package>.png" filename.
+        icon_block = urllib.parse.unquote(block[:3000])
+        icon_match = _APKMIRROR_ICON_RE.search(icon_block)
+        developer_match = _APKMIRROR_DEVELOPER_RE.search(block)
+        developer = ""
+        if developer_match:
+            developer = html_lib.unescape(
+                _TAG_RE.sub("", developer_match.group(1))
+            ).strip()
+            if developer.lower().startswith("by "):
+                developer = developer[3:].strip()
         rows.append(
             {
                 "title": title,
                 "link": link_match.group(1),
                 "package": icon_match.group(1) if icon_match else "",
+                "developer": developer,
             }
         )
     return rows
@@ -618,13 +633,19 @@ def select_apkmirror_app(rows: list[dict[str, str]], app: App) -> str:
         title = row["title"]
         if _APKMIRROR_SKIP_RE.search(title):
             continue
-        icon_package = row["package"].lower()
+        icon_package = row.get("package", "").lower()
         if icon_package:
             if icon_package != target_package:
                 continue
             rank = 0
         elif target_name and _normalized_name(title).startswith(target_name):
             rank = 1
+        elif target_name and _normalized_name(row.get("developer", "")) == target_name:
+            # Some older uploads have a hashed icon URL with no package in the
+            # filename, and the listing title differs from the bundle name
+            # (e.g. "Shopee: Mua Sắm Online" by "Shopee VN"). The developer link
+            # still carries the bundle's display name.
+            rank = 2
         else:
             continue
         candidate = (rank, len(row["link"]), row["link"])
@@ -660,11 +681,16 @@ def parse_apkmirror_page(html: str) -> str:
 
 
 def latest_on_apkmirror(app: App, timeout: float) -> str:
-    search_html = apkmirror_get(
-        APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(app.name)), timeout
-    )
-    rows = parse_apkmirror_search(search_html)
-    link = select_apkmirror_app(rows, app)
+    link = ""
+    queries = [app.package]
+    if app.name and app.name != app.package:
+        queries.append(app.name)
+    for query in queries:
+        url = APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(query))
+        rows = parse_apkmirror_search(apkmirror_get(url, timeout))
+        link = select_apkmirror_app(rows, app)
+        if link:
+            break
     if not link:
         raise RuntimeError("no matching app listing")
     version = ""
