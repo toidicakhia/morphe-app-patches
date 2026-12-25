@@ -539,6 +539,12 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "cropRotate")
             .desc(
                     "Adds a Crop button to the photo review screen, with rotate and straighten.", "locket.desc_crop_rotate");
+    public static final FeatureBoolSetting FRONT_FLASH_COLOR_ENABLED = new FeatureBoolSetting(
+                    "locket_extra_front_flash_color_enabled", false, LocketPreferences.PROVIDER, "frontFlashColor")
+            .desc(
+                    "Uses your colour for the screen light when you shoot with the front camera and flash. Off keeps Locket's white.", "locket.front_flash_color_note");
+    public static final FeatureIntSetting FRONT_FLASH_COLOR = new FeatureIntSetting(
+                    "locket_extra_front_flash_color", 0xFFFFFFFF, LocketPreferences.PROVIDER, "frontFlashColor");
     public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
@@ -973,6 +979,10 @@ public final class LocketSettings {
 
     public static void markCropRotatePatchApplied() {
         markApplied("cropRotate");
+    }
+
+    public static void markFrontFlashColorPatchApplied() {
+        markApplied("frontFlashColor");
     }
 
     public static void markLevelLinePatchApplied() {

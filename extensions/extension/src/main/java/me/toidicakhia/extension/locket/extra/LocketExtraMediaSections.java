@@ -36,6 +36,7 @@ import me.toidicakhia.extension.locket.camera.LocketDraftDialog;
 import me.toidicakhia.extension.locket.camera.LocketDraftOverlay;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.camera.LocketFlashlight;
+import me.toidicakhia.extension.locket.camera.LocketFrontFlashColor;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketLevelLine;
 import me.toidicakhia.extension.locket.camera.LocketPhotoEditor;
@@ -230,6 +231,16 @@ final class LocketExtraMediaSections {
                                     != LocketSettings.TORCH_HOLD_DELAY_MS.defaultValue()
                             || LocketExtraFormat.isBoolModified(LocketSettings.TORCH_AUTO_OFF_AFTER_CAPTURE)
                             || LocketExtraFormat.isBoolModified(LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST));
+        }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.FRONT_FLASH_COLOR_ENABLED, "ic_flash_small", true,
+                LocketStrings.t("locket.front_flash_color"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "selfie screen flash light colour color white tint", null);
+        if (LocketSettings.FRONT_FLASH_COLOR_ENABLED.isApplied()) {
+            final TextView[] flashChip = new TextView[1];
+            flashChip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.front_flash_color_pick"),
+                    LocketFrontFlashColor.label(), false, () -> LocketFrontFlashColor.showPicker(host,
+                            () -> flashChip[0].setText(LocketFrontFlashColor.label())));
         }
 
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {

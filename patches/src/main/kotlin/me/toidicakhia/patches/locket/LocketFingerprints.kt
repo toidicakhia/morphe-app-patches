@@ -165,6 +165,10 @@ internal object LocketWelcomeContentInitFingerprint : Fingerprint(definingClass 
     parameters = listOf("Lv11;", "La60;", "Lc5b;", "Ljava/util/List;", "Z", "Lkotlin/jvm/functions/Function0;",
         "Z", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;"), returnType = "V")
 
+// Full-screen white light shown while the front camera shoots with flash (front flash on, photo in review).
+internal object LocketFrontFlashOverlayFingerprint : Fingerprint(definingClass = "Ljo9;", name = "s",
+    parameters = listOf("Z", "Z", "Lso6;", "I"), returnType = "V")
+
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(definingClass = "Lcom/locket/app/MainActivity;",
     name = "onResume", parameters = emptyList(),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
