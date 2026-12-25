@@ -421,7 +421,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 ### WiFi Master
 
-`com.halo.wifikey.wifilocating` · 5.6.9 · 20 cases
+`com.halo.wifikey.wifilocating` · 5.6.9 · 21 cases
 
 - [ ] **Block installed-app list upload** — Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022.
 - [ ] **Block Wi-Fi password upload** — Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.
@@ -437,6 +437,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 - [ ] **Hide root status** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
 - [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).  Build options: `gmsCoreVendorGroupId` (app.revanced, com.mgoogle, org.microg), `spoofedSignatureSha1`.
 - [ ] **Remove ads** — Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.
+- [ ] **Save Wi-Fi passwords to system settings** — After connecting to a WPA2/WPA3 network, opens Android's add-network prompt once per credential so the password is saved in system settings where it can be reviewed and shared. Verify Android 11+ prompt, acceptance in Saved networks, no repeat prompt for the same credential within 30 days, and no crash on Android 10 or WEP/EAP networks.
 - [ ] **Skip foreground splash screen** — Skips the hot foreground splash activity that shows ads when returning to the app.
 - [ ] **Skip rating and in-app review prompts** — Suppresses the automatic Play Store rating / in-app review prompt after connecting.
 - [ ] **Skip region check** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
