@@ -510,7 +510,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting QUICK_SNAP = new FeatureBoolSetting("locket_extra_quick_snap", false,
                     LocketPreferences.PROVIDER, "quickSnap")
             .desc(
-                    "Pressing the shutter button immediately sends the Locket without stopping on the review screen. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
+                    "The shutter sends the photo at once to the friends you last sent to. No review screen or animation, only a short message. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting(
                     "locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.", "locket.replaces_friend_display_names_with_custom_nicknames_you_set");

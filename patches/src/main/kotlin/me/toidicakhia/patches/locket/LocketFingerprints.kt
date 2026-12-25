@@ -1504,3 +1504,11 @@ internal object LocketHistoryStateInitFingerprint : Fingerprint(definingClass = 
 internal object LocketFriendRowFingerprint : Fingerprint(definingClass = "Li12;", name = "d",
     parameters = listOf("Lgd6;", "Z", "Ldc3;", "Ljava/lang/String;", "Lcpf;", "La5a;", "F", "F", "J", "Z",
         "Ldc3;", "Lso6;", "I", "I"), returnType = "V")
+
+/** Full constructor of the queued upload: (6 strings, J, recipients, selfOnly, sentToAll, ...). */
+internal object LocketQueuedUploadInitFingerprint : Fingerprint(definingClass = "Ly3e;", name = "<init>",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
+        "Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/util/List;", "Z", "Z", "Ljava/lang/String;",
+        "Ljava/lang/String;", "Lt4e;", "Lt4e;", "Ljava/lang/String;", "Ljava/lang/String;", "Li3e;", "I", "I",
+        "Ljava/lang/Long;", "Z", "Lj67;", "Ljava/lang/Long;", "Lhig;", "Ljava/lang/String;", "Lp6a;", "Z",
+        "Lre2;", "Lzib;", "Z", "Lz39;", "Ljava/lang/Integer;", "Ln7e;", "Z"), returnType = "V")
