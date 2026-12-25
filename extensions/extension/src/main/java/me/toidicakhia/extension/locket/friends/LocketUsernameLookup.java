@@ -691,15 +691,15 @@ public final class LocketUsernameLookup {
         if (user == null) {
             return null;
         }
-        try {
-            Object uid = user.getClass().getMethod("getUid").invoke(user);
-            if (uid != null) {
-                String value = String.valueOf(uid);
-                if (!value.isEmpty()) {
-                    return value;
+        // 2.6.2 renames FirebaseUser.getUid() to b().
+        for (String name : new String[] {"getUid", "b"}) {
+            try {
+                Object uid = user.getClass().getMethod(name).invoke(user);
+                if (uid instanceof String && !((String) uid).isEmpty()) {
+                    return (String) uid;
                 }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         String uid = uidFromProfile(user);
         return uid != null ? uid : "@" + System.identityHashCode(user);
