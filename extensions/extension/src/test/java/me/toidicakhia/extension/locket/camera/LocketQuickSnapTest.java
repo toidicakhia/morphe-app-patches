@@ -30,11 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -135,8 +137,67 @@ class LocketQuickSnapTest {
         }
 
         public Object invoke() {
-            SENT.add(((CaptureState) b).d);
+            Sender sender = (Sender) ((SendAction) c).c;
+            Recipients recipients = sender == null ? null : (Recipients) sender.j.a.value;
+            if (recipients != null && !recipients.d && !recipients.h) {
+                SENT.add(((CaptureState) b).d);
+            }
             return null;
+        }
+    }
+
+    /** Same fields as La5e;: Send only works while recipients are loaded. */
+    static final class Recipients {
+        final List<String> a;
+        final boolean d;
+        final boolean g = false;
+        final boolean h;
+
+        Recipients(List<String> a, boolean loading, boolean busy) {
+            this.a = a;
+            this.d = loading;
+            this.h = busy;
+        }
+    }
+
+    public static final class Flow {
+        Object value;
+
+        public Object getValue() {
+            return value;
+        }
+    }
+
+    static final class FlowHolder {
+        final Flow a = new Flow();
+    }
+
+    static final class Sender {
+        final FlowHolder j = new FlowHolder();
+    }
+
+    /** The page around the camera: like stock, it loads the recipients only while it holds a draft. */
+    public final class Page {
+        final List<Object> drafts = new ArrayList<>();
+        final Sender sender = new Sender();
+
+        Page() {
+            sender.j.a.value = new Recipients(List.of(), true, false);
+        }
+
+        public Object invoke(Object value) {
+            drafts.add(value);
+            sender.j.a.value = new Recipients(List.of("Alice"), value == null, false);
+            return null;
+        }
+    }
+
+    /** Same field as Lv17;. */
+    static final class SendAction {
+        final Object c;
+
+        SendAction(Object c) {
+            this.c = c;
         }
     }
 
@@ -156,6 +217,7 @@ class LocketQuickSnapTest {
     private final CaptureModel model = new CaptureModel();
     private final UUID id = UUID.randomUUID();
     private final Draft draft = new Draft();
+    private final Page page = new Page();
     private SendLambda stock;
 
     @BeforeEach
@@ -168,7 +230,9 @@ class LocketQuickSnapTest {
         LocketQuickSnap.resetForTest();
         LocketQuickSnap.setForTest((task, delay) -> tasks.add(task), messages::add);
         SendLambda.SENT.clear();
-        stock = new SendLambda(null, "action", model, "me", "pending", LocketQuickSnap.SEND_KIND);
+        LocketLogger.clear();
+        LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
+        stock = new SendLambda(null, new SendAction(page.sender), model, "me", "pending", LocketQuickSnap.SEND_KIND);
     }
 
     @AfterEach
@@ -182,6 +246,10 @@ class LocketQuickSnapTest {
 
     private CaptureState photo(boolean busy, boolean sent, Draft value) {
         return CaptureState.of(busy, sent, value, false, id, VideoPhase.NONE);
+    }
+
+    private String log() {
+        return LocketLogger.getLogText();
     }
 
     @Test
@@ -213,6 +281,9 @@ class LocketQuickSnapTest {
         assertSame(first, LocketQuickSnap.uiState(real));
         assertEquals(1, tasks.size());
         tasks.remove().run();
+        assertEquals(List.of(draft), page.drafts, "the page must hold the draft to load the recipients");
+        assertTrue(SendLambda.SENT.isEmpty());
+        tasks.remove().run();
         assertEquals(List.of(draft), SendLambda.SENT);
         assertEquals(List.of("locket.quick_snap_uploading"), messages);
 
@@ -222,6 +293,7 @@ class LocketQuickSnapTest {
         }
         assertEquals(1, SendLambda.SENT.size());
         assertEquals(List.of("h:true:false", "j"), model.calls);
+        assertEquals(Arrays.asList(draft, null), page.drafts, "the page must let go of the sent draft");
 
         LocketUploadStage.onUpload(new QueuedUpload(draft.a.toString(), Stage.RETRY_WAIT));
         assertTrue(tasks.isEmpty());
@@ -237,10 +309,57 @@ class LocketQuickSnapTest {
         while (!tasks.isEmpty()) {
             tasks.remove().run();
         }
-        assertEquals(LocketQuickSnap.MAX_ATTEMPTS, SendLambda.SENT.size());
+        assertEquals(LocketQuickSnap.MAX_ATTEMPTS - 1, SendLambda.SENT.size());
+        assertTrue(log().contains("no answer after " + LocketQuickSnap.MAX_ATTEMPTS + " tries, recipients loading=false"));
+        assertFalse(log().contains("Alice"));
         assertEquals(List.of("locket.quick_snap_uploading", "locket.quick_snap_failed"), messages);
         assertSame(real, LocketQuickSnap.uiState(real));
         assertTrue(tasks.isEmpty());
+    }
+
+    @Test
+    void logsWhyItGaveUp() {
+        assertGivesUp("draft report not captured", () -> LocketQuickSnap.captureDraftReporter(page, null, null, (byte) 16));
+        assertGivesUp("Send button not captured", () -> LocketQuickSnap.captureDraftReporter(page, null, null,
+                LocketQuickSnap.DRAFT_REPORT_KIND));
+        assertGivesUp("Send action missing", () -> {
+            LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
+            stock = new SendLambda(null, null, model, "me", "pending", LocketQuickSnap.SEND_KIND);
+        });
+        assertGivesUp("recipients not set up", () -> {
+            LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
+            stock = new SendLambda(null, new SendAction(null), model, "me", "pending", LocketQuickSnap.SEND_KIND);
+        });
+        Object other = new Object[] {null, "action"};
+        assertGivesUp("exception java.lang.NoSuchFieldException", () -> {
+            LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
+            LocketQuickSnap.captureSendReactor(other, null, null, null, null, null, LocketQuickSnap.SEND_KIND);
+        });
+    }
+
+    private void assertGivesUp(String reason, Runnable capture) {
+        LocketQuickSnap.resetForTest();
+        LocketQuickSnap.setForTest((task, delay) -> tasks.add(task), messages::add);
+        LocketLogger.clear();
+        capture.run();
+        CaptureState real = photo(false, false, draft);
+        LocketQuickSnap.uiState(real);
+        while (!tasks.isEmpty()) {
+            tasks.remove().run();
+        }
+        assertSame(real, LocketQuickSnap.uiState(real));
+        assertTrue(log().contains(reason), () -> reason + " not in " + log());
+    }
+
+    @Test
+    void keepsWaitingWhileLocketIsBusyWithThePhoto() {
+        LocketQuickSnap.uiState(photo(false, false, draft));
+        tasks.remove().run();
+        page.sender.j.a.value = new Recipients(List.of("Alice"), false, true);
+        for (int i = 0; i < LocketQuickSnap.MAX_ATTEMPTS + 5; i++) {
+            tasks.remove().run();
+        }
+        assertEquals(List.of("locket.quick_snap_uploading"), messages);
     }
 
     @Test
@@ -277,6 +396,7 @@ class LocketQuickSnapTest {
     void ignoresOtherLambdasOfTheSameClass() {
         new SendLambda(null, null, null, null, null, (byte) 3);
         LocketQuickSnap.uiState(photo(false, false, draft));
+        tasks.remove().run();
         tasks.remove().run();
         assertEquals(1, SendLambda.SENT.size());
         assertNotSame(null, stock);

@@ -900,6 +900,25 @@ internal object LocketSendReactorInitFingerprint : Fingerprint(
 )
 
 /**
+ * Two-value effect construction (`Li6.<init>`). Byte kind 17 is the
+ * camera screen's effect that reports its draft to the page around it,
+ * which only loads the recipients while it holds one. Its first
+ * argument is that report function. Quick snap captures it.
+ */
+internal object LocketDraftReportInitFingerprint : Fingerprint(
+    definingClass = "Li6;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Lem3;",
+        "B",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC),
+)
+
+/**
  * Video-mode sync effect construction (`Loj2.<init>`
  * carrying the capture-mode state holders). Its mode holder is
  * synced into the capture controller by a stock effect; the

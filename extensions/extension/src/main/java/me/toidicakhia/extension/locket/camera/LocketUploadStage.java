@@ -58,8 +58,13 @@ public final class LocketUploadStage {
         try {
             Object id = read(upload, "a");
             Object stage = read(upload, "m");
-            Boolean published = stage instanceof Enum ? outcome(((Enum<?>) stage).name()) : null;
-            Listener listener = published == null || id == null ? null : WAITING.remove(id.toString());
+            if (!(stage instanceof Enum) || id == null || !WAITING.containsKey(id.toString())) {
+                return;
+            }
+            String name = ((Enum<?>) stage).name();
+            LocketLogger.i(TAG, "Upload stage " + name);
+            Boolean published = outcome(name);
+            Listener listener = published == null ? null : WAITING.remove(id.toString());
             if (listener != null) {
                 listener.onFinished(published);
             }

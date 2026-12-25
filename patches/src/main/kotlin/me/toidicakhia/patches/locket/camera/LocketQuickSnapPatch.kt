@@ -26,7 +26,7 @@ private object CameraScreenStateFingerprint : Fingerprint(definingClass = "Lqk2;
 @Suppress("unused")
 val locketQuickSnapPatch = patch(
     name = "Quick snap",
-    description = "The shutter sends the photo at once to the friends you last sent to. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra.",
+    description = "The shutter sends the photo at once to all your friends. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra.",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -49,6 +49,11 @@ val locketQuickSnapPatch = patch(
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
                 "Ljava/lang/Object;B)V",
         )
+        // Remember how the stock screen reports its draft (`Li6` kind 17). The registers are still the
+        // parameters at the start; the constructor reuses p1 later.
+        LocketDraftReportInitFingerprint.matchSingle().method.addInstruction(0,
+            "invoke-static/range {p1 .. p4}, $QUICK_SNAP->captureDraftReporter(Ljava/lang/Object;" +
+                "Ljava/lang/Object;Ljava/lang/Object;B)V")
         // The camera screen reads its capture state here, before it decides to show the review page.
         CameraScreenStateFingerprint.matchSingle().method.apply {
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
