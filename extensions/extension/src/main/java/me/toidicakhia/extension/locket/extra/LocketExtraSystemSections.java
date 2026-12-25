@@ -34,7 +34,6 @@ import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
-import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketIcons;
@@ -342,7 +341,7 @@ final class LocketExtraSystemSections {
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "sponsored cards remove ads", null);
         self.search.addFeatureToggle(host, card, LocketSettings.DISABLE_TELEMETRY, "ic_shield_verified", false, LocketStrings.t("locket.disable_telemetry"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
-                "analytics firebase sentry appsflyer amplitude", disabled -> LocketTelemetry.apply(host));
+                "analytics firebase sentry appsflyer amplitude", null);
         self.search.addFeatureToggle(host, card, LocketSettings.STREAK_SILENCER, "ic_mute", false, LocketStrings.t("locket.streak_nudge_silencer"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY, "daily streak reminder silence", null);
         self.search.addFeatureToggle(host, card, LocketSettings.DAILY_REMINDER_SILENCER, "ic_mute", false,
