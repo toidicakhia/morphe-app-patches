@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**A curated collection of 313 Android app patches across 21 apps, built for [Morphe](https://morphe.software).**
+**A curated collection of 317 Android app patches across 21 apps, built for [Morphe](https://morphe.software).**
 
 [English](README.md) · [Tiếng Việt](docs/README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-313-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-21-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-317-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-21-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,7 +30,7 @@
 
 ## What's Inside
 
-This bundle currently contains **313 patches** across **21 apps**. Only the **exact versions** listed below are supported — newer releases usually require updated fingerprints.
+This bundle currently contains **317 patches** across **21 apps**. Only the **exact versions** listed below are supported — newer releases usually require updated fingerprints.
 
 | \# | App | Patches | Supported Version | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -40,7 +40,7 @@ This bundle currently contains **313 patches** across **21 apps**. Only the **ex
 | 4 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 7 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `127` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 7 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `131` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](docs/PATCHES.md#nct-htnct)** | `7` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](docs/PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 10 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.34.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
@@ -94,6 +94,9 @@ The only configuration that keeps sign-in alive is one where the app keeps Anthr
 Without root, the patched app cannot be signed in to — use Claude in a browser instead. The gate is enforced upstream, so this is not something this patch bundle can fix.
 
 ### Locket Widget — Camera Styles limits
+
+> [!WARNING]
+> **Known limitation: the live preview does not look the same as the final photo.** Camera filters (Camera Styles) are only approximated in the viewfinder, so colors, grain and framing can differ from the result. Capture the photo first, then check the review screen for the correct image. A fix has not been found yet.
 
 Camera Styles grades still photos, thumbnails and posters, but recorded video frames are not graded — CameraX's recorder writes video directly, bypassing both the bitmap writers and the preview surface. Live preview only runs the full GPU shader for Fisheye (API 33+ via `RenderEffect`, older releases via a GLES surface warp); every other style uses the overlay approximation, so the 13 iOS preset looks are approximate. Preview framing and rotation on front and rear cameras still need on-device verification. See [camera-styles.md](docs/camera-styles.md) for the rendering pipeline details.
 
