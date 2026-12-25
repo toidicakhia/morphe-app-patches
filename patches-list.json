@@ -5579,7 +5579,7 @@
     },
     {
       "name": "Force Families block type",
-      "description": "Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.",
+      "description": "Sets the initial 1.1.1.1 Families block type (none/malware/malware+adult) when no preference is stored, while leaving the DNS settings option switchable.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -5611,7 +5611,7 @@
         {
           "key": "familiesBlockType",
           "title": "Families block type",
-          "description": "Value emitted by the FamiliesBlockTypeStore flowable and used for resolver routing.",
+          "description": "Initial value used when the Families block type preference is not stored yet; it can still be changed in DNS settings.",
           "required": true,
           "type": "kotlin.String",
           "default": "block_malware_adult",
