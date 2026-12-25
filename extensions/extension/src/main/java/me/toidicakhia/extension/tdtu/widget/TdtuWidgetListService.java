@@ -22,13 +22,15 @@ import me.toidicakhia.extension.tdtu.widget.TdtuWidgets.Kind;
 public class TdtuWidgetListService extends RemoteViewsService {
 
     static final String EXTRA_HEIGHT = "height";
+    static final String EXTRA_WIDTH = "width";
     static final String EXTRA_LIST_IDENTITY = "list_identity";
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new Factory(getApplicationContext(),
                 intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
-                intent.getIntExtra(EXTRA_HEIGHT, 0), intent.getStringExtra(EXTRA_LIST_IDENTITY));
+                intent.getIntExtra(EXTRA_WIDTH, 0), intent.getIntExtra(EXTRA_HEIGHT, 0),
+                intent.getStringExtra(EXTRA_LIST_IDENTITY));
     }
 
     private static final class Rows {
@@ -49,14 +51,16 @@ public class TdtuWidgetListService extends RemoteViewsService {
     private static final class Factory implements RemoteViewsFactory {
         private final Context ctx;
         private final int id;
+        private final int width;
         private final int height;
         private final String listIdentity;
         /** Rows and their renderer, replaced together: callbacks come on several threads. */
         private volatile Rows current = Rows.NONE;
 
-        Factory(Context ctx, int id, int height, String listIdentity) {
+        Factory(Context ctx, int id, int width, int height, String listIdentity) {
             this.ctx = ctx;
             this.id = id;
+            this.width = width;
             this.height = height;
             this.listIdentity = listIdentity;
         }
@@ -84,7 +88,7 @@ public class TdtuWidgetListService extends RemoteViewsService {
                 }
                 TdtuWidgetRenderer renderer = new TdtuWidgetRenderer(ctx, kind, id,
                         TdtuWidgetOptions.load(ctx, kind, id),
-                        snapshot, 0, height, false); // Rows do not depend on the width.
+                        snapshot, width, height, false);
                 Rows rows = new Rows(snapshot, renderer, renderer.rows());
                 snapshot.runIfCurrent(() -> current = rows);
             } catch (Throwable t) {

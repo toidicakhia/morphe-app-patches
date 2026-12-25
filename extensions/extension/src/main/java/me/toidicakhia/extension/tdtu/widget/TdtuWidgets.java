@@ -60,7 +60,7 @@ public final class TdtuWidgets {
     public enum Kind {
         AGENDA(TdtuWidgetProvider.Agenda.class, "widget_agenda", 180, 150),
         MONTH(TdtuWidgetProvider.Month.class, "widget_month", 250, 220),
-        TODAY(TdtuWidgetProvider.Today.class, "widget_today", 250, 40),
+        TODAY(TdtuWidgetProvider.Today.class, "widget_today", 250, 56),
         WEEK(TdtuWidgetProvider.Week.class, "widget_week", 250, 40),
         COUNTDOWN(TdtuWidgetProvider.Countdown.class, "widget_countdown", 180, 40);
 
@@ -275,15 +275,12 @@ public final class TdtuWidgets {
         }
         TdtuWidgetOptions options = TdtuWidgetOptions.load(ctx, kind, id);
         int[] size = portraitSize(ctx, kind, id);
-        RemoteViews views = TdtuWidgetRenderer.render(
+        RemoteViews portrait = TdtuWidgetRenderer.render(
                 ctx, kind, id, options, snapshot, size[0], size[1], false);
-        if (kind == Kind.MONTH || kind == Kind.TODAY || kind == Kind.COUNTDOWN || kind == Kind.WEEK) {
-            size = landscapeSize(ctx, kind, id);
-            views = new RemoteViews(TdtuWidgetRenderer.render(
-                    ctx, kind, id, options, snapshot, size[0], size[1], false), views);
-        }
+        size = landscapeSize(ctx, kind, id);
+        RemoteViews publication = new RemoteViews(TdtuWidgetRenderer.render(
+                ctx, kind, id, options, snapshot, size[0], size[1], false), portrait);
         AppWidgetManager manager = AppWidgetManager.getInstance(ctx);
-        RemoteViews publication = views;
         snapshot.runIfCurrent(() -> {
             manager.updateAppWidget(id, publication);
             if (kind.hasList()) {

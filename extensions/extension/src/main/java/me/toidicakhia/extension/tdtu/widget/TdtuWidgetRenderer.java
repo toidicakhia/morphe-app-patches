@@ -138,25 +138,20 @@ public final class TdtuWidgetRenderer {
         M3eColorScheme day = M3eColorScheme.resolve(ctx, palette, M3eColorScheme.MODE_LIGHT, false);
         M3eColorScheme night = M3eColorScheme.resolve(ctx, palette, M3eColorScheme.MODE_DARK, false);
         String mode = "app".equals(options.theme) ? TdtuRuntimeConfig.m3eThemeMode : options.theme;
-        light = M3eColorScheme.MODE_DARK.equals(mode) ? night : day;
-        dark = M3eColorScheme.MODE_LIGHT.equals(mode) ? day : night;
-
         transparent = "transparent".equals(options.background);
         classic = kind == Kind.AGENDA && "classic".equals(options.style);
+        M3eColorScheme lightPalette = M3eColorScheme.MODE_DARK.equals(mode) ? night : day;
+        M3eColorScheme darkPalette = M3eColorScheme.MODE_LIGHT.equals(mode) ? day : night;
+        boolean invert = classic && options.invertText && !transparent;
+        light = invert ? (lightPalette == day ? night : day) : lightPalette;
+        dark = invert ? (darkPalette == day ? night : day) : darkPalette;
         boolean tinted = "tinted".equals(options.background);
         fill = pair(fill(light, tinted), fill(dark, tinted));
         card = pair(card(light, tinted), card(dark, tinted));
         onCard = pair(light.onSurface, dark.onSurface);
         onCardDim = pair(light.onSurfaceVariant, dark.onSurfaceVariant);
-        if (classic && options.invertText && !transparent) {
-            M3eColorScheme lightText = light == day ? night : day;
-            M3eColorScheme darkText = dark == day ? night : day;
-            onFill = pair(lightText.onSurface, darkText.onSurface);
-            onFillDim = pair(lightText.onSurfaceVariant, darkText.onSurfaceVariant);
-        } else {
-            onFill = onCard;
-            onFillDim = onCardDim;
-        }
+        onFill = onCard;
+        onFillDim = onCardDim;
         primary = pair(light.primary, dark.primary);
         onPrimary = pair(light.onPrimary, dark.onPrimary);
     }
@@ -215,13 +210,13 @@ public final class TdtuWidgetRenderer {
         } else if (!hasData()) {
             key = "widget_no_data";
             tap = TdtuWidgets.action(ctx, TdtuWidgets.ACTION_REFRESH, widgetId, 0);
-        } else if (kind == Kind.AGENDA || kind == Kind.COUNTDOWN) {
+        } else if (kind == Kind.AGENDA || kind == Kind.COUNTDOWN || kind == Kind.TODAY) {
             boolean noEvent = next == null;
             for (Row row : rows) {
                 noEvent &= row.type != Row.Type.EVENT;
             }
             key = TdtuWidgetLogic.emptyKey(snapshot, options.content, noEvent,
-                    kind == Kind.AGENDA ? rows.isEmpty() : noEvent);
+                    kind == Kind.COUNTDOWN ? noEvent : rows.isEmpty());
             if (key != null) {
                 tap = "widget_empty".equals(key)
                         ? TdtuWidgets.openSchedule(ctx, today, false)
@@ -237,7 +232,7 @@ public final class TdtuWidgetRenderer {
         frame.setViewPadding(id("body"), px(6), vertical, px(6), vertical);
 
         show(frame, "message", message != null);
-        show(frame, "message_bg", message != null && transparent);
+        show(frame, "message_bg", message != null && needsTextBacking());
         text(frame, "message", wrap ? TdtuM3eStrings.get(key + "_short") : message, onFill);
         frame.setContentDescription(id("message"), message);
         tint(frame, id("message_bg"), "setColorFilter", card);
@@ -260,10 +255,11 @@ public final class TdtuWidgetRenderer {
             // removes the old child and its launcher-cached rows instead of reapplying to it.
             RemoteViews listView = layout("list");
             Intent rowsIntent = new Intent(ctx, TdtuWidgetListService.class)
-                    .setAction(widgetId + ":" + placedHeight + ":" + snapshot.listIdentity)
+                    .setAction(widgetId + ":" + placedHeight + ":" + sideDates() + ":" + snapshot.listIdentity)
                     .putExtra(TdtuWidgetListService.EXTRA_LIST_IDENTITY, snapshot.listIdentity)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                    .putExtra(TdtuWidgetListService.EXTRA_HEIGHT, placedHeight);
+                    .putExtra(TdtuWidgetListService.EXTRA_HEIGHT, placedHeight)
+                    .putExtra(TdtuWidgetListService.EXTRA_WIDTH, width);
             if (Build.VERSION.SDK_INT >= 31) {
                 // Same id = same view, which keeps the scroll position.
                 frame.addStableView(id("list_slot"), listView, snapshot.listStableId);
@@ -401,7 +397,7 @@ public final class TdtuWidgetRenderer {
             return Collections.emptyList();
         }
         return kind == Kind.AGENDA
-                ? TdtuWidgetLogic.agendaRows(snapshot, today, now, options)
+                ? TdtuWidgetLogic.agendaRows(snapshot, today, now, options, sideDates())
                 : TdtuWidgetLogic.todayRows(snapshot, today, now, options);
     }
 
@@ -411,8 +407,9 @@ public final class TdtuWidgetRenderer {
 
     private RemoteViews label(Row row) {
         RemoteViews label = layout("label");
+        boolean incomplete = kind == Kind.TODAY && !TdtuWidgetLogic.hasAllRequestedData(snapshot, options.content);
         String text = kind == Kind.TODAY
-                ? TdtuM3eStrings.get("widget_nothing_left")
+                ? TdtuM3eStrings.get(incomplete ? "widget_partial_data" : "widget_nothing_left")
                 : dayName(row.dateIso, row.monthLabelIso != null);
         text(label, "label_text", text, onFill);
         textSize(label, "label_text", subSp());
@@ -442,7 +439,7 @@ public final class TdtuWidgetRenderer {
             background = container(event);
             foreground = onContainer(event);
         }
-        show(view, "card_bg", !classic);
+        show(view, "card_bg", !classic || transparent || options.opacity < 100);
         view.setImageViewResource(id("card_bg"), res("drawable", shape(row.pos)));
         tint(view, id("card_bg"), "setColorFilter", background);
         show(view, "stripe", classic && event != null);
@@ -496,8 +493,14 @@ public final class TdtuWidgetRenderer {
         return view;
     }
 
+    private boolean sideDates() {
+        // 12dp frame + 52dp gutter + 28dp horizontal card padding + room for useful text.
+        return kind == Kind.AGENDA && !classic && "side".equals(options.dayLabels)
+                && contentWidth() >= 156;
+    }
+
     private void gutter(RemoteViews view, Row row) {
-        boolean visible = kind == Kind.AGENDA && !classic && "side".equals(options.dayLabels);
+        boolean visible = sideDates();
         boolean isToday = row.dateIso.equals(today);
         show(view, "gutter", visible);
         show(view, "gutter_date", row.firstOfDay);
@@ -907,9 +910,13 @@ public final class TdtuWidgetRenderer {
         tint(views, id(name), "setColorFilter", color);
     }
 
-    /** Backing for a text on the widget background; only needed when that is the wallpaper. */
+    private boolean needsTextBacking() {
+        return transparent || (classic && options.opacity < 100);
+    }
+
+    /** Backing for text when wallpaper can show through the widget fill. */
     private void pill(RemoteViews views, String name, boolean textVisible) {
-        show(views, name, textVisible && transparent);
+        show(views, name, textVisible && needsTextBacking());
         tint(views, id(name), "setColorFilter", card);
     }
 

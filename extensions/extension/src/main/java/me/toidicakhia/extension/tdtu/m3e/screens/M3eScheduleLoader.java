@@ -172,6 +172,8 @@ final class M3eScheduleLoader {
                     } else {
                         self.renderBody(M3eScheduleScreen.ANIM_NONE);
                     }
+                } else if (self.conflictsOnly) {
+                    renderBodyPreservingScroll();
                 }
                 return;
             }
@@ -187,9 +189,7 @@ final class M3eScheduleLoader {
                 }
                 self.examSection.recomputeExamWeekBounds();
                 syncRefreshBar();
-                if (self.section == M3eScheduleScreen.SECTION_EXAMS) {
-                    renderBodyPreservingScroll();
-                }
+                renderBodyPreservingScroll();
                 return;
             }
             self.examTerms = new ArrayList<>(termsRes.data);
@@ -222,14 +222,12 @@ final class M3eScheduleLoader {
                     renderBodyPreservingScroll();
                 } else {
                     self.examsError = exRes != null ? exRes.errorMessage : TdtuM3eStrings.get("error_generic");
-                    if (self.section == M3eScheduleScreen.SECTION_EXAMS) {
-                        if (!self.exams.isEmpty()) {
-                            if (self.host != null && force) {
-                                self.host.showToast(self.examsError);
-                            }
-                        } else {
-                            self.renderBody(M3eScheduleScreen.ANIM_NONE);
+                    if (self.section == M3eScheduleScreen.SECTION_EXAMS && !self.exams.isEmpty()) {
+                        if (self.host != null && force) {
+                            self.host.showToast(self.examsError);
                         }
+                    } else if (self.section == M3eScheduleScreen.SECTION_EXAMS || self.conflictsOnly) {
+                        renderBodyPreservingScroll();
                     }
                 }
             });

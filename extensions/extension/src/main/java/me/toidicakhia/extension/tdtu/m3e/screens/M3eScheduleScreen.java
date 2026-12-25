@@ -63,6 +63,7 @@ public final class M3eScheduleScreen implements M3eScreen {
 
     final M3eScheduleUi uiHelpers = new M3eScheduleUi(this);
 
+    static final int MODE_SAVED = -1;
     public static final int MODE_AGENDA = 0;
     public static final int MODE_GRID = 1;
     public static final int MODE_EXAMS = 2;
@@ -327,8 +328,10 @@ public final class M3eScheduleScreen implements M3eScreen {
                 exitFullscreenIfActive();
             }
             section = SECTION_TIMETABLE;
-            viewMode = (clamped == MODE_GRID) ? VIEW_MODE_GRID : VIEW_MODE_AGENDA;
-            persistScheduleView(viewMode == VIEW_MODE_GRID ? VIEW_GRID : VIEW_AGENDA);
+            if (newMode >= MODE_AGENDA) {
+                viewMode = (clamped == MODE_GRID) ? VIEW_MODE_GRID : VIEW_MODE_AGENDA;
+                persistScheduleView(viewMode == VIEW_MODE_GRID ? VIEW_GRID : VIEW_AGENDA);
+            }
         }
         renderSelectedSection();
     }
@@ -528,7 +531,7 @@ public final class M3eScheduleScreen implements M3eScreen {
 
         if (TdtuM3eSession.isLoggedIn()) {
             if (!loadingTimetable) loader.loadTimetable(false);
-            if (section == SECTION_EXAMS && !examsLoadedOnce) {
+            if (!examsLoadedOnce) {
                 triedTimetableForExams = true;
                 loader.loadExams(false);
             }
@@ -591,9 +594,7 @@ public final class M3eScheduleScreen implements M3eScreen {
             return;
         }
         loader.loadTimetable(true);
-        if (section == SECTION_EXAMS || examsLoadedOnce) {
-            loader.loadExams(true);
-        }
+        loader.loadExams(true);
     }
 
     private void cancelAllAnimsAndCallbacks() {

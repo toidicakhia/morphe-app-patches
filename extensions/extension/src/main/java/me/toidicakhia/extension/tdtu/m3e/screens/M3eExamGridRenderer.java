@@ -53,7 +53,6 @@ public final class M3eExamGridRenderer {
     private static final int DAY_COL_MAX_WIDTH_DP = 160;
     private static final int DAY_COL_GAP_DP = 5;
     private static final int FIT_DAY_COL_GAP_DP = 2;
-    private static final int MIN_BLOCK_HEIGHT_DP = 52;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final float PAST_EXAM_ALPHA = 0.72f;
@@ -159,12 +158,17 @@ public final class M3eExamGridRenderer {
         final boolean fs = opts.fullscreen;
         final boolean land = M3eComponents.isCompactLandscape(ctx);
 
-        final int startHour = opts.layout != null
-                ? Math.max(0, Math.min(23, opts.layout.startHour))
-                : 7;
-        final int endHour = opts.layout != null
-                ? Math.max(startHour + 1, Math.min(24, opts.layout.endHour))
-                : 18;
+        int firstHour = opts.layout != null ? opts.layout.startHour : 7;
+        int lastHour = opts.layout != null ? opts.layout.endHour : 18;
+        if (opts.layout != null && opts.layout.blocks != null) {
+            for (TdtuScheduleAnalytics.ExamGridBlock block : opts.layout.blocks) {
+                if (block == null) continue;
+                firstHour = Math.min(firstHour, block.startMin / 60);
+                lastHour = Math.max(lastHour, (block.endMin + 59) / 60);
+            }
+        }
+        final int startHour = Math.max(0, Math.min(23, firstHour));
+        final int endHour = Math.max(startHour + 1, Math.min(24, lastHour));
         final int hourSpan = Math.max(1, endHour - startHour);
 
         final int axisW = M3eScheduleGridRenderer.dp(ctx, fit ? FIT_AXIS_WIDTH_DP : AXIS_WIDTH_DP);
@@ -402,7 +406,6 @@ public final class M3eExamGridRenderer {
         final int laneGap = M3eScheduleGridRenderer.dp(ctx, fit ? 1 : 3);
         final int colInnerPad = M3eScheduleGridRenderer.dp(ctx, fit ? 1 : 3);
         final int minLaneW = M3eScheduleGridRenderer.dp(ctx, fit ? 10 : 22);
-        final int minBlockH = M3eScheduleGridRenderer.scaledDp(ctx, MIN_BLOCK_HEIGHT_DP, 1.25f);
         final List<FitExamPlacement> fitBlocks = fit ? new ArrayList<FitExamPlacement>(blocks.size()) : null;
         final boolean[] dayHasExam = new boolean[DAYS_IN_WEEK];
         final List<View> animatedBlocks = new ArrayList<View>(blocks.size());
@@ -423,11 +426,12 @@ public final class M3eExamGridRenderer {
             int laneW = Math.max(minLaneW, (usableW - laneGap * (subCols - 1)) / subCols);
             int left = colLeft + colInnerPad + subCol * (laneW + laneGap);
 
-            int rawTop = ((block.startMin - startTotalMin) * hourRowH) / 60;
-            int rawHeight = ((block.endMin - block.startMin) * hourRowH) / 60;
-            int heightPx = Math.max(minBlockH, rawHeight);
-            int maxTop = Math.max(0, totalGridH - heightPx);
-            int topPx = Math.max(0, Math.min(rawTop, maxTop));
+            int topPx = Math.max(0, ((block.startMin - startTotalMin) * hourRowH) / 60);
+            int bottomPx = Math.min(totalGridH, ((block.endMin - startTotalMin) * hourRowH) / 60);
+            int heightPx = bottomPx - topPx;
+            if (heightPx <= 0) {
+                continue;
+            }
 
             boolean isPast = isPastExam(block, todayNorm, opts.nowMinutes);
             float targetAlpha = isPast ? PAST_EXAM_ALPHA : 1f;
@@ -672,7 +676,10 @@ public final class M3eExamGridRenderer {
         card.setClickable(true);
         card.setFocusable(true);
         int hPad = M3eScheduleGridRenderer.dp(ctx, fitCompact ? 3 : (compact ? 4 : 6));
-        int vPad = M3eScheduleGridRenderer.dp(ctx, fitCompact ? 3 : 4);
+        float fontScale = Math.max(1f, M3eScheduleGridRenderer.getFontScale(ctx));
+        int effHeightPx = Math.round(heightPx / fontScale);
+        boolean shortBlock = effHeightPx < M3eScheduleGridRenderer.dp(ctx, 44);
+        int vPad = shortBlock ? 0 : M3eScheduleGridRenderer.dp(ctx, fitCompact ? 3 : 4);
         card.setPadding(hPad, vPad, hPad, vPad);
 
         int radiusDp = fitCompact
@@ -703,37 +710,35 @@ public final class M3eExamGridRenderer {
             card.addView(pill, pillLp);
         }
 
-        // Time line (+ inline conflict dot when compact or tight height)
-        LinearLayout timeRow = new LinearLayout(ctx);
-        timeRow.setOrientation(LinearLayout.HORIZONTAL);
-        timeRow.setGravity(Gravity.CENTER_VERTICAL);
+        if (!shortBlock) {
+            LinearLayout timeRow = new LinearLayout(ctx);
+            timeRow.setOrientation(LinearLayout.HORIZONTAL);
+            timeRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView timeTv = new TextView(ctx);
-        timeTv.setText(compact ? startHm : timeRange);
-        timeTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitCompact ? 8f : (compact ? 8.5f : 9.2f));
-        timeTv.setTypeface(M3eTypography.typeface(700));
-        timeTv.setTextColor(fgMuted);
-        timeTv.setIncludeFontPadding(false);
-        M3eTypography.applyTabular(timeTv);
-        timeTv.setSingleLine(true);
-        timeTv.setEllipsize(TextUtils.TruncateAt.END);
-        timeRow.addView(timeTv, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            TextView timeTv = new TextView(ctx);
+            timeTv.setText(compact ? startHm : timeRange);
+            timeTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitCompact ? 8f : (compact ? 8.5f : 9.2f));
+            timeTv.setTypeface(M3eTypography.typeface(700));
+            timeTv.setTextColor(fgMuted);
+            timeTv.setIncludeFontPadding(false);
+            M3eTypography.applyTabular(timeTv);
+            timeTv.setSingleLine(true);
+            timeTv.setEllipsize(TextUtils.TruncateAt.END);
+            timeRow.addView(timeTv, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        if (hasConflict && !tallForPill) {
-            int dotSize = fitCompact ? 5 : 6;
-            View errDot = M3eScheduleGridRenderer.createDot(ctx, dotSize, scheme.error, bg);
-            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
-                    M3eScheduleGridRenderer.dp(ctx, dotSize), M3eScheduleGridRenderer.dp(ctx, dotSize));
-            dotLp.leftMargin = M3eScheduleGridRenderer.dp(ctx, 2);
-            timeRow.addView(errDot, dotLp);
+            if (hasConflict && !tallForPill) {
+                int dotSize = fitCompact ? 5 : 6;
+                View errDot = M3eScheduleGridRenderer.createDot(ctx, dotSize, scheme.error, bg);
+                LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
+                        M3eScheduleGridRenderer.dp(ctx, dotSize), M3eScheduleGridRenderer.dp(ctx, dotSize));
+                dotLp.leftMargin = M3eScheduleGridRenderer.dp(ctx, 2);
+                timeRow.addView(errDot, dotLp);
+            }
+            card.addView(timeRow, new LinearLayout.LayoutParams(MATCH, WRAP));
         }
-        card.addView(timeRow, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        // Room line precomputed so tight blocks budget lines without clipping either title or room
-        String roomLine = M3eScheduleGridRenderer.buildRoomLine(
+        String roomLine = shortBlock ? "" : M3eScheduleGridRenderer.buildRoomLine(
                 exam.room, options.showRoomHints && !compact);
-        float fontScale = Math.max(1f, M3eScheduleGridRenderer.getFontScale(ctx));
-        int effHeightPx = Math.round(heightPx / fontScale);
 
         // Course title (strictly fg, zero neutral gray)
         String title = !exam.courseName.isEmpty() ? exam.courseName : exam.courseCode;
@@ -745,7 +750,9 @@ public final class M3eExamGridRenderer {
         titleTv.setIncludeFontPadding(false);
         titleTv.setLineSpacing(0f, fitCompact ? 1.04f : 1.1f);
         int maxLines;
-        if (fitCompact) {
+        if (shortBlock) {
+            maxLines = 1;
+        } else if (fitCompact) {
             maxLines = (effHeightPx >= M3eScheduleGridRenderer.dp(ctx, 64) || roomLine.isEmpty()) ? 2 : 1;
         } else if (effHeightPx >= M3eScheduleGridRenderer.dp(ctx, 104)) {
             maxLines = 4;

@@ -2814,6 +2814,12 @@ public final class TdtuM3eHost {
         }
 
         @Override
+        public void openExamDate(String dateIso) {
+            scheduleScreen.openDate(dateIso, true);
+            navigateToTab(TAB_SCHEDULE);
+        }
+
+        @Override
         public void openNoticesTab(int filterIndex) {
             navigateToTab(TAB_NOTICES);
             noticesScreen.setFilter(filterIndex);
