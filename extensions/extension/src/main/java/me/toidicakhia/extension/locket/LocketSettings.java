@@ -549,6 +549,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "chatPreview")
             .desc(
                     "Hold a conversation in the Chat list to read its latest message without opening it or marking it as seen.", "locket.chat_preview_note");
+    public static final FeatureBoolSetting HISTORY_DOUBLE_TAP = new FeatureBoolSetting(
+                    "locket_extra_history_double_tap", true, LocketPreferences.PROVIDER, "historyDoubleTap")
+            .desc(
+                    "Double-tap a friend's Locket in History to send a yellow heart.", "locket.history_double_tap_note");
     public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
@@ -991,6 +995,10 @@ public final class LocketSettings {
 
     public static void markChatPreviewPatchApplied() {
         markApplied("chatPreview");
+    }
+
+    public static void markHistoryDoubleTapPatchApplied() {
+        markApplied("historyDoubleTap");
     }
 
     public static void markLevelLinePatchApplied() {

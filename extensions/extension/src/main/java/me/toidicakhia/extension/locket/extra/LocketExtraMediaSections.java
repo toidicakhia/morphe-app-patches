@@ -582,6 +582,10 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.UNSEND_MESSAGE, "ic_delete", true, LocketStrings.t("locket.unsend_message"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send dm 24h", null);
 
+        self.search.addFeatureToggle(host, card, LocketSettings.HISTORY_DOUBLE_TAP, "ic_heart", true,
+                LocketStrings.t("locket.history_double_tap"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "double tap like react heart history photo", enabled -> LocketComposeBridge.notifyHistoryChanged());
+
         if (LocketSettings.DEFAULT_REACTION.isApplied()) {
             final TextView[] reactChipRef = new TextView[1];
             TextView reactChip = self.ui.addModeChoiceRow(card, "ic_heart", LocketTheme.COLOR_GOLD,
