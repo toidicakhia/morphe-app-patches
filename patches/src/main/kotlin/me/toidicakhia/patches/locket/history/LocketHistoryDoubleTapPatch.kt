@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Horizon line over the camera preview.
+// Double-tap on a History photo.
 
 package me.toidicakhia.patches.locket.history
 

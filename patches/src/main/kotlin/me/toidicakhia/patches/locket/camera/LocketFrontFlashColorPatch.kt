@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Horizon line over the camera preview.
+// Color of the front camera screen flash.
 
 package me.toidicakhia.patches.locket.camera
 
