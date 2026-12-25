@@ -156,6 +156,15 @@ val LocketCertDigestFingerprint = Fingerprint(
 internal object LocketProfilePrivacySectionFingerprint : Fingerprint(definingClass = "Lti4;", name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 
+// Rows under "Danger Zone" in the profile menu: Delete account and Sign out.
+internal object LocketDangerZoneSectionFingerprint : Fingerprint(definingClass = "Ljo8;", name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
+
+// Content of the signed-out welcome screen; its last two functions are "Create an account" and "Sign in".
+internal object LocketWelcomeContentInitFingerprint : Fingerprint(definingClass = "Ljsg;", name = "<init>",
+    parameters = listOf("Lv11;", "La60;", "Lc5b;", "Ljava/util/List;", "Z", "Lkotlin/jvm/functions/Function0;",
+        "Z", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;"), returnType = "V")
+
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(definingClass = "Lcom/locket/app/MainActivity;",
     name = "onResume", parameters = emptyList(),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))

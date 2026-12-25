@@ -128,6 +128,10 @@ public final class LocketSettings {
                     "locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc(
                     "Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.", "locket.shows_account_data_export_in_privacy_data_applies_after_rest");
+    public static final FeatureBoolSetting ACCOUNT_MENU_ROW = new FeatureBoolSetting(
+                    "locket_extra_account_menu_row", true, LocketPreferences.PROVIDER, "accountSwitcher")
+            .desc(
+                    "Adds a Switch account row to Locket's own menu, under Danger Zone. You can switch, log in to another account or create one there.", "locket.account_menu_row_note");
     public static final FeatureBoolSetting ALL_SHARE_DESTINATIONS = new FeatureBoolSetting(
                     "locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER, "allShareDestinations")
             .desc(

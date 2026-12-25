@@ -152,4 +152,21 @@ public class LocketAccountFilesTest {
         assertEquals("UID:abc", LocketAccounts.label(entry));
         assertEquals("Work", LocketAccounts.label(entry.put("nickname", "Work")));
     }
+
+    @Test
+    void onlyOtherSignedInAccountsAreOfferedOnTheWelcomeScreen() throws Exception {
+        JSONObject index = files.index();
+        JSONObject signedIn = LocketAccounts.add(index).put("uid", "u1");
+        LocketAccounts.add(index);
+        JSONObject open = LocketAccounts.add(index).put("uid", "u2");
+        index.put("active", open.getString("id"));
+        assertEquals(java.util.Collections.singletonList(signedIn), LocketAccounts.savedLogins(index));
+    }
+
+    @Test
+    void addingAnAccountOpensTheChosenFlowOnly() {
+        assertEquals("in", LocketAccountWelcome.pick(LocketAccountWelcome.START_LOG_IN, "in", "up"));
+        assertEquals("up", LocketAccountWelcome.pick(LocketAccountWelcome.START_REGISTER, "in", "up"));
+        assertEquals(null, LocketAccountWelcome.pick(null, "in", "up"));
+    }
 }

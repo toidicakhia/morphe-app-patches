@@ -69,6 +69,9 @@ final class LocketExtraSystemSections {
             self.search.registerSearchEntry(LocketExtraFormat.rowFromSubtitle(accounts), null,
                     "account switcher multiple login sign in profile", "", LocketExtraDialog.FilterCategory.SYSTEM, null);
         }
+        self.search.addFeatureToggle(host, card, LocketSettings.ACCOUNT_MENU_ROW, "ic_person", true,
+                LocketStrings.t("locket.account_menu_toggle"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "account switcher danger zone menu row log in register sign up", null);
         self.search.addFeatureToggle(host, card, LocketSettings.PIN_FRIENDS, "ic_people", true,
                 LocketStrings.t("locket.pin_friends_groups"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
                 "friends groups chats pin top favourite favorite sort", enabled -> LocketPins.refreshLists());
