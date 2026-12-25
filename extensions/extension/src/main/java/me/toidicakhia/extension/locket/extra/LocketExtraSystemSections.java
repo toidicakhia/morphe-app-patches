@@ -27,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.camera.LocketStreakKeeper;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.account.LocketAccounts;
@@ -245,6 +246,10 @@ final class LocketExtraSystemSections {
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.LOCATION_SPOOF_ENABLED)
                             || LocketSettings.hasSpoofCoordinates());
         }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.STREAK_KEEPER, "ic_flame", true,
+                LocketStrings.t("locket.streak_keeper"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "streak alive blank photo only me automatic daily", enabled -> LocketStreakKeeper.onResume());
 
         if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
             View strRow = self.ui.addToggleRow(

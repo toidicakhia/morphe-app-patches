@@ -557,6 +557,12 @@ public final class LocketSettings {
                     "locket_extra_history_double_tap", true, LocketPreferences.PROVIDER, "historyDoubleTap")
             .desc(
                     "Double-tap a friend's Locket in History to send a yellow heart.", "locket.history_double_tap_note");
+    public static final FeatureBoolSetting STREAK_KEEPER = new FeatureBoolSetting("locket_extra_streak_keeper", false,
+                    LocketPreferences.PROVIDER, "streakKeeper")
+            .desc(
+                    "On a day without a Locket, sends one blank photo that only you can see when you open the app. It appears in your own History.", "locket.streak_keeper_note");
+    public static final FeatureStringSetting STREAK_KEEPER_STATE = new FeatureStringSetting(
+                    "locket_extra_streak_keeper_state", "", LocketPreferences.PROVIDER, "streakKeeper");
     public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
@@ -1003,6 +1009,10 @@ public final class LocketSettings {
 
     public static void markHistoryDoubleTapPatchApplied() {
         markApplied("historyDoubleTap");
+    }
+
+    public static void markStreakKeeperPatchApplied() {
+        markApplied("streakKeeper");
     }
 
     public static void markLevelLinePatchApplied() {
