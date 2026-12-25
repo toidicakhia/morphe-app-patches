@@ -165,6 +165,14 @@ _CF_CHALLENGE_RE = re.compile(
 
 APKMIRROR_COOKIE_CACHE_ENV = "APKMIRROR_COOKIE_CACHE"
 FLARESOLVERR_SESSION = "app-version-check"
+# Solving a Cloudflare challenge is not a plain HTTP request: it routinely
+# takes far longer than the 30s --timeout default (from GitHub-hosted runner
+# IPs every solve blew the cap and FlareSolverr answered HTTP 500), so
+# FlareSolverr requests get their own floor. A failed solve is retried once;
+# see solve_with_flaresolverr.
+_FLARESOLVERR_MIN_TIMEOUT = 120.0
+_FLARESOLVERR_ATTEMPTS = 2
+_FLARESOLVERR_RETRY_DELAY = 2.0
 _COOKIE_CACHE_TTL = 24 * 60 * 60
 
 _VERSION_TOKEN_RE = re.compile(r"\d+|[A-Za-z]+")
@@ -383,6 +391,9 @@ class ApkmirrorSession:
     def mark_used(self) -> None:
         self._used = True
 
+    def mark_closed(self) -> None:
+        self._used = False
+
     def _load_cache(self) -> None:
         if self.cache_path is None or not self.cache_path.exists():
             return
@@ -518,8 +529,39 @@ def flaresolverr_post(payload: dict, timeout: float) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=timeout + 20) as response:
             return json.loads(response.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as error:
+        # FlareSolverr answers failures with HTTP 500 and a JSON body naming
+        # the cause ("Error solving the challenge...", "The session doesn't
+        # exist."); surface that instead of the opaque status line.
+        detail = ""
+        try:
+            body = error.read().decode("utf-8", "replace")
+            detail = str(json.loads(body).get("message") or "").strip()
+        except (AttributeError, OSError, ValueError):
+            detail = ""
+        raise RuntimeError(
+            f"FlareSolverr request failed: {(detail or str(error))[:300]}"
+        ) from error
     except Exception as error:
         raise RuntimeError(f"FlareSolverr request failed: {error}") from error
+
+
+def _destroy_flaresolverr_session() -> None:
+    try:
+        flaresolverr_post(
+            {"cmd": "sessions.destroy", "session": FLARESOLVERR_SESSION}, 5.0
+        )
+    except RuntimeError:
+        pass
+
+
+def _session_dead(message: str) -> bool:
+    """True when a FlareSolverr error says the session's browser is gone."""
+    lowered = message.lower()
+    return any(
+        hint in lowered
+        for hint in ("session", "connection refused", "browser has closed")
+    )
 
 
 def solve_with_flaresolverr(url: str, timeout: float) -> str:
@@ -527,43 +569,79 @@ def solve_with_flaresolverr(url: str, timeout: float) -> str:
     if not flaresolverr_ready(base_url):
         raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
     session = apkmirror_session()
-    payload = {
-        "cmd": "request.get",
-        "url": url,
-        "maxTimeout": int(timeout * 1000),
-        "session": FLARESOLVERR_SESSION,
-    }
-    # One FlareSolverr browser session cannot serve two requests at once.
-    with _FLARESOLVERR_LOCK:
-        seed = session.seed_cookies()
-        if seed:
-            payload["cookies"] = seed
-        session.mark_used()
-        data = flaresolverr_post(payload, timeout)
-    if data.get("status") != "ok":
-        message = str(data.get("message") or "FlareSolverr returned an error")
-        raise RuntimeError(message[:200])
-    solution = data.get("solution") or {}
-    session.mark_seeded()
-    session.update(solution)
-    html = str(solution.get("response") or "")
-    if not html:
-        raise RuntimeError("FlareSolverr returned an empty page")
-    if _CF_CHALLENGE_RE.search(html):
-        raise RuntimeError("Cloudflare challenge was not solved")
-    return html
+    solver_timeout = max(timeout, _FLARESOLVERR_MIN_TIMEOUT)
+    last_error: RuntimeError | None = None
+    for attempt in range(_FLARESOLVERR_ATTEMPTS):
+        payload = {
+            "cmd": "request.get",
+            "url": url,
+            "maxTimeout": int(solver_timeout * 1000),
+            "session": FLARESOLVERR_SESSION,
+        }
+        # One FlareSolverr browser session cannot serve two requests at once.
+        with _FLARESOLVERR_LOCK:
+            # Seed at most once per run, whatever the outcome: replaying the
+            # cached jar after a failed solve would poison every later
+            # attempt and every remaining app.
+            seed = session.seed_cookies() if attempt == 0 else []
+            if seed:
+                payload["cookies"] = seed
+            session.mark_seeded()
+            session.mark_used()
+            try:
+                data = flaresolverr_post(payload, solver_timeout)
+            except RuntimeError as error:
+                data = None
+                last_error = error
+                if attempt + 1 < _FLARESOLVERR_ATTEMPTS and _session_dead(str(error)):
+                    # The browser behind the session died; recreate the
+                    # session so the retry does not reuse the corpse (older
+                    # FlareSolverr versions do not auto-create named ones).
+                    _destroy_flaresolverr_session()
+                    try:
+                        flaresolverr_post(
+                            {
+                                "cmd": "sessions.create",
+                                "session": FLARESOLVERR_SESSION,
+                            },
+                            30.0,
+                        )
+                    except RuntimeError:
+                        pass
+        if data is None:
+            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                continue
+            break
+        if data.get("status") != "ok":
+            message = str(data.get("message") or "FlareSolverr returned an error")
+            last_error = RuntimeError(message[:300])
+            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                continue
+            break
+        solution = data.get("solution") or {}
+        session.update(solution)
+        html = str(solution.get("response") or "")
+        if not html:
+            raise RuntimeError("FlareSolverr returned an empty page")
+        if _CF_CHALLENGE_RE.search(html):
+            raise RuntimeError("Cloudflare challenge was not solved")
+        return html
+    raise last_error or RuntimeError("FlareSolverr returned an error")
 
 
 def close_flaresolverr_session() -> None:
     session = _APKMIRROR_SESSION
     if session is None or not session.used:
         return
-    try:
-        flaresolverr_post(
-            {"cmd": "sessions.destroy", "session": FLARESOLVERR_SESSION}, 5.0
-        )
-    except RuntimeError:
-        pass
+    # Take the same lock as solve_with_flaresolverr so destroying the
+    # session can never race a request still using its browser.
+    with _FLARESOLVERR_LOCK:
+        if not session.used:
+            return
+        session.mark_closed()
+        _destroy_flaresolverr_session()
 
 
 def apkmirror_fetch(url: str, timeout: float) -> str:

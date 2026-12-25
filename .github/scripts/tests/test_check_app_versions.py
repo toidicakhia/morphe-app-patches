@@ -7,12 +7,14 @@ Run with:
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -507,6 +509,149 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             cav.close_flaresolverr_session()
             post.assert_called_once()
             self.assertEqual(post.call_args[0][0]["cmd"], "sessions.destroy")
+
+    def test_close_is_idempotent(self) -> None:
+        cav.apkmirror_session().mark_used()
+        with mock.patch.object(cav, "flaresolverr_post") as post:
+            cav.close_flaresolverr_session()
+            cav.close_flaresolverr_session()
+            post.assert_called_once()
+
+    def test_post_surfaces_flaresolverr_error_message(self) -> None:
+        body = json.dumps(
+            {
+                "status": "error",
+                "message": "Error: Error solving the challenge. Message: timed out",
+            }
+        ).encode()
+        error = urllib.error.HTTPError(
+            cav.flaresolverr_url(), 500, "Internal Server Error", {}, io.BytesIO(body)
+        )
+        with (
+            mock.patch.object(cav.urllib.request, "urlopen", side_effect=error),
+            self.assertRaises(RuntimeError) as caught,
+        ):
+            cav.flaresolverr_post({"cmd": "request.get"}, 5)
+        self.assertIn("timed out", str(caught.exception))
+
+    def test_solve_retries_once_without_reseeding(self) -> None:
+        payloads: list[dict] = []
+
+        def fake_post(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            if payload["cmd"] != "request.get":
+                return {"status": "ok"}
+            if len(payloads) == 1:
+                raise RuntimeError(
+                    "FlareSolverr request failed: Error: Error solving the "
+                    "challenge. Message: timed out"
+                )
+            return {
+                "status": "ok",
+                "solution": {
+                    "response": "<html>ok</html>",
+                    "userAgent": "Browser/1.0",
+                    "cookies": [],
+                },
+            }
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            session = cav.apkmirror_session()
+            session.update(
+                {
+                    "userAgent": "",
+                    "cookies": [
+                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
+                    ],
+                }
+            )
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
+                "<html>ok</html>",
+            )
+
+        gets = [p for p in payloads if p["cmd"] == "request.get"]
+        self.assertEqual(len(gets), 2)
+        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[1])
+        # A plain solve timeout retries on the same session, no recreate.
+        self.assertEqual(
+            [p["cmd"] for p in payloads], ["request.get", "request.get"]
+        )
+        # The 30s --timeout default must not cap challenge solving.
+        self.assertGreaterEqual(gets[0]["maxTimeout"], 120000)
+
+    def test_solve_recreates_dead_session(self) -> None:
+        payloads: list[dict] = []
+
+        def fake_post(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            if payload["cmd"] != "request.get":
+                return {"status": "ok"}
+            if sum(1 for p in payloads if p["cmd"] == "request.get") == 1:
+                raise RuntimeError(
+                    "FlareSolverr request failed: Error: Error solving the "
+                    "challenge. Message: invalid session id: session deleted "
+                    "as the browser has closed the connection"
+                )
+            return {
+                "status": "ok",
+                "solution": {
+                    "response": "<html>ok</html>",
+                    "userAgent": "Browser/1.0",
+                    "cookies": [],
+                },
+            }
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            self.assertEqual(
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
+                "<html>ok</html>",
+            )
+
+        self.assertEqual(
+            [p["cmd"] for p in payloads],
+            ["request.get", "sessions.destroy", "sessions.create", "request.get"],
+        )
+
+    def test_solve_raises_after_exhausting_retries_without_reseeding_later(self) -> None:
+        payloads: list[dict] = []
+
+        def always_fail(payload: dict, timeout: float) -> dict:
+            payloads.append(payload)
+            raise RuntimeError("FlareSolverr request failed: HTTP Error 500")
+
+        with (
+            mock.patch.object(cav, "flaresolverr_ready", return_value=True),
+            mock.patch.object(cav, "flaresolverr_post", side_effect=always_fail),
+            mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
+        ):
+            session = cav.apkmirror_session()
+            session.update(
+                {
+                    "userAgent": "",
+                    "cookies": [
+                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
+                    ],
+                }
+            )
+            with self.assertRaises(RuntimeError):
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10)
+            with self.assertRaises(RuntimeError):
+                cav.solve_with_flaresolverr("https://www.apkmirror.com/b", 10)
+
+        gets = [p for p in payloads if p["cmd"] == "request.get"]
+        self.assertEqual(len(gets), 4)
+        self.assertIn("cookies", gets[0])
+        self.assertTrue(all("cookies" not in p for p in gets[1:]))
 
 
 class PublishIssuesTests(unittest.TestCase):
