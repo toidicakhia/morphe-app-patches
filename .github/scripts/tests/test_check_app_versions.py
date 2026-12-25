@@ -135,6 +135,21 @@ class SourceParsingTests(unittest.TestCase):
         self.assertEqual(rows[0]["package"], "com.locket.Locket")
         self.assertEqual(rows[1]["package"], "")
 
+    def test_parse_apkmirror_search_decodes_resized_icon_and_developer(self) -> None:
+        html = (
+            '<div class="appRow">'
+            '<img src="/wp-content/themes/APKMirror/ap_resize/ap_resize.php?src='
+            'https%3A%2F%2Fdownloadr2.apkmirror.com%2Fuploads%2F6abfd1afc9d8d_com.ex3ndr.happy.png&w=32">'
+            '<h5 title="Happy: Codex &amp; Claude Code App" class="appRowTitle">'
+            '<a href="/apk/bulka-llc/happy-coder/">Happy</a></h5>'
+            '<a href="/apk/bulka-llc/" class="byDeveloper block-on-mobile">by Bulka LLC</a>'
+            "</div>"
+        )
+        rows = cav.parse_apkmirror_search(html)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["package"], "com.ex3ndr.happy")
+        self.assertEqual(rows[0]["developer"], "Bulka LLC")
+
     def test_select_apkmirror_prefers_matching_package(self) -> None:
         rows = [
             {"title": "EZVIZ TV (Android TV)", "link": "/apk/ezviz-inc/ezviz-android-tv/", "package": ""},
@@ -158,6 +173,51 @@ class SourceParsingTests(unittest.TestCase):
         ]
         link = cav.select_apkmirror_app(rows, app("com.cloudflare.onedotonedotonedotone", "1.1.1.1"))
         self.assertEqual(link, "/apk/cloudflare/1-1-1-1-faster-safer-internet/")
+
+    def test_select_apkmirror_uses_developer_when_icon_and_title_do_not_match(self) -> None:
+        rows = [
+            {
+                "title": "Shopee: Mua Sắm Online",
+                "link": "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/",
+                "package": "",
+                "developer": "Shopee VN",
+            },
+        ]
+        link = cav.select_apkmirror_app(rows, app("com.shopee.vn", "Shopee VN"))
+        self.assertEqual(link, "/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/")
+
+    def test_latest_on_apkmirror_searches_by_package_first(self) -> None:
+        search_html = (
+            '<div class="appRow">'
+            '<img src="https://downloadr2.apkmirror.com/x/6a18_vn.vtv.vtvgo.png">'
+            '<h5 class="appRowTitle"><a href="/apk/vtv-digital-center/vtv-go/">'
+            "VTV Go</a></h5></div>"
+        )
+        feed = "<rss><item><title>VTV Go 12.12.18 by VTV Digital Center</title></item></rss>"
+        with mock.patch.object(cav, "apkmirror_get", return_value=search_html) as get, mock.patch.object(
+            cav, "apkmirror_fetch", return_value=feed
+        ):
+            version = cav.latest_on_apkmirror(app("vn.vtv.vtvgo", "VTVGo"), 5)
+        self.assertEqual(version, "12.12.18")
+        self.assertEqual(get.call_count, 1)
+        self.assertIn("s=vn.vtv.vtvgo", get.call_args[0][0])
+
+    def test_latest_on_apkmirror_falls_back_to_name_search(self) -> None:
+        search_html = (
+            '<div class="appRow">'
+            '<h5 class="appRowTitle"><a href="/apk/cloudflare/1-1-1-1-faster-safer-internet/">'
+            "1.1.1.1 + WARP: Safer Internet</a></h5></div>"
+        )
+        feed = "<rss><item><title>1.1.1.1 6.38.12 by Cloudflare</title></item></rss>"
+        with mock.patch.object(
+            cav, "apkmirror_get", side_effect=["<html></html>", search_html]
+        ) as get, mock.patch.object(cav, "apkmirror_fetch", return_value=feed):
+            version = cav.latest_on_apkmirror(
+                app("com.cloudflare.onedotonedotonedotone", "1.1.1.1"), 5
+            )
+        self.assertEqual(version, "6.38.12")
+        self.assertEqual(get.call_count, 2)
+        self.assertIn("s=1.1.1.1", get.call_args_list[1][0][0])
 
     def test_parse_apkmirror_feed_skips_beta_and_strips_developer(self) -> None:
         html = (
