@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.2** (`main`) · **312 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.2** (`main`) · **313 patches** across **21 apps** · back to [README](../README.md)
 
 ---
 
@@ -538,6 +538,7 @@
 | **Hide root status** | Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters. |
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages. |
+| **Save Wi-Fi passwords to system settings** | After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only. |
 | **Skip foreground splash screen** | Skips the hot foreground splash activity that shows ads when returning to the app. |
 | **Skip rating and in-app review prompts** | Suppresses the automatic Play Store rating / in-app review prompt after connecting. |
 | **Skip region check** | Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog. |

@@ -91,6 +91,7 @@ import me.toidicakhia.patches.wifikey.wifiKeyHardenExportedComponentsPatch
 import me.toidicakhia.patches.wifikey.wifiKeyHideRootStatusPatch
 import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
 import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySavePasswordToSystemPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
@@ -179,6 +180,7 @@ class PatchDependenciesTest {
             wifiKeyBlockAppListUploadPatch, wifiKeyBlockKeySharePatch, wifiKeyDisableAdSdkComponentsPatch,
             wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
             wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
+            wifiKeySavePasswordToSystemPatch,
             wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
             wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
