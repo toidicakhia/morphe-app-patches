@@ -181,4 +181,40 @@ public class LocketAccountFilesTest {
         assertEquals(fresh, LocketAccounts.unused(index));
         assertEquals(3, index.getJSONArray("accounts").length());
     }
+
+    @Test
+    void collidingFilesAndDirectoriesMergeCleanlyOnRetry() throws Exception {
+        put("locket_accounts/a1/shared_prefs/auth.xml", "stale");
+        put("locket_accounts/a1/files/datastore/kept.pb", "kept");
+        put("locket_accounts/a1/files/datastore/sub/item.pb", "stale-item");
+        put("files/datastore/sub/item.pb", "fresh-item");
+        put("files/datastore/new.pb", "new-item");
+        put("locket_accounts/a1/databases/firestore/child", "old-dir-entry");
+
+        files.requestSwitch("a1", "a2");
+        assertTrue(files.applyPending());
+
+        assertEquals("first", get("locket_accounts/a1/shared_prefs/auth.xml"));
+        assertEquals("kept", get("locket_accounts/a1/files/datastore/kept.pb"));
+        assertEquals("first-widget", get("locket_accounts/a1/files/datastore/widget.pb"));
+        assertEquals("fresh-item", get("locket_accounts/a1/files/datastore/sub/item.pb"));
+        assertEquals("new-item", get("locket_accounts/a1/files/datastore/new.pb"));
+        assertEquals("first-db", get("locket_accounts/a1/databases/firestore"));
+        assertFalse(new File(data, "files/datastore").exists());
+        assertFalse(new File(data, "shared_prefs/auth.xml").exists());
+        assertFalse(new File(data, "databases/firestore").exists());
+        assertEquals("settings", get("shared_prefs/morphe_extra.xml"));
+        assertEquals("lut", get("files/locket_luts/a.cube"));
+    }
+
+    @Test
+    void collidingDirectoryReplacesExistingFileOnRetry() throws Exception {
+        put("locket_accounts/a1/files/datastore", "stale-file");
+
+        files.requestSwitch("a1", "a2");
+        assertTrue(files.applyPending());
+
+        assertEquals("first-widget", get("locket_accounts/a1/files/datastore/widget.pb"));
+        assertFalse(new File(data, "files/datastore").exists());
+    }
 }
