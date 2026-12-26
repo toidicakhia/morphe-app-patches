@@ -24,6 +24,7 @@ import me.toidicakhia.patches.ezviz.ezvizSignatureCheckPatch
 import me.toidicakhia.patches.ezviz.ezvizSslUnpinningPatch
 import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.gnav.integrity.gnavBypassPairIpPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
 import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
 import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
@@ -230,6 +231,8 @@ class PatchDependenciesTest {
 
     @Test
     fun `gnav patches declare integrity bypass dependency`() {
+        assertTrue(gnavBypassPairIpPatch.dependencies.isEmpty())
+        assertTrue(gnavBypassPairIpPatch in gnavBypassIntegrityPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavUnlockPremiumPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavMicroGSupportPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavUnlockMiFitnessPatch.dependencies)
