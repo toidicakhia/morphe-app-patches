@@ -290,7 +290,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 ### Shopee PH
 
-`com.shopee.ph` · 3.88.15 · 13 cases
+`com.shopee.ph` · 3.88.18 · 13 cases
 
 - [ ] **Bypass SSL pinning** — **Regression only.** Load ordinary content on a trusted connection, go offline, reconnect and check recovery.
 - [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).
@@ -308,7 +308,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 ### Shopee VN
 
-`com.shopee.vn` · 3.88.15 · 13 cases
+`com.shopee.vn` · 3.88.18 · 13 cases
 
 - [ ] **Bypass SSL pinning** — **Regression only.** Load ordinary content on a trusted connection, go offline, reconnect and check recovery.
 - [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).
