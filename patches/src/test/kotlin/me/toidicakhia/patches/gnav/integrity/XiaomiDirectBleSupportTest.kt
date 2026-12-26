@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
@@ -585,6 +586,70 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
+    fun `patchXiaomiDirectLaunchOnTestConnection falls back to dead low parameter register on v3_1 10-reg 5-param layout`() {
+        val getTransportRef = ImmutableMethodReference(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "getTransport",
+            emptyList(), "Lx/Transport;")
+        val helloRef = ImmutableMethodReference("Lx/TestConn;", "d",
+            listOf(GNAV_MAIN_ACTIVITY_DESCRIPTOR, "Z", "Lx/Cont;"), "Ljava/lang/Object;")
+        // Models 3.1 Lyv4;->b (regs=10, ins=5): locals v0..v4 with {0, 1} live and [2, 3, 4] free;
+        // p0(v5) & p1(v6) live at HELLO, p2(v7) used at callHelloIdx - 1, p3(v8) & p4(v9) dead at callHelloIdx.
+        val insns = listOf<Instruction>(
+            ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 9),
+            ImmutableInstruction11n(Opcode.CONST_4, 1, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 5, 0, 0, 0, 0, getTransportRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+            ImmutableInstruction11n(Opcode.CONST_4, 7, 1),
+            ImmutableInstruction22c(
+                Opcode.IPUT,
+                7,
+                0,
+                ImmutableFieldReference("Lx/Cont;", "label", "I"),
+            ),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 5, 6, 0, 0, 0, helloRef),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+            ImmutableInstruction22t(Opcode.IF_NE, 2, 1, 3),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
+        )
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/TestConn;",
+                "b",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Z", emptySet(), null),
+                    ImmutableMethodParameter("Z", emptySet(), null),
+                    ImmutableMethodParameter("Z", emptySet(), null),
+                    ImmutableMethodParameter("Lx/Cont;", emptySet(), null),
+                ),
+                "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(10, insns, emptyList(), emptyList()),
+            ),
+        )
+
+        val symbols = testSymbols()
+        val lifecycle = testLifecycle()
+        assertTrue(patchXiaomiDirectLaunchOnTestConnection(method, symbols, lifecycle))
+        assertInjectedLaunchBeforeHello(method = method, symbols = symbols, lifecycle = lifecycle,
+            liveRegs = setOf(0, 1, 5, 6, 7), mainActivityReg = 5)
+
+        val patchedInsns = method.implementation!!.instructions
+        val helloIdx = patchedInsns.indexOfLast { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            insn.opcode == Opcode.INVOKE_STATIC && ref?.definingClass == "Lx/TestConn;" && ref.name == "d"
+        }
+        val launchCall = patchedInsns[helloIdx - 2] as FiveRegisterInstruction
+        // invoke-static {rTransport, rFlag, rFlag, rCoroutine, rConst}, coroutineLaunchMethodRef
+        assertEquals(
+            listOf(2, 3, 4, 8),
+            listOf(launchCall.registerC, launchCall.registerD, launchCall.registerF, launchCall.registerG),
+        )
+    }
+
+    @Test
     fun `patchXiaomiDirectLaunchOnTestConnection throws when IF_NE is missing after HELLO call`() {
         val method = buildTestConnectionMethod(
             paramTypes = listOf(
@@ -604,8 +669,9 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
-    fun `patchXiaomiDirectLaunchOnTestConnection throws when fewer than 4 free local registers exist`() {
-        // registerCount = 10 with 4 params -> localLimit = 6 (v0..v5); live regs {1, 2, 4, 5} leave only {0, 3}.
+    fun `patchXiaomiDirectLaunchOnTestConnection throws when fewer than 4 free registers below 16 exist`() {
+        // registerCount = 8 with 4 params -> localLimit = 4 (v0..v3), params = v4..v7;
+        // live regs {1, 2, 4, 5, 6} leave only locals=[0, 3] and params=[7] (3 < 4).
         val method = buildTestConnectionMethod(
             paramTypes = listOf(
                 GNAV_MAIN_ACTIVITY_DESCRIPTOR,
@@ -613,7 +679,7 @@ class XiaomiDirectBleSupportTest {
                 "Z",
                 "Lx/Cont;",
             ),
-            registerCount = 10,
+            registerCount = 8,
             extraPreHelloInsn = false,
             includeIfNe = true,
         )

@@ -966,11 +966,18 @@ internal fun patchXiaomiDirectLaunchOnTestConnection(method: MutableMethod,
     val liveness = computeLiveness(insns, impl.tryBlocks)
     val liveRegs = liveness.liveIn[callHelloIdx] +
         setOf(mainActivityReg, helloRegs[1], contReg, stateConstReg, suspendedReg)
-    val localLimit = minOf(16, impl.registerCount - method.parameterTypes.size)
-    val freeRegs = (0 until localLimit).filter { it !in liveRegs }
+    val regLimit = minOf(16, impl.registerCount)
+    val paramSlots = method.parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    }
+    val localLimit = maxOf(0, minOf(regLimit, impl.registerCount - paramSlots))
+    val freeLocals = (0 until localLimit).filter { it !in liveRegs }
+    val freeParams = (localLimit until regLimit).filter { it !in liveRegs }
+    val freeRegs = freeLocals + freeParams
     if (freeRegs.size < 4) {
         throw PatchException(
-            "Expected at least 4 free local registers before HELLO in ${method.definingClass}->${method.name}, found $freeRegs",
+            "Expected at least 4 free registers < 16 before HELLO in ${method.definingClass}->${method.name}, " +
+                "found locals=$freeLocals params=$freeParams",
         )
     }
     val rTransport = freeRegs[0]
