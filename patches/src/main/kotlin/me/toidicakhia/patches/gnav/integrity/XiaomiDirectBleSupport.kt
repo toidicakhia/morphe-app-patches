@@ -518,6 +518,46 @@ internal data class XiaomiDirectLifecycleSymbols(val transportInterfaceType: Str
     val sessionCollectorType: String, val launchWatchCoroutineType: String,
     val launchWatchCoroutineInitRef: String, val launchWatchCoroutineCaseByte: Int)
 
+internal data class DirectCoroutineLaunchMatch(
+    val initInsns: List<Instruction>,
+    val launchInsnIdx: Int,
+    val launchInsn: Instruction,
+    val launchRef: MethodReference,
+)
+
+internal fun findDirectCoroutineLaunchInit(directClass: ClassDef): DirectCoroutineLaunchMatch {
+    val initMethods = directClass.methods.filter { it.name == "<init>" }
+    if (initMethods.isEmpty()) {
+        throw PatchException("Missing <init> on ${directClass.type}")
+    }
+    val implementedInits = initMethods.mapNotNull { ctor ->
+        ctor.implementation?.instructions?.toList()
+    }
+    if (implementedInits.isEmpty()) {
+        throw PatchException("Missing implementation on ${directClass.type}-><init>")
+    }
+
+    // Locate the constructor calling `launch(scope, null, null, block, 3)`; 3.1 delegates from 2-arg/3-arg <init> to 5-arg <init>.
+    val matches = implementedInits.mapNotNull { initInsns ->
+        initInsns.indices.firstNotNullOfOrNull { idx ->
+            val insn = initInsns[idx]
+            if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) {
+                return@firstNotNullOfOrNull null
+            }
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+            if (ref.parameterTypes.size == 5 && ref.parameterTypes[4].toString() == "I") {
+                DirectCoroutineLaunchMatch(initInsns, idx, insn, ref)
+            } else {
+                null
+            }
+        }
+    }
+    return matches.singleOrNull()
+        ?: throw PatchException(
+            "Expected unique <init> calling 5-arg coroutine launch on ${directClass.type}-><init>, found ${matches.size}",
+        )
+}
+
 internal fun resolveXiaomiDirectLifecycleSymbols(
     symbols: XiaomiDirectBleSymbols,
 ): XiaomiDirectLifecycleSymbols {
@@ -527,26 +567,7 @@ internal fun resolveXiaomiDirectLifecycleSymbols(
             "Expected single transport interface on ${symbols.directTransportType}, found ${directClass.interfaces}",
         )
 
-    val directInit = directClass.methods.singleOrNull { m ->
-        m.name == "<init>" && m.parameterTypes.size == 2
-    } ?: throw PatchException("Missing 2-arg <init> on ${symbols.directTransportType}")
-    val initInsns = directInit.implementation?.instructions?.toList()
-        ?: throw PatchException("Missing implementation on ${symbols.directTransportType}-><init>")
-
-    // Locate the coroutine launcher `launch(scope, null, null, block, 3)` called inside directTransport.<init>.
-    val launchMatch = initInsns.indices.firstNotNullOfOrNull { idx ->
-        val insn = initInsns[idx]
-        if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) {
-            return@firstNotNullOfOrNull null
-        }
-        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
-        if (ref.parameterTypes.size == 5 && ref.parameterTypes[4].toString() == "I") {
-            Triple(idx, insn, ref)
-        } else {
-            null
-        }
-    } ?: throw PatchException("Missing 5-arg coroutine launch call in ${symbols.directTransportType}-><init>")
-    val (launchInsnIdx, launchInsn, launchRef) = launchMatch
+    val (initInsns, launchInsnIdx, launchInsn, launchRef) = findDirectCoroutineLaunchInit(directClass)
     val coroutineLaunchMethodRef = formatMethodRef(launchRef)
     val coroutineScopeParamType = launchRef.parameterTypes[0].toString()
 

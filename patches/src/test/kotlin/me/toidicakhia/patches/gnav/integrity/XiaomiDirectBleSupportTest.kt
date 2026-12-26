@@ -1046,6 +1046,172 @@ class XiaomiDirectBleSupportTest {
         assertEquals(Triple(coroType, "$coroType-><init>(${GNAV_MAIN_ACTIVITY_DESCRIPTOR}Lx/Cont;B)V", 14), matched)
     }
 
+    @Test
+    fun `findDirectCoroutineLaunchInit resolves primary constructor across delegating constructors and rejects ambiguous matches`() {
+        val directType = "Lx/Direct;"
+        val launchRef = ImmutableMethodReference(
+            "Lx/Launch;",
+            "t",
+            listOf("Lx/Scope;", "Lx/Ctx;", "Lx/Start;", "Lx/Block;", "I"),
+            "Lx/Job;",
+        )
+        val primaryInitRef = ImmutableMethodReference(
+            directType,
+            "<init>",
+            listOf("Landroid/content/Context;", "Lx/Cfg;", "Lx/Auth;", "Lx/Store;", "Z"),
+            "V",
+        )
+        val scopeFieldRef = ImmutableFieldReference(directType, "f", "Lx/Scope;")
+
+        val forwarding2ArgInit = ImmutableMethod(
+            directType,
+            "<init>",
+            listOf(
+                ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Cfg;", emptySet(), null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                8,
+                listOf(
+                    ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 2, 6, primaryInitRef),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val forwarding3ArgInit = ImmutableMethod(
+            directType,
+            "<init>",
+            listOf(
+                ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Cfg;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Auth;", emptySet(), null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                8,
+                listOf(
+                    ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 2, 6, primaryInitRef),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val primary5ArgInit = ImmutableMethod(
+            directType,
+            "<init>",
+            listOf(
+                ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Cfg;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Auth;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Store;", emptySet(), null),
+                ImmutableMethodParameter("Z", emptySet(), null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                12,
+                listOf(
+                    ImmutableInstruction22c(Opcode.IPUT_OBJECT, 6, 0, scopeFieldRef),
+                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 5, 6, 7, 8, 9, 10, launchRef),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+
+        val multiCtorDirectClass = ImmutableClassDef(
+            directType,
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            listOf("Lx/Transport;"),
+            null,
+            emptySet(),
+            emptySet(),
+            listOf(forwarding2ArgInit, forwarding3ArgInit, primary5ArgInit),
+        )
+
+        val multiMatch = findDirectCoroutineLaunchInit(multiCtorDirectClass)
+        assertEquals(1, multiMatch.launchInsnIdx)
+        assertEquals(Opcode.INVOKE_STATIC, multiMatch.launchInsn.opcode)
+        assertEquals(launchRef, multiMatch.launchRef)
+        assertEquals(Opcode.IPUT_OBJECT, multiMatch.initInsns[0].opcode)
+
+        val single2ArgWithLaunch = ImmutableMethod(
+            directType,
+            "<init>",
+            listOf(
+                ImmutableMethodParameter("Landroid/content/Context;", emptySet(), null),
+                ImmutableMethodParameter("Lx/Cfg;", emptySet(), null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                8,
+                listOf(
+                    ImmutableInstruction22c(Opcode.IPUT_OBJECT, 2, 0, scopeFieldRef),
+                    ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 2, 5, launchRef),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val singleCtorClass = ImmutableClassDef(
+            directType,
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            listOf("Lx/Transport;"),
+            null,
+            emptySet(),
+            emptySet(),
+            listOf(single2ArgWithLaunch),
+        )
+
+        val singleMatch = findDirectCoroutineLaunchInit(singleCtorClass)
+        assertEquals(1, singleMatch.launchInsnIdx)
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, singleMatch.launchInsn.opcode)
+        assertEquals(launchRef, singleMatch.launchRef)
+
+        val noLaunchClass = ImmutableClassDef(
+            directType,
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            listOf("Lx/Transport;"),
+            null,
+            emptySet(),
+            emptySet(),
+            listOf(forwarding2ArgInit),
+        )
+        assertFailsWith<PatchException> { findDirectCoroutineLaunchInit(noLaunchClass) }
+
+        val duplicateLaunchClass = ImmutableClassDef(
+            directType,
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            listOf("Lx/Transport;"),
+            null,
+            emptySet(),
+            emptySet(),
+            listOf(single2ArgWithLaunch, primary5ArgInit),
+        )
+        assertFailsWith<PatchException> { findDirectCoroutineLaunchInit(duplicateLaunchClass) }
+    }
+
     private data class SymbolFixtureClasses(val directTransportClass: ImmutableClassDef,
         val directBleConfigClass: ImmutableClassDef, val velaConfigClass: ImmutableClassDef,
         val pairingStoreClass: ImmutableClassDef,
