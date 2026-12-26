@@ -84,7 +84,7 @@ class DisablePlayStoreUpdatesTest {
         var observedSucceeded = false
 
         thread(name = "execute-thread") {
-            session.originalVersionCode = 26122319
+            session.originalVersionCode = 26122419
             session.bytecodeSucceeded = true
             writerDone.countDown()
         }
@@ -98,7 +98,7 @@ class DisablePlayStoreUpdatesTest {
         }
         assertTrue(readerDone.await(5, TimeUnit.SECONDS))
 
-        assertEquals(26122319, observedVersion)
+        assertEquals(26122419, observedVersion)
         assertTrue(observedSucceeded)
         assertEquals(0, session.originalVersionCode)
         assertFalse(session.bytecodeSucceeded)

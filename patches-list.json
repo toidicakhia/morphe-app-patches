@@ -88,7 +88,7 @@
     },
     {
       "name": "Account switcher",
-      "description": "Adds an Accounts screen to Locket Extra to add, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.",
+      "description": "Adds an Accounts screen to Locket Extra and the Danger Zone of the profile menu to log in to, create, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.",
       "default": true,
       "category": "System",
       "compatiblePackages": [
@@ -305,7 +305,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -313,15 +313,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1164,7 +1164,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -1172,15 +1172,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1198,7 +1198,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -1206,15 +1206,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1731,7 +1731,7 @@
     },
     {
       "name": "Chat long-press preview",
-      "description": "Hold on a conversation in the Chat list to preview messages in a popup without opening the chat or marking it as seen.",
+      "description": "Hold on a conversation in the Chat list to read its latest message in a popup without opening the chat or marking it as seen.",
       "default": true,
       "category": "Chat",
       "compatiblePackages": [
@@ -3008,7 +3008,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3016,15 +3016,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3178,7 +3178,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3186,15 +3186,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4278,7 +4278,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4286,15 +4286,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4534,6 +4534,40 @@
       "options": []
     },
     {
+      "name": "Double-tap a Locket to like",
+      "description": "Double-tap a friend's Locket in History to send a yellow heart.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Double-tap widget to like",
       "description": "Double-tap the photo on the home-screen widget to send a yellow heart without opening Locket. A single tap opens Locket about 0.3 seconds later. A Locket Extra switch controls it.",
       "default": true,
@@ -4689,7 +4723,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4697,15 +4731,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4966,7 +5000,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4974,15 +5008,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5633,7 +5667,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -5641,15 +5675,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5798,6 +5832,40 @@
       "description": "Shows people your friends know in the friends list so you can add new friends. Applies after restart.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Front flash color",
+      "description": "Lets you choose the color of the screen light used as flash by the front camera. Off by default, which keeps Locket's white.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -7440,7 +7508,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -7448,15 +7516,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -8559,7 +8627,7 @@
     },
     {
       "name": "Quick snap",
-      "description": "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
+      "description": "The shutter sends the photo at once to all your friends. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra.",
       "default": false,
       "category": "Camera",
       "compatiblePackages": [
@@ -10035,7 +10103,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -10043,15 +10111,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -10497,6 +10565,40 @@
       "options": []
     },
     {
+      "name": "Streak keeper",
+      "description": "Optional toggle that sends one blank photo to yourself only on a day without a Locket, to keep your streak. Nobody else receives it, but it is in your own History and on Locket's servers. Off by default.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Strip upload metadata",
       "description": "Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads.",
       "default": true,
@@ -10641,7 +10743,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -10649,15 +10751,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261224.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122419,
+                "ARMEABI_V7A": 26122419,
+                "X86_64": 26122419,
+                "X86": 26122419
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -11824,6 +11926,40 @@
       "description": "Notifies you when a moment upload fails. Applies after restart.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload motion photos as still photos",
+      "description": "Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off \"Upload motion photos as videos\".",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
