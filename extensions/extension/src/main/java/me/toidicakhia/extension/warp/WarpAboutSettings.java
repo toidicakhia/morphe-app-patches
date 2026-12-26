@@ -41,8 +41,8 @@ import me.toidicakhia.extension.BuildConfig;
 
 /**
  * Adds an "About" row to the WARP Advanced settings screen and opens the
- * Locket-styled About & Credits bottom sheet with author, maintainer,
- * contributor and official source details.
+ * native WARP About dialog with author, maintainer, contributor and official
+ * source details.
  */
 public final class WarpAboutSettings {
     private static final String TAG = "WarpAbout";
@@ -165,7 +165,7 @@ public final class WarpAboutSettings {
         value.setText(formatRowSubtitle(BuildConfig.BUNDLE_VERSION));
         View.OnClickListener clickListener = v -> {
             if (!activity.isFinishing() && !activity.isDestroyed()) {
-                new WarpAboutSheet(activity).show();
+                WarpAboutDialog.show(activity);
             }
         };
         row.setClickable(true);

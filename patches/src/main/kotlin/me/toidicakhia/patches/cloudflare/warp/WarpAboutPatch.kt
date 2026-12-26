@@ -7,8 +7,8 @@ import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 /**
  * Hidden always-on patch: unnamed so Morphe does not list it, and pulled in as a
- * dependency by every WARP patch. It adds the About row and the Locket-styled
- * About & Credits bottom sheet to WARP Settings.
+ * dependency by every WARP patch. It adds the About row and the native WARP
+ * About dialog to WARP Settings.
  */
 @Suppress("unused")
 val warpAboutPatch = patch(
