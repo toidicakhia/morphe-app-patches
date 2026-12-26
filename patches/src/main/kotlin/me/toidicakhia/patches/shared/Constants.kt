@@ -450,10 +450,10 @@ object Constants {
         ),
     )
 
-    // Shopee 3.88.15 (version code 38815), distributed as an APKM bundle with
+    // Shopee 3.88.18 (version code 38818), distributed as an APKM bundle with
     // a base APK plus ABI, density and locale splits (Android 6.0+). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
+    // d5b5ddb4e3a9e100fd96e442837554a793a26e63df11305e76a2ae0b839d1081).
     val SHOPEE_COMPATIBILITY = Compatibility(
         name = "Shopee VN",
         packageName = "com.shopee.vn",
@@ -465,16 +465,16 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.88.15",
-                versionCode = 38815,
+                version = "3.88.18",
+                versionCode = 38818,
                 minSdk = 23,
             ),
         ),
     )
 
-    // Shopee PH 3.88.15 shares version code and signing certificate with
-    // Shopee VN 3.88.15 (APKM bundle: base + config splits; base APK SHA-256
-    // 39828293324a6360ca86c50964c3eadc5b7e1ddb797fa59992b0bbcca69c7825).
+    // Shopee PH 3.88.18 shares version code and signing certificate with
+    // Shopee VN 3.88.18 (APKM bundle: base + config splits; base APK SHA-256
+    // 44b99fe38701c4f631d9694e7e0ac9a51de8f7728c8fef61a78cd3dbe349f3d0).
     val SHOPEE_PH_COMPATIBILITY = Compatibility(
         name = "Shopee PH",
         packageName = "com.shopee.ph",
@@ -486,8 +486,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.88.15",
-                versionCode = 38815,
+                version = "3.88.18",
+                versionCode = 38818,
                 minSdk = 23,
             ),
         ),

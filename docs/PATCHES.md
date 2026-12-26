@@ -344,7 +344,7 @@
 
 ## <img src="../.github/assets/apps/com.shopee.ph.png" alt="" width="24" height="24"> Shopee PH (com.shopee.ph)
 
-**Supported versions:** `3.88.15`
+**Supported versions:** `3.88.18`
 
 | Patch | Details |
 |---|---|
@@ -368,7 +368,7 @@
 
 ## <img src="../.github/assets/apps/com.shopee.vn.png" alt="" width="24" height="24"> Shopee VN (com.shopee.vn)
 
-**Supported versions:** `3.88.15`
+**Supported versions:** `3.88.18`
 
 | Patch | Details |
 |---|---|
