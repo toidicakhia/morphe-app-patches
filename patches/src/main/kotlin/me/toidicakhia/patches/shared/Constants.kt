@@ -391,7 +391,7 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.0 (version code 2173), 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
+    // G Navigation 3.1 (version code 2213),
     // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
@@ -404,24 +404,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.0",
-                versionCode = 2173,
+                version = "3.1",
+                versionCode = 2213,
                 minSdk = 29,
-            ),
-            AppTarget(
-                version = "2.9",
-                versionCode = 2148,
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "2.8",
-                versionCode = 2130,
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "2.7",
-                versionCode = 2106,
-                minSdk = 32,
             ),
         ),
     )
