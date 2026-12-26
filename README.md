@@ -36,7 +36,7 @@ This bundle currently contains **317 patches** across **21 apps**. Only the **ex
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `16` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](docs/PATCHES.md#azota-student-aztazt)** | `5` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261223.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 3 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261224.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `11` | `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `10` | `3.0`, `2.9`, `2.8`, `2.7` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |

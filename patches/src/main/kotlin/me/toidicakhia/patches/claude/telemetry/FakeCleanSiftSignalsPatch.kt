@@ -21,7 +21,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * a release build tag.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk16/c;",
+    definingClass = "Lk24/c;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -98,7 +98,7 @@ private fun fakeBooleanReturnSmali(owner: String, field: String, case: Int, valu
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq05/b8;->CH:Lq05/b8;
+        sget-object v0, Lq32/b8;->CH:Lq32/b8;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;
