@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.2** (`main`) · **317 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.2** (`main`) · **318 patches** across **21 apps** · back to [README](../README.md)
 
 ---
 
@@ -96,13 +96,14 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `3.0`, `2.9`, `2.8`, `2.7`
+**Supported versions:** `3.1`
 
 | Patch | Details |
 |---|---|
+| **Bypass PairIP** | Disables PairIP license verification and the "Get this app from Play" dialog so re-signed builds start without Google Play checks. |
 | **De-Googled Maps support** | Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Disable app & watch update prompts** | Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working. |
-| **Disable signature & license verification** | Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
+| **Disable signature & license verification** | Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
 | **Disable telemetry & traffic traces** | Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs. |
 | **Ignore single-device forced sign-out** | Prevents forced sign-out banners and local session wipes when using the same account across multiple devices. |
 | **MicroG-RE support** | Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
