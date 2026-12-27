@@ -26,7 +26,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Ll33/c4;",
+    definingClass = "Ll33/c3;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -43,7 +43,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * snapshot of the screen in the app switcher. No-oping it leaves only
  * the preview toggle, which the sibling fingerprint forces on.
  */
-private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll33/c4;", name = "K",
+private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll33/c3;", name = "K",
     parameters = listOf("Landroid/app/Activity;"), returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     strings = listOf("app_switcher_card_secure_window_failed"))

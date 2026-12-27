@@ -19,7 +19,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg86/z;",
+    definingClass = "Lg86/b0;",
     name = "K",
     parameters = listOf(
         "Lp23/b;",
