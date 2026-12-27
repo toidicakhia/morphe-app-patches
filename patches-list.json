@@ -305,7 +305,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -313,15 +313,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1198,7 +1198,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -1206,15 +1206,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1232,7 +1232,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -1240,15 +1240,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3006,7 +3006,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3014,15 +3014,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3176,7 +3176,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3184,15 +3184,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4204,7 +4204,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4212,15 +4212,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4613,7 +4613,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4621,15 +4621,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4890,7 +4890,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4898,15 +4898,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -5557,7 +5557,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -5565,15 +5565,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -7362,7 +7362,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -7370,15 +7370,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -9885,7 +9885,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -9893,15 +9893,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -10525,7 +10525,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -10533,15 +10533,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261224.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122419,
-                "ARMEABI_V7A": 26122419,
-                "X86_64": 26122419,
-                "X86": 26122419
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
