@@ -20,11 +20,15 @@ package me.toidicakhia.extension.warp;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -67,28 +71,17 @@ final class WarpAboutDialog {
         LinearLayout body = new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         int side = dp(host, 24);
-        body.setPadding(side, dp(host, 4), side, dp(host, 8));
+        body.setPadding(side, dp(host, 2), side, dp(host, 4));
 
-        addOwnerHeader(host, body, textPrimary, textSecondary);
-        addLinkRow(host, body, "GitHub", WarpAboutSettings.OWNER_REPO_URL, accent, textSecondary,
-                () -> WarpAboutSettings.openUrl(host, WarpAboutSettings.OWNER_REPO_URL, "GitHub"),
-                () -> WarpAboutSettings.copyUrl(host, WarpAboutSettings.OWNER_REPO_URL, "repository URL"));
-        addLinkRow(host, body, "Donate (Ko-fi)", WarpAboutSettings.DONATION_URL, accent, textSecondary,
-                () -> WarpAboutSettings.openUrl(host, WarpAboutSettings.DONATION_URL, "Ko-fi"),
-                () -> WarpAboutSettings.copyUrl(host, WarpAboutSettings.DONATION_URL, "Ko-fi URL"));
+        addOwnerHeader(host, body, textPrimary, textSecondary, accent);
+        addLinkButtons(host, body, accent);
 
-        addDivider(host, body, textSecondary);
-        addSectionLabel(host, body, "CREDITS", textSecondary);
+        addSectionLabel(host, body, "CREDITS", textSecondary, dp(host, 16));
         for (WarpAboutSettings.CreditRow credit : WarpAboutSettings.getCreditRows()) {
-            addLinkRow(host, body, credit.name, credit.subtitle, accent, textSecondary,
-                    () -> WarpAboutSettings.openUrl(host, credit.url, credit.name + " GitHub"),
-                    () -> WarpAboutSettings.copyUrl(host, credit.url, credit.copyLabel));
+            addCreditRow(host, body, credit, accent, textSecondary);
         }
 
-        addDivider(host, body, textSecondary);
-        addText(host, body, WarpAboutSettings.DISCLAIMER_TITLE, 14f,
-                Typeface.create("sans-serif-medium", Typeface.NORMAL), textPrimary, 0);
-        addText(host, body, WarpAboutSettings.DISCLAIMER_TEXT, 13f, null, textSecondary, dp(host, 4));
+        addDisclaimer(host, body, textPrimary, textSecondary);
 
         MaxHeightScrollView scroll = new MaxHeightScrollView(host);
         scroll.setVerticalScrollBarEnabled(false);
@@ -103,23 +96,185 @@ final class WarpAboutDialog {
     }
 
     private static void addOwnerHeader(Activity host, LinearLayout body,
+            int textPrimary, int textSecondary, int accent) {
+        LinearLayout header = new LinearLayout(host);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView name = createText(host, WarpAboutSettings.OWNER_NAME, 20f,
+                Typeface.create("sans-serif-medium", Typeface.NORMAL), textPrimary);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        header.addView(name, nameLp);
+
+        TextView role = createText(host, WarpAboutSettings.OWNER_ROLE, 10f,
+                Typeface.DEFAULT_BOLD, accent);
+        role.setLetterSpacing(0.08f);
+        role.setGravity(Gravity.CENTER);
+        int padH = dp(host, 8);
+        int padV = dp(host, 3);
+        role.setPadding(padH, padV, padH, padV);
+        GradientDrawable badge = new GradientDrawable();
+        badge.setShape(GradientDrawable.RECTANGLE);
+        badge.setCornerRadius(dp(host, 99));
+        badge.setColor(Color.argb(0x1A, Color.red(accent), Color.green(accent), Color.blue(accent)));
+        role.setBackground(badge);
+        header.addView(role, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(header);
+
+        String bundleVersion = BuildConfig.BUNDLE_VERSION;
+        if (bundleVersion == null || bundleVersion.isEmpty()) {
+            bundleVersion = "unknown";
+        }
+        String versionLine = "Morphe App Patches v" + bundleVersion
+                + "  \u00b7  App v" + WarpAboutSettings.appVersionName(host);
+        addText(host, body, versionLine, 12f, null, textSecondary, dp(host, 2));
+    }
+
+    private static void addLinkButtons(Activity host, LinearLayout body, int accent) {
+        LinearLayout links = new LinearLayout(host);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setPadding(0, dp(host, 14), 0, 0);
+
+        addLinkButton(host, links, "GitHub", accent, dp(host, 10),
+                () -> WarpAboutSettings.openUrl(host, WarpAboutSettings.OWNER_REPO_URL, "GitHub"),
+                () -> WarpAboutSettings.copyUrl(host, WarpAboutSettings.OWNER_REPO_URL, "repository URL"));
+        addLinkButton(host, links, "Ko-fi", accent, 0,
+                () -> WarpAboutSettings.openUrl(host, WarpAboutSettings.DONATION_URL, "Ko-fi"),
+                () -> WarpAboutSettings.copyUrl(host, WarpAboutSettings.DONATION_URL, "Ko-fi URL"));
+        body.addView(links, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private static void addLinkButton(Activity host, LinearLayout parent, String label,
+            int accent, int rightMargin, Runnable click, Runnable longClick) {
+        TextView button = createText(host, label, 14f,
+                Typeface.create("sans-serif-medium", Typeface.NORMAL), accent);
+        button.setGravity(Gravity.CENTER);
+        button.setSingleLine(true);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setLongClickable(true);
+        button.setPadding(0, 0, 0, 0);
+        button.setOnClickListener(v -> click.run());
+        button.setOnLongClickListener(v -> {
+            longClick.run();
+            return true;
+        });
+
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setCornerRadius(dp(host, 20));
+        shape.setColor(Color.argb(0x16, Color.red(accent), Color.green(accent), Color.blue(accent)));
+        shape.setStroke(Math.max(1, dp(host, 1)),
+                Color.argb(0x38, Color.red(accent), Color.green(accent), Color.blue(accent)));
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(Color.argb(0x24, Color.red(accent), Color.green(accent), Color.blue(accent))),
+                shape,
+                null);
+        button.setBackground(ripple);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(host, 42), 1f);
+        lp.rightMargin = rightMargin;
+        parent.addView(button, lp);
+    }
+
+    private static void addSectionLabel(Activity host, LinearLayout body, String label,
+            int color, int topMargin) {
+        TextView view = createText(host, label, 11f, Typeface.DEFAULT_BOLD, color);
+        view.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = topMargin;
+        lp.bottomMargin = dp(host, 2);
+        body.addView(view, lp);
+    }
+
+    private static void addCreditRow(Activity host, LinearLayout body,
+            WarpAboutSettings.CreditRow credit, int accent, int secondary) {
+        LinearLayout row = new LinearLayout(host);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setLongClickable(true);
+        int padH = dp(host, 6);
+        int padV = dp(host, 8);
+        row.setPadding(padH, padV, padH, padV);
+        applySelectableBackground(host, row);
+        row.setOnClickListener(v ->
+                WarpAboutSettings.openUrl(host, credit.url, credit.name + " GitHub"));
+        row.setOnLongClickListener(v -> {
+            WarpAboutSettings.copyUrl(host, credit.url, credit.copyLabel);
+            return true;
+        });
+
+        TextView name = createText(host, credit.name, 14f,
+                Typeface.create("sans-serif-medium", Typeface.NORMAL), accent);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameLp.rightMargin = dp(host, 12);
+        row.addView(name, nameLp);
+
+        TextView role = createText(host, compactCreditRole(credit.subtitle), 12f, null, secondary);
+        role.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        role.setSingleLine(true);
+        row.addView(role, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        body.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private static void addDisclaimer(Activity host, LinearLayout body,
             int textPrimary, int textSecondary) {
-        addText(host, body, WarpAboutSettings.OWNER_NAME, 20f,
-                Typeface.create("sans-serif-medium", Typeface.NORMAL), textPrimary, dp(host, 4));
-        addText(host, body, WarpAboutSettings.OWNER_ROLE, 12f,
-                Typeface.DEFAULT_BOLD, textSecondary, 0);
-        addText(host, body, WarpAboutSettings.formatRoleSubtitle(BuildConfig.BUNDLE_VERSION), 14f,
-                null, textSecondary, dp(host, 2));
-        addText(host, body, WarpAboutSettings.formatMetaLine(WarpAboutSettings.appVersionName(host)), 13f,
-                null, textSecondary, 0);
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int padH = dp(host, 12);
+        int padV = dp(host, 10);
+        card.setPadding(padH, padV, padH, padV);
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(dp(host, 10));
+        background.setColor(Color.argb(0x0D,
+                Color.red(textSecondary), Color.green(textSecondary), Color.blue(textSecondary)));
+        card.setBackground(background);
+
+        TextView title = createText(host, WarpAboutSettings.DISCLAIMER_TITLE, 12f,
+                Typeface.create("sans-serif-medium", Typeface.NORMAL), textPrimary);
+        card.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView text = createText(host, WarpAboutSettings.DISCLAIMER_TEXT, 12f, null, textSecondary);
+        text.setLineSpacing(0f, 1.15f);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        textLp.topMargin = dp(host, 3);
+        card.addView(text, textLp);
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = dp(host, 16);
+        body.addView(card, cardLp);
     }
 
-    private static void addSectionLabel(Activity host, LinearLayout body, String label, int color) {
-        addText(host, body, label, 12f, Typeface.DEFAULT_BOLD, color, dp(host, 8));
+    static String compactCreditRole(String subtitle) {
+        if (subtitle == null) {
+            return "";
+        }
+        int separator = subtitle.indexOf(" \u00b7 ");
+        if (separator > 0) {
+            String tail = subtitle.substring(separator + 3);
+            if (tail.startsWith("github.com/")) {
+                return subtitle.substring(0, separator);
+            }
+        }
+        return subtitle;
     }
 
-    private static void addText(Activity host, LinearLayout body, String text, float sizeSp,
-            Typeface typeface, int color, int topMargin) {
+    private static TextView createText(Activity host, String text, float sizeSp,
+            Typeface typeface, int color) {
         TextView view = new TextView(host);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
@@ -127,59 +282,17 @@ final class WarpAboutDialog {
             view.setTypeface(typeface);
         }
         view.setTextColor(color);
+        return view;
+    }
+
+    private static TextView addText(Activity host, LinearLayout body, String text, float sizeSp,
+            Typeface typeface, int color, int topMargin) {
+        TextView view = createText(host, text, sizeSp, typeface, color);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = topMargin;
         body.addView(view, lp);
-    }
-
-    private static void addLinkRow(Activity host, LinearLayout body, String title, String subtitle,
-            int accent, int secondary, Runnable click, Runnable longClick) {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setLongClickable(true);
-        int padH = dp(host, 8);
-        int padV = dp(host, 10);
-        row.setPadding(padH, padV, padH, padV);
-        applySelectableBackground(host, row);
-        row.setOnClickListener(v -> click.run());
-        row.setOnLongClickListener(v -> {
-            longClick.run();
-            return true;
-        });
-
-        TextView titleView = new TextView(host);
-        titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        titleView.setTextColor(accent);
-        row.addView(titleView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView subtitleView = new TextView(host);
-        subtitleView.setText(subtitle);
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        subtitleView.setTextColor(secondary);
-        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subtitleLp.topMargin = dp(host, 2);
-        row.addView(subtitleView, subtitleLp);
-
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = dp(host, 2);
-        body.addView(row, rowLp);
-    }
-
-    private static void addDivider(Activity host, LinearLayout body, int color) {
-        View divider = new View(host);
-        divider.setBackgroundColor(Color.argb(0x33, Color.red(color), Color.green(color), Color.blue(color)));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(host, 1)));
-        lp.topMargin = dp(host, 10);
-        body.addView(divider, lp);
+        return view;
     }
 
     private static void applySelectableBackground(Activity host, View view) {
