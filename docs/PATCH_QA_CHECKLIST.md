@@ -266,7 +266,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 ### Proxyman
 
-`com.proxyman.proxymanandroid` · 1.34.0 · 1 cases
+`com.proxyman.proxymanandroid` · 1.35.0 · 1 cases
 
 - [ ] **Unlock Pro** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
 

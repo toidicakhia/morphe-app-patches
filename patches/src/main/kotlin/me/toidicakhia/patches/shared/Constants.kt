@@ -223,12 +223,12 @@ object Constants {
         ),
     )
 
-    // Proxyman 1.34.0 (version code 75), distributed as an XAPK with a base APK
-    // plus config.arm64_v8a, config.en, config.fr and config.xxhdpi splits
+    // Proxyman 1.35.0 (version code 76), distributed as an XAPK with a base APK
+    // plus config.arm64_v8a, config.en, config.fr and config.mdpi splits
     // (Android 12L+). The entitlement data class, its six-argument constructor
     // and both entitlement enums kept their obfuscated names, so the Unlock Pro
     // patch applies unchanged (base APK SHA-256
-    // 247bb085e624ec42d252dec099467c5be2b7d367682d1e8bf61a7682e9b8afd4).
+    // e62cd73840359668c40043ba8a9d9bfb9fee3ec0d1c30e0ce5dfb2c876902ac2).
     val PROXYMAN_COMPATIBILITY = Compatibility(
         name = "Proxyman",
         packageName = "com.proxyman.proxymanandroid",
@@ -236,8 +236,8 @@ object Constants {
         appIconColor = 0x4F46E5,
         targets = listOf(
             AppTarget(
-                version = "1.34.0",
-                versionCode = 75,
+                version = "1.35.0",
+                versionCode = 76,
                 minSdk = 32,
             ),
         ),
