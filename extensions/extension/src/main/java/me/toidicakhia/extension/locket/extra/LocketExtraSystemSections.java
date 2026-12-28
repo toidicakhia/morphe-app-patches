@@ -144,7 +144,6 @@ final class LocketExtraSystemSections {
         }
 
         self.search.registerSection(content, LocketStrings.t("locket.friends_network"), card);
-        LocketExtraFeatureGateSections.build(self, host, content);
         LocketExtraLocalFeatureSections.buildFeatures(self, host, content);
     }
 

@@ -218,7 +218,6 @@ public final class LocketRuntime {
 
         unlockAllGated(values);
         addGoldConfigConstants(values);
-        addIndependentFeatureGateConstants(values);
         addUnlockSocialConfigConstants(values);
         addUnlockRollcallConfigConstant(values);
         addAccountDataExportConfigConstant(values);

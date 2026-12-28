@@ -50,7 +50,7 @@ class LocketIndependentFeatureGatesTest {
     }
 
     @Test
-    void individualOffOverridesCatchAllAndPreservesUnknownGates() {
+    void removedIndependentGatePassLeavesStockConfigUntouched() {
         LocketSettings.markApplied("unlockAllGated");
         LocketSettings.markAppIconPickerPatchApplied();
         LocketSettings.markVideoEntitlementPatchApplied();
@@ -70,9 +70,8 @@ class LocketIndependentFeatureGatesTest {
         assertEquals("false", values.get("video"));
         assertEquals("true", values.get("android_other_enabled"));
         assertTrue(values.get("feature_gates").contains("\"future\":42"));
-        assertTrue(values.get("feature_gates").contains("\"app_icon_picker\":false"));
-        assertTrue(values.get("feature_gates").contains("\"video\":true"));
-        // The broad stock whole-registry shortcut still masks the per-key map.
+        assertEquals("{\"camera_theme\":false,\"future\":42}", values.get("feature_gates"));
+        // The broad stock whole-registry shortcut remains untouched.
         assertFalse(LocketRuntime.shouldUnlock("app_icon_picker", "false"));
     }
 
