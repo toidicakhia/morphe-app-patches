@@ -146,7 +146,8 @@ public final class ShopeeThemeColors {
         }
 
         float[] hsv = rgbToHsv(r, g, b);
-        float value = mode == MODE_AMOLED ? 0.10f : 0.16f;
+        // Stay above the AMOLED true-black cutoff (max channel <= 40) so repeated passes keep the tint.
+        float value = mode == MODE_AMOLED ? 0.17f : 0.16f;
         float saturation = Math.max(0.25f, Math.min(0.55f, hsv[1]));
         int[] rgb = hsvToRgb(hsv[0], saturation, value);
         return (alpha << 24) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];

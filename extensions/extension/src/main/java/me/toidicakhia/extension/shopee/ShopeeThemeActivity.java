@@ -141,8 +141,24 @@ public class ShopeeThemeActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20), dp(28), dp(20), dp(36));
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars());
+                top = bars.top;
+                bottom = bars.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            content.setPadding(dp(20), dp(28) + top, dp(20), dp(36) + bottom);
+            return insets;
+        });
         scroll.addView(content);
         setContentView(scroll);
+        scroll.requestApplyInsets();
 
         content.addView(text("SHOPEE THEME", 11, mutedColor, true));
         space(content, 8);
