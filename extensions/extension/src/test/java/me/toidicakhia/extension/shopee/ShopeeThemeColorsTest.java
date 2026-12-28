@@ -114,6 +114,39 @@ class ShopeeThemeColorsTest {
     }
 
     @Test
+    void repeatedMappingIsIdempotentForFrequentPreDrawPasses() {
+        int[] colors = {
+                WHITE,
+                0xFFF5F5F5,
+                0xFF000000,
+                0xFF121212,
+                0xFF1E1E1E,
+                SHOPEE_ORANGE,
+                0xFFFFE7D8,
+                0x80FFE7D8,
+                0x10101010,
+                0xFF7A1010,
+                0xFF555555,
+                0xFFEEEEEE,
+                0xFF1A1A1A,
+        };
+        for (int mode : new int[]{ShopeeThemeColors.MODE_DARK, ShopeeThemeColors.MODE_AMOLED}) {
+            for (int color : colors) {
+                int mappedBackground = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                assertEquals(
+                        mappedBackground,
+                        ShopeeThemeColors.mapBackgroundColor(mappedBackground, mode),
+                        "background color " + Integer.toHexString(color) + " mode " + mode);
+                int mappedText = ShopeeThemeColors.mapTextColor(color, mode);
+                assertEquals(
+                        mappedText,
+                        ShopeeThemeColors.mapTextColor(mappedText, mode),
+                        "text color " + Integer.toHexString(color) + " mode " + mode);
+            }
+        }
+    }
+
+    @Test
     void disabledModeLeavesEveryColorUnchanged() {
         assertEquals(WHITE, ShopeeThemeColors.mapBackgroundColor(WHITE, ShopeeThemeColors.MODE_OFF));
         assertEquals(0xFF000000, ShopeeThemeColors.mapTextColor(0xFF000000, ShopeeThemeColors.MODE_OFF));

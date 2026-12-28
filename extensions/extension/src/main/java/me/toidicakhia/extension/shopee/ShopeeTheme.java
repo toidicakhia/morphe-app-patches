@@ -34,6 +34,7 @@ import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
 import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.ShapeDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -45,6 +46,10 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
 import android.webkit.WebView;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
@@ -53,9 +58,12 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Runtime dark / AMOLED theme for Shopee native surfaces.
@@ -77,6 +85,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
     private static final WeakHashMap<Activity, ThemeSession> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> ATTACHED_DIALOG_DECORS = new WeakHashMap<>();
     private static final WeakHashMap<Dialog, Boolean> SCHEDULED_DIALOGS = new WeakHashMap<>();
+    private static final Map<Class<?>, Object> CUSTOM_BACKGROUND_BINDINGS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Object> VIEW_BASE_BINDINGS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Object> COLOR_DRAWABLE_BINDINGS = new ConcurrentHashMap<>();
+    private static final Object NO_BINDING = new Object();
 
     private static ShopeeTheme instance;
     private static Context appContext;
@@ -431,6 +443,7 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
                         session.lastBarApply = now;
                         applyWindowChrome(current, sessionMode, false);
                     }
+                    setLightSystemBars(current.getWindow(), currentDecor, false);
                     themeTree(currentDecor, sessionMode);
                 } catch (Throwable ignored) {
                 }
@@ -493,6 +506,12 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             }
         } catch (Throwable ignored) {
         }
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                window.setNavigationBarContrastEnforced(false);
+            }
+        } catch (Throwable ignored) {
+        }
         View decor = null;
         try {
             decor = window.getDecorView();
@@ -540,13 +559,15 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
 
     private static void setLightSystemBars(Window window, View decor, boolean light) {
         try {
-            if (Build.VERSION.SDK_INT >= 30) {
+            if (Build.VERSION.SDK_INT >= 30 && window != null) {
                 WindowInsetsController controller = window.getInsetsController();
                 if (controller != null) {
                     int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                             | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                    controller.setSystemBarsAppearance(light ? mask : 0, mask);
-                    return;
+                    int target = light ? mask : 0;
+                    if ((controller.getSystemBarsAppearance() & mask) != target) {
+                        controller.setSystemBarsAppearance(target, mask);
+                    }
                 }
             }
             if (decor != null) {
@@ -555,7 +576,10 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
                     mask |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
                 }
                 int flags = decor.getSystemUiVisibility();
-                decor.setSystemUiVisibility(light ? (flags | mask) : (flags & ~mask));
+                int target = light ? (flags | mask) : (flags & ~mask);
+                if (target != flags) {
+                    decor.setSystemUiVisibility(target);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -583,6 +607,7 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
         }
 
         themeDrawableBackground(view, mode);
+        themeCustomViewBackground(view, mode);
         try {
             ColorStateList backgroundTint = view.getBackgroundTintList();
             if (backgroundTint != null) {
@@ -651,6 +676,123 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
         }
     }
 
+    private static void themeCustomViewBackground(View view, int mode) {
+        Class<?> viewClass = view.getClass();
+        if (viewClass.getName().equals("com.shopee.app.biz.home.ui.home.l0")) {
+            try {
+                java.lang.reflect.Field paintField = viewClass.getField("J");
+                Object obj = paintField.get(view);
+                if (obj instanceof android.graphics.Paint) {
+                    android.graphics.Paint paint = (android.graphics.Paint) obj;
+                    int color = paint.getColor();
+                    int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                    if (mapped != color) {
+                        paint.setColor(mapped);
+                        view.invalidate();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (viewClass.getName().startsWith("com.shopee.")) {
+            CustomBackgroundBinding customBinding = customBackgroundBinding(viewClass);
+            if (customBinding != null) {
+                try {
+                    int color = customBinding.field.getInt(view);
+                    int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                    if (mapped != color) {
+                        customBinding.field.setInt(view, mapped);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (viewClass.getName().startsWith("com.shopee.leego.")
+                && customBackgroundBinding(viewClass) == null) {
+            ViewBaseBinding baseBinding = viewBaseBinding(viewClass);
+            if (baseBinding != null) {
+                try {
+                    Object virtualView = baseBinding.viewField.get(view);
+                    if (virtualView != null) {
+                        int color = (Integer) baseBinding.getBackground.invoke(virtualView);
+                        int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                        if (mapped != color) {
+                            baseBinding.setBackground.invoke(virtualView, mapped);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static CustomBackgroundBinding customBackgroundBinding(Class<?> viewClass) {
+        Object cached = CUSTOM_BACKGROUND_BINDINGS.get(viewClass);
+        if (cached == null) {
+            CustomBackgroundBinding found = null;
+            for (Class<?> current = viewClass; current != null; current = current.getSuperclass()) {
+                String name = current.getName();
+                if (!name.startsWith("com.shopee.")) {
+                    break;
+                }
+                try {
+                    Field field = current.getDeclaredField("mBackgroundColor");
+                    if (field.getType() == int.class) {
+                        field.setAccessible(true);
+                        found = new CustomBackgroundBinding(field);
+                        break;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            cached = found != null ? found : NO_BINDING;
+            CUSTOM_BACKGROUND_BINDINGS.put(viewClass, cached);
+        }
+        return cached instanceof CustomBackgroundBinding ? (CustomBackgroundBinding) cached : null;
+    }
+
+    private static ViewBaseBinding viewBaseBinding(Class<?> viewClass) {
+        Object cached = VIEW_BASE_BINDINGS.get(viewClass);
+        if (cached == null) {
+            ViewBaseBinding found = null;
+            for (Class<?> current = viewClass; current != null; current = current.getSuperclass()) {
+                String name = current.getName();
+                if (!name.startsWith("com.shopee.leego.")) {
+                    break;
+                }
+                try {
+                    Field field = current.getDeclaredField("mView");
+                    Class<?> type = field.getType();
+                    if (type.getName().startsWith("com.shopee.")) {
+                        Method getter = findDeclaredMethod(type, "getBackground");
+                        Method setter = findDeclaredMethod(type, "setBackground", int.class);
+                        if (getter != null && getter.getReturnType() == int.class && setter != null) {
+                            field.setAccessible(true);
+                            getter.setAccessible(true);
+                            setter.setAccessible(true);
+                            found = new ViewBaseBinding(field, getter, setter);
+                            break;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            cached = found != null ? found : NO_BINDING;
+            VIEW_BASE_BINDINGS.put(viewClass, cached);
+        }
+        return cached instanceof ViewBaseBinding ? (ViewBaseBinding) cached : null;
+    }
+
+    private static Method findDeclaredMethod(Class<?> type, String name, Class<?>... params) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            try {
+                return current.getDeclaredMethod(name, params);
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
     private static void themeTextView(TextView view, int mode) {
         try {
             ColorStateList original = view.getTextColors();
@@ -664,12 +806,94 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             if (mappedHint != hint) {
                 view.setHintTextColor(mappedHint);
             }
+            themeTextSpans(view, mode);
         } catch (Throwable ignored) {
         }
     }
 
+    private static void themeTextSpans(TextView view, int mode) {
+        CharSequence text = view.getText();
+        if (!(text instanceof Spanned)) {
+            return;
+        }
+        Spanned spanned = (Spanned) text;
+        int length = spanned.length();
+        if (length == 0) {
+            return;
+        }
+        Object[] spans = spanned.getSpans(0, length, Object.class);
+        boolean needsMapping = false;
+        for (Object span : spans) {
+            if (span instanceof ForegroundColorSpan) {
+                int color = ((ForegroundColorSpan) span).getForegroundColor();
+                if (ShopeeThemeColors.mapTextColor(color, mode) != color) {
+                    needsMapping = true;
+                    break;
+                }
+            } else if (span instanceof BackgroundColorSpan) {
+                int color = ((BackgroundColorSpan) span).getBackgroundColor();
+                if (ShopeeThemeColors.mapBackgroundColor(color, mode) != color) {
+                    needsMapping = true;
+                    break;
+                }
+            }
+        }
+        if (!needsMapping) {
+            return;
+        }
+        SpannableStringBuilder builder = new SpannableStringBuilder(spanned.toString());
+        for (Object span : spans) {
+            int start = spanned.getSpanStart(span);
+            int end = spanned.getSpanEnd(span);
+            if (start < 0 || end < 0) {
+                continue;
+            }
+            int flags = spanned.getSpanFlags(span);
+            if (span instanceof ForegroundColorSpan) {
+                int color = ((ForegroundColorSpan) span).getForegroundColor();
+                int mapped = ShopeeThemeColors.mapTextColor(color, mode);
+                Object replacement = mapped != color ? newColorSpan(span, mapped, true) : span;
+                builder.setSpan(replacement, start, end, flags);
+            } else if (span instanceof BackgroundColorSpan) {
+                int color = ((BackgroundColorSpan) span).getBackgroundColor();
+                int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                Object replacement = mapped != color ? newColorSpan(span, mapped, false) : span;
+                builder.setSpan(replacement, start, end, flags);
+            } else {
+                builder.setSpan(span, start, end, flags);
+            }
+        }
+        view.setText(builder, TextView.BufferType.SPANNABLE);
+    }
+
+    private static Object newColorSpan(Object original, int color, boolean foreground) {
+        try {
+            java.lang.reflect.Constructor<?> constructor = original.getClass().getConstructor(int.class);
+            Object created = constructor.newInstance(color);
+            if (foreground && created instanceof ForegroundColorSpan) {
+                return created;
+            }
+            if (!foreground && created instanceof BackgroundColorSpan) {
+                return created;
+            }
+        } catch (Throwable ignored) {
+        }
+        return foreground ? new ForegroundColorSpan(color) : new BackgroundColorSpan(color);
+    }
+
     private static void themeImageView(ImageView view, int mode) {
         try {
+            Drawable image = view.getDrawable();
+            if (image instanceof ColorDrawable
+                    || image instanceof GradientDrawable
+                    || image instanceof ShapeDrawable
+                    || image instanceof LayerDrawable
+                    || (Build.VERSION.SDK_INT >= 23 && image instanceof DrawableWrapper)) {
+                Drawable themedImage = themeDrawable(image, mode, 0);
+                if (themedImage != image) {
+                    view.setImageDrawable(themedImage);
+                }
+            }
             ColorStateList tint = view.getImageTintList();
             if (tint == null) {
                 return;
@@ -789,16 +1013,59 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
                 if (Build.VERSION.SDK_INT < 24) {
                     return drawable;
                 }
-                ColorStateList colors = ((GradientDrawable) drawable).getColor();
-                ColorStateList mapped = mapStateList(colors, mode, false);
-                if (mapped == colors) {
+                GradientDrawable gradient = (GradientDrawable) drawable;
+                ColorStateList colors = gradient.getColor();
+                if (colors != null) {
+                    ColorStateList mapped = mapStateList(colors, mode, false);
+                    if (mapped == colors) {
+                        return drawable;
+                    }
+                    Drawable mutated = drawable.mutate();
+                    if (mutated instanceof GradientDrawable) {
+                        ((GradientDrawable) mutated).setColor(mapped);
+                    } else {
+                        gradient.setColor(mapped);
+                    }
+                    return mutated;
+                }
+                int[] gradientColors = gradient.getColors();
+                if (gradientColors != null) {
+                    int[] mappedColors = new int[gradientColors.length];
+                    boolean changed = false;
+                    for (int i = 0; i < gradientColors.length; i++) {
+                        int mappedColor = ShopeeThemeColors.mapBackgroundColor(gradientColors[i], mode);
+                        mappedColors[i] = mappedColor;
+                        if (mappedColor != gradientColors[i]) {
+                            changed = true;
+                        }
+                    }
+                    if (!changed) {
+                        return drawable;
+                    }
+                    Drawable mutated = drawable.mutate();
+                    if (mutated instanceof GradientDrawable) {
+                        ((GradientDrawable) mutated).setColors(mappedColors);
+                    } else {
+                        gradient.setColors(mappedColors);
+                    }
+                    return mutated;
+                }
+                return drawable;
+            }
+            if (drawable instanceof ShapeDrawable) {
+                ShapeDrawable shape = (ShapeDrawable) drawable;
+                int color = shape.getPaint().getColor();
+                int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+                if (mapped == color) {
                     return drawable;
                 }
                 Drawable mutated = drawable.mutate();
-                if (mutated instanceof GradientDrawable) {
-                    ((GradientDrawable) mutated).setColor(mapped);
+                if (mutated instanceof ShapeDrawable) {
+                    ((ShapeDrawable) mutated).getPaint().setColor(mapped);
+                    ((ShapeDrawable) mutated).invalidateSelf();
                 } else {
-                    ((GradientDrawable) drawable).setColor(mapped);
+                    shape.getPaint().setColor(mapped);
+                    shape.invalidateSelf();
                 }
                 return mutated;
             }
@@ -862,9 +1129,66 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
             if (materialThemed != drawable) {
                 return materialThemed;
             }
+            Drawable colorThemed = themeColorDrawable(drawable, mode);
+            if (colorThemed != drawable) {
+                return colorThemed;
+            }
         } catch (Throwable ignored) {
         }
         return drawable;
+    }
+
+    private static Drawable themeColorDrawable(Drawable drawable, int mode) {
+        try {
+            if (drawable.getClass().getName().startsWith("android.")) {
+                return drawable;
+            }
+            DrawableBinding originalBinding = drawableBinding(drawable.getClass());
+            if (originalBinding == null) {
+                return drawable;
+            }
+            int color = (Integer) originalBinding.getColor.invoke(drawable);
+            int mapped = ShopeeThemeColors.mapBackgroundColor(color, mode);
+            if (mapped == color) {
+                return drawable;
+            }
+            Drawable mutated = drawable.mutate();
+            if (mutated == null) {
+                mutated = drawable;
+            }
+            DrawableBinding mutatedBinding = mutated == drawable
+                    ? originalBinding
+                    : drawableBinding(mutated.getClass());
+            if (mutatedBinding == null) {
+                return drawable;
+            }
+            mutatedBinding.setColor.invoke(mutated, mapped);
+            return mutated;
+        } catch (Throwable ignored) {
+            return drawable;
+        }
+    }
+
+    private static DrawableBinding drawableBinding(Class<?> drawableClass) {
+        Object cached = COLOR_DRAWABLE_BINDINGS.get(drawableClass);
+        if (cached == null) {
+            DrawableBinding found = null;
+            if (!drawableClass.getName().startsWith("android.")) {
+                try {
+                    Method setter = findDeclaredMethod(drawableClass, "setColor", int.class);
+                    Method getter = findDeclaredMethod(drawableClass, "getColor");
+                    if (setter != null && getter != null && getter.getReturnType() == int.class) {
+                        getter.setAccessible(true);
+                        setter.setAccessible(true);
+                        found = new DrawableBinding(getter, setter);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            cached = found != null ? found : NO_BINDING;
+            COLOR_DRAWABLE_BINDINGS.put(drawableClass, cached);
+        }
+        return cached instanceof DrawableBinding ? (DrawableBinding) cached : null;
     }
 
     private static Drawable themeMaterialShapeDrawable(Drawable drawable, int mode) {
@@ -993,6 +1317,36 @@ public final class ShopeeTheme implements Application.ActivityLifecycleCallbacks
         return forText
                 ? ShopeeThemeColors.mapTextColor(color, mode)
                 : ShopeeThemeColors.mapBackgroundColor(color, mode);
+    }
+
+    private static final class CustomBackgroundBinding {
+        final Field field;
+
+        CustomBackgroundBinding(Field field) {
+            this.field = field;
+        }
+    }
+
+    private static final class ViewBaseBinding {
+        final Field viewField;
+        final Method getBackground;
+        final Method setBackground;
+
+        ViewBaseBinding(Field viewField, Method getBackground, Method setBackground) {
+            this.viewField = viewField;
+            this.getBackground = getBackground;
+            this.setBackground = setBackground;
+        }
+    }
+
+    private static final class DrawableBinding {
+        final Method getColor;
+        final Method setColor;
+
+        DrawableBinding(Method getColor, Method setColor) {
+            this.getColor = getColor;
+            this.setColor = setColor;
+        }
     }
 
     private static final class ThemeSession {
