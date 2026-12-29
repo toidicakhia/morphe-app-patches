@@ -261,9 +261,9 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 `cz.mroczis.netmonster` · 5.5.0 · 3 cases
 
-- [ ] **Bypass PairIP** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch.
-- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.  Build options: `mapsApiKey`.
-- [ ] **Unlock Premium** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Bypass PairIP** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch. **PARTIAL (regression use PASS):** cold launch, permissions, Live/Graphs/Log/Map/Menu and force-stop relaunch pass on emulator-5556; NetMonster has no account/sign-in or purchase-cancel step.
+- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.  Build options: `mapsApiKey`. **FAIL (NM-001):** default build spoofs cert to E9:4E… but Map stays blank; logcat shows `Authorization failure` / `INVALID_ARGUMENT` for the app key `AIzaSyAaQ8…`. Alternate `mapsApiKey=AIzaSyTestKey…` is written and logged, but valid-key test is BLOCKED (no valid Google Maps API key).
+- [x] **Unlock Premium** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation. **PARTIAL (regression use PASS):** Menu shows `Active till 12/29/2076`, Search/Car mode/Database open, offline and relaunch are stable; no Play Store account, so subscription cancel/error flow not exercised.
 
 ### Proxyman
 
