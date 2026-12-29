@@ -391,22 +391,23 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.1 (version code 2213),
-    // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
+    // G Navigation 3.2 (version code 2227), distributed as an XAPK bundle from
+    // APKPure with a base APK plus arm64-v8a, fr and mdpi splits (Android 12L+).
+    // Signing certificate is unchanged.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
         description = "Smartwatch navigation & companion.",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x1E88E5,
         signatures = setOf(
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07",
         ),
         targets = listOf(
             AppTarget(
-                version = "3.1",
-                versionCode = 2213,
-                minSdk = 29,
+                version = "3.2",
+                versionCode = 2227,
+                minSdk = 32,
             ),
         ),
     )

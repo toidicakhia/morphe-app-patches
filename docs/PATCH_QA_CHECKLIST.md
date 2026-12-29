@@ -97,8 +97,9 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 ### G Navigation
 
-`com.gnavigation.mobile` · 2.7, 2.8, 2.9, 3.0 · 10 cases
+`com.gnavigation.mobile` · 3.2 · 11 cases
 
+- [ ] **Bypass PairIP** — Disables PairIP license verification and the "Get this app from Play" dialog so re-signed builds start without Google Play checks.
 - [ ] **De-Googled Maps support** — Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.  Build options: `mapsPackageName` (org.ungoogled.android.apps.maps.microg, org.ungoogled.android.apps.maps).
 - [ ] **Disable app & watch update prompts** — Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.
 - [ ] **Disable signature & license verification** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch.
