@@ -1,3 +1,6 @@
+> 1.1.1.1 6.38.12 Tinydroid results (14 PASS / 2 FAIL, bugs WARP-001..WARP-003): [WARP_TINYDROID_QA_RESULTS.md](WARP_TINYDROID_QA_RESULTS.md)
+> 1.1.1.1 6.38.12 emulator re-run (API 36, bugs confirmed): [WARP_EMULATOR_QA_RESULTS.md](WARP_EMULATOR_QA_RESULTS.md)
+
 # Locket emulator run, partial results
 
 Build under test: patched Locket 2.6.2 (vc 688) from /tmp/opencode/locket-262/locket-262-patched.apk, bundle 1.16.2, 89 patches applied. Emulator-5554, API 35, x86_64, logged in to a real account. No crashes in logcat during the run.
