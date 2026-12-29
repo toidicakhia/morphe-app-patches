@@ -31,9 +31,9 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 /**
- * Adds a "Turn-off action" row to WARP Settings and performs the chosen
- * disable action directly when the user turns the VPN off instead of showing
- * the stock pause dialog.
+ * Adds a "Turn-off action" row to WARP Settings > Advanced and performs the
+ * chosen disable action directly when the user turns the VPN off instead of
+ * showing the stock pause dialog.
  */
 public final class WarpTurnOffSettings {
     private static final String TAG = "WarpTurnOff";
@@ -185,14 +185,12 @@ public final class WarpTurnOffSettings {
     }
 
     private static void attachInternal(Activity activity) {
-        int containerId = id(activity, "warpSettingsContainer");
-        int anchorId = id(activity, "manageAccountBtn");
-        if (containerId == 0 || anchorId == 0) {
+        int anchorId = id(activity, "diagnosticsBtn");
+        if (anchorId == 0) {
             return;
         }
-        View containerView = activity.findViewById(containerId);
         View anchor = activity.findViewById(anchorId);
-        if (!(containerView instanceof ViewGroup) || anchor == null || anchor.getParent() == null) {
+        if (anchor == null || anchor.getParent() == null) {
             return;
         }
         ViewGroup parent = (ViewGroup) anchor.getParent();
@@ -212,7 +210,7 @@ public final class WarpTurnOffSettings {
         row.setTag(ROW_TAG);
         View topSeparator = row.findViewById(id(activity, "rowTopSeparator"));
         if (topSeparator != null) {
-            // The Account section already has a separator directly above this row.
+            // The About row above already ends with a separator.
             topSeparator.setVisibility(View.GONE);
         }
         TextView title = row.findViewById(id(activity, "rowTitle"));

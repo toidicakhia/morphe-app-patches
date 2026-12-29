@@ -10,12 +10,12 @@ import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 private const val PATCH = "Turn-off action"
 private const val VIEW_MODEL_CLASS = "Lcom/cloudflare/app/presentation/main/maincontrol/MainControlViewModel;"
 private const val PAUSE_DIALOG_LOG = "MainControlViewModel: emit new value for preparing pause dialog"
-private const val WARP_SETTINGS_CLASS = "Lcom/cloudflare/app/presentation/settings/WarpSettingsActivity;"
+private const val ADVANCED_SETTINGS_CLASS = "Lcom/cloudflare/app/presentation/settings/SettingsActivity;"
 
 @Suppress("unused")
 val turnOffActionPatch = patch(
     name = PATCH,
-    description = "Adds a Turn-off action row in 1.1.1.1 Settings to choose what happens when the VPN is switched off. Choosing Pause for 15 minutes, Pause for 1 hour, Switch to DNS only mode or Until I turn it back on skips the pause dialog and applies that action directly; Ask every time keeps the stock dialog.",
+    description = "Adds a Turn-off action row in 1.1.1.1 Settings > Advanced to choose what happens when the VPN is switched off. Choosing Pause for 15 minutes, Pause for 1 hour, Switch to DNS only mode or Until I turn it back on skips the pause dialog and applies that action directly; Ask every time keeps the stock dialog.",
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
@@ -23,16 +23,16 @@ val turnOffActionPatch = patch(
     dependsOn(warpAboutPatch)
 
     execute {
-        // Show the setting on the main WARP Settings screen, directly above Account.
-        val settingsClass = mutableClassDefBy(WARP_SETTINGS_CLASS)
+        // Show the setting in WARP Settings > Advanced, directly above Diagnostics.
+        val settingsClass = mutableClassDefBy(ADVANCED_SETTINGS_CLASS)
         val settingsOnCreate = settingsClass.methods.firstOrNull {
             it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
-        } ?: throw PatchException("$PATCH: WarpSettingsActivity.onCreate(Bundle) not found")
+        } ?: throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) not found")
         val settingsInstructions = settingsOnCreate.implementation?.instructions
-            ?: throw PatchException("$PATCH: WarpSettingsActivity.onCreate(Bundle) has no implementation")
+            ?: throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) has no implementation")
         val settingsReturn = settingsInstructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         if (settingsReturn < 0) {
-            throw PatchException("$PATCH: WarpSettingsActivity.onCreate(Bundle) return not found")
+            throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) return not found")
         }
         settingsOnCreate.addInstructions(
             settingsReturn,
