@@ -115,13 +115,13 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 `com.anetcapture.mock` · 3.1.2-ad_mob · 7 cases
 
-- [ ] **Bypass PairIP** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch.
-- [ ] **Disable ads** — Blocks banner, interstitial and rewarded ads and stops ad requests.
-- [ ] **Extra panel** — **Regression only.** Open the panel from More and its documented app link. Check back navigation and relaunch.
-- [ ] **Remove feature restrictions** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Unlock AI Professional** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Unlock themes** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Unlock VIP** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Bypass PairIP** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch. **PASS:** patched build cold-launches, passes both privacy dialogs, navigates, survives force-stop/relaunch and has no FATAL/ANR; stock baseline shows PairIP `INT_001` security warning after leaving Theme skins.
+- [x] **Disable ads** — Blocks banner, interstitial and rewarded ads and stops ad requests. **PARTIAL:** stock More page shows a `MadOut2` banner ad; patched default build has no banner ad. Interstitial/rewarded formats not triggered.
+- [x] **Extra panel** — **Regression only.** Open the panel from More and its documented app link. Check back navigation and relaunch. **PASS:** More row and `httpsniffer://extra/open` both open the panel; all 4 switches default on, toggling persists in `morphe_httpmock_extra.xml` across force-stop/relaunch, Reset to defaults restores true, Done/Back close it.
+- [x] **Remove feature restrictions** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation. **PARTIAL:** VIP-labelled Text Decrypt opens its editor and Export / Import -> Export opens record selection without a VIP prompt; forwarding, cURL copy, bulk rules and decrypt limits not exercised (no capture data).
+- [x] **Unlock AI Professional** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation. **PARTIAL:** AI assistant, Add AI engine, Context management and Capabilities screens open; payload bytecode shows the Professional entitlement override, but no AI provider/API key was configured to run an AI action.
+- [x] **Unlock themes** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation. **PASS:** Ocean Blue and Forest Green apply without purchase prompt (button becomes Applied); theme persists across force-stop/relaunch. Stock shows the VIP/Professional member colors locks.
+- [x] **Unlock VIP** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation. **PARTIAL (regression use PASS):** More-page VIP badge is orange/gold on patched vs grey on stock; VIP-labelled tools open and banner ad is gone. Tapping the badge shows `Billing service unavailable on device. (3)` (no Play Store account on this image); purchase/restore/cancel flow not testable.
 
 ### Locket Widget
 
