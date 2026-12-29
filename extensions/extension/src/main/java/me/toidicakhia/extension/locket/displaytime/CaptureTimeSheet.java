@@ -1,10 +1,8 @@
 package me.toidicakhia.extension.locket.displaytime;
 
 import android.app.Activity;
-import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -19,6 +17,7 @@ import me.toidicakhia.extension.locket.ui.LocketBaseSheetDialog;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
 import me.toidicakhia.extension.locket.ui.LocketToggleView;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** A Locket-native sheet for the independent local capture-time override. */
 public final class CaptureTimeSheet extends LocketBaseSheetDialog {
@@ -140,36 +139,20 @@ public final class CaptureTimeSheet extends LocketBaseSheetDialog {
     }
 
     private EditText input(String hint, int inputType) {
-        EditText result = new EditText(getContext());
-        result.setHint(hint);
-        result.setHintTextColor(LocketTheme.COLOR_WHITE_50);
-        result.setTextColor(LocketTheme.COLOR_WHITE);
-        result.setTextSize(15);
+        EditText result = LocketUiKit.createTextField(getContext(), hint, null, inputType);
         result.setSingleLine(true);
-        result.setInputType(inputType);
-        result.setPadding(theme.dp(12), theme.dp(10), theme.dp(12), theme.dp(10));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(LocketTheme.COLOR_WHITE_08);
-        background.setCornerRadius(theme.dp(12));
-        background.setStroke(theme.dp(1), LocketTheme.COLOR_WHITE_20);
-        result.setBackground(background);
         return result;
     }
 
     private TextView button(String label, Runnable action) {
-        TextView result = text(label, 14, LocketTheme.COLOR_GOLD, theme.fontSemibold);
-        result.setGravity(Gravity.CENTER);
-        result.setBackground(theme.buildSubCardBackground());
-        result.setPadding(theme.dp(12), theme.dp(12), theme.dp(12), theme.dp(12));
+        TextView result = LocketUiKit.buildModalButton(getContext(), label,
+                LocketUiKit.BUTTON_OUTLINED, action);
+        result.setSingleLine(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = theme.dp(8);
         params.bottomMargin = theme.dp(8);
         result.setLayoutParams(params);
-        result.setOnClickListener(ignored -> {
-            errorText.clearFocus();
-            action.run();
-        });
         return result;
     }
 

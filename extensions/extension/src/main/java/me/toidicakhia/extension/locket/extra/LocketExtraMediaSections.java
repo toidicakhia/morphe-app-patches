@@ -244,6 +244,8 @@ final class LocketExtraMediaSections {
             flashChip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.front_flash_color_pick"),
                     LocketFrontFlashColor.label(), false, () -> LocketFrontFlashColor.showPicker(host,
                             () -> flashChip[0].setText(LocketFrontFlashColor.label())));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(flashChip[0]), null,
+                    "front flash color colour", "", LocketExtraDialog.FilterCategory.CAMERA, null);
         }
 
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {

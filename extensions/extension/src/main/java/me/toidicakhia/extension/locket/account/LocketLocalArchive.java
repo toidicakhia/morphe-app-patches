@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.account;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
@@ -38,6 +37,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.history.LocketHistoryMoment;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -93,15 +93,12 @@ public final class LocketLocalArchive {
 
     public static void openSettings(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) return;
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.local_account_archive"))
-                .setMessage(LocketStrings.t("locket.local_account_archive_description"))
-                .setPositiveButton(LocketStrings.t("locket.local_account_archive_export_zip"), null)
-                .setNeutralButton(LocketStrings.t("locket.close"), null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> export(activity)));
-        dialog.show();
+        LocketModal modal = new LocketModal(activity, "locket.local_account_archive",
+                "locket.local_account_archive_description");
+        modal.addButton("locket.local_account_archive_export_zip", LocketUiKit.BUTTON_PRIMARY,
+                () -> export(activity));
+        modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     private static void export(Activity activity) {

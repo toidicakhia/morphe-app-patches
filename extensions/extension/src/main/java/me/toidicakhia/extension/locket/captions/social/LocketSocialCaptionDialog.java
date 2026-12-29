@@ -1,33 +1,33 @@
 package me.toidicakhia.extension.locket.captions.social;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.text.InputType;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
+import android.widget.TextView;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
+import me.toidicakhia.extension.locket.ui.LocketModal;
+import me.toidicakhia.extension.locket.ui.LocketToggleView;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Local input fields only: no Instagram account linking or Map geocoding is claimed. */
 final class LocketSocialCaptionDialog {
     private final Activity activity;
-    private final LinearLayout rows;
+    private final LocketModal modal;
 
     private LocketSocialCaptionDialog(Activity activity) {
         this.activity = activity;
-        this.rows = new LinearLayout(activity);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(18 * activity.getResources().getDisplayMetrics().density);
-        rows.setPadding(pad, 0, pad, 0);
+        modal = new LocketModal(activity, "locket.local_social_captions_title",
+                "locket.social_caption_editor_description");
     }
 
     static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         LocketSocialCaptionDialog dialog = new LocketSocialCaptionDialog(activity);
-        Switch mapEnabled = dialog.toggle(LocketStrings.t("locket.social_caption_enable_map"),
+        LocketToggleView mapEnabled = dialog.toggle("locket.social_caption_enable_map",
                 LocketSocialCaptionSettings.MAP_LOCATION_CAPTION);
         EditText mapUrl = dialog.input(LocketStrings.t("locket.social_caption_map_url"),
                 LocketSocialCaptionSettings.MAP_URL);
@@ -37,22 +37,13 @@ final class LocketSocialCaptionDialog {
                 LocketSocialCaptionSettings.MAP_LONGITUDE);
         EditText mapLabel = dialog.input(LocketStrings.t("locket.social_caption_map_label"),
                 LocketSocialCaptionSettings.MAP_LABEL);
-        Switch instagramEnabled = dialog.toggle(LocketStrings.t("locket.social_caption_enable_instagram"),
+        LocketToggleView instagramEnabled = dialog.toggle("locket.social_caption_enable_instagram",
                 LocketSocialCaptionSettings.INSTAGRAM_CAPTION);
         EditText instagram = dialog.input(LocketStrings.t("locket.social_caption_instagram_username"),
                 LocketSocialCaptionSettings.INSTAGRAM_USERNAME);
         EditText instagramId = dialog.input(LocketStrings.t("locket.social_caption_instagram_optional_id"),
                 LocketSocialCaptionSettings.INSTAGRAM_ID);
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(dialog.rows);
-        AlertDialog alert = new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.local_social_captions_title"))
-                .setMessage(LocketStrings.t("locket.social_caption_editor_description"))
-                .setView(scroll)
-                .setPositiveButton(LocketStrings.t("locket.save"), null)
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .create();
-        alert.setOnShowListener(ignored -> alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+        dialog.modal.addButton("locket.save", LocketUiKit.BUTTON_PRIMARY, () -> {
             boolean mapInvalid = mapEnabled.isChecked() && MapLocationCaption.create(new MapLocationCaption.Spec(
                     mapUrl.getText().toString(), latitude.getText().toString(),
                     longitude.getText().toString(), mapLabel.getText().toString())) == null;
@@ -60,11 +51,11 @@ final class LocketSocialCaptionDialog {
                     new InstagramCaption.Spec(instagram.getText().toString(),
                             instagramId.getText().toString())) == null;
             if (mapInvalid) {
-                mapUrl.setError(LocketStrings.t("locket.social_caption_map_invalid"));
+                showError(mapUrl, "locket.social_caption_map_invalid");
                 return;
             }
             if (instagramInvalid) {
-                instagram.setError(LocketStrings.t("locket.social_caption_instagram_invalid"));
+                showError(instagram, "locket.social_caption_instagram_invalid");
                 return;
             }
             LocketSocialCaptionSettings.MAP_LOCATION_CAPTION.set(activity, mapEnabled.isChecked());
@@ -76,29 +67,35 @@ final class LocketSocialCaptionDialog {
             LocketSocialCaptionSettings.INSTAGRAM_USERNAME.set(activity, instagram.getText().toString());
             LocketSocialCaptionSettings.INSTAGRAM_ID.set(activity, instagramId.getText().toString());
             LocketSocialCaptions.onSettingsChanged();
-            alert.dismiss();
-        }));
-        alert.show();
+            dialog.modal.dialog().dismiss();
+        });
+        dialog.modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        dialog.modal.show();
     }
 
-    private Switch toggle(String title, FeatureBoolSetting setting) {
-        Switch toggle = new Switch(activity);
-        toggle.setText(title);
-        toggle.setChecked(setting.get());
-        if (!setting.isApplied()) {
-            toggle.setVisibility(android.view.View.GONE);
-        }
-        rows.addView(toggle);
+    private static void showError(EditText field, String message) {
+        field.requestFocus();
+        field.setError(LocketStrings.t(message));
+    }
+
+    private LocketToggleView toggle(String title, FeatureBoolSetting setting) {
+        LocketToggleView toggle = new LocketToggleView(activity, setting.get());
+        if (setting.isApplied()) modal.addToggle(title, toggle);
         return toggle;
     }
 
     private EditText input(String hint, FeatureStringSetting setting) {
-        EditText field = new EditText(activity);
-        field.setHint(hint);
-        field.setText(setting.get());
+        EditText field = LocketUiKit.createTextField(activity, null, setting.get(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setSingleLine(true);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        if (!setting.isApplied()) field.setVisibility(android.view.View.GONE);
+        if (!setting.isApplied()) return field;
+
+        TextView label = LocketUiKit.createModalSubtitle(activity, hint);
+        label.setPaddingRelative(0, LocketUiKit.dp(activity, 8), 0, LocketUiKit.dp(activity, 4));
+        field.setId(View.generateViewId());
+        label.setLabelFor(field.getId());
+        LinearLayout rows = modal.body();
+        rows.addView(label);
         rows.addView(field);
         return field;
     }

@@ -8,10 +8,10 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,6 +33,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
+import me.toidicakhia.extension.locket.ui.LocketTheme;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** A supported native editor, not an unproven injection into Locket's proprietary camera screen. */
 final class LocketReplyEditor extends Dialog {
@@ -72,12 +76,13 @@ final class LocketReplyEditor extends Dialog {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(activity, 16), dp(activity, 12), dp(activity, 16), dp(activity, 12));
-        content.setBackgroundColor(0xFF101014);
+        content.setBackgroundColor(LocketUiKit.COLOR_SURFACE);
         content.addView(header(activity));
         TextView explanation = label(activity,
-                LocketStrings.t("locket.local_reply_description"), 12f, 0xB3FFFFFF);
+                LocketStrings.t("locket.local_reply_description"), 13f, LocketUiKit.COLOR_TEXT_SECONDARY);
         content.addView(explanation);
-        status = label(activity, LocketStrings.t("locket.reply.original_selected"), 12f, 0xFFFFC96B);
+        status = label(activity, LocketStrings.t("locket.reply.original_selected"), 13f, LocketUiKit.COLOR_ACCENT);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
 
         referenceView = new ReferenceView(activity, this);
@@ -128,10 +133,10 @@ final class LocketReplyEditor extends Dialog {
     private View header(Activity activity) {
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label(activity, LocketStrings.t("locket.local_reply_title"), 21f, Color.WHITE);
+        TextView title = LocketUiKit.createModalTitle(activity, "locket.local_reply_title");
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView close = button(activity, LocketStrings.t("locket.close"), v -> dismiss());
-        header.addView(close);
+        LocketSheetComponents ui = new LocketSheetComponents(new LocketTheme(activity));
+        header.addView(ui.buildCloseButton("locket.close", this::dismiss));
         return header;
     }
 
@@ -140,8 +145,10 @@ final class LocketReplyEditor extends Dialog {
         controls.setOrientation(LinearLayout.VERTICAL);
         TextView hint = label(activity,
                 LocketStrings.t("locket.reply.reference_gesture_hint"),
-                11f, 0xCCFFFFFF);
+                12f, LocketUiKit.COLOR_TEXT_SECONDARY);
         controls.addView(hint);
+        opacity.setProgressTintList(ColorStateList.valueOf(LocketUiKit.COLOR_ACCENT));
+        opacity.setThumbTintList(ColorStateList.valueOf(LocketUiKit.COLOR_ACCENT));
         opacity.setMax(100);
         opacity.setProgress(Math.round(state.opacity * 100));
         opacity.setContentDescription(LocketStrings.t("locket.reply.reference_opacity"));
@@ -157,22 +164,21 @@ final class LocketReplyEditor extends Dialog {
         controls.addView(opacity);
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setGravity(Gravity.CENTER);
-        buttons.addView(button(activity, "↶ 15°", v -> {
+        addEditorAction(buttons, "↶ 15°", LocketUiKit.BUTTON_OUTLINED, () -> {
             update(state.rotatedBy(-15f));
             saveState();
-        }));
-        buttons.addView(button(activity, LocketStrings.t("locket.reset"), v -> {
+        });
+        addEditorAction(buttons, "locket.reset", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
             update(new LocketReplyReference());
             opacity.setProgress(Math.round(state.opacity * 100));
             visible.setChecked(state.visible);
             saveState();
-        }));
-        buttons.addView(button(activity, "↷ 15°", v -> {
+        });
+        addEditorAction(buttons, "↷ 15°", LocketUiKit.BUTTON_OUTLINED, () -> {
             update(state.rotatedBy(15f));
             saveState();
-        }));
-        visible.setText(LocketStrings.t("locket.reply.reference"));
-        visible.setTextColor(Color.WHITE);
+        });
+        styleSwitch(visible, "locket.reply.reference");
         visible.setChecked(state.visible);
         visible.setOnCheckedChangeListener((view, checked) -> {
             if (state.visible != checked) {
@@ -180,36 +186,55 @@ final class LocketReplyEditor extends Dialog {
                 saveState();
             }
         });
-        buttons.addView(visible);
         controls.addView(buttons);
+        controls.addView(visible);
         return controls;
     }
 
     private LinearLayout buildCaptureControls(Activity activity) {
         LinearLayout controls = new LinearLayout(activity);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(button(activity, LocketStrings.t("locket.take_photo"), v -> launchCamera()));
-        controls.addView(button(activity, LocketStrings.t("locket.reply.choose_new_photo"), v -> launchGallery()));
+        addEditorAction(controls, "locket.take_photo", LocketUiKit.BUTTON_PRIMARY, this::launchCamera);
+        addEditorAction(controls, "locket.reply.choose_new_photo", LocketUiKit.BUTTON_OUTLINED, this::launchGallery);
         return controls;
     }
 
     private View buildExportControls(Activity activity) {
         LinearLayout controls = new LinearLayout(activity);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(button(activity, LocketStrings.t("locket.reply.edit_new_photo"), v -> launchEditor()));
-        controls.addView(button(activity, LocketStrings.t("locket.save"), v -> export(false)));
-        controls.addView(button(activity, LocketStrings.t("locket.share"), v -> export(true)));
+        addEditorAction(controls, "locket.reply.edit_new_photo", LocketUiKit.BUTTON_OUTLINED, this::launchEditor);
+        addEditorAction(controls, "locket.save", LocketUiKit.BUTTON_PRIMARY, () -> export(false));
+        addEditorAction(controls, "locket.share", LocketUiKit.BUTTON_OUTLINED, () -> export(true));
         return controls;
     }
 
     private Switch buildCompositeSwitch(Activity activity) {
         Switch composite = new Switch(activity);
-        composite.setText(LocketStrings.t("locket.reply.include_reference"));
-        composite.setTextColor(0xB3FFFFFF);
-        composite.setTextSize(12f);
-        composite.setChecked(false);
-        composite.setPadding(0, dp(activity, 4), 0, 0);
+        styleSwitch(composite, "locket.reply.include_reference");
         return composite;
+    }
+
+    private static void styleSwitch(Switch toggle, String label) {
+        Context context = toggle.getContext();
+        toggle.setText(LocketStrings.t(label));
+        toggle.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
+        toggle.setTextSize(14f);
+        toggle.setTypeface(LocketFonts.brandRegular(context));
+        toggle.setMinHeight(dp(context, LocketUiKit.TOUCH_TARGET_DP));
+        ColorStateList tint = new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}},
+                new int[] {LocketUiKit.COLOR_ACCENT, LocketUiKit.COLOR_TEXT_SECONDARY});
+        toggle.setThumbTintList(tint);
+    }
+
+    private static void addEditorAction(LinearLayout row, String label, int variant, Runnable action) {
+        Context context = row.getContext();
+        TextView button = LocketUiKit.buildModalButton(context, label, variant, action);
+        button.setMinimumWidth(0);
+        button.setSingleLine(false);
+        button.setPaddingRelative(dp(context, 8), dp(context, 8), dp(context, 8), dp(context, 8));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (row.getChildCount() > 0) params.setMarginStart(dp(context, 6));
+        row.addView(button, params);
     }
 
     private boolean photoRequestPending() {
@@ -418,32 +443,9 @@ final class LocketReplyEditor extends Dialog {
         label.setText(text);
         label.setTextSize(size);
         label.setTextColor(color);
+        label.setTypeface(LocketFonts.brandRegular(context));
         label.setPadding(0, dp(context, 5), 0, dp(context, 5));
         return label;
-    }
-
-    static TextView button(Context context, String text, View.OnClickListener listener) {
-        TextView button = new TextView(context);
-        button.setText(text);
-        button.setTextSize(14f);
-        button.setTextColor(Color.WHITE);
-        button.setGravity(Gravity.CENTER);
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setContentDescription(text);
-        int horizontal = dp(context, 9);
-        int vertical = dp(context, 9);
-        button.setPadding(horizontal, vertical, horizontal, vertical);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0x22FFFFFF);
-        background.setCornerRadius(dp(context, 18));
-        button.setBackground(background);
-        button.setOnClickListener(listener);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(dp(context, 3), dp(context, 2), dp(context, 3), dp(context, 2));
-        button.setLayoutParams(params);
-        return button;
     }
 
     static int dp(Context context, float value) {
