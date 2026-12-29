@@ -19,7 +19,7 @@
 package me.toidicakhia.extension.locket.account;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.text.InputType;
 import android.text.InputFilter;
 import android.widget.EditText;
 import android.content.Context;
@@ -40,6 +40,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -266,86 +267,61 @@ public final class LocketAccounts {
 
     private static void show(Activity activity, JSONObject index) {
         String active = index.optString("active");
-        List<JSONObject> entries = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
+        LocketModal modal = new LocketModal(activity, "locket.accounts", null);
         JSONArray accounts = index.optJSONArray("accounts");
         for (int i = 0; accounts != null && i < accounts.length(); i++) {
             JSONObject entry = accounts.optJSONObject(i);
-            if (entry != null) {
-                entries.add(entry);
-                labels.add((active.equals(entry.optString("id")) ? "\u2713  " : "     ") + label(entry));
-            }
+            if (entry == null) continue;
+            boolean selected = active.equals(entry.optString("id"));
+            modal.addChoice(label(entry), selected, () -> {
+                if (selected) rename(activity, entry);
+                else showAccount(activity, entry);
+            });
         }
-        labels.add("+  " + LocketStrings.t("locket.account_log_in"));
-        labels.add("+  " + LocketStrings.t("locket.account_register"));
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.accounts"))
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    if (which >= entries.size()) {
-                        confirmAdd(activity, which == entries.size()
-                                ? LocketAccountWelcome.START_LOG_IN : LocketAccountWelcome.START_REGISTER);
-                    } else {
-                        JSONObject entry = entries.get(which);
-                        if (active.equals(entry.optString("id"))) {
-                            rename(activity, entry);
-                        } else {
-                            showAccount(activity, entry);
-                        }
-                    }
-                })
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .create());
+        modal.addChoice("locket.account_log_in", () -> confirmAdd(activity, LocketAccountWelcome.START_LOG_IN));
+        modal.addChoice("locket.account_register", () -> confirmAdd(activity, LocketAccountWelcome.START_REGISTER));
+        modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     private static void showAccount(Activity activity, JSONObject entry) {
         String id = entry.optString("id");
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(label(entry))
-                .setItems(new String[] {LocketStrings.t("locket.account_switch"),
-                        LocketStrings.t("locket.account_rename"),
-                        LocketStrings.t("locket.account_remove")}, (dialog, which) -> {
-                            if (which == 0) {
-                                confirmSwitch(activity, id);
-                            } else if (which == 1) {
-                                rename(activity, entry);
-                            } else {
-                                confirmRemove(activity, id, label(entry));
-                            }
-                        })
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .create());
+        LocketModal modal = new LocketModal(activity, label(entry), null);
+        modal.addAction("locket.account_switch", LocketUiKit.BUTTON_PRIMARY, () -> confirmSwitch(activity, id));
+        modal.addAction("locket.account_rename", LocketUiKit.BUTTON_OUTLINED, () -> rename(activity, entry));
+        modal.addAction("locket.account_remove", LocketUiKit.BUTTON_DANGER,
+                () -> confirmRemove(activity, id, label(entry)));
+        modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     /** A label for this list only; an empty one brings back the Locket name. */
     private static void rename(Activity activity, JSONObject entry) {
-        EditText input = new EditText(activity);
+        LocketModal modal = new LocketModal(activity, "locket.account_rename", label(entry));
+        EditText input = LocketUiKit.createTextField(activity, "locket.account_rename_hint",
+                entry.optString("nickname"), InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(40)});
-        input.setHint(LocketStrings.t("locket.account_rename_hint"));
-        input.setText(entry.optString("nickname"));
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.account_rename"))
-                .setMessage(label(entry))
-                .setView(input)
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .setPositiveButton(LocketStrings.t("locket.done"), (dialog, which) -> {
-                    String nickname = input.getText().toString().trim();
-                    new Thread(() -> {
-                        try {
-                            LocketAccountFiles files = files(activity);
-                            JSONObject index = files.index();
-                            JSONObject saved = find(index, entry.optString("id"));
-                            if (saved != null) {
-                                saved.put("nickname", nickname);
-                                files.saveIndex(index);
-                            }
-                            onMain(() -> showManager(activity));
-                        } catch (Throwable error) {
-                            LocketLogger.w(TAG, "Could not rename the account", error);
-                        }
-                    }, "locket-account-rename").start();
-                })
-                .create());
+        modal.body().addView(input);
+        modal.addAction("locket.done", LocketUiKit.BUTTON_PRIMARY, () -> {
+            String nickname = input.getText().toString().trim();
+            new Thread(() -> {
+                try {
+                    LocketAccountFiles files = files(activity);
+                    JSONObject index = files.index();
+                    JSONObject saved = find(index, entry.optString("id"));
+                    if (saved != null) {
+                        saved.put("nickname", nickname);
+                        files.saveIndex(index);
+                    }
+                    onMain(() -> showManager(activity));
+                } catch (Throwable error) {
+                    LocketLogger.w(TAG, "Could not rename the account", error);
+                }
+            }, "locket-account-rename").start();
+        });
+        modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     private static void confirmAdd(Activity activity, String start) {

@@ -24,7 +24,8 @@ final class LocketExtraLocalFeatureSections {
                 LocketTheme.COLOR_GOLD_TINT, LocketStrings.t("locket.local_theme_title"),
                 LocketStrings.t("locket.local_theme_description"),
                 LocketTheme.COLOR_WHITE, () -> LocketThemeStudio.openSettings(host));
-        self.search.registerSearchEntry(row, null, "custom theme studio palette gradient colors", "",
+        self.search.registerSearchEntry(LocketExtraFormat.rowFromSubtitle(row), null,
+                "custom theme studio palette gradient colors", "",
                 LocketExtraDialog.FilterCategory.APPEARANCE, null);
     }
 
@@ -83,6 +84,6 @@ final class LocketExtraLocalFeatureSections {
             Runnable click, String search, LocketExtraDialog.FilterCategory category) {
         TextView row = self.ui.addActionRow(card, "ic_settings", LocketTheme.COLOR_GOLD,
                 LocketTheme.COLOR_GOLD_TINT, title, note, LocketTheme.COLOR_WHITE, click);
-        self.search.registerSearchEntry(row, null, search, "", category, null);
+        self.search.registerSearchEntry(LocketExtraFormat.rowFromSubtitle(row), null, search, "", category, null);
     }
 }

@@ -12,13 +12,15 @@ package me.toidicakhia.extension.locket.reply;
 
 import android.content.Context;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketModal;
+import me.toidicakhia.extension.locket.ui.LocketToggleView;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Independent, default-off owned switches; no generated settings model is required. */
 public final class LocketReplySettings {
@@ -91,14 +93,12 @@ public final class LocketReplySettings {
     }
 
     private static void addSwitch(LinearLayout parent, String key, String title, String detail) {
-        Switch button = new Switch(parent.getContext());
-        button.setText(title);
-        button.setContentDescription(detail);
-        button.setChecked(isEnabled(key));
-        button.setOnCheckedChangeListener((view, checked) -> {
+        Context context = parent.getContext();
+        LocketToggleView toggle = new LocketToggleView(context, isEnabled(key));
+        toggle.setOnToggleListener(checked -> {
             if (!isApplied(key)) {
-                view.setChecked(false);
-                Toast.makeText(parent.getContext(),
+                toggle.setChecked(false, true);
+                Toast.makeText(context,
                     LocketStrings.t("locket.reply_routes.apply_patch"),
                     Toast.LENGTH_LONG).show();
                 return;
@@ -106,15 +106,14 @@ public final class LocketReplySettings {
             try {
                 setEnabled(key, checked);
             } catch (RuntimeException error) {
-                view.setChecked(!checked);
+                toggle.setChecked(!checked, true);
                 android.util.Log.w("LocketReplySettings", "Could not update capability", error);
             }
         });
-        parent.addView(button, new LinearLayout.LayoutParams(-1, -2));
-        TextView description = new TextView(parent.getContext());
-        description.setText(detail);
-        description.setTextSize(11f);
-        description.setPadding(0, 0, 0, 20);
+        parent.addView(LocketModal.toggleRow(context, title, toggle), new LinearLayout.LayoutParams(-1, -2));
+        TextView description = LocketUiKit.createModalSubtitle(context, detail);
+        description.setTextSize(13f);
+        description.setPaddingRelative(0, 0, 0, LocketUiKit.dp(context, 8));
         parent.addView(description, new LinearLayout.LayoutParams(-1, -2));
     }
 }

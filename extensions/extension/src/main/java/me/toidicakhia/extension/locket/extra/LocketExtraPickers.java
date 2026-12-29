@@ -618,7 +618,7 @@ final class LocketExtraPickers {
 
     void addDisplayLanguageRow(Activity host, LinearLayout card) {
         String current = LocketSettings.DISPLAY_LANGUAGE.get();
-        self.ui.addModeChoiceRow(
+        TextView chip = self.ui.addModeChoiceRow(
                 card,
                 "ic_settings",
                 LocketTheme.COLOR_GOLD,
@@ -628,6 +628,9 @@ final class LocketExtraPickers {
                 null,
                 LocketStrings.languageLabel(current),
                 () -> showDisplayLanguagePicker(host));
+        self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip), null,
+                "display language locale translation english vietnamese", "", LocketExtraDialog.FilterCategory.MASTER,
+                () -> !LocketSettings.DISPLAY_LANGUAGE.defaultValue().equals(LocketSettings.DISPLAY_LANGUAGE.get()));
     }
 
     private void showDisplayLanguagePicker(Activity host) {

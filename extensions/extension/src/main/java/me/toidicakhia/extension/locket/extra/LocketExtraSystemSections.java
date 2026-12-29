@@ -77,8 +77,10 @@ final class LocketExtraSystemSections {
                 LocketStrings.t("locket.pin_friends_groups"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
                 "friends groups chats pin top favourite favorite sort", enabled -> LocketPins.refreshLists());
         if (LocketSettings.PIN_FRIENDS.isApplied()) {
-            self.ui.addOptionValueRow(card, LocketStrings.t("locket.manage_pins"), LocketStrings.t("locket.edit"), false,
-                    () -> LocketPins.showManager(host));
+            TextView chip = self.ui.addOptionValueRow(card, LocketStrings.t("locket.manage_pins"),
+                    LocketStrings.t("locket.edit"), false, () -> LocketPins.showManager(host));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip), null,
+                    "pinned friends groups", "", LocketExtraDialog.FilterCategory.PRIVACY, null);
         }
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
                 LocketStrings.t("locket.unlock_groups_birthday"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
@@ -510,6 +512,8 @@ final class LocketExtraSystemSections {
             chip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.widget_friends_choose"),
                     LocketWidgetFriends.summary(), false, () -> LocketWidgetFriends.showManager(host,
                             () -> chip[0].setText(LocketWidgetFriends.summary())));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip[0]), null,
+                    "widget friends choose filter", "", LocketExtraDialog.FilterCategory.SYSTEM, null);
         }
         self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_DOUBLE_TAP, "ic_heart", true,
                 LocketStrings.t("locket.widget_double_tap"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,

@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -19,6 +18,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.ui.LocketModal;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,14 +43,12 @@ public final class LocketReplyToLocketBridge {
     /** Reachable Extra entry. The editor always asks for an original until a history byte source exists. */
     public static void openSettings(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.reply_routes.title"))
-                .setMessage(LocketStrings.t("locket.reply_routes.summary"))
-                .setView(buildSettingsView(activity))
-                .setPositiveButton(LocketStrings.t("locket.reply_routes.choose_original"),
-                        (dialog, which) -> chooseOriginal(activity))
-                .setNegativeButton(LocketStrings.t("locket.close"), null)
-                .show();
+        LocketModal modal = new LocketModal(activity, "locket.reply_routes.title", "locket.reply_routes.summary");
+        modal.body().addView(buildSettingsView(activity));
+        modal.addAction("locket.reply_routes.choose_original", LocketUiKit.BUTTON_PRIMARY,
+                () -> chooseOriginal(activity));
+        modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     public static void initialize(Context context) {
@@ -77,10 +76,10 @@ public final class LocketReplyToLocketBridge {
 
     /** Optional entry point. Without parent-supplied selected bytes, choose an original explicitly. */
     public static View buildEntryPoint(Activity activity) {
-        TextView button = LocketReplyEditor.button(activity,
-                LocketStrings.t("locket.local_reply_title"),
-                view -> chooseOriginal(activity));
-        button.setTextColor(Color.WHITE);
+        TextView button = LocketUiKit.buildModalButton(activity, "locket.local_reply_title",
+                LocketUiKit.BUTTON_OUTLINED, () -> chooseOriginal(activity));
+        button.setLayoutParams(new ViewGroup.MarginLayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         button.setContentDescription(LocketStrings.t("locket.reply_routes.accessibility"));
         return button;
     }
