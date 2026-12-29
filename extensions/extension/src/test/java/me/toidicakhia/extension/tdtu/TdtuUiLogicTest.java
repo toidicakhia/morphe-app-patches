@@ -333,6 +333,23 @@ class TdtuUiLogicTest {
     }
 
     @Test
+    void agendaSwipeCrossesGapsToTheNearestWeekRegardlessOfServerOrder() {
+        List<TdtuM3eModels.WeekData> weeks = Arrays.asList(
+                new TdtuM3eModels.WeekData(3, "2027-01-04", "2027-01-10", "", "W3", "", ""),
+                new TdtuM3eModels.WeekData(2, "2026-12-21", "", "", "W2", "", ""),
+                new TdtuM3eModels.WeekData(1, "2026-12-07", "2026-12-13", "", "W1", "", "")
+        );
+        M3eScheduleScreen.DayShiftResult forward = M3eScheduleScreen.resolveShiftedTimetableDay(
+                weeks, 2, "2026-12-13", 1);
+        assertEquals("2026-12-21", forward.dateIso);
+        assertEquals(1, forward.weekIndex);
+        M3eScheduleScreen.DayShiftResult back = M3eScheduleScreen.resolveShiftedTimetableDay(
+                weeks, 0, "2027-01-04", -1);
+        assertEquals("2026-12-27", back.dateIso);
+        assertEquals(1, back.weekIndex);
+    }
+
+    @Test
     void agendaDaySwipeResolvesTimetableDaysWeeksGapsAndBounds() {
         List<TdtuM3eModels.WeekData> weeks = Arrays.asList(
                 new TdtuM3eModels.WeekData(1, "2026-12-14", "2026-12-20", "", "W1", "", ""),

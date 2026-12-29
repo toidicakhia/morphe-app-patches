@@ -1240,6 +1240,9 @@ public final class TdtuSkillsModels {
             int mi = hasTime ? safeParseInt(iso.group(5), 0) : 0;
             int sec = iso.group(6) != null ? safeParseInt(iso.group(6), 0) : 0;
             Integer tzOffset = parseTzOffsetMinutes(iso.group(7));
+            if (iso.start(7) >= 0 && tzOffset == null) {
+                return null;
+            }
             return isValidDate(y, mo, d, h, mi, sec)
                     ? new DateParts(y, mo, d, h, mi, sec, hasTime, tzOffset) : null;
         }
@@ -1272,7 +1275,7 @@ public final class TdtuSkillsModels {
         int sign = clean.charAt(0) == '-' ? -1 : 1;
         int hh = safeParseInt(clean.substring(1, 3), -1);
         int mm = safeParseInt(clean.substring(3, 5), -1);
-        if (hh < 0 || hh > 18 || mm < 0 || mm > 59) {
+        if (hh < 0 || hh > 18 || mm < 0 || mm > 59 || (hh == 18 && mm != 0)) {
             return null;
         }
         return sign * (hh * 60 + mm);
@@ -1334,7 +1337,7 @@ public final class TdtuSkillsModels {
         int mi = p.minute;
         int sec = p.second;
         if (p.tzOffsetMinutes != null) {
-            Calendar local = Calendar.getInstance();
+            Calendar local = Calendar.getInstance(Locale.US);
             local.setTimeInMillis(partsToMillis(p));
             y = local.get(Calendar.YEAR);
             mo = local.get(Calendar.MONTH) + 1;
@@ -1359,12 +1362,12 @@ public final class TdtuSkillsModels {
 
     private static long partsToMillis(DateParts p) {
         if (p.tzOffsetMinutes != null) {
-            Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
             utc.clear();
             utc.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
             return utc.getTimeInMillis() - (p.tzOffsetMinutes * 60_000L);
         }
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = Calendar.getInstance(Locale.US);
         cal.clear();
         cal.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
         return cal.getTimeInMillis();
