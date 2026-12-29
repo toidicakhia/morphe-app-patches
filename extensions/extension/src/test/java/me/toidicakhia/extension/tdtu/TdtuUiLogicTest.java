@@ -296,6 +296,11 @@ class TdtuUiLogicTest {
         assertEquals("Akira", TdtuExtraDialog.CREDITS_MAINTAINER_NAME);
         assertEquals("@RyuuseiAkira", TdtuExtraDialog.CREDITS_MAINTAINER_HANDLE);
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_MAINTAINER_URL));
+        assertEquals("toidicakhia", TdtuExtraDialog.CREDITS_OWNER_NAME);
+        assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_OWNER_URL));
+        assertEquals("dinokhoa", TdtuExtraDialog.CREDITS_COLLABORATOR_NAME);
+        assertEquals("@n0td1n0kh0a", TdtuExtraDialog.CREDITS_COLLABORATOR_HANDLE);
+        assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_COLLABORATOR_URL));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_GITHUB_URL));
         assertTrue(TdtuExtraDialog.CREDITS_GITHUB_URL.contains("toidicakhia/morphe-app-patches"));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_CALENDULA_URL));
@@ -304,6 +309,8 @@ class TdtuUiLogicTest {
         String[] keys = {
                 "credits_section",
                 "credits_maintainer_role",
+                "credits_owner_role",
+                "credits_collaborator_role",
                 "credits_github_title",
                 "credits_discord_copied",
                 "credits_copy_badge"

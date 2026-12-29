@@ -156,10 +156,12 @@ object Constants {
         ),
     )
 
-    // VTVGo 12.12.18 (version code 260950), distributed as XAPK/APKM bundles
-    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). It keeps
-    // every obfuscated class name and target method signature from 12.12.10;
-    // only BetterPlayer internals changed.
+    // VTVGo 12.12.27 (version code 260952), distributed as XAPK/APKM bundles
+    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). Obfuscated
+    // class names were remapped from 12.12.18, so the fingerprints target the
+    // names in this build (base APK SHA-256
+    // ba443468b693609797593e9af6388f3ab9570eff0e1c4f0b6b144168b8974b81);
+    // the signing certificate and target method signatures are unchanged.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -170,8 +172,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.18",
-                versionCode = 260950,
+                version = "12.12.27",
+                versionCode = 260952,
                 minSdk = 32,
             ),
         ),
@@ -389,22 +391,23 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.1 (version code 2213),
-    // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
+    // G Navigation 3.2 (version code 2227), distributed as an XAPK bundle from
+    // APKPure with a base APK plus arm64-v8a, fr and mdpi splits (Android 12L+).
+    // Signing certificate is unchanged.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
         description = "Smartwatch navigation & companion.",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x1E88E5,
         signatures = setOf(
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07",
         ),
         targets = listOf(
             AppTarget(
-                version = "3.1",
-                versionCode = 2213,
-                minSdk = 29,
+                version = "3.2",
+                versionCode = 2227,
+                minSdk = 32,
             ),
         ),
     )
