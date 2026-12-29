@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,10 +39,46 @@ class LocketSocialCaptionsNativeAndPreviewTest {
     }
 
     @AfterEach void tearDown() throws Exception {
+        LocketCaptionPresets.captureSendViewModel(null);
+        LocketSettings.unmarkApplied("customCaptionsStudio");
         clearPatches();
         pausedOverride(null);
         preferences("cachedPreferences", null);
         preferences("appContext", null);
+    }
+
+    @Test void liveSaveAddsSocialCaptionsAndReplacesASelectionThatWasRemoved() throws Exception {
+        configure();
+        LocketSocialCaptionSettings.markMapLocationCaptionPatchApplied();
+        LocketSocialCaptionSettings.markInstagramCaptionPatchApplied();
+        LocketSettings.markCustomCaptionsStudioPatchApplied();
+        prefs.edit().putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), true)
+                .putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(),
+                        "⭐|Saved caption|#112233|#445566;|No emoji|#112233|#445566").commit();
+        SendViewModel vm = new SendViewModel(new SendState(List.of(stock), "caption:standard"));
+        LocketCaptionPresets.captureSendViewModel(vm);
+
+        assertTrue(LocketSocialCaptions.onSettingsChanged());
+        assertEquals(4, vm.i.value.q.size());
+        assertSame(stock, vm.i.value.q.get(0));
+        List<?> custom = (List<?>) field(vm.i.value.q.get(1), "b");
+        assertEquals("caption:custom_0", field(custom.get(0), "a"));
+        assertEquals("caption:custom_1", field(custom.get(1), "a"));
+        assertEquals(LocketSocialCaptions.MAP_ID, field(caption(vm.i.value.q.get(2)), "a"));
+        assertEquals(LocketSocialCaptions.INSTAGRAM_ID, field(caption(vm.i.value.q.get(3)), "a"));
+        assertEquals("caption:standard", vm.i.value.r);
+
+        vm.i.value = new SendState(vm.i.value.q, LocketSocialCaptions.MAP_ID);
+        prefs.edit().putBoolean("locket_extra_map_location_caption_enabled", false).commit();
+        assertTrue(LocketSocialCaptions.onSettingsChanged());
+        assertEquals(3, vm.i.value.q.size());
+        assertEquals(LocketSocialCaptions.INSTAGRAM_ID, field(caption(vm.i.value.q.get(2)), "a"));
+        assertEquals("caption:standard", vm.i.value.r);
+
+        prefs.edit().putBoolean("locket_extra_instagram_caption_enabled", false).commit();
+        assertTrue(LocketSocialCaptions.onSettingsChanged());
+        assertEquals(2, vm.i.value.q.size());
+        assertEquals("caption:custom_0", field(caption(vm.i.value.q.get(1)), "a"));
     }
 
     @Test void nativeFactoryMatchesFullContentAndPreviewProjection() throws Exception {
@@ -144,6 +181,48 @@ class LocketSocialCaptionsNativeAndPreviewTest {
         assertEquals(2, result.size());
         assertSame(stock, result.get(0));
         assertEquals("caption:morphe_social_instagram", field(caption(result.get(1)), "a"));
+    }
+
+    private static final class SendViewModel {
+        final SendStateFlow i;
+
+        SendViewModel(SendState state) {
+            i = new SendStateFlow(state);
+        }
+    }
+
+    private static final class SendStateFlow {
+        SendState value;
+
+        SendStateFlow(SendState value) {
+            this.value = value;
+        }
+
+        public SendState getValue() {
+            return value;
+        }
+
+        public void m(Object previous, Object value) {
+            this.value = (SendState) value;
+        }
+    }
+
+    private static final class SendState {
+        final List<?> q;
+        final String r;
+
+        SendState(List<?> sections, String selected) {
+            q = sections;
+            r = selected;
+        }
+
+        static SendState a(SendState original, Object a, Object b, Object c, Object d, Object e,
+                Object f, Object g, Object h, Object i, Object j, Object k, Object l, Object m,
+                Object n, Object o, Object p, List<?> sections, String selected, Object s, Object t,
+                int mask) {
+            return new SendState((mask & 0x020000) == 0 ? sections : original.q,
+                    (mask & 0x040000) == 0 ? selected : original.r);
+        }
     }
 
     private List<?> enabledBoth() {

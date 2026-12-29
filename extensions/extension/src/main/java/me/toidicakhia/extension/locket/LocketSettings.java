@@ -131,7 +131,8 @@ public final class LocketSettings {
                     "Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.", "locket.shows_account_data_export_in_privacy_data_applies_after_rest");
     public static final FeatureBoolSetting LOCAL_ACCOUNT_ARCHIVE = new FeatureBoolSetting(
                     "locket_extra_local_account_archive_enabled", false, LocketPreferences.PROVIDER, "localAccountArchive")
-            .desc("Copies own completed capture files into the private archive while enabled. Export ZIP is a separate explicit action.");
+            .desc("Copies your completed captures to the private archive. Exporting a ZIP is a separate action.",
+                    "locket.local_archive_retain_photos_description");
     public static final FeatureBoolSetting ACCOUNT_MENU_ROW = new FeatureBoolSetting(
                     "locket_extra_account_menu_row", true, LocketPreferences.PROVIDER, "accountSwitcher")
             .desc(
@@ -912,15 +913,20 @@ public final class LocketSettings {
     }
 
     public static final FeatureBoolSetting LONG_CAPTIONS_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_long_captions_entitlement", true, LocketPreferences.PROVIDER, "longCaptionsEntitlement");
+            "locket_extra_long_captions_entitlement", true, LocketPreferences.PROVIDER, "longCaptionsEntitlement")
+            .desc("Enables the built-in longer-caption option after restart.", "locket.long_captions_entitlement_description");
     public static final FeatureBoolSetting LONGER_VIDEO_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_longer_video_entitlement", true, LocketPreferences.PROVIDER, "longerVideoEntitlement");
+            "locket_extra_longer_video_entitlement", true, LocketPreferences.PROVIDER, "longerVideoEntitlement")
+            .desc("Enables the built-in longer-video option after restart.", "locket.longer_video_entitlement_description");
     public static final FeatureBoolSetting VIDEO_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_video_entitlement", true, LocketPreferences.PROVIDER, "videoEntitlement");
+            "locket_extra_video_entitlement", true, LocketPreferences.PROVIDER, "videoEntitlement")
+            .desc("Enables built-in video support after restart.", "locket.video_entitlement_description");
     public static final FeatureBoolSetting PROFILE_BADGE_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_profile_badge_entitlement", true, LocketPreferences.PROVIDER, "profileBadgeEntitlement");
+            "locket_extra_profile_badge_entitlement", true, LocketPreferences.PROVIDER, "profileBadgeEntitlement")
+            .desc("Enables the built-in Gold profile badge after restart.", "locket.profile_badge_entitlement_description");
     public static final FeatureBoolSetting UNLIMITED_FRIENDS_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_unlimited_friends_entitlement", true, LocketPreferences.PROVIDER, "unlimitedFriendsEntitlement");
+            "locket_extra_unlimited_friends_entitlement", true, LocketPreferences.PROVIDER, "unlimitedFriendsEntitlement")
+            .desc("Enables the built-in unlimited-friends option after restart.", "locket.unlimited_friends_entitlement_description");
 
     public static final List<FeatureBoolSetting> NATIVE_ENTITLEMENT_SETTINGS = Collections.unmodifiableList(Arrays.asList(
             APP_ICON_PICKER, CAMERA_ROLL_GATE, CAMERA_THEME, CUSTOM_WIDGET_FRAMES, LOCKET_VIEWS,

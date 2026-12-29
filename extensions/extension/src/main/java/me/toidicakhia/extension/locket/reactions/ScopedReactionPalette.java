@@ -11,6 +11,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import me.toidicakhia.extension.locket.LocketStrings;
+
 /** Fixed reaction choices. Empty means "leave the explicit stock tap unchanged". */
 final class ScopedReactionPalette {
     static final String[] REACTIONS = {"❤️", "😂", "😮", "😢", "😡", "👍"};
@@ -34,9 +36,8 @@ final class ScopedReactionPalette {
         return !reaction.trim().isEmpty();
     }
 
-    static void show(Dialog owner, String heading, String current, Callback callback) {
+    static void show(Dialog owner, String current, Callback callback) {
         Dialog dialog = new Dialog(owner.getContext());
-        dialog.setOwnerActivity(owner.getOwnerActivity());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout content = new LinearLayout(owner.getContext());
         content.setOrientation(LinearLayout.VERTICAL);
@@ -44,12 +45,13 @@ final class ScopedReactionPalette {
         int padding = Math.round(16 * owner.getContext().getResources().getDisplayMetrics().density);
         content.setPadding(padding, padding, padding, padding);
         TextView title = new TextView(owner.getContext());
-        title.setText(heading);
+        title.setText(LocketStrings.t("locket.local_reactions_choose"));
         title.setTextColor(Color.WHITE);
         title.setTextSize(17);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         content.addView(title);
-        addButton(dialog, content, "Stock choice (disable this scope)", "", "".equals(current), callback);
+        addButton(dialog, content, LocketStrings.t("locket.local_reactions_keep_tap"),
+                "", "".equals(current), callback);
         for (String reaction : REACTIONS) {
             addButton(dialog, content, reaction, reaction, reaction.equals(current), callback);
         }

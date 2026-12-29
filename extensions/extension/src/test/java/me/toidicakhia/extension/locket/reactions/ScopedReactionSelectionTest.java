@@ -64,15 +64,35 @@ public class ScopedReactionSelectionTest {
         catch (IllegalArgumentException expected) { /* captured target required */ }
     }
 
-    @Test public void malformedDataAndBlankEmojiCanNeverAlterReactions() {
+    @Test public void malformedDataCannotMaskFallbackRules() {
         for (String invalid : new String[]{null, "", "{broken", "null", "[]"}) {
             assertEquals(new ScopedReactionSelection(), ScopedReactionSelection.fromJson(invalid));
         }
         ScopedReactionSelection parsed = ScopedReactionSelection.fromJson(
-                "{\"enabled\":true,\"friends\":[[\"\",\"🔥\"],[\"author-alice\",\"\"]],\"moments\":[[\"m1\",\"😂\"]]}");
-        assertEquals("👍", ScopedReactionDecision.of(parsed, alice("m1"), "👍").reaction);
+                "{\"enabled\":true,\"global\":\"❤️\",\"friends\":[[\"\",\"🔥\"],"
+                        + "[\"author-alice\",\"   \"],[\"author-alice\",null],[\"author-alice\",1],[1,\"\"]],"
+                        + "\"moments\":[[\"m1\",\"\"],[\"2:m1author-alice\",\"\"],"
+                        + "[\"2147483647:m1:author-alice\",\"😂\"],[\"2:m1:author-alice\",\"\\n\"],"
+                        + "[\"2:m2:author-alice\",\"😂\"]]}");
+        assertEquals("❤️", ScopedReactionDecision.of(parsed, alice("m1"), "👍").reaction);
+        assertEquals("😂", ScopedReactionDecision.of(parsed, alice("m2"), "👍").reaction);
+        assertEquals("❤️", ScopedReactionDecision.of(parsed,
+                new ScopedReactionTarget("m3", "1", "Other", false), "👍").reaction);
         assertTrue(parsed.getFriendReactions().isEmpty());
-        assertTrue(parsed.getMomentReactions().isEmpty());
+        assertEquals(Collections.singletonMap("2:m2:author-alice", "😂"), parsed.getMomentReactions());
+
+        ScopedReactionSelection malformedGlobal = ScopedReactionSelection.fromJson(
+                "{\"enabled\":true,\"global\":123}");
+        assertEquals("👍", ScopedReactionDecision.of(malformedGlobal, alice("m1"), "👍").reaction);
+    }
+
+    @Test public void editorRejectsMalformedRulesRatherThanSavingStockOverrides() {
+        for (String invalid : new String[]{null, "   ", "🔥\n", new String(new char[65]).replace('\0', 'x')}) {
+            ScopedReactionSelection.Editor editor = enabled();
+            assertThrows(IllegalArgumentException.class, () -> editor.setGlobalReaction(invalid));
+            assertThrows(IllegalArgumentException.class, () -> editor.setFriendReaction("author-alice", invalid));
+            assertThrows(IllegalArgumentException.class, () -> editor.setMomentReaction(alice("m1"), invalid));
+        }
     }
 
     @Test public void parsingRoundTripsUnicodeEscapesAndExactIds() {

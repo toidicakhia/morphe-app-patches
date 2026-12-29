@@ -16,6 +16,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -24,9 +25,6 @@ public final class LocketReplySettings {
     public static final String EDITOR = "locket_reply_reference_editor";
     public static final String CAPTURE = "locket_reply_capture_routes";
     public static final String HANDOFF = "locket_reply_photo_handoff";
-    static final String EDITOR_APPLIED = EDITOR + "_applied";
-    static final String CAPTURE_APPLIED = CAPTURE + "_applied";
-    static final String HANDOFF_APPLIED = HANDOFF + "_applied";
     public static final long MAX_CACHE_BYTES = 24L * 1024 * 1024;
     public static final int MAX_DECODE_DIMENSION = 4096;
     public static final long MAX_TIMESTAMP_MILLIS = 4102444800000L;
@@ -39,17 +37,8 @@ public final class LocketReplySettings {
 
     /** The patcher sets this only when the corresponding catalog entry is selected. */
     public static void markApplied(String featureId) {
-        applied(featureId, true);
-    }
-
-    public static void applied(String featureId, boolean selected) {
-        if (!isKnown(featureId)) {
-            throw new IllegalArgumentException("Unknown Reply capability");
-        }
-        if (LocketPreferences.get() != null) {
-            LocketPreferences.get().edit().putBoolean(featureId + "_applied", selected).apply();
-        }
-        me.toidicakhia.extension.locket.LocketSettings.markApplied(featureId);
+        if (!isKnown(featureId)) throw new IllegalArgumentException("Unknown Reply capability");
+        LocketSettings.markApplied(featureId);
     }
 
     public static void setEnabled(String featureId, boolean enabled) {
@@ -59,13 +48,12 @@ public final class LocketReplySettings {
     }
 
     static boolean isApplied(String featureId) {
-        return LocketPreferences.get() != null &&
-            LocketPreferences.get().getBoolean(featureId + "_applied", false);
+        return LocketSettings.isApplied(featureId);
     }
 
     public static boolean isEnabled(String featureId) {
         return isKnown(featureId) && isApplied(featureId) && LocketPreferences.get() != null
-            && !me.toidicakhia.extension.locket.LocketSettings.isPaused()
+            && !LocketSettings.isPaused()
             && LocketPreferences.get().getBoolean(featureId, false);
     }
 
@@ -80,10 +68,6 @@ public final class LocketReplySettings {
     public static boolean isCaptureEnabled() { return captureEnabled(); }
     public static boolean isHandoffEnabled() { return handoffEnabled(); }
 
-    public static String text(String key, String fallback) {
-        String value = LocketStrings.t(key);
-        return key.equals(value) ? fallback : value;
-    }
     public static int editorEnabledValue() { return editorEnabled() ? 0 : 1; }
     public static int captureEnabledValue() { return captureEnabled() ? 0 : 1; }
     public static int handoffEnabledValue() { return handoffEnabled() ? 0 : 1; }
@@ -97,12 +81,12 @@ public final class LocketReplySettings {
         init(context);
         LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
-        addSwitch(container, EDITOR,
-            "Reply by Locket", "Adjust a local original as a reference; not a linked upload.");
-        addSwitch(container, CAPTURE,
-            "Reply capture routes", "Standard Android camera and gallery; no proprietary camera injection.");
-        addSwitch(container, HANDOFF,
-            "Reply ordinary photo handoff", "New photo only, or explicitly flatten a composite before sharing.");
+        addSwitch(container, EDITOR, LocketStrings.t("locket.local_reply_title"),
+                LocketStrings.t("locket.reply_routes.reference_detail"));
+        addSwitch(container, CAPTURE, LocketStrings.t("locket.reply_routes.capture_title"),
+                LocketStrings.t("locket.reply_routes.capture_detail"));
+        addSwitch(container, HANDOFF, LocketStrings.t("locket.reply_routes.handoff_title"),
+                LocketStrings.t("locket.reply_routes.handoff_detail"));
         return container;
     }
 
@@ -115,7 +99,7 @@ public final class LocketReplySettings {
             if (!isApplied(key)) {
                 view.setChecked(false);
                 Toast.makeText(parent.getContext(),
-                    "Apply the corresponding Reply to Locket catalog entry first.",
+                    LocketStrings.t("locket.reply_routes.apply_patch"),
                     Toast.LENGTH_LONG).show();
                 return;
             }

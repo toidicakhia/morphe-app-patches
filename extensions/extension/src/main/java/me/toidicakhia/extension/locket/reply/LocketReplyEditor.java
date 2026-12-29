@@ -22,9 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -33,6 +31,8 @@ import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import me.toidicakhia.extension.locket.LocketStrings;
 
 /** A supported native editor, not an unproven injection into Locket's proprietary camera screen. */
 final class LocketReplyEditor extends Dialog {
@@ -46,24 +46,28 @@ final class LocketReplyEditor extends Dialog {
     private final LinearLayout photoControls;
     private final LinearLayout handoffControls;
     private final Switch compositeSwitch;
+    private final SeekBar opacity;
+    private final Switch visible;
 
     private Bitmap originalReference;
     private Bitmap currentPhoto;
-    private File referenceFile;
     private File currentPhotoFile;
     private File pendingCameraFile;
+    private File pendingEditFile;
+    private boolean pendingGallery;
+    private boolean loadingPhoto;
     private LocketReplyReference state;
-    private int photoGeneration;
     private int exportGeneration;
     private boolean closed;
 
-    LocketReplyEditor(Activity activity, File referenceFile, Bitmap reference, String localKey) {
+    LocketReplyEditor(Activity activity, Bitmap reference, String localKey) {
         super(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         this.activityRef = new WeakReference<>(activity);
         this.localKey = localKey;
-        this.referenceFile = referenceFile;
         this.originalReference = reference;
         this.state = LocketReplyImageStore.loadTransform(activity, localKey);
+        opacity = new SeekBar(activity);
+        visible = new Switch(activity);
 
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -71,9 +75,9 @@ final class LocketReplyEditor extends Dialog {
         content.setBackgroundColor(0xFF101014);
         content.addView(header(activity));
         TextView explanation = label(activity,
-                "Local original reference · ordinary new photo only (no linked reply)", 12f, 0xB3FFFFFF);
+                LocketStrings.t("locket.local_reply_description"), 12f, 0xB3FFFFFF);
         content.addView(explanation);
-        status = label(activity, "Original selected. Take or choose a new photo to continue.", 12f, 0xFFFFC96B);
+        status = label(activity, LocketStrings.t("locket.reply.original_selected"), 12f, 0xFFFFC96B);
         content.addView(status);
 
         referenceView = new ReferenceView(activity, this);
@@ -111,24 +115,22 @@ final class LocketReplyEditor extends Dialog {
         }
         closed = true;
         exportGeneration++;
-        photoGeneration++;
-        if (pendingCameraFile != null) {
-            LocketReplyImageStore.delete(pendingCameraFile);
-            pendingCameraFile = null;
-        }
-        recycleBitmaps();
-        referenceFile = null;
+        File photo = currentPhotoFile;
+        if (photo != null && photo != pendingEditFile) IO.execute(() -> LocketReplyImageStore.delete(photo));
         currentPhotoFile = null;
+        recycleAfterExports(originalReference);
+        recycleAfterExports(currentPhoto);
+        originalReference = null;
+        currentPhoto = null;
         super.dismiss();
     }
 
     private View header(Activity activity) {
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label(activity, LocketReplySettings.text("locket.reply.title", "Reply to Locket"), 21f,
-                Color.WHITE);
+        TextView title = label(activity, LocketStrings.t("locket.local_reply_title"), 21f, Color.WHITE);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView close = button(activity, "Close", v -> dismiss());
+        TextView close = button(activity, LocketStrings.t("locket.close"), v -> dismiss());
         header.addView(close);
         return header;
     }
@@ -137,13 +139,12 @@ final class LocketReplyEditor extends Dialog {
         LinearLayout controls = new LinearLayout(activity);
         controls.setOrientation(LinearLayout.VERTICAL);
         TextView hint = label(activity,
-                "Drag to move · pinch to zoom · two fingers to rotate · opacity adjusts the overlay",
+                LocketStrings.t("locket.reply.reference_gesture_hint"),
                 11f, 0xCCFFFFFF);
         controls.addView(hint);
-        SeekBar opacity = new SeekBar(activity);
         opacity.setMax(100);
         opacity.setProgress(Math.round(state.opacity * 100));
-        opacity.setContentDescription("Reference opacity");
+        opacity.setContentDescription(LocketStrings.t("locket.reply.reference_opacity"));
         opacity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
@@ -151,21 +152,34 @@ final class LocketReplyEditor extends Dialog {
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                LocketReplyImageStore.saveTransform(activity, localKey, state);
-            }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { saveState(); }
         });
         controls.addView(opacity);
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setGravity(Gravity.CENTER);
-        buttons.addView(button(activity, "↶ 15°", v -> update(state.rotatedBy(-15f))));
-        buttons.addView(button(activity, "Reset", v -> update(new LocketReplyReference())));
-        buttons.addView(button(activity, "↷ 15°", v -> update(state.rotatedBy(15f))));
-        Switch visible = new Switch(activity);
-        visible.setText("Reference");
+        buttons.addView(button(activity, "↶ 15°", v -> {
+            update(state.rotatedBy(-15f));
+            saveState();
+        }));
+        buttons.addView(button(activity, LocketStrings.t("locket.reset"), v -> {
+            update(new LocketReplyReference());
+            opacity.setProgress(Math.round(state.opacity * 100));
+            visible.setChecked(state.visible);
+            saveState();
+        }));
+        buttons.addView(button(activity, "↷ 15°", v -> {
+            update(state.rotatedBy(15f));
+            saveState();
+        }));
+        visible.setText(LocketStrings.t("locket.reply.reference"));
         visible.setTextColor(Color.WHITE);
         visible.setChecked(state.visible);
-        visible.setOnCheckedChangeListener((view, checked) -> update(state.withVisible(checked)));
+        visible.setOnCheckedChangeListener((view, checked) -> {
+            if (state.visible != checked) {
+                update(state.withVisible(checked));
+                saveState();
+            }
+        });
         buttons.addView(visible);
         controls.addView(buttons);
         return controls;
@@ -174,23 +188,23 @@ final class LocketReplyEditor extends Dialog {
     private LinearLayout buildCaptureControls(Activity activity) {
         LinearLayout controls = new LinearLayout(activity);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(button(activity, "Take photo", v -> launchCamera()));
-        controls.addView(button(activity, "Choose new photo", v -> launchGallery()));
+        controls.addView(button(activity, LocketStrings.t("locket.take_photo"), v -> launchCamera()));
+        controls.addView(button(activity, LocketStrings.t("locket.reply.choose_new_photo"), v -> launchGallery()));
         return controls;
     }
 
     private View buildExportControls(Activity activity) {
         LinearLayout controls = new LinearLayout(activity);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(button(activity, "Edit new photo", v -> launchEditor()));
-        controls.addView(button(activity, "Save", v -> export(false)));
-        controls.addView(button(activity, "Share new", v -> export(true)));
+        controls.addView(button(activity, LocketStrings.t("locket.reply.edit_new_photo"), v -> launchEditor()));
+        controls.addView(button(activity, LocketStrings.t("locket.save"), v -> export(false)));
+        controls.addView(button(activity, LocketStrings.t("locket.share"), v -> export(true)));
         return controls;
     }
 
     private Switch buildCompositeSwitch(Activity activity) {
         Switch composite = new Switch(activity);
-        composite.setText("Include original in a composite export (off = new photo only)");
+        composite.setText(LocketStrings.t("locket.reply.include_reference"));
         composite.setTextColor(0xB3FFFFFF);
         composite.setTextSize(12f);
         composite.setChecked(false);
@@ -198,113 +212,127 @@ final class LocketReplyEditor extends Dialog {
         return composite;
     }
 
+    private boolean photoRequestPending() {
+        return loadingPhoto || pendingCameraFile != null || pendingEditFile != null || pendingGallery;
+    }
+
     private void launchCamera() {
         Activity activity = activity();
-        if (activity == null || !LocketReplySettings.isCaptureEnabled()) {
-            return;
-        }
+        if (activity == null || photoRequestPending() || !LocketReplySettings.isCaptureEnabled()) return;
         try {
             pendingCameraFile = LocketReplyImageStore.createCameraOutput(activity);
-            if (!LocketReplyToLocketBridge.launchCamera(activity, pendingCameraFile)) {
-                status("System camera unavailable. Choose a gallery photo instead.");
-                LocketReplyImageStore.delete(pendingCameraFile);
-                pendingCameraFile = null;
-            }
+            if (LocketReplyToLocketBridge.launchCamera(activity, pendingCameraFile)) return;
+            status(LocketStrings.t("locket.reply.camera_unavailable"));
         } catch (Exception error) {
-            status("Cannot prepare a local camera output.");
-            LocketReplyImageStore.delete(pendingCameraFile);
-            pendingCameraFile = null;
+            status(LocketStrings.t("locket.reply.camera_output_unavailable"));
         }
+        LocketReplyImageStore.delete(pendingCameraFile);
+        pendingCameraFile = null;
     }
 
     private void launchGallery() {
-        if (activity() != null) {
-            LocketReplyToLocketBridge.launchGallery(activity());
+        Activity activity = activity();
+        if (activity != null && !photoRequestPending()) {
+            pendingGallery = LocketReplyToLocketBridge.launchGallery(activity);
         }
     }
 
     private void launchEditor() {
         Activity activity = activity();
-        if (activity != null && hasPhoto()) {
-            LocketReplyHandoff.edit(activity, currentPhotoFile, LocketReplyToLocketBridge.REQUEST_EDIT);
+        if (activity != null && !photoRequestPending() && hasPhoto()
+                && LocketReplyHandoff.edit(activity, currentPhotoFile, LocketReplyToLocketBridge.REQUEST_EDIT)) {
+            pendingEditFile = currentPhotoFile;
         }
     }
 
     boolean handleActivityResult(int requestCode, int resultCode, Intent data) {
-        if (closed) {
-            return true;
-        }
-        if (resultCode != Activity.RESULT_OK) {
-            if (requestCode == LocketReplyToLocketBridge.REQUEST_CAMERA && pendingCameraFile != null) {
-                LocketReplyImageStore.delete(pendingCameraFile);
+        File file = null;
+        switch (requestCode) {
+            case LocketReplyToLocketBridge.REQUEST_CAMERA:
+                file = pendingCameraFile;
                 pendingCameraFile = null;
-            }
-            status("No new photo chosen. Your original reference is still here.");
+                if (file == null) return false;
+                break;
+            case LocketReplyToLocketBridge.REQUEST_EDIT:
+                file = pendingEditFile;
+                pendingEditFile = null;
+                if (file == null) return false;
+                break;
+            case LocketReplyToLocketBridge.REQUEST_GALLERY:
+                if (!pendingGallery) return false;
+                pendingGallery = false;
+                break;
+            default:
+                return false;
+        }
+        if (closed || resultCode != Activity.RESULT_OK) {
+            if (file != currentPhotoFile) LocketReplyImageStore.delete(file);
+            if (!closed) status(LocketStrings.t("locket.reply.no_photo_chosen"));
             return true;
         }
-        if (requestCode == LocketReplyToLocketBridge.REQUEST_CAMERA) {
-            File pending = pendingCameraFile;
-            pendingCameraFile = null;
-            acceptPhoto(pending);
+        // Camera output always goes through EXTRA_OUTPUT. An external editor may likewise write
+        // to the URI we supplied and return no URI at all.
+        Uri uri = requestCode == LocketReplyToLocketBridge.REQUEST_CAMERA || data == null ? null : data.getData();
+        if (uri != null) {
+            loadPhoto(null, uri);
+        } else if (file != null) {
+            loadPhoto(file, null);
         } else {
-            if (data == null || data.getData() == null) {
-                if (requestCode != LocketReplyToLocketBridge.REQUEST_GALLERY) {
-                    status("This app returned no readable image. Choose another photo.");
-                }
-            } else {
-                acceptPhoto(data.getData());
-            }
+            status(LocketStrings.t("locket.reply.no_photo_chosen"));
         }
         return true;
     }
 
-    private void acceptPhoto(Uri uri) {
-        final int generation = ++photoGeneration;
+    private void loadPhoto(File file, Uri uri) {
+        loadingPhoto = true;
+        exportGeneration++;
+        Context context = getContext().getApplicationContext();
         IO.execute(() -> {
+            File source = file;
+            Bitmap bitmap = null;
             try {
-                File imported = LocketReplyImageStore.copyContent(activity(), uri, true).file;
-                Bitmap decoded = LocketReplyImageStore.decode(imported);
-                acceptOnMain(generation, imported, decoded);
-            } catch (Exception error) {
-                failureOnMain("Could not load the new photo. Your reference is unchanged.");
+                if (uri != null) source = LocketReplyImageStore.copyContent(context, uri, false).file;
+                bitmap = LocketReplyImageStore.decode(source);
+            } catch (Exception ignored) {
+                // Report below, and release any partially imported or invalid image.
             }
+            File loaded = source;
+            Bitmap decoded = bitmap;
+            MAIN.post(() -> acceptPhoto(loaded, decoded));
         });
     }
 
-    private void acceptPhoto(File file) {
-        final int generation = ++photoGeneration;
-        IO.execute(() -> {
-            try {
-                acceptOnMain(generation, file, LocketReplyImageStore.decode(file));
-            } catch (Exception error) {
-                failureOnMain("Could not read the camera result. Choose a gallery photo instead.");
+    private void acceptPhoto(File file, Bitmap bitmap) {
+        loadingPhoto = false;
+        if (closed) {
+            LocketReplyImageStore.recycleOwned(bitmap);
+            LocketReplyImageStore.delete(file);
+            return;
+        }
+        if (bitmap == null) {
+            LocketReplyImageStore.delete(file);
+            if (file != null && file.equals(currentPhotoFile)) {
+                recycleAfterExports(currentPhoto);
+                currentPhoto = null;
+                currentPhotoFile = null;
+                handoffControls.setVisibility(View.GONE);
+                invalidate();
             }
-        });
-    }
-
-    private void acceptOnMain(int generation, File file, Bitmap bitmap) {
-        MAIN.post(() -> {
-            if (closed || generation != photoGeneration) {
-                LocketReplyImageStore.recycleOwned(bitmap);
-                LocketReplyImageStore.delete(file);
-                return;
-            }
-            LocketReplyImageStore.recycleOwned(currentPhoto);
-            if (currentPhotoFile != null && file != null && !currentPhotoFile.equals(file)) {
-                LocketReplyImageStore.delete(currentPhotoFile);
-            }
-            currentPhoto = bitmap;
-            currentPhotoFile = file;
-            referenceView.setPhoto(currentPhoto);
-            status("New photo ready. Reference overlay is editable; default export is new photo only.");
-            handoffControls.setVisibility(View.VISIBLE);
-            invalidate();
-        });
+            status(LocketStrings.t("locket.reply.photo_load_failed"));
+            return;
+        }
+        recycleAfterExports(currentPhoto);
+        if (!file.equals(currentPhotoFile)) LocketReplyImageStore.delete(currentPhotoFile);
+        currentPhoto = bitmap;
+        currentPhotoFile = file;
+        status(LocketStrings.t("locket.reply.photo_ready"));
+        handoffControls.setVisibility(View.VISIBLE);
+        invalidate();
     }
 
     private void export(boolean shareAfter) {
         Activity activity = activity();
-        if (activity == null || !hasPhoto() || !LocketReplySettings.isHandoffEnabled()) {
+        if (activity == null || photoRequestPending() || !hasPhoto() || !LocketReplySettings.isHandoffEnabled()) {
             return;
         }
         final int generation = ++exportGeneration;
@@ -312,7 +340,7 @@ final class LocketReplyEditor extends Dialog {
         final Bitmap photo = currentPhoto;
         final LocketReplyReference snapshot = state;
         final boolean composite = compositeSwitch.isChecked();
-        status("Preparing your new photo…");
+        status(LocketStrings.t("locket.reply.preparing_photo"));
         IO.execute(() -> {
             File output = null;
             try {
@@ -322,15 +350,20 @@ final class LocketReplyEditor extends Dialog {
                 output = LocketReplyImageStore.writeJpeg(activity, bytes);
                 final File ready = output;
                 MAIN.post(() -> {
-                    if (closed || generation != exportGeneration) {
+                    if (closed || generation != exportGeneration || activity.isFinishing() || activity.isDestroyed()) {
                         LocketReplyImageStore.delete(ready);
                         return;
                     }
-                    status(shareAfter ? "Opening ordinary image share…" : "Saving new photo…");
-                    if (shareAfter) {
-                        LocketReplyHandoff.share(activity, ready);
-                    } else {
-                        LocketReplyHandoff.saveToGallery(activity, ready);
+                    status(LocketStrings.t(shareAfter ? "locket.reply.opening_share" : "locket.saving"));
+                    boolean handedOff = false;
+                    try {
+                        if (shareAfter) {
+                            handedOff = LocketReplyHandoff.share(activity, ready);
+                        } else {
+                            LocketReplyHandoff.saveToGallery(activity, ready);
+                        }
+                    } finally {
+                        if (!handedOff) LocketReplyImageStore.delete(ready);
                     }
                 });
             } catch (Exception error) {
@@ -338,18 +371,10 @@ final class LocketReplyEditor extends Dialog {
                     LocketReplyImageStore.delete(output);
                 }
                 MAIN.post(() -> {
-                    if (!closed) {
-                        status("Could not export. The original and new photo are unchanged.");
+                    if (!closed && generation == exportGeneration) {
+                        status(LocketStrings.t("locket.reply.export_failed"));
                     }
                 });
-            }
-        });
-    }
-
-    private void failureOnMain(String message) {
-        MAIN.post(() -> {
-            if (!closed) {
-                status(message);
             }
         });
     }
@@ -384,11 +409,8 @@ final class LocketReplyEditor extends Dialog {
         status.setText(message);
     }
 
-    private void recycleBitmaps() {
-        LocketReplyImageStore.recycleOwned(originalReference);
-        LocketReplyImageStore.recycleOwned(currentPhoto);
-        originalReference = null;
-        currentPhoto = null;
+    private static void recycleAfterExports(Bitmap bitmap) {
+        if (bitmap != null) IO.execute(() -> LocketReplyImageStore.recycleOwned(bitmap));
     }
 
     static TextView label(Context context, String text, float size, int color) {
@@ -436,13 +458,12 @@ final class LocketReplyEditor extends Dialog {
         private float lastY;
         private float lastAngle;
         private boolean rotating;
-        private Bitmap photo;
 
         ReferenceView(Context context, LocketReplyEditor editor) {
             super(context);
             this.editor = editor;
             setBackgroundColor(Color.BLACK);
-            setContentDescription("Selected original local reference. Drag, pinch or rotate to adjust.");
+            setContentDescription(LocketStrings.t("locket.reply.reference_gesture_hint"));
             gestures = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 @Override public boolean onScale(ScaleGestureDetector detector) {
                     editor.update(editor.state.scaledBy(detector.getScaleFactor()));
@@ -451,20 +472,10 @@ final class LocketReplyEditor extends Dialog {
             });
         }
 
-        void setPhoto(Bitmap photo) {
-            this.photo = photo;
-            invalidate();
-        }
-
-        @Override protected void onDetachedFromWindow() {
-            photo = null;
-            super.onDetachedFromWindow();
-        }
-
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            LocketReplyCompositor.draw(canvas, getWidth(), getHeight(), editor.originalReference, photo,
-                    editor.state, false);
+            LocketReplyCompositor.draw(canvas, getWidth(), getHeight(), editor.originalReference,
+                    editor.currentPhoto, editor.state);
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
@@ -485,8 +496,15 @@ final class LocketReplyEditor extends Dialog {
                     if (event.getPointerCount() == 1 && !gestures.isInProgress() && !rotating) {
                         float x = event.getX();
                         float y = event.getY();
-                        if (getWidth() > 0 && getHeight() > 0) {
-                            editor.update(editor.state.panBy((x - lastX) / getWidth(), (y - lastY) / getHeight()));
+                        float width = getWidth(), height = getHeight();
+                        Bitmap photo = editor.currentPhoto;
+                        if (photo != null) {
+                            float fit = LocketReplyReference.fitScale(photo.getWidth(), photo.getHeight(), width, height);
+                            width = photo.getWidth() * fit;
+                            height = photo.getHeight() * fit;
+                        }
+                        if (width > 0 && height > 0) {
+                            editor.update(editor.state.panBy((x - lastX) / width, (y - lastY) / height));
                         }
                         lastX = x;
                         lastY = y;

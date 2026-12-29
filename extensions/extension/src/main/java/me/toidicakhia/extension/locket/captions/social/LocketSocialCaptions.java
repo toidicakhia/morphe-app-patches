@@ -69,7 +69,7 @@ public final class LocketSocialCaptions {
             if (LocketSocialCaptionSettings.isInstagramEnabled()) {
                 try {
                     InstagramCaption.Value value = InstagramCaption.create(LocketSocialCaptionSettings.instagramSpec());
-                    if (value == null) throw new IllegalArgumentException("Invalid Instagram username or ID");
+                    if (value == null) throw new IllegalArgumentException("Invalid Instagram username or optional ID");
                     result.add(nativeSection("Instagram", nativeCaption(value.id(), value.text(), true)));
                 } catch (Throwable error) {
                     reportNativeError(error);
@@ -90,13 +90,13 @@ public final class LocketSocialCaptions {
     public static JSONArray mergeOverlayItems(JSONArray source, MapLocationCaption.Spec mapSpec,
             boolean mapEnabled, InstagramCaption.Spec instagramSpec, boolean instagramEnabled)
             throws JSONException {
-        JSONArray result = new JSONArray(source == null ? "[]" : source.toString());
-        Map<String, PreviousOwned> previous = removeOwnedSections(result);
         MapLocationCaption.Value map = mapEnabled ? MapLocationCaption.create(mapSpec) : null;
         if (mapEnabled && map == null) throw new IllegalArgumentException("Invalid Map URL or coordinate range");
-        if (map != null) result.put(replaceOwned(previous.get(MAP_ID), mapSection(map)));
         InstagramCaption.Value instagram = instagramEnabled ? InstagramCaption.create(instagramSpec) : null;
-        if (instagramEnabled && instagram == null) throw new IllegalArgumentException("Invalid Instagram username or ID");
+        if (instagramEnabled && instagram == null) throw new IllegalArgumentException("Invalid Instagram username or optional ID");
+        JSONArray result = new JSONArray(source == null ? "[]" : source.toString());
+        Map<String, PreviousOwned> previous = removeOwnedSections(result, mapEnabled, instagramEnabled);
+        if (map != null) result.put(replaceOwned(previous.get(MAP_ID), mapSection(map)));
         if (instagram != null) result.put(replaceOwned(previous.get(INSTAGRAM_ID), instagramSection(instagram)));
         return map == null && instagram == null && previous.isEmpty() ? null
                 : sameJsonContent(result, source) ? null : result;
@@ -201,23 +201,27 @@ public final class LocketSocialCaptions {
         return false;
     }
 
-    private static Map<String, PreviousOwned> removeOwnedSections(JSONArray source) {
+    private static Map<String, PreviousOwned> removeOwnedSections(JSONArray source,
+            boolean mapEnabled, boolean instagramEnabled) {
         Map<String, PreviousOwned> previous = new HashMap<>();
         for (int index = source.length() - 1; index >= 0; index--) {
             JSONObject section = source.optJSONObject(index);
             if (section == null) continue;
             JSONArray items = section.optJSONArray("items");
-            if (items == null) continue;
+            if (items == null || items.length() == 0) continue;
+            boolean replacing = false;
             for (int itemIndex = items.length() - 1; itemIndex >= 0; itemIndex--) {
                 JSONObject item = items.optJSONObject(itemIndex);
                 if (item == null) continue;
                 String id = item.optString("overlay_id", null);
                 if (!MAP_ID.equals(id) && !INSTAGRAM_ID.equals(id)) continue;
-                previous.putIfAbsent(id, new PreviousOwned(section, item));
+                if (previous.putIfAbsent(id, new PreviousOwned(section, item)) == null) {
+                    replacing |= MAP_ID.equals(id) ? mapEnabled : instagramEnabled;
+                }
                 items.remove(itemIndex);
             }
-            // Never drop metadata that must be restored on the next enable.
-            if (items.length() == 0 && section.length() == 2) source.remove(index);
+            // Keep a disabled section's metadata unless it is carried by a replacement.
+            if (items.length() == 0 && (replacing || section.length() == 2)) source.remove(index);
         }
         return previous;
     }

@@ -645,6 +645,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         toolsSections.buildMasterAndPillSection(host, content);
         toolsSections.buildToolsSection(host, content);
         mediaSections.buildGoldAndAppearanceSection(host, content);
+        LocketExtraFeatureGateSections.build(this, host, content);
         mediaSections.buildCameraSection(host, content);
         mediaSections.buildCaptionsAndChatSection(host, content);
         mediaSections.buildHistoryAndVipSection(host, content);

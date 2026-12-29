@@ -45,6 +45,31 @@ public class ScopedReactionStoreTest {
         assertTrue(memory.writes >= 4);
     }
 
+    @Test public void savedStockChoicesStopFallbackUntilTheirRuleIsCleared() {
+        Memory memory = new Memory();
+        ScopedReactionStore store = new ScopedReactionStore(memory);
+        ScopedReactionTarget moment = friend("m1");
+        ScopedReactionTarget otherFriend = new ScopedReactionTarget("m2", "another-author", "Other", false);
+        store.update(old -> old.edit().setEnabled(true).setGlobalReaction("❤️")
+                .setFriendReaction(moment.authorUid, "🔥").setMomentReaction(moment, "").build());
+        // Updates reload from storage before applying the new rule.
+        store.update(old -> old.edit().setFriendReaction(otherFriend.authorUid, "").build());
+
+        ScopedReactionStore reloaded = new ScopedReactionStore(memory);
+        ScopedReactionBridge.setStoreForTest(reloaded);
+        ScopedReactionBridge.observeMoment(moment.uid, moment.authorUid, moment.senderName, false);
+        assertEquals("👍", ScopedReactionNativeBridge.selectForExplicitMoment(moment.uid, "👍"));
+        assertEquals("🔥", ScopedReactionBridge.reactViaService(friend("m3"), "👍"));
+        assertEquals("😂", ScopedReactionBridge.reactViaService(otherFriend, "😂"));
+        assertEquals("", reloaded.get().getMomentReaction(moment));
+        assertEquals("", reloaded.get().getFriendReaction(otherFriend.authorUid));
+
+        reloaded.update(old -> old.edit().clearMomentReaction(moment)
+                .clearFriendReaction(otherFriend.authorUid).build());
+        assertEquals("🔥", ScopedReactionNativeBridge.selectForExplicitMoment(moment.uid, "👍"));
+        assertEquals("❤️", ScopedReactionBridge.reactViaService(otherFriend, "😂"));
+    }
+
     @Test public void repeatedExplicitActionsUseLiveSameRulesWithoutConsumption() {
         Memory memory = new Memory();
         ScopedReactionStore store = new ScopedReactionStore(memory);

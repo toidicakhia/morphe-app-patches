@@ -49,8 +49,7 @@ private fun markCatalogApplied(key: String) {
         1,
         """
             const-string v0, "$key"
-            const/4 v1, 0x1
-            invoke-static {v0, v1}, $SETTINGS->applied(Ljava/lang/String;Z)V
+            invoke-static {v0}, $SETTINGS->markApplied(Ljava/lang/String;)V
         """.trimIndent(),
     )
 }
@@ -125,7 +124,7 @@ val locketReplyCaptureRoutesPatch = patch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
     extendWith("extensions/extension.mpe")
-    dependsOn(locketReplyRuntimePatch, me.toidicakhia.patches.locket.extra.locketExtraMenuPatch)
+    dependsOn(locketReplyToLocketPatch)
     execute { markCatalogApplied("locket_reply_capture_routes") }
 }
 
@@ -134,12 +133,12 @@ val locketReplyPhotoHandoffPatch = patch(
     name = "Reply to Locket ordinary photo handoff",
     description = "Shares, edits or saves a new photo with standard Android routes. A replyMomentId is " +
         "not required or inferred, and no linked uploader is called. The separate in-app switch is off " +
-        "by default; the reference-editor catalog entry is required.",
+        "by default; the capture routes catalog entry is required.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
     extendWith("extensions/extension.mpe")
-    dependsOn(locketReplyRuntimePatch, me.toidicakhia.patches.locket.extra.locketExtraMenuPatch)
+    dependsOn(locketReplyCaptureRoutesPatch)
     execute { markCatalogApplied("locket_reply_photo_handoff") }
 }

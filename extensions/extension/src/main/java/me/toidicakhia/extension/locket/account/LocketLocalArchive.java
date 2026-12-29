@@ -9,7 +9,6 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.widget.Toast;
 import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -19,6 +18,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketStreakKeeper;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
@@ -93,12 +94,10 @@ public final class LocketLocalArchive {
     public static void openSettings(Activity activity) {
         if (!LocketUiKit.isActivityAlive(activity)) return;
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Local account archive")
-                .setMessage("Export account/profile labels and observed friend information without session data. " +
-                        "ZIP your retained captures plus own History photos that can be downloaded. Missing or unavailable photos are listed, never counted as downloaded.\n\n" +
-                        "Optional retention saves own photos captured while enabled into the app's private archive, independently of Auto-save sent moments. It does not download the whole server history.")
-                .setPositiveButton("Export ZIP now", null)
-                .setNeutralButton("Close", null)
+                .setTitle(LocketStrings.t("locket.local_account_archive"))
+                .setMessage(LocketStrings.t("locket.local_account_archive_description"))
+                .setPositiveButton(LocketStrings.t("locket.local_account_archive_export_zip"), null)
+                .setNeutralButton(LocketStrings.t("locket.close"), null)
                 .create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> export(activity)));
@@ -109,12 +108,12 @@ public final class LocketLocalArchive {
         Context application = activity.getApplicationContext();
         synchronized (EXPORT_LOCK) {
             if (exporting) {
-                Toast.makeText(activity, "An export is already running", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t("locket.local_account_archive_busy"), Toast.LENGTH_SHORT).show();
                 return;
             }
             exporting = true;
         }
-        Toast.makeText(activity, "Preparing local account archive; available own photos may take a while…",
+        Toast.makeText(activity, LocketStrings.t("locket.local_account_archive_preparing"),
                 Toast.LENGTH_LONG).show();
         Thread worker = new Thread(() -> {
             File staged = null;
@@ -125,7 +124,7 @@ public final class LocketLocalArchive {
                 Uri result = uri;
                 activity.runOnUiThread(() -> {
                     if (LocketUiKit.isActivityAlive(activity)) {
-                        Toast.makeText(activity, "Local account archive saved: " + result,
+                        Toast.makeText(activity, LocketStrings.t("locket.local_account_archive_saved", result),
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -134,7 +133,7 @@ public final class LocketLocalArchive {
                 if (staged != null && !staged.delete()) staged.deleteOnExit();
                 activity.runOnUiThread(() -> {
                     if (LocketUiKit.isActivityAlive(activity)) {
-                        Toast.makeText(activity, "Local account export failed; no completed archive was published",
+                        Toast.makeText(activity, LocketStrings.t("locket.local_account_archive_failed"),
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -173,12 +172,23 @@ public final class LocketLocalArchive {
     }
 
     private static File buildArchive(Context context) throws Exception {
+        File scratch = Files.createTempDirectory(context.getCacheDir().toPath(), "account-export-").toFile();
+        try {
+            return buildArchive(context, scratch);
+        } finally {
+            File[] files = scratch.listFiles();
+            if (files != null) {
+                for (File file : files) file.delete();
+            }
+            scratch.delete();
+        }
+    }
+
+    private static File buildArchive(Context context, File scratch) throws Exception {
         List<Entry> entries = new ArrayList<>();
         JSONArray failures = new JSONArray();
         JSONArray ownHistory = new JSONArray();
         int downloads = 0;
-        File scratch = new File(context.getCacheDir(), "account-export");
-        if (!scratch.isDirectory() && !scratch.mkdirs()) throw new IOException("Export scratch directory unavailable");
 
         List<LocketHistoryMoment> moments = LocketHistoryBridge.getLastIndexedMomentsSnapshot();
         Map<String, LocketHistoryMoment> uniqueOwn = new LinkedHashMap<>();
@@ -197,18 +207,19 @@ public final class LocketLocalArchive {
                 metadata.put("download_status", "unavailable");
                 continue;
             }
-            File remote = new File(scratch, safeMediaName(moment.uid + ".photo"));
+            File remote = File.createTempFile("photo-", ".part", scratch);
             try {
                 download(moment.thumbnailUrl, remote);
-                entries.add(Entry.file("photos/history/" + safeMediaName(moment.uid + ".jpg"), remote));
-                metadata.put("download_status", "downloaded");
-                downloads++;
-            } catch (Throwable error) {
+            } catch (Exception error) {
+                remote.delete();
                 metadata.put("download_status", "unavailable");
                 failures.put(new JSONObject().put("uid", moment.uid)
                         .put("error", error.getClass().getSimpleName()));
-                remote.delete();
+                continue;
             }
+            entries.add(Entry.file("photos/history/" + safeMediaName(moment.uid + ".jpg"), remote));
+            metadata.put("download_status", "downloaded");
+            downloads++;
         }
         File[] saved = mediaDir(context).listFiles();
         Arrays.sort(saved == null ? new File[0] : saved, Comparator.comparing(File::getName));
@@ -240,7 +251,6 @@ public final class LocketLocalArchive {
             success = true;
             return target;
         } finally {
-            for (File file : scratch.listFiles() == null ? new File[0] : scratch.listFiles()) file.delete();
             if (!success) target.delete();
         }
     }
@@ -297,11 +307,15 @@ public final class LocketLocalArchive {
             if (connection.getContentLengthLong() > MAX_MEDIA_BYTES) throw new IOException("Photo exceeds 64 MiB");
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                     FileOutputStream stream = new FileOutputStream(output)) {
-                copy(input, stream, MAX_MEDIA_BYTES);
+                copyDownloadedPhoto(input, stream);
             }
         } finally {
             connection.disconnect();
         }
+    }
+
+    static void copyDownloadedPhoto(InputStream input, OutputStream output) throws IOException {
+        if (copy(input, output, MAX_MEDIA_BYTES) == 0) throw new IOException("Empty photo response");
     }
 
     private static byte[] bytes(Object json) throws org.json.JSONException {
@@ -314,13 +328,9 @@ public final class LocketLocalArchive {
         java.util.Set<String> names = new java.util.HashSet<>();
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(target))) {
             for (Entry entry : entries) {
-                String name = safeMediaName(entry.name.replace('/', '_'));
-                if (entry.folder.contains("..") || entry.folder.startsWith("/")
-                        || entry.folder.contains("\\")) {
-                    throw new IOException("Unsafe archive path");
-                }
+                String name = normalizeZipPath(entry.name);
                 if (!names.add(name)) throw new IOException("Duplicate normalized export entry: " + name);
-                zip.putNextEntry(new ZipEntry(entry.folder + name));
+                zip.putNextEntry(new ZipEntry(name));
                 if (entry.input != null) {
                     try (InputStream input = new FileInputStream(entry.input)) {
                         copy(input, zip, MAX_MEDIA_BYTES);
@@ -331,6 +341,19 @@ public final class LocketLocalArchive {
                 zip.closeEntry();
             }
         }
+    }
+
+    private static String normalizeZipPath(String path) throws IOException {
+        if (path.indexOf('\\') >= 0 || path.indexOf(':') >= 0) throw new IOException("Unsafe archive path");
+        StringBuilder name = new StringBuilder(path.length());
+        for (String segment : path.split("/", -1)) {
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
+                throw new IOException("Unsafe archive path");
+            }
+            if (name.length() > 0) name.append('/');
+            name.append(safeMediaName(segment));
+        }
+        return name.toString();
     }
 
     private static long copy(InputStream input, OutputStream output, long limit) throws IOException {
@@ -347,13 +370,10 @@ public final class LocketLocalArchive {
 
     static final class Entry {
         final String name;
-        final String folder;
         final byte[] data;
         final File input;
-        Entry(String fullName, byte[] data, File input) {
-            int separator = fullName.lastIndexOf('/');
-            name = separator < 0 ? fullName : fullName.substring(separator + 1);
-            folder = separator < 0 ? "" : fullName.substring(0, separator + 1);
+        Entry(String name, byte[] data, File input) {
+            this.name = name;
             this.data = data;
             this.input = input;
         }

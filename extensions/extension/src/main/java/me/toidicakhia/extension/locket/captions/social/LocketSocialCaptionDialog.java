@@ -7,6 +7,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
+import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
 
 /** Local input fields only: no Instagram account linking or Map geocoding is claimed. */
@@ -25,25 +27,30 @@ final class LocketSocialCaptionDialog {
     static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         LocketSocialCaptionDialog dialog = new LocketSocialCaptionDialog(activity);
-        Switch mapEnabled = dialog.toggle("Enable Map caption", LocketSocialCaptionSettings.MAP_LOCATION_CAPTION.get());
-        EditText mapUrl = dialog.input("Map URL", LocketSocialCaptionSettings.MAP_URL);
-        EditText latitude = dialog.input("Signed latitude", LocketSocialCaptionSettings.MAP_LATITUDE);
-        EditText longitude = dialog.input("Signed longitude", LocketSocialCaptionSettings.MAP_LONGITUDE);
-        EditText mapLabel = dialog.input("Map label", LocketSocialCaptionSettings.MAP_LABEL);
-        Switch instagramEnabled = dialog.toggle("Enable Instagram-branded caption",
-                LocketSocialCaptionSettings.INSTAGRAM_CAPTION.get());
-        EditText instagram = dialog.input("Instagram username or opaque ID",
+        Switch mapEnabled = dialog.toggle(LocketStrings.t("locket.social_caption_enable_map"),
+                LocketSocialCaptionSettings.MAP_LOCATION_CAPTION);
+        EditText mapUrl = dialog.input(LocketStrings.t("locket.social_caption_map_url"),
+                LocketSocialCaptionSettings.MAP_URL);
+        EditText latitude = dialog.input(LocketStrings.t("locket.latitude_90_90"),
+                LocketSocialCaptionSettings.MAP_LATITUDE);
+        EditText longitude = dialog.input(LocketStrings.t("locket.longitude_180_180"),
+                LocketSocialCaptionSettings.MAP_LONGITUDE);
+        EditText mapLabel = dialog.input(LocketStrings.t("locket.social_caption_map_label"),
+                LocketSocialCaptionSettings.MAP_LABEL);
+        Switch instagramEnabled = dialog.toggle(LocketStrings.t("locket.social_caption_enable_instagram"),
+                LocketSocialCaptionSettings.INSTAGRAM_CAPTION);
+        EditText instagram = dialog.input(LocketStrings.t("locket.social_caption_instagram_username"),
                 LocketSocialCaptionSettings.INSTAGRAM_USERNAME);
-        EditText instagramId = dialog.input("Optional opaque ID", LocketSocialCaptionSettings.INSTAGRAM_ID);
+        EditText instagramId = dialog.input(LocketStrings.t("locket.social_caption_instagram_optional_id"),
+                LocketSocialCaptionSettings.INSTAGRAM_ID);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(dialog.rows);
         AlertDialog alert = new AlertDialog.Builder(activity)
-                .setTitle("Social captions · static captions only")
-                .setMessage("Inputs are validated locally before use. Map captions use your URL or coordinates; " +
-                        "Instagram captions display your supplied text as a Locket static_content caption.")
+                .setTitle(LocketStrings.t("locket.local_social_captions_title"))
+                .setMessage(LocketStrings.t("locket.social_caption_editor_description"))
                 .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(LocketStrings.t("locket.save"), null)
+                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
                 .create();
         alert.setOnShowListener(ignored -> alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             boolean mapInvalid = mapEnabled.isChecked() && MapLocationCaption.create(new MapLocationCaption.Spec(
@@ -53,11 +60,11 @@ final class LocketSocialCaptionDialog {
                     new InstagramCaption.Spec(instagram.getText().toString(),
                             instagramId.getText().toString())) == null;
             if (mapInvalid) {
-                mapUrl.setError("Enter a valid supported Map URL, or signed latitude and longitude.");
+                mapUrl.setError(LocketStrings.t("locket.social_caption_map_invalid"));
                 return;
             }
             if (instagramInvalid) {
-                instagram.setError("Enter a valid Instagram username or opaque ID.");
+                instagram.setError(LocketStrings.t("locket.social_caption_instagram_invalid"));
                 return;
             }
             LocketSocialCaptionSettings.MAP_LOCATION_CAPTION.set(activity, mapEnabled.isChecked());
@@ -74,15 +81,11 @@ final class LocketSocialCaptionDialog {
         alert.show();
     }
 
-    private Switch toggle(String title, boolean checked) {
+    private Switch toggle(String title, FeatureBoolSetting setting) {
         Switch toggle = new Switch(activity);
         toggle.setText(title);
-        toggle.setChecked(checked);
-        // Do not expose controls for unselected independent patch entries.
-        boolean installed = title.startsWith("Enable Map")
-                ? LocketSocialCaptionSettings.MAP_LOCATION_CAPTION.isApplied()
-                : LocketSocialCaptionSettings.INSTAGRAM_CAPTION.isApplied();
-        if (!installed) {
+        toggle.setChecked(setting.get());
+        if (!setting.isApplied()) {
             toggle.setVisibility(android.view.View.GONE);
         }
         rows.addView(toggle);

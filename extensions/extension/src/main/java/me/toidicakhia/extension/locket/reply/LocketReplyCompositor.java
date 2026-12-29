@@ -19,41 +19,34 @@ final class LocketReplyCompositor {
     private LocketReplyCompositor() {}
 
     static void draw(Canvas canvas, int width, int height, Bitmap reference, Bitmap newPhoto,
-            LocketReplyReference state, boolean flattenReference) {
+            LocketReplyReference state) {
         if (canvas == null || width <= 0 || height <= 0) {
             return;
         }
         canvas.drawColor(Color.BLACK);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-        if (usable(newPhoto)) {
-            drawFitted(canvas, newPhoto, width, height, paint);
-        }
-        if (usable(reference)) {
-            LocketReplyReference value = LocketReplyReference.sanitize(state);
-            // Before capture show the original at full opacity. After capture the reference is an
-            // adjustable overlay, not a replacement for the newly chosen/captured photo.
-            float alpha = newPhoto == null ? 1f : value.opacity;
-            // Preview and explicit composite export both retain visibility/opacity choices.
-            // NEW_PHOTO export bypasses this draw path entirely.
-            if (value.visible) {
-                paint.setAlpha(Math.round(alpha * 255f));
+        LocketReplyReference value = LocketReplyReference.sanitize(state);
+        if (!usable(newPhoto)) {
+            // Before capture there is no photo frame; show the reference at full opacity.
+            if (usable(reference) && value.visible) {
                 drawTransformed(canvas, reference, width, height, value, paint);
             }
-        }
-    }
-
-    private static void drawFitted(Canvas canvas, Bitmap source, int width, int height, Paint paint) {
-        float fit = LocketReplyReference.fitScale(source.getWidth(), source.getHeight(), width, height);
-        if (fit <= 0f) {
             return;
         }
-        float left = (width - source.getWidth() * fit) * 0.5f;
-        float top = (height - source.getHeight() * fit) * 0.5f;
-        RectF destination = new RectF(left, top, left + source.getWidth() * fit, top + source.getHeight() * fit);
-        canvas.drawBitmap(source, null, destination, paint);
+        LocketReplyReference.Frame frame = LocketReplyReference.frame(newPhoto.getWidth(), newPhoto.getHeight(),
+                width, height);
+        int saved = canvas.save();
+        canvas.translate(frame.left, frame.top);
+        canvas.clipRect(0f, 0f, frame.width, frame.height);
+        canvas.drawBitmap(newPhoto, null, new RectF(0f, 0f, frame.width, frame.height), paint);
+        if (usable(reference) && value.visible) {
+            paint.setAlpha(Math.round(value.opacity * 255f));
+            drawTransformed(canvas, reference, frame.width, frame.height, value, paint);
+        }
+        canvas.restoreToCount(saved);
     }
 
-    private static void drawTransformed(Canvas canvas, Bitmap source, int width, int height,
+    private static void drawTransformed(Canvas canvas, Bitmap source, float width, float height,
             LocketReplyReference reference, Paint paint) {
         LocketReplyReference.Mapping mapping = LocketReplyReference.mapping(source.getWidth(), source.getHeight(),
                 width, height, reference);
@@ -92,7 +85,7 @@ final class LocketReplyCompositor {
             output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(output);
             if (mode == LocketReplyReference.ExportMode.NEW_PHOTO_WITH_REFERENCE) {
-                draw(canvas, width, height, reference, newPhoto, state, true);
+                draw(canvas, width, height, reference, newPhoto, state);
             } else {
                 Paint fit = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
                 canvas.drawBitmap(newPhoto, null, new RectF(0f, 0f, width, height), fit);

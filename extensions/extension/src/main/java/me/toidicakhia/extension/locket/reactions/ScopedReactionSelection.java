@@ -11,8 +11,7 @@ import java.util.Objects;
 
 /**
  * A durable, immutable snapshot. Only exact IDs can select a reaction; display names are ignored.
- * Scoped tails are independently enabled. An empty string sent by a stock button always means
- * "no override", rather than becoming a synthetic empty reaction.
+ * Absent scoped rules inherit the next fallback; an explicit empty rule keeps the stock tap.
  */
 public final class ScopedReactionSelection {
     static String requireId(String id) { return Editor.requireId(id); }
@@ -95,9 +94,10 @@ public final class ScopedReactionSelection {
         }
         try {
             JSONObject root = new JSONObject(json);
+            Object global = root.opt(KEY_GLOBAL);
             return new ScopedReactionSelection(
                     root.optBoolean(KEY_ENABLED, false),
-                    root.optString(KEY_GLOBAL, ""),
+                    isValidRuleValue(global) ? (String) global : "",
                     readValues(root.optJSONArray(KEY_FRIENDS), false),
                     readValues(root.optJSONArray(KEY_MOMENTS), true));
         } catch (JSONException | IllegalArgumentException ignored) {
@@ -112,32 +112,43 @@ public final class ScopedReactionSelection {
         }
         for (int i = 0; i < array.length(); i++) {
             JSONArray pair = array.optJSONArray(i);
-            if (pair != null && pair.length() == 2 && pair.opt(1) instanceof String) {
-                String id = pair.optString(0, "").trim();
-                String reaction = pair.optString(1, "");
-                if (!id.isEmpty() && ScopedReactionPalette.isValidOption(reaction)
-                        && (!moment || isValidMomentKey(id))) {
-                    values.put(id, reaction);
-                }
+            if (pair == null || pair.length() != 2 || !(pair.opt(0) instanceof String)) continue;
+            String id = (String) pair.opt(0);
+            Object reaction = pair.opt(1);
+            if (isExactId(id) && (!moment || isValidMomentKey(id)) && isValidRuleValue(reaction)) {
+                values.put(id, (String) reaction);
             }
         }
         return values;
+    }
+
+    private static boolean isValidRuleValue(Object value) {
+        if (!(value instanceof String)) return false;
+        String reaction = (String) value;
+        return reaction.isEmpty() || ScopedReactionPalette.isValidOption(reaction);
+    }
+
+    private static boolean isExactId(String id) {
+        return !id.isEmpty() && id.equals(id.trim());
     }
 
     /** Reject arbitrary persisted labels/aliases in the compound moment-key namespace. */
     private static boolean isValidMomentKey(String key) {
         int separator = key.indexOf(':');
         if (separator <= 0) return false;
+        String prefix = key.substring(0, separator);
+        int length;
         try {
-            int length = Integer.parseInt(key.substring(0, separator));
-            int start = separator + 1;
-            if (length <= 0 || start + length >= key.length()) return false;
-            String uid = key.substring(start, start + length);
-            String author = key.substring(start + length);
-            return requireId(uid).equals(uid) && requireId(author).equals(author);
-        } catch (IllegalArgumentException invalid) {
+            length = Integer.parseInt(prefix);
+        } catch (NumberFormatException invalid) {
             return false;
         }
+        int start = separator + 1;
+        if (length <= 0 || length >= key.length() - start - 1
+                || !prefix.equals(Integer.toString(length))) return false;
+        int end = start + length;
+        return key.charAt(end) == ':' && isExactId(key.substring(start, end))
+                && isExactId(key.substring(end + 1));
     }
 
     @Override
@@ -169,7 +180,7 @@ public final class ScopedReactionSelection {
 
         public Editor setEnabled(boolean value) { enabled = value; return this; }
         public Editor setGlobalReaction(String value) {
-            global = value == null ? "" : value;
+            global = requireRuleValue(value);
             return this;
         }
 
@@ -201,13 +212,16 @@ public final class ScopedReactionSelection {
         }
 
         private static void put(Map<String, String> values, String id, String reaction) {
-            values.put(requireId(id), reaction == null ? "" : reaction);
+            values.put(requireId(id), requireRuleValue(reaction));
+        }
+
+        private static String requireRuleValue(String value) {
+            if (!isValidRuleValue(value)) throw new IllegalArgumentException("Invalid reaction choice");
+            return value;
         }
 
         public ScopedReactionSelection build() {
-            return new ScopedReactionSelection(enabled,
-                    ScopedReactionPalette.isValidOption(global) ? global : "",
-                    friends, moments);
+            return new ScopedReactionSelection(enabled, global, friends, moments);
         }
 
         private static String requireId(String value) {

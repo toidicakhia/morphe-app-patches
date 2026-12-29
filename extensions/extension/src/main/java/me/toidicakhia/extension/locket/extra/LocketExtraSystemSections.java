@@ -81,7 +81,7 @@ final class LocketExtraSystemSections {
                     () -> LocketPins.showManager(host));
         }
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
-                "Unlock Groups & Birthday", ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
+                LocketStrings.t("locket.unlock_groups_birthday"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
                 "friends groups birthday frame", null);
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ROLLCALL, "ic_people", true,
                 LocketStrings.t("locket.unlock_rollcall_title"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,

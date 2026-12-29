@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class LocketIndependentFeatureGatesTest {
             LocketSettings.unmarkApplied(setting.featureId());
         }
         LocketSettings.unmarkApplied("unlockAllGated");
+        LocketSettings.unmarkApplied("configEditor");
         LocketSettings.unmarkApplied("gold");
         LocketSettings.unmarkApplied("unlockRollcall");
         LocketSettings.unmarkApplied("unlockSocial");
@@ -44,13 +46,13 @@ class LocketIndependentFeatureGatesTest {
         Map<String, String> values = new HashMap<>();
         values.put("feature_gates", "{\"video\":false,\"future\":42}");
         values.put("android_feature_gates_override", "false");
-        LocketRuntime.addIndependentFeatureGateConstants(values);
+        LocketRuntime.addConfigConstants(values);
         assertEquals("{\"video\":false,\"future\":42}", values.get("feature_gates"));
         assertEquals("false", values.get("android_feature_gates_override"));
     }
 
     @Test
-    void removedIndependentGatePassLeavesStockConfigUntouched() {
+    void startupAppliesSelectedGatesWithoutChangingUnselectedStockGates() throws Exception {
         LocketSettings.markApplied("unlockAllGated");
         LocketSettings.markAppIconPickerPatchApplied();
         LocketSettings.markVideoEntitlementPatchApplied();
@@ -60,8 +62,9 @@ class LocketIndependentFeatureGatesTest {
         values.put("app_icon_picker", "false");
         values.put("video", "false");
         values.put("android_other_enabled", "false");
-        values.put("feature_gates", "{\"camera_theme\":false,\"future\":42}");
+        values.put("feature_gates", "{\"app_icon_picker\":true,\"video\":false,\"camera_theme\":false,\"future\":42}");
         LocketRuntime.addConfigConstants(values);
+        assertEquals("false", values.get("android_feature_gates_override"));
         assertEquals("false", values.get("app_icon_picker"));
         // bt6 (the native FeatureGates registry in Locket 2.6.2) reads these
         // entitlements from the nested feature_gates object, not from opaque
@@ -69,30 +72,52 @@ class LocketIndependentFeatureGatesTest {
         // untouched rather than modifying an unrelated future config field.
         assertEquals("false", values.get("video"));
         assertEquals("true", values.get("android_other_enabled"));
-        assertTrue(values.get("feature_gates").contains("\"future\":42"));
-        assertEquals("{\"camera_theme\":false,\"future\":42}", values.get("feature_gates"));
-        // The broad stock whole-registry shortcut remains untouched.
-        assertFalse(LocketRuntime.shouldUnlock("app_icon_picker", "false"));
+        JSONObject gates = new JSONObject(values.get("feature_gates"));
+        assertFalse(gates.getBoolean("app_icon_picker"));
+        assertTrue(gates.getBoolean("video"));
+        assertFalse(gates.getBoolean("camera_theme"));
+        assertEquals(42, gates.getInt("future"));
+        assertFalse(gates.has("camera_roll"));
     }
 
     @Test
-    void broadGoldEnablesUnselectedGatesButNotIndividualOff() {
+    void broadGoldEnablesUnselectedGatesButNotIndividualOff() throws Exception {
         LocketSettings.markGoldPatchApplied();
         LocketSettings.markAppIconPickerPatchApplied();
         prefs.edit().putBoolean("locket_extra_unlock_gold", true)
                 .putBoolean("locket_extra_app_icon_picker", false).apply();
         Map<String, String> values = new HashMap<>();
         values.put("feature_gates", "{\"future\":42}");
-        LocketRuntime.addGoldConfigConstants(values);
-        LocketRuntime.addIndependentFeatureGateConstants(values);
+        LocketRuntime.addConfigConstants(values);
         assertEquals("false", values.get("android_feature_gates_override"));
+        JSONObject gates = new JSONObject(values.get("feature_gates"));
         for (String key : new String[] {"camera_roll", "camera_theme", "custom_widget_frames",
                 "locket_views", "long_captions", "longer_video", "video", "profile_badge",
-                "unlimited_friends"}) {
-            assertTrue(values.get("feature_gates").contains("\"" + key + "\":true"), key);
+                "unlimited_friends", "remove_ads"}) {
+            assertTrue(gates.getBoolean(key), key);
         }
-        assertTrue(values.get("feature_gates").contains("\"app_icon_picker\":false"), values.toString());
-        assertTrue(values.get("feature_gates").contains("\"future\":42"));
+        assertFalse(gates.getBoolean("app_icon_picker"));
+        assertEquals(42, gates.getInt("future"));
+    }
+
+    @Test
+    void startupSnapshotsUserOverridesAndPreservesStockWhilePaused() {
+        LocketSettings.markVideoEntitlementPatchApplied();
+        LocketSettings.markConfigEditorPatchApplied();
+        String userGates = "{\"video\":false,\"custom\":true}";
+        prefs.edit().putString(LocketSettings.CONFIG_OVERRIDES.key(), "feature_gates=" + userGates).apply();
+        Map<String, String> stock = Map.of("feature_gates", "{\"video\":false}");
+        Map<String, String> values = new HashMap<>(stock);
+        LocketRuntime.addConfigConstants(values);
+        assertEquals(userGates, values.get("feature_gates"));
+        assertEquals("false", values.get("android_feature_gates_override"));
+        assertEquals(values, LocketSettings.getLastSnapshot());
+
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        values = new HashMap<>(stock);
+        LocketRuntime.addConfigConstants(values);
+        assertEquals(stock, values);
+        assertEquals(stock, LocketSettings.getLastSnapshot());
     }
 
     @Test
@@ -100,8 +125,9 @@ class LocketIndependentFeatureGatesTest {
         LocketSettings.markAppIconPickerPatchApplied();
         Map<String, String> values = new HashMap<>();
         values.put("feature_gates", "not json");
-        LocketRuntime.addIndependentFeatureGateConstants(values);
+        LocketRuntime.addConfigConstants(values);
         assertEquals("not json", values.get("feature_gates"));
+        assertFalse(values.containsKey("android_feature_gates_override"));
     }
 
     @Test
@@ -132,9 +158,9 @@ class LocketIndependentFeatureGatesTest {
         LocketRuntime.addConfigConstants(values);
         assertFalse(values.containsKey("android_rollcall_enabled"));
         LocketSettings.markHideGoldButtonPatchApplied();
-        prefs.edit().putBoolean("locket_extra_hide_gold_subscribe_button", true).apply();
-        LocketRuntime.addShowGoldSubscribeButtonConfigConstant(values);
-        assertFalse(values.containsKey("android_subscribe_gold_button_enabled"));
+        prefs.edit().putBoolean(LocketSettings.HIDE_GOLD_BUTTON.key(), true).apply();
+        LocketRuntime.addConfigConstants(values);
+        assertEquals("false", values.get("android_subscribe_gold_button_enabled"));
     }
 
     private static void preferences(InMemorySharedPreferences value) throws Exception {

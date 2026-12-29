@@ -94,6 +94,26 @@ class LocketSocialCaptionsTransportTest {
         assertNull(item(off, LocketSocialCaptions.INSTAGRAM_ID));
     }
 
+    @Test void repeatedUpdatesKeepSectionAndItemMetadataWithoutLeavingEmptySections() throws Exception {
+        JSONArray both = LocketSocialCaptions.mergeOverlayItems(stock(), MAP, true, INSTAGRAM, true);
+        JSONObject mapSection = both.getJSONObject(1);
+        mapSection.put("opaque_section", "keep me");
+        JSONObject map = item(both, LocketSocialCaptions.MAP_ID);
+        map.put("opaque_item", true);
+        map.getJSONObject("caption").put("explicit_null", JSONObject.NULL);
+
+        assertNull(LocketSocialCaptions.mergeOverlayItems(both, MAP, true, INSTAGRAM, true));
+        JSONArray edited = LocketSocialCaptions.mergeOverlayItems(both, COORDINATES, true, INSTAGRAM, true);
+        assertEquals(3, edited.length());
+        assertEquals("keep me", edited.getJSONObject(1).getString("opaque_section"));
+        JSONObject editedMap = item(edited, LocketSocialCaptions.MAP_ID);
+        assertTrue(editedMap.getBoolean("opaque_item"));
+        assertEquals(JSONObject.NULL, editedMap.getJSONObject("caption").get("explicit_null"));
+        assertEquals(MapLocationCaption.create(COORDINATES).text(), editedMap.getJSONObject("caption").getString("text"));
+        assertNull(LocketSocialCaptions.mergeOverlayItems(edited, COORDINATES, true, INSTAGRAM, true));
+        assertEquals(MapLocationCaption.create(MAP).text(), map.getJSONObject("caption").getString("text"));
+    }
+
     @Test void independentlyOffAndIdempotentPreservesUnknownOnGeneratedItem() throws Exception {
         JSONArray both = LocketSocialCaptions.mergeOverlayItems(stock(), MAP, true, INSTAGRAM, true);
         JSONObject kept = item(both, LocketSocialCaptions.MAP_ID).getJSONObject("caption");
