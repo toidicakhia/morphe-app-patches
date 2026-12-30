@@ -68,11 +68,27 @@ public final class LocketReplyReference {
     }
 
     /** Fit, rather than crop, the complete source into the editor/output surface. */
-    public static float fitScale(int sourceWidth, int sourceHeight, int targetWidth, int targetHeight) {
+    public static float fitScale(int sourceWidth, int sourceHeight, float targetWidth, float targetHeight) {
         if (sourceWidth <= 0 || sourceHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) {
             return 0f;
         }
-        return Math.min((float) targetWidth / sourceWidth, (float) targetHeight / sourceHeight);
+        return Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+    }
+
+    static Frame frame(int photoWidth, int photoHeight, int viewWidth, int viewHeight) {
+        float fit = fitScale(photoWidth, photoHeight, viewWidth, viewHeight);
+        return new Frame(viewWidth, viewHeight, photoWidth * fit, photoHeight * fit);
+    }
+
+    static final class Frame {
+        final float left, top, width, height;
+
+        Frame(int viewWidth, int viewHeight, float width, float height) {
+            this.left = (viewWidth - width) * 0.5f;
+            this.top = (viewHeight - height) * 0.5f;
+            this.width = width;
+            this.height = height;
+        }
     }
 
     /**
@@ -80,7 +96,7 @@ public final class LocketReplyReference {
      * source-to-destination matrix, not an Android-specific type. Tests can validate this with a
      * regular JVM; Android applies the same values to its drawing Matrix.
      */
-    public static Mapping mapping(int sourceWidth, int sourceHeight, int targetWidth, int targetHeight,
+    public static Mapping mapping(int sourceWidth, int sourceHeight, float targetWidth, float targetHeight,
             LocketReplyReference reference) {
         if (sourceWidth <= 0 || sourceHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) {
             return new Mapping(new Matrix2D(), 0f, 0f);

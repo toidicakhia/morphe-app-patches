@@ -262,6 +262,7 @@ public final class LocketRuntime {
         addFresherCacheConfigConstants(values);
         addCameraRotationConfigConstant(values);
         addGroupsHeartbeatConfigConstant(values);
+        addIndependentFeatureGateConstants(values);
         applyUserConfigOverrides(values);
 
         LocketSettings.captureSnapshot(values);

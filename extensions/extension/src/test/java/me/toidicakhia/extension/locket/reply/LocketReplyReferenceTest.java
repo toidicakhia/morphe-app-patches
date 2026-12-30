@@ -9,6 +9,27 @@ import org.junit.jupiter.api.Test;
 
 final class LocketReplyReferenceTest {
     @Test
+    void letterboxedPreviewAndExportUseTheSamePhotoCoordinates() {
+        assertPreviewMatchesExport(600, 300, 300f, 150f);
+        assertPreviewMatchesExport(300, 600, 150f, 300f);
+    }
+
+    private static void assertPreviewMatchesExport(int width, int height, float fittedWidth, float fittedHeight) {
+        LocketReplyReference state = new LocketReplyReference(0.2f, -0.1f, 1.3f, 35f, 0.45f, true);
+        LocketReplyReference.Frame frame = LocketReplyReference.frame(width, height, 300, 300);
+        assertEquals(fittedWidth, frame.width, 0.001f);
+        assertEquals(fittedHeight, frame.height, 0.001f);
+        assertEquals((300f - frame.width) / 2, frame.left, 0.001f);
+        assertEquals((300f - frame.height) / 2, frame.top, 0.001f);
+
+        float[] preview = LocketReplyReference.mapping(100, 180, frame.width, frame.height, state).matrix.values();
+        float[] export = LocketReplyReference.mapping(100, 180, width, height, state).matrix.values();
+        for (int i = 0; i < preview.length; i++) {
+            assertEquals(export[i] * 0.5f, preview[i], 0.001f);
+        }
+    }
+
+    @Test
     void fitsWholeImageAndCentersMapping() {
         assertEquals(2f, LocketReplyReference.fitScale(200, 100, 400, 400));
         LocketReplyReference.Mapping mapping = LocketReplyReference.mapping(200, 100, 400, 400,

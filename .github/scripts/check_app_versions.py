@@ -30,7 +30,7 @@ Outputs:
 * a JSON report (`--json-out`), uploaded as a workflow artifact;
 * one issue per app with a newer upstream version (label `app-version-report`),
   created or updated through the `gh` CLI, plus a comment when an app's latest
-  reported version changes. When an app is up to date again, its issue is closed;
+  reported version increases. When an app is up to date again, its issue is closed;
 * an optional Discord webhook post (`DISCORD_WEBHOOK_URL`), only for versions
   that were not in the previous report.
 
@@ -836,7 +836,7 @@ class AppResult:
         if not latest:
             return ""
         return ", ".join(
-            name for name, version in self.versions.items() if version == latest
+            name for name, version in self.versions.items() if compare_versions(version, latest) == 0
         )
 
     @property
@@ -1084,6 +1084,11 @@ def publish_issues(
 
     for result in updates:
         package = result.app.package
+        # A lagging mirror may be the only store responding today. Keep the
+        # highest reported version until the bundle catches up.
+        old = previous.get(package)
+        if old and compare_versions(result.latest, old) < 0:
+            continue
         body_file = write_temp(
             render_app_issue_body(result, bundle_version, generated, run_url)
         )
@@ -1120,10 +1125,10 @@ def publish_issues(
             )
             continue
         print(f"Updated issue #{issue['number']} for {result.app.name}.")
-        if previous.get(package) != result.latest:
+        if not old or compare_versions(result.latest, old) > 0:
             comment_file = write_temp(
                 f"Newer upstream version reported: "
-                f"{previous.get(package) or 'unknown'} → **{result.latest}** ({generated})."
+                f"{old or 'unknown'} → **{result.latest}** ({generated})."
             )
             gh(
                 "issue", "comment", str(issue["number"]),
@@ -1133,6 +1138,10 @@ def publish_issues(
     for package, issue in issues.items():
         result = checked.get(package)
         if result is None or result.status in (STATUS_UPDATE, STATUS_UNKNOWN):
+            continue
+        if result.app.supported and previous[package] and compare_versions(
+            result.app.latest_supported, previous[package]
+        ) < 0:
             continue
         closed = gh(
             "issue", "close", str(issue["number"]),
@@ -1172,7 +1181,10 @@ def notify_discord(
     appeared = [
         result
         for result in results
-        if result.status == STATUS_UPDATE and previous.get(result.app.package) != result.latest
+        if result.status == STATUS_UPDATE and (
+            not previous.get(result.app.package)
+            or compare_versions(result.latest, previous[result.app.package]) > 0
+        )
     ]
     if not appeared:
         return

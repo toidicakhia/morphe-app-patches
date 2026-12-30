@@ -618,12 +618,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -703,7 +703,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -711,15 +711,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1274,12 +1274,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2670,6 +2670,65 @@
       "options": []
     },
     {
+      "name": "Dark mode / AMOLED theme",
+      "description": "Adds an opt-in runtime dark / AMOLED (#000000) theme for Shopee native surfaces (navigation bars, lists, cards, settings, search, chat and native dialogs) while preserving product images, banners and text contrast. Switch between Off, Dark and AMOLED from the Shopee Theme launcher shortcut. WebView pages are left unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee VN",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.18",
+              "versionCodes": {
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.18",
+              "versionCodes": {
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Data saver",
       "description": "Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.",
       "default": false,
@@ -2713,7 +2772,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -2721,15 +2780,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3116,12 +3175,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3543,12 +3602,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -3637,7 +3696,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -3645,15 +3704,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4118,7 +4177,7 @@
     },
     {
       "name": "Disable signature & license verification",
-      "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+      "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4126,7 +4185,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -4134,15 +4193,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4305,7 +4364,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -4313,15 +4372,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -6480,12 +6539,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -6756,7 +6815,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -6764,15 +6823,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -6968,12 +7027,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7419,7 +7478,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -7427,15 +7486,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -7623,12 +7682,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7981,7 +8040,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -7989,15 +8048,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -8764,12 +8823,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9072,12 +9131,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9191,12 +9250,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9259,12 +9318,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9981,12 +10040,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10567,12 +10626,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10628,6 +10687,38 @@
           }
         }
       ]
+    },
+    {
+      "name": "Turn-off action",
+      "description": "Adds a Turn-off action row in 1.1.1.1 Settings > Advanced to choose what happens when the VPN is switched off. Choosing Pause for 15 minutes, Pause for 1 hour, Switch to DNS only mode or Until I turn it back on skips the pause dialog and applies that action directly; Ask every time keeps the stock dialog.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Ultrawide camera",
@@ -10749,12 +10840,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10841,7 +10932,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -10849,15 +10940,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -10909,7 +11000,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -10917,15 +11008,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -11011,7 +11102,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -11019,15 +11110,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]

@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -31,6 +30,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -162,10 +162,7 @@ public final class LocketFriendRows {
         if (labels.isEmpty()) {
             return;
         }
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(name)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> actions.get(which).run())
-                .create());
+        LocketModal.showMenu(activity, name, labels, null, which -> actions.get(which).run());
     }
 
     public static void togglePin(Activity activity, String id, String name) {

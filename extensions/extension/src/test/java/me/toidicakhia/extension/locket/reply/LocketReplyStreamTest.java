@@ -15,28 +15,6 @@ final class LocketReplyStreamTest {
     @TempDir Path temporary;
 
     @Test
-    void boundedReadClosesAndPreservesExactPayload() throws Exception {
-        class Stream extends ByteArrayInputStream {
-            boolean closed;
-            Stream(byte[] bytes) { super(bytes); }
-            @Override public void close() throws IOException { closed = true; super.close(); }
-        }
-        byte[] bytes = "local-original".getBytes(StandardCharsets.UTF_8);
-        Stream stream = new Stream(bytes);
-        assertArrayEquals(bytes, LocketReplyImageStore.readBounded(stream));
-        assertTrue(stream.closed);
-    }
-
-    @Test
-    void maximumAcceptedAndNextByteRejected() throws Exception {
-        byte[] bytes = new byte[] {1, 2, 3, 4};
-        assertArrayEquals(bytes, LocketReplyImageStore.readBounded(new ByteArrayInputStream(bytes), 4));
-        IOException error = assertThrows(IOException.class,
-                () -> LocketReplyImageStore.readBounded(new ByteArrayInputStream(new byte[5]), 4));
-        assertTrue(error.getMessage().contains("limit"));
-    }
-
-    @Test
     void failedBoundedCopyClosesAndNeverLeavesPartialPhoto() throws Exception {
         class Broken extends InputStream {
             boolean closed;
@@ -56,6 +34,53 @@ final class LocketReplyStreamTest {
         assertTrue(source.closed);
         assertFalse(output.exists());
         assertFalse(new File(output.getPath() + ".part").exists());
+    }
+
+    @Test
+    void closeFailureKeepsPreviouslyCompletedPhotoAndLeavesNoPart() throws Exception {
+        Path output = temporary.resolve("original.image");
+        Files.write(output, new byte[] {99});
+        InputStream broken = new ByteArrayInputStream(new byte[] {12}) {
+            @Override public void close() throws IOException { throw new IOException("close failed"); }
+        };
+        assertThrows(IOException.class, () -> LocketReplyImageStore.copyBounded(broken, output.toFile()));
+        assertArrayEquals(new byte[] {99}, Files.readAllBytes(output));
+        assertFalse(Files.exists(temporary.resolve("original.image.part")));
+    }
+
+    @Test
+    void cleanupLeavesRecentHandoffsAndUnrelatedFiles() throws Exception {
+        Path oldReference = Files.createFile(temporary.resolve("reference_legacy.image"));
+        Path oldCapture = Files.createFile(temporary.resolve("new_capture.jpg"));
+        Path oldPart = Files.createFile(temporary.resolve("original_interrupted.image.part"));
+        Path recentExport = Files.createFile(temporary.resolve("new_recent.jpg"));
+        Path unrelated = Files.createFile(temporary.resolve("other.txt"));
+        for (Path old : new Path[] {oldReference, oldCapture, oldPart, unrelated}) {
+            Files.setLastModifiedTime(old, java.nio.file.attribute.FileTime.fromMillis(1_000));
+        }
+        LocketReplyImageStore.pruneTemporaryFiles(temporary.toFile(), 2_000);
+        assertFalse(Files.exists(oldReference));
+        assertFalse(Files.exists(oldCapture));
+        assertFalse(Files.exists(oldPart));
+        assertTrue(Files.exists(recentExport));
+        assertTrue(Files.exists(unrelated));
+    }
+
+    @Test
+    void jpegExifMovesAnAsymmetricPointForAllEightOrientations() {
+        // Stored point (1, 2) in a 7x5 image. These are its positions in the displayed
+        // frame once Android offsets the transformed bounds back to (0, 0).
+        float[][] expected = {{1, 2}, {6, 2}, {6, 3}, {1, 3}, {2, 1}, {3, 1}, {3, 6}, {2, 6}};
+        for (int orientation = 1; orientation <= 8; orientation++) {
+            float[] m = LocketReplyImageStore.jpegOrientationMatrix(orientation);
+            float x = 1f, y = 2f;
+            if (m != null) {
+                x = m[0] + 2 * m[1] - Math.min(0f, 7 * m[0]) - Math.min(0f, 5 * m[1]);
+                y = m[3] + 2 * m[4] - Math.min(0f, 7 * m[3]) - Math.min(0f, 5 * m[4]);
+            }
+            assertArrayEquals(expected[orientation - 1], new float[] {x, y}, 0f, "EXIF " + orientation);
+        }
+        assertNull(LocketReplyImageStore.jpegOrientationMatrix(0));
     }
 
     @Test

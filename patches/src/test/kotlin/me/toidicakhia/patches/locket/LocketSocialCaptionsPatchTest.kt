@@ -1,60 +1,81 @@
 package me.toidicakhia.patches.locket
 
-import java.io.File
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.captions.injectSocialCaptionCollector
+import me.toidicakhia.patches.locket.captions.locketCustomCaptionsPatch
 import me.toidicakhia.patches.locket.captions.locketInstagramCaptionPatch
 import me.toidicakhia.patches.locket.captions.locketMapLocationCaptionPatch
 
 class LocketSocialCaptionsPatchTest {
-    private val source = File(
-        "src/main/kotlin/me/toidicakhia/patches/locket/captions/LocketSocialCaptionsPatch.kt",
-    ).readText()
-
-    @Test fun `separate default-on Morphe patches supply independent in-app off switches`() {
+    @Test fun `separate default-on Morphe patches depend on the shared custom captions hook`() {
         assertEquals("Map location caption", locketMapLocationCaptionPatch.name)
         assertEquals("Instagram branded caption", locketInstagramCaptionPatch.name)
-        assertTrue(locketMapLocationCaptionPatch.default)
-        assertTrue(locketInstagramCaptionPatch.default)
-        assertTrue(source.contains("dependsOn(locketCustomCaptionsPatch)"))
-        assertTrue(source.contains("extendWith(\"extensions/extension.mpe\")"))
-        assertTrue(source.contains("markMapLocationCaptionPatchApplied()V"))
-        assertTrue(source.contains("markInstagramCaptionPatchApplied()V"))
+        for (patch in listOf(locketMapLocationCaptionPatch, locketInstagramCaptionPatch)) {
+            assertTrue(patch.default)
+            assertTrue(locketCustomCaptionsPatch in patch.dependencies)
+        }
     }
 
-    @Test fun `native collector captures actual list register before invoking either public host`() {
-        assertTrue(source.contains("LocketSendCaptionSectionsCollectorFingerprint.matchSingle().method.apply"))
-        assertTrue(source.contains("it.opcode == Opcode.CHECK_CAST"))
-        assertTrue(source.contains("== \"Ljava/util/List;\""))
-        assertTrue(source.contains("instructions[cast] as OneRegisterInstruction"))
-        assertTrue(source.contains("cast + 1"))
-        assertTrue(source.contains("addMapLocationCaptions"))
-        assertTrue(source.contains("addInstagramCaptions"))
-        assertTrue(source.contains("(Ljava/lang/Object;)Ljava/lang/Object;"))
-        assertTrue(source.contains("move-result-object v\$sections"))
-        assertFalse(source.contains("iput-object"))
-        assertFalse(source.contains("overwrites"))
-        assertFalse(source.contains("IGST/StoryShare"))
-        assertFalse(source.indexOf("addInstructions") > source.indexOf("val sections"))
-    }
+    @Test fun `both collector hooks update the final checked List in its original register`() {
+        val method = ImmutableMethod(
+            "Lk2e;", "d", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+            "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            MutableMethodImplementation(24),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    check-cast p1, Ljava/util/List;
+                    move-object/from16 v19, p1
+                    check-cast v19, Ljava/util/List;
+                    invoke-interface/range {v19 .. v19}, Ljava/util/List;->size()I
+                    return-void
+                """.trimIndent(),
+            )
+        }
+        val hooks = listOf("addMapLocationCaptions", "addInstagramCaptions")
+        hooks.forEach { injectSocialCaptionCollector(method, it) }
 
-    @Test fun `only the actual static-content transport is claimed`() {
-        assertFalse(source.contains("native map card"))
-        assertFalse(source.contains("native Instagram card"))
-        val helper = File(
-            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/captions/social",
-        ).listFiles()!!.filter { it.extension == "java" }.joinToString("\n") { it.readText() }
-        assertTrue(helper.contains("\"static_content\""))
-        assertTrue(helper.contains("\"caption\""))
-        assertTrue(helper.contains("jo9"))
-        assertTrue(helper.contains("MAP_LOCATION_CAPTION = new FeatureBoolSetting("))
-        assertTrue(helper.contains("INSTAGRAM_CAPTION = new FeatureBoolSetting("))
-        assertFalse(helper.contains("HttpURLConnection"))
-        assertFalse(helper.contains("OkHttp"))
-        assertFalse(helper.contains("Spotify"))
-        assertFalse(helper.contains("starSignIcon"))
-        assertFalse(helper.contains("nativeInstagram"))
+        assertEquals(24, method.implementation!!.registerCount)
+        val instructions = method.instructions.toList()
+        assertEquals(23, (instructions[0] as OneRegisterInstruction).registerA)
+        assertEquals(19, (instructions[2] as OneRegisterInstruction).registerA)
+        for ((index, hook) in hooks.withIndex()) {
+            val start = 3 + index * 3
+            val call = instructions[start]
+            val target = (call as ReferenceInstruction).reference as MethodReference
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
+            val range = call as RegisterRangeInstruction
+            assertEquals(19, range.startRegister)
+            assertEquals(1, range.registerCount)
+            assertEquals("Lme/toidicakhia/extension/locket/captions/social/LocketSocialCaptions;", target.definingClass)
+            assertEquals(hook, target.name)
+            assertEquals(listOf("Ljava/lang/Object;"), target.parameterTypes.map { it.toString() })
+            assertEquals("Ljava/lang/Object;", target.returnType)
+            val moveResult = instructions[start + 1]
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, moveResult.opcode)
+            assertEquals(19, (moveResult as OneRegisterInstruction).registerA)
+            val cast = instructions[start + 2]
+            assertEquals(Opcode.CHECK_CAST, cast.opcode)
+            assertEquals(19, (cast as OneRegisterInstruction).registerA)
+            assertEquals("Ljava/util/List;", (cast as ReferenceInstruction).reference.toString())
+        }
+        assertEquals(Opcode.INVOKE_INTERFACE_RANGE, instructions[9].opcode)
+        assertEquals(19, (instructions[9] as RegisterRangeInstruction).startRegister)
+        assertEquals(Opcode.RETURN_VOID, instructions[10].opcode)
     }
 }

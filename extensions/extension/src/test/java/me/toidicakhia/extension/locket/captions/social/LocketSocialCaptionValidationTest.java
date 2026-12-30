@@ -23,6 +23,15 @@ class LocketSocialCaptionValidationTest {
         assertNull(MapLocationCaption.create(spec("not a map URL", "", "", "")));
     }
 
+    @Test void geoUriValidatesTheCoordinatePairWithoutRewritingIt() {
+        String valid = "geo:-90,+180?q=River%20Park%2C%20West";
+        assertEquals("Open map\n" + valid, MapLocationCaption.create(spec(valid, "", "", "")).text());
+        for (String malformed : new String[] {"geo:garbage", "geo:0", "geo:91,0", "geo:0,-181",
+                "geo:NaN,0", "geo:0,", "geo:0,0,", "geo:0%2C0?q=Place", "geo:,?q=Place"}) {
+            assertNull(MapLocationCaption.create(spec(malformed, "", "", "")), malformed);
+        }
+    }
+
     @Test void signedCoordinateBoundsAreInclusiveAndNormalized() {
         for (String lat : new String[] {"-90", "+90", "0", ".5", "20.910111"}) {
             assertTrue(MapLocationCaption.create(spec("", lat, "-0", "label")) != null, lat);

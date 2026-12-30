@@ -2,248 +2,143 @@ package me.toidicakhia.extension.locket.reactions;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
+import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.ui.LocketModal;
+import me.toidicakhia.extension.locket.ui.LocketToggleView;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
-/**
- * Small self-contained dark editor. It deliberately has no free-form identity fields.
- * Rules can only target the exact active moment supplied by ScopedReactionBridge.observeMoment.
- */
-public final class ScopedReactionEditorDialog extends Dialog {
-    private static final int WHITE = Color.rgb(248, 248, 248);
-    private static final int SECONDARY = Color.rgb(172, 174, 184);
-    private static final int GOLD = Color.rgb(255, 183, 3);
-    private static final int RED = Color.rgb(255, 110, 110);
-    private static ScopedReactionEditorDialog visible;
+/** Rules can only target the active moment supplied by ScopedReactionBridge.observeMoment. */
+public final class ScopedReactionEditorDialog {
+    private static Dialog visible;
 
     public static void show(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-        if (visible != null && visible.isShowing()) {
-            visible.dismiss();
-        }
-        ScopedReactionEditorDialog dialog = new ScopedReactionEditorDialog(activity);
-        visible = dialog;
+        if (!LocketUiKit.isActivityAlive(activity)) return;
+        if (visible != null) visible.dismiss();
+        ScopedReactionEditorDialog editor = new ScopedReactionEditorDialog(activity);
+        Dialog dialog = editor.modal.dialog();
         dialog.setOnDismissListener(ignored -> {
             if (visible == dialog) visible = null;
         });
-        dialog.show();
+        if (editor.modal.show()) visible = dialog;
     }
 
     private final Activity activity;
-    private LinearLayout content;
+    private final LocketModal modal;
+    private final ScopedReactionStore store;
+    private final LocketToggleView enabled;
+    private final LinearLayout rulesBody;
 
     private ScopedReactionEditorDialog(Activity activity) {
-        super(activity);
         this.activity = activity;
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-    }
+        modal = new LocketModal(activity, "locket.local_reactions_title", "locket.local_reactions_priority");
+        store = ScopedReactionBridge.rules(activity);
+        enabled = new LocketToggleView(activity, store.get().isEnabled());
+        enabled.setOnToggleListener(checked -> {
+            store.update(old -> old.edit().setEnabled(checked).build());
+            rebuild();
+        });
+        modal.addToggle("locket.local_reactions_enabled", enabled);
 
-    private int dp(int value) {
-        return Math.round(value * getContext().getResources().getDisplayMetrics().density);
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Window window = getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new GradientDrawable());
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        rulesBody = new LinearLayout(activity);
+        rulesBody.setOrientation(LinearLayout.VERTICAL);
+        modal.body().addView(rulesBody);
+        modal.addAction("locket.done", LocketUiKit.BUTTON_PRIMARY, null);
         rebuild();
     }
 
-    private TextView label(int sizeSp, int color) {
-        TextView text = new TextView(activity);
-        text.setTextColor(color);
-        text.setTextSize(sizeSp);
-        text.setLineSpacing(0f, 1.15f);
-        return text;
-    }
-
-    private TextView padded(TextView view) {
-        view.setPadding(dp(16), dp(8), dp(16), dp(8));
-        return view;
-    }
-
-    private Button outline(String title) {
-        Button button = new Button(activity);
-        button.setAllCaps(false);
-        button.setTextColor(WHITE);
-        button.setTextSize(14);
-        button.setText(title);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(12), dp(5), dp(12), dp(5));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(44, 46, 55));
-        background.setCornerRadius(dp(9));
-        button.setBackground(background);
-        return button;
-    }
-
-    private void addOutlineRow(String title, View control) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(3), dp(16), dp(3));
-        row.addView(titleView(title), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(control);
-        content.addView(row);
-    }
-
-    private TextView titleView(String title) {
-        TextView view = label(15, WHITE);
-        view.setText(title);
-        return view;
-    }
-
     private void rebuild() {
-        if (content == null) {
-            content = new LinearLayout(activity);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setBackgroundColor(Color.rgb(27, 28, 34));
-            ScrollView scroll = new ScrollView(activity);
-            scroll.addView(content);
-            setContentView(scroll);
-        } else {
-            content.removeAllViews();
-        }
-
-        TextView title = padded(label(22, WHITE));
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setText("Reactions by friend & Locket");
-        content.addView(title);
-        TextView explanation = padded(label(13, SECONDARY));
-        explanation.setText("Changes only the emoji used by your explicit reaction tap. "
-                + "Priority: this Locket → this friend → default → stock. Never sends automatically.");
-        content.addView(explanation);
-
-        ScopedReactionSelection rules = ScopedReactionBridge.rules(activity).get();
-        Switch enabled = new Switch(activity);
-        enabled.setTextColor(WHITE);
-        enabled.setText("Selection enabled");
-        enabled.setTextSize(15);
-        enabled.setChecked(rules.isEnabled());
-        enabled.setPadding(dp(16), dp(5), dp(16), dp(5));
-        enabled.setOnCheckedChangeListener((button, checked) ->
-                ScopedReactionBridge.rules(activity).update(old ->
-                        old.edit().setEnabled(checked).build()));
-        content.addView(enabled);
-
+        rulesBody.removeAllViews();
+        ScopedReactionSelection rules = store.get();
+        enabled.setChecked(rules.isEnabled(), false);
         ScopedReactionTarget target = ScopedReactionBridge.getCurrentMoment();
-        TextView targetLabel = padded(label(12, GOLD));
-        targetLabel.setTypeface(Typeface.MONOSPACE);
         if (target == null) {
-            targetLabel.setText("TARGET UNAVAILABLE\nOpen a Locket in History first. Names cannot be used as IDs.");
+            addNote("locket.local_reactions_target_unavailable");
         } else {
-            targetLabel.setText((target.senderName.isEmpty() ? "Author captured" : target.senderName)
-                    + (target.isOwn ? " · your Locket (rules stay stock)" : "")
-                    + "\nmoment uid: " + target.uid
-                    + "\nauthorUid: " + target.authorUid);
+            String author = safeName(target);
+            if (target.isOwn) author = LocketStrings.t("locket.local_reactions_own_author", author);
+            addNote(LocketStrings.t("locket.local_reactions_target_ids", author, target.uid, target.authorUid));
         }
-        content.addView(targetLabel);
 
-        ScopedReactionDecision decision = ScopedReactionBridge.decideForCurrentMoment("");
-        TextView preview = padded(label(14, WHITE));
-        preview.setTextSize(16);
-        String chosen = decision.reaction.isEmpty() ? "stock button choice" : decision.reaction;
-        preview.setText("Next explicit tap: " + chosen + "\n"
-                + "Source: " + sourceLabel(decision.source));
-        content.addView(preview);
+        ScopedReactionDecision decision = ScopedReactionDecision.of(rules, target, "");
+        addNote(LocketStrings.t("locket.local_reactions_preview", display(decision.reaction), sourceLabel(decision.source)))
+                .setTextColor(LocketUiKit.COLOR_ACCENT);
 
-        Button global = outline(display(rules.getGlobalReaction()));
-        global.setEnabled(rules.isEnabled());
-        global.setOnClickListener(v -> pick(rules.getGlobalReaction(), value ->
-                ScopedReactionBridge.rules(activity).update(old ->
-                        old.edit().setGlobalReaction(value).build())));
-        addOutlineRow("Default reaction", global);
-        TextView globalNote = padded(label(11, SECONDARY));
-        globalNote.setText("Default ❤️ keeps existing global substitution. 'Stock choice' keeps the emoji tapped.");
-        content.addView(globalNote);
+        String global = rules.getGlobalReaction();
+        addRule("locket.default_reaction", display(global), rules.isEnabled(), () -> pick(global, value ->
+                store.update(old -> old.edit().setGlobalReaction(value).build())));
+        addNote("locket.local_reactions_default_note");
 
+        boolean canEditTarget = rules.isEnabled() && target != null && !target.isOwn;
         String friendRule = target == null ? null : rules.getFriendReaction(target.authorUid);
-        Button friend = outline(friendRule == null ? "Add" : display(friendRule));
-        friend.setEnabled(rules.isEnabled() && target != null && !target.isOwn);
-        friend.setOnClickListener(v -> {
-            ScopedReactionTarget exact = ScopedReactionBridge.getCurrentMoment();
-            if (exact != null && !exact.isOwn) {
-                pick(friendRule, value -> ScopedReactionBridge.rules(activity).update(old ->
-                        old.edit().setFriendReaction(exact.authorUid, value).build()));
-            }
-        });
-        addOutlineRow(target == null ? "This friend (no captured target)"
-                : "This friend: " + safeName(target), friend);
+        addRule(target == null ? "locket.local_reactions_friend_unavailable"
+                        : LocketStrings.t("locket.local_reactions_friend_name", safeName(target)),
+                friendRule == null ? "locket.add" : display(friendRule), canEditTarget, () -> pick(friendRule, value ->
+                        store.update(old -> old.edit().setFriendReaction(target.authorUid, value).build())));
 
         String momentRule = target == null ? null : rules.getMomentReaction(target);
-        Button moment = outline(momentRule == null ? "Add" : display(momentRule));
-        moment.setEnabled(rules.isEnabled() && target != null && !target.isOwn);
-        moment.setOnClickListener(v -> {
-            ScopedReactionTarget exact = ScopedReactionBridge.getCurrentMoment();
-            if (exact != null && !exact.isOwn) {
-                pick(momentRule, value -> ScopedReactionBridge.rules(activity).update(old ->
-                        old.edit().setMomentReaction(exact, value).build()));
-            }
-        });
-        addOutlineRow("This exact Locket", moment);
-        TextView idsNote = padded(label(11, SECONDARY));
-        idsNote.setText("Friend and Locket IDs come only from the captured model. Always check both IDs above before saving.");
-        content.addView(idsNote);
+        addRule("locket.local_reactions_moment", momentRule == null ? "locket.add" : display(momentRule),
+                canEditTarget, () -> pick(momentRule, value ->
+                        store.update(old -> old.edit().setMomentReaction(target, value).build())));
+        addNote("locket.local_reactions_ids_note");
 
-        Button reset = outline("Reset all reaction rules");
-        reset.setTextColor(RED);
-        reset.setOnClickListener(v -> {
+        addNote("locket.local_reactions_reset_note");
+        addButton("locket.local_reactions_reset", LocketUiKit.BUTTON_DANGER, () -> {
             ScopedReactionBridge.reset(activity);
             rebuild();
         });
-        addOutlineRow("Back to disabled / stock defaults", reset);
-
-        Button close = outline("Done");
-        close.setOnClickListener(v -> dismiss());
-        addOutlineRow("Changes save immediately; no reaction is sent here", close);
+        addNote("locket.local_reactions_save_note");
     }
 
-    private String sourceLabel(ScopedReactionDecision.Source source) {
+    private TextView addNote(String label) {
+        TextView note = LocketUiKit.createModalSubtitle(activity, label);
+        note.setPaddingRelative(0, LocketUiKit.dp(activity, 8), 0, LocketUiKit.dp(activity, 4));
+        rulesBody.addView(note);
+        return note;
+    }
+
+    private void addRule(String title, String value, boolean enabled, Runnable action) {
+        String label = LocketStrings.t(title);
+        addNote(label).setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
+        TextView button = addButton(value, LocketUiKit.BUTTON_OUTLINED, action);
+        button.setContentDescription(label + ": " + button.getText());
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : 0.5f);
+    }
+
+    private TextView addButton(String label, int variant, Runnable action) {
+        TextView button = LocketUiKit.buildModalButton(activity, label, variant, action);
+        button.setSingleLine(false);
+        rulesBody.addView(button);
+        return button;
+    }
+
+    private static String sourceLabel(ScopedReactionDecision.Source source) {
         switch (source) {
-            case MOMENT: return "this exact Locket";
-            case FRIEND: return "this friend";
-            case GLOBAL: return "default";
-            case DISABLED: return "selection disabled";
-            case OWN_MOMENT: return "own Locket safety";
-            default: return "stock";
+            case MOMENT: return LocketStrings.t("locket.local_reactions_moment");
+            case FRIEND: return LocketStrings.t("locket.local_reactions_friend");
+            case GLOBAL: return LocketStrings.t("locket.default_reaction");
+            case DISABLED: return LocketStrings.t("locket.local_reactions_disabled");
+            case OWN_MOMENT: return LocketStrings.t("locket.local_reactions_own_moment");
+            default: return LocketStrings.t("locket.local_reactions_stock_choice");
         }
     }
 
     private static String safeName(ScopedReactionTarget target) {
-        return target.senderName.isEmpty() ? "Captured author" : target.senderName;
+        return target.senderName.isEmpty()
+                ? LocketStrings.t("locket.local_reactions_captured_author") : target.senderName;
     }
 
     private static String display(String reaction) {
-        return reaction.isEmpty() ? "Stock choice" : reaction;
+        return reaction.isEmpty() ? LocketStrings.t("locket.local_reactions_stock_choice") : reaction;
     }
 
     /** All picker actions are persisted as rules, never treated as a react/send action. */
-    private void pick(String current, ReactionChosen update) {
-        ScopedReactionPalette.show(this, "Choose reaction", current, value -> {
-            update.accept(value);
+    private void pick(String current, ScopedReactionPalette.Callback update) {
+        ScopedReactionPalette.show(activity, current, value -> {
+            update.chosen(value);
             rebuild();
         });
-    }
-
-    private interface ReactionChosen {
-        void accept(String reaction);
     }
 }

@@ -287,6 +287,10 @@ class StatusTests(unittest.TestCase):
         result = self.result(("2.5.2",), {"play": "2.6.0", "apkcube": "2.6.0"})
         self.assertEqual(result.source, "play, apkcube")
 
+    def test_equivalent_source_versions_are_tied(self) -> None:
+        result = self.result(("2.5",), {"play": "2.6", "apkcube": "2.6.0"})
+        self.assertEqual(result.source, "play, apkcube")
+
     def test_failed_source_does_not_discard_other_sources(self) -> None:
         with mock.patch.object(cav, "SOURCES", (
             ("play", lambda app, timeout: "2.6.0"),
@@ -771,6 +775,31 @@ class PublishIssuesTests(unittest.TestCase):
                 [update], "1.0.0", "2026-01-01 00:00 UTC", "", issues, []
             )
         self.assertTrue(any(args[:2] == ("issue", "comment") for args in calls))
+
+    def test_stale_store_cannot_downgrade_or_close_outstanding_update(self) -> None:
+        prior = self.result("com.a.app", "A App", "1.0", "1.2", cav.STATUS_UPDATE)
+        body = cav.render_app_issue_body(prior, "1", "yesterday", "")
+        issues = {"com.a.app": {"number": 10, "body": body}}
+        for latest in ("1.0", "1.1"):
+            with self.subTest(latest=latest), mock.patch.object(cav, "gh") as gh:
+                result = cav.AppResult(prior.app, {"play": latest}, {"apkcube": "timeout"})
+                cav.publish_issues([result], "1", "today", "", issues, [])
+                gh.assert_not_called()
+
+    def test_equivalent_and_older_versions_do_not_send_notifications(self) -> None:
+        prior = self.result("com.a.app", "A App", "1.0", "1.2", cav.STATUS_UPDATE)
+        body = cav.render_app_issue_body(prior, "1", "yesterday", "")
+        issues = {"com.a.app": {"number": 10, "body": body}}
+        for latest in ("1.2.0", "1.1"):
+            result = self.result("com.a.app", "A App", "1.0", latest, cav.STATUS_UPDATE)
+            with self.subTest(latest=latest), mock.patch.object(cav, "gh") as gh, mock.patch.object(
+                cav.urllib.request, "urlopen"
+            ) as post:
+                gh.return_value.returncode = 0
+                cav.publish_issues([result], "1", "today", "", issues, [])
+                self.assertFalse(any(call.args[:2] == ("issue", "comment") for call in gh.call_args_list))
+                cav.notify_discord("https://example.org", [result], "1", {"com.a.app": "1.2"})
+                post.assert_not_called()
 
     def test_closes_legacy_tracking_issue(self) -> None:
         legacy = [{"number": 7, "body": cav.REPORT_MARKER}]

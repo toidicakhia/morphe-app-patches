@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.widget.Toast;
+import me.toidicakhia.extension.locket.LocketStrings;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -64,7 +65,7 @@ final class LocketReplyHandoff {
         }
         Uri uri = writableContentUri(activity, newPhoto);
         if (uri == null) {
-            toast(activity, "No supported image-sharing provider. Save to gallery instead.");
+            toast(activity, LocketStrings.t("locket.reply_routes.no_share_provider"));
             return false;
         }
         Intent intent = new Intent(Intent.ACTION_SEND);
@@ -75,10 +76,10 @@ final class LocketReplyHandoff {
         // No replyMomentId, source id, or unpublished proprietary extras. This is an ordinary photo.
         try {
             activity.startActivity(Intent.createChooser(intent,
-                    LocketReplySettings.text("locket.reply.share_new_photo", "Share new photo")));
+                    LocketStrings.t("locket.reply.share_new_photo")));
             return true;
         } catch (ActivityNotFoundException unavailable) {
-            toast(activity, "No image sharing app is available");
+            toast(activity, LocketStrings.t("locket.reply_routes.no_share_app"));
             return false;
         }
     }
@@ -89,7 +90,7 @@ final class LocketReplyHandoff {
         }
         Uri uri = writableContentUri(activity, newPhoto);
         if (uri == null) {
-            toast(activity, "No supported photo editor is available");
+            toast(activity, LocketStrings.t("locket.reply_routes.no_editor"));
             return false;
         }
         Intent intent = new Intent(Intent.ACTION_EDIT);
@@ -100,7 +101,7 @@ final class LocketReplyHandoff {
             activity.startActivityForResult(intent, requestCode);
             return true;
         } catch (ActivityNotFoundException unavailable) {
-            toast(activity, "No photo editor is available. Camera and gallery still work.");
+            toast(activity, LocketStrings.t("locket.reply_routes.editor_missing"));
             return false;
         }
     }
@@ -111,7 +112,7 @@ final class LocketReplyHandoff {
             return false;
         }
         if (Build.VERSION.SDK_INT < 29) {
-            toast(context, "Gallery saving needs Android 10+. You can still share the new photo.");
+            toast(context, LocketStrings.t("locket.reply_routes.gallery_version"));
             return false;
         }
         Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
@@ -135,11 +136,13 @@ final class LocketReplyHandoff {
             }
             values.clear();
             values.put(MediaStore.Images.Media.IS_PENDING, 0);
-            context.getContentResolver().update(output, values, null, null);
+            if (context.getContentResolver().update(output, values, null, null) != 1) {
+                throw new IOException("MediaStore did not publish the new photo.");
+            }
             published = true;
             return true;
         } catch (IOException | SecurityException | UnsupportedOperationException unavailable) {
-            toast(context, "Could not save new photo to gallery. Share remains available.");
+            toast(context, LocketStrings.t("locket.reply_routes.gallery_failed"));
             return false;
         } finally {
             if (output != null && !published) {

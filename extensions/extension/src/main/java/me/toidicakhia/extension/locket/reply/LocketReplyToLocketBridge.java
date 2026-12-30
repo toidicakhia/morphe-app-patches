@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -18,7 +17,12 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import me.toidicakhia.extension.locket.LocketStrings;
+import me.toidicakhia.extension.locket.ui.LocketModal;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
+
 import java.io.File;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,14 +43,12 @@ public final class LocketReplyToLocketBridge {
     /** Reachable Extra entry. The editor always asks for an original until a history byte source exists. */
     public static void openSettings(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        new android.app.AlertDialog.Builder(activity)
-                .setTitle("Reply to Locket · local reference editor")
-                .setMessage("Choose an original image, then capture or choose a new photo. " +
-                        "Sharing uses ordinary Android photo routes; no linked Locket reply or server upload is made.")
-                .setView(buildSettingsView(activity))
-                .setPositiveButton("Choose original", (dialog, which) -> chooseOriginal(activity))
-                .setNegativeButton("Close", null)
-                .show();
+        LocketModal modal = new LocketModal(activity, "locket.reply_routes.title", "locket.reply_routes.summary");
+        modal.body().addView(buildSettingsView(activity));
+        modal.addAction("locket.reply_routes.choose_original", LocketUiKit.BUTTON_PRIMARY,
+                () -> chooseOriginal(activity));
+        modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     public static void initialize(Context context) {
@@ -74,11 +76,11 @@ public final class LocketReplyToLocketBridge {
 
     /** Optional entry point. Without parent-supplied selected bytes, choose an original explicitly. */
     public static View buildEntryPoint(Activity activity) {
-        TextView button = LocketReplyEditor.button(activity,
-                LocketReplySettings.text("locket.reply.title", "Reply to Locket"),
-                view -> chooseOriginal(activity));
-        button.setTextColor(Color.WHITE);
-        button.setContentDescription("Reply to Locket: local reference editor, not a linked Locket upload");
+        TextView button = LocketUiKit.buildModalButton(activity, "locket.local_reply_title",
+                LocketUiKit.BUTTON_OUTLINED, () -> chooseOriginal(activity));
+        button.setLayoutParams(new ViewGroup.MarginLayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        button.setContentDescription(LocketStrings.t("locket.reply_routes.accessibility"));
         return button;
     }
 
@@ -99,7 +101,7 @@ public final class LocketReplyToLocketBridge {
             me.toidicakhia.extension.locket.history.LocketHistoryMoment selected,
             byte[] originalBytes) {
         if (selected == null || selected.isVideo) {
-            show(activity, "A selected non-video original is required.");
+            show(activity, LocketStrings.t("locket.reply_routes.non_video"));
             return;
         }
         open(activity, selected.uid, originalBytes);
@@ -110,70 +112,76 @@ public final class LocketReplyToLocketBridge {
         Activity host = activity != null ? activity : activityRef.get();
         if (host == null || host.isFinishing() || host.isDestroyed()) return;
         if (!LocketReplySettings.isReferenceEnabled()) {
-            show(host, "Enable Reply by Locket in Locket Extra first.");
+            show(host, LocketStrings.t("locket.reply_routes.enable"));
             return;
         }
         if (originalBytes == null || originalBytes.length == 0) {
-            show(host, "Selected original unavailable. Choose an original photo to use locally.");
+            show(host, LocketStrings.t("locket.reply_routes.choose_another"));
             return;
         }
         final String id = selectedId != null ? selectedId : "chosen-original";
-        show(host, "Loading original reference\u2026");
+        show(host, LocketStrings.t("locket.reply_routes.loading_reference"));
         IO.execute(() -> {
-            File file = null;
-            Bitmap reference = null;
             try {
-                file = LocketReplyImageStore.saveReference(host,
+                File file = LocketReplyImageStore.saveReference(host,
                         "reference_" + LocketReplyImageStore.stableKey(id) + ".image", originalBytes).file;
-                reference = LocketReplyImageStore.decode(file);
-                final File readyFile = file;
-                final Bitmap readyBitmap = reference;
-                final String readyId = id;
-                host.runOnUiThread(() -> {
-                    if (host.isFinishing() || host.isDestroyed()) {
-                        LocketReplyImageStore.recycleOwned(readyBitmap);
-                        return;
-                    }
-                    showEditor(host, new LocketReplyEditor(host, readyFile, readyBitmap, readyId));
-                });
+                openReference(host, id, file);
             } catch (Exception error) {
-                LocketReplyImageStore.recycleOwned(reference);
-                if (file == null || reference == null) LocketReplyImageStore.delete(file);
                 Log.w(TAG, "Selected original could not be loaded", error);
-                show(host, error instanceof java.io.IOException
-                        ? error.getMessage() : "Original image is unavailable; choose another photo.");
+                show(host, LocketStrings.t("locket.reply_routes.choose_another"));
             }
         });
+    }
+
+    private static void openReference(Activity host, String id, File file) throws IOException {
+        Bitmap reference;
+        try {
+            reference = LocketReplyImageStore.decode(file);
+        } finally {
+            LocketReplyImageStore.delete(file);
+        }
+        try {
+            host.runOnUiThread(() -> {
+                if (host.isFinishing() || host.isDestroyed() || !LocketReplySettings.isReferenceEnabled()) {
+                    LocketReplyImageStore.recycleOwned(reference);
+                    return;
+                }
+                showEditor(host, new LocketReplyEditor(host, reference, id));
+            });
+        } catch (RuntimeException error) {
+            LocketReplyImageStore.recycleOwned(reference);
+            throw error;
+        }
     }
 
     /** Standard gallery reference route when history's selected original has no readable bytes yet. */
     public static boolean chooseOriginal(Activity activity) {
         if (!LocketReplySettings.isReferenceEnabled()) {
-            show(activity, "Enable Reply by Locket in Locket Extra first.");
+            show(activity, LocketStrings.t("locket.reply_routes.enable"));
             return false;
         }
         return launch(activity, new Intent(Intent.ACTION_GET_CONTENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
-                REQUEST_ORIGINAL, "No supported original-photo picker.");
+                REQUEST_ORIGINAL, LocketStrings.t("locket.reply_routes.no_picker"));
     }
 
     static boolean launchGallery(Activity activity) {
         return launch(activity, new Intent(Intent.ACTION_GET_CONTENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
-                REQUEST_GALLERY, "No supported gallery app.");
+                REQUEST_GALLERY, LocketStrings.t("locket.reply_routes.no_gallery"));
     }
 
     static boolean launchCamera(Activity activity, File output) {
         Uri uri = LocketReplyHandoff.writableContentUri(activity, output);
         if (uri == null) {
-            show(activity, "No supported camera file provider. Use Gallery instead.");
+            show(activity, LocketStrings.t("locket.reply_routes.no_camera_provider"));
             return false;
         }
         Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
                 .putExtra(MediaStore.EXTRA_OUTPUT, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         return launch(activity, intent, REQUEST_CAMERA,
-                "No supported still-camera app. Use Gallery instead.");
+                LocketStrings.t("locket.reply_routes.no_camera"));
     }
 
     static boolean launch(Activity activity, Intent intent, int code, String unavailable) {
@@ -195,18 +203,20 @@ public final class LocketReplyToLocketBridge {
         if (requestCode == REQUEST_ORIGINAL) {
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
                 Activity activity = activityRef.get();
-                if (activity != null) IO.execute(() -> {
-                    try {
-                        LocketReplyImageStore.Cached original =
-                                LocketReplyImageStore.copyContent(activity, data.getData(), true);
-                        original.withBytes((id, bytes) -> {
-                            open(activity, id, bytes);
-                            return null;
-                        });
-                    } catch (java.io.IOException error) {
-                        show(activity, "Could not read original reference photo.");
-                    }
-                });
+                if (activity != null && LocketReplySettings.isReferenceEnabled()) {
+                    Uri source = data.getData();
+                    show(activity, LocketStrings.t("locket.reply_routes.loading_reference"));
+                    IO.execute(() -> {
+                        try {
+                            LocketReplyImageStore.Cached original =
+                                    LocketReplyImageStore.copyContent(activity, source, true);
+                            openReference(activity, original.name, original.file);
+                        } catch (IOException | RuntimeException error) {
+                            Log.w(TAG, "Picked original could not be loaded", error);
+                            show(activity, LocketStrings.t("locket.reply_routes.read_reference_failed"));
+                        }
+                    });
+                }
             }
             return true;
         }
@@ -221,6 +231,8 @@ public final class LocketReplyToLocketBridge {
 
     static void showEditor(Activity activity, LocketReplyEditor editor) {
         if (editor == null) return;
+        LocketReplyEditor previous = editorRef.get();
+        if (previous != null && previous != editor) previous.dismiss();
         editorRef = new WeakReference<>(editor);
         editor.show();
     }

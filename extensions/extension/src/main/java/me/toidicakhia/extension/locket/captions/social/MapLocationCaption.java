@@ -146,7 +146,13 @@ public final class MapLocationCaption {
             }
             String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
             if ("geo".equals(scheme)) {
-                return uri.getSchemeSpecificPart() != null && !uri.getSchemeSpecificPart().isEmpty();
+                String part = uri.getRawSchemeSpecificPart();
+                int query = part.indexOf('?');
+                int end = query < 0 ? part.length() : query;
+                int comma = part.indexOf(',');
+                return comma > 0 && comma < end
+                        && coordinate(part.substring(0, comma), MIN_LATITUDE, MAX_LATITUDE) != null
+                        && coordinate(part.substring(comma + 1, end), MIN_LONGITUDE, MAX_LONGITUDE) != null;
             }
             if (!"https".equals(scheme) && !"http".equals(scheme)) {
                 return false;
