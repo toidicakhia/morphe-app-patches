@@ -4,6 +4,12 @@ package me.toidicakhia.extension.locket.spoof;
 import android.location.Location;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.LinkedHashSet;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -38,17 +44,87 @@ public final class LocketSpoofs {
         return days > 0 ? days : original;
     }
 
-    /**
-     * Clock-reference hook: every System.currentTimeMillis callable ref.
-     */
-    public static long nowMillis() {
+    /** Returns the frozen epoch millis while Spoof time is active and set, otherwise 0. */
+    private static long activeSpoofMillis() {
         if (LocketSettings.TIME_SPOOF_ENABLED.isActive()) {
             long spoofed = LocketSettings.TIME_SPOOF_MILLIS.get();
             if (spoofed > 0L) {
                 return spoofed;
             }
         }
-        return System.currentTimeMillis();
+        return 0L;
+    }
+
+    /**
+     * Clock-reference hook: every System.currentTimeMillis callable ref.
+     */
+    public static long nowMillis() {
+        long spoofed = activeSpoofMillis();
+        return spoofed > 0L ? spoofed : System.currentTimeMillis();
+    }
+
+    /** Hooked for app-level {@code java.time.Instant.now()} calls. */
+    public static Instant nowInstant() {
+        long spoofed = activeSpoofMillis();
+        return spoofed > 0L ? Instant.ofEpochMilli(spoofed) : Instant.now();
+    }
+
+    /**
+     * Hooked at the entry of Locket's caption time formatter ({@code arf.P}): freezes the instant
+     * that produces the Captions time card and the time overlay placed on the review photo.
+     */
+    public static Instant spoofInstant(Instant original) {
+        long spoofed = activeSpoofMillis();
+        return spoofed > 0L ? Instant.ofEpochMilli(spoofed) : original;
+    }
+
+    /** Hooked for app-level {@code java.time.LocalDate.now()} calls. */
+    public static LocalDate nowLocalDate() {
+        long spoofed = activeSpoofMillis();
+        return (spoofed > 0L ? Instant.ofEpochMilli(spoofed) : Instant.now())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+    }
+
+    /** Hooked for app-level {@code java.time.ZonedDateTime.now()} calls. */
+    public static ZonedDateTime nowZonedDateTime() {
+        long spoofed = activeSpoofMillis();
+        return (spoofed > 0L ? Instant.ofEpochMilli(spoofed) : Instant.now())
+                .atZone(ZoneId.systemDefault());
+    }
+
+    /** Hooked for app-level {@code java.time.Clock.systemUTC()} calls. */
+    public static Clock clockUTC() {
+        return new SpoofClock(ZoneOffset.UTC);
+    }
+
+    /** Hooked for app-level {@code java.time.Clock.systemDefaultZone()} calls. */
+    public static Clock clockDefaultZone() {
+        return new SpoofClock(ZoneId.systemDefault());
+    }
+
+    /** Spoof-aware Clock: instant() follows {@link #nowMillis()} while the requested zone is kept. */
+    private static final class SpoofClock extends Clock {
+        private final ZoneId zone;
+
+        SpoofClock(ZoneId zone) {
+            this.zone = zone;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return new SpoofClock(zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return Instant.ofEpochMilli(nowMillis());
+        }
     }
 
     private static Class<?>[] collectInterfaces(Class<?> type) {
