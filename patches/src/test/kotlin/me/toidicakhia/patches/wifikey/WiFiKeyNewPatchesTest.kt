@@ -86,4 +86,31 @@ class WiFiKeyNewPatchesTest {
             "Existing sync must be disabled after an upgrade")
         assertTrue(REMOVE_SYNC_SMALI.contains("const/4 v0, 0x0"))
     }
+
+    @Test
+    fun `dark mode extension exposes Compose hooks and view recolouring`() {
+        val file = listOf(
+            java.io.File("../extensions/extension/src/main/java/me/toidicakhia/extension/wifikey/WiFiKeyDarkMode.java"),
+            java.io.File("extensions/extension/src/main/java/me/toidicakhia/extension/wifikey/WiFiKeyDarkMode.java"),
+        ).firstOrNull { it.isFile }
+        assertNotNull(file, "Missing WiFiKeyDarkMode.java extension")
+        val source = file.readText()
+        listOf(
+            "public static void install(Context context)",
+            "public static Object colorScheme(Object light)",
+            "public static Object extendedColors(Object light)",
+            "mapToneColor",
+            "mapBackgroundColor",
+            "mapForegroundColor",
+        ).forEach { needle ->
+            assertTrue(source.contains(needle), "WiFiKeyDarkMode.java is missing $needle")
+        }
+    }
+
+    @Test
+    fun `ad SDK patch fails wkadstrategy ad requests instead of crashing`() {
+        assertTrue(FAIL_AD_REQUEST_SMALI.contains("AdLoadError"))
+        assertTrue(FAIL_AD_REQUEST_SMALI.contains("invoke-interface {p4, v2}"))
+        assertTrue(wifiKeyDisableAdSdkComponentsPatch.description!!.contains("fail fast"))
+    }
 }
