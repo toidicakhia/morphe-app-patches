@@ -187,11 +187,14 @@ object Constants {
     // classes2.dex 67142d31046dd75a42623176c9fa812f4e9b9d22aedeb4e617e9cbb1ac09ffcd,
     // classes3.dex aefeaa23d7f5ff23200e9b0a2b1e738db28eabd458df3fd326533870eed304d4).
     // Fingerprints were verified against all three base APKs; the signing
-    // certificate is the same one used by VTVGo.
+    // certificate is the same one used by VTVGo. Like Universal Copy's APKM
+    // entry, minSdk is pinned to the lowest bundle (universal Android 6.0+) so
+    // every API level that has an installable variant is offered the version.
     val VTVGOTV_COMPATIBILITY = Compatibility(
         name = "VTV Go for Smart TV",
         packageName = "vn.vtv.vtvgotv",
         apkFileType = ApkFileType.APKM,
+        formFactor = FormFactor.TV,
         appIconColor = 0xF42020,
         signatures = setOf(
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227",

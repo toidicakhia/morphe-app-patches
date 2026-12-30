@@ -19,6 +19,7 @@ class VtvgotvPatchesTest {
         assertEquals("VTV Go for Smart TV", compat.name)
         assertEquals("vn.vtv.vtvgotv", compat.packageName)
         assertEquals(ApkFileType.APKM, compat.apkFileType)
+        assertEquals(FormFactor.TV, compat.formFactor)
         assertEquals(0xF42020, compat.appIconColor)
         assertEquals(
             setOf("651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"),

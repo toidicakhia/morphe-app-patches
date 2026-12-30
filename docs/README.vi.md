@@ -51,7 +51,7 @@ Bộ patch này hiện có **329 bản vá** cho **22 ứng dụng**. Lưu ý l�
 | 15 | **[TDTU Student](PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `11` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
 | 16 | **[TeraBox](PATCHES.md#terabox-comduboxdrive)** | `1` | `4.31.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 17 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
-| 18 | **[VTV Go for Smart TV](PATCHES.md#vtv-go-for-smart-tv-vnvtvvtvgotv)** | `10` | `12.12.28` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
+| 18 | **[VTV Go for Smart TV](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `12.12.28` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
 | 19 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `12.12.27` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 20 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `31` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 21 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |

@@ -683,7 +683,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -1305,7 +1305,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -1407,7 +1407,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -3478,7 +3478,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -3939,7 +3939,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -9700,7 +9700,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -10229,7 +10229,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -11199,7 +11199,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -11819,7 +11819,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",
@@ -12101,7 +12101,7 @@
           "signatures": [
             "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
           ],
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
               "version": "12.12.28",

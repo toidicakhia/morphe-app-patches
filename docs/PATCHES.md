@@ -472,9 +472,9 @@
 
 ---
 
-<a id="vtv-go-for-smart-tv-vnvtvvtvgotv"></a>
+<a id="vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv"></a>
 
-## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (vn.vtv.vtvgotv)
+## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (Android TV) (vn.vtv.vtvgotv)
 
 **Supported versions:** `12.12.28`
 
