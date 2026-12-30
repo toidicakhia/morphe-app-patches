@@ -67,7 +67,7 @@ Run date: 2026-12-29 UTC. Bundle 1.16.4 through Morphe Desktop 2.9.0, default se
 
 ## PARTIAL / BLOCKED by case
 
-- **Allow screenshots — PARTIAL.** Outstanding: trigger a protected exam/test screen with toggles ON and OFF and compare `FLAG_SECURE` and Android 14+/15+ screenshot/recording callbacks. Needs a signed-in test account with an active test.
+- **Allow screenshots — PASS.** A/B on the signed-in Lịch sử exam from https://azota.vn/de-thi/n5anym: toggles ON removed `FLAG_SECURE` from the exam window and `screencap` captured the exam; toggles OFF restored `FLAG_SECURE` and the capture was all black (see "Link run" below).
 - **MicroG-RE support — PARTIAL.** With MicroG-RE `7.6.2` (`app.revanced`) and `8.0.1` (`app.morphe`) installed, the Google button reached MicroG's Add Account screen and the real `accounts.google.com` sign-in page for `azt.azt`. Outstanding: enter a Google account in MicroG-RE and finish Google Sign-In back into Azota end to end; `com.mgoogle` and `org.microg` variants were only build/manifest-checked plus missing-provider behavior (no matching provider APK installed).
 - **Patches settings — PASS (9.7.2 signed in; 9.7.3 pre-login).** Injected "Cài đặt bản vá 0/1" row confirmed on the signed-in account WebView page and opens the sheet; runtime toggles, confirm prompt, language switch/persistence, clear exam logs now/startup, build-time rows and Credits rows exercised. Credits link chips were displayed; external links not opened in the browser.
 - **Remove app-leave watcher — PARTIAL.** Signed-in practice exam survived HOME → relaunch at the same question with the timer running (watcher ON and OFF showed the same visible result). Outstanding: select answers, then verify saved answers/progress after resume and after background termination, and compare with a stock/patched-off run.
@@ -98,6 +98,27 @@ completed end to end:
   there (the patch's toggles and build-time card were verified on the separate 9.7.3 / 9.7.2 Allow screenshots variants earlier).
 - **Spoof Firebase signing certificate**: signed-in session ran through Firebase Auth on the re-signed APK (Firebase `SignInWithCredential` succeeded,
   FirebaseAuth user id set); cold launch and relaunch stay signed in. FCM/Remote Config behaviour not separately inspected.
+
+## Link run (exam https://azota.vn/de-thi/n5anym, 9.7.2 Allow screenshots build)
+
+The shared exam link resolves to **"1. Đề thi thử TN THPT môn Lịch sử - Liên trường THPT Nghệ An - Lần 1 - Năm 2026"** (mã `n5anym`, Lê Thị Trân Châu, Mở tự do, 50 phút, Trắc nghiệm, 28 câu) and was used for a second signed-in exam session.
+
+- **External link**: `am start -a android.intent.action.VIEW -d https://azota.vn/de-thi/n5anym` opened Chrome (first-run skipped with "Use without an account"); the
+  page loaded the exam and its "Mở app để thi" button handed off through an `azotastudent://open/...` deep link (`START u0 ... pkg=azt.azt
+  cmp=azt.azt/.MainActivity`), landing on the in-app exam detail page for n5anym.
+- **In-app entry**: "Nhập mã đề" → typing the full link `https://azota.vn/de-thi/n5anym` or just the code `n5anym` opened the same exam detail page (code search listed
+  "1 kết quả"). "Dán link" opened the in-app search page (clipboard was empty on the emulator, so no auto-paste was observed).
+- **Exam start**: the first "Bắt đầu làm bài" attempts hit Azota's "GIỜ CAO ĐIỂM / Hệ thống đang quá tải" page (Thử lại / Nâng cấp VIP / Quay lại); a later "Thử lại"
+  started the exam (timer, "Thí sinh: Ruiz Kevin", 28 questions). Exit sheet reads "Thoát khỏi bài thi? — Bài làm đã lưu vẫn được giữ lại, nhưng đồng hồ làm bài vẫn tiếp tục
+  chạy." with Ở lại / Thoát; "Ở lại" returns to the exam.
+- **Allow screenshots — PASS (A/B on the same exam).** On this 9.7.2 build with the Allow screenshots patch, with *Bypass FLAG_SECURE* and *Chặn callback phát hiện chụp* ON, the
+  exam window has **no `FLAG_SECURE`** (`fl=KEEP_SCREEN_ON LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS`) and
+  `adb exec-out screencap` saved the full exam content (question text and answer options, 292 KB PNG). Turning both sub-switches OFF on the same APK and running exam restored
+  `fl=... SECURE ...` and `screencap` returned an all-black ~16 KB PNG; the MicroG build without the patch showed the same `SECURE` flag and black capture on the earlier attempt.
+  The capture-callback suppression itself was only verified at preference level (`azota_suppress_capture_callbacks=true`, toggles enabled/disabled correctly).
+- **Watcher side observations (watcher master OFF during this run)**: opening the Patches Settings sheet over the active exam triggered Azota's own warning dialog "Cảnh báo — Bạn
+  đã bị ghi nhận một lỗi do đã thoát màn hình thi quá 10 giây ..." (Đóng), and HOME → relaunch showed "Đã ghi nhận 1 lỗi khi thoát màn hình thi". Both happened with the
+  "Remove app-leave watcher" master switch OFF.
 
 ## Bugs
 
