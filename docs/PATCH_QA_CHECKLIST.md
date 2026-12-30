@@ -47,7 +47,7 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 - [ ] **Allow screenshots** — Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.
 - [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).  Build options: `gmsCoreVendorGroupId` (app.revanced, com.mgoogle, org.microg), `spoofedSignatureSha1`.
-- [ ] **Patches settings** — Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.
+- [x] **Patches settings** — Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.
 - [ ] **Remove app-leave watcher** — **Regression only.** Switch away from a practice activity, resume and verify saved progress.
 - [ ] **Spoof Firebase signing certificate** — **Regression only.** Check cold launch, normal signed-in use with a test account, cancellation and relaunch.
 

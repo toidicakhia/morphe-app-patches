@@ -69,9 +69,35 @@ Run date: 2026-12-29 UTC. Bundle 1.16.4 through Morphe Desktop 2.9.0, default se
 
 - **Allow screenshots — PARTIAL.** Outstanding: trigger a protected exam/test screen with toggles ON and OFF and compare `FLAG_SECURE` and Android 14+/15+ screenshot/recording callbacks. Needs a signed-in test account with an active test.
 - **MicroG-RE support — PARTIAL.** With MicroG-RE `7.6.2` (`app.revanced`) and `8.0.1` (`app.morphe`) installed, the Google button reached MicroG's Add Account screen and the real `accounts.google.com` sign-in page for `azt.azt`. Outstanding: enter a Google account in MicroG-RE and finish Google Sign-In back into Azota end to end; `com.mgoogle` and `org.microg` variants were only build/manifest-checked plus missing-provider behavior (no matching provider APK installed).
-- **Patches settings — PARTIAL.** Outstanding: confirm the injected "Patches Settings" row on the signed-in azota.vn Settings WebView page (only the deep-link entry point was exercised) and tap each Credits link chip.
-- **Remove app-leave watcher — PARTIAL.** Outstanding: switch away from a real practice activity and verify saved progress after resume and after background termination; only the switches, prefs and HOME/resume path were exercised.
-- **Spoof Firebase signing certificate — PARTIAL.** Outstanding: normal signed-in use with a test account (Firebase Auth/FCM/Remote Config) and cancellation/relaunch.
+- **Patches settings — PASS (9.7.2 signed in; 9.7.3 pre-login).** Injected "Cài đặt bản vá 0/1" row confirmed on the signed-in account WebView page and opens the sheet; runtime toggles, confirm prompt, language switch/persistence, clear exam logs now/startup, build-time rows and Credits rows exercised. Credits link chips were displayed; external links not opened in the browser.
+- **Remove app-leave watcher — PARTIAL.** Signed-in practice exam survived HOME → relaunch at the same question with the timer running (watcher ON and OFF showed the same visible result). Outstanding: select answers, then verify saved answers/progress after resume and after background termination, and compare with a stock/patched-off run.
+- **Spoof Firebase signing certificate — PARTIAL.** Signed-in Firebase Auth via Google on the re-signed 9.7.2 build worked (user id set, cold relaunch stayed signed in). Outstanding: FCM token/Remote Config and sign-out/sign-in cancellation flows not separately observed.
+
+## Signed-in run (9.7.2, MicroG-RE 7.6.2, Google account keviiz9122@gmail.com)
+
+After the account was added in MicroG-RE `7.6.2` (`app.revanced.android.gms`), Google Sign-In for the `app.revanced` MicroG build of 9.7.2
+completed end to end:
+
+- `azt.azt` login → Google → MicroG account picker ("Choose an account to continue to Azota Student", account Ruiz Kevin / keviiz9122@gmail.com) →
+  `AuthSignInActivity` returned a Google `idToken` → `FirebaseAuth: Notifying id token listeners about user (...)`.
+  Azota then asked "Email chưa được đăng ký. Bạn có muốn đăng ký để tiếp tục sử dụng tài khoản không?" → **Đăng ký** → notification permission Allow →
+  Azota home screen signed in as **Ruiz Kevin** ("Hôm nay cần làm", Luyện tập / Bảng điểm / Đề đã mua, bottom nav Trang chủ / Được giao / Khóa học / Bảng tin).
+  No crash/FATAL logcat entries during the signed-in session.
+- **Patches settings**: the account page (tap avatar) rendered the injected **"Cài đặt bản vá 0/1"** row below "Đăng xuất"; tapping it opened the
+  in-app Patches Settings bottom sheet (Vietnamese UI, `Cài đặt bản vá`, badge `0/1`, runtime + build-time sections). Toggling the "Remove app-leave
+  watcher" master switch (Bật), its 3 sub-switches and "Web anti-watcher JS shim", then "Tải lại trang" (reload page) worked; the sheet closed and the
+  account WebView reloaded signed in. Deep link `azotastudent://open?patches_settings=1` also opened the sheet while signed in.
+- **Remove app-leave watcher**: created a Tự luyện practice set (Toán Khối 12, Bài 1 → "Tạo 2 đề", "Thi cuối kì 1 Toán Khối 12" → "Đề ôn luyện · 10 câu ·
+  10 phút"). The exam screen opened (timer, Thí sinh: Ruiz Kevin, Câu 1..10, exit/submit buttons). With all watcher toggles ON, HOME then app relaunch
+  returned to the same exam screen at the same question with the timer still running and no crash; exit sheet said "Bài làm đã lưu vẫn được giữ lại,
+  nhưng đồng hồ làm bài vẫn tiếp tục chạy." Toggling the watcher master switch OFF and repeating HOME → relaunch showed the same visible behavior (exam
+  stayed, timer continued). No answer was selected, so "saved progress" was only partially observed (the exam session itself survived background/resume).
+- **Allow screenshots (signed-in exam)**: this 9.7.2 build has no Allow screenshots patch applied; during the practice exam `screenshot_pref.xml`
+  `is_screenshot_on=false`, the MainActivity window had **no `FLAG_SECURE`** and `adb exec-out screencap` captured the exam content successfully.
+  So Azota did not request screenshot protection on this practice exam, and the bypass effect of the Allow screenshots patch could not be distinguished
+  there (the patch's toggles and build-time card were verified on the separate 9.7.3 / 9.7.2 Allow screenshots variants earlier).
+- **Spoof Firebase signing certificate**: signed-in session ran through Firebase Auth on the re-signed APK (Firebase `SignInWithCredential` succeeded,
+  FirebaseAuth user id set); cold launch and relaunch stay signed in. FCM/Remote Config behaviour not separately inspected.
 
 ## Bugs
 
@@ -79,6 +105,12 @@ None confirmed.
 
 ## Notes
 
+- **9.7.3 Firebase API key placeholder**: the 9.7.3 XAPK base APK (SHA-256 `3e6f84fdb9b7297e13012b1cb6996f7a345d5b62a216fe3af0ef21671feb136d`,
+  the exact build the 9.7.3 fingerprints were verified against) has `google_api_key` = literal `***REMOVED***` in `resources.arsc` (and one
+  `***REMOVED***` string in `libapp.so`). On this build Google login never completes: a MITM capture of the app's own Firebase request shows
+  `POST https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyAssertion?key=***REMOVED***` answered with HTTP 400
+  `API_KEY_INVALID` (`API key not valid`). 9.7.2 (base SHA-256 `d31b28bf...`) has a real API key and Google sign-in succeeds. This is an upstream
+  APK/obfuscation artifact in the 9.7.3 sample, not patch-side, but it blocks end-to-end Google sign-in QA on 9.7.3.
 - 9.7.2 prompts to update because it is older than the current store version; Back bypasses the dialog and the patched app continues to the login page.
 - ReVanced GmsCore 0.3.13.2.250932 lacks the Identity SignIn API used by Azota (`API_DISABLED`); MicroG-RE 7.6.2 and 8.0.1 implement `IdentitySignInService` / `AssistedSignInActivity` and reach the Google sign-in page. Retest end-to-end with a real Google account in MicroG-RE.
 - Evidence screenshots/UI dumps were captured locally under `/tmp/azota-973/` and are not committed.
