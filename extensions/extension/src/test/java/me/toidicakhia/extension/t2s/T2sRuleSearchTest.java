@@ -123,6 +123,15 @@ class T2sRuleSearchTest {
     @Test
     void nullCustomListReturnsNull() {
         assertNull(T2sRuleSearch.filterCustom(null, "x"));
+        assertNull(T2sRuleSearch.filterCurrent(null));
+    }
+
+    @Test
+    void filterCurrentPassesListThroughWhenQueryIsBlank() {
+        List<Object> rules = Arrays.asList(
+                new FakeRule("alpha", "omega", null),
+                new FakeRule("beta", "delta", null));
+        assertSame(rules, T2sRuleSearch.filterCurrent(rules));
     }
 
     @Test

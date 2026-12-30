@@ -27,9 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Custom rule lists can hold thousands of rules (for example after
  * importing a large backup), and Compose reads the filtered list several times
- * per frame. The filter therefore builds a lower-cased search index once per
- * list instance and caches the last query result, so typing only scans cached
- * strings instead of reflecting over every rule on each recomposition.</p>
+ * per frame (row count, empty state, per-row divider). The filter therefore
+ * builds a lower-cased search index once per list instance and caches the last
+ * query result. Scroll-time row divider reads go through {@link #filterCurrent}
+ * with the query cached from the text field callback, so they avoid reflection
+ * and per-call normalization entirely.</p>
  */
 public final class T2sRuleSearch {
 
@@ -43,11 +45,10 @@ public final class T2sRuleSearch {
     private static volatile Method renderTextMethod;
     private static final HashMap<Integer, Object> textLambdas = new HashMap<>();
 
-    private static volatile Method liveDataGetter;
+    private static volatile String queryNeedle = "";
     private static volatile Method liveDataSetter;
     private static volatile RuleIndex customIndex;
     private static volatile FilterResult customFilter;
-    private static volatile CustomListState customState;
     private static final ConcurrentHashMap<Class<?>, Field[]> RULE_FIELDS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Field[]> ENTITY_FIELDS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Method[]> PREMADE_METHODS = new ConcurrentHashMap<>();
@@ -75,16 +76,6 @@ public final class T2sRuleSearch {
             this.source = source;
             this.query = query;
             this.result = result;
-        }
-    }
-
-    private static final class CustomListState {
-        final Object source;
-        final Object proxy;
-
-        CustomListState(Object source, Object proxy) {
-            this.source = source;
-            this.proxy = proxy;
         }
     }
 
@@ -220,12 +211,28 @@ public final class T2sRuleSearch {
         return filtered;
     }
 
-    @SuppressWarnings("unchecked")
     public static List<Object> filterCustom(List<?> rules, String query) {
         if (rules == null) {
             return null;
         }
-        String needle = normalize(query);
+        return filterCustomNormalized(rules, normalize(query));
+    }
+
+    /**
+     * Filters the custom rule list with the query cached from the last
+     * {@code onValueChange} callback. Called for every visible row's divider
+     * calculation during composition and scrolling, so it must stay free of
+     * reflection and avoid re-normalizing the query.
+     */
+    public static List<Object> filterCurrent(List<?> rules) {
+        if (rules == null) {
+            return null;
+        }
+        return filterCustomNormalized(rules, queryNeedle);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> filterCustomNormalized(List<?> rules, String needle) {
         if (needle.isEmpty()) {
             return (List<Object>) rules;
         }
@@ -265,49 +272,6 @@ public final class T2sRuleSearch {
         Field[] entityFields = entityFields(entity.getClass());
         return containsLower(readString(entityFields[0], entity), needle)
                 || containsLower(readString(entityFields[1], entity), needle);
-    }
-
-    public static Object newCustomListState(final Object originalState) {
-        CustomListState cached = customState;
-        if (cached != null && cached.source == originalState) {
-            return cached.proxy;
-        }
-        synchronized (T2sRuleSearch.class) {
-            cached = customState;
-            if (cached != null && cached.source == originalState) {
-                return cached.proxy;
-            }
-            final Method getter = originalState == null
-                    ? null
-                    : findMethod(originalState.getClass(), "getValue", new Class<?>[0]);
-            try {
-                Class<?> stateInterface = Class.forName("l.h95");
-                Object proxy = Proxy.newProxyInstance(
-                        stateInterface.getClassLoader(),
-                        new Class<?>[]{stateInterface},
-                        new InvocationHandler() {
-                            @Override
-                            public Object invoke(Object proxy, Method method, Object[] args) {
-                                if (method.getDeclaringClass() == Object.class) {
-                                    return objectMethod(proxy, method, args);
-                                }
-                                if ("getValue".equals(method.getName())) {
-                                    try {
-                                        Object list = getter == null ? null : getter.invoke(originalState);
-                                        return filterCustom((List<?>) list, currentQuery());
-                                    } catch (Throwable ignored) {
-                                        return null;
-                                    }
-                                }
-                                return null;
-                            }
-                        });
-                customState = new CustomListState(originalState, proxy);
-                return proxy;
-            } catch (Throwable t) {
-                throw new RuntimeException("T2S search: cannot create custom list state", t);
-            }
-        }
     }
 
     private static RuleIndex customIndexFor(List<?> rules) {
@@ -403,29 +367,13 @@ public final class T2sRuleSearch {
         return existing != null ? existing : methods;
     }
 
-    private static String currentQuery() {
-        try {
-            Object state = getQueryLiveData();
-            Method getter = liveDataGetter;
-            if (getter == null) {
-                getter = findMethod(state.getClass(), "getValue", new Class<?>[0]);
-                if (getter == null) {
-                    return "";
-                }
-                liveDataGetter = getter;
-            }
-            Object value = getter.invoke(state);
-            return value instanceof String ? (String) value : "";
-        } catch (Throwable ignored) {
-            return "";
-        }
-    }
-
     public static boolean hasQuery(String query) {
         return !normalize(query).isEmpty();
     }
 
     private static void setQuery(String value) {
+        String text = value == null ? "" : value;
+        queryNeedle = normalize(text);
         try {
             Object state = getQueryLiveData();
             Method setter = liveDataSetter;
@@ -437,7 +385,7 @@ public final class T2sRuleSearch {
                 setter.setAccessible(true);
                 liveDataSetter = setter;
             }
-            setter.invoke(state, value == null ? "" : value);
+            setter.invoke(state, text);
         } catch (Throwable ignored) {
         }
     }
@@ -563,7 +511,11 @@ public final class T2sRuleSearch {
     }
 
     private static String normalize(String query) {
-        return query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (query == null) {
+            return "";
+        }
+        String trimmed = query.trim();
+        return trimmed.isEmpty() ? "" : trimmed.toLowerCase(Locale.ROOT);
     }
 
     private static boolean containsLower(String text, String needle) {

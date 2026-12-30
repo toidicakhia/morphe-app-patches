@@ -9,6 +9,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -221,7 +222,8 @@ private fun patchRuleScreen() {
         throw PatchException("Expected at least two custom-list loads in Ll/rw5;->M, found ${customListLoads.size}.")
     }
     // The first two loads feed the empty check and the item lambda; the last
-    // one is wrapped below for qw5's last-row divider calculation.
+    // one stays untouched for the custom row lambda, which filters its list
+    // reference directly in patchCustomRowDivider().
     for (loadIndex in customListLoads.take(2).reversed()) {
         val checkCastIndex = (loadIndex until rw5ListMethod.implementation!!.instructions.count()).firstOrNull { index ->
             rw5ListMethod.implementation!!.instructions.elementAt(index).opcode == Opcode.CHECK_CAST &&
@@ -239,21 +241,6 @@ private fun patchRuleScreen() {
             """.trimIndent(),
         )
     }
-
-    // rw5.M(): wrap the custom-list LiveData so qw5's last-row divider calculation
-    // also sees the filtered list.
-    val qw5Construct = rw5ListMethod.requireInstructionIndex("custom row lambda construction") { _, instruction ->
-        val ref = instruction.reference as? MethodReference
-        ref != null && ref.definingClass == "Ll/qw5;" && ref.name == "<init>"
-    }
-    rw5ListMethod.addInstructions(
-        qw5Construct - 1,
-        """
-            invoke-static {v5}, $T2S_RULE_SEARCH_HELPER->newCustomListState(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v5
-            check-cast v5, Ll/h95;
-        """.trimIndent(),
-    )
 
     // rw5.M(): pass the query state to the empty-state lambda.
     val jw5Init = rw5ListMethod.requireInstructionIndex("empty-state lambda construction") { _, instruction ->
@@ -289,6 +276,40 @@ private fun patchRuleScreen() {
 
 }
 
+private fun patchCustomRowDivider() {
+    // qw5.S(): the last-row divider calculation reads the custom rule list size
+    // twice per visible row. Filter the list before each d9.m(List) call so the
+    // scroll hot path stays free of proxy and reflection overhead.
+    val method = T2sCustomRowLambdaFingerprint.matchSingle().method
+    val instructions = method.implementation?.instructions?.toList()
+        ?: throw PatchException("Ll/qw5;->S has no implementation.")
+    val inserts = mutableListOf<Pair<Int, Int>>()
+    for (index in instructions.indices) {
+        val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        if (ref?.definingClass == "Ll/d9;" && ref.name == "m" &&
+            ref.parameterTypes == listOf("Ljava/util/List;")
+        ) {
+            val previous = instructions.getOrNull(index - 1)
+            if (previous == null || previous.opcode != Opcode.CHECK_CAST) {
+                throw PatchException("Expected check-cast before Ll/d9;->m in Ll/qw5;->S.")
+            }
+            inserts += index to (previous as OneRegisterInstruction).registerA
+        }
+    }
+    if (inserts.isEmpty()) {
+        throw PatchException("Could not find divider size reads in Ll/qw5;->S.")
+    }
+    for ((index, register) in inserts.reversed()) {
+        method.addInstructions(
+            index,
+            """
+                invoke-static {v$register}, $T2S_RULE_SEARCH_HELPER->filterCurrent(Ljava/util/List;)Ljava/util/List;
+                move-result-object v$register
+            """.trimIndent(),
+        )
+    }
+}
+
 @Suppress("unused")
 val t2sSearchRulesPatch = patch(
     name = "Search rules",
@@ -308,5 +329,6 @@ val t2sSearchRulesPatch = patch(
 
         insertRuleSearchUi()
         patchRuleScreen()
+        patchCustomRowDivider()
     }
 }
