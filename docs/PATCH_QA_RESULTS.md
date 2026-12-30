@@ -70,7 +70,7 @@ Run date: 2026-12-29 UTC. Bundle 1.16.4 through Morphe Desktop 2.9.0, default se
 - **Allow screenshots — PASS.** A/B on the signed-in Lịch sử exam from https://azota.vn/de-thi/n5anym: toggles ON removed `FLAG_SECURE` from the exam window and `screencap` captured the exam; toggles OFF restored `FLAG_SECURE` and the capture was all black (see "Link run" below).
 - **MicroG-RE support — PARTIAL.** With MicroG-RE `7.6.2` (`app.revanced`) and `8.0.1` (`app.morphe`) installed, the Google button reached MicroG's Add Account screen and the real `accounts.google.com` sign-in page for `azt.azt`. Outstanding: enter a Google account in MicroG-RE and finish Google Sign-In back into Azota end to end; `com.mgoogle` and `org.microg` variants were only build/manifest-checked plus missing-provider behavior (no matching provider APK installed).
 - **Patches settings — PASS (9.7.2 signed in; 9.7.3 pre-login).** Injected "Cài đặt bản vá 0/1" row confirmed on the signed-in account WebView page and opens the sheet; runtime toggles, confirm prompt, language switch/persistence, clear exam logs now/startup, build-time rows and Credits rows exercised. Credits link chips were displayed; external links not opened in the browser.
-- **Remove app-leave watcher — PARTIAL.** Signed-in practice exam survived HOME → relaunch at the same question with the timer running (watcher ON and OFF showed the same visible result). Outstanding: select answers, then verify saved answers/progress after resume and after background termination, and compare with a stock/patched-off run.
+- **Remove app-leave watcher — PARTIAL (leave-detection bypass confirmed).** With the watcher ON and the exam page loaded after enabling it, HOME (15 s), another app (12 s), recents (12 s), notification shade (13 s) and screen lock (12 s) were not detected (no warning, `exam_log_seq` unchanged), while watcher OFF recorded a violation (+4 log entries) and showed the warning dialog; see "Leave-screen detection A/B" below. Outstanding: select answers, then verify saved answers/progress after resume and after background termination.
 - **Spoof Firebase signing certificate — PARTIAL.** Signed-in Firebase Auth via Google on the re-signed 9.7.2 build worked (user id set, cold relaunch stayed signed in). Outstanding: FCM token/Remote Config and sign-out/sign-in cancellation flows not separately observed.
 
 ## Signed-in run (9.7.2, MicroG-RE 7.6.2, Google account keviiz9122@gmail.com)
@@ -119,6 +119,31 @@ The shared exam link resolves to **"1. Đề thi thử TN THPT môn Lịch sử 
 - **Watcher side observations (watcher master OFF during this run)**: opening the Patches Settings sheet over the active exam triggered Azota's own warning dialog "Cảnh báo — Bạn
   đã bị ghi nhận một lỗi do đã thoát màn hình thi quá 10 giây ..." (Đóng), and HOME → relaunch showed "Đã ghi nhận 1 lỗi khi thoát màn hình thi". Both happened with the
   "Remove app-leave watcher" master switch OFF.
+
+## Leave-screen detection A/B (Remove app-leave watcher, exam n5anym)
+
+Tested whether Azota notices leaving the exam screen while `FlutterSharedPreferences.xml` records exam violation entries
+(`flutter.exam_log_seq_<examResultId>`) and shows its warning dialog: "Cảnh báo — Đã ghi nhận 1 lỗi khi thoát màn hình thi" / "Bạn đã bị ghi nhận một lỗi do đã thoát
+màn hình thi quá 10 giây vì một trong các lý do sau: vuốt trên xuống hoặc thu nhỏ màn hình thi".
+
+- **Watcher OFF (control):** HOME 15 s then relaunch on the first attempt (examResultId `576545968`) showed the warning dialog and raised
+  `flutter.exam_log_seq_576545968` 9 → 13 (+4); switching to Settings for 12 s later showed the warning again and raised it 16 → 20 (+4).
+- **Watcher ON but page already loaded while OFF:** toggling the watcher master on mid-exam (all 3 sub-switches already true) did not protect the already loaded page; pressing
+  Back from the Patches Settings sheet over the exam still produced the "thoát màn hình thi quá 10 giây" warning and raised the sequence 13 → 16.
+- **Watcher ON, fresh page (app restarted and a new attempt started via "Làm lại đề thi", examResultId `576583403`):** the new attempt's log key
+  `flutter.exam_log_seq_576583403` had no entries (the old attempt's key stayed at 24). With the watcher master and all sub-switches ON, none of the following produced a warning
+  dialog or a new log entry:
+  - HOME for 15 s then relaunch → exam returned at the same question with the timer still counting.
+  - Switch to the Settings app for 12 s then return to Azota.
+  - Recents/overview screen for 12 s then return.
+  - Notification shade expanded for 13 s then collapsed.
+  - Screen locked with KEYCODE_SLEEP for 12 s, unlocked and returned.
+  - Opening the Patches Settings bottom sheet over the exam and toggling Bypass FLAG_SECURE, then closing it.
+- **Same fresh attempt, watcher master OFF (control):** switching to Settings for 12 s and returning showed "Đã ghi nhận 1 lỗi khi thoát màn hình thi" and created
+  `flutter.exam_log_seq_576583403 = 4`.
+- Conclusion: with the watcher enabled on a freshly loaded exam page, leaving the exam via HOME, another app, recents, notification shade or screen lock for >10 s is **not
+detected** (no warning, no log entries); with the watcher OFF the same leave actions are detected and recorded. Note the JS shim applies at the next page load (labelled "Lần tải trang
+kế" in Patches Settings), so toggling the watcher on during an active exam does not protect the already loaded page.
 
 ## Bugs
 
