@@ -12,10 +12,11 @@ import me.toidicakhia.patches.shared.Constants.T2S_COMPATIBILITY
  * Play billing queries that would otherwise overwrite the state.
  *
  * Every Pro gate, the "Go Pro" upsell fragment on the browser screen and the
- * drawer upgrade rows read the entitlement LiveData built by Ll/jd4;->e().
- * Returning it already holding gd4$c (purchased) makes them all treat the app
- * as Pro, while stubbing the billing observer and state mutators keeps the
- * coroutine-driven purchase check from starting or resetting it.
+ * drawer upgrade rows call Ll/jd4;->getState() to observe the entitlement
+ * LiveData. Returning a LiveData already holding gd4$c (purchased) makes them
+ * all treat the app as Pro, while stubbing the billing observer and state
+ * mutators keeps the coroutine-driven purchase check from starting or
+ * resetting it.
  */
 @Suppress("unused")
 val t2sUnlockProPatch = patch(
@@ -26,19 +27,14 @@ val t2sUnlockProPatch = patch(
     compatibleWith(T2S_COMPATIBILITY)
 
     execute {
-        // Lazily build the entitlement LiveData already holding gd4$c
-        // (purchased), skipping the initial billing query coroutine.
-        T2sProStateLiveDataFingerprint.matchSingle().method.addInstructions(
+        // Return an entitlement LiveData already holding gd4$c (purchased),
+        // skipping the stock billing query coroutine.
+        T2sProStateGetStateFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                iget-object v0, p0, Ll/jd4;->g:Ll/si3;
-                if-nez v0, :build_pro_livedata
-                return-object v0
-                :build_pro_livedata
                 new-instance v0, Ll/si3;
                 sget-object v1, Ll/gd4${'$'}c;->a:Ll/gd4${'$'}c;
                 invoke-direct {v0, v1}, Ll/si3;-><init>(Ljava/lang/Object;)V
-                iput-object v0, p0, Ll/jd4;->g:Ll/si3;
                 return-object v0
             """.trimIndent(),
         )

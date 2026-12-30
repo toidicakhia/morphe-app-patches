@@ -2,11 +2,18 @@ package me.toidicakhia.patches.t2s
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
@@ -17,6 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.t2s.cloneT2sManifest
+import me.toidicakhia.patches.t2s.rewriteProcessNameLengthConstant
 import me.toidicakhia.patches.t2s.cloneT2sShortcuts
 import me.toidicakhia.patches.t2s.findHeaderAddValueRegister
 import me.toidicakhia.patches.t2s.t2sCloneAppPatch
@@ -219,6 +227,47 @@ class T2sCloneAppPatchTest {
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 9, 2, 0, 0, 0, addProp),
         )
         assertEquals(null, findHeaderAddValueRegister(unrelated))
+    }
+
+    @Test
+    fun `rewrites the App onCreate process-name length check only`() {
+        val lengthRef = ImmutableMethodReference("Ljava/lang/String;", "length", emptyList(), "I")
+        val method = ImmutableMethod(
+            "Lhesoft/T2S/App;",
+            "onCreate",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(4),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    invoke-virtual {v0}, Ljava/lang/String;->length()I
+                    move-result v0
+                    const/16 v2, 0xa
+                    if-ne v0, v2, :match
+                    const/4 v3, 0x0
+                    const/4 v3, 0x0
+                    const/4 v3, 0x0
+                    const/4 v3, 0x0
+                    const/4 v3, 0x0
+                    const/16 v1, 0xa
+                    :match
+                    return-void
+                """.trimIndent(),
+            )
+        }
+        val patched = rewriteProcessNameLengthConstant(method, originalLength = 10, cloneLength = 17)
+        val widths = method.implementation!!.instructions.toList()
+            .filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction>()
+            .filter { it.opcode == Opcode.CONST_16 }
+            .map { it.narrowLiteral }
+        assertEquals(1, patched)
+        assertEquals(listOf(17, 10), widths)
+        assertEquals(0, rewriteProcessNameLengthConstant(method, originalLength = 10, cloneLength = 17))
     }
 
     @Test

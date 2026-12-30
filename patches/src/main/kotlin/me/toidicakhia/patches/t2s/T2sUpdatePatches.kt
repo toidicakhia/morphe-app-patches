@@ -32,8 +32,10 @@ val t2sDisableInAppUpdateCheckPatch = patch(
             """.trimIndent(),
         )
 
-        // Latest-version repository check: return a failed result wrapper
-        // (Ll/lm4 wrapping Ll/lm4$a) without fetching or parsing anything.
+        // Latest-version repository check: return a failed result
+        // (Ll/lm4$a is the erased failure value of the Ll/lm4 result class,
+        // matching the suspend method's Object return type) without fetching
+        // or parsing anything.
         T2sUpdateCheckFingerprint.matchSingle().method.addInstructions(
             0,
             """
@@ -42,9 +44,7 @@ val t2sDisableInAppUpdateCheckPatch = patch(
                 const-string v2, "Update check disabled"
                 invoke-direct {v1, v2}, Ljava/lang/Exception;-><init>(Ljava/lang/String;)V
                 invoke-direct {v0, v1}, Ll/lm4${'$'}a;-><init>(Ljava/lang/Throwable;)V
-                new-instance v1, Ll/lm4;
-                invoke-direct {v1, v0}, Ll/lm4;-><init>(Ljava/lang/Object;)V
-                return-object v1
+                return-object v0
             """.trimIndent(),
         )
     }

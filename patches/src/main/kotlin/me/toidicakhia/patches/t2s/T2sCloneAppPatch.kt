@@ -8,9 +8,11 @@ import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -205,6 +207,61 @@ internal fun cloneT2sShortcuts(shortcuts: Document, packageName: String) {
     }
 }
 
+/**
+ * T2S's Application.onCreate decides whether the current process is the main
+ * app process by comparing the process name's length to the hardcoded length
+ * of the original package ("hesoft.T2S" = 10). A clone package has a
+ * different length, so the main process would take the background-process
+ * branch and skip the Hilt/Flutter engine initializer (crashing AppActivity
+ * with a null entitlement/engine). Rewrite that constant to the clone
+ * package length.
+ */
+internal fun patchCloneAppProcessNameLength(clonePackage: String) {
+    val originalLength = T2S_PACKAGE_NAME.length
+    val cloneLength = clonePackage.length
+    if (cloneLength == originalLength) return
+
+    val appClass = mutableClassDefBy("Lhesoft/T2S/App;")
+    val onCreate = appClass.methods.firstOrNull { it.name == "onCreate" }
+        ?: throw PatchException("Could not find hesoft.T2S.App.onCreate.")
+    val patched = rewriteProcessNameLengthConstant(onCreate, originalLength, cloneLength)
+    if (patched == 0) {
+        throw PatchException("Could not find T2S process-name length check in hesoft.T2S.App.onCreate.")
+    }
+}
+
+/**
+ * Rewrites the CONST_16 that compares String.length() against [originalLength]
+ * to [cloneLength], returning the number of rewritten instructions.
+ */
+internal fun rewriteProcessNameLengthConstant(
+    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
+    originalLength: Int,
+    cloneLength: Int,
+): Int {
+    val instructions = method.implementation?.instructions ?: return 0
+    var patched = 0
+    val list = instructions.toList()
+    for (index in list.indices) {
+        val instruction = list[index]
+        if (instruction.opcode != Opcode.CONST_16) continue
+        val literal = (instruction as? NarrowLiteralInstruction)?.narrowLiteral ?: continue
+        if (literal != originalLength) continue
+        val isProcessNameLengthCheck = (maxOf(0, index - 5) until index).any { earlier ->
+            val lengthCall = ((list[earlier] as? ReferenceInstruction)?.reference as? MethodReference)
+                ?: return@any false
+            lengthCall.definingClass == "Ljava/lang/String;" &&
+                lengthCall.name == "length" &&
+                lengthCall.returnType == "I"
+        }
+        if (!isProcessNameLengthCheck) continue
+        val register = (instruction as OneRegisterInstruction).registerA
+        method.replaceInstruction(index, BuilderInstruction21s(Opcode.CONST_16, register, cloneLength))
+        patched++
+    }
+    return patched
+}
+
 private fun rewriteT2sCloneStrings(clonePackage: String) {
     val replacements = t2sCloneCodeStringMap(clonePackage)
     val remaining = replacements.keys.toMutableSet()
@@ -304,5 +361,6 @@ val t2sCloneAppPatch = patch(
             cloneT2sShortcuts(shortcuts, targetPackage)
         }
         rewriteT2sCloneStrings(targetPackage)
+        patchCloneAppProcessNameLength(targetPackage)
     }
 }
