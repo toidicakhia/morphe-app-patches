@@ -17,6 +17,7 @@ class Calc991NewPatchesTest {
         calc991DisablePlayStoreUpdatesPatch,
         calc991LowerMinSdkPatch,
         calc991DisableRatePromptPatch,
+        calc991HideDrawerRateFeedbackRowsPatch,
     )
 
     @Test
@@ -43,6 +44,7 @@ class Calc991NewPatchesTest {
             calc991DisableAdSdkComponentsPatch,
             calc991RemoveAdIdPermissionsPatch,
             calc991DisableRatePromptPatch,
+            calc991HideDrawerRateFeedbackRowsPatch,
         ).forEach { patch -> assertTrue(patch.default, "Expected ${patch.name} to be enabled by default") }
 
         listOf(
@@ -61,6 +63,7 @@ class Calc991NewPatchesTest {
                 "Disable Play Store auto-updates",
                 "Lower minimum Android version",
                 "Disable rate app prompt",
+                "Hide rate and feedback rows",
             ),
             newPatches.map { it.name }.toSet(),
         )

@@ -7798,6 +7798,65 @@
       "options": []
     },
     {
+      "name": "Hide rate and feedback rows",
+      "description": "Hides the \"Rate the app\" and \"Feedback\" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide rewarded referral popups",
       "description": "Stops rewarded-referral popups from appearing. Applies after restart.",
       "default": true,
@@ -8797,7 +8856,7 @@
     },
     {
       "name": "Lower minimum Android version",
-      "description": "Lowers the Play XAPK manifest minSdkVersion from 32 (Android 12L) to 29 (Android 10), the floor of the vendor's APKCube 7.8.4.99 build. Experimental: apply to the merged XAPK output or the APKCube APKS build; stock Play config splits still declare minSdk 32 and the app has not been runtime-tested below Android 16.",
+      "description": "Lowers the Play XAPK manifest minSdkVersion from 32 (Android 12L) to 29 (Android 10), the floor of the vendor's APKCube 7.8.4.99 build. Experimental: apply to the merged XAPK output or the APKCube APKS build; stock Play config splits still declare minSdk 32. Verified installing and running on Android 11 (API 30); API 29 and 31 are untested.",
       "default": false,
       "category": null,
       "compatiblePackages": [
