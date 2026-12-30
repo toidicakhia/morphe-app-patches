@@ -20,6 +20,7 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
@@ -31,6 +32,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -46,6 +48,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {
@@ -57,6 +60,7 @@ public final class LocketVideoUpload {
     private static final long TRANSCODE_TIMEOUT_MS = 120_000L;
 
     private static final byte PICK_RESULT_MODE = 6;
+    private static final ThreadLocal<TranscodeSession> GALLERY_TRIM = new ThreadLocal<>();
 
     private static final ExecutorService UPLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "locket-video-upload");
@@ -104,12 +108,63 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from picker result");
                 return false;
             }
-            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm));
-            return true;
+            return new Handler(Looper.getMainLooper()).post(() -> openGalleryTrim(context, uri, captureVm));
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Video pick handling failed", error);
             return false;
         }
+    }
+
+    private static void openGalleryTrim(Context context, Uri uri, Object captureVm) {
+        Handler main = new Handler(Looper.getMainLooper());
+        Activity activity = LocketComposeBridge.getTrackedActivity();
+        LocketVideoTrim editor = LocketVideoTrim.show(activity, (file, range) ->
+                UPLOAD_EXECUTOR.execute(() -> buildDraft(context, null, captureVm, file, range)));
+        if (editor == null) {
+            showImportFailure(context);
+            return;
+        }
+        editor.setLoadingTask(UPLOAD_EXECUTOR.submit(() -> {
+            File file = null;
+            try {
+                file = File.createTempFile("locket-gallery-", ".mp4", context.getCacheDir());
+                copyUri(context, uri, file);
+                LocketVideoTrim.Frames frames = LocketVideoTrim.Frames.read(file);
+                File staged = file;
+                if (!main.post(() -> editor.setSource(staged, frames))) {
+                    deleteQuietly(staged);
+                }
+            } catch (Exception error) {
+                deleteQuietly(file);
+                if (Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                LocketLogger.w(TAG, "Could not open gallery video for trimming", error);
+                main.post(() -> {
+                    if (editor.dismissIfShowing()) {
+                        showImportFailure(context);
+                    }
+                });
+            }
+        }));
+    }
+
+    // Called by the stock transformer before it constructs the edited media item.
+    public static void applyGalleryTrim(Object clippingBuilder) throws ReflectiveOperationException {
+        TranscodeSession active = GALLERY_TRIM.get();
+        if (active != null) {
+            // Media3's clipping builder stores both boundaries in microseconds.
+            Class<?> type = clippingBuilder.getClass();
+            type.getField("a").setLong(clippingBuilder, active.trim.startUs);
+            type.getField("b").setLong(clippingBuilder, active.trim.endUs);
+            active.trimApplied.set(true);
+            GALLERY_TRIM.remove();
+        }
+    }
+
+    static long galleryTrimDurationMs() {
+        TranscodeSession active = GALLERY_TRIM.get();
+        return active == null ? 0L : active.trim.durationMs;
     }
 
     private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
@@ -147,6 +202,11 @@ public final class LocketVideoUpload {
     }
 
     static void buildDraft(Context context, Uri uri, Object captureVm) {
+        buildDraft(context, uri, captureVm, null, null);
+    }
+
+    private static void buildDraft(Context context, Uri uri, Object captureVm, File staged,
+            LocketVideoTrim.Range trim) {
         File draftDir = null;
         File rawVideo = null;
         File pendingVideo = null;
@@ -173,11 +233,15 @@ public final class LocketVideoUpload {
             File transcodePoster = new File(draftDir, "capture.transcode.jpg");
             pendingVideo = new File(draftDir, "capture.pending.mp4");
             pendingPoster = new File(draftDir, "capture.pending.jpg");
-            copyUri(context, uri, rawVideo);
-            long durationMs = LocketDraftReflect.probeDurationMs(rawVideo);
+            if (staged != null) {
+                moveFile(staged, rawVideo);
+            } else {
+                copyUri(context, uri, rawVideo);
+            }
+            long durationMs = trim == null ? LocketDraftReflect.probeDurationMs(rawVideo) : trim.durationMs;
 
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
-            transcodeSession = new TranscodeSession(draftDir, rawVideo, transcodeVideo, transcodePoster);
+            transcodeSession = new TranscodeSession(draftDir, rawVideo, transcodeVideo, transcodePoster, trim);
             TranscodeOutcome outcome = TranscodeOutcome.FAILED;
             try {
                 outcome = transcodeForDraft(context, captureVm, transcodeSession, durationMs, targetSize);
@@ -188,7 +252,16 @@ public final class LocketVideoUpload {
             if (outcome == TranscodeOutcome.SUCCEEDED) {
                 moveFile(transcodeVideo, pendingVideo);
                 moveFile(transcodePoster, pendingPoster);
+                if (trim != null) {
+                    long outputDurationMs = LocketDraftReflect.probeDurationMs(pendingVideo);
+                    if (outputDurationMs > 0L) {
+                        durationMs = outputDurationMs;
+                    }
+                }
             } else {
+                if (trim != null) {
+                    throw new IllegalStateException("Could not transcode the selected video range");
+                }
                 if (!transcodeStillRunning) {
                     deleteQuietly(transcodeVideo);
                     deleteQuietly(transcodePoster);
@@ -241,10 +314,14 @@ public final class LocketVideoUpload {
             } else {
                 LocketDraftReflect.deleteTreeQuietly(draftDir);
             }
-            new Handler(Looper.getMainLooper())
-                    .post(() -> Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT)
-                            .show());
+            new Handler(Looper.getMainLooper()).post(() -> showImportFailure(context));
+        } finally {
+            deleteQuietly(staged);
         }
+    }
+
+    private static void showImportFailure(Context context) {
+        Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT).show();
     }
 
     enum TranscodeOutcome {
@@ -258,17 +335,21 @@ public final class LocketVideoUpload {
         final File source;
         final File output;
         final File poster;
+        final LocketVideoTrim.Range trim;
+        final AtomicBoolean trimApplied;
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         final AtomicBoolean abandoned = new AtomicBoolean(false);
         final AtomicBoolean finished = new AtomicBoolean(false);
         final AtomicBoolean releaseSource = new AtomicBoolean(false);
         final AtomicBoolean deleteDraftOnFinish = new AtomicBoolean(false);
 
-        TranscodeSession(File draftDir, File source, File output, File poster) {
+        TranscodeSession(File draftDir, File source, File output, File poster, LocketVideoTrim.Range trim) {
             this.draftDir = draftDir;
             this.source = source;
             this.output = output;
             this.poster = poster;
+            this.trim = trim;
+            this.trimApplied = new AtomicBoolean(trim == null);
         }
 
         void finish() {
@@ -399,8 +480,16 @@ public final class LocketVideoUpload {
                 Method transcode = Class.forName("t9d")
                         .getMethod("g", File.class, File.class, File.class, int.class,
                                 boolean.class, Class.forName("fm3"));
-                Object result = transcode.invoke(transformer, session.source, session.output, session.poster,
-                        targetSize, true, adapter);
+                if (session.trim != null) {
+                    GALLERY_TRIM.set(session);
+                }
+                Object result;
+                try {
+                    result = transcode.invoke(transformer, session.source, session.output, session.poster,
+                            targetSize, true, adapter);
+                } finally {
+                    GALLERY_TRIM.remove();
+                }
                 if (result != suspended) {
                     resumed[0] = result;
                     session.finish();
@@ -436,7 +525,7 @@ public final class LocketVideoUpload {
             session.cancelled.set(true);
             cancelTranscodeJob(job, adapter, "Gallery video transcode timed out");
             if (session.finished.get()) {
-                return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+                return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
                         ? TranscodeOutcome.SUCCEEDED
                         : TranscodeOutcome.FAILED;
             }
@@ -450,7 +539,7 @@ public final class LocketVideoUpload {
             }
             cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
             LocketLogger.w(TAG, "Gallery video transcode failed", cause);
-            return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+            return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
                     ? TranscodeOutcome.SUCCEEDED
                     : TranscodeOutcome.FAILED;
         }
@@ -458,11 +547,11 @@ public final class LocketVideoUpload {
         if (value != null && !"kotlin.Unit".equals(value.getClass().getName())) {
             cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
             LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
-            return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+            return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
                     ? TranscodeOutcome.SUCCEEDED
                     : TranscodeOutcome.FAILED;
         }
-        boolean ok = session.output.isFile() && session.output.length() > 0L
+        boolean ok = session.trimApplied.get() && session.output.isFile() && session.output.length() > 0L
                 && session.poster.isFile() && session.poster.length() > 0L;
         if (ok) {
             LocketLogger.i(TAG, "Transcode finished: " + session.output.length() + " bytes");
@@ -563,6 +652,9 @@ public final class LocketVideoUpload {
             long total = 0;
             int read;
             while ((read = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("Video import cancelled");
+                }
                 total += read;
                 if (total > MAX_BYTES) {
                     throw new IllegalStateException("Video exceeds the 512 MB limit");
