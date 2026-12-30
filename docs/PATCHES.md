@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **388 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **389 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -433,6 +433,7 @@
 
 | Patch | Details |
 |---|---|
+| **Clone app** | Install T2S alongside the original with separate app data. Use a unique package name for each clone. Play Store purchases, deep links and TTS engine selection may not work as expected.<br><sub>Options: Package name, App name</sub> |
 | **Disable analytics / telemetry** | Disables Firebase Analytics event logging and Crashlytics crash reporting. |
 | **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |

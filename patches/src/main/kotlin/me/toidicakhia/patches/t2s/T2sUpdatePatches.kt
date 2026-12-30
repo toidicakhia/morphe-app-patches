@@ -66,4 +66,5 @@ val t2sDisablePlayStoreAutoUpdatesPatch = disablePlayStoreUpdatesPatch(
     packageName = "hesoft.T2S",
     mainActivityType = "Lhesoft/T2S/AppActivity;",
     helperMethodPrefix = "t2s",
+    onlyWhenPackageMatches = true,
 )
