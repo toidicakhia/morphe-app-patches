@@ -919,6 +919,14 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP (universal)",
+      "description": "Universal PairIP bypass: stubs Play licensing, signature and VM checks, restores the VM-extracted bridge methods from the embedded startup dex and bakes the captured VM strings. Opt-in; app-specific Bypass PairIP patches are preferred for supported apps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
       "name": "Bypass Play Integrity",
       "description": "Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.",
       "default": true,

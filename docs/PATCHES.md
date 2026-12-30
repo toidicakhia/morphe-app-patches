@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **359 patches** across **22 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **360 patches** across **22 apps** · back to [README](../README.md)
 
 ---
 
@@ -602,3 +602,11 @@
 | **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |
+
+---
+
+## Universal
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP (universal)** | Universal PairIP bypass: stubs Play licensing, signature and VM checks, restores the VM-extracted bridge methods from the embedded startup dex and bakes the captured VM strings. Opt-in; app-specific Bypass PairIP patches are preferred for supported apps. |
