@@ -1,0 +1,289 @@
+package me.toidicakhia.patches.t2s
+
+import app.morphe.patcher.Fingerprint
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+/**
+ * Billing/Pro entitlement manager in 13.2.5 (obfuscated to Ll/jd4;).
+ * e() lazily builds the LiveData<gd4> that every Pro gate, upsell panel and
+ * ad layout observes: gd4$c = Pro purchased, gd4$b = pending/checking,
+ * gd4$a = not purchased. Its first read launches a billing query coroutine.
+ */
+internal object T2sProStateLiveDataFingerprint : Fingerprint(
+    definingClass = "Ll/jd4;",
+    name = "e",
+    parameters = emptyList(),
+    returnType = "Ll/si3;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        // Pinned by the initial-state field reads of gd4$c and the cached
+        // LiveData field g.
+        val fields = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        }
+        fields.any { it.definingClass == "Ll/gd4\$c;" && it.name == "a" } &&
+            fields.any { it.definingClass == "Ll/jd4;" && it.name == "g" }
+    },
+)
+
+/**
+ * Billing connection observer registration (Ll/jd4;->a()V). With the Pro
+ * LiveData already holding gd4$c, this would start Google Play billing
+ * queries and later overwrite the entitlement, so the Pro patch no-ops it.
+ */
+internal object T2sProConnectBillingFingerprint : Fingerprint(
+    definingClass = "Ll/jd4;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Marks the entitlement as purchased after a verified purchase
+ * (Ll/jd4;->b(Z)V); no-oped by the Pro patch so billing callbacks cannot
+ * overwrite the forced purchased state.
+ */
+internal object T2sProSetPurchasedFingerprint : Fingerprint(
+    definingClass = "Ll/jd4;",
+    name = "b",
+    parameters = listOf("Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Sets the entitlement to pending (Ll/jd4;->c()V); no-oped by the Pro patch.
+ */
+internal object T2sProSetPendingFingerprint : Fingerprint(
+    definingClass = "Ll/jd4;",
+    name = "c",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Sets the entitlement to not purchased (Ll/jd4;->d()V); no-oped by the Pro patch.
+ */
+internal object T2sProSetNotPurchasedFingerprint : Fingerprint(
+    definingClass = "Ll/jd4;",
+    name = "d",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * File/text banner ad host in 13.2.5 (Ll/cp). Lhesoft/T2S/file/module/ADFragment
+ * overrides only i1()/k1() with the ad unit ca-app-pub-9064681363242992/9024478060;
+ * g1(ZZ) builds the AdView fragment (Ll/u) whenever the banner should be shown.
+ */
+internal object T2sFileBannerAdShowFingerprint : Fingerprint(
+    definingClass = "Ll/cp;",
+    name = "g1",
+    parameters = listOf("Z", "Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Dialog/EA banner ad host in 13.2.5 (Ll/cq). Lhesoft/T2S/typespeak/ADFragment
+ * (ca-app-pub-9064681363242992/1834177662) and Ll/e (ca-app-pub-9064681363242992/1845835668,
+ * attached by TtsEaDialog) override only i1()/k1(); cq's g1(ZZ) attaches the
+ * "IADF" ad fragment.
+ */
+internal object T2sDialogBannerAdShowFingerprint : Fingerprint(
+    definingClass = "Ll/cq;",
+    name = "g1",
+    parameters = listOf("Z", "Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics event logger (Ll/gu1;->B(String)V): logs the selected TTS engine.
+ */
+internal object T2sAnalyticsTtsEngineFingerprint : Fingerprint(
+    definingClass = "Ll/gu1;",
+    name = "B",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics event logger (Ll/gu1;->e(String,F)V): logs a TTS preference.
+ */
+internal object T2sAnalyticsPreferenceFingerprint : Fingerprint(
+    definingClass = "Ll/gu1;",
+    name = "e",
+    parameters = listOf("Ljava/lang/String;", "F"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics screen tracker (Ll/gu1;->r(Ll/n32;String;)V): forwards screens to
+ * FirebaseAnalytics.setCurrentScreen.
+ */
+internal object T2sAnalyticsScreenFingerprint : Fingerprint(
+    definingClass = "Ll/gu1;",
+    name = "r",
+    parameters = listOf("Ll/n32;", "Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics named event logger (Ll/gu1;->x(String,String,String;)V): logs
+ * purchase actions and other named events.
+ */
+internal object T2sAnalyticsNamedEventFingerprint : Fingerprint(
+    definingClass = "Ll/gu1;",
+    name = "x",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics event dispatcher (Ll/gu1;->z(Ll/im1;)V): sends the event built by f().
+ */
+internal object T2sAnalyticsDispatchEventFingerprint : Fingerprint(
+    definingClass = "Ll/gu1;",
+    name = "z",
+    parameters = listOf("Ll/im1;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Analytics event-count observer (Ll/gu1$b;->k(Object)V). Once any event has
+ * been recorded it calls setMeasurementEnabled(true), re-enabling collection
+ * even though the manifest switches default it off.
+ */
+internal object T2sAnalyticsEnableObserverFingerprint : Fingerprint(
+    definingClass = "Ll/gu1\$b;",
+    name = "k",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Crashlytics/logger wrapper (Ll/iu1, implementing Ll/ew0). The constructor
+ * installs an uncaught-exception handler that queues a "crashing" report and
+ * flips the Crashlytics collection flag on, so the analytics patch stubs it.
+ */
+internal object T2sCrashlyticsInitFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+internal object T2sCrashlyticsReportThrowableFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "b",
+    parameters = listOf("Ljava/lang/Throwable;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object T2sCrashlyticsReportThrowableInternalFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "i",
+    parameters = listOf("Ljava/lang/Throwable;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object T2sCrashlyticsLogFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "q",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object T2sCrashlyticsKeyValueFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "v",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object T2sCrashlyticsCollectionEnabledFingerprint : Fingerprint(
+    definingClass = "Ll/iu1;",
+    name = "w",
+    parameters = listOf("Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Update-available drawer row observer (Ll/hl3;->M(Object)Object). Compares
+ * the remote latest version code with the hardcoded build code (0x52e == 1326)
+ * and inflates the "update available" row into the navigation drawer.
+ */
+internal object T2sUpdateBannerObserverFingerprint : Fingerprint(
+    definingClass = "Ll/hl3;",
+    name = "M",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Ll/hv2;" && reference.name == "a"
+            } == true
+        } == true
+    },
+)
+
+/**
+ * Remote latest-version check (Ll/o72;->a(Ll/lt0;)Ljava/lang/Object; suspend).
+ * Fetches latest_version from the developer's GitHub Pages site, caches it for
+ * 7 days in noBackupFilesDir/latest_version.json and parses it into Ll/hv2.
+ */
+internal object T2sUpdateCheckFingerprint : Fingerprint(
+    definingClass = "Ll/o72;",
+    name = "a",
+    parameters = listOf("Ll/lt0;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val methods = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        }
+        methods.any { it.definingClass == "Ll/m70;" } &&
+            methods.any { it.definingClass == "Ll/yz3;" && it.name == "a" }
+    },
+)
+
+/**
+ * Firebase Installations HTTP request builder (Ll/pu1;->c(String,URL)HttpURLConnection).
+ * Computes the package signing certificate's SHA-1 hex digest and sends it as
+ * the X-Android-Cert header alongside X-Android-Package and X-Goog-Api-Key.
+ * Pinned by both the header and digest algorithm literals.
+ */
+internal object T2sFirebaseCertHeaderFingerprint : Fingerprint(
+    definingClass = "Ll/pu1;",
+    name = "c",
+    parameters = listOf("Ljava/lang/String;", "Ljava/net/URL;"),
+    returnType = "Ljava/net/HttpURLConnection;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val strings = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+        }.toSet()
+        "X-Android-Cert" in strings && "SHA1" in strings
+    },
+)

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **379 patches** across **24 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **388 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -422,6 +422,26 @@
 | **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
 | **Shopee Farm assistant** | In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). |
 | **Spoof signature** | Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install. |
+
+---
+
+<a id="t2s-text-to-voiceread-aloud-hesoftt2s"></a>
+
+## <img src="../.github/assets/apps/hesoft.T2S.png" alt="" width="24" height="24"> T2S: Text to Voice/Read Aloud (hesoft.T2S)
+
+**Supported versions:** `13.2.5`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics / telemetry** | Disables Firebase Analytics event logging and Crashlytics crash reporting. |
+| **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
+| **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
+| **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
+| **Unlock Pro** | Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts. |
 
 ---
 

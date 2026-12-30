@@ -172,6 +172,7 @@ APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
     "com.halo.wifikey.wifilocating": (
         "linksure-network-holding-pte-limited/wifi-master-key-by-wifi-com",
     ),
+    "hesoft.T2S": ("he-soft/t2s-text-to-voice-read-aloud",),
 }
 DEFAULT_FLARESOLVERR_URL = "http://localhost:8192/v1"
 _APKMIRROR_ROW_SPLIT_RE = re.compile(r'<div class="appRow\b')
