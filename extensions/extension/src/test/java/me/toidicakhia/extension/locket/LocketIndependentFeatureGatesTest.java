@@ -2,7 +2,6 @@ package me.toidicakhia.extension.locket;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
@@ -62,7 +61,7 @@ class LocketIndependentFeatureGatesTest {
         values.put("app_icon_picker", "false");
         values.put("video", "false");
         values.put("android_other_enabled", "false");
-        values.put("feature_gates", "{\"app_icon_picker\":true,\"video\":false,\"camera_theme\":false,\"future\":42}");
+        values.put("feature_gates", "{\"app_icon_picker\":\"enabled\",\"video\":\"disabled\",\"camera_theme\":\"disabled\",\"future\":42}");
         LocketRuntime.addConfigConstants(values);
         assertEquals("false", values.get("android_feature_gates_override"));
         assertEquals("false", values.get("app_icon_picker"));
@@ -73,11 +72,25 @@ class LocketIndependentFeatureGatesTest {
         assertEquals("false", values.get("video"));
         assertEquals("true", values.get("android_other_enabled"));
         JSONObject gates = new JSONObject(values.get("feature_gates"));
-        assertFalse(gates.getBoolean("app_icon_picker"));
-        assertTrue(gates.getBoolean("video"));
-        assertFalse(gates.getBoolean("camera_theme"));
+        assertEquals("disabled", gates.get("app_icon_picker"));
+        assertEquals("enabled", gates.get("video"));
+        assertEquals("disabled", gates.get("camera_theme"));
         assertEquals(42, gates.getInt("future"));
         assertFalse(gates.has("camera_roll"));
+    }
+
+    @Test
+    void cameraRollSwitchWritesNativeStringStates() throws Exception {
+        LocketSettings.markCameraRollPatchApplied();
+        for (boolean on : new boolean[] {true, false}) {
+            prefs.edit().putBoolean("locket_extra_camera_roll_gate", on).apply();
+            Map<String, String> values = new HashMap<>();
+            values.put("feature_gates", "{\"camera_roll\":\"subscriber\",\"camera_theme\":\"subscriber\"}");
+            LocketRuntime.addConfigConstants(values);
+            JSONObject gates = new JSONObject(values.get("feature_gates"));
+            assertEquals(on ? "enabled" : "disabled", gates.get("camera_roll"));
+            assertEquals("subscriber", gates.get("camera_theme"));
+        }
     }
 
     @Test
@@ -87,16 +100,16 @@ class LocketIndependentFeatureGatesTest {
         prefs.edit().putBoolean("locket_extra_unlock_gold", true)
                 .putBoolean("locket_extra_app_icon_picker", false).apply();
         Map<String, String> values = new HashMap<>();
-        values.put("feature_gates", "{\"future\":42}");
+        values.put("feature_gates", "{\"remove_ads\":\"disabled\",\"camera_theme\":\"subscriber\",\"app_icon_picker\":\"enabled\",\"future\":42}");
         LocketRuntime.addConfigConstants(values);
         assertEquals("false", values.get("android_feature_gates_override"));
         JSONObject gates = new JSONObject(values.get("feature_gates"));
         for (String key : new String[] {"camera_roll", "camera_theme", "custom_widget_frames",
                 "locket_views", "long_captions", "longer_video", "video", "profile_badge",
                 "unlimited_friends", "remove_ads"}) {
-            assertTrue(gates.getBoolean(key), key);
+            assertEquals("enabled", gates.get(key), key);
         }
-        assertFalse(gates.getBoolean("app_icon_picker"));
+        assertEquals("disabled", gates.get("app_icon_picker"));
         assertEquals(42, gates.getInt("future"));
     }
 
