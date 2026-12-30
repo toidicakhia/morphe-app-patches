@@ -272,9 +272,10 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### NetMonster
 
-`cz.mroczis.netmonster` · 5.5.0 · 3 cases
+`cz.mroczis.netmonster` · 5.5.0 · 4 cases
 
 - [x] **Bypass PairIP** — Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.
+- [x] **De-Googled Maps support** — Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps. **PASS:** NetMonster 5.5.0 patched with `mapsPackageName=org.ungoogled.android.apps.maps` (build `final-check.apk`) injects `setPackage("org.ungoogled.android.apps.maps")` at the return sites of both maps intent factories (`Luadl->oqaaz` for `google.navigation:q=` and `Luadl->uysk` for `geo:0,0?q=`) and adds `<queries><package android:name="org.ungoogled.android.apps.maps"/></queries>` to the manifest.
 - [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.
 - [x] **Unlock Premium** — Unlocks all premium features.
 
