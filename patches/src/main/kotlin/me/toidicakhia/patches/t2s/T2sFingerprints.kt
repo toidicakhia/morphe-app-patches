@@ -8,26 +8,18 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
- * Billing/Pro entitlement manager in 13.2.5 (obfuscated to Ll/jd4;).
- * e() lazily builds the LiveData<gd4> that every Pro gate, upsell panel and
- * ad layout observes: gd4$c = Pro purchased, gd4$b = pending/checking,
- * gd4$a = not purchased. Its first read launches a billing query coroutine.
+ * Billing/Pro entitlement state getter in 13.2.5 (Ll/jd4;->getState()).
+ * Every Pro gate, upsell panel and ad layout observes the LiveData<gd4>
+ * returned here: gd4$c = Pro purchased, gd4$b = pending/checking,
+ * gd4$a = not purchased. Stock getState() delegates to e(), whose first read
+ * lazily builds the LiveData and launches a billing query coroutine.
  */
-internal object T2sProStateLiveDataFingerprint : Fingerprint(
+internal object T2sProStateGetStateFingerprint : Fingerprint(
     definingClass = "Ll/jd4;",
-    name = "e",
+    name = "getState",
     parameters = emptyList(),
     returnType = "Ll/si3;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    custom = { method, _ ->
-        // Pinned by the initial-state field reads of gd4$c and the cached
-        // LiveData field g.
-        val fields = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
-            (instruction as? ReferenceInstruction)?.reference as? FieldReference
-        }
-        fields.any { it.definingClass == "Ll/gd4\$c;" && it.name == "a" } &&
-            fields.any { it.definingClass == "Ll/jd4;" && it.name == "g" }
-    },
 )
 
 /**

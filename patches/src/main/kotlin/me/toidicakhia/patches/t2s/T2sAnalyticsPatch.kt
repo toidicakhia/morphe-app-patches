@@ -2,6 +2,7 @@ package me.toidicakhia.patches.t2s
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.T2S_COMPATIBILITY
@@ -56,10 +57,18 @@ val t2sDisableAnalyticsPatch = patch(
 
         // Ll/iu1 is the Crashlytics/logger wrapper. Its constructor installs an
         // uncaught-exception handler that writes a "crashing" report and turns
-        // Crashlytics collection on; stub the constructor and the remaining
-        // forwarding methods (they return void and are never needed once
-        // collection is off, so the null F field is never dereferenced).
-        T2sCrashlyticsInitFingerprint.matchSingle().method.returnEarly()
+        // Crashlytics collection on. Keep only the superclass constructor call
+        // (required by the JVM verifier for constructors) and return before the
+        // handler and Crashlytics setup; stub the remaining forwarding methods
+        // (they return void and are never needed once collection is off, so the
+        // null F field is never dereferenced).
+        T2sCrashlyticsInitFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-direct {p0, p1}, Ll/lq6;-><init>(Landroid/content/Context;)V
+                return-void
+            """.trimIndent(),
+        )
         listOf(
             T2sCrashlyticsReportThrowableFingerprint,
             T2sCrashlyticsReportThrowableInternalFingerprint,
