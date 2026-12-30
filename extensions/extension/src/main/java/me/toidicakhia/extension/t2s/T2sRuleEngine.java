@@ -7,6 +7,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,9 +25,11 @@ import java.util.regex.Pattern;
  *
  * <ul>
  *   <li>every enabled rule matches the original text of the segment;</li>
- *   <li>at the same start position the longest match wins, regardless of the
- *       rule order (ties keep the earlier rule, matching the stock
- *       first-rule-wins behaviour for duplicate patterns);</li>
+ *   <li>the most specific match wins globally: a longer match beats a shorter
+ *       one even when the shorter one starts earlier, and on equal spans a
+ *       literal rule beats a regex rule (remaining ties keep the earlier
+ *       rule, matching the stock first-rule-wins behaviour for duplicate
+ *       patterns);</li>
  *   <li>selected matches are non-overlapping and replacements are never
  *       scanned again, so replacements cannot cascade into other rules.</li>
  * </ul>
@@ -44,21 +48,29 @@ public final class T2sRuleEngine {
     private static final ConcurrentHashMap<Class<?>, Field> LIST_FIELDS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Method> FORWARD_METHODS = new ConcurrentHashMap<>();
 
+    /**
+     * Specificity order: longer matches first, then literal rules over regex
+     * rules on the same span, then the earlier rule in the list (stock
+     * first-rule-wins for duplicate patterns), then the earlier start.
+     */
     private static final Comparator<Candidate> CANDIDATE_ORDER = new Comparator<Candidate>() {
         @Override
         public int compare(Candidate left, Candidate right) {
-            if (left.start != right.start) {
-                return left.start < right.start ? -1 : 1;
-            }
             int leftLength = left.end - left.start;
             int rightLength = right.end - right.start;
             if (leftLength != rightLength) {
                 return leftLength > rightLength ? -1 : 1;
             }
-            if (left.order == right.order) {
-                return 0;
+            if (left.literal != right.literal) {
+                return left.literal ? -1 : 1;
             }
-            return left.order < right.order ? -1 : 1;
+            if (left.order != right.order) {
+                return left.order < right.order ? -1 : 1;
+            }
+            if (left.start != right.start) {
+                return left.start < right.start ? -1 : 1;
+            }
+            return 0;
         }
     };
 
@@ -157,12 +169,13 @@ public final class T2sRuleEngine {
                 if (replacement == null) {
                     replacement = "";
                 }
+                boolean literal = (flag & 2) == 0;
                 Matcher matcher = pattern.matcher(source);
                 while (matcher.find()) {
                     int start = matcher.start();
                     int end = matcher.end();
                     if (end > start) {
-                        candidates.add(new Candidate(start, end, order, replacement));
+                        candidates.add(new Candidate(start, end, order, literal, replacement));
                     }
                 }
             } catch (Throwable ignored) {
@@ -175,16 +188,18 @@ public final class T2sRuleEngine {
             return;
         }
         Collections.sort(candidates, CANDIDATE_ORDER);
-        ArrayList<Candidate> chosen = new ArrayList<>();
-        int cursor = 0;
+        // Pick the most specific candidates first, skipping any that overlap an
+        // already selected match, then emit the selection in text order.
+        TreeMap<Integer, Candidate> selected = new TreeMap<>();
         for (int i = 0, size = candidates.size(); i < size; i++) {
             Candidate candidate = candidates.get(i);
-            if (candidate.start >= cursor) {
-                chosen.add(candidate);
-                cursor = candidate.end;
+            if (overlaps(selected, candidate.start, candidate.end)) {
+                continue;
             }
+            selected.put(candidate.start, candidate);
         }
-        if (!chosen.isEmpty()) {
+        if (!selected.isEmpty()) {
+            ArrayList<Candidate> chosen = new ArrayList<>(selected.values());
             applyReplacements(text, source, chosen, textAccess);
         }
     }
@@ -347,16 +362,27 @@ public final class T2sRuleEngine {
         return null;
     }
 
+    private static boolean overlaps(TreeMap<Integer, Candidate> selected, int start, int end) {
+        Map.Entry<Integer, Candidate> floor = selected.floorEntry(start);
+        if (floor != null && floor.getValue().end > start) {
+            return true;
+        }
+        Map.Entry<Integer, Candidate> ceiling = selected.ceilingEntry(start);
+        return ceiling != null && ceiling.getKey() < end;
+    }
+
     private static final class Candidate {
         final int start;
         final int end;
         final int order;
+        final boolean literal;
         final String replacement;
 
-        Candidate(int start, int end, int order, String replacement) {
+        Candidate(int start, int end, int order, boolean literal, String replacement) {
             this.start = start;
             this.end = end;
             this.order = order;
+            this.literal = literal;
             this.replacement = replacement;
         }
     }

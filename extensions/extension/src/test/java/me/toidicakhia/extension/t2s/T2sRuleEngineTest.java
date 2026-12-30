@@ -139,6 +139,47 @@ class T2sRuleEngineTest {
     }
 
     @Test
+    void longerMatchStartingLaterBeatsShorterMatchStartingEarlier() {
+        FakeText text = new FakeText("abcd");
+        FakeContainer container = new FakeContainer(
+                rule("ab", "X"),
+                rule("bcd", "Y"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("aY", text.toString());
+    }
+
+    @Test
+    void longerWordBeatsShorterPrefixRegardlessOfOrder() {
+        FakeText text = new FakeText("fuck");
+        FakeContainer container = new FakeContainer(
+                rule("fu", "A"),
+                rule("fuc", "B"),
+                rule("fuck", "C"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("C", text.toString());
+    }
+
+    @Test
+    void literalRuleBeatsRegexRuleOnSameSpan() {
+        FakeText text = new FakeText("fuck");
+        FakeRuleObject regexRule = new FakeRuleObject(
+                new FakeRuleData(1 | 2, "\\w+", "R"),
+                Pattern.compile("(?i)\\w+"));
+        FakeRuleObject literalRule = new FakeRuleObject(
+                new FakeRuleData(1, "fuck", "L"),
+                Pattern.compile("(?i)" + Pattern.quote("fuck")));
+        FakeContainer container = new FakeContainer(regexRule, literalRule);
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("L", text.toString());
+    }
+
+    @Test
     void earlierStartWinsWhenMatchesOverlap() {
         FakeText text = new FakeText("abc");
         FakeContainer container = new FakeContainer(

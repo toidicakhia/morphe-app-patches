@@ -35,7 +35,8 @@ private fun patchRuleDispatch() {
 val t2sFixRuleConflictsPatch = patch(
     name = "Fix text rule conflicts",
     description = "Resolves overlapping custom text rules in a single pass so the result no longer depends on rule order: " +
-        "the longest match at each position wins (earlier rule breaks ties), replacements are not re-scanned and duplicate rules run once.",
+        "the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), " +
+        "replacements are not re-scanned and duplicate rules run once.",
     default = true,
 ) {
     compatibleWith(T2S_COMPATIBILITY)
