@@ -368,3 +368,36 @@ internal object T2sRuleEditTestFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
+/**
+ * TTS engine init listener constructor (Ll/gh5$a;-><init>(Ll/gh5;Ll/dh5$a;)V).
+ * Receives the engine wrapper and the init-result callback; patched to store
+ * the callback on Ll/gh5 so the timeout watchdog can fail and tear down an
+ * engine stuck in initialization.
+ */
+internal object T2sTtsInitListenerFingerprint : Fingerprint(
+    definingClass = "Ll/gh5\$a;",
+    name = "<init>",
+    parameters = listOf("Ll/gh5;", "Ll/dh5\$a;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+/**
+ * Speech engine init watchdog callback (Ll/gj5$a;->M(Object)Object). Runs
+ * after the 5-second init timeout and invokes Ll/gj5;->o() to notify timeout
+ * listeners; patched to route through T2sTtsInit.onEngineInitTimeout.
+ */
+internal object T2sTtsInitTimeoutFingerprint : Fingerprint(
+    definingClass = "Ll/gj5\$a;",
+    name = "M",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Ll/gj5;" && reference.name == "o"
+        } == true
+    },
+)
+
