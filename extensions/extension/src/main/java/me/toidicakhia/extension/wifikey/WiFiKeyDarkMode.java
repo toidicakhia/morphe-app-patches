@@ -68,6 +68,7 @@ public final class WiFiKeyDarkMode {
     private static final WeakHashMap<View, RootState> ROOTS = new WeakHashMap<>();
     private static final WeakHashMap<ViewGroup, Boolean> HIERARCHY_TRACKED = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> ACTIVITIES = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Integer> ORIGINAL_UI_VISIBILITY = new WeakHashMap<>();
 
     private static volatile boolean installed = false;
     private static volatile boolean nightMode = false;
@@ -164,13 +165,14 @@ public final class WiFiKeyDarkMode {
                     } catch (Throwable ignored) {
                     }
                 }
+                applySystemBars();
             } else {
                 for (View root : new ArrayList<>(ROOTS.keySet())) {
                     applyTree(root);
                 }
+                applyToAllWindows();
+                applySystemBars();
             }
-            applyToAllWindows();
-            applySystemBars();
         };
         if (handler != null) {
             handler.post(update);
@@ -330,12 +332,14 @@ public final class WiFiKeyDarkMode {
                 return;
             }
             ACTIVITIES.remove(activity);
+            ORIGINAL_UI_VISIBILITY.remove(activity);
             try {
                 View decor = activity.getWindow() != null
                         ? activity.getWindow().getDecorView()
                         : null;
                 if (decor != null) {
                     ROOTS.remove(decor);
+                    clearViewStates(decor);
                 }
             } catch (Throwable ignored) {
             }
@@ -497,16 +501,38 @@ public final class WiFiKeyDarkMode {
     private static void applySystemBars(Activity activity) {
         try {
             Window window = activity.getWindow();
-            if (window == null || Build.VERSION.SDK_INT < 30) {
+            if (window == null) {
                 return;
             }
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller == null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller == null) {
+                    return;
+                }
+                int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(nightMode ? 0 : flags, flags);
                 return;
             }
-            int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(nightMode ? 0 : flags, flags);
+            if (Build.VERSION.SDK_INT >= 23) {
+                View decor = window.getDecorView();
+                if (decor == null) {
+                    return;
+                }
+                Integer original = ORIGINAL_UI_VISIBILITY.get(activity);
+                if (original == null) {
+                    original = decor.getSystemUiVisibility();
+                    ORIGINAL_UI_VISIBILITY.put(activity, original);
+                }
+                int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    lightFlags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+                int target = nightMode ? (original & ~lightFlags) : original;
+                if (decor.getSystemUiVisibility() != target) {
+                    decor.setSystemUiVisibility(target);
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -554,6 +580,23 @@ public final class WiFiKeyDarkMode {
                 int count = group.getChildCount();
                 for (int i = 0; i < count; i++) {
                     applyTree(group.getChildAt(i), depth + 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void clearViewStates(View view) {
+        if (view == null) {
+            return;
+        }
+        try {
+            VIEW_STATES.remove(view);
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                int count = group.getChildCount();
+                for (int i = 0; i < count; i++) {
+                    clearViewStates(group.getChildAt(i));
                 }
             }
         } catch (Throwable ignored) {
@@ -714,6 +757,7 @@ public final class WiFiKeyDarkMode {
                         }
                     }
                     if (changed) {
+                        state.originalSpannedText = spanned;
                         state.appliedSpannedText = builder;
                         view.setText(builder, android.widget.TextView.BufferType.SPANNABLE);
                     }
@@ -782,6 +826,7 @@ public final class WiFiKeyDarkMode {
         ColorStateList appliedImageTint;
         ColorStateList originalCompoundTint;
         ColorStateList appliedCompoundTint;
+        CharSequence originalSpannedText;
         CharSequence appliedSpannedText;
 
         void restore(View view) {
@@ -794,6 +839,9 @@ public final class WiFiKeyDarkMode {
             try {
                 if (view instanceof TextView) {
                     TextView tv = (TextView) view;
+                    if (originalSpannedText != null && tv.getText() == appliedSpannedText) {
+                        tv.setText(originalSpannedText, android.widget.TextView.BufferType.SPANNABLE);
+                    }
                     if (originalTextColors != null && sameColorStateList(tv.getTextColors(), appliedTextColors)) {
                         tv.setTextColor(originalTextColors);
                     }
@@ -920,7 +968,7 @@ public final class WiFiKeyDarkMode {
                 if (hsl[2] >= 0.55f) {
                     int tint = mapBackgroundColor(avg | 0xFF000000);
                     Drawable clone = cloneDrawable(drawable);
-                    if (clone != null) {
+                    if (clone != null && clone != drawable) {
                         try {
                             clone.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.MULTIPLY));
                             return clone;
@@ -940,7 +988,7 @@ public final class WiFiKeyDarkMode {
                 int tint = mapBackgroundColor(avg | 0xFF000000);
                 if (tint != (avg | 0xFF000000)) {
                     Drawable clone = cloneDrawable(drawable);
-                    if (clone != null) {
+                    if (clone != null && clone != drawable) {
                         try {
                             clone.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.MULTIPLY));
                             return clone;
@@ -1090,11 +1138,22 @@ public final class WiFiKeyDarkMode {
             }
         }
         if (reachable && !matchesSpec(target, witness)) {
-            int extra = target.length;
-            int[] next = new int[witness.length + extra];
+            // Only positive conditions must be present in the witness; negative
+            // conditions are satisfied by keeping their flag absent (blockers
+            // are chosen so they never introduce a flag mentioned by target).
+            int positiveCount = 0;
+            for (int condition : target) {
+                if (condition > 0) {
+                    positiveCount++;
+                }
+            }
+            int[] next = new int[witness.length + positiveCount];
             System.arraycopy(witness, 0, next, 0, witness.length);
-            for (int k = 0; k < target.length; k++) {
-                next[witness.length + k] = Math.abs(target[k]);
+            int offset = witness.length;
+            for (int condition : target) {
+                if (condition > 0) {
+                    next[offset++] = condition;
+                }
             }
             witness = next;
         }
