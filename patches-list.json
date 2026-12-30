@@ -4018,7 +4018,7 @@
     },
     {
       "name": "Disable background daemon",
-      "description": "Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive.",
+      "description": "Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive, and cancels any of those jobs left behind by an earlier installation.",
       "default": true,
       "category": null,
       "compatiblePackages": [

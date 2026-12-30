@@ -566,7 +566,7 @@
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
 | **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, and skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |
-| **Disable background daemon** | Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive. |
+| **Disable background daemon** | Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive, and cancels any of those jobs left behind by an earlier installation. |
 | **Disable in-app update check** | Skips the Play Core update check and update prompts on startup, including the AppUpdateManager listener registration and the onResume/Latest Version update-info calls. |
 | **Disable push notifications** | Drops incoming Firebase push messages, token refreshes and local random push scheduling. |
 | **Follow system dark mode** | Removes the forced light-mode override so the app follows the system dark mode setting. |
