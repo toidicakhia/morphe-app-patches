@@ -1436,6 +1436,40 @@
     },
     {
       "name": "Bypass forced updates",
+      "description": "Reports the server's forced-update and update-prompt flags as off so TV360 SmartTV never blocks on or asks about a newer release.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
       "description": "Spoofs the app version reported to VTVGo's force-update check (shows as 99.99.99) so the mandatory-update screen never blocks this build.",
       "default": false,
       "category": null,
@@ -3586,6 +3620,40 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360 SmartTV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -4073,6 +4141,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Performance collection, TV360 KPI/API-error log uploads and Bitmovin player analytics while keeping Firebase Cloud Messaging notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
             }
           ]
         }
@@ -9915,6 +10017,40 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -10206,6 +10342,40 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes Wiinvent in-stream pre-roll/mid-roll video ads, the startup welcome video ad and Wiinvent banner ad slots.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
       "default": true,
       "category": null,
@@ -10397,6 +10567,40 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove legacy storage permissions",
+      "description": "Removes the legacy READ/WRITE_EXTERNAL_STORAGE permissions. Some storage features may be affected on older Android versions.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
             }
           ]
         }
@@ -11516,6 +11720,50 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of TV360 SmartTV's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "AF4428B83277DA55A5183541CEA64029F3D704FF",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -12167,6 +12415,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
             }
           ]
         }

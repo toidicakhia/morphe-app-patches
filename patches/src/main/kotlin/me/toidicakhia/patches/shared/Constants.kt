@@ -583,4 +583,28 @@ object Constants {
             )
         )
     )
+
+    // TV360 SmartTV 6.5 (version code 653), distributed as an APKM bundle with a
+    // base APK plus arm64-v8a/armeabi-v7a and density splits (Android 6.0+,
+    // Android TV/leanback). All fingerprints were verified against this exact
+    // build (base APK SHA-256
+    // 7fe1006e3732d7cb44cf689fe1ab73ae4cdeafd0cce2eec51ea8ee02c6d00344).
+    val TV360_SMARTTV_COMPATIBILITY = Compatibility(
+        name = "TV360 SmartTV",
+        packageName = "com.viettel.tv360.tv",
+        apkFileType = ApkFileType.APKM,
+        formFactor = FormFactor.TV,
+        appIconColor = 0xEC2C28,
+        signatures = setOf(
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "6.5",
+                versionCode = 653,
+                minSdk = 23,
+                description = "Requires Android 6.0+."
+            )
+        )
+    )
 }

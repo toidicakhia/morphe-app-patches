@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **371 patches** across **23 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **379 patches** across **24 apps** · back to [README](../README.md)
 
 ---
 
@@ -476,6 +476,25 @@
 | **Remove ads** | Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads. |
 | **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection. |
+
+---
+
+<a id="tv360-smarttv-android-tv-comvietteltv360tv"></a>
+
+## <img src="../.github/assets/apps/com.viettel.tv360.tv.png" alt="" width="24" height="24"> TV360 SmartTV (Android TV) (com.viettel.tv360.tv)
+
+**Supported versions:** `6.5` (Requires Android 6.0+.)
+
+| Patch | Details |
+|---|---|
+| **Bypass forced updates** | Reports the server's forced-update and update-prompt flags as off so TV360 SmartTV never blocks on or asks about a newer release. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Performance collection, TV360 KPI/API-error log uploads and Bitmovin player analytics while keeping Firebase Cloud Messaging notifications. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360 SmartTV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
+| **Remove ads** | Removes Wiinvent in-stream pre-roll/mid-roll video ads, the startup welcome video ad and Wiinvent banner ad slots. |
+| **Remove legacy storage permissions** | Removes the legacy READ/WRITE_EXTERNAL_STORAGE permissions. Some storage features may be affected on older Android versions. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection. |
 
 ---
