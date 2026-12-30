@@ -341,3 +341,17 @@ internal object T2sCustomRowLambdaFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
+
+/**
+ * Rule-container dispatcher (Ll/sx5;->l(Ll/ja4;)V). The base class of the
+ * custom-rule container (Ll/hg6) and the two built-in containers (Ll/dn2,
+ * Ll/o84); patched to route custom rules through T2sRuleEngine.
+ */
+internal object T2sRuleContainerDispatchFingerprint : Fingerprint(
+    definingClass = "Ll/sx5;",
+    name = "l",
+    parameters = listOf("Ll/ja4;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+

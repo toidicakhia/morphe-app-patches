@@ -1,0 +1,216 @@
+package me.toidicakhia.extension.t2s;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+class T2sRuleEngineTest {
+
+    static final class FakeRuleData {
+        final int b;
+        final String c;
+        final String d;
+
+        FakeRuleData(int flag, String match, String replace) {
+            this.b = flag;
+            this.c = match;
+            this.d = replace;
+        }
+    }
+
+    static final class FakeRuleObject {
+        final FakeRuleData D;
+        final Pattern E;
+
+        FakeRuleObject(FakeRuleData data, Pattern pattern) {
+            this.D = data;
+            this.E = pattern;
+        }
+    }
+
+    static final class FakeContainer {
+        final List<FakeRuleObject> D;
+
+        FakeContainer(FakeRuleObject... rules) {
+            this.D = new ArrayList<>(Arrays.asList(rules));
+        }
+    }
+
+    static final class FakeText {
+        CharSequence D;
+        StringBuilder G;
+        int[] H;
+        boolean E = true;
+        boolean F = true;
+
+        FakeText(String value) {
+            this.D = value;
+        }
+
+        @Override
+        public String toString() {
+            return E ? D.toString() : G.toString();
+        }
+    }
+
+    static final class FakeLeaf {
+        int calls;
+
+        public void l(Object text) {
+            calls++;
+        }
+    }
+
+    static final class FakeLeafContainer {
+        final List<FakeLeaf> D;
+
+        FakeLeafContainer(FakeLeaf... leaves) {
+            this.D = new ArrayList<>(Arrays.asList(leaves));
+        }
+    }
+
+    private static FakeRuleObject rule(String match, String replacement) {
+        return rule(match, replacement, 1, Pattern.compile(match));
+    }
+
+    private static FakeRuleObject rule(String match, String replacement, int flag) {
+        return rule(match, replacement, flag, Pattern.compile(match));
+    }
+
+    private static FakeRuleObject rule(String match, String replacement, int flag, Pattern pattern) {
+        return new FakeRuleObject(new FakeRuleData(flag, match, replacement), pattern);
+    }
+
+    @Test
+    void longestMatchWinsOverEarlierRuleOrder() {
+        FakeText text = new FakeText("category cat");
+        FakeContainer container = new FakeContainer(
+                rule("cat", "dog"),
+                rule("category", "animal"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("animal dog", text.toString());
+        assertFalse(text.E);
+        assertFalse(text.F);
+    }
+
+    @Test
+    void replacementsAreNotRescannedByLaterRules() {
+        FakeText text = new FakeText("foo bar");
+        FakeContainer container = new FakeContainer(
+                rule("foo", "bar"),
+                rule("bar", "baz"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("bar baz", text.toString());
+    }
+
+    @Test
+    void identicalPatternsKeepFirstRule() {
+        FakeText text = new FakeText("hello");
+        FakeContainer container = new FakeContainer(
+                rule("hello", "first"),
+                rule("hello", "second"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("first", text.toString());
+    }
+
+    @Test
+    void disabledRulesAreSkipped() {
+        FakeText text = new FakeText("cat");
+        FakeContainer container = new FakeContainer(
+                rule("cat", "dog", 0),
+                rule("cat", "kitten", 1));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("kitten", text.toString());
+    }
+
+    @Test
+    void earlierStartWinsWhenMatchesOverlap() {
+        FakeText text = new FakeText("abc");
+        FakeContainer container = new FakeContainer(
+                rule("ab", "X"),
+                rule("bc", "Y"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("Xc", text.toString());
+    }
+
+    @Test
+    void regexLongerMatchWinsAndAdjacentMatchesBothApply() {
+        FakeText text = new FakeText("foo bar baz");
+        FakeContainer container = new FakeContainer(
+                rule("\\bfoo\\b", "short"),
+                rule("\\bfoo bar\\b", "long"),
+                rule("baz", "qux"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("long qux", text.toString());
+    }
+
+    @Test
+    void maintainsIndexMapForInsertions() {
+        FakeText text = new FakeText("abc");
+        FakeContainer container = new FakeContainer(rule("b", "XY"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("aXYc", text.toString());
+        assertEquals('a', text.G.charAt(0));
+        assertEquals(0, text.H[0]);
+        assertEquals(-1, text.H[1]);
+        assertEquals(-1, text.H[2]);
+        assertEquals(2, text.H[3]);
+    }
+
+    @Test
+    void maintainsIndexMapForDeletions() {
+        FakeText text = new FakeText("abcd");
+        FakeContainer container = new FakeContainer(rule("bc", ""));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("ad", text.toString());
+        assertEquals(0, text.H[0]);
+        assertEquals(3, text.H[1]);
+    }
+
+    @Test
+    void leavesTextUntouchedWhenNothingMatches() {
+        FakeText text = new FakeText("abc");
+        FakeContainer container = new FakeContainer(rule("zzz", "x"));
+
+        T2sRuleEngine.applyContainer(container, text);
+
+        assertEquals("abc", text.toString());
+        assertTrue(text.E);
+        assertTrue(text.F);
+    }
+
+    @Test
+    void nonCustomContainersKeepSequentialDispatch() {
+        FakeLeaf first = new FakeLeaf();
+        FakeLeaf second = new FakeLeaf();
+        FakeText text = new FakeText("abc");
+
+        T2sRuleEngine.applyContainer(new FakeLeafContainer(first, second), text);
+
+        assertEquals(1, first.calls);
+        assertEquals(1, second.calls);
+    }
+}

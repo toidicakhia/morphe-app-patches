@@ -6429,6 +6429,40 @@
       "options": []
     },
     {
+      "name": "Fix text rule conflicts",
+      "description": "Resolves overlapping custom text rules in a single pass so the result no longer depends on rule order: the longest match at each position wins (earlier rule breaks ties), replacements are not re-scanned and duplicate rules run once.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Flashlight toggle",
       "description": "Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default).",
       "default": false,
