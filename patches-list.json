@@ -3082,6 +3082,51 @@
       ]
     },
     {
+      "name": "De-Googled Maps support",
+      "description": "Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A995B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 289,
+                "ARMEABI_V7A": 289,
+                "X86_64": 289,
+                "X86": 289
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Requires Android 12L+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsPackageName",
+          "title": "Maps package",
+          "description": "The de-Googled Maps clone package NetMonster should use in place of stock Google Maps.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "org.ungoogled.android.apps.maps.microg",
+          "values": {
+            "microG Maps (org.ungoogled.android.apps.maps.microg)": "org.ungoogled.android.apps.maps.microg",
+            "Ungoogled Maps (org.ungoogled.android.apps.maps)": "org.ungoogled.android.apps.maps"
+          }
+        }
+      ]
+    },
+    {
       "name": "Default quick reaction",
       "description": "Chooses which emoji appears first in the quick-reaction row. Applies after restart.",
       "default": false,
