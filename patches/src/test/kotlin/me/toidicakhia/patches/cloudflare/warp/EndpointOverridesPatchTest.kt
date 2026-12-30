@@ -33,6 +33,12 @@ class EndpointOverridesPatchTest {
         assertNull(warpHostPort("https://example.com"))
         assertNull(warpHostPort("example.com:70000"))
         assertEquals("example.com", dohHost("https://example.com/dns-query"))
-        assertEquals("", dohHost(""))
+        assertEquals("example.com:8443", dohHost("https://example.com:8443/"))
+        assertNull(dohHost("https://example.com/custom"))
+        assertNull(dohHost("https://example.com/dns-query?tenant=x"))
+        assertNull(dohHost("https://user@example.com/dns-query"))
+        assertNull(dohHost("https://example.com:70000"))
+        assertFalse(validateApiUrl("https://example.com:"))
+        assertFalse(validateApiUrl("https://user@example.com"))
     }
 }

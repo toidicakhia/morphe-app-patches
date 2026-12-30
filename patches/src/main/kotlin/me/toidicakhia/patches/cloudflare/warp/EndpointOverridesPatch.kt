@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.textOption
+import java.net.URI
 
 private const val PATCH = "Endpoint overrides"
 private const val WARP_ENDPOINT_KEY = "warpEndpoint"
@@ -26,9 +27,18 @@ internal fun validateUrl(value: String?): Boolean {
         url.none { it.isWhitespace() || it == '"' || it == '\\' }
 }
 
+private fun httpsEndpoint(value: String?): URI? {
+    if (!validateUrl(value)) return null
+    val uri = runCatching { URI(value!!.trim()).parseServerAuthority() }.getOrNull() ?: return null
+    return uri.takeIf {
+        it.host != null && it.rawUserInfo == null && it.rawQuery == null && it.rawFragment == null &&
+            !it.rawAuthority.endsWith(':') && (it.port == -1 || it.port in 1..65535)
+    }
+}
+
 /** The app's request paths are absolute, so a path in the base URL would be dropped. */
 internal fun validateApiUrl(value: String?): Boolean =
-    validateUrl(value) && value!!.trim().trimEnd('/').removePrefix("https://").none { it in "/?#" }
+    httpsEndpoint(value)?.rawPath in listOf("", "/")
 
 /** `host:port`, the form the tunnel reads; an https:// prefix is accepted. */
 internal fun warpHostPort(value: String?): String? {
@@ -38,8 +48,8 @@ internal fun warpHostPort(value: String?): String? {
 }
 
 /** Host without the scheme and "/dns-query", both of which the app adds itself. */
-internal fun dohHost(url: String): String =
-    url.trim().removePrefix("https://").trimEnd('/').removeSuffix("/dns-query")
+internal fun dohHost(url: String): String? =
+    httpsEndpoint(url)?.takeIf { it.rawPath in listOf("", "/", "/dns-query") }?.rawAuthority
 
 @Suppress("unused")
 val endpointOverridesPatch = patch(
@@ -62,9 +72,9 @@ val endpointOverridesPatch = patch(
         key = DOH_ENDPOINT_KEY,
         default = "",
         title = "DoH endpoint override",
-        description = "Optional https:// endpoint written to AppConfiguration.override_doh_endpoint. Blank leaves the server value.",
+        description = "Optional HTTPS resolver host and port, with optional /dns-query. A configured Custom DNS resolver host takes precedence. Blank leaves the server value.",
         fallback = "",
-        validator = { it == null || it.isBlank() || validateUrl(it) },
+        validator = { it == null || it.isBlank() || dohHost(it) != null },
     )
     val apiEndpoint by textOption(
         key = API_ENDPOINT_KEY,
@@ -78,7 +88,8 @@ val endpointOverridesPatch = patch(
     execute {
         val warpUrl = if (warpEndpoint.isBlank()) "" else warpHostPort(warpEndpoint)
             ?: throw PatchException("$PATCH: the WARP endpoint must be host:port")
-        val dohUrl = dohHost(dohEndpoint)
+        val dohUrl = if (dohEndpoint.isBlank()) "" else dohHost(dohEndpoint)
+            ?: throw PatchException("$PATCH: the DoH endpoint must use HTTPS and no path other than /dns-query")
         val apiUrl = apiEndpoint.trim().trimEnd('/')
         if (!validateApiUrl(apiUrl)) {
             throw PatchException("$PATCH: the API base URL must be https:// without a path")

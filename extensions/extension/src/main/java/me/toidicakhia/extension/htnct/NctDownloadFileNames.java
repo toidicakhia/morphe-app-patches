@@ -40,11 +40,12 @@ public final class NctDownloadFileNames {
 
         StringBuilder name = new StringBuilder(cleanTitle);
         appendPart(name, artist);
-        appendPart(name, formatQuality(quality));
-        String stem = stripTrailingSeparators(name.toString());
+        String cleanQuality = formatQuality(quality);
         String cleanId = sanitizePart(id);
-        String suffix = cleanId.isEmpty() ? extension : " [" + cleanId + "]" + extension;
-        return trimToMaxBytes(stem, MAX_FILENAME_BYTES - utf8Length(suffix)) + suffix;
+        String suffix = (cleanQuality.isEmpty() ? "" : " - " + cleanQuality)
+                + (cleanId.isEmpty() ? "" : " [" + cleanId + "]") + extension;
+        int stemBudget = MAX_FILENAME_BYTES - utf8Length(suffix);
+        return stemBudget < 4 ? fallback : trimToMaxBytes(name.toString(), stemBudget) + suffix;
     }
 
     private static int utf8Length(String value) {

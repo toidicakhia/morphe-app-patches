@@ -37,6 +37,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -72,6 +73,7 @@ public final class LocketVideoUpload {
 
     /** The pick being handed back to Locket as an ordinary photo. Main thread only. */
     private static Object photoPick;
+    private static final WeakHashMap<Object, Object> LATEST_PICKS = new WeakHashMap<>();
 
     private LocketVideoUpload() {}
 
@@ -99,16 +101,20 @@ public final class LocketVideoUpload {
 
             }
             LocketLogger.d(TAG, "Gallery pick result type=" + type + " uri=" + uri);
-            if (type == null || !type.startsWith("video/")) {
-                return handleMotionPhoto(context, uri, dispatcher);
-            }
             Object captureVm = findCaptureViewModel(dispatcher);
             if (captureVm == null) {
                 LocketLogger.w(TAG, "No capture view-model reachable from picker result");
                 return false;
             }
+            Object pick = new Object();
+            synchronized (LATEST_PICKS) {
+                LATEST_PICKS.put(captureVm, pick);
+            }
+            if (type == null || !type.startsWith("video/")) {
+                return handleMotionPhoto(context, uri, dispatcher, captureVm, pick);
+            }
             Object[] before = LocketDraftReflect.currentCapture(captureVm);
-            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm, before));
+            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm, before, pick, false));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Video pick handling failed", error);
@@ -116,7 +122,7 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
+    private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher, Object captureVm, Object pick) {
         try {
             if (!LocketSettings.sendsMotionPhotosAsVideo()) {
                 return false;
@@ -136,15 +142,10 @@ public final class LocketVideoUpload {
             if (declaredLength == -2) {
                 return false;
             }
-            Object captureVm = findCaptureViewModel(dispatcher);
-            if (captureVm == null) {
-                LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
-                return false;
-            }
             Object[] before = LocketDraftReflect.currentCapture(captureVm);
             MOTION_PHOTO_EXECUTOR.execute(() -> {
-                if (!LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength, before)) {
-                    new Handler(Looper.getMainLooper()).post(() -> openAsPhoto(dispatcher, uri, captureVm, before));
+                if (!LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength, before, pick)) {
+                    new Handler(Looper.getMainLooper()).post(() -> openAsPhoto(dispatcher, uri, captureVm, before, pick));
                 }
             });
             return true;
@@ -155,13 +156,16 @@ public final class LocketVideoUpload {
     }
 
     /** Repeats the picker callback, this time letting Locket handle the photo itself. */
-    private static void openAsPhoto(Object dispatcher, Uri uri, Object captureVm, Object[] before) {
+    private static void openAsPhoto(Object dispatcher, Uri uri, Object captureVm, Object[] before, Object pick) {
         try {
-            if (LocketDraftReflect.hasNewerCapture(before, LocketDraftReflect.currentCapture(captureVm))) {
+            if (!isLatest(captureVm, pick)
+                    || LocketDraftReflect.hasNewerCapture(before, LocketDraftReflect.currentCapture(captureVm))) {
                 return;
             }
             photoPick = uri;
-            dispatcher.getClass().getMethod("e", Object.class).invoke(dispatcher, uri);
+            Method callback = dispatcher.getClass().getMethod("e", Object.class);
+            callback.setAccessible(true);
+            callback.invoke(dispatcher, uri);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not open the still photo", error);
         } finally {
@@ -169,7 +173,17 @@ public final class LocketVideoUpload {
         }
     }
 
-    static void buildDraft(Context context, Uri uri, Object captureVm, Object[] before) {
+    private static boolean isLatest(Object captureVm, Object pick) {
+        synchronized (LATEST_PICKS) {
+            return LATEST_PICKS.get(captureVm) == pick;
+        }
+    }
+
+    static boolean buildDraft(Context context, Uri uri, Object captureVm, Object[] before, Object pick,
+            boolean fallBackToPhoto) {
+        if (!isLatest(captureVm, pick)) {
+            return false;
+        }
         File draftDir = null;
         File rawVideo = null;
         File pendingVideo = null;
@@ -246,7 +260,12 @@ public final class LocketVideoUpload {
             Bitmap preview = LocketDraftController.decodePreviewBitmap(finalizedImage,
                     LocketDraftController.MAX_PREVIEW_EDGE_PX);
             try {
-                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs, before);
+                synchronized (LATEST_PICKS) {
+                    if (!isLatest(captureVm, pick)) {
+                        throw new IllegalStateException("A newer gallery pick is pending");
+                    }
+                    LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs, before);
+                }
             } catch (Throwable installError) {
                 if (preview != null && !preview.isRecycled()) {
                     preview.recycle();
@@ -254,6 +273,7 @@ public final class LocketVideoUpload {
                 throw installError;
             }
             LocketLogger.i(TAG, "Gallery video installed as draft");
+            return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Gallery video draft failed", error);
             if (transcodeStillRunning && transcodeSession != null) {
@@ -264,9 +284,14 @@ public final class LocketVideoUpload {
             } else {
                 LocketDraftReflect.deleteTreeQuietly(draftDir);
             }
-            new Handler(Looper.getMainLooper())
-                    .post(() -> Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT)
-                            .show());
+            if (!fallBackToPhoto && isLatest(captureVm, pick)) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (isLatest(captureVm, pick)) {
+                        Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+            return false;
         }
     }
 

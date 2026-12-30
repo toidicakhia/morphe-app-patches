@@ -16,6 +16,17 @@ class NctDownloadFileNamesTest {
     }
 
     @Test
+    void qualityKeepsCopiesOfTheSameTrackApartAtTheByteLimit() {
+        String title = repeat("界", 80);
+        String low = NctDownloadFileNames.forSong("track.mp3", title, "A", "128", "abcdef");
+        String high = NctDownloadFileNames.forSong("track.mp3", title, "A", "320", "abcdef");
+        assertTrue(low.endsWith(" - 128kbps [abcdef].mp3"));
+        assertTrue(high.endsWith(" - 320kbps [abcdef].mp3"));
+        assertTrue(low.getBytes(StandardCharsets.UTF_8).length <= 255);
+        assertTrue(high.getBytes(StandardCharsets.UTF_8).length <= 255);
+    }
+
+    @Test
     void trackIdKeepsEqualSongsApartEvenWhenTrimmed() {
         assertEquals("Song - Artist - 320kbps [k1].mp3",
                 NctDownloadFileNames.forSong("a.mp3", "Song", "Artist", "320", "k1"));

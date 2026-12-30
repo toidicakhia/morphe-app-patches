@@ -105,6 +105,10 @@ public final class ShopeeFarmDailyPolicy {
         return missed ? now : next(now, hour, minute, zone);
     }
 
+    static boolean isDeliveryDue(long now, long planned, TimeZone zone) {
+        return planned > 0 && planned <= now && day(now, zone).equals(day(planned, zone));
+    }
+
     private static TimeZone effectiveZone(TimeZone zone) {
         return zone != null ? zone : ZONE;
     }

@@ -200,8 +200,8 @@ public class ShopeeFarmActivity extends Activity {
                 p.getInt(minuteKey, 0),
                 zone
         );
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
         p.edit().putLong(plannedKey(action), triggerAt).apply();
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
     }
 
     /** The time of the alarm that is set and not delivered yet. */
@@ -242,8 +242,11 @@ public class ShopeeFarmActivity extends Activity {
         if (!isAuto && !isReminder) return;
 
         SharedPreferences p = prefs(context);
+        long planned = p.getLong(plannedKey(action), 0L);
+        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
         p.edit().remove(plannedKey(action)).apply();
-        if (isAuto ? !p.getBoolean("autoDaily", false) : !p.getBoolean("reminder", false)) {
+        if (!ShopeeFarmDailyPolicy.isDeliveryDue(System.currentTimeMillis(), planned, zone)
+                || (isAuto ? !p.getBoolean("autoDaily", false) : !p.getBoolean("reminder", false))) {
             rescheduleSingle(context, isAuto);
             return;
         }

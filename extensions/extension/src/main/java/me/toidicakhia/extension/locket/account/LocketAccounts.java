@@ -62,7 +62,14 @@ public final class LocketAccounts {
         try {
             // A direct file check only: the app's preferences must not be loaded before the switch.
             LocketAccountFiles files = new LocketAccountFiles(new File(base.getApplicationInfo().dataDir));
-            if (files.hasPending() && files.applyPending()) {
+            if (files.hasPending() && files.applyPending(friends -> {
+                if (!LocketPreferences.getForWrite(base).edit()
+                        .putString(LocketSettings.WIDGET_FRIEND_IDS.key(), friends)
+                        .putBoolean(LocketSettings.WIDGET_FRIENDS_CHANGED.key(), true)
+                        .commit()) {
+                    throw new IllegalStateException("Could not restore widget friends");
+                }
+            })) {
                 Log.i(TAG, "Account switched");
             }
         } catch (Throwable error) {
@@ -390,21 +397,17 @@ public final class LocketAccounts {
                 // The push token belongs to this login: without it only the active account notifies.
                 dropPushToken();
                 LocketAccountFiles files = files(activity);
-                String friends;
                 synchronized (INDEX_LOCK) {
                     JSONObject index = files.index();
                     JSONObject target = id == null ? unused(index) : find(index, id);
                     if (target == null) {
                         throw new IllegalStateException("Account no longer exists");
                     }
-                    friends = swapWidgetFriends(find(index, index.getString("active")), target,
+                    String friends = swapWidgetFriends(find(index, index.getString("active")), target,
                             LocketSettings.WIDGET_FRIEND_IDS.get());
                     files.saveIndex(index);
-                    files.requestSwitch(index.getString("active"), target.getString("id"));
+                    files.requestSwitch(index.getString("active"), target.getString("id"), friends);
                 }
-                LocketSettings.WIDGET_FRIEND_IDS.set(activity, friends);
-                LocketSettings.WIDGET_FRIENDS_CHANGED.set(activity, true);
-                LocketPreferences.flush(activity);
                 onMain(() -> restart(activity, start));
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not switch accounts", error);

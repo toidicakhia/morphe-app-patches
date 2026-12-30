@@ -385,6 +385,16 @@ class ShopeeFarmPolicyTest {
     }
 
     @Test
+    void reminderDeliveryRejectsStaleEarlyAndDuplicateAlarms() {
+        java.util.TimeZone zone = ShopeeFarmDailyPolicy.ZONE;
+        long planned = vnMillis(2026, 12, 20, 23, 58, 0);
+        assertTrue(ShopeeFarmDailyPolicy.isDeliveryDue(planned + 60_000, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned - 1, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned + 120_000, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned, 0L, zone));
+    }
+
+    @Test
     void missedReminderIsDeliveredOnceOnTheSameDay() {
         java.util.TimeZone zone = ShopeeFarmDailyPolicy.ZONE;
         long due = vnMillis(2026, 12, 20, 9, 0, 0);

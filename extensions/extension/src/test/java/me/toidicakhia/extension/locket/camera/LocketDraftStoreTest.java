@@ -648,6 +648,50 @@ class LocketDraftStoreTest {
     }
 
     @Test
+    void incompleteVideoRecordsKeepSurvivingMediaAfterSaveAndRestart(@TempDir Path tempDir)
+            throws Exception {
+        Path store = Files.createDirectory(tempDir.resolve("store"));
+        File source = Files.write(tempDir.resolve("photo.jpg"), new byte[] {1}).toFile();
+        Path poster = Files.write(store.resolve("surviving-poster.jpg"), new byte[] {2});
+        Path video = Files.write(store.resolve("surviving-video.mp4"), new byte[] {3});
+        String incomplete = "[{\"id\":\"no-video\",\"mediaType\":\"video\","
+                + "\"imageFileName\":\"surviving-poster.jpg\",\"videoFileName\":\"missing.mp4\"},"
+                + "{\"id\":\"no-poster\",\"mediaType\":\"video\","
+                + "\"imageFileName\":\"missing.jpg\",\"videoFileName\":\"surviving-video.mp4\"}]";
+        Files.write(store.resolve("drafts.json"), incomplete.getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(store.toFile());
+        assertNotNull(LocketDraftStore.saveFilesSync(source, null, 0L, "new draft"));
+        LocketDraftStore.initDir(store.toFile());
+        assertEquals(1, LocketDraftStore.listDrafts().size());
+        assertTrue(Files.isRegularFile(poster));
+        assertTrue(Files.isRegularFile(video));
+    }
+
+    @Test
+    void failedRecoveryCopyLeavesOriginalIndexAndCanBeRetried(@TempDir Path tempDir)
+            throws Exception {
+        Path store = Files.createDirectory(tempDir.resolve("store"));
+        File source = Files.write(tempDir.resolve("photo.jpg"), new byte[] {1}).toFile();
+        byte[] original = "{incomplete".getBytes(StandardCharsets.UTF_8);
+        Path index = Files.write(store.resolve("drafts.json"), original);
+        Path blockedBackup = Files.createDirectory(store.resolve("drafts.json.broken"));
+        Path blocker = Files.write(blockedBackup.resolve("blocker"), new byte[] {2});
+
+        LocketDraftStore.initDir(store.toFile());
+        assertNull(LocketDraftStore.saveFilesSync(source, null, 0L, "new draft"));
+        assertArrayEquals(original, Files.readAllBytes(index));
+        assertTrue(LocketDraftStore.listDrafts().isEmpty());
+
+        Files.delete(blocker);
+        Files.delete(blockedBackup);
+        LocketDraftStore.DraftRecord saved = LocketDraftStore.saveFilesSync(source, null, 0L, "new draft");
+        assertNotNull(saved);
+        LocketDraftStore.initDir(store.toFile());
+        assertEquals(saved.id, LocketDraftStore.listDrafts().get(0).id);
+    }
+
+    @Test
     void testCorruptIndexPreservesExistingMediaFiles(@TempDir Path tempDir) throws Exception {
         File storeDir = tempDir.resolve("store").toFile();
         File srcDir = tempDir.resolve("src").toFile();
