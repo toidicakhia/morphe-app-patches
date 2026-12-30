@@ -546,7 +546,7 @@ public final class T2sRuleEngine {
                 }
             }
             if (flagsDiffer) {
-                addConflict(conflicts, seen, "Regex rule " + quote(group.get(0).match)
+                addConflict(conflicts, seen, "Regex rule " + quote("/" + group.get(0).match + "/")
                         + " is repeated with different Match case settings");
             }
         }
@@ -614,8 +614,8 @@ public final class T2sRuleEngine {
         HashSet<String> added = new HashSet<>(relevant);
         for (int i = 0, size = selection.overlaps.size(); i < size; i++) {
             Overlap overlap = selection.overlaps.get(i);
-            String message = "On this text: " + quote(display(overlap.winner))
-                    + " wins over " + quote(display(overlap.loser))
+            String message = "On this text: " + overlapLabel(overlap.winner, overlap.loser)
+                    + " wins over " + overlapLabel(overlap.loser, overlap.winner)
                     + " at [" + overlap.loser.start + '-' + overlap.loser.end + "]";
             if (added.add(message)) {
                 relevant.add(message);
@@ -673,6 +673,20 @@ public final class T2sRuleEngine {
 
     private static String display(Candidate candidate) {
         return display(candidate.rule);
+    }
+
+    /**
+     * When both sides print the same pattern (for example two regex rules that
+     * only differ in Match case), add the rule number so the conflict message
+     * is still actionable.
+     */
+    private static String overlapLabel(Candidate candidate, Candidate other) {
+        String display = display(candidate);
+        String label = quote(display);
+        if (display.equals(display(other))) {
+            label += " (rule " + (candidate.rule.order + 1) + ")";
+        }
+        return label;
     }
 
     private static String quote(String text) {

@@ -340,6 +340,43 @@ class T2sRuleEngineTest {
     }
 
     @Test
+    void regexRuleRepeatedWithDifferentCaseIsReportedAndMatchesPreview() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "(?i)\\bfu\\b", "FE", true, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "(?i)\\bfu\\b", "FE2", true, true, true));
+
+        List<String> conflicts = T2sRuleEngine.detectConflicts(specs);
+        boolean repeated = false;
+        for (String conflict : conflicts) {
+            if (conflict.contains("repeated with different Match case settings")) repeated = true;
+        }
+        assertTrue(repeated);
+
+        String report = T2sRuleEngine.previewReport(specs, "fu");
+        assertTrue(report.contains("Final:\nFE"));
+        assertTrue(report.contains("different Match case settings"));
+        assertTrue(report.contains("(rule 1)"));
+        assertTrue(report.contains("(rule 2)"));
+    }
+
+    @Test
+    void regexAndLiteralOnSameSpanPreferLiteralAndDoNotRescanReplacement() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "(?i)\\bfuck\\b", "F U C K", true, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "fuck", "F*U*C*K", false, true, true),
+                new T2sRuleEngine.RuleSpec(3, 2, "\\bF U C K\\b", "RESCANNED", true, false, true));
+
+        String report = T2sRuleEngine.previewReport(specs, "FUCK fuck");
+        // "FUCK" only matches the regex rule (literal is case-sensitive);
+        // lowercase "fuck" matches both and the literal rule wins the tie.
+        // The generated "F U C K" replacement is not re-scanned by rule 3.
+        assertTrue(report.contains("1. (?i)\\bfuck\\b -> F U C K [0-4]"));
+        assertTrue(report.contains("2. fuck -> F*U*C*K [5-9]"));
+        assertFalse(report.contains("RESCANNED"));
+        assertTrue(report.contains("Final:\nF U C K F*U*C*K"));
+    }
+
+    @Test
     void nonCustomContainersKeepSequentialDispatch() {
         FakeLeaf first = new FakeLeaf();
         FakeLeaf second = new FakeLeaf();
