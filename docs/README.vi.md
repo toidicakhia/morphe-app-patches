@@ -41,7 +41,7 @@ Bộ patch này hiện có **318 bản vá** cho **21 ứng dụng**. Lưu ý l�
 | 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `11` | `3.2` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `131` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.04` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
+| 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.05` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `3` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.35.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
