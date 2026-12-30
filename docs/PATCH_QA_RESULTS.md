@@ -75,3 +75,27 @@ Build: patched default base SHA-256 `4a61805b6d2fe8eb9117201a15138f6bdde9f065c83
 ## Notes
 
 - The runtime Extra switches for pro features, themes and AI do not re-lock those features while the static Unlock VIP patch is selected (all patches default): with all four switches persisted as false, Forest Green could still be applied. The VIP patch reports the PROFESSIONAL tier, so the flag-gated methods fall through to an allowed result. Worth deciding whether to gate the VIP helpers behind the flags too or document that Unlock VIP keeps these features on.
+
+# HTTP Sniffer Remove feature restrictions — Chrome traffic rerun
+
+Goal: rerun **Remove feature restrictions** with real captured traffic from Chrome (previously blocked because the history was empty).
+
+Setup: same patched default build (base SHA-256 `4a61805b6d2fe8eb9117201a15138f6bdde9f065c834b6805779ef04c7149094`), AVD `http-sniffer-using` (serial `emulator-5556`), stock `com.android.chrome` on the same image. Started HTTP Sniffer VPN capture (accepted the VPN dialog; `tun0` 10.1.10.1, VPN network `VPN:com.anetcapture.mock`), chose the Chrome app as capture target, opened `http://example.com/` and `https://www.wikipedia.org/` in Chrome, then drove the tools with the captured records.
+
+Captured data: 14 `com.android.chrome` records in `httpdatamodelv2` (including `http://example.com/` GET 200 577b, `http://example.com/s.js` GET 200 1.92kb, `https://example.com`, `https://www.wikipedia.org`, `https://update.googleapis.com`, `https://accounts.google.com`, Chrome component downloads). HTTPS requests show `SSL handshake failed` because the user CA cert was not installed (started capture via `Start Capture Directly`). The same records were visible in the Traffic Monitor list, filtered by `example.com`.
+
+## Results
+
+- **Copy cURL — PASS.** Detail More -> Copy cURL on the Chrome `http://example.com/` record showed the `Copied successfully!` toast with a curl clipboard preview (`curl 'http://example.com/' -H 'Upgrade-Insecure-Requests: 1' ...`); no VIP prompt.
+- **Edit Mock — PASS.** Detail More -> Edit Mock -> named the rule and Confirmed: `Mock created` dialog, saved to Default Group; `HttpMockModelV2` now has 1 row.
+- **Export / Import — PASS.** Export (HAR / Postman) -> Select All -> Export Selected -> HAR 1.2 -> saved `http_sniffer_20261230_013713.har.json` (5.1 MB) to Downloads; screen reported `Exported 14 entries` and the file contains the Chrome `example.com` requests. No VIP prompt.
+- **Resend request — PASS.** Detail More -> Resend request returned the `Resend Request / 200 / http://example.com/` dialog with View details.
+- **Edit and send request / HTTP Composer — PASS.** Detail More -> Edit and send request opened ComposerAct prefilled with the Chrome request (GET, URL, Chrome UA and headers); Send returned the `Edit and Send Request / 200 / http://example.com/` dialog.
+- **Traffic Redirect (VIP) — PASS (UI unlocked).** More -> Traffic Redirect opened the full Redirect target dialog (server address, port, Python receiver script) with the VIP badge shown but no purchase prompt; Enable toggled to `Enabled`. Confirm without a target stayed on the form (no VIP block).
+- **HTTP Webhook (VIP) — PASS (UI unlocked).** More -> HTTP Webhook opened the full config (endpoint, custom headers, URL match rule, payload options) and Enable toggled to `Enabled`; no purchase prompt.
+- **Text Decrypt (VIP) — PASS.** Opened directly, entered `hello%20chromehello%20chrome` with URL Decode / RAW / UTF-8, result showed `hello chrome`, configuration count went 0 -> 1. No VIP prompt.
+
+## Notes
+
+- Bulk domain rules (`Add to domain blacklist` / bulk rule limit) and forwarding limits were not exercised in this rerun.
+- Crash buffer during the run only contains `uiautomator` UI automation crashes (`UiAutomationService ... already registered!`), not HTTP Sniffer crashes.
