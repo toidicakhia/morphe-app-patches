@@ -6531,6 +6531,40 @@
       "options": []
     },
     {
+      "name": "Fix speech engine initialization loop",
+      "description": "Prevents T2S from staying stuck on \"Speech engine initializing…\" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix text rule conflicts",
       "description": "Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area.",
       "default": true,

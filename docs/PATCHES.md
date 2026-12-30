@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **384 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **385 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -430,6 +430,7 @@
 | **Disable analytics / telemetry** | Disables Firebase Analytics event logging and Crashlytics crash reporting. |
 | **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Fix speech engine initialization loop** | Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging. |
 | **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
