@@ -232,7 +232,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Streak & nudge silencer** — Silences daily streak reminder nudges. Off by default in Locket Extra.
 - [ ] **Streak keeper** — Optional toggle that sends one blank photo to yourself only on a day without a Locket, to keep your streak. Nobody else receives it, but it is in your own History and on Locket's servers. Off by default.
 - [ ] **Strip upload metadata** — Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads.
-- [ ] **Thumbnail and cache cleaner** — Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.
+- [x] **Thumbnail and cache cleaner** — Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra. **PASS:** Extra Tools "Clean thumbnail & cache" dialog with "Include Locket app cache" switch and "Clean logs & cache now" reporting "Logs: 236.3 KB · Temp cache: 0 B"; confirming "Clean now" cleared it to "Logs: 0 B · Temp cache: 0 B" (cache_dialog.png).
 - [ ] **Ultrawide camera** — Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.
 - [ ] **Unlimited captions** — Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines.
 - [x] **Unlimited friends** — Restores Locket’s native friend-limit entitlement. Locket Extra provides an independent switch; server limits still apply. Applies after restart. **PASS:** Locket Extra "Unlimited friends" entitlement switch on by default (RESTART); Remote Config snapshot shows max_friends_count=1000 and "Force feature gates" is ON.
