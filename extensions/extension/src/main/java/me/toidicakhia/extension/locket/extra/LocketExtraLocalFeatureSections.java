@@ -5,11 +5,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
-import me.toidicakhia.extension.locket.captions.social.LocketSocialCaptionSettings;
 import me.toidicakhia.extension.locket.displaytime.PostCaptureTimeSettings;
-import me.toidicakhia.extension.locket.reactions.ScopedReactionEditorDialog;
-import me.toidicakhia.extension.locket.reply.LocketReplySettings;
-import me.toidicakhia.extension.locket.reply.LocketReplyToLocketBridge;
 import me.toidicakhia.extension.locket.theme.LocketThemeStudio;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
 import me.toidicakhia.extension.locket.unread.LocketUnreadSettings;
@@ -37,12 +33,6 @@ final class LocketExtraLocalFeatureSections {
                     () -> PostCaptureTimeSettings.openSettings(host),
                     "display capture time history local timestamp", LocketExtraDialog.FilterCategory.SYSTEM);
         }
-        if (LocketSettings.isApplied("scopedReactionSelection")) {
-            action(self, card, LocketStrings.t("locket.local_reactions_title"),
-                    LocketStrings.t("locket.local_reactions_description"),
-                    () -> ScopedReactionEditorDialog.show(host),
-                    "reaction per friend per moment locket emoji", LocketExtraDialog.FilterCategory.CAPTIONS);
-        }
         if (LocketSettings.isApplied("unreadCountSpoof")) {
             action(self, card, LocketStrings.t("locket.local_unread_title"),
                     LocketStrings.t("locket.local_unread_description"),
@@ -59,21 +49,6 @@ final class LocketExtraLocalFeatureSections {
                     me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode.LIVE,
                     LocketExtraDialog.FilterCategory.PRIVACY,
                     "retain own captured private photos archive from now on", null);
-        }
-        if (LocketSocialCaptionSettings.MAP_LOCATION_CAPTION.isApplied()
-                || LocketSocialCaptionSettings.INSTAGRAM_CAPTION.isApplied()) {
-            action(self, card, LocketStrings.t("locket.local_social_captions_title"),
-                    LocketStrings.t("locket.local_social_captions_description"),
-                    () -> LocketSocialCaptionSettings.openSettings(host),
-                    "map location instagram caption custom static", LocketExtraDialog.FilterCategory.CAPTIONS);
-        }
-        if (LocketSettings.isApplied(LocketReplySettings.EDITOR)
-                || LocketSettings.isApplied(LocketReplySettings.CAPTURE)
-                || LocketSettings.isApplied(LocketReplySettings.HANDOFF)) {
-            action(self, card, LocketStrings.t("locket.local_reply_title"),
-                    LocketStrings.t("locket.local_reply_description"),
-                    () -> LocketReplyToLocketBridge.openSettings(host),
-                    "reply local photo reference editor gallery camera", LocketExtraDialog.FilterCategory.CAMERA);
         }
         if (card.getChildCount() > 0) {
             self.search.registerSection(content, LocketStrings.t("locket.local_features"), card);

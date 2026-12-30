@@ -24,7 +24,6 @@ import java.util.Map;
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.captions.LocketCaptionSheetBridge;
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
-import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -34,29 +33,7 @@ public final class LocketRuntime {
 
     private static final String GOLD_KEY = "android_gold_subscription_override";
     private static final String FEATURE_GATES_KEY = "android_feature_gates_override";
-    private static final String INDEPENDENT_GATES_CONFIG_KEY = "feature_gates";
     private static final String ROLLCALL_ENABLED_KEY = "android_rollcall_enabled";
-    private static final String RESTORE_PURCHASES_KEY = "android_restore_purchases_enabled";
-    private static final String HOME_TRIP_TOP_REFRESH_KEY = "android_home_trip_top_refresh";
-    private static final Object[][] INDEPENDENT_FEATURE_GATES = {
-        {"app_icon_picker", LocketSettings.APP_ICON_PICKER},
-        {"camera_roll", LocketSettings.CAMERA_ROLL_GATE},
-        {"camera_theme", LocketSettings.CAMERA_THEME},
-        {"custom_widget_frames", LocketSettings.CUSTOM_WIDGET_FRAMES},
-        {"locket_views", LocketSettings.LOCKET_VIEWS},
-        {"long_captions", LocketSettings.LONG_CAPTIONS_ENTITLEMENT},
-        {"longer_video", LocketSettings.LONGER_VIDEO_ENTITLEMENT},
-        {"video", LocketSettings.VIDEO_ENTITLEMENT},
-        {"profile_badge", LocketSettings.PROFILE_BADGE_ENTITLEMENT},
-        {"unlimited_friends", LocketSettings.UNLIMITED_FRIENDS_ENTITLEMENT},
-    };
-
-    /** The exact 2.6.2 registry; other/future members must survive unchanged. */
-    private static final String[] NATIVE_FEATURE_GATE_NAMES = {
-        "app_icon_picker", "camera_roll", "camera_theme", "custom_widget_frames",
-        "locket_views", "long_captions", "longer_video", "video", "profile_badge",
-        "unlimited_friends", "remove_ads",
-    };
 
     private static final String GROUPS_MODE_KEY = "groups_feature_mode";
     private static final String GROUPS_LIMIT_KEY = "groups_user_limit";
@@ -175,11 +152,6 @@ public final class LocketRuntime {
             return false;
         }
         String key = rawKey.toLowerCase(java.util.Locale.ROOT);
-        for (FeatureBoolSetting setting : LocketSettings.NATIVE_ENTITLEMENT_SETTINGS) {
-            if (setting.isApplied() && setting.key().equals(rawKey)) {
-                return false;
-            }
-        }
         for (String bad : UNLOCK_ALL_SKIP_SUBSTRINGS) {
             if (key.contains(bad)) {
                 return false;
@@ -218,14 +190,11 @@ public final class LocketRuntime {
         unlockAllGated(values);
         addGoldConfigConstants(values);
         addUnlockSocialConfigConstants(values);
-        addUnlockRollcallConfigConstant(values);
         addAccountDataExportConfigConstant(values);
         addMonthlyRewindConfigConstant(values);
         addBypassRecaptchaConfigConstant(values);
         addCatchUpDeckConfigConstant(values);
         addPrivacyChoicesConfigConstant(values);
-        addRestorePurchasesConfigConstant(values);
-        addHomeTripTopRefreshConfigConstant(values);
         addRaiseFriendLimitConfigConstant(values);
         addUsernameSuggestionsConfigConstant(values);
         addUltrawideCameraConfigConstant(values);
@@ -243,7 +212,6 @@ public final class LocketRuntime {
         addHistoryAdsConfigConstant(values);
         addRecordVideoConfigConstant(values);
         addUnsendMessageConfigConstant(values);
-        addQrScannerConfigConstant(values);
         addMusicCaptionConfigConstant(values);
         addEmailLoginConfigConstant(values);
         addOverlayItemsConfigConstant(values);
@@ -254,13 +222,11 @@ public final class LocketRuntime {
         addUnlockAllOverlaysConfigConstant(values);
         addHideReferralPopupsConfigConstant(values);
         addHideBirthdayPromptConfigConstant(values);
-        addShowGoldSubscribeButtonConfigConstant(values);
         addHideGoldButtonConfigConstant(values);
         addAllShareDestinationsConfigConstants(values);
         addFresherCacheConfigConstants(values);
         addCameraRotationConfigConstant(values);
         addGroupsHeartbeatConfigConstant(values);
-        addIndependentFeatureGateConstants(values);
         applyUserConfigOverrides(values);
 
         LocketSettings.captureSnapshot(values);
@@ -472,35 +438,6 @@ public final class LocketRuntime {
                 && "FOREGROUND".equals(((Enum<?>) source).name());
     }
 
-    public static void addRestorePurchasesConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused() || !LocketSettings.RESTORE_PURCHASES.isApplied()) {
-            return;
-        }
-        values.put(RESTORE_PURCHASES_KEY, bool(LocketSettings.RESTORE_PURCHASES.get()));
-    }
-
-    public static void addHomeTripTopRefreshConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused() || !LocketSettings.HOME_TRIP_TOP_REFRESH.isApplied()) {
-            return;
-        }
-        values.put(HOME_TRIP_TOP_REFRESH_KEY, bool(LocketSettings.HOME_TRIP_TOP_REFRESH.get()));
-    }
-
-    public static void addShowGoldSubscribeButtonConfigConstant(Map<String, String> values) {
-        if (values == null) {
-            return;
-        }
-        // The existing hide patch is older and intentionally wins both here
-        // and in the shared startup ordering below.
-        if (LocketSettings.HIDE_GOLD_BUTTON.isActive()) {
-            values.remove(GOLD_BUTTON_ENABLED_KEY);
-            return;
-        }
-        if (LocketSettings.SHOW_GOLD_SUBSCRIBE_BUTTON.isActive()) {
-            values.put(GOLD_BUTTON_ENABLED_KEY, "true");
-        }
-    }
-
     public static void addHideGoldButtonConfigConstant(Map<String, String> values) {
         if (values == null || !LocketSettings.HIDE_GOLD_BUTTON.isActive()) {
             return;
@@ -576,76 +513,18 @@ public final class LocketRuntime {
         return escaped.toString();
     }
 
-    /**
-     * Applies explicit native gates after the broad overrides. The whole-registry
-     * bypass must be lowered for the per-key map to be read, so preserve its effect
-     * for every unselected gate instead of accidentally locking unrelated features.
-     */
-    public static void addIndependentFeatureGateConstants(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused()) {
-            return;
-        }
-        boolean hasIndependentGate = false;
-        for (Object[] gate : INDEPENDENT_FEATURE_GATES) {
-            if (((FeatureBoolSetting) gate[1]).isApplied()) {
-                hasIndependentGate = true;
-                break;
-            }
-        }
-        if (!hasIndependentGate) {
-            return;
-        }
-
-        String raw = values.get(INDEPENDENT_GATES_CONFIG_KEY);
-        final JSONObject gates;
-        try {
-            // Preserve malformed stock/server JSON: do not silently discard it
-            // or manufacture entitlements when its existing meaning is unknown.
-            gates = new JSONObject(raw == null || raw.trim().isEmpty() ? "{}" : raw);
-        } catch (JSONException ignored) {
-            return;
-        }
-
-        boolean wholeRegistryOverride = "true".equals(values.get(FEATURE_GATES_KEY));
-        try {
-            // Locket's parser accepts strings only; a JSON boolean means disabled.
-            if (wholeRegistryOverride) {
-                for (String gate : NATIVE_FEATURE_GATE_NAMES) {
-                    gates.put(gate, "enabled");
-                }
-            }
-            // Individual switches go last so an explicit "off" beats the broad override.
-            for (Object[] gate : INDEPENDENT_FEATURE_GATES) {
-                FeatureBoolSetting setting = (FeatureBoolSetting) gate[1];
-                if (setting.isApplied()) {
-                    gates.put((String) gate[0], setting.get() ? "enabled" : "disabled");
-                }
-            }
-        } catch (JSONException ignored) {
-            return;
-        }
-        values.put(FEATURE_GATES_KEY, "false");
-        values.put(INDEPENDENT_GATES_CONFIG_KEY, gates.toString());
-    }
-
     public static void addUnlockSocialConfigConstants(Map<String, String> values) {
         if (values == null || LocketSettings.isPaused() || !LocketSettings.UNLOCK_SOCIAL.isApplied()) {
             return;
         }
 
         boolean enabled = LocketSettings.UNLOCK_SOCIAL.get();
+        values.put(ROLLCALL_ENABLED_KEY, bool(enabled));
         values.put(GROUPS_MODE_KEY, enabled ? "enabled" : "disabled");
         values.put(GROUPS_LIMIT_KEY, enabled ? "50" : "0");
         values.put(
                 BIRTHDAY_CONFIG_KEY,
                 enabled ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":null}" : "");
-    }
-
-    public static void addUnlockRollcallConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused() || !LocketSettings.UNLOCK_ROLLCALL.isApplied()) {
-            return;
-        }
-        values.put(ROLLCALL_ENABLED_KEY, bool(LocketSettings.UNLOCK_ROLLCALL.get()));
     }
 
     public static void addHideClutterConfigConstants(Map<String, String> values) {
@@ -734,13 +613,19 @@ public final class LocketRuntime {
         // No-op: Ghost Lockets is fully live via LocketGhostMode.
     }
 
-    public static void addQrScannerConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused() || !LocketSettings.QR_SCANNER.isApplied()) {
-            return;
+    /** Resolves both native QR gates when Locket parses a fresh or cached configuration. */
+    public static String resolveQrScannerConfig(String stockConfig) {
+        if (LocketSettings.isPaused() || !LocketSettings.QR_SCANNER.isApplied()) {
+            return stockConfig;
         }
-
-        String enabled = bool(LocketSettings.QR_SCANNER.isActive());
-        values.put(QR_SCANNER_KEY, "{\"profile_enabled\":" + enabled + ",\"scanning_enabled\":" + enabled + "}");
+        if (LocketSettings.CONFIG_OVERRIDES_ENABLED.isActive()) {
+            String override = LocketSettings.getConfigOverrides().get(QR_SCANNER_KEY);
+            if (override != null) {
+                return override;
+            }
+        }
+        boolean enabled = LocketSettings.QR_SCANNER.get();
+        return "{\"profile_enabled\":" + enabled + ",\"scanning_enabled\":" + enabled + "}";
     }
 
     public static void addMusicCaptionConfigConstant(Map<String, String> values) {

@@ -123,6 +123,8 @@ public final class LocketFilmStyle {
         public String category = "";
         /** Mosaic tiles across the short side; 0 leaves the photo sharp. */
         int pixelTiles;
+        /** Optional fixed RGB palette for mosaic tiles. */
+        int[] pixelPalette;
 
         public String localizedLabel() {
             String translated = LocketStrings.t(labelId);
@@ -176,7 +178,22 @@ public final class LocketFilmStyle {
         new Preset("noir", "Noir", 0.0, 1.55, -14, 0, 0, 6, 0.40, 0),
         new Preset("soft_gray", "Soft Gray", 0.0, 0.78, 6, 0, 0.22, 0, 0, 0),
         new Preset("pixelated", "Pixelated", 1.08, 1.04, 0, 0, 0, 0, 0, 0),
+        pixelArtPreset("pixel_game_boy", "Game Boy", 0x0F380F, 0x306230, 0x8BAC0F, 0x9BBC0F),
+        pixelArtPreset("pixel_pastel", "Pastel Pixel",
+                0x47415E, 0x6D6887, 0x9B7893, 0xC28CA5, 0xF3B6CB, 0xF9CEC1,
+                0xF6DEA7, 0xB6D6A8, 0x9BD9CC, 0xA8C8ED, 0xC5B8ED, 0xFFF3E5),
+        pixelArtPreset("pixel_pico8", "PICO-8",
+                0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8,
+                0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA),
     };
+
+    private static Preset pixelArtPreset(String id, String label, int... palette) {
+        Preset preset = new Preset(id, label, 1, 1, 0, 0, 0, 0, 0, 0);
+        preset.category = "Special";
+        preset.pixelTiles = 72;
+        preset.pixelPalette = palette;
+        return preset;
+    }
 
     static {
         // Per-preset recipe calibration (estimated; see docs/camera-styles.md

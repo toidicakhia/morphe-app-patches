@@ -15,6 +15,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Locale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
@@ -183,12 +184,21 @@ public final class LocketMotionPhoto {
                 .query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 String name = cursor.getString(0);
-                return name != null && (name.contains(".MP.") || name.startsWith("MVIMG"));
+                return isMotionPhotoDisplayName(name);
             }
         } catch (Throwable ignored) {
 
         }
         return false;
+    }
+
+    /** Recognizes the filename conventions used by Google and Samsung gallery providers. */
+    static boolean isMotionPhotoDisplayName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String normalized = name.trim().toUpperCase(Locale.ROOT);
+        return normalized.contains(".MP.") || normalized.startsWith("MVIMG");
     }
 
     static boolean extractWithFallback(StreamOpener opener, long total, long declaredLength, File target)
