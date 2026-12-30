@@ -530,4 +530,28 @@ object Constants {
             )
         )
     )
+
+    // TV360 6.7.4 (version code 692), distributed as an APKM bundle with a
+    // base APK plus arm64-v8a and density splits (Android 7.0+). Protected by
+    // PairIP 2.x (com.pairip.* classes, libpairipcore.so and 20 VM bridge
+    // classes in the encrypted startup asset). All fingerprints were verified
+    // against this exact build (base APK SHA-256
+    // 6befa8e503da347ccae52e8c9fbc31fecb50262ab62d749c9325b61e53d71ab4).
+    val TV360_COMPATIBILITY = Compatibility(
+        name = "TV360",
+        packageName = "com.viettel.tv360",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xE30613,
+        signatures = setOf(
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "6.7.4",
+                versionCode = 692,
+                minSdk = 24,
+                description = "Requires Android 7.0+."
+            )
+        )
+    )
 }

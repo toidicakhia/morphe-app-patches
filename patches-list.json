@@ -827,6 +827,40 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and \"Get this app from Play\" checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.",
       "default": true,
       "category": null,
@@ -1284,6 +1318,40 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
             }
           ]
         }
@@ -3329,6 +3397,40 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -3748,6 +3850,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, CleverTap and Facebook event logging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
             }
           ]
         }
@@ -7373,6 +7509,40 @@
     },
     {
       "name": "Keep screen awake",
+      "description": "Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
       "description": "Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout.",
       "default": true,
       "category": null,
@@ -9488,6 +9658,40 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -9711,6 +9915,40 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
       "default": true,
       "category": null,
@@ -9902,6 +10140,40 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove phone-state and legacy storage permissions",
+      "description": "Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
             }
           ]
         }
@@ -10904,6 +11176,50 @@
     },
     {
       "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of TV360's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "C7E1E476CBC1AB070EAE801654D3A064853F4AD3",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
       "default": true,
       "category": null,
@@ -11482,6 +11798,40 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
             }
           ]
         }
