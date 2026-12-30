@@ -150,7 +150,9 @@ APKMIRROR_SEARCH_URL = (
 # HTTP even when its HTML pages and search endpoint are Cloudflare-challenged,
 # so a configured path lets the lookup skip browser automation entirely. Only
 # paths whose feed actually returns releases belong here; the search fallback
-# handles everything else.
+# handles everything else. Shopee's paths are challenged even for feeds on CI
+# runners, so they are intentionally absent and fail fast instead of costing a
+# FlareSolverr timeout on every run.
 APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
     "com.cloudflare.onedotonedotonedotone": (
         "cloudflare/1-1-1-1-faster-safer-internet",
@@ -159,8 +161,6 @@ APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
     "com.locket.Locket": ("locket-labs-inc/locket-widget",),
     "cz.mroczis.netmonster": ("michal-mrocek/netmonster",),
     "com.rhmsoft.edit": ("rhythm-software/quickedit-text-editor",),
-    "com.shopee.vn": ("shopee-vn/shopee-6-6-mua-sam-giua-nam",),
-    "com.shopee.ph": ("shopee-ph/shopee-8-8-fashion-sale",),
     "com.dubox.drive": (
         "flextech-inc/terabox-cloud-storage-cloud-backup-data-backup",
     ),

@@ -281,8 +281,8 @@ class SourceParsingTests(unittest.TestCase):
 
     def test_latest_on_apkmirror_challenged_feed_uses_flaresolverr(self) -> None:
         feed = (
-            "<rss><item><title>Shopee: Mua Sắm Online 3.88.18 by Shopee</title>"
-            "</item></rss>"
+            "<rss><item><title>Locket Widget 2.6.2 by Locket Labs, Inc."
+            "</title></item></rss>"
         )
         with (
             mock.patch.object(
@@ -292,12 +292,12 @@ class SourceParsingTests(unittest.TestCase):
             ) as fetch,
             mock.patch.object(cav, "apkmirror_get", return_value=feed) as get,
         ):
-            version = cav.latest_on_apkmirror(app("com.shopee.vn", "Shopee VN"), 5)
-        self.assertEqual(version, "3.88.18")
+            version = cav.latest_on_apkmirror(app("com.locket.Locket", "Locket Widget"), 5)
+        self.assertEqual(version, "2.6.2")
         fetch.assert_called_once()
         self.assertEqual(
             fetch.call_args[0][0],
-            "https://www.apkmirror.com/apk/shopee-vn/shopee-6-6-mua-sam-giua-nam/feed/",
+            "https://www.apkmirror.com/apk/locket-labs-inc/locket-widget/feed/",
         )
         get.assert_called_once()
 
