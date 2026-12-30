@@ -283,7 +283,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 `com.proxyman.proxymanandroid` · 1.35.0 · 1 cases
 
-- [ ] **Unlock Pro** — Unlocks all Pro features and bypasses the PairIP license check.
+- [x] **Unlock Pro** — Unlocks all Pro features and bypasses the PairIP license check. **PASS:** Play 1.35.0 (76) base+arm64 splits patched with Unlock Pro (bundle 1.16.4 at 31ff9bf), re-signed and installed on AVD tv360-using (emulator-5558, Android 16, x86_64): cold start runs without the PairIP license/Play redirect (`LicenseClient.checkLicense(Context)` is an empty stub in patched classes3.dex), More > Proxyman PRO shows "PRO is active · Lifetime Pro · Lifetime access unlocked" and keeps it after force-stop + relaunch; Pro caps lifted — SSL Proxying List keeps 3 include entries (free cap 1) and Block List saves 2 rules despite its "Free users can add up to 1 rule" footer; VPN capture lists hosts (example.com, edgedl.me.gvt1.com, sentry.proxyman.com). On a device without Play billing the Proxyman PRO entry shows the Billing Unavailable dialog first; OK still opens the Pro screen.
 
 ### QuickEdit Text Editor
 
