@@ -356,7 +356,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 ### TeraBox
 
-`com.dubox.drive` · 4.31.0 · 1 cases
+`com.dubox.drive` · 4.32.5 · 1 cases
 
 - [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user certificates for TLS inspection.
 

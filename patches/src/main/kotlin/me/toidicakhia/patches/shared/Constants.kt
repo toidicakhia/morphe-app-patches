@@ -97,20 +97,23 @@ object Constants {
         ),
     )
 
-    // TeraBox 4.31.0 (version code 714), distributed as an XAPK bundle
-    // with an arm64-v8a split (Android 6.0+).
+    // TeraBox 4.32.5 (version code 716), distributed as an APKS split bundle
+    // with arm64-v8a, en and xxhdpi splits (Android 6.0+). The signing
+    // certificate is unchanged; every fingerprint was verified against its
+    // base APK (SHA-256
+    // 78cef3ecb7c86ea885e5d4ac09de40a5ad27b3cbbfda9676a7aca970a11e5d5c).
     val TERABOX_COMPATIBILITY = Compatibility(
         name = "TeraBox",
         packageName = "com.dubox.drive",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x226DF6,
         signatures = setOf(
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993",
         ),
         targets = listOf(
             AppTarget(
-                version = "4.31.0",
-                versionCode = 714,
+                version = "4.32.5",
+                versionCode = 716,
                 minSdk = 23,
             ),
         ),

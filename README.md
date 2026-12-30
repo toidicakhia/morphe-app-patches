@@ -50,7 +50,7 @@ This bundle currently contains **389 patches** across **25 apps**. Only the **ex
 | 14 | **[Shopee VN](docs/PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
 | 15 | **[T2S: Text to Voice/Read Aloud](docs/PATCHES.md#t2s-text-to-voiceread-aloud-hesoftt2s)** | `10` | `13.2.5` | [`hesoft.T2S`](https://play.google.com/store/apps/details?id=hesoft.T2S) |
 | 16 | **[TDTU Student](docs/PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `11` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
-| 17 | **[TeraBox](docs/PATCHES.md#terabox-comduboxdrive)** | `1` | `4.31.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
+| 17 | **[TeraBox](docs/PATCHES.md#terabox-comduboxdrive)** | `1` | `4.32.5` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 18 | **[TV360](docs/PATCHES.md#tv360-comvietteltv360)** | `10` | `6.7.4` | [`com.viettel.tv360`](https://play.google.com/store/apps/details?id=com.viettel.tv360) |
 | 19 | **[TV360 SmartTV (Android TV)](docs/PATCHES.md#tv360-smarttv-android-tv-comvietteltv360tv)** | `8` | `6.5` | [`com.viettel.tv360.tv`](https://play.google.com/store/apps/details?id=com.viettel.tv360.tv) |
 | 20 | **[Universal Copy](docs/PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
