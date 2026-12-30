@@ -363,7 +363,7 @@
 
 ## <img src="../.github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" width="24" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
 
-**Supported versions:** `7.7.8.345`
+**Supported versions:** `7.8.4.99`
 
 | Patch | Details |
 |---|---|
