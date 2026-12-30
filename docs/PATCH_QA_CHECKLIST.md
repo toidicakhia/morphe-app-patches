@@ -26,9 +26,10 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### Azota Student
 
-`azt.azt` · 9.7.3, 9.7.2 · 5 cases
+`azt.azt` · 9.7.3, 9.7.2 · 6 cases
 
 - [x] **Allow screenshots** — Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.
+- [x] **Fix Firebase API key** — Restores Google Sign-In on Azota Student 9.7.3, whose published APK ships the redacted placeholder "***REMOVED***" instead of the Firebase API key: replaces that placeholder with the real project key when Firebase Auth builds its ?key= request URL. **PASS:** stock Play 9.7.3 patched only with this patch (`m8.l` gets the `***REMOVED***` → project-key check) signs in through MicroG-RE: `verifyAssertion?key=AIzaSyCW…juw` and `getAccountInfo` return HTTP 200, home opens signed in as Ruiz Kevin; 9.7.2 does not hit the placeholder and is unchanged.
 - [x] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [x] **Patches settings** — Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.
 - [ ] **Remove app-leave watcher** — Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.
