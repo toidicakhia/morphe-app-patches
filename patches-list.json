@@ -2261,6 +2261,59 @@
       ]
     },
     {
+      "name": "Clone app",
+      "description": "Install T2S alongside the original with separate app data. Use a unique package name for each clone. Play Store purchases, deep links and TTS engine selection may not work as expected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Use a unique Android package name. Keep it unchanged to update an existing clone.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "hesoft.T2S.morphe",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown in the launcher for the cloned T2S app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "T2S Clone",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Code syntax theme",
       "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector. Off by default; enable in Settings -> W3Schools patches.",
       "default": true,
@@ -3552,6 +3605,40 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app.",
       "default": true,
       "category": null,
@@ -4115,6 +4202,40 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics event logging and Crashlytics crash reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase Analytics, CleverTap and Facebook event logging.",
       "default": true,
       "category": null,
@@ -4604,6 +4725,40 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable in-app update check",
+      "description": "Skips the GitHub-hosted latest-version check and hides the update-available prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -9983,6 +10138,40 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.viettel.tv360",
           "name": "TV360",
           "description": null,
@@ -10308,6 +10497,40 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.",
       "default": true,
       "category": null,
@@ -10566,6 +10789,40 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove legacy storage permissions",
+      "description": "Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -11671,6 +11928,50 @@
     },
     {
       "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of T2S's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2D93AEACFB5350F1CD27BE724AB1E23CF03D9A90",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.",
       "default": true,
       "category": null,
@@ -12380,6 +12681,40 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -13260,6 +13595,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

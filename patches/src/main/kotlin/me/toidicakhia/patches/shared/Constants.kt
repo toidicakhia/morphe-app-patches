@@ -607,4 +607,27 @@ object Constants {
             )
         )
     )
+
+    // T2S: Text to Voice/Read Aloud 13.2.5 (version code 1326), distributed as a
+    // universal APK containing all four ABIs (Android 6.0+). All fingerprints
+    // were verified against this exact build (APK SHA-256
+    // 872efa880f83e128d06cc282034969698e5ac8bb3f2c19e2f355c3ec471e0dfe;
+    // signing certificate SHA-256
+    // 41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d).
+    val T2S_COMPATIBILITY = Compatibility(
+        name = "T2S: Text to Voice/Read Aloud",
+        packageName = "hesoft.T2S",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x35AE6A,
+        signatures = setOf(
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "13.2.5",
+                versionCode = 1326,
+                minSdk = 23
+            )
+        )
+    )
 }
