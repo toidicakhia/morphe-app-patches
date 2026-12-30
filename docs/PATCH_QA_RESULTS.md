@@ -99,3 +99,24 @@ Captured data: 14 `com.android.chrome` records in `httpdatamodelv2` (including `
 
 - Bulk domain rules (`Add to domain blacklist` / bulk rule limit) and forwarding limits were not exercised in this rerun.
 - Crash buffer during the run only contains `uiautomator` UI automation crashes (`UiAutomationService ... already registered!`), not HTTP Sniffer crashes.
+
+# HTTP Sniffer Unlock AI Professional — AI chat and Professional action run
+
+Environment: same patched default build (base SHA-256 `4a61805b6d2fe8eb9117201a15138f6bdde9f065c834b6805779ef04c7149094`), AVD `http-sniffer-using` (`emulator-5556`), Extra switches all `true` in `morphe_httpmock_extra.xml`.
+
+Provider: no real API key was available, so a local Python stub served as an OpenAI-compatible Chat Completions endpoint on host port 18080, reached from the emulator as `http://10.0.2.2:18080/v1` (supports `/v1/models`, non-streaming and SSE `/v1/chat/completions`, and tool_calls). The stub only plays the model side; engine checking, entitlement, tool loading/execution, scope grants, confirmation cards and the native HAR export all ran in the patched HTTP Sniffer app.
+
+## Setup
+
+- AI assistant -> More -> Configure AI engine -> Add AI engine -> Custom server: Service address `http://10.0.2.2:18080/v1`, Local service checked, Engine name `Custom server`, Model ID `stub-model`, API protocol `OpenAI-compatible Chat Completions`. First save with `http://127.0.0.1:18080/v1` failed (`The provider is unavailable. Retry generation later.`); after changing the address to `10.0.2.2` and restarting the stub the engine check passed.
+- Check connection: `Connected; tool execution supported`; steps `Text reply: Met`, `Streaming: Met`, `Tool call: Met`, `Tool result round trip: Met`. Saved engine row shows `Custom server — stub-model · Default ● Ready · 0 tokens used`.
+
+## Results
+
+- **AI chat + app tool execution — PASS.** New conversation, prompt `Search current capture for example.com`: `load_app_tools` with group `find_traffic` loaded 12 tools (`b01_search` ... `b06_locate`); `b01_search` first returned `SCOPE_REQUIRED`; tapped `Confirm access` -> `Confirm and send` (HTTP, All time) to grant one-time scope. Task resumed, `b01_search` returned `coverage: {isComplete:true, matchedCount:27, scannedCount:27, truncated:false}` with real captured Chrome records (for example the `http://example.com/` record `db0b0a10-83ef-41bb-9cdb-1903749bad6a`), and the task card showed `Completed · Search current HTTP traffic · Search`. A second prompt after requesting scope with the composer status chip (`HTTP, HTTP History, HTTP Read, DNS, WebSocket, SSE, gRPC, MQTT · Up to now`) also completed.
+- **Professional-gated AI action `n02_export` — PASS.** `assets/ai/action-catalog.json` declares `n02_export` (HAR/Postman export) with `permission: professional` and `capabilityAccessPolicy: professional`; bytecode `Lo/ax2;->q()` returns `PROFESSIONAL` while `FLAG_AI_PROFESSIONAL` is true. Prompt `Export the example.com request as curl`: loaded group `organize_traffic` (includes `n02_export`), called `n02_export` with `refs=[{source:current,id:db0b0a10-83ef-41bb-9cdb-1903749bad6a}]`, `format=har`. After setting task scope (`Select App data` -> `By range` -> `All time`, `Select all` data types, `Save`), tapping `Continue execution` -> `Confirm and send` showed the confirmation card `Confirm this action · HAR / Postman · Export` with the `GET http://example.com/` record; tapping `Confirm` opened the Android DocumentsUI save dialog with `http_sniffer_20261230_021553.har.json` in Downloads. Saved the 2.1 KB file; it contains one HAR entry for `http://example.com/` with Chrome 133 User-Agent. Tool result: `{"status":"waiting_user","data":{"destination":"system_document","handoffId":"570f399e-a5b1-47c8-8b01-c206a045e310","handoffStatus":"returned","requiresRecheck":false}}`; UI card changed to `Completed · HAR / Postman · Export`. No Upgrade VIP prompt or `ENTITLEMENT_REQUIRED` block appeared.
+
+## Notes
+
+- `action-catalog.json` lists `n02_export` as the only action with `capabilityAccessPolicy: professional` and also marks `l03_enable`, `l03_send`, `m02_apply` as `permission: professional`; only `n02_export` was exercised.
+- Because `Unlock VIP` is enabled by default and forces the `VipConfigModel` to `PERMANENT`/valid, the fallback path of `Lo/ax2;->q()` is also PROFESSIONAL when `FLAG_AI_PROFESSIONAL` is false, so the Extra `AI Professional` toggle is likely redundant while `Unlock VIP` is on (same overlap as the themes note; not re-verified in this run).
