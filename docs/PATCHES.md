@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **349 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **359 patches** across **22 apps** · back to [README](../README.md)
 
 ---
 
@@ -469,6 +469,27 @@
 | **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
 | **Remove Internet permission** | Removes the INTERNET permission. Network features and ads will no longer work. |
 | **Unlock Plus** | Unlocks Plus. |
+
+---
+
+<a id="vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv"></a>
+
+## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (Android TV) (vn.vtv.vtvgotv)
+
+**Supported versions:** `12.12.28`
+
+| Patch | Details |
+|---|---|
+| **Block product ad banners** | Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected. |
+| **Bypass client-side plan checks** | Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged. |
+| **Bypass forced updates** | Prevents the remote force-update check from showing soft or blocking update screens. |
+| **Disable analytics / telemetry** | Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
+| **Remove video ads** | Removes the startup video ad and in-player pre-roll/mid-roll ads. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
+| **Unlock 1080p quality** | Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap. |
 
 ---
 
