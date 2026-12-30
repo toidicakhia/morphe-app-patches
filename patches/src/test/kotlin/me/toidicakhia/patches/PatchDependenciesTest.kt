@@ -11,6 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.azota.allowScreenshotsPatch
+import me.toidicakhia.patches.azota.azotaFixFirebaseApiKeyPatch
 import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
 import me.toidicakhia.patches.azota.azotaPairIpBypassPatch
 import me.toidicakhia.patches.azota.azotaPatchesSettingsPatch
@@ -339,6 +340,7 @@ class PatchDependenciesTest {
             allowScreenshotsPatch,
             azotaPatchesSettingsPatch,
             azotaSpoofFirebaseCertPatch,
+            azotaFixFirebaseApiKeyPatch,
             azotaMicroGSupportPatch,
         ).forEach { patch ->
             assertTrue(
@@ -359,6 +361,7 @@ class PatchDependenciesTest {
         assertFalse(azotaPatchesSettingsPatch in removeAppLeaveWatcherPatch.dependencies)
         assertFalse(azotaPatchesSettingsPatch in allowScreenshotsPatch.dependencies)
         assertFalse(azotaSettingsInitPatch in azotaSpoofFirebaseCertPatch.dependencies)
+        assertFalse(azotaSettingsInitPatch in azotaFixFirebaseApiKeyPatch.dependencies)
         assertFalse(azotaSettingsInitPatch in azotaMicroGSupportPatch.dependencies)
         listOf(
             "src/main/kotlin/me/toidicakhia/patches/azota/AzotaSpoofFirebaseCertPatch.kt",

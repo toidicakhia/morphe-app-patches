@@ -5525,6 +5525,62 @@
       "options": []
     },
     {
+      "name": "Fix Firebase API key",
+      "description": "Restores Google Sign-In on Azota Student 9.7.3, whose published APK ships the redacted placeholder \"***REMOVED***\" instead of the Firebase API key: replaces that placeholder with the real project key when Firebase Auth builds its ?key= request URL.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "firebaseApiKey",
+          "title": "Firebase API key",
+          "description": "Firebase project API key used only when the app ships the redacted \"***REMOVED***\" placeholder. Defaults to the key embedded in Azota Student 9.7.2 (same Firebase project).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "AIzaSyCWkdtZ69PPywDclhxnDbpUkySQAMP7juw",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Fix Google Maps",
       "description": "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
       "default": true,
