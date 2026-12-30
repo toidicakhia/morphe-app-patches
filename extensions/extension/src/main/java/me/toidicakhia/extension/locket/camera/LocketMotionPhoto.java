@@ -252,7 +252,7 @@ public final class LocketMotionPhoto {
             }
             LocketLogger.i(TAG,
                     "Extracted embedded video: " + extracted.length() + " bytes from " + total + "-byte photo");
-            return LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm, before, pick, true);
+            return LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm, before, pick, null, null);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo conversion failed", error);
             return false;
