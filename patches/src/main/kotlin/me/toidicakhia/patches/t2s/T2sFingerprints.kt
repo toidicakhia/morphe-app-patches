@@ -341,3 +341,30 @@ internal object T2sCustomRowLambdaFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
+
+/**
+ * Rule-container dispatcher (Ll/sx5;->l(Ll/ja4;)V). The base class of the
+ * custom-rule container (Ll/hg6) and the two built-in containers (Ll/dn2,
+ * Ll/o84); patched to route custom rules through T2sRuleEngine.
+ */
+internal object T2sRuleContainerDispatchFingerprint : Fingerprint(
+    definingClass = "Ll/sx5;",
+    name = "l",
+    parameters = listOf("Ll/ja4;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Rule test action (TextProcessEditVMImpl.J1(String)). Called by the Test
+ * button in the rule edit screen; patched to write a full rule-set preview
+ * report into the test output LiveData before speaking the test text.
+ */
+internal object T2sRuleEditTestFingerprint : Fingerprint(
+    definingClass = "Lhesoft/T2S/tts/settings/textprocess/TextProcessEditVMImpl;",
+    name = "J1",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
