@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **389 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **390 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -440,6 +440,7 @@
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
 | **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |
+| **Search rules** | Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
 | **Unlock Pro** | Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts. |

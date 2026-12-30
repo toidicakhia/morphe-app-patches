@@ -22,6 +22,7 @@ class T2sPatchesTest {
         t2sRemoveAdIdPermissionsPatch,
         t2sRemoveLegacyStoragePermissionsPatch,
         t2sTrustUserCertificatesPatch,
+        t2sSearchRulesPatch,
         t2sCloneAppPatch,
     )
 
@@ -53,6 +54,7 @@ class T2sPatchesTest {
         assertEquals("Remove ad ID permissions", t2sRemoveAdIdPermissionsPatch.name)
         assertEquals("Remove legacy storage permissions", t2sRemoveLegacyStoragePermissionsPatch.name)
         assertEquals("Trust user certificates", t2sTrustUserCertificatesPatch.name)
+        assertEquals("Search rules", t2sSearchRulesPatch.name)
         assertEquals("Clone app", t2sCloneAppPatch.name)
 
         assertTrue(t2sUnlockProPatch.default)
@@ -64,6 +66,7 @@ class T2sPatchesTest {
         assertTrue(t2sRemoveAdIdPermissionsPatch.default)
         assertFalse(t2sRemoveLegacyStoragePermissionsPatch.default)
         assertFalse(t2sTrustUserCertificatesPatch.default)
+        assertTrue(t2sSearchRulesPatch.default)
         assertFalse(t2sCloneAppPatch.default)
 
         assertTrue(t2sAnalyticsManifestPatch in t2sDisableAnalyticsPatch.dependencies)

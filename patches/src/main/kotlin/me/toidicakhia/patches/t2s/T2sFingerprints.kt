@@ -279,3 +279,52 @@ internal object T2sFirebaseCertHeaderFingerprint : Fingerprint(
         "X-Android-Cert" in strings && "SHA1" in strings
     },
 )
+
+/**
+ * Speaking text process activity (TextProcessSettingsActivity.onCreate):
+ * installs the shared rule-search context before the Compose fragment is
+ * created.
+ */
+internal object T2sTextProcessSettingsCreateFingerprint : Fingerprint(
+    definingClass = "Lhesoft/T2S/tts/settings/textprocess/TextProcessSettingsActivity;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Speaking text process Compose content (Ll/uv5;->f(Ll/uv5;Ll/fn0;I)V).
+ * Builds the pre-made/custom rule LazyColumn content lambda (Ll/rw5).
+ */
+internal object T2sRuleScreenContentFingerprint : Fingerprint(
+    definingClass = "Ll/uv5;",
+    name = "f",
+    parameters = listOf("Ll/uv5;", "Ll/fn0;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)
+
+/**
+ * Rule list content lambda (Ll/rw5;->M(Object)Object): emits the pre-made
+ * header, pre-made rows, custom header, empty state and custom rows.
+ */
+internal object T2sRuleListFingerprint : Fingerprint(
+    definingClass = "Ll/rw5;",
+    name = "M",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Pre-made rules section header lambda (Ll/ew5;->I(Object,Object,Object)Object).
+ * Patched to render the search field above the header.
+ */
+internal object T2sRuleSearchHeaderFingerprint : Fingerprint(
+    definingClass = "Ll/ew5;",
+    name = "I",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
