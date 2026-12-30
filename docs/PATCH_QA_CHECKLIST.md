@@ -296,9 +296,9 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 `advanced.scientific.calculator.calc991.plus` · 7.8.4.99 · 3 cases
 
-- [ ] **Bypass PairIP** — Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.
-- [ ] **Disable AppLovin crash reporter** — Prevents the AppLovin native crash reporter library and its signal handlers from being installed.
-- [ ] **Unlock Premium** — Unlocks all premium features and removes ads.
+- [x] **Bypass PairIP** — Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks. **PASS:** emulator-5554 (azota-using, Android 16/API 36): Google Play 7.8.4.99 XAPK base (SHA-256 `9db8558d…`, stock cert `61888656…`) patched with Morphe Desktop 2.9.0 (`--validate`, patches-1.16.4.mpp) and re-signed with the Morphe test key (`4baf5665…`) installs with re-signed config splits and cold-starts to BoardCameraActivity (~1.0 s). The patched process does not load libpairipcore.so (stock does); the dex shows `VMRunner.invoke` returning null at 0x0000, `VMRunner.<clinit>` / `StartupLauncher.launch` / `SignatureCheck.verifyIntegrity` returning void, the 16 `$c20200603xx` bridge methods inlined from the startup asset (no bridge classes shipped) and the 1,475 VM strings baked as static field initial values.
+- [x] **Disable AppLovin crash reporter** — Prevents the AppLovin native crash reporter library and its signal handlers from being installed. **PASS:** patched dex makes `com.applovin.impl.sdk.NativeCrashReporter.a()Z` return false at 0x0000 (`const/4 v0, 0; return v0`), leaving `System.loadLibrary("applovin-native-crash-reporter")` as dead code; the patched process maps and logcat never load libapplovin-native-crash-reporter.so, while AppLovin MAX still initialises its SDK session (51 AppLovinSdk log lines) and the calculator runs normally.
+- [x] **Unlock Premium** — Unlocks all premium features and removes ads. **PASS:** patched `Lygffpsehbd/wc0/b;.d(Context)Z` and `Lygffpsehbd/wc0/d;.c(Context)Z` begin with `const/4 v0, 1; return v0`. On the patched build the main toolbar shows no PRO button and selecting the premium Bluish Gray Green skin (18/43) applies it immediately with no paywall, whereas stock shows "This skin needs CalcES Pro" when Amoled (12/43) is selected; 2+2=4 computes normally and no ad view appears in the UI hierarchy (all feature gates and ad loaders call the forced-true premium check).
 
 ### Shopee PH
 
