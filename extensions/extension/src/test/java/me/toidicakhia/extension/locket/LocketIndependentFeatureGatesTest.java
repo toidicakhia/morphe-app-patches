@@ -100,7 +100,7 @@ class LocketIndependentFeatureGatesTest {
         prefs.edit().putBoolean("locket_extra_unlock_gold", true)
                 .putBoolean("locket_extra_app_icon_picker", false).apply();
         Map<String, String> values = new HashMap<>();
-        values.put("feature_gates", "{\"future\":42}");
+        values.put("feature_gates", "{\"remove_ads\":\"disabled\",\"camera_theme\":\"subscriber\",\"app_icon_picker\":\"enabled\",\"future\":42}");
         LocketRuntime.addConfigConstants(values);
         assertEquals("false", values.get("android_feature_gates_override"));
         JSONObject gates = new JSONObject(values.get("feature_gates"));

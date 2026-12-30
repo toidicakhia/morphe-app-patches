@@ -610,18 +610,17 @@ public final class LocketRuntime {
 
         boolean wholeRegistryOverride = "true".equals(values.get(FEATURE_GATES_KEY));
         try {
+            // Locket's parser accepts strings only; a JSON boolean means disabled.
+            if (wholeRegistryOverride) {
+                for (String gate : NATIVE_FEATURE_GATE_NAMES) {
+                    gates.put(gate, "enabled");
+                }
+            }
+            // Individual switches go last so an explicit "off" beats the broad override.
             for (Object[] gate : INDEPENDENT_FEATURE_GATES) {
                 FeatureBoolSetting setting = (FeatureBoolSetting) gate[1];
                 if (setting.isApplied()) {
-                    // Locket's parser accepts strings only; a JSON boolean means disabled.
                     gates.put((String) gate[0], setting.get() ? "enabled" : "disabled");
-                }
-            }
-            if (wholeRegistryOverride) {
-                for (String gate : NATIVE_FEATURE_GATE_NAMES) {
-                    if (!gates.has(gate)) {
-                        gates.put(gate, "enabled");
-                    }
                 }
             }
         } catch (JSONException ignored) {
