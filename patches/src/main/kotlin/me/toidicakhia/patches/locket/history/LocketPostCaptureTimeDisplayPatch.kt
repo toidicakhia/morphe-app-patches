@@ -6,7 +6,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -55,7 +54,7 @@ val locketPostCaptureTimeDisplayPatch = patch(
         if (card.instructions.none {
                 (it as? ReferenceInstruction)?.reference?.toString() == constructor
             }) throw PatchException("History card must construct el7, with its immutable hm7")
-        patchHistoryByline(classDefBy("Lel7;").methods.single { it.toString() == HISTORY_CONTENT }.toMutable())
+        patchHistoryByline(mutableClassDefBy("Lel7;").methods.single { it.toString() == HISTORY_CONTENT })
         // Settings are hosted only in Locket Extra; no extra native Privacy row is injected.
     }
 }

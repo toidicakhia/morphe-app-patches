@@ -50,6 +50,9 @@ import org.json.JSONObject;
 public final class LocketAccounts {
     private static final String TAG = "LocketAccounts";
     private static final long TOKEN_TIMEOUT_SECONDS = 6L;
+    private static final String WIDGET_FRIENDS = "widgetFriends";
+    /** Held while the index is read, changed and saved; never during a network call. */
+    private static final Object INDEX_LOCK = new Object();
     private static boolean busy;
 
     private LocketAccounts() {}
@@ -59,7 +62,14 @@ public final class LocketAccounts {
         try {
             // A direct file check only: the app's preferences must not be loaded before the switch.
             LocketAccountFiles files = new LocketAccountFiles(new File(base.getApplicationInfo().dataDir));
-            if (files.hasPending() && files.applyPending()) {
+            if (files.hasPending() && files.applyPending(friends -> {
+                if (!LocketPreferences.getForWrite(base).edit()
+                        .putString(LocketSettings.WIDGET_FRIEND_IDS.key(), friends)
+                        .putBoolean(LocketSettings.WIDGET_FRIENDS_CHANGED.key(), true)
+                        .commit()) {
+                    throw new IllegalStateException("Could not restore widget friends");
+                }
+            })) {
                 Log.i(TAG, "Account switched");
             }
         } catch (Throwable error) {
@@ -173,36 +183,48 @@ public final class LocketAccounts {
 
     /** Adds the signed-in account on first use and keeps its name up to date. */
     private static JSONObject refreshActive(LocketAccountFiles files) throws Exception {
-        JSONObject index = files.index();
-        String active = index.optString("active");
-        JSONObject entry = find(index, active);
-        if (entry == null) {
-            entry = add(index);
-            index.put("active", entry.getString("id"));
-        }
         String uid = LocketUsernameLookup.signedInUid();
-        if (uid == null || uid.isEmpty()) {
-            entry.put("uid", "").put("name", "").put("username", "");
-        } else if (!uid.equals(entry.optString("uid")) || entry.optString("name").isEmpty()) {
-            entry.put("uid", uid).put("name", "").put("username", "");
-            JSONObject response = null;
-            try {
-                response = LocketUsernameLookup.callFunction("fetchUserV2",
-                        new JSONObject().put("data", new JSONObject().put("user_uid", uid)).toString());
-            } catch (Exception error) {
-                // The UID is enough to tell accounts apart; the name is looked up again next time.
-                LocketLogger.w(TAG, "Account name unavailable", error);
+        String id;
+        synchronized (INDEX_LOCK) {
+            JSONObject index = files.index();
+            JSONObject entry = find(index, index.optString("active"));
+            if (entry == null) {
+                entry = add(index);
+                index.put("active", entry.getString("id"));
             }
-            JSONObject result = response == null ? null : response.optJSONObject("result");
-            JSONObject user = result == null ? null : result.optJSONObject("data");
-            if (user != null) {
+            id = entry.getString("id");
+            boolean signedOut = uid == null || uid.isEmpty();
+            boolean known = !signedOut && uid.equals(entry.optString("uid")) && !entry.optString("name").isEmpty();
+            if (!known) {
+                entry.put("uid", signedOut ? "" : uid).put("name", "").put("username", "");
+            }
+            files.saveIndex(index);
+            if (signedOut || known) {
+                return index;
+            }
+        }
+        JSONObject response = null;
+        try {
+            response = LocketUsernameLookup.callFunction("fetchUserV2",
+                    new JSONObject().put("data", new JSONObject().put("user_uid", uid)).toString());
+        } catch (Exception error) {
+            // The UID is enough to tell accounts apart; the name is looked up again next time.
+            LocketLogger.w(TAG, "Account name unavailable", error);
+        }
+        JSONObject result = response == null ? null : response.optJSONObject("result");
+        JSONObject user = result == null ? null : result.optJSONObject("data");
+        synchronized (INDEX_LOCK) {
+            // Accounts may have been removed or renamed during the lookup.
+            JSONObject index = files.index();
+            JSONObject entry = find(index, id);
+            if (user != null && entry != null && uid.equals(entry.optString("uid"))) {
                 // The server can answer with no name and a made-up number as the username.
                 String name = (user.optString("first_name") + " " + user.optString("last_name")).trim();
                 entry.put("name", name).put("username", name.isEmpty() ? "" : user.optString("username"));
+                files.saveIndex(index);
             }
+            return index;
         }
-        files.saveIndex(index);
-        return index;
     }
 
     static JSONObject find(JSONObject index, String id) {
@@ -308,11 +330,13 @@ public final class LocketAccounts {
             new Thread(() -> {
                 try {
                     LocketAccountFiles files = files(activity);
-                    JSONObject index = files.index();
-                    JSONObject saved = find(index, entry.optString("id"));
-                    if (saved != null) {
-                        saved.put("nickname", nickname);
-                        files.saveIndex(index);
+                    synchronized (INDEX_LOCK) {
+                        JSONObject index = files.index();
+                        JSONObject saved = find(index, entry.optString("id"));
+                        if (saved != null) {
+                            saved.put("nickname", nickname);
+                            files.saveIndex(index);
+                        }
                     }
                     onMain(() -> showManager(activity));
                 } catch (Throwable error) {
@@ -345,10 +369,12 @@ public final class LocketAccounts {
                     boolean removed = false;
                     try {
                         LocketAccountFiles files = files(activity);
-                        files.delete(id);
-                        JSONObject index = files.index();
-                        remove(index, id);
-                        files.saveIndex(index);
+                        synchronized (INDEX_LOCK) {
+                            files.delete(id);
+                            JSONObject index = files.index();
+                            remove(index, id);
+                            files.saveIndex(index);
+                        }
                         removed = true;
                     } catch (Throwable error) {
                         LocketLogger.w(TAG, "Could not remove the account", error);
@@ -371,13 +397,17 @@ public final class LocketAccounts {
                 // The push token belongs to this login: without it only the active account notifies.
                 dropPushToken();
                 LocketAccountFiles files = files(activity);
-                JSONObject index = files.index();
-                String target = id;
-                if (target == null) {
-                    target = unused(index).getString("id");
+                synchronized (INDEX_LOCK) {
+                    JSONObject index = files.index();
+                    JSONObject target = id == null ? unused(index) : find(index, id);
+                    if (target == null) {
+                        throw new IllegalStateException("Account no longer exists");
+                    }
+                    String friends = swapWidgetFriends(find(index, index.getString("active")), target,
+                            LocketSettings.WIDGET_FRIEND_IDS.get());
                     files.saveIndex(index);
+                    files.requestSwitch(index.getString("active"), target.getString("id"), friends);
                 }
-                files.requestSwitch(index.getString("active"), target);
                 onMain(() -> restart(activity, start));
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not switch accounts", error);
@@ -387,6 +417,14 @@ public final class LocketAccounts {
                 });
             }
         }, "locket-account-switch").start();
+    }
+
+    /** The settings are shared by every account, but the chosen widget friends belong to one of them. */
+    static String swapWidgetFriends(JSONObject from, JSONObject target, String current) throws JSONException {
+        if (from != null) {
+            from.put(WIDGET_FRIENDS, current);
+        }
+        return target.optString(WIDGET_FRIENDS);
     }
 
     /** FirebaseMessaging: d() = getInstance, b() = deleteToken. Offline, the token expires later. */

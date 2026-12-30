@@ -121,7 +121,6 @@ class LocketRuntimePauseTest {
 
             LocketRuntime.addUnlockSocialConfigConstants(values);
             LocketRuntime.addHideClutterConfigConstants(values);
-            LocketRuntime.addStreakConfigConstant(values);
             LocketRuntime.addGoldConfigConstants(values);
             LocketRuntime.addCameraConfigConstant(values);
             LocketRuntime.addBackCameraConfigConstant(values);

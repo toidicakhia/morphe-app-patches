@@ -47,6 +47,8 @@ public final class LocketLocalArchive {
     private static final String TAG = "LocketLocalArchive";
     private static final long MAX_MEDIA_BYTES = 64L * 1024 * 1024;
     private static final Object EXPORT_LOCK = new Object();
+    /** Marks a copy that was not finished; never exported. */
+    private static final String PART = ".part";
     private static boolean exporting;
 
     private LocketLocalArchive() {}
@@ -63,12 +65,15 @@ public final class LocketLocalArchive {
             if (!isOwnCompletedPhoto(source)) return;
             File target = new File(mediaDir(LocketSettings.getAppContext()), safeMediaName(source.getName()));
             if (!target.exists()) {
-                try (FileInputStream input = new FileInputStream(source);
-                        FileOutputStream output = new FileOutputStream(target)) {
-                    copy(input, output, MAX_MEDIA_BYTES);
-                } catch (Throwable error) {
-                    target.delete();
-                    throw error;
+                File part = new File(target.getPath() + PART);
+                try {
+                    try (FileInputStream input = new FileInputStream(source);
+                            FileOutputStream output = new FileOutputStream(part)) {
+                        copy(input, output, MAX_MEDIA_BYTES);
+                    }
+                    if (!part.renameTo(target)) throw new IOException("Archive copy could not be finished");
+                } finally {
+                    part.delete();
                 }
             }
         } catch (Throwable error) {
@@ -222,7 +227,8 @@ public final class LocketLocalArchive {
         Arrays.sort(saved == null ? new File[0] : saved, Comparator.comparing(File::getName));
         int retained = 0;
         for (File photo : saved == null ? new File[0] : saved) {
-            if (!photo.isFile() || photo.length() == 0 || photo.length() > MAX_MEDIA_BYTES) continue;
+            if (!photo.isFile() || photo.length() == 0 || photo.length() > MAX_MEDIA_BYTES
+                    || photo.getName().endsWith(PART)) continue;
             entries.add(Entry.file("photos/captured/" + safeMediaName(photo.getName()), photo));
             retained++;
         }
