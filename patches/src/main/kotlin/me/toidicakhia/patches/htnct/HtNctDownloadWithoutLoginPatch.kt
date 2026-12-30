@@ -14,18 +14,18 @@ import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
 private const val STATUS_DOWNLOAD_TYPE = "Lht/nct/data/contants/AppConstants${'$'}StatusDownload;"
 private const val DOWNLOAD_FOR_LOGIN = "DOWNLOAD_FOR_LOGIN"
 private const val DOWNLOAD_QUALITY_CHOOSER_CALL =
-    "invoke-virtual {v0, v1, v2}, Lp64;->h(Lht/nct/data/models/song/SongObject;Lnbd;)V"
+    "invoke-virtual {v0, v1, v2}, Lye4;->h(Lht/nct/data/models/song/SongObject;Lxsd;)V"
 private const val URL_UTIL_TYPE = "Landroid/webkit/URLUtil;"
 private const val GUESS_FILE_NAME = "guessFileName"
 private const val NBD_TITLE_METHOD = "Q0"
 private const val NBD_ARTIST_METHOD = "d0"
 private const val NBD_QUALITY_METHOD = "k0"
-private const val NBD_TYPE = "Lnbd;"
+private const val NBD_TYPE = "Lxsd;"
 private const val DOWNLOAD_FILE_NAMES_TYPE =
     "Lme/toidicakhia/extension/htnct/NctDownloadFileNames;"
 
 /**
- * Download entry point (p64.e) shows the login sheet when a song is gated by
+ * Download entry point (ye4.e) shows the login sheet when a song is gated by
  * DOWNLOAD_FOR_LOGIN and no account is signed in. Falling through to the
  * quality chooser in that branch gives signed-out users the same quality list
  * signed-in users see; VIP and copyright statuses keep their existing dialogs.
@@ -65,8 +65,8 @@ val htNctDownloadWithoutLoginPatch = patch(
             ?: throw PatchException("DOWNLOAD_FOR_LOGIN branch has no body.")
         val loginCheckRef = (loginCheck as? ReferenceInstruction)?.reference as? MethodReference
         if (loginCheck.opcode != Opcode.INVOKE_STATIC ||
-            loginCheckRef?.definingClass != "Lyo6;" ||
-            loginCheckRef.name != "x"
+            loginCheckRef?.definingClass != "Li0k;" ||
+            loginCheckRef.name != "p"
         ) {
             throw PatchException("Unexpected DOWNLOAD_FOR_LOGIN branch body.")
         }
@@ -98,7 +98,7 @@ val htNctDownloadWithoutLoginPatch = patch(
             throw PatchException("Unexpected guessFileName result.")
         }
 
-        // p2 is the nbd download model. Keep the guessed filename in v9 while
+        // p2 is the xsd download model. Keep the guessed filename in v9 while
         // reading Q0() (title), d0() (artist) and k0() (download quality).
         filenameMethod.addInstructions(
             guessIndex + 2,

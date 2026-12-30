@@ -29,14 +29,14 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 `azt.azt` · 9.7.3, 9.7.2 · 5 cases
 
 - [x] **Allow screenshots** — Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
+- [x] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [x] **Patches settings** — Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.
 - [ ] **Remove app-leave watcher** — Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.
+- [x] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.
 
 ### Claude
 
-`com.anthropic.claude` · 1.261225.19 · 12 cases
+`com.anthropic.claude` · 1.261228.19 · 12 cases
 
 - [ ] **Allow screenshots** — Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.
 - [ ] **Bypass forced updates** — Prevents the server-mandated update screen from blocking this build.
@@ -45,7 +45,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 - [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
 - [ ] **Disable telemetry** — Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging).
 - [ ] **Enable internal settings** — Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account.
-- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.
+- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.
 - [ ] **Force OkHttp engine** — Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.
 - [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.
@@ -259,7 +259,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### NCT
 
-`ht.nct` · 8.5.04 · 7 cases
+`ht.nct` · 8.5.05 · 7 cases
 
 - [ ] **Disable analytics / telemetry** — Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.
 - [ ] **Download without login** — Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.
@@ -292,7 +292,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### Scientific Calculator 991+
 
-`advanced.scientific.calculator.calc991.plus` · 7.7.8.345 · 3 cases
+`advanced.scientific.calculator.calc991.plus` · 7.8.4.99 · 3 cases
 
 - [ ] **Bypass PairIP** — Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.
 - [ ] **Disable AppLovin crash reporter** — Prevents the AppLovin native crash reporter library and its signal handlers from being installed.

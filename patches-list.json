@@ -79,7 +79,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -113,7 +113,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -147,7 +147,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -181,7 +181,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -313,12 +313,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -356,7 +356,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -390,7 +390,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "App icon picker",
+      "description": "Restores the native app-icon picker entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -424,7 +458,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -458,7 +492,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -652,12 +686,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -677,12 +711,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -877,7 +911,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -911,7 +945,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1054,7 +1088,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1206,12 +1240,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1240,12 +1274,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1383,7 +1417,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1518,7 +1552,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1552,7 +1586,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1586,7 +1620,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1620,7 +1654,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1654,7 +1688,75 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera roll access",
+      "description": "Restores the native camera-roll feature entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera theme",
+      "description": "Restores the native camera-theme entitlement, separate from custom film styles. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -1688,7 +1790,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1722,7 +1824,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1756,7 +1858,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1790,7 +1892,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1824,7 +1926,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1920,7 +2022,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2038,7 +2140,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2072,7 +2174,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2140,7 +2242,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2199,6 +2301,40 @@
       ]
     },
     {
+      "name": "Custom Theme Studio",
+      "description": "Native palette editor with saved palettes, native window gradients/fades and selected Compose colors. Not whole-app/server theming. Opt in from Theme Studio; recomposition/restart may be needed. Other stock native controls stay original.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -2225,7 +2361,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2269,7 +2405,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2364,7 +2500,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2398,7 +2534,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2432,7 +2568,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2488,6 +2624,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Custom widget frames",
+      "description": "Restores the native widget-frame entitlement, separate from custom widget rendering. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Customize navigation bar",
@@ -2755,7 +2925,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2836,7 +3006,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2921,7 +3091,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2946,12 +3116,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2971,12 +3141,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3014,7 +3184,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3073,12 +3243,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3116,7 +3286,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3243,12 +3413,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3418,7 +3588,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3475,12 +3645,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3939,7 +4109,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3973,7 +4143,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4246,7 +4416,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4271,12 +4441,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4509,7 +4679,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4543,7 +4713,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4568,12 +4738,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -4611,7 +4781,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4680,12 +4850,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4772,7 +4942,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4866,7 +5036,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4900,7 +5070,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4941,7 +5111,7 @@
     },
     {
       "name": "Fake clean Sift device signals",
-      "description": "Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.",
+      "description": "Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -4957,15 +5127,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fallback to OSRM when routing returns 401",
+      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2",
+              "versionCodes": {
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5152,7 +5356,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5186,7 +5390,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5220,7 +5424,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5245,12 +5449,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -5389,7 +5593,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5485,7 +5689,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5519,7 +5723,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5624,12 +5828,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5667,7 +5871,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5701,7 +5905,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5735,7 +5939,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5769,7 +5973,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5803,7 +6007,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5837,7 +6041,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5871,7 +6075,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5905,7 +6109,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5939,7 +6143,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5973,7 +6177,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6007,7 +6211,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6075,7 +6279,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6109,7 +6313,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6277,7 +6481,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6311,7 +6515,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6345,7 +6549,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6446,7 +6650,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6514,7 +6718,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6696,7 +6900,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6730,7 +6934,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6764,7 +6968,75 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold shutter for video",
+      "description": "In Photo mode, tap the shutter for a photo or hold to record video and release to stop. Toggle in Locket Extra. Requires video to be available in the camera.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Home Trip top refresh",
+      "description": "Restores the native pull-to-refresh behavior at the top of Home Trip. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -6840,6 +7112,40 @@
       "options": []
     },
     {
+      "name": "Instagram branded caption",
+      "description": "Optional plain branded caption with a required Instagram username and optional ID; never an Instagram platform card or profile lookup.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Instant dialogue",
       "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
       "default": true,
@@ -6900,7 +7206,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6934,7 +7240,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6968,7 +7274,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7104,7 +7410,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7138,7 +7444,177 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local account archive",
+      "description": "Exports non-secret account and observed friend data plus available own photos to a local ZIP. New completed captures can be retained separately; missing remote photos are explicitly listed.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local unread count spoofer",
+      "description": "Locally replaces only the bottom-pill count int. It never changes unread, readAt, messages, or server state.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Views",
+      "description": "Restores the native Locket Views entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Long captions",
+      "description": "Restores Locket’s native long-caption entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Longer video",
+      "description": "Restores Locket’s native longer-video entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -7172,7 +7648,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7206,7 +7682,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7238,6 +7714,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Map location caption",
+      "description": "Optional custom static caption for a user Map URL or signed latitude/longitude and label; never a native Map card or a location lookup.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -7344,7 +7854,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7390,11 +7900,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7413,7 +7924,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7429,12 +7940,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -7447,11 +7958,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7470,7 +7982,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7504,11 +8016,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7527,7 +8040,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7543,12 +8056,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -7561,11 +8074,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7584,7 +8098,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7643,11 +8157,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7666,7 +8181,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7700,11 +8215,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7723,7 +8239,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "Integrations",
       "compatiblePackages": [
@@ -7757,11 +8273,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7771,7 +8288,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7805,11 +8322,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7853,7 +8371,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7887,7 +8405,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7921,7 +8439,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7955,7 +8473,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7964,7 +8482,7 @@
     },
     {
       "name": "Music caption",
-      "description": "Brings back the Now Playing caption card on Android. Applies after restart.",
+      "description": "Controls the Now Playing music caption card in Locket Extra. Applies after restart.",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -7989,7 +8507,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8119,7 +8637,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8243,7 +8761,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Post capture-time display",
+      "description": "Independent default-OFF past/future epoch editor and local preview for the selected History post's capture-time text. Changes only el7's formatter capture argument.",
+      "default": false,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -8323,7 +8875,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8357,7 +8909,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Profile badge",
+      "description": "Restores Locket’s native profile-badge entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -8391,7 +8977,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8425,7 +9011,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8459,7 +9045,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8493,7 +9079,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8593,7 +9179,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reactions by friend & Locket",
+      "description": "Per-Locket and per-friend choose-as-you-tap reaction preferences. No automatic sending.",
+      "default": false,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -8627,7 +9247,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8739,7 +9359,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8924,12 +9544,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -9293,7 +9913,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9402,6 +10022,142 @@
       "options": []
     },
     {
+      "name": "Reply to Locket capture routes",
+      "description": "Adds standard Android still-camera and gallery routes to the local reference editor. Cancellation retains the reference. No proprietary Locket camera methods are assumed. The separate in-app switch is off by default; the reference-editor catalog entry is required.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reply to Locket ordinary photo handoff",
+      "description": "Shares, edits or saves a new photo with standard Android routes. A replyMomentId is not required or inferred, and no linked uploader is called. The separate in-app switch is off by default; the capture routes catalog entry is required.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reply to Locket reference editor",
+      "description": "Provides an adjustable local original reference in a native editor, selected through Reply by Locket. It is not injection into Locket's proprietary camera and not linked upload. The separate in-app switch is off by default.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restore purchases",
+      "description": "Restores Locket's native Restore purchases action. Uses the real storefront/account recovery flow. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save Wi-Fi passwords to system settings",
       "description": "After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.",
       "default": true,
@@ -9436,6 +10192,40 @@
       "options": []
     },
     {
+      "name": "Save captions on cancel",
+      "description": "Restores your typed caption on the next Moment when you cancel a capture.",
+      "default": false,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save downloads to internal storage",
       "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
       "default": true,
@@ -9453,12 +10243,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -9496,7 +10286,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9589,7 +10379,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Subscribe Gold button",
+      "description": "Exposes the stock Subscribe Gold action without simulating ownership. Off by default in Locket Extra; Hide Subscribe Gold takes precedence. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -9623,7 +10447,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9657,7 +10481,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9837,7 +10661,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9952,12 +10776,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -10005,7 +10829,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10203,7 +11027,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10330,7 +11154,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10364,7 +11188,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10398,7 +11222,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10432,7 +11256,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10466,7 +11290,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10567,7 +11391,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10592,12 +11416,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -10747,7 +11571,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10781,7 +11605,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10815,6 +11639,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited friends",
+      "description": "Restores Locket’s native friend-limit entitlement. Locket Extra provides an independent switch; server limits still apply. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -10915,7 +11773,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10957,8 +11815,8 @@
       "options": []
     },
     {
-      "name": "Unlock Groups, Rollcall & Birthday",
-      "description": "Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off.",
+      "name": "Unlock Groups & Birthday",
+      "description": "Enables Groups chat and creation, and Birthday frames, with Rollcall available as its own patch.",
       "default": true,
       "category": "Friends",
       "compatiblePackages": [
@@ -10983,7 +11841,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11051,7 +11909,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11213,12 +12071,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11238,12 +12096,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -11319,6 +12177,40 @@
       "options": []
     },
     {
+      "name": "Unlock Rollcall",
+      "description": "Enables Rollcall independently of Groups and Birthday frames. Applies after restart.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock VIP",
       "description": "Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.",
       "default": true,
@@ -11336,12 +12228,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -11411,7 +12303,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11445,7 +12337,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11645,7 +12537,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11679,7 +12571,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11713,7 +12605,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11747,7 +12639,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11781,7 +12673,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11815,7 +12707,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11849,7 +12741,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11883,7 +12775,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11917,7 +12809,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video support",
+      "description": "Restores Locket’s native video entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -11951,7 +12877,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11985,7 +12911,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -12072,7 +12998,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -12106,7 +13032,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -12140,7 +13066,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }

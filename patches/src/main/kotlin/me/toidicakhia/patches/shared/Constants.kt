@@ -243,10 +243,11 @@ object Constants {
         ),
     )
 
-    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
-    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // Scientific Calculator 991+ (CalcES) 7.8.4.99 (version code 20261229),
+    // distributed as an XAPK with config.arm64_v8a and config.xxhdpi splits
     // (Android 12+). It ships the VM-based PairIP variant, whose signature
-    // check expects this signing certificate.
+    // check expects this signing certificate (base APK SHA-256
+    // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d).
     val CALC991_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -257,14 +258,14 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 32,
             ),
         ),
     )
 
-    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // Same 7.8.4.99 build distributed as an APKS bundle (APKCube) with the
     // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
     // dex code and signing certificate are identical to the XAPK build; only
     // the native library split and the base manifest minSdk (24) differ.
@@ -278,8 +279,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 24,
             ),
         ),
@@ -344,11 +345,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261225.19 (version code 26122519), distributed as an XAPK
+    // Claude 1.261228.19 (version code 26122819), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 8bc4db9718d4eb6847afdfb87809a26ed7a9f4c4ae9d329eac78535fc5843502).
+    // 192e2c7c0136a1e5ec8ccebd2f3eeeb6dec2d761854082c4057b612b8df95903).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -360,8 +361,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261225.19",
-                versionCode = 26122519,
+                version = "1.261228.19",
+                versionCode = 26122819,
                 minSdk = 26,
             ),
         ),
@@ -412,13 +413,15 @@ object Constants {
         ),
     )
 
-    // NCT 8.5.04 (version code 297), distributed as an XAPK bundle from APKPure
+    // NCT 8.5.05 (version code 298), distributed as an XAPK bundle from APKPure
     // (https://apkpure.com/vn/nct-nhaccuatui-nghe-mp3/ht.nct/download) with a
-    // base APK plus split APKs. The armeabi-v7a variant supports Android 7.0+
-    // (API 24); the arm64-v8a variant requires Android 10+ and ships
-    // byte-identical DEX files. All fingerprints were verified against the
-    // armeabi-v7a build (base APK SHA-256
-    // 01f0164cc8453f29a507c6cf4f0b91da8fcad99c326d2f503659ed8d5cf4d53a).
+    // base APK plus arm64-v8a and mdpi splits (Android 12L+, API 32). Google
+    // Play also serves an armeabi-v7a base APK for Android 7.0+ (API 24); both
+    // bases ship byte-identical DEX files. All fingerprints were verified
+    // against both builds (Play armeabi-v7a base APK SHA-256
+    // 88a7e4f67fd3976b609a27b7dee62a0bc05a05d383f49813d83e9ebd554687fb; APKPure
+    // XAPK arm64-v8a base APK SHA-256
+    // 49b628266198518853db92085e1735faa3f795618f94e9535665dda9cbe67584).
     val HTNCT_COMPATIBILITY = Compatibility(
         name = "NCT",
         packageName = "ht.nct",
@@ -429,8 +432,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.5.04",
-                versionCode = 297,
+                version = "8.5.05",
+                versionCode = 298,
                 minSdk = 24,
             ),
         ),
