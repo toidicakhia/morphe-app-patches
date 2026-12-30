@@ -2,9 +2,16 @@ package me.toidicakhia.patches.quickedit
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
+
+private val FINISH_ACTIVITY_SMALI =
+    """
+    invoke-virtual {p1}, Landroid/app/Activity;->finish()V
+    return-void
+    """.trimIndent()
 
 @Suppress("unused")
 val quickEditRemoveAdsPatch = patch(name = "Remove ads",
@@ -22,8 +29,10 @@ val quickEditRemoveAdsPatch = patch(name = "Remove ads",
         // Anchor/rect AdView request.
         QuickEditRectAdLoadFingerprint.matchSingle().method.returnEarly()
 
-        // Ad dialog wrapping a native ad.
-        QuickEditNativeAdDialogFingerprint.matchSingle().method.returnEarly()
+        // Exit confirmation ad dialog. Both exit paths (VQ.b callers) return right
+        // after it, so replacing the dialog with a no-op would leave Exit unable
+        // to close the app; close the activity directly instead.
+        QuickEditNativeAdDialogFingerprint.matchSingle().method.addInstructions(0, FINISH_ACTIVITY_SMALI)
 
         // Native/rect selector and its cooldown state.
         QuickEditNativeAdSelectorFingerprint.matchSingle().method.returnEarly()

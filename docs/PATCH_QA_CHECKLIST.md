@@ -289,8 +289,8 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 `com.rhmsoft.edit` · 1.12.13 · 2 cases
 
-- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, Crashlytics and Facebook event collection.
-- [ ] **Remove ads** — Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.
+- [x] **Disable analytics / telemetry** — Disables Firebase Analytics, Crashlytics and Facebook event collection. **PASS:** Patched 1.12.13 (both patches, AVD netmonster-degoogle-api36 / emulator-5560, Android 16): manifest sets `firebase_data_collection_default_enabled`, `firebase_analytics_collection_enabled`, `firebase_crashlytics_collection_enabled`, `google_analytics_adid_collection_enabled` and `com.facebook.sdk.AutoLogAppEventsEnabled` to false (`0x0`); cold-launch logcat logs `FA: App measurement disabled via the manifest` (stock: `FA: App measurement initialized`), Crashlytics session loggers `EventGDTLogger`/`SessionLifecycleClient` produce 0 lines (stock: 6), and the APK bundles only the Facebook Audience Network ad SDK (no `com.facebook.appevents`/`FacebookSdk` classes), so no Facebook event logger runs.
+- [x] **Remove ads** — Removes the banner, native, interstitial and app-open ads along with the Google consent prompt. **PASS:** Patched 1.12.13: bytecode stubs return early for banner (`qG.f`), native/rect ads (`VQ.d/e/c`), app-open (`kM.a/b`), interstitial (`MF.a/b`, `MF.b` returns false) and UMP consent (`zzj.d`); cold launch makes 0 GMA ad requests (`/mads/gma`; stock: 1 interstitial request + 4 `app_open` resources + 2 `FacebookMediationAdapter` lines); editor, file list, Settings and drawer show no banner, native or rect ad strip; saving `quickedit-qa.txt` shows only the `Saved Successfully.` dialog with no interstitial; app-open and Exit time show no ad. Exit menu closes QuickEdit directly without the `Do you want to exit now?` ad dialog after the QE-001 fix (on the original build the Exit menu item did nothing).
 
 ### Scientific Calculator 991+
 
