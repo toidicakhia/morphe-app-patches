@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **347 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **348 patches** across **21 apps** · back to [README](../README.md)
 
 ---
 
@@ -260,6 +260,7 @@
 | **Reply to Locket ordinary photo handoff** | Shares, edits or saves a new photo with standard Android routes. A replyMomentId is not required or inferred, and no linked uploader is called. The separate in-app switch is off by default; the capture routes catalog entry is required. |
 | **Reply to Locket reference editor** | Provides an adjustable local original reference in a native editor, selected through Reply by Locket. It is not injection into Locket's proprietary camera and not linked upload. The separate in-app switch is off by default. |
 | **Restore purchases** | Restores Locket's native Restore purchases action. Uses the real storefront/account recovery flow. Applies after restart. |
+| **Save captions on cancel** | Restores your typed caption on the next Moment when you cancel a capture. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
 | **Show Locket Gold badge** | Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch. |
