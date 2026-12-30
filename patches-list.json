@@ -3497,7 +3497,7 @@
     },
     {
       "name": "Disable ad SDK components",
-      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, and skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4018,7 +4018,7 @@
     },
     {
       "name": "Disable background daemon",
-      "description": "Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.",
+      "description": "Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4152,7 +4152,7 @@
     },
     {
       "name": "Disable in-app update check",
-      "description": "Skips the Play Core update check and update prompts on startup.",
+      "description": "Skips the Play Core update check and update prompts on startup, including the AppUpdateManager listener registration and the onResume/Latest Version update-info calls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4220,7 +4220,7 @@
     },
     {
       "name": "Disable push notification prompts",
-      "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
+      "description": "Prevents startup push notification permission prompts, native FCM device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. The native token block is applied at APK build time; prompt and reminder suppression can be toggled in Settings -> W3Schools patches.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [

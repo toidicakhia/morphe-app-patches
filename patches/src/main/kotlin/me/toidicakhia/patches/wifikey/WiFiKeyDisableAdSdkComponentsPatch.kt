@@ -3,6 +3,8 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import me.toidicakhia.patches.util.removePermissions
 import org.w3c.dom.Element
@@ -45,7 +47,7 @@ private val AD_ID_PERMISSIONS = setOf(
 @Suppress("unused")
 val wifiKeyDisableAdSdkComponentsPatch = patch(
     name = "Disable ad SDK components",
-    description = "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+    description = "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, and skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime.",
     default = true,
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
@@ -88,5 +90,10 @@ val wifiKeyDisableAdSdkComponentsPatch = patch(
         if (removedMeta == 0) {
             throw PatchException("Could not find ad SDK metadata in AndroidManifest.xml")
         }
+
+        // WifiApp initializes the bundled ad networks through FairBid. Without
+        // its start call the mediation adapters never load AppLovin, Google Ads,
+        // Pangle, Meta, InMobi, Mintegral or Vungle at runtime.
+        WiFiKeyFairBidStartFingerprint.matchSingle().method.returnEarly()
     }
 }

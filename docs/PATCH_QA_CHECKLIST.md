@@ -401,7 +401,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 - [x] **Customize navigation bar** — Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.
 - [x] **Default start tab** — Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.
 - [x] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched W3Schools, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Disable push notification prompts** — Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.
+- [x] **Disable push notification prompts** — Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.
 - [x] **Disable tracking and analytics** — Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).
 - [x] **Enable developer tools** — Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.
 - [x] **Enable pinch-to-zoom** — Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.
@@ -439,8 +439,8 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 - [ ] **Bypass SSL pinning** — Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.
 - [x] **Disable ad SDK components** — Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.
 - [x] **Disable analytics / telemetry** — Disables the app's analytics agent and Firebase data collection.
-- [ ] **Disable background daemon** — Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.
-- [ ] **Disable in-app update check** — Skips the Play Core update check and update prompts on startup.
+- [x] **Disable background daemon** — Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.
+- [x] **Disable in-app update check** — Skips the Play Core update check and update prompts on startup.
 - [x] **Disable push notifications** — Drops incoming Firebase push messages, token refreshes and local random push scheduling.
 - [ ] **Follow system dark mode** — Removes the forced light-mode override so the app follows the system dark mode setting.
 - [x] **Harden exported components** — Marks exported activities, services, receivers and providers other than the launcher activity as not exported.
