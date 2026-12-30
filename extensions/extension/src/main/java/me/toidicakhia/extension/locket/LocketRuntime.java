@@ -613,13 +613,14 @@ public final class LocketRuntime {
             for (Object[] gate : INDEPENDENT_FEATURE_GATES) {
                 FeatureBoolSetting setting = (FeatureBoolSetting) gate[1];
                 if (setting.isApplied()) {
-                    gates.put((String) gate[0], setting.get());
+                    // Locket's parser accepts strings only; a JSON boolean means disabled.
+                    gates.put((String) gate[0], setting.get() ? "enabled" : "disabled");
                 }
             }
             if (wholeRegistryOverride) {
                 for (String gate : NATIVE_FEATURE_GATE_NAMES) {
                     if (!gates.has(gate)) {
-                        gates.put(gate, true);
+                        gates.put(gate, "enabled");
                     }
                 }
             }
