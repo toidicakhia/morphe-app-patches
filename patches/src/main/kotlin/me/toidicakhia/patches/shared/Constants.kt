@@ -28,18 +28,24 @@ object Constants {
         ),
     )
 
-    // EZVIZ 7.6.12.1208 (version code 2280) and 7.6.11.1125 (version code
-    // 2236), distributed as APKS bundles (APKCube) with a base APK plus
-    // arm64-v8a and ezviz_assets splits (Android 9+). All fingerprints were
-    // verified against the 7.6.12.1208 build (base APK SHA-256
-    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18)
-    // and match the 7.6.11.1125 build unchanged.
+    // EZVIZ 7.6.13.1224 (version code 2336), 7.6.12.1208 (version code 2280)
+    // and 7.6.11.1125 (version code 2236), distributed as APKS bundles
+    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
+    // (Android 9+). All fingerprints were verified against the 7.6.13.1224
+    // build (base APK SHA-256
+    // eec744a4bc3518b270fa2fa3b294a311867562f8529920c193b7dc9c23ba74a3)
+    // and match the 7.6.12.1208 and 7.6.11.1125 builds unchanged.
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0xFFFFFF,
         targets = listOf(
+            AppTarget(
+                version = "7.6.13.1224",
+                versionCode = 2336,
+                minSdk = 28,
+            ),
             AppTarget(
                 version = "7.6.12.1208",
                 versionCode = 2280,

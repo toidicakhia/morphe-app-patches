@@ -54,7 +54,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 ### EZVIZ
 
-`com.ezviz` · 7.6.12.1208, 7.6.11.1125 · 11 cases
+`com.ezviz` · 7.6.13.1224, 7.6.12.1208, 7.6.11.1125 · 11 cases
 
 - [ ] **Block firmware upgrade prompts** — Blocks device firmware upgrade dialogs and the automatic firmware download service.
 - [ ] **Bypass signature check** — Skips the signature check that closes the repacked app on startup.
