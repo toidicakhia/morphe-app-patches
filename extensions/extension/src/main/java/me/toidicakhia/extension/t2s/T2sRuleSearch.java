@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Runtime support for the T2S "Search rules" patch.
@@ -23,6 +24,14 @@ import java.util.Locale;
  * {@link #filterCustom}. Compose lambdas are exposed as dynamic proxies so
  * this extension can stay free of compile-time references to the obfuscated
  * app classes.</p>
+ *
+ * <p>Custom rule lists can hold thousands of rules (for example after
+ * importing a large backup), and Compose reads the filtered list several times
+ * per frame (row count, empty state, per-row divider). The filter therefore
+ * builds a lower-cased search index once per list instance and caches the last
+ * query result. Scroll-time row divider reads go through {@link #filterCurrent}
+ * with the query cached from the text field callback, so they avoid reflection
+ * and per-call normalization entirely.</p>
  */
 public final class T2sRuleSearch {
 
@@ -35,6 +44,40 @@ public final class T2sRuleSearch {
     private static volatile Object unit;
     private static volatile Method renderTextMethod;
     private static final HashMap<Integer, Object> textLambdas = new HashMap<>();
+
+    private static volatile String queryNeedle = "";
+    private static volatile Method liveDataSetter;
+    private static volatile RuleIndex customIndex;
+    private static volatile FilterResult customFilter;
+    private static final ConcurrentHashMap<Class<?>, Field[]> RULE_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Field[]> ENTITY_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Method[]> PREMADE_METHODS = new ConcurrentHashMap<>();
+
+    private static final class RuleIndex {
+        final Object source;
+        final Object[] rules;
+        final String[] keys;
+        final int count;
+
+        RuleIndex(Object source, Object[] rules, String[] keys, int count) {
+            this.source = source;
+            this.rules = rules;
+            this.keys = keys;
+            this.count = count;
+        }
+    }
+
+    private static final class FilterResult {
+        final Object source;
+        final String query;
+        final List<Object> result;
+
+        FilterResult(Object source, String query, List<Object> result) {
+            this.source = source;
+            this.query = query;
+            this.result = result;
+        }
+    }
 
     private T2sRuleSearch() {
     }
@@ -147,85 +190,181 @@ public final class T2sRuleSearch {
         }
         Resources resources = appContext != null ? appContext.getResources() : null;
         ArrayList<Object> filtered = new ArrayList<>();
-        for (Object rule : rules) {
-            boolean matches = false;
-            if (resources != null) {
+        if (resources != null) {
+            for (int i = 0, size = rules.size(); i < size; i++) {
+                Object rule = rules.get(i);
+                if (rule == null) {
+                    continue;
+                }
                 try {
-                    int titleRes = number(invokeNoArg(rule, "getTitle"));
-                    int summaryRes = number(invokeNoArg(rule, "d"));
-                    matches = contains(resources.getString(titleRes), needle)
-                            || contains(resources.getString(summaryRes), needle);
+                    Method[] methods = premadeMethods(rule.getClass());
+                    Object title = methods[0] == null ? null : methods[0].invoke(rule);
+                    Object summary = methods[1] == null ? null : methods[1].invoke(rule);
+                    if (containsLower(resources.getString(number(title)), needle)
+                            || containsLower(resources.getString(number(summary)), needle)) {
+                        filtered.add(rule);
+                    }
                 } catch (Throwable ignored) {
                 }
             }
-            if (matches) {
-                filtered.add(rule);
-            }
         }
         return filtered;
+    }
+
+    public static List<Object> filterCustom(List<?> rules, String query) {
+        if (rules == null) {
+            return null;
+        }
+        return filterCustomNormalized(rules, normalize(query));
+    }
+
+    /**
+     * Filters the custom rule list with the query cached from the last
+     * {@code onValueChange} callback. Called for every visible row's divider
+     * calculation during composition and scrolling, so it must stay free of
+     * reflection and avoid re-normalizing the query.
+     */
+    public static List<Object> filterCurrent(List<?> rules) {
+        if (rules == null) {
+            return null;
+        }
+        return filterCustomNormalized(rules, queryNeedle);
     }
 
     @SuppressWarnings("unchecked")
-    public static List<Object> filterCustom(List<?> rules, String query) {
-        String needle = normalize(query);
-        if (rules == null || needle.isEmpty()) {
+    private static List<Object> filterCustomNormalized(List<?> rules, String needle) {
+        if (needle.isEmpty()) {
             return (List<Object>) rules;
         }
+        FilterResult cached = customFilter;
+        if (cached != null && cached.source == rules && cached.query.equals(needle)) {
+            return cached.result;
+        }
+        RuleIndex index = customIndexFor(rules);
+        // The index joins fields with NUL, so a query that itself contains a NUL
+        // falls back to per-field matching instead of scanning the joined keys.
+        boolean useKeys = needle.indexOf('\u0000') < 0;
         ArrayList<Object> filtered = new ArrayList<>();
-        for (Object rule : rules) {
-            boolean matches = contains(readFieldString(rule, "a"), needle)
-                    || contains(readFieldString(rule, "b"), needle);
-            if (!matches) {
-                Object entity = readField(rule, "c");
-                if (entity != null) {
-                    matches = contains(readFieldString(entity, "e"), needle)
-                            || contains(readFieldString(entity, "f"), needle);
-                }
-            }
+        for (int i = 0; i < index.count; i++) {
+            Object rule = index.rules[i];
+            String key = index.keys[i];
+            boolean matches = useKeys
+                    ? key != null && key.contains(needle)
+                    : matchesRule(rule, needle);
             if (matches) {
                 filtered.add(rule);
             }
         }
+        customFilter = new FilterResult(rules, needle, filtered);
         return filtered;
     }
 
-    public static Object newCustomListState(Object originalState) {
-        try {
-            Class<?> stateInterface = Class.forName("l.h95");
-            return Proxy.newProxyInstance(
-                    stateInterface.getClassLoader(),
-                    new Class<?>[]{stateInterface},
-                    new InvocationHandler() {
-                        @Override
-                        public Object invoke(Object proxy, Method method, Object[] args) {
-                            if (method.getDeclaringClass() == Object.class) {
-                                return objectMethod(proxy, method, args);
-                            }
-                            if ("getValue".equals(method.getName())) {
-                                try {
-                                    Method getter = findMethod(originalState.getClass(), "getValue", new Class<?>[0]);
-                                    Object list = getter == null ? null : getter.invoke(originalState);
-                                    return filterCustom((List<?>) list, currentQuery());
-                                } catch (Throwable ignored) {
-                                    return null;
-                                }
-                            }
-                            return null;
-                        }
-                    });
-        } catch (Throwable t) {
-            throw new RuntimeException("T2S search: cannot create custom list state", t);
+    private static boolean matchesRule(Object rule, String needle) {
+        Field[] fields = ruleFields(rule.getClass());
+        if (containsLower(readString(fields[0], rule), needle)
+                || containsLower(readString(fields[1], rule), needle)) {
+            return true;
+        }
+        Object entity = readObject(fields[2], rule);
+        if (entity == null) {
+            return false;
+        }
+        Field[] entityFields = entityFields(entity.getClass());
+        return containsLower(readString(entityFields[0], entity), needle)
+                || containsLower(readString(entityFields[1], entity), needle);
+    }
+
+    private static RuleIndex customIndexFor(List<?> rules) {
+        RuleIndex index = customIndex;
+        if (index != null && index.source == rules) {
+            return index;
+        }
+        synchronized (T2sRuleSearch.class) {
+            index = customIndex;
+            if (index != null && index.source == rules) {
+                return index;
+            }
+            int size = rules.size();
+            Object[] indexedRules = new Object[size];
+            String[] keys = new String[size];
+            int count = 0;
+            for (int i = 0; i < size; i++) {
+                Object rule = rules.get(i);
+                if (rule == null) {
+                    continue;
+                }
+                indexedRules[count] = rule;
+                keys[count] = ruleKey(rule);
+                count++;
+            }
+            index = new RuleIndex(rules, indexedRules, keys, count);
+            customIndex = index;
+            return index;
         }
     }
 
-    private static String currentQuery() {
-        try {
-            Method getter = findMethod(getQueryLiveData().getClass(), "getValue", new Class<?>[0]);
-            Object value = getter == null ? null : getter.invoke(getQueryLiveData());
-            return value instanceof String ? (String) value : "";
-        } catch (Throwable ignored) {
-            return "";
+    private static String ruleKey(Object rule) {
+        Field[] fields = ruleFields(rule.getClass());
+        StringBuilder builder = new StringBuilder(32);
+        appendLower(builder, readString(fields[0], rule));
+        appendLower(builder, readString(fields[1], rule));
+        Object entity = readObject(fields[2], rule);
+        if (entity != null) {
+            Field[] entityFields = entityFields(entity.getClass());
+            appendLower(builder, readString(entityFields[0], entity));
+            appendLower(builder, readString(entityFields[1], entity));
         }
+        return builder.length() == 0 ? null : builder.toString();
+    }
+
+    private static void appendLower(StringBuilder builder, String value) {
+        if (value == null || value.isEmpty()) {
+            return;
+        }
+        if (builder.length() > 0) {
+            builder.append('\u0000');
+        }
+        builder.append(value.toLowerCase(Locale.ROOT));
+    }
+
+    private static Field[] ruleFields(Class<?> type) {
+        Field[] cached = RULE_FIELDS.get(type);
+        if (cached != null) {
+            return cached;
+        }
+        Field[] fields = new Field[]{
+                findField(type, "a"),
+                findField(type, "b"),
+                findField(type, "c"),
+        };
+        Field[] existing = RULE_FIELDS.putIfAbsent(type, fields);
+        return existing != null ? existing : fields;
+    }
+
+    private static Field[] entityFields(Class<?> type) {
+        Field[] cached = ENTITY_FIELDS.get(type);
+        if (cached != null) {
+            return cached;
+        }
+        Field[] fields = new Field[]{
+                findField(type, "e"),
+                findField(type, "f"),
+        };
+        Field[] existing = ENTITY_FIELDS.putIfAbsent(type, fields);
+        return existing != null ? existing : fields;
+    }
+
+    private static Method[] premadeMethods(Class<?> type) {
+        Method[] cached = PREMADE_METHODS.get(type);
+        if (cached != null) {
+            return cached;
+        }
+        Method[] methods = new Method[]{
+                findMethod(type, "getTitle", new Class<?>[0]),
+                findMethod(type, "d", new Class<?>[0]),
+        };
+        Method[] existing = PREMADE_METHODS.putIfAbsent(type, methods);
+        return existing != null ? existing : methods;
     }
 
     public static boolean hasQuery(String query) {
@@ -233,13 +372,20 @@ public final class T2sRuleSearch {
     }
 
     private static void setQuery(String value) {
+        String text = value == null ? "" : value;
+        queryNeedle = normalize(text);
         try {
             Object state = getQueryLiveData();
-            Method setter = findMethod(state.getClass(), "q", new Class<?>[]{Object.class});
-            if (setter != null) {
+            Method setter = liveDataSetter;
+            if (setter == null) {
+                setter = findMethod(state.getClass(), "q", new Class<?>[]{Object.class});
+                if (setter == null) {
+                    return;
+                }
                 setter.setAccessible(true);
-                setter.invoke(state, value == null ? "" : value);
+                liveDataSetter = setter;
             }
+            setter.invoke(state, text);
         } catch (Throwable ignored) {
         }
     }
@@ -318,13 +464,34 @@ public final class T2sRuleSearch {
         return null;
     }
 
-    private static Object invokeNoArg(Object target, String name) throws Exception {
-        Method method = findMethod(target.getClass(), name, new Class<?>[0]);
-        if (method == null) {
+    private static Object readObject(Field field, Object target) {
+        if (field == null) {
             return null;
         }
-        method.setAccessible(true);
-        return method.invoke(target);
+        try {
+            return field.get(target);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String readString(Field field, Object target) {
+        Object value = readObject(field, target);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static Field findField(Class<?> type, String name) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            try {
+                Field field = current.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static Method findMethod(Class<?> type, String name, Class<?>[] parameterTypes) {
@@ -339,34 +506,19 @@ public final class T2sRuleSearch {
         return null;
     }
 
-    private static Object readField(Object target, String name) {
-        for (Class<?> current = target.getClass(); current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(target);
-            } catch (NoSuchFieldException ignored) {
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static String readFieldString(Object target, String name) {
-        Object value = readField(target, name);
-        return value instanceof String ? (String) value : null;
-    }
-
     private static int number(Object value) {
         return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
     private static String normalize(String query) {
-        return query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (query == null) {
+            return "";
+        }
+        String trimmed = query.trim();
+        return trimmed.isEmpty() ? "" : trimmed.toLowerCase(Locale.ROOT);
     }
 
-    private static boolean contains(String text, String needle) {
+    private static boolean containsLower(String text, String needle) {
         return text != null && text.toLowerCase(Locale.ROOT).contains(needle);
     }
 }

@@ -328,3 +328,16 @@ internal object T2sRuleSearchHeaderFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
+
+/**
+ * Custom rule row lambda (Ll/qw5;->S(Object,Object,Object,Object)Object):
+ * renders each row and reads the custom rule list size twice for the
+ * last-row divider.
+ */
+internal object T2sCustomRowLambdaFingerprint : Fingerprint(
+    definingClass = "Ll/qw5;",
+    name = "S",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
