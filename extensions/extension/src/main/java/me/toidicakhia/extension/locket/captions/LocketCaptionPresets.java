@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.captions.social.LocketSocialCaptions;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -250,12 +249,11 @@ public final class LocketCaptionPresets {
                 return false;
             }
 
-            List<?> mergedSections = LocketSocialCaptions.mergeNativeCaptions(updatedSections);
             Object selectedObj = readField(currentState, "r");
             String currentSelected = selectedObj instanceof String ? (String) selectedObj : null;
-            String resolvedSelected = resolveSelectedCaptionId(mergedSections, currentSelected);
+            String resolvedSelected = resolveSelectedCaptionId(updatedSections, currentSelected);
 
-            Object updatedState = invokeSendUiCopy(currentState, mergedSections, resolvedSelected);
+            Object updatedState = invokeSendUiCopy(currentState, updatedSections, resolvedSelected);
             if (updatedState == null) {
                 return false;
             }

@@ -398,10 +398,10 @@
       "options": []
     },
     {
-      "name": "App icon picker",
-      "description": "Restores the native app-icon picker entitlement. Locket Extra provides an independent switch. Applies after restart.",
+      "name": "Auto-Brightness Boost on Camera Open",
+      "description": "Sets a chosen screen brightness while composing in the camera and restores the previous level on exit.",
       "default": true,
-      "category": "Gold",
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1774,8 +1774,8 @@
       "options": []
     },
     {
-      "name": "Camera Styles",
-      "description": "Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
+      "name": "Camera EXIF watermark badge",
+      "description": "Burns a compact camera model, exposure and date badge from source JPEG EXIF into new photo drafts. Controlled in Locket Extra; off by default.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1808,8 +1808,8 @@
       "options": []
     },
     {
-      "name": "Camera brightness boost",
-      "description": "Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.",
+      "name": "Camera Styles",
+      "description": "Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1944,74 +1944,6 @@
       "options": []
     },
     {
-      "name": "Camera roll access",
-      "description": "Restores the native camera-roll feature entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Camera theme",
-      "description": "Restores the native camera-theme entitlement, separate from custom film styles. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Camera timer",
       "description": "Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default).",
       "default": true,
@@ -2084,6 +2016,108 @@
       "description": "Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Bubble Custom Colors",
+      "description": "Set separate colors for sent and received text bubbles in Locket Extra. Each color can be returned to the stock style.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Export to TXT / JSON",
+      "description": "Save full direct and group chat logs to a TXT or JSON file. Open a conversation and tap the export button to load older messages and choose where to save.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Wallpaper Background",
+      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra.",
+      "default": false,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -2415,6 +2449,40 @@
       ]
     },
     {
+      "name": "Compact UI Density / DPI Override",
+      "description": "Sets the density of Locket's main UI. Choose System, Compact (85% of system density), or a custom value from 120 to 640 DPI in Locket Extra → Gold & Appearance. Defaults to System and applies after restart.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Compact camera layout for cover screens",
       "description": "Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged.",
       "default": false,
@@ -2509,6 +2577,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Countdown / Milestone Sticker",
+      "description": "Adds a draggable date sticker to photos on the review screen.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -2810,7 +2912,7 @@
     },
     {
       "name": "Custom home screen widget",
-      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
+      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming.",
       "default": false,
       "category": "Widget",
       "compatiblePackages": [
@@ -2847,6 +2949,40 @@
       "description": "Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart.",
       "default": false,
       "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom send-confirmation whoosh SFX",
+      "description": "Plays a short custom whoosh when a Locket finishes sending. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -2925,40 +3061,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Custom widget frames",
-      "description": "Restores the native widget-frame entitlement, separate from custom widget rendering. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Customize navigation bar",
@@ -6429,6 +6531,74 @@
       "options": []
     },
     {
+      "name": "Fix speech engine initialization loop",
+      "description": "Prevents T2S from staying stuck on \"Speech engine initializing…\" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix text rule conflicts",
+      "description": "Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Flashlight toggle",
       "description": "Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default).",
       "default": false,
@@ -7711,7 +7881,7 @@
     },
     {
       "name": "History search, filters & bookmarks",
-      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
+      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
       "default": true,
       "category": "History",
       "compatiblePackages": [
@@ -7748,40 +7918,6 @@
       "description": "In Photo mode, tap the shutter for a photo or hold to record video and release to stop. Toggle in Locket Extra. Requires video to be available in the camera.",
       "default": true,
       "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Home Trip top refresh",
-      "description": "Restores the native pull-to-refresh behavior at the top of Home Trip. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -7872,40 +8008,6 @@
               },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Instagram branded caption",
-      "description": "Optional plain branded caption with a required Instagram username and optional ID; never an Instagram platform card or profile lookup.",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
               "description": null
             }
           ]
@@ -8220,6 +8322,40 @@
       "options": []
     },
     {
+      "name": "Landscape Mode Unlock",
+      "description": "Lets the History viewer and the Crop & rotate photo editor follow system Auto-Rotate. Restores the previous orientation when you leave them. Applied at APK build time.",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Larger History cache & pages",
       "description": "Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart.",
       "default": true,
@@ -8288,112 +8424,44 @@
       "options": []
     },
     {
+      "name": "Local friend birthday tracker",
+      "description": "Save friends' birthdays in Locket Extra → Friends & Network. Stores the month and day on this device and shows a cake badge on their friend rows on their birthday.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Local unread count spoofer",
       "description": "Locally replaces only the bottom-pill count int. It never changes unread, readAt, messages, or server state.",
       "default": false,
       "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Views",
-      "description": "Restores the native Locket Views entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Long captions",
-      "description": "Restores Locket’s native long-caption entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Longer video",
-      "description": "Restores Locket’s native longer-video entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -8516,40 +8584,6 @@
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Map location caption",
-      "description": "Optional custom static caption for a user Map URL or signed latitude/longitude and label; never a native Map card or a location lookup.",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
               "description": null
             }
           ]
@@ -9537,10 +9571,78 @@
       ]
     },
     {
+      "name": "Photo Upload Size Viewer",
+      "description": "Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Pin friends & groups",
       "description": "Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pocket shutter protection",
+      "description": "Blocks accidental camera captures while the proximity sensor is covered. Enable it in Locket Extra.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -9689,40 +9791,6 @@
       "description": "Adds an Only me choice to the send row. The Locket is uploaded to your own History and sent to nobody. It is still stored on Locket's servers. A Locket Extra switch controls it.",
       "default": true,
       "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Profile badge",
-      "description": "Restores Locket’s native profile-badge entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -9959,40 +10027,6 @@
       "description": "Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.",
       "default": true,
       "category": "Friends",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Reactions by friend & Locket",
-      "description": "Per-Locket and per-friend choose-as-you-tap reaction preferences. No automatic sending.",
-      "default": false,
-      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -11222,142 +11256,6 @@
       "options": []
     },
     {
-      "name": "Reply to Locket capture routes",
-      "description": "Adds standard Android still-camera and gallery routes to the local reference editor. Cancellation retains the reference. No proprietary Locket camera methods are assumed. The separate in-app switch is off by default; the reference-editor catalog entry is required.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Reply to Locket ordinary photo handoff",
-      "description": "Shares, edits or saves a new photo with standard Android routes. A replyMomentId is not required or inferred, and no linked uploader is called. The separate in-app switch is off by default; the capture routes catalog entry is required.",
-      "default": true,
-      "category": "Chat",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Reply to Locket reference editor",
-      "description": "Provides an adjustable local original reference in a native editor, selected through Reply by Locket. It is not injection into Locket's proprietary camera and not linked upload. The separate in-app switch is off by default.",
-      "default": true,
-      "category": "Chat",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Restore purchases",
-      "description": "Restores Locket's native Restore purchases action. Uses the real storefront/account recovery flow. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Save Wi-Fi passwords to system settings",
       "description": "After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.",
       "default": true,
@@ -11528,6 +11426,40 @@
       "options": []
     },
     {
+      "name": "Shake to flip camera",
+      "description": "Flick your wrist to switch between the front and back cameras. Enable it in Locket Extra.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Shopee Farm assistant",
       "description": "In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
       "default": true,
@@ -11589,40 +11521,6 @@
     {
       "name": "Show Locket Gold badge",
       "description": "Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show Subscribe Gold button",
-      "description": "Exposes the stock Subscribe Gold action without simulating ownership. Off by default in Locket Extra; Hide Subscribe Gold takes precedence. Applies after restart.",
       "default": true,
       "category": "Gold",
       "compatiblePackages": [
@@ -11929,6 +11827,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedometer / Altitude Overlay",
+      "description": "Shows live GPS speed and altitude on the camera viewfinder. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -13205,40 +13137,6 @@
       "options": []
     },
     {
-      "name": "Unlimited friends",
-      "description": "Restores Locket’s native friend-limit entitlement. Locket Extra provides an independent switch; server limits still apply. Applies after restart.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unlock 1080p quality",
       "description": "Unlocks the app's FullHD (1080p) quality option without the premium package.",
       "default": true,
@@ -13407,8 +13305,8 @@
       "options": []
     },
     {
-      "name": "Unlock Groups & Birthday",
-      "description": "Enables Groups chat and creation, and Birthday frames, with Rollcall available as its own patch.",
+      "name": "Unlock Groups, Rollcall & Birthday",
+      "description": "Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off.",
       "default": true,
       "category": "Friends",
       "compatiblePackages": [
@@ -13795,40 +13693,6 @@
               },
               "isExperimental": false,
               "minSdk": 23,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock Rollcall",
-      "description": "Enables Rollcall independently of Groups and Birthday frames. Applies after restart.",
-      "default": true,
-      "category": "Friends",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
               "description": null
             }
           ]
@@ -14342,7 +14206,7 @@
     },
     {
       "name": "Upload videos from camera roll",
-      "description": "Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline.",
+      "description": "Lets Locket's gallery button pick and trim videos and sends them through the recorded-video crop, preview and upload pipeline.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -14413,40 +14277,6 @@
       "description": "Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication.",
       "default": true,
       "category": "History",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video support",
-      "description": "Restores Locket’s native video entitlement. Locket Extra provides an independent switch. Applies after restart.",
-      "default": true,
-      "category": "Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",

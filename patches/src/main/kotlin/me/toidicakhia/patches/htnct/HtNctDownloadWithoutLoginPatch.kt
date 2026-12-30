@@ -20,6 +20,7 @@ private const val GUESS_FILE_NAME = "guessFileName"
 private const val NBD_TITLE_METHOD = "Q0"
 private const val NBD_ARTIST_METHOD = "d0"
 private const val NBD_QUALITY_METHOD = "k0"
+private const val NBD_KEY_METHOD = "v0"
 private const val NBD_TYPE = "Lxsd;"
 private const val DOWNLOAD_FILE_NAMES_TYPE =
     "Lme/toidicakhia/extension/htnct/NctDownloadFileNames;"
@@ -37,7 +38,7 @@ private const val DOWNLOAD_FILE_NAMES_TYPE =
 @Suppress("unused")
 val htNctDownloadWithoutLoginPatch = patch(
     name = "Download without login",
-    description = "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
+    description = "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality [track ID] instead of a random URL/ID filename.",
     default = true,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
@@ -99,7 +100,8 @@ val htNctDownloadWithoutLoginPatch = patch(
         }
 
         // p2 is the xsd download model. Keep the guessed filename in v9 while
-        // reading Q0() (title), d0() (artist) and k0() (download quality).
+        // reading Q0() (title), d0() (artist), k0() (download quality) and v0()
+        // (track key). Register v0 is overwritten right after this block.
         filenameMethod.addInstructions(
             guessIndex + 2,
             """
@@ -110,7 +112,9 @@ val htNctDownloadWithoutLoginPatch = patch(
                 move-result-object v10
                 invoke-virtual {p2}, $NBD_TYPE->$NBD_QUALITY_METHOD()Ljava/lang/String;
                 move-result-object v11
-                invoke-static {v9, p1, v10, v11}, $DOWNLOAD_FILE_NAMES_TYPE->forSong(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                invoke-virtual {p2}, $NBD_TYPE->$NBD_KEY_METHOD()Ljava/lang/String;
+                move-result-object v0
+                invoke-static {v9, p1, v10, v11, v0}, $DOWNLOAD_FILE_NAMES_TYPE->forSong(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
                 move-result-object p1
             """.trimIndent(),
         )

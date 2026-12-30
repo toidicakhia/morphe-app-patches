@@ -27,6 +27,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -63,6 +65,8 @@ public final class LocketDraftStore {
 
     private static final String DIR_NAME = "locket_drafts";
     private static final String INDEX_FILE_NAME = "drafts.json";
+    /** Copy of an incomplete index; while it exists no media is swept. */
+    private static final String BROKEN_INDEX_FILE_NAME = INDEX_FILE_NAME + ".broken";
     private static final long MAX_INDEX_FILE_BYTES = 4L * 1024L * 1024L;
     private static final int COPY_BUFFER_SIZE = 16384;
 
@@ -79,6 +83,7 @@ public final class LocketDraftStore {
     private static final List<DraftRecord> DRAFTS = new ArrayList<>();
     private static volatile File draftsDir;
     private static boolean loaded;
+    private static File indexNeedingBackup;
     private static volatile int cachedDraftCount;
 
     /**
@@ -469,6 +474,7 @@ public final class LocketDraftStore {
                 PERSIST_GEN.incrementAndGet();
                 DRAFTS.clear();
                 cachedDraftCount = 0;
+                indexNeedingBackup = null;
                 loaded = dir != null;
             }
             if (dir != null && dir.isDirectory()) {
@@ -684,7 +690,8 @@ public final class LocketDraftStore {
         }
         List<DraftRecord> parsed = new ArrayList<>();
         boolean indexReadOk = false;
-        if (indexFile.isFile()) {
+        boolean indexExists = indexFile.isFile();
+        if (indexExists) {
             String text = readUtf8Bounded(indexFile, MAX_INDEX_FILE_BYTES);
             if (text != null) {
                 try {
@@ -741,9 +748,10 @@ public final class LocketDraftStore {
             DRAFTS.clear();
             DRAFTS.addAll(parsed);
             cachedDraftCount = DRAFTS.size();
+            indexNeedingBackup = indexExists && !indexReadOk ? indexFile : null;
             loaded = true;
         }
-        if (indexReadOk) {
+        if (indexReadOk && !new File(dir, BROKEN_INDEX_FILE_NAME).exists()) {
             sweepOrphanFilesIoLocked(dir, parsed);
         }
     }
@@ -815,6 +823,25 @@ public final class LocketDraftStore {
     private static boolean writeIndexIoLocked(File dir, long gen, String content, boolean empty) {
         if (gen != PERSIST_GEN.get()) {
             return true;
+        }
+        // Keep the original index before dropping any entries that may still own media.
+        File source = indexNeedingBackup;
+        if (source != null && dir.equals(source.getParentFile())) {
+            File backup = new File(dir, BROKEN_INDEX_FILE_NAME);
+            if (!backup.isFile()) {
+                File part = new File(dir, BROKEN_INDEX_FILE_NAME + ".tmp");
+                try {
+                    Files.copy(source.toPath(), part.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    if (!part.renameTo(backup)) {
+                        throw new IOException("Could not publish " + BROKEN_INDEX_FILE_NAME);
+                    }
+                } catch (IOException ex) {
+                    deleteFileQuietly(part);
+                    logWarn("Failed keeping the incomplete draft index: " + ex.getMessage());
+                    return false;
+                }
+            }
+            indexNeedingBackup = null;
         }
         File target = new File(dir, INDEX_FILE_NAME);
         if (empty) {
