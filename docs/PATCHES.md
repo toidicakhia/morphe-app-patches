@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **321 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **322 patches** across **21 apps** · back to [README](../README.md)
 
 ---
 
@@ -252,6 +252,7 @@
 | **Strip upload metadata** | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. |
 | **Thumbnail and cache cleaner** | Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra. |
 | **Ultrawide camera** | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. |
+| **Save captions on cancel** | Restores your typed caption on the next Moment when you cancel a capture. |
 | **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
 | **Unlock all caption overlays** | Enables every caption overlay kind (polls, weather, location, review, streak, star sign and more). Applies after restart. |
 | **Unlock all gated features** | Unlocks every RemoteConfig-gated feature that is switched off, including gates added by future Locket updates. Ads, telemetry, debug and kill-switch keys are left alone, and specific Locket Extra toggles still win. Controlled by a Locket Extra switch (off by default, like stock). |
