@@ -642,7 +642,7 @@ public final class LocketDraftStore {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
-            if (!atomicRename(tmpFile, targetFile)) {
+            if (!tmpFile.renameTo(targetFile)) {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
@@ -676,13 +676,17 @@ public final class LocketDraftStore {
             dir = draftsDir;
         }
         File indexFile = new File(dir, INDEX_FILE_NAME);
+        if (!indexFile.exists()) {
+            File backup = new File(dir, INDEX_FILE_NAME + ".bak");
+            if (backup.isFile() && !backup.renameTo(indexFile)) {
+                indexFile = backup;
+            }
+        }
         List<DraftRecord> parsed = new ArrayList<>();
-        boolean indexReadOk = true;
+        boolean indexReadOk = false;
         if (indexFile.isFile()) {
             String text = readUtf8Bounded(indexFile, MAX_INDEX_FILE_BYTES);
-            if (text == null) {
-                indexReadOk = false;
-            } else if (!text.trim().isEmpty()) {
+            if (text != null) {
                 try {
                     JSONArray arr = new JSONArray(text.trim());
                     for (int i = 0; i < arr.length() && parsed.size() < MAX_DRAFTS; i++) {
@@ -722,10 +726,11 @@ public final class LocketDraftStore {
                         parsed.add(new DraftRecord(id, mediaType, imageFileName, videoFileName,
                                 TYPE_VIDEO.equals(mediaType) ? durationMs : 0L, fileSize, caption, created, updated));
                     }
+                    // Skipped entries may still own media; only a complete index proves a file is orphaned.
+                    indexReadOk = parsed.size() == arr.length();
                 } catch (JSONException ex) {
                     logWarn("Corrupt drafts.json; resetting index: " + ex.getMessage());
                     parsed.clear();
-                    indexReadOk = false;
                 }
             }
         }
@@ -814,8 +819,8 @@ public final class LocketDraftStore {
         File target = new File(dir, INDEX_FILE_NAME);
         if (empty) {
             deleteFileQuietly(new File(dir, INDEX_FILE_NAME + ".tmp"));
-            deleteFileQuietly(target);
-            return true;
+            File backup = new File(dir, INDEX_FILE_NAME + ".bak");
+            return (!backup.exists() || backup.delete()) && (!target.exists() || target.delete());
         }
         return writeAtomicUtf8(target, INDEX_FILE_NAME + ".tmp", content);
     }
@@ -839,7 +844,7 @@ public final class LocketDraftStore {
             deleteFileQuietly(tmp);
             return false;
         }
-        if (atomicRename(tmp, target)) {
+        if (tmp.renameTo(target)) {
             return true;
         }
         File backup = new File(parent, target.getName() + ".bak");
@@ -895,19 +900,6 @@ public final class LocketDraftStore {
             logWarn("Failed reading " + file.getName() + ": " + ex.getMessage());
             return null;
         }
-    }
-
-    private static boolean atomicRename(File src, File dst) {
-        if (src == null || dst == null) {
-            return false;
-        }
-        if (src.renameTo(dst)) {
-            return true;
-        }
-        if (dst.exists() && !dst.delete()) {
-            return false;
-        }
-        return src.renameTo(dst);
     }
 
     private static boolean isValidMediaType(String mediaType) {

@@ -69,6 +69,12 @@ class PostCaptureTimeTest {
         assertEquals("2024-01-01 00:00", PostCaptureTimeMath.formatLocalEditor(1704067200L, ZoneId.of("UTC")));
     }
 
+    @Test void localMinuteRoundTripsWhenOffsetIncludesSeconds() {
+        ZoneId zone = ZoneId.of("+00:09:21");
+        long epoch = PostCaptureTimeMath.parseLocalDateTime("1900-01-01 10:30", zone);
+        assertEquals("1900-01-01 10:30", PostCaptureTimeMath.formatLocalEditor(epoch + 15, zone));
+    }
+
     @Test void exactEpochCanBePreviewedWhenItsLocalMinuteIsAmbiguous() {
         ZoneId zone = ZoneId.of("America/New_York");
         long secondOccurrence = Instant.parse("2026-11-01T06:30:15Z").getEpochSecond();

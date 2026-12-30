@@ -621,6 +621,33 @@ class LocketDraftStoreTest {
     }
 
     @Test
+    void interruptedIndexReplacementRestoresLastCommittedDraft(@TempDir Path tempDir) throws Exception {
+        Path store = tempDir.resolve("store");
+        LocketDraftStore.initDir(store.toFile());
+        File source = writeBytes(tempDir.resolve("photo.jpg").toFile(), new byte[] {1});
+        LocketDraftStore.DraftRecord draft = LocketDraftStore.saveFilesSync(source, null, 0L, "keep");
+        assertNotNull(draft);
+        Files.move(store.resolve("drafts.json"), store.resolve("drafts.json.bak"));
+        Files.write(store.resolve("drafts.json.tmp"), "[]".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(store.toFile());
+        assertEquals(draft.id, LocketDraftStore.listDrafts().get(0).id);
+        assertTrue(LocketDraftStore.getImageFile(draft).isFile());
+        assertTrue(Files.isRegularFile(store.resolve("drafts.json")));
+    }
+
+    @Test
+    void incompleteIndexMustNotSweepRecoverableMedia(@TempDir Path tempDir) throws Exception {
+        Path photo = Files.write(tempDir.resolve("draft.jpg"), new byte[] {1});
+        for (String index : new String[] {"", "[{}]"}) {
+            Files.write(tempDir.resolve("drafts.json"), index.getBytes(StandardCharsets.UTF_8));
+            LocketDraftStore.initDir(tempDir.toFile());
+            assertTrue(LocketDraftStore.listDrafts().isEmpty());
+            assertTrue(Files.isRegularFile(photo));
+        }
+    }
+
+    @Test
     void testCorruptIndexPreservesExistingMediaFiles(@TempDir Path tempDir) throws Exception {
         File storeDir = tempDir.resolve("store").toFile();
         File srcDir = tempDir.resolve("src").toFile();

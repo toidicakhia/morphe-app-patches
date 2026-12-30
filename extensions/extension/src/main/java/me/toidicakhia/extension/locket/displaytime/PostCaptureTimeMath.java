@@ -83,9 +83,10 @@ public final class PostCaptureTimeMath {
     /** Leave the local editor empty when its minute cannot round-trip the epoch's offset. */
     public static String formatLocalEditor(long epochSeconds, ZoneId zone) {
         Instant instant = checkedInstant(epochSeconds);
-        String text = LOCAL_FORMAT.format(LocalDateTime.ofInstant(instant, zone));
+        LocalDateTime local = LocalDateTime.ofInstant(instant, zone);
+        String text = LOCAL_FORMAT.format(local);
         try {
-            return parseLocalDateTime(text, zone) == Math.floorDiv(epochSeconds, 60L) * 60L ? text : "";
+            return parseLocalDateTime(text, zone) == epochSeconds - local.getSecond() ? text : "";
         } catch (IllegalArgumentException notRepresentableInEditor) {
             return "";
         }
