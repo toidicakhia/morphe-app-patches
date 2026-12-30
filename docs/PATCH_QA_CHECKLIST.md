@@ -36,7 +36,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### Claude
 
-`com.anthropic.claude` · 1.261225.19 · 12 cases
+`com.anthropic.claude` · 1.261228.19 · 12 cases
 
 - [ ] **Allow screenshots** — Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.
 - [ ] **Bypass forced updates** — Prevents the server-mandated update screen from blocking this build.
@@ -45,7 +45,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 - [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
 - [ ] **Disable telemetry** — Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging).
 - [ ] **Enable internal settings** — Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account.
-- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.
+- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.
 - [ ] **Force OkHttp engine** — Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.
 - [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.
