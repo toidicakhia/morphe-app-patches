@@ -120,3 +120,22 @@ Provider: no real API key was available, so a local Python stub served as an Ope
 
 - `action-catalog.json` lists `n02_export` as the only action with `capabilityAccessPolicy: professional` and also marks `l03_enable`, `l03_send`, `m02_apply` as `permission: professional`; only `n02_export` was exercised.
 - Because `Unlock VIP` is enabled by default and forces the `VipConfigModel` to `PERMANENT`/valid, the fallback path of `Lo/ax2;->q()` is also PROFESSIONAL when `FLAG_AI_PROFESSIONAL` is false, so the Extra `AI Professional` toggle is likely redundant while `Unlock VIP` is on (same overlap as the themes note; not re-verified in this run).
+
+# HTTP Sniffer Remove feature restrictions — bulk domain, forwarding and decrypt rerun
+
+Environment: same patched default build (base SHA-256 `4a61805b6d2fe8eb9117201a15138f6bdde9f065c834b6805779ef04c7149094`), AVD `http-sniffer-using` (`emulator-5556`). A host-side Python receiver on ports 18081 (raw TCP), 18082 (HTTP webhook) and 18083 (plain HTTP target) was reached from the emulator as `10.0.2.2`.
+
+## Results
+
+- **Bulk domain rules — PASS.** Data Manager -> Domain -> long-press `Domain Blacklist` -> `Add domain` dialog shows `Add multiple domains` and `Import from file`. Tapped `Add multiple domains`: label switches to `Domain list`, hint explains newline/space/comma/semicolon separators, counter updates live while typing. Entered `d1..d12.example`, a duplicate `d1.example`, `bad domain` and `d13.example`: counter reported `15 domains detected`; after `Add domain`, `Domain Blacklist` count went from 3 to 18 and `DomainModelV2` holds all 15 rows (`bad`, `domain`, `d1..d13.example`; duplicate `d1.example` collapsed, empty token skipped). The trash icon cleared all 18 rules after a `Tips: Are you sure you want to clear all?` confirm, leaving `DomainModelV2` with 0 rows.
+- **Traffic Redirect (VIP) — PASS (real redirection).** More -> Traffic Redirect -> Enable, target `10.0.2.2:18081`: Confirm shows `Traffic redirect configuration saved` and prefs store `trafficForwardConfig` (`enabled:true`, `targetHost:10.0.2.2`, `targetPort:18081`) plus a history entry. With the tunnel up, Chrome opening `http://10.0.2.2:18083/emutest` was routed to port 18081: the receiver logged a plaintext `GET /emutest HTTP/1.1` with Chrome UA and 19 TLS ClientHello connections from Chrome, instead of reaching 18083 directly. Re-opening the dialog, turning Enable off and Confirm persisted `enabled:false` in `trafficForwardConfig`.
+- **HTTP Webhook (VIP) — PASS (real delivery).** More -> HTTP Webhook -> Enable, endpoint `http://10.0.2.2:18082/hook`, URL match rule `example.com`, payload options on: Confirm shows `Webhook configuration saved`, prefs store `httpForwardConfig` and after force-stop/relaunch the dialog reopens with the same endpoint, rule and `Enabled` switch. With capture active and `example.com` removed from the Domain Blacklist, Chrome opening `http://example.com/whtest2` caused a `POST /hook` multipart upload (1583 bytes) containing the full request/response dump (`GET http://example.com/whtest2`, Chrome UA, headers, `HTTP/1.1 404 Not Found`), and `webhookSendHistory` recorded `statusCode:200, success:true` for that URL. No VIP purchase prompt appeared.
+- **Text Decrypt — PASS (second configuration).** Switched Algorithm from URL Decode to `Base64 Encode`, entered `hello-chrome`, ran `Text Decrypt`: Result `aGVsbG8tY2hyb21l`, and Configurations count went 1 -> 2 (`Base64 Encode · RAW · UTF-8`). No VIP prompt or config-count cap observed (no limit found in strings or code; not exhausted).
+- **Forwarding / decrypt limits — NOT ENFORCED / not hit.** No quota, upgrade prompt or limit message appeared for domain rules (18 rules), webhook sends, redirect targets or decrypt configurations; no limit constant was found in the patch's pro-check surface (`hasProfessionalPermission` is the only gate).
+
+## Notes
+
+- Earlier failed webhook attempt was caused by the test setup: `example.com` was still in the Domain Blacklist and Request Blocking from the preceding bulk-domain test, so its traffic was not captured. After deleting those entries the webhook delivered normally.
+- Cleanup: all test domain rules were cleared via Data Manager trash -> Confirm; the host receiver processes were stopped after the run.
+
+---
