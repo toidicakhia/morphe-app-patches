@@ -1,8 +1,10 @@
 # Universal PairIP patch data
 
-The `Bypass PairIP (universal)` patch reads per-package VM data from this
+The `Bypass PairIP (universal)` patch and the app-specific PairIP 2.x patches
+(TV360, Scientific Calculator 991+) read per-package VM data from this
 directory; the code that stubs PairIP 1.x/2.x entry points and restores the
-VM-extracted bridge methods is generic.
+VM-extracted bridge methods from the embedded startup asset is generic, and no
+`vm-bridge.dex` resource needs to be bundled with a patch.
 
 ## `vm-strings/<packageName>.tsv`
 

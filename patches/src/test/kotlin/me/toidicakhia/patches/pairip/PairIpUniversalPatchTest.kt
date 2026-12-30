@@ -24,9 +24,9 @@ class PairIpUniversalPatchTest {
 
     @Test
     fun `embedded dex extraction reads a dex from an IAP program asset`() {
-        val dex = javaClass.getResourceAsStream("/tv360/vm-bridge.dex")
+        val dex = javaClass.getResourceAsStream("/pairip/vm-bridge.dex")
             ?.use { it.readBytes() }
-            ?: error("Missing /tv360/vm-bridge.dex test fixture")
+            ?: error("Missing /pairip/vm-bridge.dex test fixture")
 
         val asset = ByteArray(5 + 100 + dex.size + 32)
         writeIapHeader(asset, 0)

@@ -861,7 +861,7 @@
     },
     {
       "name": "Bypass PairIP",
-      "description": "Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and \"Get this app from Play\" checks.",
+      "description": "Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and \"Get this app from Play\" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.",
       "default": true,
       "category": null,
       "compatiblePackages": [
