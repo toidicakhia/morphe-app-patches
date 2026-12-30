@@ -458,7 +458,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [x] **Disable background daemon** — Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.
 - [x] **Disable in-app update check** — Skips the Play Core update check and update prompts on startup.
 - [x] **Disable push notifications** — Drops incoming Firebase push messages, token refreshes and local random push scheduling.
-- [ ] **Follow system dark mode** — Removes the forced light-mode override so the app follows the system dark mode setting.
+- [x] **Follow system dark mode** — Lets the app follow the system dark mode setting: forces the AppCompat night mode to FOLLOW_SYSTEM, swaps the Compose Material and extended colour schemes to dark palettes and recolours native views, custom backgrounds and dialog windows while dark mode is enabled (restoring the stock light colours when the system switches back).
 - [x] **Harden exported components** — Marks exported activities, services, receivers and providers other than the launcher activity as not exported.
 - [x] **Hide root status** — Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters.
 - [x] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
