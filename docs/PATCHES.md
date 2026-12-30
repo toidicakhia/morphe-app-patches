@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **360 patches** across **22 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **371 patches** across **23 apps** · back to [README](../README.md)
 
 ---
 
@@ -459,6 +459,27 @@
 
 ---
 
+<a id="tv360-comvietteltv360"></a>
+
+## <img src="../.github/assets/apps/com.viettel.tv360.png" alt="" width="24" height="24"> TV360 (com.viettel.tv360)
+
+**Supported versions:** `6.7.4` (Requires Android 7.0+.)
+
+| Patch | Details |
+|---|---|
+| **Bypass forced updates** | Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release. |
+| **Bypass PairIP** | Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, CleverTap and Facebook event logging. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Keep screen awake** | Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
+| **Remove ads** | Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads. |
+| **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection. |
+
+---
+
 <a id="universal-copy-comcamelcorpuniversalcopy"></a>
 
 ## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" width="24" height="24"> Universal Copy (com.camel.corp.universalcopy)
@@ -603,3 +624,11 @@
 | **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |
+
+---
+
+## Universal
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP (universal)** | Universal PairIP bypass: stubs Play licensing, signature and VM checks, restores the VM-extracted bridge methods from the embedded startup dex and bakes the captured VM strings. Opt-in; app-specific Bypass PairIP patches are preferred for supported apps. |
