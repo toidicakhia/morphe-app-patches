@@ -179,6 +179,35 @@ object Constants {
         ),
     )
 
+    // VTV Go for Smart TV 12.12.28 (version code 260945), distributed as APKM
+    // bundles with base APK + ABI/density splits. The universal Android 6.0+
+    // (minSdk 23), arm64 Android 10+ (minSdk 29) and universal Android 12L+
+    // (minSdk 32) variants share byte-identical DEX files (classes.dex
+    // aae1ef13d5f75f4ba32483465dc1b15899a9fabb24fc3b4ae813bf276be9db02,
+    // classes2.dex 67142d31046dd75a42623176c9fa812f4e9b9d22aedeb4e617e9cbb1ac09ffcd,
+    // classes3.dex aefeaa23d7f5ff23200e9b0a2b1e738db28eabd458df3fd326533870eed304d4).
+    // Fingerprints were verified against all three base APKs; the signing
+    // certificate is the same one used by VTVGo. Like Universal Copy's APKM
+    // entry, minSdk is pinned to the lowest bundle (universal Android 6.0+) so
+    // every API level that has an installable variant is offered the version.
+    val VTVGOTV_COMPATIBILITY = Compatibility(
+        name = "VTV Go for Smart TV",
+        packageName = "vn.vtv.vtvgotv",
+        apkFileType = ApkFileType.APKM,
+        formFactor = FormFactor.TV,
+        appIconColor = 0xF42020,
+        signatures = setOf(
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "12.12.28",
+                versionCode = 260945,
+                minSdk = 23,
+            ),
+        ),
+    )
+
     // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
     // with a base APK plus ABI/locale/density splits (Android 8.1+, SDK 27). Verified DEX MD5s: classes.dex
     // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex

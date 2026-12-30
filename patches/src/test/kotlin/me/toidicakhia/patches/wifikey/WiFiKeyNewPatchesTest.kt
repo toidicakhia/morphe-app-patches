@@ -75,4 +75,15 @@ class WiFiKeyNewPatchesTest {
         assertTrue(names.contains("Disable background daemon"))
         assertTrue(names.contains("Save Wi-Fi passwords to system settings"))
     }
+
+    @Test
+    fun `daemon patch also cleans up legacy jobs and periodic sync`() {
+        assertTrue(CANCEL_ALL_JOBS_SMALI.contains("Landroid/app/job/JobScheduler;->cancelAll()V"),
+            "Every process start must cancel jobs persisted by an earlier installation")
+        assertTrue(REMOVE_SYNC_SMALI.contains("Landroid/content/ContentResolver;->removePeriodicSync"),
+            "Existing periodic sync must be removed after an upgrade")
+        assertTrue(REMOVE_SYNC_SMALI.contains("Landroid/content/ContentResolver;->setSyncAutomatically"),
+            "Existing sync must be disabled after an upgrade")
+        assertTrue(REMOVE_SYNC_SMALI.contains("const/4 v0, 0x0"))
+    }
 }

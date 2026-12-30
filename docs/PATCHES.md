@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **350 patches** across **21 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **360 patches** across **22 apps** · back to [README](../README.md)
 
 ---
 
@@ -473,6 +473,27 @@
 
 ---
 
+<a id="vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv"></a>
+
+## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (Android TV) (vn.vtv.vtvgotv)
+
+**Supported versions:** `12.12.28`
+
+| Patch | Details |
+|---|---|
+| **Block product ad banners** | Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected. |
+| **Bypass client-side plan checks** | Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged. |
+| **Bypass forced updates** | Prevents the remote force-update check from showing soft or blocking update screens. |
+| **Disable analytics / telemetry** | Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications. |
+| **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
+| **Remove video ads** | Removes the startup video ad and in-player pre-roll/mid-roll ads. |
+| **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
+| **Unlock 1080p quality** | Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap. |
+
+---
+
 <a id="vtvgo-vnvtvvtvgo"></a>
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" width="24" height="24"> VTVGo (vn.vtv.vtvgo)
@@ -517,7 +538,7 @@
 | **Customize navigation bar** | Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.<br><sub>Options: Hide Code Clash & Quests, Hide Leaderboard / League, Hide Certificates (tablet/landscape)</sub> |
 | **Default start tab** | Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.<br><sub>Options: Start tab</sub> |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched W3Schools, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
-| **Disable push notification prompts** | Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches. |
+| **Disable push notification prompts** | Prevents startup push notification permission prompts, native FCM device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. The native token block is applied at APK build time; prompt and reminder suppression can be toggled in Settings -> W3Schools patches. |
 | **Disable tracking and analytics** | Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).<br><sub>Options: Disable Meta AppEvents & AdServices, Disable RevenueCat diagnostics & events, Disable Google Tag Manager</sub> |
 | **Enable developer tools** | Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.<br><sub>Options: Phaser map debug overlay</sub> |
 | **Enable pinch-to-zoom** | Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.<br><sub>Options: Max zoom scale</sub> |
@@ -565,10 +586,10 @@
 | **Block Wi-Fi password upload** | Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint. |
 | **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
-| **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions. |
+| **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, and skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |
-| **Disable background daemon** | Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive. |
-| **Disable in-app update check** | Skips the Play Core update check and update prompts on startup. |
+| **Disable background daemon** | Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive, and cancels any of those jobs left behind by an earlier installation. |
+| **Disable in-app update check** | Skips the Play Core update check and update prompts on startup, including the AppUpdateManager listener registration and the onResume/Latest Version update-info calls. |
 | **Disable push notifications** | Drops incoming Firebase push messages, token refreshes and local random push scheduling. |
 | **Follow system dark mode** | Removes the forced light-mode override so the app follows the system dark mode setting. |
 | **Harden exported components** | Marks exported activities, services, receivers and providers other than the launcher activity as not exported. |

@@ -669,6 +669,40 @@
       "options": []
     },
     {
+      "name": "Block product ad banners",
+      "description": "Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass PairIP",
       "description": "Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.",
       "default": true,
@@ -1257,6 +1291,40 @@
       "options": []
     },
     {
+      "name": "Bypass client-side plan checks",
+      "description": "Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass forced updates",
       "description": "Prevents the server-mandated update screen from blocking this build.",
       "default": false,
@@ -1317,6 +1385,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Prevents the remote force-update check from showing soft or blocking update screens.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -3408,6 +3510,40 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched W3Schools, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "System",
@@ -3542,7 +3678,7 @@
     },
     {
       "name": "Disable ad SDK components",
-      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, and skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3835,6 +3971,40 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Stops WeDJ's Mobylog tracker from uploading usage events.",
       "default": true,
       "category": null,
@@ -4063,7 +4233,7 @@
     },
     {
       "name": "Disable background daemon",
-      "description": "Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.",
+      "description": "Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive, and cancels any of those jobs left behind by an earlier installation.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4197,7 +4367,7 @@
     },
     {
       "name": "Disable in-app update check",
-      "description": "Skips the Play Core update check and update prompts on startup.",
+      "description": "Skips the Play Core update check and update prompts on startup, including the AppUpdateManager listener registration and the onResume/Latest Version update-info calls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4265,7 +4435,7 @@
     },
     {
       "name": "Disable push notification prompts",
-      "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
+      "description": "Prevents startup push notification permission prompts, native FCM device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. The native token block is applied at APK build time; prompt and reminder suppression can be toggled in Settings -> W3Schools patches.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -9561,6 +9731,40 @@
       "options": []
     },
     {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads",
       "description": "Removes banner, splash, app-open, reward video ads and the offer wall.",
       "default": true,
@@ -10048,6 +10252,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove video ads",
+      "description": "Removes the startup video ad and in-player pre-roll/mid-roll ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -10993,6 +11231,50 @@
     },
     {
       "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of VTV Go for Smart TV's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4A659E758C7170C3A2252F21FAC6362DFA353FF5",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.",
       "default": true,
       "category": null,
@@ -11568,6 +11850,40 @@
       "options": []
     },
     {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Tunnel protocol picker",
       "description": "Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.",
       "default": false,
@@ -11808,6 +12124,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock 1080p quality",
+      "description": "Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
