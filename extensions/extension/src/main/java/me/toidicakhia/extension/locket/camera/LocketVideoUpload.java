@@ -70,6 +70,9 @@ public final class LocketVideoUpload {
         return t;
     });
 
+    /** The pick being handed back to Locket as an ordinary photo. Main thread only. */
+    private static Object photoPick;
+
     private LocketVideoUpload() {}
 
     public static boolean onPickResult(Object dispatcher, Object uriObject) {
@@ -77,7 +80,7 @@ public final class LocketVideoUpload {
             if (LocketSettings.isPaused()) {
                 return false;
             }
-            if (dispatcher == null || !(uriObject instanceof Uri)) {
+            if (dispatcher == null || !(uriObject instanceof Uri) || uriObject == photoPick) {
                 return false;
             }
             Byte mode = readByteField(dispatcher, "a");
@@ -104,7 +107,8 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from picker result");
                 return false;
             }
-            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm));
+            Object[] before = LocketDraftReflect.currentCapture(captureVm);
+            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm, before));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Video pick handling failed", error);
@@ -137,8 +141,12 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
                 return false;
             }
-            MOTION_PHOTO_EXECUTOR.execute(
-                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
+            Object[] before = LocketDraftReflect.currentCapture(captureVm);
+            MOTION_PHOTO_EXECUTOR.execute(() -> {
+                if (!LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength, before)) {
+                    new Handler(Looper.getMainLooper()).post(() -> openAsPhoto(dispatcher, uri, captureVm, before));
+                }
+            });
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo pick handling failed", error);
@@ -146,7 +154,22 @@ public final class LocketVideoUpload {
         }
     }
 
-    static void buildDraft(Context context, Uri uri, Object captureVm) {
+    /** Repeats the picker callback, this time letting Locket handle the photo itself. */
+    private static void openAsPhoto(Object dispatcher, Uri uri, Object captureVm, Object[] before) {
+        try {
+            if (LocketDraftReflect.hasNewerCapture(before, LocketDraftReflect.currentCapture(captureVm))) {
+                return;
+            }
+            photoPick = uri;
+            dispatcher.getClass().getMethod("e", Object.class).invoke(dispatcher, uri);
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not open the still photo", error);
+        } finally {
+            photoPick = null;
+        }
+    }
+
+    static void buildDraft(Context context, Uri uri, Object captureVm, Object[] before) {
         File draftDir = null;
         File rawVideo = null;
         File pendingVideo = null;
@@ -223,7 +246,7 @@ public final class LocketVideoUpload {
             Bitmap preview = LocketDraftController.decodePreviewBitmap(finalizedImage,
                     LocketDraftController.MAX_PREVIEW_EDGE_PX);
             try {
-                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs, before);
             } catch (Throwable installError) {
                 if (preview != null && !preview.isRecycled()) {
                     preview.recycle();

@@ -208,6 +208,15 @@ public class LocketAccountFilesTest {
     }
 
     @Test
+    void widgetFriendsStayWithTheirAccount() throws Exception {
+        org.json.JSONObject first = new org.json.JSONObject();
+        org.json.JSONObject second = new org.json.JSONObject();
+        assertEquals("", LocketAccounts.swapWidgetFriends(first, second, "ann,bob"));
+        assertEquals("ann,bob", LocketAccounts.swapWidgetFriends(second, first, "cat"));
+        assertEquals("cat", LocketAccounts.swapWidgetFriends(first, second, ""));
+    }
+
+    @Test
     void collidingDirectoryReplacesExistingFileOnRetry() throws Exception {
         put("locket_accounts/a1/files/datastore", "stale-file");
 

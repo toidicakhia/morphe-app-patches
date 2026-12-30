@@ -1570,9 +1570,7 @@ public final class LocketSettings {
         if (isPaused()) {
             return WIDGET_REFRESH_MINUTES.defaultValue() * 60_000L;
         }
-        long configured = LocketSettings.WIDGET_REFRESH_MINUTES.get() * 60_000L;
-        return me.toidicakhia.extension.locket.widget.LocketWidgetPause.effectiveRefreshIntervalMs(
-                LocketPreferences.getAppContext(), configured);
+        return LocketSettings.WIDGET_REFRESH_MINUTES.get() * 60_000L;
     }
 
     public static int effectiveVideoSize(int stock) {

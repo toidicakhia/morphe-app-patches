@@ -41,6 +41,7 @@ public final class GnavRouteFallback {
 
     private static final String PRIMARY_OSRM_HOST = "https://routing.openstreetmap.de";
     private static final String SECONDARY_OSRM_HOST = "https://router.project-osrm.org";
+    private static final String CAR_PATH = "/routed-car";
     private static final String USER_AGENT = "GNavigation/3.2 (Android)";
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 12000;
@@ -87,6 +88,10 @@ public final class GnavRouteFallback {
             return body;
         }
 
+        // The backup server only routes cars.
+        if (!CAR_PATH.equals(profilePath(request.profileName))) {
+            return null;
+        }
         String secondary = buildOsrmUrl(
                 SECONDARY_OSRM_HOST,
                 request.profileName,
@@ -145,7 +150,7 @@ public final class GnavRouteFallback {
             double destLat,
             double destLon,
             int alternatives) {
-        String basePath = profilePath(profileName);
+        String basePath = SECONDARY_OSRM_HOST.equals(host) ? "" : profilePath(profileName);
         StringBuilder url = new StringBuilder(host)
                 .append(basePath)
                 .append("/route/v1/driving/")
@@ -172,7 +177,7 @@ public final class GnavRouteFallback {
             return "/routed-foot";
         }
         // CAR and MOTORCYCLE use the car profile; public OSRM has no motorcycle profile.
-        return "/routed-car";
+        return CAR_PATH;
     }
 
     private static String formatCoordinate(double value) {

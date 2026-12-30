@@ -63,7 +63,6 @@ public final class LocketRuntime {
     private static final String BIRTHDAY_CONFIG_KEY = "birthday_feature_config";
     private static final String HISTORY_FRIEND_CARD_KEY = "android_history_friend_card_enabled";
     private static final String UPSELL_FEATURES_KEY = "android_upsell_features";
-    private static final String STREAK_CONFIG_KEY = "streak_config";
     private static final String ACCOUNT_DATA_EXPORT_KEY = "android_user_data_export_enabled";
     private static final String MONTHLY_REWIND_SCHEDULE_KEY = "widget_rewind_monthly_schedule";
     private static final String REWIND_EVENT_KEY = "widget_rewind_event";
@@ -239,7 +238,6 @@ public final class LocketRuntime {
         addDailyReminderSilencerConfigConstant(values);
         addStoreReviewSilencerConfigConstant(values);
         addHideClutterConfigConstants(values);
-        addStreakConfigConstant(values);
         addCameraConfigConstant(values);
         addBackCameraConfigConstant(values);
         addHistoryAdsConfigConstant(values);
@@ -663,20 +661,9 @@ public final class LocketRuntime {
         }
     }
 
-    public static void addStreakConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused() || !LocketSettings.STREAK_SILENCER.isApplied()) {
-            return;
-        }
-
-        boolean silenced = LocketSettings.STREAK_SILENCER.get();
-        if (silenced) {
-            values.put(STREAK_CONFIG_KEY, "{\"a\":false,\"b\":1}");
-        } else {
-            // Leave the stock/server streak config untouched. Writing
-            // "{}" here parsed to streak-disabled defaults and hid the
-            // streak on the widget (issue #126).
-            values.remove(STREAK_CONFIG_KEY);
-        }
+    /** Hook: true drops the streak from the daily reminder notification. */
+    public static boolean silencesStreakReminder() {
+        return LocketSettings.STREAK_SILENCER.isActive();
     }
 
     public static void addGoldConfigConstants(Map<String, String> values) {

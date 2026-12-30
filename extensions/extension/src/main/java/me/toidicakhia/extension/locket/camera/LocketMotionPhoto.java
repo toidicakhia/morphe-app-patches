@@ -222,7 +222,9 @@ public final class LocketMotionPhoto {
         return isMp4File(target);
     }
 
-    public static void extractAndSubmit(Context context, Uri uri, Object captureVm, long declaredLength) {
+    /** Returns false when the photo holds no usable video. */
+    static boolean extractAndSubmit(Context context, Uri uri, Object captureVm, long declaredLength,
+            Object[] before) {
         File extracted = null;
         try {
             long total = fileSize(context, uri);
@@ -240,9 +242,11 @@ public final class LocketMotionPhoto {
             }
             LocketLogger.i(TAG,
                     "Extracted embedded video: " + extracted.length() + " bytes from " + total + "-byte photo");
-            LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm);
+            LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm, before);
+            return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo conversion failed", error);
+            return false;
         } finally {
             deleteQuietly(extracted);
         }

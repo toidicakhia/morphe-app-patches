@@ -1305,6 +1305,9 @@ public final class TdtuSkillsModels {
         return d <= maxDay;
     }
 
+    /** The university's time; dates without an offset are in it whatever the phone is set to. */
+    private static final TimeZone VIETNAM = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+
     public static boolean isSentinelEndDate(String raw) {
         DateParts p = parseDateParts(raw);
         return p != null && p.year >= SENTINEL_END_YEAR;
@@ -1337,7 +1340,7 @@ public final class TdtuSkillsModels {
         int mi = p.minute;
         int sec = p.second;
         if (p.tzOffsetMinutes != null) {
-            Calendar local = Calendar.getInstance(Locale.US);
+            Calendar local = Calendar.getInstance(VIETNAM, Locale.US);
             local.setTimeInMillis(partsToMillis(p));
             y = local.get(Calendar.YEAR);
             mo = local.get(Calendar.MONTH) + 1;
@@ -1367,14 +1370,14 @@ public final class TdtuSkillsModels {
             utc.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
             return utc.getTimeInMillis() - (p.tzOffsetMinutes * 60_000L);
         }
-        Calendar cal = Calendar.getInstance(Locale.US);
+        Calendar cal = Calendar.getInstance(VIETNAM, Locale.US);
         cal.clear();
         cal.set(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
         return cal.getTimeInMillis();
     }
 
     private static long startOfDayMillis(long ms) {
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = Calendar.getInstance(VIETNAM);
         cal.setTimeInMillis(ms);
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);

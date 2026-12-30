@@ -1,5 +1,7 @@
 package me.toidicakhia.extension.htnct;
 
+import android.content.Context;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
@@ -14,7 +16,14 @@ public final class NctDownloadFileNames {
 
     private NctDownloadFileNames() {}
 
-    public static String forSong(String originalName, String title, String artist, String quality) {
+    /** The song in shared storage, or the copy in the app's private folder when only that one exists. */
+    public static File existing(Context context, String folder, File shared) {
+        File original = new File(new File(context.getFilesDir(), folder), shared.getName());
+        return !shared.isFile() && original.isFile() ? original : shared;
+    }
+
+    /** {@code id} keeps songs with the same title, artist and quality apart. */
+    public static String forSong(String originalName, String title, String artist, String quality, String id) {
         String fallback = originalName == null ? "" : originalName;
         String cleanTitle = sanitizePart(title);
         if (cleanTitle.isEmpty()) {
@@ -33,7 +42,9 @@ public final class NctDownloadFileNames {
         appendPart(name, artist);
         appendPart(name, formatQuality(quality));
         String stem = stripTrailingSeparators(name.toString());
-        return trimToMaxBytes(stem, MAX_FILENAME_BYTES - utf8Length(extension)) + extension;
+        String cleanId = sanitizePart(id);
+        String suffix = cleanId.isEmpty() ? extension : " [" + cleanId + "]" + extension;
+        return trimToMaxBytes(stem, MAX_FILENAME_BYTES - utf8Length(suffix)) + suffix;
     }
 
     private static int utf8Length(String value) {

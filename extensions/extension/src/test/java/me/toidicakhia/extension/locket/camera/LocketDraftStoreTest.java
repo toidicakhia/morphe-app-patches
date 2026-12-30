@@ -683,6 +683,10 @@ class LocketDraftStoreTest {
 
         LocketDraftStore.initDir(storeDir);
         assertTrue(LocketDraftStore.listDrafts().isEmpty());
+        // A new save writes a valid index; the older media must survive the start after it.
+        assertNotNull(LocketDraftStore.saveFilesSync(srcPhoto, null, 0L, "after-corruption"));
+        LocketDraftStore.initDir(storeDir);
+        assertEquals(1, LocketDraftStore.listDrafts().size());
         assertTrue(storedPhoto.isFile(), "Corrupt drafts.json must not wipe existing .jpg media");
         assertTrue(storedPoster.isFile(), "Corrupt drafts.json must not wipe existing poster .jpg");
         assertTrue(storedVideo.isFile(), "Corrupt drafts.json must not wipe existing .mp4 media");

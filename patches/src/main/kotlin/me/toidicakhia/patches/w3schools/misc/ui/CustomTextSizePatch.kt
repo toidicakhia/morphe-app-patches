@@ -62,13 +62,15 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
                 val fallbackNum = if (safeScale == "system") "1" else safeScale
                 "function(){" +
                     "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
-                    "let __p=$capMod.Capacitor.getPlatform()," +
+                    "let __p=$capMod.Capacitor.getPlatform(),__set=!1," +
                     "__apply=async()=>{" +
                     "try{" +
                     "if(!$enabledCheck){" +
                     "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
-                    "else await $tzPlugin.set({value:1});" +
+                    // Android's WebView follows the system font size until a zoom is set.
+                    "else if(__set){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});__set=!1}" +
                     "return}" +
+                    "__set=!0;" +
                     "let __sc=String($scaleExpr);" +
                     "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
                     "let __n=Number(__sc);" +
