@@ -243,10 +243,11 @@ object Constants {
         ),
     )
 
-    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
-    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // Scientific Calculator 991+ (CalcES) 7.8.4.99 (version code 20261229),
+    // distributed as an XAPK with config.arm64_v8a and config.xxhdpi splits
     // (Android 12+). It ships the VM-based PairIP variant, whose signature
-    // check expects this signing certificate.
+    // check expects this signing certificate (base APK SHA-256
+    // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d).
     val CALC991_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -257,14 +258,14 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 32,
             ),
         ),
     )
 
-    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // Same 7.8.4.99 build distributed as an APKS bundle (APKCube) with the
     // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
     // dex code and signing certificate are identical to the XAPK build; only
     // the native library split and the base manifest minSdk (24) differ.
@@ -278,8 +279,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 24,
             ),
         ),

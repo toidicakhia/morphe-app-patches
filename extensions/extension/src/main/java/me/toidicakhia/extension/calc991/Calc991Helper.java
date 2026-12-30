@@ -7,7 +7,7 @@ import java.lang.reflect.Method;
 /**
  * Restores the PairIP VM state that the startup program would normally build.
  *
- * <p>The patch bakes the 1,543 VM-populated strings into the dex as static
+ * <p>The patch bakes the 1,475 VM-populated strings into the dex as static
  * field initial values, so the only runtime state left is the 16 reflective
  * {@link Method} handles. They point at the VM-generated bridge classes
  * ({@code ...$c20200603xx}), shipped as an extra extension dex so they
@@ -17,10 +17,10 @@ public final class Calc991Helper {
 
     private static final String TAG = "Calc991";
 
-    private static final String HOLDER_DCAVK = "com.fyber.inneractive.sdk.player.ui.remote.XLcs.DCAvK";
-    private static final String HOLDER_CM_SU = "ygffpsehbd.b80.Zkw.CmSULAnHQEaSl";
-    private static final String HOLDER_CD_FI = "ygffpsehbd.f2.SRI.cDfIPPCvFaRjki";
-    private static final String HOLDER_QYQ = "ygffpsehbd.z00.Yr.QYqwpcaituI";
+    private static final String HOLDER_QDQSZKKO = "ygffpsehbd.yc.Hghb.qdqszkKo";
+    private static final String HOLDER_FEBABD = "ygffpsehbd.vs0.st.fEbabd";
+    private static final String HOLDER_TLBS = "ygffpsehbd.fi.yPXM.tLbsDhgOWYRBPX";
+    private static final String HOLDER_RWDNN = "com.iab.omid.library.fyber.processor.KgGJ.rWDNN";
 
     private static volatile boolean initialized;
 
@@ -42,58 +42,41 @@ public final class Calc991Helper {
             ClassLoader loader = Calc991Helper.class.getClassLoader();
             boolean allBound = true;
 
-            allBound &= bind(loader, HOLDER_DCAVK, "XrerexyDxwCtthG",
-                    "com.google.firebase.auth.internal.RecaptchaActivity$c2020060317", "onCreate",
-                    "com.google.firebase.auth.internal.RecaptchaActivity", "android.os.Bundle");
-            allBound &= bind(loader, HOLDER_DCAVK, "afx",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060322",
-                    "onStop", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            allBound &= bind(loader, HOLDER_DCAVK, "cMkFzFarkYCA",
-                    "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister$c2020060317",
-                    "onCreate", "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister");
-            allBound &= bind(loader, HOLDER_DCAVK, "rjA",
-                    "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity$c2020060317", "onCreate",
-                    "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity", "android.os.Bundle");
-            allBound &= bind(loader, HOLDER_DCAVK, "xFiue",
-                    "com.google.firebase.auth.internal.RecaptchaActivity$c2020060318",
-                    "onResume", "com.google.firebase.auth.internal.RecaptchaActivity");
-            allBound &= bind(loader, HOLDER_CM_SU, "dJHbsCzKloJ",
-                    "com.google.android.gms.auth.api.signin.RevocationBoundService$c2020060317", "onBind",
-                    "com.google.android.gms.auth.api.signin.RevocationBoundService", "android.content.Intent");
-            allBound &= bind(loader, HOLDER_CM_SU, "nAxJYWJYsrFb",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060317", "onCreate",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity", "android.os.Bundle");
-            allBound &= bind(loader, HOLDER_CM_SU, "ssr",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060320",
-                    "onResume", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            allBound &= bind(loader, HOLDER_CD_FI, "ACeeAFwyRS",
-                    "com.google.firebase.auth.internal.GenericIdpActivity$c2020060318",
-                    "onResume", "com.google.firebase.auth.internal.GenericIdpActivity");
-            allBound &= bind(loader, HOLDER_CD_FI, "CwNabIK",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060318",
-                    "onStart",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity");
-            allBound &= bind(loader, HOLDER_CD_FI, "bzkqreLMBojrKj",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060318",
-                    "onDestroy", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            allBound &= bind(loader, HOLDER_CD_FI, "vnyZbzlbffY",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060317",
-                    "onCreate",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity",
-                    "android.os.Bundle");
-            allBound &= bind(loader, HOLDER_CD_FI, "wVoyHZ",
-                    "com.google.firebase.auth.internal.GenericIdpActivity$c2020060317", "onCreate",
-                    "com.google.firebase.auth.internal.GenericIdpActivity", "android.os.Bundle");
-            allBound &= bind(loader, HOLDER_QYQ, "EbFyuWKvOBfm",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060319",
-                    "onStop",
-                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity");
-            allBound &= bind(loader, HOLDER_QYQ, "PYSDHwyZa",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060321",
-                    "onStart", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            allBound &= bind(loader, HOLDER_QYQ, "vTFNtl",
-                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060319",
-                    "onPause", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
+            allBound &= bind(loader, HOLDER_QDQSZKKO, "TSEiOlen",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060320", "onResume", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
+            allBound &= bind(loader, HOLDER_QDQSZKKO, "lYNa",
+                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060318", "onStart", "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity");
+            allBound &= bind(loader, HOLDER_QDQSZKKO, "mrhiUTpdbVAVwap",
+                    "com.google.firebase.auth.internal.GenericIdpActivity$c2020060318", "onResume", "com.google.firebase.auth.internal.GenericIdpActivity");
+            allBound &= bind(loader, HOLDER_QDQSZKKO, "ufRLN",
+                    "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060317", "onCreate", "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity", "android.os.Bundle");
+
+            allBound &= bind(loader, HOLDER_FEBABD, "jSG",
+                    "com.google.android.gms.auth.api.signin.RevocationBoundService$c2020060317", "onBind", "com.google.android.gms.auth.api.signin.RevocationBoundService", "android.content.Intent");
+
+            allBound &= bind(loader, HOLDER_TLBS, "Kaaurz",
+                    "com.google.firebase.auth.internal.RecaptchaActivity$c2020060318", "onResume", "com.google.firebase.auth.internal.RecaptchaActivity");
+            allBound &= bind(loader, HOLDER_TLBS, "Ojaz",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060319", "onPause", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
+            allBound &= bind(loader, HOLDER_TLBS, "gpxzMZXAHHv",
+                    "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister$c2020060317", "onCreate", "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister");
+            allBound &= bind(loader, HOLDER_TLBS, "rxiWkystXLxKss",
+                    "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity$c2020060317", "onCreate", "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity", "android.os.Bundle");
+            allBound &= bind(loader, HOLDER_TLBS, "tGdOOHocjISTU",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060317", "onCreate", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity", "android.os.Bundle");
+            allBound &= bind(loader, HOLDER_TLBS, "uBQodbKVhQ",
+                    "com.google.firebase.auth.internal.RecaptchaActivity$c2020060317", "onCreate", "com.google.firebase.auth.internal.RecaptchaActivity", "android.os.Bundle");
+
+            allBound &= bind(loader, HOLDER_RWDNN, "GlEaWoZCtYy",
+                    "checksumkeyboard.brokercursor.ArbitratorSelectorSpeakerSignerArrangerActivity$c2020060317", "onCreate", "checksumkeyboard.brokercursor.ArbitratorSelectorSpeakerSignerArrangerActivity", "android.os.Bundle");
+            allBound &= bind(loader, HOLDER_RWDNN, "XxTzTzfLzfbmq",
+                    "com.google.firebase.auth.internal.GenericIdpActivity$c2020060317", "onCreate", "com.google.firebase.auth.internal.GenericIdpActivity", "android.os.Bundle");
+            allBound &= bind(loader, HOLDER_RWDNN, "YkVoTyQrXExROdd",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060322", "onStop", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
+            allBound &= bind(loader, HOLDER_RWDNN, "dYIcIalhyNyzLq",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060318", "onDestroy", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
+            allBound &= bind(loader, HOLDER_RWDNN, "vFzYIZkN",
+                    "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060321", "onStart", "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
 
             if (allBound) {
                 initialized = true;

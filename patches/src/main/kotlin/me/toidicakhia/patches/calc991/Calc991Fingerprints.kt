@@ -10,9 +10,9 @@ import app.morphe.patcher.util.matchSingle
  * Central entitlement check used by every feature gate and ad loader. It
  * returns true for the paid flavor, when a purchase was verified in this
  * session, or when a valid license file exists on disk. The class and
- * method names are obfuscated in 7.7.8.345, so match them by signature.
+ * method names are obfuscated in 7.8.4.99, so match them by signature.
  */
-internal object PremiumCheckFingerprint : Fingerprint(definingClass = "Lygffpsehbd/h80/b;", name = "d",
+internal object PremiumCheckFingerprint : Fingerprint(definingClass = "Lygffpsehbd/wc0/b;", name = "d",
     parameters = listOf("Landroid/content/Context;"), returnType = "Z")
 
 /**
@@ -20,7 +20,7 @@ internal object PremiumCheckFingerprint : Fingerprint(definingClass = "Lygffpseh
  * against the per-install UUID written at first purchase. The settings
  * screen also uses it directly to show "Purchased" instead of "Free".
  */
-internal object LicenseFileCheckFingerprint : Fingerprint(definingClass = "Lygffpsehbd/h80/e;", name = "c",
+internal object LicenseFileCheckFingerprint : Fingerprint(definingClass = "Lygffpsehbd/wc0/d;", name = "c",
     parameters = listOf("Landroid/content/Context;"), returnType = "Z")
 
 /**

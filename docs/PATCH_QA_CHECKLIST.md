@@ -292,7 +292,7 @@ Patch sources at `b1be51c` — 333 patches, 347 app/patch cases across 21 apps.
 
 ### Scientific Calculator 991+
 
-`advanced.scientific.calculator.calc991.plus` · 7.7.8.345 · 3 cases
+`advanced.scientific.calculator.calc991.plus` · 7.8.4.99 · 3 cases
 
 - [ ] **Bypass PairIP** — Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.
 - [ ] **Disable AppLovin crash reporter** — Prevents the AppLovin native crash reporter library and its signal handlers from being installed.
