@@ -13,11 +13,15 @@ each store reports:
 1. Play Store listing page (the `[[["<version>"]]]` data block). Covers most
    apps and needs no credentials.
 2. APKCube (`apkcube.com`), scraping `softwareVersion` from the app page.
-3. APKMirror, searched and read through FlareSolverr
-   (`FLARESOLVERR_URL`, default `http://localhost:8192/v1`). Release feeds are
-   fetched directly; the app page is the fallback when the feed is blocked.
-   One FlareSolverr browser session keeps the Cloudflare cookies across every
-   app lookup, and `APKMIRROR_COOKIE_CACHE` seeds a later run from a saved jar.
+3. APKMirror: known apps are read from their RSS release feed
+   (`/apk/<org>/<slug>/feed/`) over plain HTTP, which bypasses the Cloudflare
+   challenge on the HTML pages and search endpoint. Search is a direct,
+   fail-fast fallback. FlareSolverr (`FLARESOLVERR_URL`, default
+   `http://localhost:8192/v1`) is only used when a feed is challenged; one
+   browser session keeps the Cloudflare cookies across lookups, and a host
+   that fails a solve goes into a job-local cooldown so later lookups do not
+   each pay the solve timeout. `APKMIRROR_COOKIE_CACHE` seeds a later run from
+   a saved jar.
 4. APKPure's app API (`tapi.pureapk.com`), which is not behind Cloudflare and
    still knows about apps whose Play listing hides the version block.
 
@@ -142,6 +146,33 @@ APKMIRROR_BASE = "https://www.apkmirror.com"
 APKMIRROR_SEARCH_URL = (
     APKMIRROR_BASE + "/?post_type=app_release&searchtype=app&s={query}"
 )
+# Package -> APKMirror "org/slug" path. APKMirror's release feeds answer plain
+# HTTP even when its HTML pages and search endpoint are Cloudflare-challenged,
+# so a configured path lets the lookup skip browser automation entirely. Only
+# paths whose feed actually returns releases belong here; the search fallback
+# handles everything else.
+APKMIRROR_APP_PATHS: dict[str, tuple[str, ...]] = {
+    "com.cloudflare.onedotonedotonedotone": (
+        "cloudflare/1-1-1-1-faster-safer-internet",
+    ),
+    "com.ezviz": ("ezviz-inc/ezviz",),
+    "com.locket.Locket": ("locket-labs-inc/locket-widget",),
+    "cz.mroczis.netmonster": ("michal-mrocek/netmonster",),
+    "com.rhmsoft.edit": ("rhythm-software/quickedit-text-editor",),
+    "com.shopee.vn": ("shopee-vn/shopee-6-6-mua-sam-giua-nam",),
+    "com.shopee.ph": ("shopee-ph/shopee-8-8-fashion-sale",),
+    "com.dubox.drive": (
+        "flextech-inc/terabox-cloud-storage-cloud-backup-data-backup",
+    ),
+    "com.viettel.tv360": ("viettel-telecom/tv360-phien-ban-mobile",),
+    "com.camel.corp.universalcopy": ("camel-corporation/universal-copy",),
+    "vn.vtv.vtvgotv": ("vtv-digital-center/vtv-go-for-smart-tv",),
+    "vn.vtv.vtvgo": ("vtv-digital-center/vtv-go-tv-moi-noi-moi-luc",),
+    "com.pioneerdj.WeDJ": ("alphatheta-corporation/wedj",),
+    "com.halo.wifikey.wifilocating": (
+        "linksure-network-holding-pte-limited/wifi-master-key-by-wifi-com",
+    ),
+}
 DEFAULT_FLARESOLVERR_URL = "http://localhost:8192/v1"
 _APKMIRROR_ROW_SPLIT_RE = re.compile(r'<div class="appRow\b')
 _APKMIRROR_TITLE_RE = re.compile(
@@ -164,6 +195,10 @@ _CF_CHALLENGE_RE = re.compile(
 )
 
 APKMIRROR_COOKIE_CACHE_ENV = "APKMIRROR_COOKIE_CACHE"
+FLARESOLVERR_STATE_ENV = "FLARESOLVERR_STATE_FILE"
+FLARESOLVERR_COOLDOWN_ENV = "FLARESOLVERR_HOST_COOLDOWN_SECONDS"
+DEFAULT_FLARESOLVERR_STATE_FILE = ".cache/flaresolverr_hosts.json"
+DEFAULT_FLARESOLVERR_COOLDOWN_SECONDS = 60 * 60
 FLARESOLVERR_SESSION = "app-version-check"
 # Solving a Cloudflare challenge is not a plain HTTP request: it routinely
 # takes far longer than the 30s --timeout default (from GitHub-hosted runner
@@ -528,6 +563,90 @@ def reset_apkmirror_session() -> None:
         _APKMIRROR_SESSION = None
 
 
+def _flaresolverr_state_path() -> Path:
+    override = os.environ.get(FLARESOLVERR_STATE_ENV, "").strip()
+    return Path(override or DEFAULT_FLARESOLVERR_STATE_FILE)
+
+
+def _flaresolverr_cooldown_seconds() -> float:
+    raw = os.environ.get(FLARESOLVERR_COOLDOWN_ENV)
+    if raw is None or not raw.strip():
+        return float(DEFAULT_FLARESOLVERR_COOLDOWN_SECONDS)
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        return float(DEFAULT_FLARESOLVERR_COOLDOWN_SECONDS)
+
+
+def _flaresolverr_host_key(url: str) -> str:
+    """Group provider subdomains (reddit.en.aptoide.com -> aptoide.com)."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().strip(".")
+    if not host:
+        return ""
+    if host.startswith("www."):
+        host = host[4:]
+    labels = host.split(".")
+    if len(labels) >= 2 and all(labels):
+        return ".".join(labels[-2:])
+    return host
+
+
+def _read_flaresolverr_host_state() -> dict:
+    try:
+        data = json.loads(_flaresolverr_state_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_flaresolverr_host_state(data: dict) -> None:
+    path = _flaresolverr_state_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        temp.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        os.replace(temp, path)
+    except OSError:
+        pass
+
+
+def flaresolverr_host_in_cooldown(url: str) -> bool:
+    """True when FlareSolverr recently failed to solve this host."""
+    key = _flaresolverr_host_key(url)
+    if not key:
+        return False
+    until = _read_flaresolverr_host_state().get(key)
+    try:
+        return float(until) > time.time()
+    except (TypeError, ValueError):
+        return False
+
+
+def _record_flaresolverr_host_failure(url: str) -> None:
+    key = _flaresolverr_host_key(url)
+    cooldown = _flaresolverr_cooldown_seconds()
+    if not key or cooldown <= 0:
+        return
+    now = time.time()
+    state = {
+        host: float(until)
+        for host, until in _read_flaresolverr_host_state().items()
+        if isinstance(until, (int, float)) and float(until) > now
+    }
+    state[key] = now + cooldown
+    _write_flaresolverr_host_state(state)
+
+
+def _clear_flaresolverr_host_failure(url: str) -> None:
+    key = _flaresolverr_host_key(url)
+    if not key:
+        return
+    state = _read_flaresolverr_host_state()
+    if key in state:
+        state.pop(key, None)
+        _write_flaresolverr_host_state(state)
+
+
 def flaresolverr_post(payload: dict, timeout: float) -> dict:
     request = urllib.request.Request(
         flaresolverr_url(),
@@ -573,22 +692,36 @@ def _session_dead(message: str) -> bool:
     )
 
 
+def _flaresolverr_cooldown_error(host: str) -> RuntimeError:
+    return RuntimeError(
+        f"FlareSolverr skipped for {host}: recent failures left the host in cooldown"
+    )
+
+
 def solve_with_flaresolverr(url: str, timeout: float) -> str:
+    host = _flaresolverr_host_key(url)
+    if flaresolverr_host_in_cooldown(url):
+        raise _flaresolverr_cooldown_error(host)
     base_url = flaresolverr_url()
     if not flaresolverr_ready(base_url):
         raise RuntimeError(f"FlareSolverr unavailable at {base_url}")
     session = apkmirror_session()
     solver_timeout = max(timeout, _FLARESOLVERR_MIN_TIMEOUT)
     last_error: RuntimeError | None = None
-    for attempt in range(_FLARESOLVERR_ATTEMPTS):
-        payload = {
-            "cmd": "request.get",
-            "url": url,
-            "maxTimeout": int(solver_timeout * 1000),
-            "session": FLARESOLVERR_SESSION,
-        }
-        # One FlareSolverr browser session cannot serve two requests at once.
-        with _FLARESOLVERR_LOCK:
+    # One FlareSolverr browser session cannot serve two requests at once, and
+    # serializing the whole solve stops other workers from each paying the
+    # timeout after a host starts failing. The cooldown recorded below is then
+    # visible to the next worker before it sends a request.
+    with _FLARESOLVERR_LOCK:
+        if flaresolverr_host_in_cooldown(url):
+            raise _flaresolverr_cooldown_error(host)
+        for attempt in range(_FLARESOLVERR_ATTEMPTS):
+            payload = {
+                "cmd": "request.get",
+                "url": url,
+                "maxTimeout": int(solver_timeout * 1000),
+                "session": FLARESOLVERR_SESSION,
+            }
             # Seed at most once per run, whatever the outcome: replaying the
             # cached jar after a failed solve would poison every later
             # attempt and every remaining app.
@@ -617,26 +750,30 @@ def solve_with_flaresolverr(url: str, timeout: float) -> str:
                         )
                     except RuntimeError:
                         pass
-        if data is None:
-            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
-                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
-                continue
-            break
-        if data.get("status") != "ok":
-            message = str(data.get("message") or "FlareSolverr returned an error")
-            last_error = RuntimeError(message[:300])
-            if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
-                time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
-                continue
-            break
-        solution = data.get("solution") or {}
-        session.update(solution)
-        html = str(solution.get("response") or "")
-        if not html:
-            raise RuntimeError("FlareSolverr returned an empty page")
-        if _CF_CHALLENGE_RE.search(html):
-            raise RuntimeError("Cloudflare challenge was not solved")
-        return html
+            if data is None:
+                if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                    time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                    continue
+                break
+            if data.get("status") != "ok":
+                message = str(data.get("message") or "FlareSolverr returned an error")
+                last_error = RuntimeError(message[:300])
+                if attempt + 1 < _FLARESOLVERR_ATTEMPTS:
+                    time.sleep(_FLARESOLVERR_RETRY_DELAY * (attempt + 1))
+                    continue
+                break
+            solution = data.get("solution") or {}
+            session.update(solution)
+            html = str(solution.get("response") or "")
+            if not html:
+                _record_flaresolverr_host_failure(url)
+                raise RuntimeError("FlareSolverr returned an empty page")
+            if _CF_CHALLENGE_RE.search(html):
+                _record_flaresolverr_host_failure(url)
+                raise RuntimeError("Cloudflare challenge was not solved")
+            _clear_flaresolverr_host_failure(url)
+            return html
+        _record_flaresolverr_host_failure(url)
     raise last_error or RuntimeError("FlareSolverr returned an error")
 
 
@@ -767,29 +904,71 @@ def parse_apkmirror_page(html: str) -> str:
     return ""
 
 
+def _apkmirror_feed_version(path: str, timeout: float) -> str:
+    """Read an app's latest release version from its RSS feed.
+
+    The feed answers plain HTTP even when the app page and search endpoint are
+    Cloudflare-challenged. If the feed itself is challenged, try the shared
+    FlareSolverr session, which is skipped while apkmirror.com is cooling down
+    after a failed solve.
+    """
+    url = f"{APKMIRROR_BASE}/apk/{path.strip('/')}/feed/"
+    try:
+        html = apkmirror_fetch(url, timeout)
+    except RuntimeError as error:
+        # A missing listing will not become available through a browser solve.
+        if "404" in str(error) or "410" in str(error):
+            return ""
+        html = apkmirror_get(url, timeout)
+    return parse_apkmirror_feed(html)
+
+
 def latest_on_apkmirror(app: App, timeout: float) -> str:
+    errors: list[str] = []
+    for path in APKMIRROR_APP_PATHS.get(app.package, ()):
+        try:
+            version = _apkmirror_feed_version(path, timeout)
+        except RuntimeError as error:
+            errors.append(str(error))
+            continue
+        if version:
+            return version
     link = ""
     queries = [app.package]
     if app.name and app.name != app.package:
         queries.append(app.name)
     for query in queries:
         url = APKMIRROR_SEARCH_URL.format(query=urllib.parse.quote(query))
-        rows = parse_apkmirror_search(apkmirror_get(url, timeout))
+        try:
+            # Search URLs are challenged for direct requests. Skip the browser
+            # solver here so an unknown slug fails fast instead of paying a
+            # solve timeout for every query.
+            rows = parse_apkmirror_search(apkmirror_fetch(url, timeout))
+        except RuntimeError as error:
+            errors.append(str(error))
+            continue
         link = select_apkmirror_app(rows, app)
         if link:
             break
     if not link:
-        raise RuntimeError("no matching app listing")
+        detail = ""
+        if errors:
+            detail = ": " + "; ".join(dict.fromkeys(errors))
+            detail = detail[:300]
+        raise RuntimeError(f"no matching app listing{detail}")
+    path = link.strip("/")
+    if path.startswith("apk/"):
+        path = path[4:]
     version = ""
     try:
-        version = parse_apkmirror_feed(
-            apkmirror_fetch(APKMIRROR_BASE + link + "feed/", timeout)
-        )
-    except RuntimeError:
+        version = _apkmirror_feed_version(path, timeout)
+    except RuntimeError as error:
+        errors.append(str(error))
         version = ""
-    if not version:
-        page = apkmirror_get(APKMIRROR_BASE + link, timeout)
-        version = parse_apkmirror_page(page)
+    if version:
+        return version
+    page = apkmirror_get(APKMIRROR_BASE + link, timeout)
+    version = parse_apkmirror_page(page)
     if not version:
         raise RuntimeError("listing has no release version")
     return version
