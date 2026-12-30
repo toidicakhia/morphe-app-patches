@@ -41,32 +41,31 @@ public final class LocketWidgetTimestamp {
             }
 
             float width = bitmap.getWidth();
-            float centerX = width / 2f;
-            // Leave room for the badges above and for the sender and caption below.
-            float centerY = bitmap.getHeight() * 0.4f;
+            float shortSide = Math.min(width, bitmap.getHeight());
+            // Keep the pill inside the widget's rounded top-left corner.
+            float inset = shortSide * 0.07f;
             float density = context.getResources().getDisplayMetrics().density;
-            float textSize = Math.min(width * 0.105f, 16f * density);
+            float textSize = Math.min(shortSide * 0.105f, 16f * density);
             float horizontalPadding = textSize * 0.65f;
             float verticalPadding = textSize * 0.24f;
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setTypeface(Typeface.DEFAULT_BOLD);
-            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(textSize);
-            float maxTextWidth = width * 0.86f - 2f * horizontalPadding;
+            float maxTextWidth = width - 2f * (inset + horizontalPadding);
             float measuredWidth = paint.measureText(text);
             if (measuredWidth > maxTextWidth) {
                 paint.setTextSize(textSize * maxTextWidth / measuredWidth);
                 measuredWidth = maxTextWidth;
             }
-            float halfWidth = measuredWidth / 2f + horizontalPadding;
-            float halfHeight = (paint.descent() - paint.ascent()) / 2f + verticalPadding;
-            float baseline = centerY - (paint.ascent() + paint.descent()) / 2f;
+            float pillWidth = measuredWidth + 2f * horizontalPadding;
+            float pillHeight = paint.descent() - paint.ascent() + 2f * verticalPadding;
+            float radius = pillHeight / 2f;
             Canvas canvas = new Canvas(bitmap);
             paint.setColor(0xBF101014);
-            canvas.drawRoundRect(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth,
-                    centerY + halfHeight, halfHeight, halfHeight, paint);
+            canvas.drawRoundRect(inset, inset, inset + pillWidth, inset + pillHeight, radius, radius, paint);
             paint.setColor(Color.WHITE);
-            canvas.drawText(text, centerX, baseline, paint);
+            canvas.drawText(text, inset + horizontalPadding, inset + verticalPadding - paint.ascent(), paint);
             return text;
         } catch (RuntimeException error) {
             if (DRAW_WARNED.compareAndSet(false, true)) {
