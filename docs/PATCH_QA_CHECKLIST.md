@@ -101,49 +101,49 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 `com.locket.Locket` · 2.6.2 · 156 cases
 
-- [ ] **Account data export** — Enables Locket's built-in account data export in Privacy settings. Applies after restart.
+- [x] **Account data export** — Enables Locket's built-in account data export in Privacy settings. Applies after restart. **PASS:** Profile > Privacy and Data shows the "Request an archive of your data" row.
 - [ ] **Account switcher** — Adds an Accounts screen to Locket Extra and the Danger Zone of the profile menu to log in to, create, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.
 - [ ] **All History share destinations** — Offers every share destination (WhatsApp, Telegram, Messenger, Line, KakaoTalk, Zalo, Instagram and more) when sharing from History. Applies after restart.
 - [ ] **Allow multi-window mode** — Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and handling resize and density configuration changes without restarting the activity. Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing (switch Orientation to follow system Auto-Rotate if you want landscape). Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).
 - [ ] **Always-on flash (hold icon)** — Hold the viewfinder flash icon to latch continuous rear CameraX LED torch or front-camera 100% screen brightness boost, with 1-tap off and automatic safety cleanup on review, camera flip, leaving camera, or backgrounding.
 - [ ] **App biometric lock** — Locks Locket behind fingerprint, face, or device PIN after a timeout in the background. Off by default; enable it in Locket Extra.
-- [ ] **App icon picker** — Restores the native app-icon picker entitlement. Locket Extra provides an independent switch. Applies after restart.
+- [x] **App icon picker** — Restores the native app-icon picker entitlement. Locket Extra provides an independent switch. Applies after restart. **PASS:** Profile menu shows the "Choose app icon" row.
 - [ ] **Auto-save sent moments** — Copies every photo moment you send into DCIM/Locket. Controlled by a Locket Extra switch (off by default).
-- [ ] **Battery caption** — Adds a battery level caption card, and {battery} for custom captions.
+- [x] **Battery caption** — Adds a battery level caption card, and {battery} for custom captions. **PASS:** Captions sheet shows the battery caption card "🔋 100%".
 - [ ] **Bypass Play Integrity** — Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.
 - [ ] **Bypass Play Integrity for username search** — When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint.
 - [ ] **Bypass reCAPTCHA gates** — Skips client-side reCAPTCHA for signup, friend requests, group membership, username actions and account export. Server-side verification may still apply. Applies after restart.
 - [ ] **Bypass SSL pinning** — Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.
-- [ ] **Camera brightness boost** — Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.
-- [ ] **Camera grid overlay** — Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it.
-- [ ] **Camera level line** — Shows a thin horizon line that turns yellow when the phone is level. It is never in the photo.
+- [x] **Camera brightness boost** — Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it. **PASS:** Extra toggle sets window sbrt=1.0 (dumpsys window), pref locket_extra_camera_brightness_boost=true.
+- [x] **Camera grid overlay** — Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it. **PASS:** Extra default on; viewfinder drawer Grid toggle draws rule-of-thirds lines over the preview that are not in the captured review photo.
+- [x] **Camera level line** — Shows a thin horizon line that turns yellow when the phone is level. It is never in the photo. **PASS:** Yellow horizon line drawn over the preview and absent from the captured review photo.
 - [ ] **Camera orientation rotation** — Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.
 - [ ] **Camera roll access** — Restores the native camera-roll feature entitlement. Locket Extra provides an independent switch. Applies after restart.
-- [ ] **Camera Styles** — Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.
-- [ ] **Camera theme** — Restores the native camera-theme entitlement, separate from custom film styles. Locket Extra provides an independent switch. Applies after restart.
-- [ ] **Camera timer** — Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default).
-- [ ] **Camera zoom picker** — Shows Locket's native Compose camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.
+- [x] **Camera Styles** — Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification. **PASS:** Extra enables the bottom-left "Camera style: Digicam" button; style sheet lists 12 presets; picking Digicam stores locket_extra_camera_film_style=digicam and applies the green grade to the captured photo.
+- [x] **Camera theme** — Restores the native camera-theme entitlement, separate from custom film styles. Locket Extra provides an independent switch. Applies after restart. **PASS:** Profile menu shows "Choose camera theme"; Extra Camera theme switch on (RESTART).
+- [x] **Camera timer** — Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default). **PASS:** Drawer Timer 3s: shutter shows countdown ring with Cancel, then single capture reaches review.
+- [x] **Camera zoom picker** — Shows Locket's native Compose camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously. **PASS:** Rear emulated camera zoom button cycles 1x→2x→3x→1x.
 - [ ] **Cap camera photo resolution** — Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins.
 - [ ] **Chat long-press preview** — Hold on a conversation in the Chat list to read its latest message in a popup without opening the chat or marking it as seen.
-- [ ] **Clamp camera zoom to hardware range** — Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview.
+- [x] **Clamp camera zoom to hardware range** — Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. **PASS:** Emulated camera range 1.0–3.0; cycling never exceeded 3x.
 - [ ] **Clone app** — Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.
 - [ ] **Compact camera layout for cover screens** — Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged.
-- [ ] **Config editor** — Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used.
-- [ ] **Crop & rotate photos** — Adds a Crop button to the photo review screen with rotate and straighten.
-- [ ] **Custom captions studio** — Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.
+- [x] **Config editor** — Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used. **PASS:** Locket Extra "Edit hidden config" dialog lists snapshot keys/values with Search and Add key (stock values, no overrides).
+- [x] **Crop & rotate photos** — Adds a Crop button to the photo review screen with rotate and straighten. **PASS:** Review Crop opens native editor (0°, Straighten, Cancel/Rotate/Done); Rotate turns the photo 90° and Done applies it to the review photo.
+- [x] **Custom captions studio** — Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker. **PASS:** Added card "✨ QATest" (Sunset preset): count 0/16→1/16 and card appears under Captions > ⭐ Custom.
 - [ ] **Custom font** — Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.
 - [ ] **Custom friend nicknames** — Lets you set custom display nicknames for friends in Locket Extra.
 - [ ] **Custom home screen widget** — Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.
 - [ ] **Custom quick reactions** — Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart.
 - [ ] **Custom Theme Studio** — Native palette editor with saved palettes, native window gradients/fades and selected Compose colors. Not whole-app/server theming. Opt in from Theme Studio; recomposition/restart may be needed. Other stock native controls stay original.
-- [ ] **Custom widget frames** — Restores the native widget-frame entitlement, separate from custom widget rendering. Locket Extra provides an independent switch. Applies after restart.
+- [x] **Custom widget frames** — Restores the native widget-frame entitlement, separate from custom widget rendering. Locket Extra provides an independent switch. Applies after restart. **PASS:** Profile menu shows the "Edit widget frame" row.
 - [ ] **Data saver** — Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.
 - [ ] **Default quick reaction** — Chooses which emoji appears first in the quick-reaction row. Applies after restart.
 - [ ] **Default to back camera** — Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead.
 - [ ] **Disable all telemetry** — Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch is applied.
 - [ ] **Disable daily reminders** — Stops Locket's scheduled daily reminder notifications. Applies after restart.
-- [ ] **Disable haptic feedback** — Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it.
-- [ ] **Disable History ads** — Forces Locket's History feed ads off. A Locket Extra switch can allow them again.
+- [x] **Disable haptic feedback** — Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it. **PASS:** Extra toggle locket_extra_disable_haptics=true (LIVE).
+- [x] **Disable History ads** — Forces Locket's History feed ads off. A Locket Extra switch can allow them again. **PASS:** History feed scrolled through all items with no sponsored/ad cards.
 - [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
 - [ ] **Disable store review prompts** — Stops Locket asking you to review it on the Play Store. Applies after restart.
 - [ ] **Double-tap a Locket to like** — Double-tap a friend's Locket in History to send a yellow heart.
@@ -151,7 +151,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Dual camera** — Adds a viewfinder tool that takes one photo with the back and front cameras, with a small picture you can move or swap. Photos only.
 - [ ] **Enable unsend message** — Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.
 - [ ] **Extended zoom tap stops** — Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra.
-- [ ] **Extra caption presets** — Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker.
+- [x] **Extra caption presets** — Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker. **PASS:** Captions > ✨ Ideas lists Fit check, Coffee run, On my way, Weekend, Good vibes, Photo dump, Sunset, Late night.
 - [ ] **Faster camera shutter** — Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality.
 - [ ] **Faster photo fallback** — Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline.
 - [ ] **Fit photos uncropped** — Optional toggle that keeps full portrait/landscape gallery photos inside a 1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.
@@ -161,12 +161,12 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Force-silent shutter** — Silences the camera shutter sound, including regions where Android forces the click (for example Japan and Korea).
 - [ ] **Fresher friend & profile cache** — Refreshes friends and profiles in 1 hour instead of 1-7 days. Applies after restart.
 - [ ] **Friend last locket timestamp** — Tracks and displays the date and relative time ago of your friends' latest Lockets.
-- [ ] **Friend list username, UID & user info** — Shows each friend's username and UID on a second line in the friend list. Tap a friend to copy it, or long-press for full user info.
+- [x] **Friend list username, UID & user info** — Shows each friend's username and UID on a second line in the friend list. Tap a friend to copy it, or long-press for full user info. **PASS:** Friends sheet shows "@username - UID:…" under each friend; User info dialog shows Username/UID/Celebrity/Avatar with Copy UID and Copy @user.
 - [ ] **Friends-of-friends suggestions** — Shows people your friends know in the friends list so you can add new friends. Applies after restart.
 - [ ] **Front flash color** — Lets you choose the color of the screen light used as flash by the front camera. Off by default, which keeps Locket's white.
 - [ ] **Full-res avatar viewer & save** — Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra.
 - [ ] **Ghost mode for chat** — Stops Locket from telling the other person that you read their chat messages, with a live manual Mark-as-Read eye button in the Chat header. Off by default; enable it in Locket Extra. Takes effect immediately.
-- [ ] **Ghost mode for Lockets** — Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately.
+- [x] **Ghost mode for Lockets** — Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately. **PASS:** Extra toggle locket_extra_ghost_lockets=true; friend post in History shows the eye Mark-as-Viewed icon and tapping it toggles the crossed-eye state.
 - [ ] **Gold colour** — Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart.
 - [ ] **Groups heartbeat (data saver)** — Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds, saving data and battery. Applies after restart.
 - [ ] **Hide birthday prompt** — Stops the automatic "When is your birthday?" bottom sheet on app launch while keeping manual birthday editing in Profile.
@@ -184,7 +184,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Instagram branded caption** — Optional plain branded caption with a required Instagram username and optional ID; never an Instagram platform card or profile lookup.
 - [ ] **Keep deleted Lockets** — Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load.
 - [ ] **Keep holiday captions** — Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart.
-- [ ] **Keep screen awake** — Keeps the screen on while Locket is open. A Locket Extra switch can turn it off.
+- [x] **Keep screen awake** — Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. **PASS:** Locket MainActivity window has fl=KEEP_SCREEN_ON.
 - [ ] **Keep unsent messages** — Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed.
 - [ ] **Larger History cache & pages** — Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart.
 - [ ] **Local account archive** — Exports non-secret account and observed friend data plus available own photos to a local ZIP. New completed captures can be retained separately; missing remote photos are explicitly listed.
@@ -197,14 +197,14 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Map location caption** — Optional custom static caption for a user Map URL or signed latitude/longitude and label; never a native Map card or a location lookup.
 - [ ] **Microphone toggle** — Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.
 - [ ] **Mirror front camera** — Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.
-- [ ] **Moment drafts** — Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra.
+- [x] **Moment drafts** — Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. **PASS:** Review DRAFT saves photo draft (LocketDraftStore: Saved draft d_… (photo, 14773 B)); drawer Drafts badge 1, Saved Drafts 1/25 with Open/Edit note/Delete, Open restores the draft into the composer.
 - [ ] **Monthly Rewind 24/7** — Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart.
 - [ ] **Music caption** — Controls the Now Playing music caption card in Locket Extra. Applies after restart.
 - [ ] **Notification privacy shield** — Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default).
 - [ ] **Pin friends & groups** — Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it.
 - [ ] **Post capture-time display** — Independent default-OFF past/future epoch editor and local preview for the selected History post's capture-time text. Changes only el7's formatter capture argument.
-- [ ] **Privacy Choices setting** — Shows the Privacy Choices row in Locket settings. Applies after restart.
-- [ ] **Private upload (Only me)** — Adds an Only me choice to the send row. The Locket is uploaded to your own History and sent to nobody. It is still stored on Locket's servers. A Locket Extra switch controls it.
+- [x] **Privacy Choices setting** — Shows the Privacy Choices row in Locket settings. Applies after restart. **PASS:** Privacy and Data screen shows "Allow friends to add me via username" and "Opt out of targeted advertising" toggles.
+- [x] **Private upload (Only me)** — Adds an Only me choice to the send row. The Locket is uploaded to your own History and sent to nobody. It is still stored on Locket's servers. A Locket Extra switch controls it. **PASS:** Send row shows Only me; sending to Only me returns to camera and History shows a new "You ♥ Just now — No activity yet!" post.
 - [ ] **Profile badge** — Restores Locket’s native profile-badge entitlement. Locket Extra provides an independent switch. Applies after restart.
 - [ ] **Pure black for OLED screens** — Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.
 - [ ] **QR code scanner** — Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart.
@@ -213,15 +213,15 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Raise friend limit** — Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.
 - [ ] **Reactions by friend & Locket** — Per-Locket and per-friend choose-as-you-tap reaction preferences. No automatic sending.
 - [ ] **Record video** — Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.
-- [ ] **Remote Config explorer** — Shows the captured native feature-configuration (Remote Config) snapshot inside Locket Extra, including Extra overrides.
+- [x] **Remote Config explorer** — Shows the captured native feature-configuration (Remote Config) snapshot inside Locket Extra, including Extra overrides. **PASS:** Locket Extra shows "Remote Config Explorer — 365 feature-config keys captured"; dialog has Search snapshot keys, key=value list and Copy.
 - [ ] **Remove share watermarks** — Strips Locket overlays when sharing images. A Locket Extra switch can turn it off.
 - [ ] **Reply to Locket capture routes** — Adds standard Android still-camera and gallery routes to the local reference editor. Cancellation retains the reference. No proprietary Locket camera methods are assumed. The separate in-app switch is off by default; the reference-editor catalog entry is required.
 - [ ] **Reply to Locket ordinary photo handoff** — Shares, edits or saves a new photo with standard Android routes. A replyMomentId is not required or inferred, and no linked uploader is called. The separate in-app switch is off by default; the capture routes catalog entry is required.
 - [ ] **Reply to Locket reference editor** — Provides an adjustable local original reference in a native editor, selected through Reply by Locket. It is not injection into Locket's proprietary camera and not linked upload. The separate in-app switch is off by default.
 - [ ] **Restore purchases** — Restores Locket's native Restore purchases action. Uses the real storefront/account recovery flow. Applies after restart.
-- [ ] **Screenshot privacy** — Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch.
-- [ ] **Show email login** — Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart.
-- [ ] **Show Locket Gold badge** — Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch.
+- [x] **Screenshot privacy** — Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. **PASS:** Screenshots/screen recording via adb screencap succeeded on every app screen (FLAG_SECURE cleared).
+- [x] **Show email login** — Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. **PASS:** Signed-out flow offered email sign-in/sign-up (email then password screens); user signed in with email.
+- [x] **Show Locket Gold badge** — Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch. **PASS:** Profile shows "Locket Gold / Manage subscription" and the Gold badge toggle is ON.
 - [ ] **Show Subscribe Gold button** — Exposes the stock Subscribe Gold action without simulating ownership. Off by default in Locket Extra; Hide Subscribe Gold takes precedence. Applies after restart.
 - [ ] **Show usernames in friend lists** — Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick.
 - [ ] **Skip redundant video crop** — Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. An optional toggle fits videos uncropped inside the square instead of centre-cropping.
@@ -236,11 +236,11 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Ultrawide camera** — Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.
 - [ ] **Unlimited captions** — Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines.
 - [ ] **Unlimited friends** — Restores Locket’s native friend-limit entitlement. Locket Extra provides an independent switch; server limits still apply. Applies after restart.
-- [ ] **Unlock all caption overlays** — Enables every caption overlay kind (polls, weather, location, review, streak, star sign and more). Applies after restart.
+- [x] **Unlock all caption overlays** — Enables every caption overlay kind (polls, weather, location, review, streak, star sign and more). Applies after restart. **PASS:** Captions sheet exposes Now Playing, Location, Weather, Time, Streak and star-sign (Capricorn Season) overlays.
 - [ ] **Unlock all gated features** — Unlocks every RemoteConfig-gated feature that is switched off, including gates added by future Locket updates. Ads, telemetry, debug and kill-switch keys are left alone, and specific Locket Extra toggles still win. Controlled by a Locket Extra switch (off by default, like stock).
 - [ ] **Unlock Catch Up deck** — Shows the Catch Up swipe deck for moments you missed. Applies after restart.
 - [ ] **Unlock Groups & Birthday** — Enables Groups chat and creation, and Birthday frames, with Rollcall available as its own patch.
-- [ ] **Unlock Locket Gold** — Treats the account as a Locket Gold subscriber and removes the paywall.
+- [x] **Unlock Locket Gold** — Treats the account as a Locket Gold subscriber and removes the paywall. **PASS:** Profile shows "Locket Gold / Manage subscription" instead of a Get Locket Gold upsell.
 - [ ] **Unlock Rollcall** — Enables Rollcall independently of Groups and Birthday frames. Applies after restart.
 - [ ] **Unmute video playback** — Plays Locket videos with sound instead of muting them.
 - [ ] **Unsend any message** — Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages.
@@ -251,7 +251,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 - [ ] **Upload videos from camera roll** — Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline.
 - [ ] **Username suggestions** — Shows username suggestions while claiming a username. Applies after restart.
 - [ ] **Video support** — Restores Locket’s native video entitlement. Locket Extra provides an independent switch. Applies after restart.
-- [ ] **Viewfinder tool drawer** — Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.
+- [x] **Viewfinder tool drawer** — Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose. **PASS:** Collapsible drawer opens with Grid, Timer, Mic and Drafts tools; Grid and Timer toggled live.
 - [ ] **VIP auto-save** — Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication.
 - [ ] **Volume key zoom** — Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default).
 - [ ] **Widget friends** — Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra.
