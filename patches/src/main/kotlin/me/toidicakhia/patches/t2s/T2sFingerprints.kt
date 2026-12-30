@@ -355,3 +355,16 @@ internal object T2sRuleContainerDispatchFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
+/**
+ * Rule test action (TextProcessEditVMImpl.J1(String)). Called by the Test
+ * button in the rule edit screen; patched to write a full rule-set preview
+ * report into the test output LiveData before speaking the test text.
+ */
+internal object T2sRuleEditTestFingerprint : Fingerprint(
+    definingClass = "Lhesoft/T2S/tts/settings/textprocess/TextProcessEditVMImpl;",
+    name = "J1",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+

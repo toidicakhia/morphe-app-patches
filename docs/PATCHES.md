@@ -437,7 +437,7 @@
 | **Disable analytics / telemetry** | Disables Firebase Analytics event logging and Crashlytics crash reporting. |
 | **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
-| **Fix text rule conflicts** | Resolves overlapping custom text rules in a single pass so the result no longer depends on rule order: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned and duplicate rules run once. |
+| **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
 | **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |

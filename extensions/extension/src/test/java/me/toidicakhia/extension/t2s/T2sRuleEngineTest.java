@@ -68,6 +68,14 @@ class T2sRuleEngineTest {
         }
     }
 
+    static final class FakeListItem {
+        final FakeRuleObject c;
+
+        FakeListItem(FakeRuleObject c) {
+            this.c = c;
+        }
+    }
+
     static final class FakeLeafContainer {
         final List<FakeLeaf> D;
 
@@ -241,6 +249,94 @@ class T2sRuleEngineTest {
         assertEquals("abc", text.toString());
         assertTrue(text.E);
         assertTrue(text.F);
+    }
+
+    @Test
+    void specsFromRuleObjectsReadsDirectAndWrappedRules() {
+        FakeRuleObject literal = rule("FU", "FE");
+        FakeRuleObject regex = new FakeRuleObject(
+                new FakeRuleData(1 | 2 | 4, "\\bFUCK\\b", "F U C K"),
+                Pattern.compile("\\bFUCK\\b"));
+
+        List<T2sRuleEngine.RuleSpec> specs = T2sRuleEngine.specsFromRuleObjects(
+                Arrays.asList(literal, new FakeListItem(regex)));
+
+        assertEquals(2, specs.size());
+        assertEquals("FU", specs.get(0).match);
+        assertFalse(specs.get(0).regex);
+        assertEquals("F U C K", specs.get(1).replacement);
+        assertTrue(specs.get(1).regex);
+        assertTrue(specs.get(1).matchCase);
+        assertTrue(specs.get(1).enabled);
+    }
+
+    @Test
+    void detectsDuplicateLiteralOverlapRegexAndInvalidRules() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "FU", "FE", false, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "FUCK", "F U C K", false, false, true),
+                new T2sRuleEngine.RuleSpec(3, 2, "cat", "dog", false, false, true),
+                new T2sRuleEngine.RuleSpec(4, 3, "cat", "kitten", false, false, true),
+                new T2sRuleEngine.RuleSpec(5, 4, "\\bfuck\\b", "X", true, false, true),
+                new T2sRuleEngine.RuleSpec(6, 5, "(unclosed", "Y", true, false, true),
+                new T2sRuleEngine.RuleSpec(7, 6, "disabled", "Z", false, false, false));
+
+        List<String> conflicts = T2sRuleEngine.detectConflicts(specs);
+        assertFalse(conflicts.isEmpty());
+        boolean duplicate = false;
+        boolean literalOverlap = false;
+        boolean regexOverlap = false;
+        boolean invalid = false;
+        for (String conflict : conflicts) {
+            if (conflict.contains("same pattern but different replacements")) duplicate = true;
+            if (conflict.contains("\"FU\"") && conflict.contains("\"FUCK\"")) literalOverlap = true;
+            if (conflict.contains("/\\bfuck\\b/")) regexOverlap = true;
+            if (conflict.contains("Invalid regex")) invalid = true;
+            assertFalse(conflict.contains("disabled"));
+        }
+        assertTrue(duplicate);
+        assertTrue(literalOverlap);
+        assertTrue(regexOverlap);
+        assertTrue(invalid);
+    }
+
+    @Test
+    void detectConflictsReportsNoConflictForDistinctRuleSets() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "foo", "x", false, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "bar", "y", false, false, true));
+        assertTrue(T2sRuleEngine.detectConflicts(specs).isEmpty());
+    }
+
+    @Test
+    void previewReportShowsLongestRuleRegardlessOfOrder() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "FU", "FE", false, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "FUC", "F U C", false, false, true),
+                new T2sRuleEngine.RuleSpec(3, 2, "FUCK", "F U C K", false, false, true));
+
+        String report = T2sRuleEngine.previewReport(specs, "FUCK");
+        assertTrue(report.contains("Original:\nFUCK"));
+        assertTrue(report.contains("Matches: 1"));
+        assertTrue(report.contains("FUCK -> F U C K"));
+        assertTrue(report.contains("Conflicts:"));
+        assertTrue(report.contains("Final:\nF U C K"));
+
+        java.util.Collections.reverse(specs);
+        String reversed = T2sRuleEngine.previewReport(specs, "FUCK");
+        assertTrue(reversed.contains("Final:\nF U C K"));
+    }
+
+    @Test
+    void previewReportReportsRuntimeOverlapConflict() {
+        List<T2sRuleEngine.RuleSpec> specs = Arrays.asList(
+                new T2sRuleEngine.RuleSpec(1, 0, "foo", "a", false, false, true),
+                new T2sRuleEngine.RuleSpec(2, 1, "foobar", "b", false, false, true));
+
+        String report = T2sRuleEngine.previewReport(specs, "foobar");
+        assertTrue(report.contains("Final:\nb"));
+        assertTrue(report.contains("On this text:"));
+        assertTrue(report.contains("\"foobar\" wins over \"foo\""));
     }
 
     @Test
