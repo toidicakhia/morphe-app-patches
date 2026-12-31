@@ -439,11 +439,11 @@
 | **Disable in-app update check** | Skips the GitHub-hosted latest-version check and hides the update-available prompt. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Fix speech engine initialization loop** | Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging. |
-| **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area. |
+| **Fix text rule conflicts** | Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens. |
 | **Remove legacy storage permissions** | Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+. |
-| **Search rules** | Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. |
+| **Search rules** | Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box sits in the Custom rules header row, between the section title and the 3-dot menu. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected. |
 | **Unlock Pro** | Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts. |

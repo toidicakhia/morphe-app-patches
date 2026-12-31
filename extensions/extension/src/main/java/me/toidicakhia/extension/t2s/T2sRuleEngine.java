@@ -45,8 +45,8 @@ import java.util.regex.Pattern;
  *
  * <p>The same matching code powers {@link #detectConflicts(List)} and
  * {@link #previewReport(List, String)}, which the patch surfaces in the rule
- * list screen (conflict warning) and the rule edit test area (preview of
- * original text, matches, conflicts and final text).</p>
+ * edit test area (preview of original text, matches, conflicts and final
+ * text). No popup is shown on the rule list.</p>
  */
 public final class T2sRuleEngine {
 
@@ -594,9 +594,9 @@ public final class T2sRuleEngine {
         }
         report.append('\n');
 
-        // Static conflicts are reported in full by the rule list warning; in
-        // the preview only surface the ones involving a rule that matched this
-        // sample, plus every overlap found on the sample itself.
+        // Static conflicts are only surfaced in the preview for the ones
+        // involving a rule that matched this sample, plus every overlap found
+        // on the sample itself.
         HashSet<String> matchedDisplays = new HashSet<>();
         for (int i = 0, size = selection.chosen.size(); i < size; i++) {
             matchedDisplays.add(display(selection.chosen.get(i)));
