@@ -14,23 +14,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 - [ ] **Remove app-leave watcher** — Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.
 
-### Claude
-
-`com.anthropic.claude` · 1.261229.19 · 12 cases
-
-- [ ] **Allow screenshots** — Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.
-- [ ] **Bypass forced updates** — Prevents the server-mandated update screen from blocking this build.
-- [ ] **Bypass TLS exposure check** — Stops withholding sandbox WebViews and diverting traffic to OkHttp when the leaked-CA probe considers this device exposed.
-- [ ] **Disable Play prompts** — Stops the flexible in-app update prompt and the Play in-app review prompt from appearing.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Disable telemetry** — Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging).
-- [ ] **Enable internal settings** — Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account.
-- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.
-- [ ] **Force OkHttp engine** — Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.
-- [ ] **Trust user certificates** — Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.
-
 ### EZVIZ
 
 `com.ezviz` · 7.6.13.1224, 7.6.12.1208, 7.6.11.1125 · 11 cases
@@ -66,18 +49,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Widget friends** — Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget friends filter hook present in the applied build
 - [ ] **Widget refresh interval** — Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget refresh interval patch applied in the 148-patch build
 
-### NCT
-
-`ht.nct` · 8.5.06 · 7 cases
-
-- [ ] **Disable analytics / telemetry** — Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.
-- [ ] **Download without login** — Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.
-- [ ] **Fix Facebook login** — Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ads** — Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners.
-- [ ] **Save downloads to internal storage** — Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.
-- [ ] **Unlock VIP** — Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.
-
 ### NetMonster
 
 `cz.mroczis.netmonster` · 5.5.0 · 1 case
@@ -86,41 +57,21 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 ### Shopee PH
 
-`com.shopee.ph` · 3.88.18 · 14 cases
+`com.shopee.ph` · 3.88.18 · 4 cases
 
-- [ ] **Bypass SSL pinning** — Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection.
-- [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Daily Farm schedule** — Enable opt-in once-daily foreground Shopee Farm execution and reminders in region time (Vietnam or Philippines, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Dark mode / AMOLED theme** — Adds an opt-in runtime dark / AMOLED (#000000) theme for Shopee native surfaces (navigation bars, lists, cards, settings, search, chat and native dialogs) while preserving product images, banners and text contrast. Switch between Off, Dark and AMOLED from the Shopee Theme launcher shortcut. WebView pages are left unchanged.
-- [ ] **Disable analytics / telemetry** — Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.
-- [ ] **Disable app update prompt** — Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.
-- [ ] **Disable root detection** — Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.
-- [ ] **Farm rainwater** — Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Farm visible friends** — Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Fix Facebook login** — Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ads** — Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.
-- [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Spoof signature** — Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.
+- [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account to open the live Shopee Coins page; the guest Coins page reached via "Open Shopee Coins" only showed "Loading failed…", so no real check-in could be observed):** asset `assets/shopee-farm/checkin-enabled`=1, Farm dashboard shows "Daily check-in: on" (plus a local-only "Manual daily check-in record" card), and the check-in step lives in the patched extension (`ShopeeFarmRunner` Coins step + `ShopeeFarmPolicy` `CHECKIN_TEST_IDS`/`isCheckinAlreadyClaimed` selectors)
+- [ ] **Farm rainwater** — Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account and the Shopee Farm WebView to run the rainwater script; guest cannot load the Farm/Coins page — "Loading failed…"):** asset `assets/shopee-farm/rain-enabled`=1, Farm dashboard shows "Farm rainwater: on" and `shopee-farm-runner.js` contains the rainwater collector
+- [ ] **Farm visible friends** — Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account with visible Farm friends inside the Shopee Farm WebView):** asset `assets/shopee-farm/friends-enabled`=1 (patch default off; enabled for this build), Farm dashboard shows "Farm visible friends: on" and the JS caps friend watering at 5 per session
+- [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (harvest/free-Xu planting/watering only run inside the logged-in Shopee Farm WebView; guest stops at the Coins page "Loading failed…" so the automation was not exercised):** runtime verified on emulator-5568: injected FARM floating control, dashboard, risk notice, "Ready — no Accessibility needed", "Open Shopee Coins" and the schedule switch; static: `assets/shopee-farm/enabled`=1, `ShopeeApplication_.onCreate` call to `ShopeeFarmActivity.install`, and the `assets/shopee-farm/shopee-farm-runner.js` script
 
 ### Shopee VN
 
-`com.shopee.vn` · 3.88.18 · 14 cases
+`com.shopee.vn` · 3.88.18 · 4 cases
 
-- [ ] **Bypass SSL pinning** — Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection.
-- [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Daily Farm schedule** — Enable opt-in once-daily foreground Shopee Farm execution and reminders in region time (Vietnam or Philippines, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Dark mode / AMOLED theme** — Adds an opt-in runtime dark / AMOLED (#000000) theme for Shopee native surfaces (navigation bars, lists, cards, settings, search, chat and native dialogs) while preserving product images, banners and text contrast. Switch between Off, Dark and AMOLED from the Shopee Theme launcher shortcut. WebView pages are left unchanged.
-- [ ] **Disable analytics / telemetry** — Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.
-- [ ] **Disable app update prompt** — Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.
-- [ ] **Disable root detection** — Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.
-- [ ] **Farm rainwater** — Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Farm visible friends** — Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Fix Facebook login** — Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ads** — Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.
-- [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).
-- [ ] **Spoof signature** — Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.
+- [ ] **Daily check-in** — Press an available daily check-in control on the live Shopee VN/PH Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account to open the live Shopee Coins page; on the guest build "Open Shopee Coins" only opened a blank/loading WebView, so no real check-in could be observed):** asset `assets/shopee-farm/checkin-enabled`=1, Farm dashboard on emulator-5566 shows "Core Farm: on / Daily check-in: on / Farm rainwater: on / Farm visible friends: on / Daily schedule: on" and "Open Shopee Coins", and the check-in step lives in the patched extension (`ShopeeFarmRunner` Coins step + `ShopeeFarmPolicy` `CHECKIN_TEST_IDS`/`isCheckinAlreadyClaimed` selectors)
+- [ ] **Farm rainwater** — Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account and the Shopee Farm WebView to run the rainwater script; the guest "Open Shopee Coins" WebView stayed blank/loading):** asset `assets/shopee-farm/rain-enabled`=1, Farm dashboard shows "Farm rainwater: on" and `shopee-farm-runner.js` contains the rainwater collector
+- [ ] **Farm visible friends** — Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account with visible Farm friends inside the Shopee Farm WebView):** asset `assets/shopee-farm/friends-enabled`=1 (patch default off; enabled for this build), Farm dashboard shows "Farm visible friends: on" and the JS caps friend watering at 5 per session
+- [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (harvest/free-Xu planting/watering only run inside the logged-in Shopee Farm WebView; the guest Coins WebView stayed blank/loading so the automation was not exercised):** runtime verified on emulator-5566 (fix2 build): injected FARM floating control, risk notice, dashboard showing "Ready — no Accessibility needed", "Start Farm runner", "Start on open Farm page", "Open Shopee Coins", "Stop runner" and the schedule switch; static: `assets/shopee-farm/enabled`=1, `ShopeeApplication_.onCreate` calls `ShopeeFarmActivity.install` and `ShopeeTheme.install`, and `assets/shopee-farm/shopee-farm-runner.js` is packaged
 
 ### T2S: Text to Voice/Read Aloud
 
@@ -142,76 +93,10 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 ### TDTU Student
 
-`tdtu.edu.vn.apptdtsinhvien` · 2.0.21 · 11 cases
+`tdtu.edu.vn.apptdtsinhvien` · 2.0.21 · 2 cases
 
-- [ ] **Disable activity telemetry** — Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so.
-- [ ] **Disable Impeller renderer** — Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices.
-- [ ] **Disable in-app update prompts** — Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version.
-- [ ] **Disable Play Store auto-updates** — Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app.
-- [ ] **Fix notification channels** — Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.
-- [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch.
-- [ ] **Keep screen awake** — Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON.
-- [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.
-- [ ] **Patches settings menu** — Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.
-- [ ] **Remove dead permissions and harden privacy** — Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.
-- [ ] **Unlock screen rotation and multi-window** — Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op.
-
-### TeraBox
-
-`com.dubox.drive` · 4.32.5 · 1 case
-
-- [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user certificates for TLS inspection.
-
-### TV360
-
-`com.viettel.tv360` · 6.7.4 · 10 cases
-
-- [ ] **Bypass forced updates** — Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release.
-- [ ] **Bypass PairIP** — Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.
-- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, CleverTap and Facebook event logging.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Keep screen awake** — Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout.
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove ads** — Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.
-- [ ] **Remove phone-state and legacy storage permissions** — Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.
-
-### TV360 SmartTV
-
-`com.viettel.tv360.tv` · 6.5 · 8 cases
-
-- [ ] **Bypass forced updates** — Reports the server's forced-update and update-prompt flags as off so TV360 SmartTV never blocks on or asks about a newer release.
-- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, Crashlytics and Performance collection, TV360 KPI/API-error log uploads and Bitmovin player analytics while keeping Firebase Cloud Messaging notifications.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360 SmartTV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove ads** — Removes Wiinvent in-stream pre-roll/mid-roll video ads, the startup welcome video ad and Wiinvent banner ad slots.
-- [ ] **Remove legacy storage permissions** — Removes the legacy READ/WRITE_EXTERNAL_STORAGE permissions. Some storage features may be affected on older Android versions.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.
-
-### Universal Copy
-
-`com.camel.corp.universalcopy` · 8.0.2 · 3 cases
-
-- [ ] **Bypass PairIP** — Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.
-- [ ] **Remove Internet permission** — Removes the INTERNET permission. Network features and ads will no longer work.
-- [ ] **Unlock Plus** — Unlocks Plus.
-
-### VTV Go for Smart TV
-
-`vn.vtv.vtvgotv` · 13.01.01 · 10 cases
-
-- [ ] **Block product ad banners** — Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected.
-- [ ] **Bypass client-side plan checks** — Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged.
-- [ ] **Bypass forced updates** — Prevents the remote force-update check from showing soft or blocking update screens.
-- [ ] **Disable analytics / telemetry** — Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove video ads** — Removes the startup video ad and in-player pre-roll/mid-roll ads.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.
-- [ ] **Unlock 1080p quality** — Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap.
+- [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch. **BLOCKED (guest mode only renders a login prompt; no TDTU student account to verify schedule/exam data, per-widget settings, or live preview):** 5 widget providers (Agenda/Month/Today/Week/Countdown) are registered in the patched manifest and "TDTU Agenda" was pinned from TDTU Patches → "Thêm widget" onto the emulator-5570 launcher (dumpsys appwidget bound widget id=2, provider `TdtuWidgetProvider$Agenda`), where it renders "Đăng nhập TDTU Student để xem lịch"; live schedule content requires TDTU login.
+- [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI. **BLOCKED (live schedule hero and barcode/QR Student ID wallet pass require a TDTU student login, so only the guest M3E shell and settings could be verified):** the patched build cold-starts into M3E UI in guest mode with floating pill nav, FAB menu, expressive hero card "Khách tham quan"/"Đang ở chế độ khách", palette picker (TDTU Expressive selected, Dynamic You, Xanh thảo mộc, Tím hoàng hôn), Hệ thống/Tối/Sáng theme, Tiếng Việt/English, Chuyển động Expressive toggle, and a one-tap switch to Classic Flutter UI plus an in-app M3E chip to return; Student ID pass and live schedule data could not be verified without TDTU credentials.
 
 ### VTVGo
 
@@ -243,13 +128,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Mute Code Duel music** — Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.
 - [ ] **Remember lesson position** — Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches.
 - [ ] **Skip completion screens** — Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.
-
-### WeDJ
-
-`com.pioneerdj.WeDJ` · 1.1.4.5 · 2 cases
-
-- [ ] **Disable analytics / telemetry** — Stops WeDJ's Mobylog tracker from uploading usage events.
-- [ ] **Unlock unlimited playback** — Unlocks Unlimited Playback and removes the free-version track limit.
 
 ### WiFi Master
 

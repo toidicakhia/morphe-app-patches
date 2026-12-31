@@ -77,6 +77,30 @@ class LocketPhotoToolsTest {
     }
 
     @Test
+    void zoomAroundKeepsOffCenterFocusPointAnchored() {
+        float focusDx = 0.25f;
+        float focusDy = -0.2f;
+        for (int turn = 0; turn < 2; turn++) {
+            LocketCropMath math = new LocketCropMath(1200, 1600);
+            if (turn == 1) {
+                math.rotateQuarter();
+            }
+            math.zoomAround(2f, 0f, 0f);
+            double rad = Math.toRadians(-math.angle());
+            float photoX = math.centerX()
+                    + (float) (focusDx * Math.cos(rad) - focusDy * Math.sin(rad)) / math.scale();
+            float photoY = math.centerY()
+                    + (float) (focusDx * Math.sin(rad) + focusDy * Math.cos(rad)) / math.scale();
+
+            math.zoomAround(1.5f, focusDx, focusDy);
+            float[] projected = project(math, photoX, photoY);
+            assertEquals(focusDx, projected[0], 1e-3);
+            assertEquals(focusDy, projected[1], 1e-3);
+            assertCovered(math, 1200, 1600);
+        }
+    }
+
+    @Test
     void windowNeverLeavesThePhoto() {
         LocketCropMath math = new LocketCropMath(900, 1600);
         for (float degrees : new float[] {0f, 45f, -45f, 12.5f}) {

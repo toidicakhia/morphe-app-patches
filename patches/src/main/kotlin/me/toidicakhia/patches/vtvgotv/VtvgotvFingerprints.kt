@@ -87,6 +87,60 @@ internal object TrackingEventFingerprint : Fingerprint(
 )
 
 /**
+ * VTVgoApplication Firebase startup lambda in 13.01.01 (obfuscated into
+ * Lpi8;->c). Its Crashlytics case checks Lpi1;->j() and, when collection
+ * looks disabled, runs an inlined setCrashlyticsCollectionEnabled(true) that
+ * overrides firebase_crashlytics_collection_enabled=false and turns Firebase
+ * Sessions collection on. Pinned by that check plus the preference key the
+ * inlined override writes.
+ */
+internal object CrashlyticsStartupEnableFingerprint : Fingerprint(
+    definingClass = "Lpi8;",
+    name = "c",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        val checksCollectionGate = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Lpi1;" && reference.name == "j"
+            } == true
+        } == true
+        val writesCollectionFlag = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                "firebase_crashlytics_collection_enabled"
+        } == true
+        checksCollectionGate && writesCollectionFlag
+    },
+)
+
+/**
+ * Analytics DI provider lambda in 13.01.01 (synthesized into Lac1;->l). It
+ * obtains FirebaseAnalytics and queues setAnalyticsCollectionEnabled(true),
+ * overriding the manifest's firebase_analytics_collection_enabled=false; the
+ * patch flips that Boolean.TRUE to FALSE so the runtime API agrees with the
+ * manifest instead of re-enabling collection.
+ */
+internal object FirebaseAnalyticsEnableFingerprint : Fingerprint(
+    definingClass = "Lac1;",
+    name = "l",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val methods = method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}"
+            }
+        }?.toSet()
+        methods != null &&
+            "Lcom/google/firebase/analytics/FirebaseAnalytics;->getInstance(Landroid/content/Context;)Lcom/google/firebase/analytics/FirebaseAnalytics;" in methods &&
+            "Lko9;-><init>(Ldr9;Ljava/lang/Boolean;)V" in methods
+    },
+)
+
+/**
  * Manual Sentry options callback in 13.01.01 (synthesized into Lem4;). It
  * installs the sentry.vtvdigital.org DSN and tracing configuration; disabling
  * the SDK here keeps crash/trace uploads off even though VTVgoApplication

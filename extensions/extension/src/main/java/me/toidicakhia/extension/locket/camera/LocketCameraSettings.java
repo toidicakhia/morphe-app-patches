@@ -99,12 +99,38 @@ public final class LocketCameraSettings {
 
             if (!paused
                     && LocketSettings.RECORD_VIDEO.isApplied()
-                    && LocketSettings.RECORD_VIDEO.get()
-                    && values[5] instanceof Integer) {
-                int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
-                if (((Integer) values[5]).intValue() != bitrate) {
-                    values[5] = Integer.valueOf(bitrate);
-                    changed = true;
+                    && LocketSettings.RECORD_VIDEO.get()) {
+                if (values[5] instanceof Integer) {
+                    int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
+                    if (((Integer) values[5]).intValue() != bitrate) {
+                        values[5] = Integer.valueOf(bitrate);
+                        changed = true;
+                    }
+                }
+                // Stock defaults to HD_16_9 (1280x720) for both video recording and video-mode
+                // preview, which looks soft compared to photo mode's 1600x1200 preview.
+                if (values[0] != null && resolutionWidth(values[0]) < 1920) {
+                    Object fhd = findResolution(fields.get(0).getType(), 1920, 1080);
+                    if (fhd != null && fhd != values[0]) {
+                        values[0] = fhd;
+                        changed = true;
+                    }
+                }
+                if (values[2] instanceof Integer && values[3] instanceof Integer) {
+                    int previewW = ((Integer) values[2]).intValue();
+                    int previewH = ((Integer) values[3]).intValue();
+                    if (previewW < 1920 || previewH < 1080) {
+                        values[2] = Integer.valueOf(Math.max(previewW, 1920));
+                        values[3] = Integer.valueOf(Math.max(previewH, 1080));
+                        changed = true;
+                    }
+                }
+                if (values[4] instanceof Integer && LocketSettings.VIDEO_NO_CROP.isApplied()) {
+                    int targetSize = LocketSettings.VIDEO_SIZE.get();
+                    if (targetSize > 0 && ((Integer) values[4]).intValue() != targetSize) {
+                        values[4] = Integer.valueOf(targetSize);
+                        changed = true;
+                    }
                 }
             }
 
@@ -134,6 +160,15 @@ public final class LocketCameraSettings {
             return constants[ordinal];
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    private static int resolutionWidth(Object resolution) {
+        try {
+            ReflectField a = Reflect.declaredField(resolution.getClass(), "a");
+            return a.getInt(resolution);
+        } catch (Throwable ignored) {
+            return Integer.MAX_VALUE;
         }
     }
 
