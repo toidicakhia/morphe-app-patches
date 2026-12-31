@@ -47,22 +47,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Remove video watermark (experimental)** — No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain.
 - [ ] **Suppress battery optimization prompt** — Reports battery optimization as already disabled and skips the system exemption prompt.
 
-### G Navigation
-
-`com.gnavigation.mobile` · 3.3 · 11 cases
-
-- [ ] **Bypass PairIP** — Disables PairIP license verification and the "Get this app from Play" dialog so re-signed builds start without Google Play checks.
-- [ ] **De-Googled Maps support** — Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.
-- [ ] **Disable app & watch update prompts** — Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.
-- [ ] **Disable signature & license verification** — Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.
-- [ ] **Disable telemetry & traffic traces** — Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.
-- [ ] **Ignore single-device forced sign-out** — Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.
-- [ ] **MicroG-RE support** — Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Navigation & UX tweaks** — Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.
-- [ ] **Unlock G Navigation Premium** — Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs.
-- [ ] **Unlock Huawei Health host** — Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.
-- [ ] **Unlock Mi Fitness host & watch models** — Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.
-
 ### Locket Widget
 
 `com.locket.Locket` · 2.6.2 · 41 cases
