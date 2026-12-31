@@ -27,7 +27,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import java.lang.reflect.Method;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * Runtime hooks and settings entry for the 1.1.1.1 Extra screen. Every helper
@@ -71,8 +72,8 @@ public final class WarpExtraRuntime {
             return original;
         }
         try {
-            Class<?> stateClass = Class.forName(WARP_PLUS_STATE);
-            return stateClass.getField("UNLIMITED").get(null);
+            Class<?> stateClass = Reflect.loadClass(WARP_PLUS_STATE);
+            return Reflect.field(stateClass, "UNLIMITED").getStatic();
         } catch (Throwable error) {
             Log.w(TAG, "Unable to resolve WarpPlusState.UNLIMITED", error);
             return original;
@@ -133,9 +134,9 @@ public final class WarpExtraRuntime {
             return;
         }
         try {
-            Class<?> extensions = Class.forName(VIEW_EXTENSIONS);
-            Method show = extensions.getMethod("f", View.class);
-            show.invoke(null, view);
+            Class<?> extensions = Reflect.loadClass(VIEW_EXTENSIONS);
+            ReflectMethod show = Reflect.method(extensions, "f", View.class);
+            show.invokeStatic(view);
         } catch (Throwable error) {
             view.setVisibility(View.VISIBLE);
         }
