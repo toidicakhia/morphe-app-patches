@@ -571,7 +571,7 @@
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" width="24" height="24"> VTVGo (vn.vtv.vtvgo)
 
-**Supported versions:** `12.12.27`
+**Supported versions:** `13.01.01`
 
 | Patch | Details |
 |---|---|
