@@ -16,9 +16,56 @@ import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /** Adapter for the direct and group conversation models in Locket 2.6.2 (688). */
 final class LocketChatExportSource {
-    record GroupPage(Long cursor, boolean loaded, boolean exhausted, boolean stalled) {}
-    record Page(String id, String title, List<?> messages, Object cursor, boolean loading,
-                boolean canLoadMore, boolean complete, boolean failed) {}
+    static final class GroupPage {
+        final Long cursor;
+        final boolean loaded;
+        final boolean exhausted;
+        final boolean stalled;
+
+        GroupPage(Long cursor, boolean loaded, boolean exhausted, boolean stalled) {
+            this.cursor = cursor;
+            this.loaded = loaded;
+            this.exhausted = exhausted;
+            this.stalled = stalled;
+        }
+
+        Long cursor() { return cursor; }
+        boolean loaded() { return loaded; }
+        boolean exhausted() { return exhausted; }
+        boolean stalled() { return stalled; }
+    }
+
+    static final class Page {
+        final String id;
+        final String title;
+        final List<?> messages;
+        final Object cursor;
+        final boolean loading;
+        final boolean canLoadMore;
+        final boolean complete;
+        final boolean failed;
+
+        Page(String id, String title, List<?> messages, Object cursor, boolean loading,
+                boolean canLoadMore, boolean complete, boolean failed) {
+            this.id = id;
+            this.title = title;
+            this.messages = messages;
+            this.cursor = cursor;
+            this.loading = loading;
+            this.canLoadMore = canLoadMore;
+            this.complete = complete;
+            this.failed = failed;
+        }
+
+        String id() { return id; }
+        String title() { return title; }
+        List<?> messages() { return messages; }
+        Object cursor() { return cursor; }
+        boolean loading() { return loading; }
+        boolean canLoadMore() { return canLoadMore; }
+        boolean complete() { return complete; }
+        boolean failed() { return failed; }
+    }
 
     // The group UI state omits the repository cursor, exhaustion and stall flags.
     // Equal UI states may be conflated by StateFlow even when the cursor advances.
@@ -85,7 +132,24 @@ final class LocketChatExportSource {
                 failed || unavailable || (field(state, "e") != null && !more));
     }
 
-    record Snapshot(String id, boolean group, String title, List<?> messages) {
+    static final class Snapshot {
+        final String id;
+        final boolean group;
+        final String title;
+        final List<?> messages;
+
+        Snapshot(String id, boolean group, String title, List<?> messages) {
+            this.id = id;
+            this.group = group;
+            this.title = title;
+            this.messages = messages;
+        }
+
+        String id() { return id; }
+        boolean group() { return group; }
+        String title() { return title; }
+        List<?> messages() { return messages; }
+
         LocketChatTranscript transcript() throws ReflectiveOperationException {
             List<LocketChatTranscript.Message> parsed = new ArrayList<>(messages.size());
             for (Object message : messages) {
