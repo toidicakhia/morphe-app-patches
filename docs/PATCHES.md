@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **393 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **401 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -337,7 +337,15 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Pro** | Unlocks all Pro features and bypasses the PairIP license check. |
+| **Bypass PairIP** | Bypasses the PairIP license check so re-signed builds start without its signature, installer and Play redirect checks. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Sentry telemetry. |
+| **Disable auto paywall** | Stops Proxyman's automatic Pro paywall and Black Friday sheet from appearing on foreground. |
+| **Hide Pro upsell & billing dialog** | Hides the Proxyman PRO and Manage Subscription rows and suppresses Play Billing error dialogs. |
+| **Hide rate prompt** | Removes the "Enjoy using Proxyman?" rating row from the More tab. |
+| **Proxyman Extra** | Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with the app's bottom navigation bar and runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt. |
+| **Skip onboarding** | Skips the first-launch welcome tour and opens the capture screen directly. |
+| **Trust user certificates** | Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected. |
+| **Unlock Pro** | Unlocks all Pro features. |
 
 ---
 
