@@ -42,6 +42,10 @@ public final class ProxymanRuntime {
     private static final WeakReference<Activity> NO_ACTIVITY = new WeakReference<>(null);
 
     private static volatile WeakReference<Activity> activityRef = NO_ACTIVITY;
+    private static volatile Object navController;
+
+    private static final String ROUTE_PACKAGE =
+            "com.proxyman.proxymanandroid.ui.navigation.";
 
     private ProxymanRuntime() {}
 
@@ -86,6 +90,73 @@ public final class ProxymanRuntime {
         try {
             Method init = initializer.getClass().getMethod("J", Application.class, config.getClass());
             init.invoke(initializer, application, config);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void registerNavController(Object controller) {
+        if (controller != null) {
+            navController = controller;
+        }
+    }
+
+    /**
+     * Selects a bottom navigation tab from the Proxyman Extra screen. Called on
+     * the main thread before the Extra activity finishes, so the main NavHost
+     * controller (registered from its root composable) switches to the route.
+     */
+    public static void navigateToTab(String tabName) {
+        if (tabName == null) {
+            return;
+        }
+        String routeSimpleName;
+        switch (tabName) {
+            case "Home":
+                routeSimpleName = "HomeRoute";
+                break;
+            case "Pin":
+                routeSimpleName = "PinRoute";
+                break;
+            case "Compose":
+                routeSimpleName = "ComposeRoute";
+                break;
+            case "Diff":
+                routeSimpleName = "DiffRoute";
+                break;
+            case "More":
+                routeSimpleName = "SettingsRoute";
+                break;
+            default:
+                return;
+        }
+        final Object controller = navController;
+        if (controller == null) {
+            return;
+        }
+        try {
+            ClassLoader loader = controller.getClass().getClassLoader();
+            Class<?> routeClass = Class.forName(ROUTE_PACKAGE + routeSimpleName, true, loader);
+            Object route = routeClass.getField("INSTANCE").get(null);
+            Class<?> function1 = Class.forName("ed.l", true, loader);
+            Class<?> yClass = Class.forName("qc.y", true, loader);
+            Object y = yClass.getField("a").get(null);
+            Object callback = java.lang.reflect.Proxy.newProxyInstance(
+                    loader,
+                    new Class<?>[] { function1 },
+                    (proxy, method, args) -> {
+                        switch (method.getName()) {
+                            case "equals":
+                                return proxy == args[0];
+                            case "hashCode":
+                                return System.identityHashCode(proxy);
+                            case "toString":
+                                return "ProxymanExtraNavigationCallback";
+                            default:
+                                return y;
+                        }
+                    });
+            Method navigate = controller.getClass().getMethod("j", Object.class, function1);
+            navigate.invoke(controller, route, callback);
         } catch (Throwable ignored) {
         }
     }

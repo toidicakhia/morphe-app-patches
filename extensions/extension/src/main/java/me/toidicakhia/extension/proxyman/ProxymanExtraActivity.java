@@ -70,6 +70,11 @@ public final class ProxymanExtraActivity extends Activity {
     private static final int COLOR_RESET_TEXT = 0xFFB3261E;
     private static final int COLOR_BUTTON_STROKE = 0xFFC5C6D0;
     private static final int COLOR_RIPPLE = 0x1F1A1B20;
+    private static final int COLOR_NAV_BAR = 0xFFEEEDF4;
+    private static final int COLOR_NAV_INACTIVE = 0xFF44464F;
+    private static final int COLOR_NAV_ACTIVE = 0xFF367CED;
+    private static final String[] NAV_TABS = {"Home", "Pin", "Compose", "Diff", "More"};
+    private static final int NAV_SELECTED_TAB = 4;
 
     private final List<ToggleRow> toggleRows = new ArrayList<>();
 
@@ -90,12 +95,6 @@ public final class ProxymanExtraActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(COLOR_BACKGROUND);
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            int top = insets.getInsets(WindowInsets.Type.systemBars()).top;
-            int bottom = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
-            view.setPadding(0, top, 0, bottom);
-            return insets;
-        });
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -114,7 +113,7 @@ public final class ProxymanExtraActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(8), dp(16), dp(32));
+        content.setPadding(dp(16), dp(8), dp(16), dp(16));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -134,6 +133,32 @@ public final class ProxymanExtraActivity extends Activity {
                 "Removes the \"Enjoy using Proxyman?\" rating row from the More tab.",
                 ProxymanExtraSettings.HIDE_RATE_PROMPT);
         addResetSection(content);
+
+        BottomNavBar bottomBar = new BottomNavBar(this);
+        bottomBar.setSelectedTab(NAV_SELECTED_TAB);
+        bottomBar.setOnTabSelectedListener(name -> {
+            if ("More".equals(name)) {
+                finish();
+                return;
+            }
+            ProxymanRuntime.navigateToTab(name);
+            finish();
+        });
+        column.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(80)));
+
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            view.setPadding(0, bars.top, 0, 0);
+            bottomBar.setPadding(0, 0, 0, bars.bottom);
+            ViewGroup.LayoutParams params = bottomBar.getLayoutParams();
+            int targetHeight = dp(80) + bars.bottom;
+            if (params != null && params.height != targetHeight) {
+                params.height = targetHeight;
+                bottomBar.setLayoutParams(params);
+            }
+            return insets;
+        });
 
         setContentView(root);
         applySystemBars();
@@ -501,6 +526,207 @@ public final class ProxymanExtraActivity extends Activity {
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Bottom navigation bar matching Proxyman's Compose navigation bar. */
+    private static final class BottomNavBar extends View {
+
+        interface OnTabSelectedListener {
+            void onTabSelected(String name);
+        }
+
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path iconPath = new Path();
+        private final RectF iconRect = new RectF();
+        private int selectedTab = NAV_SELECTED_TAB;
+        private OnTabSelectedListener listener;
+
+        BottomNavBar(Activity activity) {
+            super(activity);
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription("Bottom navigation");
+            fillPaint.setStyle(Paint.Style.FILL);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setTextSize(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 12f,
+                    activity.getResources().getDisplayMetrics()));
+            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
+
+        void setSelectedTab(int index) {
+            selectedTab = index;
+            invalidate();
+        }
+
+        void setOnTabSelectedListener(OnTabSelectedListener listener) {
+            this.listener = listener;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && isPressed()) {
+                float density = getResources().getDisplayMetrics().density;
+                float tabSpacing = 84f * density;
+                float offset = event.getX() - getWidth() / 2f;
+                int index = Math.round(offset / tabSpacing) + 2;
+                if (index < 0) {
+                    index = 0;
+                } else if (index >= NAV_TABS.length) {
+                    index = NAV_TABS.length - 1;
+                }
+                if (index == selectedTab) {
+                    if (listener != null) {
+                        listener.onTabSelected(NAV_TABS[index]);
+                    }
+                    return true;
+                }
+                setSelectedTab(index);
+                if (listener != null) {
+                    listener.onTabSelected(NAV_TABS[index]);
+                }
+                return true;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth();
+            float contentHeight = getHeight() - getPaddingBottom();
+            fillPaint.setColor(COLOR_NAV_BAR);
+            canvas.drawRect(0f, 0f, w, getHeight(), fillPaint);
+
+            float density = getResources().getDisplayMetrics().density;
+            float tabSpacing = 84f * density;
+            float barCenterX = w / 2f;
+            float pillCenterY = 27.4f * density;
+            float pillWidth = 56f * density;
+            float pillHeight = 32f * density;
+            float labelCenterY = 55f * density;
+
+            for (int i = 0; i < NAV_TABS.length; i++) {
+                float cx = barCenterX + (i - 2) * tabSpacing;
+                boolean active = i == selectedTab;
+
+                if (active) {
+                    fillPaint.setColor(COLOR_NAV_ACTIVE);
+                    iconRect.set(cx - pillWidth / 2f, pillCenterY - pillHeight / 2f,
+                            cx + pillWidth / 2f, pillCenterY + pillHeight / 2f);
+                    float radius = pillHeight / 2f;
+                    canvas.drawRoundRect(iconRect, radius, radius, fillPaint);
+                }
+
+                drawTabIcon(canvas, i, cx, pillCenterY, active);
+
+                textPaint.setColor(active ? COLOR_NAV_ACTIVE : COLOR_NAV_INACTIVE);
+                Paint.FontMetrics metrics = textPaint.getFontMetrics();
+                float baseline = labelCenterY - (metrics.ascent + metrics.descent) / 2f;
+                canvas.drawText(NAV_TABS[i], cx, baseline, textPaint);
+            }
+        }
+
+        private void drawTabIcon(Canvas canvas, int index, float cx, float centerY, boolean active) {
+            float density = getResources().getDisplayMetrics().density;
+            float scale = (24f * density) / 24f;
+            int color = active ? Color.WHITE : COLOR_NAV_INACTIVE;
+            if (index != NAV_SELECTED_TAB || !active) {
+                color = active ? COLOR_NAV_ACTIVE : COLOR_NAV_INACTIVE;
+            }
+            if (index == NAV_SELECTED_TAB && active) {
+                fillPaint.setColor(Color.WHITE);
+                float dotRadius = 2f * density;
+                float spacing = 7f * density;
+                canvas.drawCircle(cx - spacing, centerY, dotRadius, fillPaint);
+                canvas.drawCircle(cx, centerY, dotRadius, fillPaint);
+                canvas.drawCircle(cx + spacing, centerY, dotRadius, fillPaint);
+                return;
+            }
+            fillPaint.setColor(color);
+            strokePaint.setColor(color);
+            canvas.save();
+            canvas.translate(cx - 12f * density, centerY - 12f * density);
+            canvas.scale(scale, scale);
+            switch (index) {
+                case 0:
+                    iconPath.reset();
+                    iconPath.moveTo(12f, 3f);
+                    iconPath.lineTo(2f, 12f);
+                    iconPath.lineTo(5f, 12f);
+                    iconPath.lineTo(5f, 20f);
+                    iconPath.lineTo(10f, 20f);
+                    iconPath.lineTo(10f, 14f);
+                    iconPath.lineTo(14f, 14f);
+                    iconPath.lineTo(14f, 20f);
+                    iconPath.lineTo(19f, 20f);
+                    iconPath.lineTo(19f, 12f);
+                    iconPath.lineTo(22f, 12f);
+                    iconPath.close();
+                    canvas.drawPath(iconPath, fillPaint);
+                    break;
+                case 1:
+                    iconPath.reset();
+                    iconPath.moveTo(16f, 9f);
+                    iconPath.lineTo(16f, 4f);
+                    iconPath.lineTo(17f, 5f);
+                    iconPath.lineTo(17f, 3f);
+                    iconPath.lineTo(7f, 3f);
+                    iconPath.lineTo(7f, 5f);
+                    iconPath.lineTo(8f, 4f);
+                    iconPath.lineTo(8f, 9f);
+                    iconPath.cubicTo(8f, 10.66f, 6.66f, 12f, 5f, 12f);
+                    iconPath.lineTo(5f, 14f);
+                    iconPath.lineTo(10.97f, 14f);
+                    iconPath.lineTo(10.97f, 22f);
+                    iconPath.lineTo(11.97f, 23f);
+                    iconPath.lineTo(12.97f, 22f);
+                    iconPath.lineTo(12.97f, 14f);
+                    iconPath.lineTo(19f, 14f);
+                    iconPath.lineTo(19f, 12f);
+                    iconPath.cubicTo(17.34f, 12f, 16f, 10.66f, 16f, 9f);
+                    iconPath.close();
+                    canvas.drawPath(iconPath, fillPaint);
+                    break;
+                case 2:
+                    // Sync: upper arc ending in a downward arrow on the left,
+                    // lower arc ending in an upward arrow on the right.
+                    strokePaint.setStrokeWidth(2.1f);
+                    iconRect.set(3.2f, 3.2f, 20.8f, 20.8f);
+                    canvas.drawArc(iconRect, 300f, -120f, false, strokePaint);
+                    canvas.drawArc(iconRect, 120f, -120f, false, strokePaint);
+                    iconPath.reset();
+                    iconPath.moveTo(6.2f, 18.4f);
+                    iconPath.lineTo(0.9f, 10.2f);
+                    iconPath.lineTo(9.9f, 10.2f);
+                    iconPath.close();
+                    canvas.drawPath(iconPath, fillPaint);
+                    iconPath.reset();
+                    iconPath.moveTo(17.8f, 5.6f);
+                    iconPath.lineTo(14.1f, 13.8f);
+                    iconPath.lineTo(23.1f, 13.8f);
+                    iconPath.close();
+                    canvas.drawPath(iconPath, fillPaint);
+                    break;
+                case 3:
+                    strokePaint.setStrokeWidth(2f);
+                    iconRect.set(2.4f, 4.2f, 21.6f, 19.8f);
+                    canvas.drawRoundRect(iconRect, 3.2f, 3.2f, strokePaint);
+                    canvas.drawLine(12f, 4.2f, 12f, 19.8f, strokePaint);
+                    break;
+                default:
+                    fillPaint.setColor(color);
+                    canvas.drawCircle(5f, 12f, 2f, fillPaint);
+                    canvas.drawCircle(12f, 12f, 2f, fillPaint);
+                    canvas.drawCircle(19f, 12f, 2f, fillPaint);
+                    break;
+            }
+            canvas.restore();
         }
     }
 }

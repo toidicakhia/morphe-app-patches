@@ -10311,7 +10311,7 @@
     },
     {
       "name": "Proxyman Extra",
-      "description": "Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt.",
+      "description": "Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with the app's bottom navigation bar and runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt.",
       "default": true,
       "category": null,
       "compatiblePackages": [

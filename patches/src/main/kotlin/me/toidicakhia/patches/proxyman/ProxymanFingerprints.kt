@@ -57,6 +57,20 @@ internal object MainActivityOnStartFingerprint : Fingerprint(
     returnType = "V",
 )
 
+internal object ProxymanRootComposableFingerprint : Fingerprint(
+    definingClass = "Lva/l3;",
+    name = "a",
+    parameters = listOf(
+        "Lgb/c;",
+        "Led/a;",
+        "Ljava/lang/String;",
+        "Led/a;",
+        "Le1/s;",
+        "I",
+    ),
+    returnType = "V",
+)
+
 internal object ProxymanMoreRowsFingerprint : Fingerprint(
     definingClass = "Lya/m2;",
     name = "c",
