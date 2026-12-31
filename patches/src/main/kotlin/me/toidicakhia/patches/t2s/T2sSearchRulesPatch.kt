@@ -28,7 +28,6 @@ private const val RULE_EMPTY_LAMBDA = "Ll/jw5;"
 private const val RULE_UI_HELPERS = "Ll/ta;"
 private const val QUERY_STATE_FIELD = "t2sQueryState"
 
-private const val SEARCH_LABEL_RES = 0x7f110233 // R.string.search_menu_title
 private const val SEARCH_HINT_RES = 0x7f110013 // R.string.abc_search_hint
 
 private fun MutableClass.addPublicInstanceField(name: String, type: String) {
@@ -133,10 +132,7 @@ private fun insertRuleSearchUi() {
             const/4 v5, 0x0
             const/4 v6, 0x0
             const/4 v7, 0x0
-            const v1, $SEARCH_LABEL_RES
-            invoke-static {v1}, $T2S_RULE_SEARCH_HELPER->newTextLambda(I)Ljava/lang/Object;
-            move-result-object v8
-            check-cast v8, Ll/e62;
+            const/4 v8, 0x0
             const v1, $SEARCH_HINT_RES
             invoke-static {v1}, $T2S_RULE_SEARCH_HELPER->newTextLambda(I)Ljava/lang/Object;
             move-result-object v9
@@ -163,8 +159,9 @@ private fun insertRuleSearchUi() {
 
     // Search box rendered inside the "Custom rules" header row, between the
     // section title and the 3-dot overflow menu. Called from uv5.e() with its
-    // RowScope and composer. Uses a fixed 120dp width so the box stays compact
-    // while the weighted title takes the remaining row space.
+    // RowScope and composer. Takes the remaining row weight so the box is long
+    // horizontally, and appendCompactHeight caps its height to 48dp for a slim
+    // vertical profile; the floating label is dropped (placeholder only).
     helperClass.addSyntheticStaticMethod(
         name = "t2sHeaderSearch",
         parameterTypes = listOf("Ll/xo4;", "Ll/fn0;"),
@@ -174,11 +171,13 @@ private fun insertRuleSearchUi() {
             invoke-static {p1}, Ll/ta;->t2sObserveQuery(Ll/fn0;)Ll/dj3;
             move-result-object v0
             sget-object v1, Ll/jg3${'$'}a;->D:Ll/jg3${'$'}a;
-            const/high16 v2, 0x42f00000
-            const/4 v3, 0x0
-            const/4 v4, 0x2
-            invoke-static {v1, v2, v3, v4}, Ll/b25;->e(Ll/jg3;FFI)Ll/jg3;
+            const/high16 v2, 0x3f800000
+            const/4 v3, 0x1
+            invoke-interface {p0, v1, v2, v3}, Ll/xo4;->b(Ll/jg3;FZ)Ll/jg3;
             move-result-object v1
+            invoke-static {v1}, $T2S_RULE_SEARCH_HELPER->appendCompactHeight(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, Ll/jg3;
             invoke-static {v0, v1, p1}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
             return-void
         """.trimIndent(),
@@ -323,8 +322,8 @@ private fun patchCustomRowDivider() {
 val t2sSearchRulesPatch = patch(
     name = "Search rules",
     description = "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, " +
-        "match text or replacement. The search box sits compactly in the Custom rules header row, between the section " +
-        "title and the 3-dot menu.",
+        "match text or replacement. The search box spans the Custom rules header row, between the section title " +
+        "and the 3-dot menu, as a slim single-line bar without a floating label.",
     default = true,
 ) {
     compatibleWith(T2S_COMPATIBILITY)

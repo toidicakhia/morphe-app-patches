@@ -46,6 +46,7 @@ public final class T2sRuleSearch {
     private static final HashMap<Integer, Object> textLambdas = new HashMap<>();
 
     private static volatile String queryNeedle = "";
+    private static volatile Object compactHeight;
     private static volatile Method liveDataSetter;
     private static volatile RuleIndex customIndex;
     private static volatile FilterResult customFilter;
@@ -139,6 +140,111 @@ public final class T2sRuleSearch {
                 }
             }
             return onValueChange;
+        }
+    }
+
+    /**
+     * Appends a Modifier.layout element that measures the search field with a
+     * fixed compact height so the bar stays slim while spanning the row.
+     */
+    public static Object appendCompactHeight(Object base) {
+        if (base == null) {
+            return null;
+        }
+        try {
+            Object layout = compactHeightModifier();
+            if (layout == null) {
+                return base;
+            }
+            Class<?> modifierClass = Class.forName("l.jg3");
+            Method then = modifierClass.getMethod("l0", modifierClass);
+            return then.invoke(base, layout);
+        } catch (Throwable ignored) {
+            return base;
+        }
+    }
+
+    private static Object compactHeightModifier() {
+        Object cached = compactHeight;
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (T2sRuleSearch.class) {
+            if (compactHeight != null) {
+                return compactHeight;
+            }
+            try {
+                Class<?> functionClass = Class.forName("l.g62");
+                Object block = Proxy.newProxyInstance(
+                        functionClass.getClassLoader(),
+                        new Class<?>[]{functionClass},
+                        new InvocationHandler() {
+                            @Override
+                            public Object invoke(Object proxy, Method method, Object[] args) {
+                                if (method.getDeclaringClass() == Object.class) {
+                                    return objectMethod(proxy, method, args);
+                                }
+                                if ("I".equals(method.getName()) && args != null && args.length == 3) {
+                                    return measureCompactHeight(args[0], args[1], args[2]);
+                                }
+                                return null;
+                            }
+                        });
+                Class<?> layoutClass = Class.forName("l.fw2");
+                Constructor<?> ctor = layoutClass.getConstructor(functionClass);
+                ctor.setAccessible(true);
+                compactHeight = ctor.newInstance(block);
+            } catch (Throwable ignored) {
+                compactHeight = null;
+            }
+            return compactHeight;
+        }
+    }
+
+    private static final float COMPACT_HEIGHT_DP = 48.0f;
+
+    private static Object measureCompactHeight(Object scope, Object measurable, Object constraints) {
+        long packed = 0L;
+        Object placeable = null;
+        try {
+            Class<?> dr0Class = Class.forName("l.dr0");
+            Field packedField = dr0Class.getField("a");
+            packed = packedField.getLong(constraints);
+            int minWidth = (Integer) dr0Class.getMethod("j", long.class).invoke(null, packed);
+            int maxWidth = (Integer) dr0Class.getMethod("h", long.class).invoke(null, packed);
+            int minHeight = (Integer) dr0Class.getMethod("i", long.class).invoke(null, packed);
+            int maxHeight = (Integer) dr0Class.getMethod("g", long.class).invoke(null, packed);
+            Class<?> jo2Class = Class.forName("l.jo2");
+            int capPx = (Integer) jo2Class.getMethod("n0", float.class).invoke(scope, COMPACT_HEIGHT_DP);
+            int fixed = Math.max(minHeight, Math.min(maxHeight, capPx));
+            Class<?> j0Class = Class.forName("l.j0");
+            long capped = (Long) j0Class.getMethod("b", int.class, int.class, int.class, int.class)
+                    .invoke(null, minWidth, maxWidth, fixed, fixed);
+            Class<?> eb3Class = Class.forName("l.eb3");
+            placeable = eb3Class.getMethod("P", long.class).invoke(measurable, capped);
+        } catch (Throwable ignored) {
+            placeable = null;
+        }
+        try {
+            if (placeable == null) {
+                Class<?> eb3Class = Class.forName("l.eb3");
+                placeable = eb3Class.getMethod("P", long.class).invoke(measurable, packed);
+            }
+            Class<?> placeableClass = Class.forName("l.j54");
+            int width = placeableClass.getField("D").getInt(placeable);
+            int height = placeableClass.getField("E").getInt(placeable);
+            Class<?> q52Class = Class.forName("l.q52");
+            Class<?> ko2Class = Class.forName("l.ko2");
+            Constructor<?> placementCtor = ko2Class.getConstructor(Class.forName("l.j54"));
+            placementCtor.setAccessible(true);
+            Object placement = placementCtor.newInstance(placeable);
+            Class<?> kb3Class = Class.forName("l.kb3");
+            Method place = kb3Class.getMethod("q0", int.class, int.class, java.util.Map.class, q52Class);
+            Class<?> jh1Class = Class.forName("l.jh1");
+            Object emptyMap = jh1Class.getField("D").get(null);
+            return place.invoke(scope, width, height, emptyMap, placement);
+        } catch (Throwable t) {
+            throw new RuntimeException("T2S search: compact height measure failed", t);
         }
     }
 
