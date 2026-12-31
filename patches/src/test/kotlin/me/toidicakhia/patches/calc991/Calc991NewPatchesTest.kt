@@ -15,7 +15,6 @@ class Calc991NewPatchesTest {
         calc991DisableAdSdkComponentsPatch,
         calc991RemoveAdIdPermissionsPatch,
         calc991DisablePlayStoreUpdatesPatch,
-        calc991LowerMinSdkPatch,
         calc991DisableRatePromptPatch,
         calc991HideDrawerRateFeedbackRowsPatch,
     )
@@ -49,7 +48,6 @@ class Calc991NewPatchesTest {
 
         listOf(
             calc991DisablePlayStoreUpdatesPatch,
-            calc991LowerMinSdkPatch,
         ).forEach { patch -> assertFalse(patch.default, "Expected ${patch.name} to be opt-in") }
     }
 
@@ -61,7 +59,6 @@ class Calc991NewPatchesTest {
                 "Disable ad SDK components",
                 "Remove ad ID permissions",
                 "Disable Play Store auto-updates",
-                "Lower minimum Android version",
                 "Disable rate app prompt",
                 "Hide rate and feedback rows",
             ),
@@ -70,22 +67,14 @@ class Calc991NewPatchesTest {
     }
 
     @Test
-    fun `compatibility entries describe the Play XAPK and the Android 10 split bundle`() {
+    fun `compatibility entries describe the XAPK and the Android 10 split bundle with the vendor minSdk floor`() {
         val xapk = Constants.CALC991_COMPATIBILITY
         val apks = Constants.CALC991_APKS_COMPATIBILITY
         assertEquals("advanced.scientific.calculator.calc991.plus", xapk.packageName)
         assertEquals(ApkFileType.XAPK, xapk.apkFileType)
-        assertEquals(listOf(32), xapk.targets.map { it.minSdk })
+        assertEquals(listOf(29), xapk.targets.map { it.minSdk })
         assertEquals(ApkFileType.APKS, apks.apkFileType)
         assertEquals(listOf(29), apks.targets.map { it.minSdk })
-    }
-
-    @Test
-    fun `lower minSdk patch description states the experimental split caveat`() {
-        val description = calc991LowerMinSdkPatch.description!!
-        assertTrue(description.contains("29"))
-        assertTrue(description.contains("Experimental"))
-        assertTrue(description.contains("minSdk 32"))
     }
 
     @Test

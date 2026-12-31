@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **392 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **391 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -369,7 +369,6 @@
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Scientific Calculator 991+, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
 | **Disable rate app prompt** | Stops the RateThisApp prompt from appearing on launch and makes the "Rate the app" drawer action a no-op; no RateThisApp preferences are written. |
 | **Hide rate and feedback rows** | Hides the "Rate the app" and "Feedback" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working. |
-| **Lower minimum Android version** | Lowers the Play XAPK manifest minSdkVersion from 32 (Android 12L) to 29 (Android 10), the floor of the vendor's APKCube 7.8.4.99 build. Experimental: apply to the merged XAPK output or the APKCube APKS build; stock Play config splits still declare minSdk 32. Verified installing and running on Android 11 (API 30); API 29 and 31 are untested. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
 | **Unlock Premium** | Unlocks all premium features and removes ads. |
 

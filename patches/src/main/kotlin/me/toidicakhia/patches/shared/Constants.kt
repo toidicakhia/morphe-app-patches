@@ -283,11 +283,14 @@ object Constants {
 
     // Scientific Calculator 991+ (CalcES) 7.8.4.99 (version code 20261229),
     // distributed as an XAPK with config.arm64_v8a and config.xxhdpi splits
-    // (Android 12L+, API 32). It ships the VM-based PairIP variant, whose
+    // (Android 10+, API 29). It ships the VM-based PairIP variant, whose
     // signature check expects this signing certificate (Play base APK SHA-256
     // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d;
-    // APKPure also publishes a minSdk 29 variant, base APK SHA-256
-    // 4f61e568e232f19a001e205b01d61f479632e4f610181718652227f9f6a75554).
+    // APKPure publishes the same build as a minSdk 29 XAPK, base APK SHA-256
+    // 4f61e568e232f19a001e205b01d61f479632e4f610181718652227f9f6a75554, and
+    // Google Play ships a minSdk 32 variant of the same version). No 7.8.4.99
+    // build supports Android 7.0-9: the newest minSdk 24 release is 7.4.7.69.
+    // minSdk 29 is the floor of the version as published by the vendor.
     val CALC991_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -300,7 +303,7 @@ object Constants {
             AppTarget(
                 version = "7.8.4.99",
                 versionCode = 20261229,
-                minSdk = 32,
+                minSdk = 29,
             ),
         ),
     )
@@ -308,8 +311,7 @@ object Constants {
     // Same 7.8.4.99 build distributed as an APKS split bundle (APKCube) for
     // Android 10+ (API 29; the APKCube listing states "for Android 10 and
     // up"). The dex code and signing certificate are identical to the XAPK
-    // build; only the native library split and the base manifest minSdk differ
-    // (24 was the floor of the previous 7.7.8.345 APKS build).
+    // build; only the native library split and the base manifest minSdk differ.
     val CALC991_APKS_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
