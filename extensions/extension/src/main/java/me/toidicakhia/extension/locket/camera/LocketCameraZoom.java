@@ -39,9 +39,6 @@ public final class LocketCameraZoom {
 
     private static final String TAG = "LocketCameraZoom";
     private static final Map<Class<?>, ReflectMethod> SETTERS = new ConcurrentHashMap<>();
-    private static final Map<Class<?>, ReflectField[]> SESSION_FIELDS = new ConcurrentHashMap<>();
-    private static final Map<Class<?>, ReflectField[]> STATE_SESSION_FIELDS = new ConcurrentHashMap<>();
-    private static final ReflectField[] NO_FIELDS = new ReflectField[0];
 
     private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
 
@@ -72,13 +69,6 @@ public final class LocketCameraZoom {
     private static volatile ZoomController activeController;
     private static volatile ZoomController frontController;
     private static volatile ZoomController backController;
-    private static final ConcurrentHashMap<Class<?>, ReflectField> STATE_HOLDER_FIELDS = new ConcurrentHashMap<>();
-    private static final java.util.Set<Class<?>> MISSING_STATE_HOLDER_FIELDS = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Class<?>, ReflectField> RATIO_REFERENCE_FIELDS = new ConcurrentHashMap<>();
-    private static final java.util.Set<Class<?>> MISSING_RATIO_REFERENCE_FIELDS = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Class<?>, ReflectField> ZOOM_VALUE_FIELDS = new ConcurrentHashMap<>();
-    private static final java.util.Set<Class<?>> MISSING_ZOOM_VALUE_FIELDS = ConcurrentHashMap.newKeySet();
-
     private LocketCameraZoom() {}
 
     public static float clampRatio(float requested, float minZoom, float maxZoom) {
@@ -343,18 +333,18 @@ public final class LocketCameraZoom {
             return Float.NaN;
         }
         try {
-            ReflectField holder = stateHolderField(instance.getClass());
+            ReflectField holder = findField(instance.getClass(), "i");
             Object state = holder != null ? holder.get(instance) : null;
             if (state == null) {
                 return Float.NaN;
             }
-            ReflectField reference = ratioReferenceField(state.getClass());
+            ReflectField reference = findField(state.getClass(), "i");
             Object holder2 = reference != null ? reference.get(state) : null;
             Object value = holder2 instanceof AtomicReference ? ((AtomicReference<?>) holder2).get() : holder2;
             if (value == null) {
                 return Float.NaN;
             }
-            ReflectField ratio = zoomValueField(value.getClass());
+            ReflectField ratio = findField(value.getClass(), "a");
             return ratio != null && ratio.getType() == float.class ? ratio.getFloat(value) : Float.NaN;
         } catch (Throwable ignored) {
             return Float.NaN;
@@ -420,28 +410,16 @@ public final class LocketCameraZoom {
             return false;
         }
         try {
-            Class<?> controllerClass = controller.getClass();
-            ReflectField[] stateFields = SESSION_FIELDS.get(controllerClass);
-            if (stateFields == null) {
-                ReflectField stateField = findField(controllerClass, "i");
-                stateFields = stateField != null ? new ReflectField[] {stateField} : NO_FIELDS;
-                SESSION_FIELDS.put(controllerClass, stateFields);
-            }
-            if (stateFields.length == 0) {
+            ReflectField stateField = findField(controller.getClass(), "i");
+            if (stateField == null) {
                 return false;
             }
-            Object state = stateFields[0].get(controller);
+            Object state = stateField.get(controller);
             if (state == null) {
                 return false;
             }
-            Class<?> stateClass = state.getClass();
-            ReflectField[] sessionFields = STATE_SESSION_FIELDS.get(stateClass);
-            if (sessionFields == null) {
-                ReflectField sessionField = findField(stateClass, "Z");
-                sessionFields = sessionField != null ? new ReflectField[] {sessionField} : NO_FIELDS;
-                STATE_SESSION_FIELDS.put(stateClass, sessionFields);
-            }
-            return sessionFields.length > 0 && sessionFields[0].get(state) != null;
+            ReflectField sessionField = findField(state.getClass(), "Z");
+            return sessionField != null && sessionField.get(state) != null;
         } catch (Throwable ignored) {
             return false;
         }
@@ -491,36 +469,6 @@ public final class LocketCameraZoom {
             SETTERS.put(type, found);
         }
         return found;
-    }
-
-    private static ReflectField resolveCachedField(
-            Class<?> cls, String name, ConcurrentHashMap<Class<?>, ReflectField> cache, java.util.Set<Class<?>> missing) {
-        ReflectField cached = cache.get(cls);
-        if (cached != null) {
-            return cached;
-        }
-        if (missing.contains(cls)) {
-            return null;
-        }
-        ReflectField found = findField(cls, name);
-        if (found != null) {
-            ReflectField existing = cache.putIfAbsent(cls, found);
-            return existing != null ? existing : found;
-        }
-        missing.add(cls);
-        return null;
-    }
-
-    private static ReflectField stateHolderField(Class<?> cls) {
-        return resolveCachedField(cls, "i", STATE_HOLDER_FIELDS, MISSING_STATE_HOLDER_FIELDS);
-    }
-
-    private static ReflectField ratioReferenceField(Class<?> cls) {
-        return resolveCachedField(cls, "i", RATIO_REFERENCE_FIELDS, MISSING_RATIO_REFERENCE_FIELDS);
-    }
-
-    private static ReflectField zoomValueField(Class<?> cls) {
-        return resolveCachedField(cls, "a", ZOOM_VALUE_FIELDS, MISSING_ZOOM_VALUE_FIELDS);
     }
 
     private static ReflectField findField(Class<?> cls, String name) {

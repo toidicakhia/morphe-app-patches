@@ -70,9 +70,6 @@ public final class LocketCoverRail {
     private static final long POSITION_POLL_MS = 80L;
     private static final long IDLE_POLL_MS = 500L;
     private static final int FIND_BY_CLASS_BUDGET = 300;
-    private static final java.util.concurrent.ConcurrentHashMap<
-                    Class<?>, java.util.concurrent.ConcurrentHashMap<String, ReflectField>>
-            GL2_FIELD_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<String> MISSING_GL2_FIELDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile boolean gl2ReadySeen;
     private static int lastPreviewTopPx;
@@ -1178,22 +1175,10 @@ public final class LocketCoverRail {
         if (MISSING_GL2_FIELDS.contains(missingKey)) {
             return false;
         }
-        java.util.concurrent.ConcurrentHashMap<String, ReflectField> perClass =
-                GL2_FIELD_CACHE.computeIfAbsent(cls, ignored -> new java.util.concurrent.ConcurrentHashMap<>());
-        ReflectField field = perClass.get(name);
-        if (field == null) {
-            try {
-                ReflectField resolved = Reflect.field(cls, name);
-                if (resolved.getType() != boolean.class) {
-                    MISSING_GL2_FIELDS.add(missingKey);
-                    return false;
-                }
-                ReflectField existing = perClass.putIfAbsent(name, resolved);
-                field = existing != null ? existing : resolved;
-            } catch (Throwable ignored) {
-                MISSING_GL2_FIELDS.add(missingKey);
-                return false;
-            }
+        ReflectField field = Reflect.findField(cls, name);
+        if (field == null || field.getType() != boolean.class) {
+            MISSING_GL2_FIELDS.add(missingKey);
+            return false;
         }
         try {
             return field.getBoolean(state);

@@ -283,12 +283,6 @@ public final class LocketGhostMode {
     // composed during its exit animation after Back.
     private static volatile Boolean CONVERSATION_ROUTE = null;
 
-    // Cached reflection handles.
-    private static final ConcurrentHashMap<Class<?>, ReflectMethod> HISTORY_MARK_VIEWED_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, ReflectField> CHAT_CONV_ID_FIELD_CACHE =
-            new ConcurrentHashMap<>();
-
     // Floating Chat header overlay state.
     private static volatile Handler cachedMainHandler;
     private static final Runnable POLL_RUNNABLE = LocketGhostMode::pollChatOverlay;
@@ -1077,29 +1071,16 @@ public final class LocketGhostMode {
     // ------------------------------------------------------------------
 
     private static ReflectMethod resolveHistoryMarkViewedMethod(Class<?> cls) {
-        ReflectMethod cached = HISTORY_MARK_VIEWED_CACHE.get(cls);
-        if (cached != null) {
-            return cached;
-        }
-        ReflectMethod m = Reflect.findMethod(cls, "w", String.class);
-        if (m != null) {
-            HISTORY_MARK_VIEWED_CACHE.put(cls, m);
-        }
-        return m;
+        return Reflect.findMethod(cls, "w", String.class);
     }
 
     private static String extractConversationId(Object chatVm) {
         try {
-            Class<?> cls = chatVm.getClass();
-            ReflectField f = CHAT_CONV_ID_FIELD_CACHE.get(cls);
+            // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
+            // the direct/1:1 chat ViewModel (Ltf4) keeps it in field e (b is the repo).
+            ReflectField f = findStringField(chatVm.getClass(), "b", "e");
             if (f == null) {
-                // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
-                // the direct/1:1 chat ViewModel (Ltf4) keeps it in field e (b is the repo).
-                f = findStringField(cls, "b", "e");
-                if (f == null) {
-                    return null;
-                }
-                CHAT_CONV_ID_FIELD_CACHE.put(cls, f);
+                return null;
             }
             Object value = f.get(chatVm);
             return value instanceof String ? ((String) value).trim() : null;
@@ -1175,8 +1156,6 @@ public final class LocketGhostMode {
         HISTORY_VM_REF.set(new WeakReference<>(null));
         ACTIVE_CHAT.set(null);
         CONVERSATION_ROUTE = null;
-        HISTORY_MARK_VIEWED_CACHE.clear();
-        CHAT_CONV_ID_FIELD_CACHE.clear();
     }
 
     // ------------------------------------------------------------------

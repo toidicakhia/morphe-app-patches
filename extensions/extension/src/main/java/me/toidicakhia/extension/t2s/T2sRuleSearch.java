@@ -45,7 +45,6 @@ public final class T2sRuleSearch {
     private static final HashMap<Integer, Object> textLambdas = new HashMap<>();
 
     private static volatile String queryNeedle = "";
-    private static volatile ReflectMethod liveDataSetter;
     private static volatile RuleIndex customIndex;
     private static volatile FilterResult customFilter;
     private static final ConcurrentHashMap<Class<?>, ReflectField[]> RULE_FIELDS = new ConcurrentHashMap<>();
@@ -367,15 +366,10 @@ public final class T2sRuleSearch {
         queryNeedle = normalize(text);
         try {
             Object state = getQueryLiveData();
-            ReflectMethod setter = liveDataSetter;
-            if (setter == null) {
-                setter = Reflect.findMethod(state.getClass(), "q", Object.class);
-                if (setter == null) {
-                    return;
-                }
-                liveDataSetter = setter;
+            ReflectMethod setter = Reflect.findMethod(state.getClass(), "q", Object.class);
+            if (setter != null) {
+                setter.invoke(state, text);
             }
-            setter.invoke(state, text);
         } catch (Throwable ignored) {
         }
     }

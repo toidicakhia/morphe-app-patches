@@ -171,13 +171,6 @@ public final class LocketViewfinderDrawer {
     private static volatile boolean micPermissionCached;
     private static volatile boolean cachedMicPermissionGranted;
 
-    // Cached reflection handles for Lhm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
-    private static volatile Class<?> cachedCaptureUiClass;
-    private static volatile ReflectField captureUiReviewField;
-    private static volatile ReflectField captureUiBusyField;
-    private static volatile ReflectField captureUiRecordingField;
-    private static volatile ReflectField captureUiVideoReviewField;
-
     private LocketViewfinderDrawer() {}
 
     /**
@@ -542,31 +535,18 @@ public final class LocketViewfinderDrawer {
         }
         try {
             Class<?> cls = captureUi.getClass();
-            if (cls != cachedCaptureUiClass) {
-                captureUiReviewField = findBooleanField(cls, "a");
-                captureUiBusyField = findBooleanField(cls, "d");
-                captureUiRecordingField = findBooleanField(cls, "m");
-                captureUiVideoReviewField = findBooleanField(cls, "n");
-                cachedCaptureUiClass = cls;
-            }
-            return readBooleanField(captureUiReviewField, captureUi)
-                    || readBooleanField(captureUiBusyField, captureUi)
-                    || readBooleanField(captureUiRecordingField, captureUi)
-                    || readBooleanField(captureUiVideoReviewField, captureUi);
+            return readBooleanField(findBooleanField(cls, "a"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "d"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "m"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "n"), captureUi);
         } catch (Throwable ignored) {
             return false;
         }
     }
 
     private static ReflectField findBooleanField(Class<?> cls, String name) {
-        try {
-            ReflectField f = Reflect.declaredField(cls, name);
-            if (f.getType() == boolean.class) {
-                return f;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
+        ReflectField f = Reflect.findDeclaredField(cls, name);
+        return f != null && f.getType() == boolean.class ? f : null;
     }
 
     private static boolean readBooleanField(ReflectField f, Object target) {
