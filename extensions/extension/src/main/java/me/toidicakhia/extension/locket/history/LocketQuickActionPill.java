@@ -1127,10 +1127,6 @@ public final class LocketQuickActionPill {
         return LocketHistoryBridge.getCurrentMoment();
     }
 
-    private static ReflectField findField(Class<?> cls, String name) {
-        return Reflect.findField(cls, name);
-    }
-
     private static final class CaptureUiAccessor {
         final ReflectField reviewField; // Lhm2.a (review)
         final ReflectField busyField; // Lhm2.d (busy)
@@ -1145,10 +1141,10 @@ public final class LocketQuickActionPill {
         }
 
         static CaptureUiAccessor create(Class<?> cls) {
-            ReflectField a = findField(cls, "a");
-            ReflectField d = findField(cls, "d");
-            ReflectField m = findField(cls, "m");
-            ReflectField n = findField(cls, "n");
+            ReflectField a = Reflect.findField(cls, "a");
+            ReflectField d = Reflect.findField(cls, "d");
+            ReflectField m = Reflect.findField(cls, "m");
+            ReflectField n = Reflect.findField(cls, "n");
             return new CaptureUiAccessor(a != null && a.getType() == boolean.class ? a : null,
                     d != null && d.getType() == boolean.class ? d : null,
                     m != null && m.getType() == boolean.class ? m : null,
@@ -1168,9 +1164,9 @@ public final class LocketQuickActionPill {
         }
 
         static Ao7Accessor create(Class<?> cls) {
-            ReflectField b0 = findField(cls, "B0");
-            ReflectField g0 = findField(cls, "G0");
-            ReflectField h1 = findField(cls, "h1");
+            ReflectField b0 = Reflect.findField(cls, "B0");
+            ReflectField g0 = Reflect.findField(cls, "G0");
+            ReflectField h1 = Reflect.findField(cls, "h1");
             return new Ao7Accessor(b0 != null && !b0.getType().isPrimitive() ? b0 : null,
                     g0 != null && !g0.getType().isPrimitive() ? g0 : null,
                     h1 != null && !h1.getType().isPrimitive() ? h1 : null);

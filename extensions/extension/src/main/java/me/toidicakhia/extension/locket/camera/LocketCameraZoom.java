@@ -333,18 +333,18 @@ public final class LocketCameraZoom {
             return Float.NaN;
         }
         try {
-            ReflectField holder = findField(instance.getClass(), "i");
+            ReflectField holder = Reflect.findField(instance.getClass(), "i");
             Object state = holder != null ? holder.get(instance) : null;
             if (state == null) {
                 return Float.NaN;
             }
-            ReflectField reference = findField(state.getClass(), "i");
+            ReflectField reference = Reflect.findField(state.getClass(), "i");
             Object holder2 = reference != null ? reference.get(state) : null;
             Object value = holder2 instanceof AtomicReference ? ((AtomicReference<?>) holder2).get() : holder2;
             if (value == null) {
                 return Float.NaN;
             }
-            ReflectField ratio = findField(value.getClass(), "a");
+            ReflectField ratio = Reflect.findField(value.getClass(), "a");
             return ratio != null && ratio.getType() == float.class ? ratio.getFloat(value) : Float.NaN;
         } catch (Throwable ignored) {
             return Float.NaN;
@@ -410,7 +410,7 @@ public final class LocketCameraZoom {
             return false;
         }
         try {
-            ReflectField stateField = findField(controller.getClass(), "i");
+            ReflectField stateField = Reflect.findField(controller.getClass(), "i");
             if (stateField == null) {
                 return false;
             }
@@ -418,7 +418,7 @@ public final class LocketCameraZoom {
             if (state == null) {
                 return false;
             }
-            ReflectField sessionField = findField(state.getClass(), "Z");
+            ReflectField sessionField = Reflect.findField(state.getClass(), "Z");
             return sessionField != null && sessionField.get(state) != null;
         } catch (Throwable ignored) {
             return false;
@@ -445,7 +445,7 @@ public final class LocketCameraZoom {
     }
 
     private static Object readField(Object instance, String name) throws Exception {
-        ReflectField field = findField(instance.getClass(), name);
+        ReflectField field = Reflect.findField(instance.getClass(), name);
         return field != null ? field.get(instance) : null;
     }
 
@@ -471,7 +471,4 @@ public final class LocketCameraZoom {
         return found;
     }
 
-    private static ReflectField findField(Class<?> cls, String name) {
-        return Reflect.findField(cls, name);
-    }
 }

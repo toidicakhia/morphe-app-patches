@@ -314,17 +314,8 @@ public final class LocketChatWallpaper {
 
     /** Locket 2.6.2 GroupMessageView's thumbnail and sentAt fields. */
     private static final class MessageFields {
-        static final ReflectField THUMBNAIL = find("h");
-        static final ReflectField SENT_AT = find("d");
-
-        private static ReflectField find(String name) {
-            try {
-                ReflectField field = Reflect.declaredField(Reflect.loadClass("l47"), name);
-                return field;
-            } catch (Throwable e) {
-                return null;
-            }
-        }
+        static final ReflectField THUMBNAIL = Reflect.findDeclaredField(Reflect.findClass("l47"), "h");
+        static final ReflectField SENT_AT = Reflect.findDeclaredField(Reflect.findClass("l47"), "d");
     }
 
     private static Bitmap loadSnap(String url) throws IOException {

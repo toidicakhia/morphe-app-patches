@@ -113,7 +113,7 @@ public final class LocketGhostMode {
     private static final Clock SYSTEM_CLOCK = System::currentTimeMillis;
 
     private static final MomentViewInvoker DEFAULT_MOMENT_INVOKER = (historyVm, momentId) -> {
-        ReflectMethod m = resolveHistoryMarkViewedMethod(historyVm.getClass());
+        ReflectMethod m = Reflect.findMethod(historyVm.getClass(), "w", String.class);
         if (m == null) {
             throw new NoSuchMethodException("Lxe.w(String) not found on " + historyVm.getClass().getName());
         }
@@ -124,7 +124,7 @@ public final class LocketGhostMode {
         ClassLoader cl = chatVm.getClass().getClassLoader();
         Class<?> vmClass = chatVm.getClass();
         Class<?> vmSuper = vmClass.getSuperclass();
-        Class<?> wjgClass = loadClass(cl, "jmg", vmSuper);
+        Class<?> wjgClass = Reflect.findClassOr("jmg", cl, vmSuper);
         Class<?> vy3Class = Reflect.loadClass("lz3", cl, false);
         ReflectMethod scopeMethod = Reflect.method(vy3Class, "W", wjgClass);
         Object scope = scopeMethod.invokeStatic(chatVm);
@@ -155,12 +155,12 @@ public final class LocketGhostMode {
             (chatVm, peerId, conversationId) -> {
                 ClassLoader cl = chatVm.getClass().getClassLoader();
                 Class<?> vmClass = chatVm.getClass();
-                Class<?> viewModelBase = loadClass(cl, "jmg", vmClass.getSuperclass());
+                Class<?> viewModelBase = Reflect.findClassOr("jmg", cl, vmClass.getSuperclass());
                 Class<?> lz3Class = Reflect.loadClass("lz3", cl, false);
                 ReflectMethod scopeMethod = Reflect.method(lz3Class, "W", viewModelBase);
                 Object scope = scopeMethod.invokeStatic(chatVm);
 
-                ReflectField repoField = findField(vmClass, "b");
+                ReflectField repoField = Reflect.findField(vmClass, "b");
                 Object directRepo = repoField != null ? repoField.get(chatVm) : null;
                 if (directRepo == null) {
                     throw new NoSuchFieldException("Direct chat repo field b missing on " + vmClass.getName());
@@ -494,7 +494,7 @@ public final class LocketGhostMode {
             return;
         }
         try {
-            ReflectField stackField = findField(host.getClass(), "j");
+            ReflectField stackField = Reflect.findField(host.getClass(), "j");
             if (stackField == null) {
                 return;
             }
@@ -528,7 +528,7 @@ public final class LocketGhostMode {
             if (!"d7".equals(route.getClass().getSimpleName())) {
                 return false;
             }
-            ReflectField destField = findField(route.getClass(), "a");
+            ReflectField destField = Reflect.findField(route.getClass(), "a");
             Object destination = destField != null ? destField.get(route) : null;
             if (destination == null) {
                 return false;
@@ -1070,10 +1070,6 @@ public final class LocketGhostMode {
     // Reflection & test hooks
     // ------------------------------------------------------------------
 
-    private static ReflectMethod resolveHistoryMarkViewedMethod(Class<?> cls) {
-        return Reflect.findMethod(cls, "w", String.class);
-    }
-
     private static String extractConversationId(Object chatVm) {
         try {
             // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
@@ -1091,7 +1087,7 @@ public final class LocketGhostMode {
 
     private static ReflectField findStringField(Class<?> cls, String... names) {
         for (String name : names) {
-            ReflectField f = findField(cls, name);
+            ReflectField f = Reflect.findField(cls, name);
             if (f != null && f.getType() == String.class) {
                 return f;
             }
@@ -1104,7 +1100,7 @@ public final class LocketGhostMode {
             return null;
         }
         try {
-            ReflectField f = findField(target.getClass(), name);
+            ReflectField f = Reflect.findField(target.getClass(), name);
             if (f == null || f.getType() != String.class) {
                 return null;
             }
@@ -1113,14 +1109,6 @@ public final class LocketGhostMode {
         } catch (Throwable ignored) {
             return null;
         }
-    }
-
-    private static ReflectField findField(Class<?> cls, String name) {
-        return Reflect.findField(cls, name);
-    }
-
-    private static Class<?> loadClass(ClassLoader cl, String name, Class<?> fallback) {
-        return Reflect.findClassOr(name, cl, fallback != null ? fallback : Object.class);
     }
 
     static void setTestHooks(Clock testClock, long testTtlMs,

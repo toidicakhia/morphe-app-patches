@@ -590,10 +590,6 @@ public final class LocketHistoryBridge {
         return obj instanceof String ? ((String) obj).trim() : "";
     }
 
-    private static ReflectField findField(Class<?> cls, String name) {
-        return Reflect.findField(cls, name);
-    }
-
     private static final class KeyMethodAccessor {
         final ReflectMethod method;
 
@@ -619,7 +615,7 @@ public final class LocketHistoryBridge {
         }
 
         static WydAccessor create(Class<?> cls) {
-            return new WydAccessor(findField(cls, "b"));
+            return new WydAccessor(Reflect.findField(cls, "b"));
         }
     }
 
@@ -634,7 +630,7 @@ public final class LocketHistoryBridge {
         static H4aAccessor create(Class<?> cls) {
             List<ReflectField> found = new ArrayList<>(OVERLAY_FIELD_NAMES.length);
             for (String fn : OVERLAY_FIELD_NAMES) {
-                ReflectField sf = findField(cls, fn);
+                ReflectField sf = Reflect.findField(cls, fn);
                 if (sf != null && sf.getType() == String.class) {
                     found.add(sf);
                 }
@@ -651,7 +647,7 @@ public final class LocketHistoryBridge {
         }
 
         static Pi7Accessor create(Class<?> cls) {
-            ReflectField f = findField(cls, "b");
+            ReflectField f = Reflect.findField(cls, "b");
             // Ensure b is an object reference (not primitive int like Lni7.b:I).
             if (f != null && !f.getType().isPrimitive()) {
                 return new Pi7Accessor(f);
@@ -688,17 +684,17 @@ public final class LocketHistoryBridge {
         }
 
         static Wl7Accessor create(Class<?> cls) {
-            ReflectField a = findField(cls, "a");
-            ReflectField b = findField(cls, "b");
-            ReflectField c = findField(cls, "c");
-            ReflectField d = findField(cls, "d");
-            ReflectField e = findField(cls, "e");
+            ReflectField a = Reflect.findField(cls, "a");
+            ReflectField b = Reflect.findField(cls, "b");
+            ReflectField c = Reflect.findField(cls, "c");
+            ReflectField d = Reflect.findField(cls, "d");
+            ReflectField e = Reflect.findField(cls, "e");
             // 2.6.2 hm7: g repeats the moment identity; the sender name is h (null in the main feed).
-            ReflectField h = findField(cls, "h");
-            ReflectField i = findField(cls, "i");
-            ReflectField j = findField(cls, "j");
-            ReflectField n = findField(cls, "n");
-            ReflectField p = findField(cls, "p");
+            ReflectField h = Reflect.findField(cls, "h");
+            ReflectField i = Reflect.findField(cls, "i");
+            ReflectField j = Reflect.findField(cls, "j");
+            ReflectField n = Reflect.findField(cls, "n");
+            ReflectField p = Reflect.findField(cls, "p");
             if (a == null || a.getType() != String.class || e == null || e.getType() != long.class) {
                 return new Wl7Accessor(null, null, null, null, null, null, null, null, null, null);
             }
