@@ -88,6 +88,10 @@ public final class WiFiKeyDarkMode {
         if (context == null || installed) {
             return;
         }
+        WiFiKeyExtraPreferences.init(context);
+        if (!WiFiKeyExtraRuntime.followSystemDarkMode()) {
+            return;
+        }
         try {
             appContext = context.getApplicationContext() != null
                     ? context.getApplicationContext()
@@ -139,8 +143,17 @@ public final class WiFiKeyDarkMode {
         }
     }
 
+    /**
+     * Replaces the forced MODE_NIGHT_NO constant in WifiApp.onCreate: follows
+     * the system (-1) while the Extra switch is on, otherwise keeps stock (1).
+     */
+    public static int defaultNightMode(Context context) {
+        WiFiKeyExtraPreferences.init(context);
+        return WiFiKeyExtraRuntime.followSystemDarkMode() ? -1 : 1;
+    }
+
     private static void onNightModeChanged(boolean night) {
-        if (nightMode == night) {
+        if (nightMode == night || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return;
         }
         nightMode = night;
@@ -191,7 +204,7 @@ public final class WiFiKeyDarkMode {
      * of it in dark mode.
      */
     public static Object colorScheme(Object light) {
-        if (light == null || !nightMode) {
+        if (light == null || !nightMode || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return light;
         }
         try {
@@ -213,7 +226,7 @@ public final class WiFiKeyDarkMode {
      * Called instead of reading {@code ExtendedColorsKt.a}.
      */
     public static Object extendedColors(Object light) {
-        if (light == null || !nightMode) {
+        if (light == null || !nightMode || !WiFiKeyExtraRuntime.followSystemDarkMode()) {
             return light;
         }
         try {
@@ -285,6 +298,9 @@ public final class WiFiKeyDarkMode {
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+            if (!WiFiKeyExtraRuntime.followSystemDarkMode() || isExtensionActivity(activity)) {
+                return;
+            }
             if (activity != null) {
                 ACTIVITIES.put(activity, Boolean.TRUE);
             }
@@ -300,6 +316,9 @@ public final class WiFiKeyDarkMode {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            if (!WiFiKeyExtraRuntime.followSystemDarkMode() || isExtensionActivity(activity)) {
+                return;
+            }
             refreshNight(activity);
             if (activity == null) {
                 return;
@@ -344,6 +363,11 @@ public final class WiFiKeyDarkMode {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    private static boolean isExtensionActivity(Activity activity) {
+        return activity != null
+                && activity.getClass().getName().startsWith("me.toidicakhia.extension.");
     }
 
     private static void refreshNight(Context context) {

@@ -10,6 +10,7 @@ import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 val wifiKeySignatureCheckPatch = patch(name = "Bypass signature check",
     description = "Skips the signature check that closes the repacked app on startup.", default = true) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
+    dependsOn(wifiKeyExtraPatch)
 
     execute {
         WiFiKeySignatureCheckFingerprint.matchSingle().method.addInstructions(0, "return-void")

@@ -2,12 +2,9 @@ package me.toidicakhia.patches.wifikey
 
 import app.morphe.patcher.patch.*
 
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
@@ -20,22 +17,34 @@ val wifiKeyDisableUpdateCheckPatch = patch(
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // Config flag checked by the onCreate timer path.
-        WiFiKeyCheckUpdateOpenFingerprint.matchSingle().method.returnEarly(false)
+        WiFiKeyCheckUpdateOpenFingerprint.matchSingle().method.addBoolSwitchGate(
+            "disableUpdateCheck",
+            false,
+            "wifikey_extra_update_config_continue",
+        )
 
         // Do not register the Play Core install-state listener; registering it
         // immediately sends an update-info request from the library.
-        WiFiKeyPlayCoreListenerRegisterFingerprint.matchSingle().method.returnEarly()
+        WiFiKeyPlayCoreListenerRegisterFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disableUpdateCheck",
+            "wifikey_extra_update_listener_continue",
+        )
 
         // Latest Version row / timer callback.
-        WiFiKeyMainActivityUpdateCheckFingerprint.matchSingle().method.returnEarly()
+        WiFiKeyMainActivityUpdateCheckFingerprint.matchSingle().method.addVoidSwitchGate(
+            "disableUpdateCheck",
+            "wifikey_extra_update_manual_continue",
+        )
 
         // onResume ends with an unconditional getAppUpdateInfo() call at the
-        // block that reads the AppUpdateManager field. Replace that read with
-        // return-void so every path (including the try/catch fallthrough that
-        // jumps to this instruction) exits before calling Play Core.
+        // block that reads the AppUpdateManager field. Skip the update request
+        // right before its null check so every path (including the try/catch
+        // fallthrough that reaches this block) exits before calling Play Core,
+        // while turning the Extra switch off restores the stock request.
         val onResume = WiFiKeyMainActivityOnResumeFingerprint.matchSingle().method
         val instructions = onResume.implementation?.instructions
             ?: throw PatchException("MainActivityICS.onResume has no implementation")
@@ -48,6 +57,16 @@ val wifiKeyDisableUpdateCheckPatch = patch(
         if (updateFieldIndex == -1) {
             throw PatchException("Could not find AppUpdateManager field read in MainActivityICS.onResume")
         }
-        onResume.replaceInstruction(updateFieldIndex, BuilderInstruction10x(Opcode.RETURN_VOID))
+        onResume.requireLocalRegisters(5, "Disable in-app update check")
+        onResume.addInstructions(
+            updateFieldIndex + 1,
+            """
+                invoke-static {}, $WIFIKEY_EXTRA_RUNTIME->disableUpdateCheck()Z
+                move-result v4
+                if-eqz v4, :wifikey_extra_update_resume_continue
+                return-void
+                :wifikey_extra_update_resume_continue
+            """.trimIndent(),
+        )
     }
 }
