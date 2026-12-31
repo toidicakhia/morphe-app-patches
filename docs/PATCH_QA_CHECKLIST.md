@@ -1,6 +1,6 @@
 # Patch QA checklist
 
-Patch sources at `b1be51c` — 343 patches, 375 app/patch cases across 22 apps: 154 pending below, 221 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md).
+Patch sources at `bb9b375` — 401 patches, 400 app/patch cases across 25 apps: 197 pending below, 203 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md).
 
 ### 1.1.1.1
 
@@ -66,13 +66,21 @@ Patch sources at `b1be51c` — 343 patches, 375 app/patch cases across 22 apps: 
 
 ### Locket Widget
 
-`com.locket.Locket` · 2.6.2 · 29 cases
+`com.locket.Locket` · 2.6.2 · 41 cases
 
 - [ ] **Always-on flash (hold icon)** — Hold the viewfinder flash icon to latch continuous rear CameraX LED torch or front-camera 100% screen brightness boost, with 1-tap off and automatic safety cleanup on review, camera flip, leaving camera, or backgrounding.
 - [ ] **App biometric lock** — Locks Locket behind fingerprint, face, or device PIN after a timeout in the background. Off by default; enable it in Locket Extra.
+- [ ] **Auto-Brightness Boost on Camera Open** — Sets a chosen screen brightness while composing in the camera and restores the previous level on exit.
 - [ ] **Bypass reCAPTCHA gates** — Skips client-side reCAPTCHA for signup, group membership, username actions and account export. Friend requests keep reCAPTCHA so Locket 2.6.2 calls the reCAPTCHA-backed sendFriendRequestV2 callable instead of the App Check-gated legacy sendFriendRequest callable. Server-side verification may still apply. Applies after restart. **RETEST (L118):** previous PASS snapshot listed android_recaptcha_disabled_actions = [signup, send_friend_request, group_membership, validate_username, claim_username, suggest_usernames, request_user_data_export]; the dev fix drops send_friend_request, so the next build must show [signup, group_membership, validate_username, claim_username, suggest_usernames, request_user_data_export].
+- [ ] **Camera EXIF watermark badge** — Burns a compact camera model, exposure and date badge from source JPEG EXIF into new photo drafts. Controlled in Locket Extra; off by default.
 - [ ] **Cap camera photo resolution** — Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins.
+- [ ] **Chat Bubble Custom Colors** — Set separate colors for sent and received text bubbles in Locket Extra. Each color can be returned to the stock style.
+- [ ] **Chat Export to TXT / JSON** — Save full direct and group chat logs to a TXT or JSON file. Open a conversation and tap the export button to load older messages and choose where to save.
+- [ ] **Chat Wallpaper Background** — Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra.
+- [ ] **Compact UI Density / DPI Override** — Sets the density of Locket's main UI. Choose System, Compact (85% of system density), or a custom value from 120 to 640 DPI in Locket Extra → Gold & Appearance. Defaults to System and applies after restart.
+- [ ] **Countdown / Milestone Sticker** — Adds a draggable date sticker to photos on the review screen.
 - [ ] **Custom home screen widget** — Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.
+- [ ] **Custom send-confirmation whoosh SFX** — Plays a short custom whoosh when a Locket finishes sending. Toggleable in Locket Extra.
 - [ ] **Double-tap a Locket to like** — Double-tap a friend's Locket in History to send a yellow heart.
 - [ ] **Double-tap widget to like** — Double-tap the photo on the home-screen widget to send a yellow heart without opening Locket. A single tap opens Locket about 0.3 seconds later. A Locket Extra switch controls it.
 - [ ] **Faster photo fallback** — Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline.
@@ -82,16 +90,20 @@ Patch sources at `b1be51c` — 343 patches, 375 app/patch cases across 22 apps: 
 - [ ] **Front flash color** — Lets you choose the color of the screen light used as flash by the front camera. Off by default, which keeps Locket's white.
 - [ ] **Keep holiday captions** — Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart.
 - [ ] **Keep unsent messages** — Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed.
+- [ ] **Landscape Mode Unlock** — Lets the History viewer and the Crop & rotate photo editor follow system Auto-Rotate. Restores the previous orientation when you leave them. Applied at APK build time.
+- [ ] **Local friend birthday tracker** — Save friends' birthdays in Locket Extra → Friends & Network. Stores the month and day on this device and shows a cake badge on their friend rows on their birthday.
 - [ ] **Local unread count spoofer** — Locally replaces only the bottom-pill count int. It never changes unread, readAt, messages, or server state.
 - [ ] **Mirror front camera** — Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.
 - [ ] **Notification privacy shield** — Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default).
+- [ ] **Photo Upload Size Viewer** — Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra.
+- [ ] **Pocket shutter protection** — Blocks accidental camera captures while the proximity sensor is covered. Enable it in Locket Extra.
 - [ ] **Quick snap** — The shutter sends the photo at once to all your friends. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra.
-- [ ] **Reactions by friend & Locket** — Per-Locket and per-friend choose-as-you-tap reaction preferences. No automatic sending.
-- [ ] **Reply to Locket capture routes** — Adds standard Android still-camera and gallery routes to the local reference editor. Cancellation retains the reference. No proprietary Locket camera methods are assumed. The separate in-app switch is off by default; the reference-editor catalog entry is required.
-- [ ] **Reply to Locket ordinary photo handoff** — Shares, edits or saves a new photo with standard Android routes. A replyMomentId is not required or inferred, and no linked uploader is called. The separate in-app switch is off by default; the capture routes catalog entry is required.
-- [ ] **Reply to Locket reference editor** — Provides an adjustable local original reference in a native editor, selected through Reply by Locket. It is not injection into Locket's proprietary camera and not linked upload. The separate in-app switch is off by default.
+- [ ] **Save captions on cancel** — Restores your typed caption on the next Moment when you cancel a capture.
+- [ ] **Shake to flip camera** — Flick your wrist to switch between the front and back cameras. Enable it in Locket Extra.
+- [ ] **Speedometer / Altitude Overlay** — Shows live GPS speed and altitude on the camera viewfinder. A Locket Extra switch controls it.
 - [ ] **Spoof location (weather)** — Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.
 - [ ] **Ultrawide camera** — Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.
+- [ ] **Unlock Groups, Rollcall & Birthday** — Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off.
 - [ ] **Upload motion photos as still photos** — Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos".
 - [ ] **Upload motion photos as videos** — Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated.
 - [ ] **VIP auto-save** — Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication.
@@ -154,6 +166,24 @@ Patch sources at `b1be51c` — 343 patches, 375 app/patch cases across 22 apps: 
 - [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).
 - [ ] **Spoof signature** — Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.
 
+### T2S: Text to Voice/Read Aloud
+
+`hesoft.T2S` · 13.2.5 · 13 cases
+
+- [ ] **Clone app** — Install T2S alongside the original with separate app data. Use a unique package name for each clone. Play Store purchases, deep links and TTS engine selection may not work as expected.
+- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics event logging and Crashlytics crash reporting.
+- [ ] **Disable in-app update check** — Skips the GitHub-hosted latest-version check and hides the update-available prompt.
+- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
+- [ ] **Fix speech engine initialization loop** — Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging.
+- [ ] **Fix text rule conflicts** — Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added.
+- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
+- [ ] **Remove ads** — Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens.
+- [ ] **Remove legacy storage permissions** — Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+.
+- [ ] **Search rules** — Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box spans the Custom rules header row, between the section title and the 3-dot menu, as a slim single-line bar without a floating label.
+- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
+- [ ] **Trust user certificates** — Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.
+- [ ] **Unlock Pro** — Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts.
+
 ### TDTU Student
 
 `tdtu.edu.vn.apptdtsinhvien` · 2.0.21 · 11 cases
@@ -175,6 +205,34 @@ Patch sources at `b1be51c` — 343 patches, 375 app/patch cases across 22 apps: 
 `com.dubox.drive` · 4.32.5 · 1 case
 
 - [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user certificates for TLS inspection.
+
+### TV360
+
+`com.viettel.tv360` · 6.7.4 · 10 cases
+
+- [ ] **Bypass forced updates** — Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release.
+- [ ] **Bypass PairIP** — Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.
+- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, CleverTap and Facebook event logging.
+- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
+- [ ] **Keep screen awake** — Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout.
+- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
+- [ ] **Remove ads** — Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.
+- [ ] **Remove phone-state and legacy storage permissions** — Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions.
+- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.
+- [ ] **Trust user certificates** — Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.
+
+### TV360 SmartTV
+
+`com.viettel.tv360.tv` · 6.5 · 8 cases
+
+- [ ] **Bypass forced updates** — Reports the server's forced-update and update-prompt flags as off so TV360 SmartTV never blocks on or asks about a newer release.
+- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, Crashlytics and Performance collection, TV360 KPI/API-error log uploads and Bitmovin player analytics while keeping Firebase Cloud Messaging notifications.
+- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360 SmartTV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
+- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
+- [ ] **Remove ads** — Removes Wiinvent in-stream pre-roll/mid-roll video ads, the startup welcome video ad and Wiinvent banner ad slots.
+- [ ] **Remove legacy storage permissions** — Removes the legacy READ/WRITE_EXTERNAL_STORAGE permissions. Some storage features may be affected on older Android versions.
+- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
+- [ ] **Trust user certificates** — Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.
 
 ### Universal Copy
 
