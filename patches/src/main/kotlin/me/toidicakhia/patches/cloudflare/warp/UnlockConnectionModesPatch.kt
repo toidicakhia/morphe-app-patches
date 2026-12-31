@@ -24,11 +24,11 @@ val unlockConnectionModesPatch = patch(
             """
                 invoke-static {p11}, $WARP_EXTRA_RUNTIME->unlockSwitchLocked(Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p11
-                invoke-static {p13}, $WARP_EXTRA_RUNTIME->unlockManagedMode(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                invoke-static/range {p13 .. p13}, $WARP_EXTRA_RUNTIME->unlockManagedMode(Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p13
-                invoke-static {p14}, $WARP_EXTRA_RUNTIME->unlockAllowModeSwitch(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                invoke-static/range {p14 .. p14}, $WARP_EXTRA_RUNTIME->unlockAllowModeSwitch(Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p14
-                invoke-static {p17}, $WARP_EXTRA_RUNTIME->unlockAllowedToLeave(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                invoke-static/range {p17 .. p17}, $WARP_EXTRA_RUNTIME->unlockAllowedToLeave(Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p17
             """.trimIndent(),
         )

@@ -41,10 +41,13 @@ val wifiKeyDisableUpdateCheckPatch = patch(
         )
 
         // onResume ends with an unconditional getAppUpdateInfo() call at the
-        // block that reads the AppUpdateManager field. Skip the update request
-        // right before its null check so every path (including the try/catch
-        // fallthrough that reaches this block) exits before calling Play Core,
-        // while turning the Extra switch off restores the stock request.
+        // block that reads the AppUpdateManager field into v0. Skip the update
+        // request right after the field read so every path that reaches this
+        // block (including the try/catch goto :goto_5 that targets the field
+        // read) exits before calling Play Core, while turning the Extra switch
+        // off restores the stock request. The gate uses a separate local (v4,
+        // dead after this point) so the v0 receiver is preserved when the
+        // stock path runs.
         val onResume = WiFiKeyMainActivityOnResumeFingerprint.matchSingle().method
         val instructions = onResume.implementation?.instructions
             ?: throw PatchException("MainActivityICS.onResume has no implementation")
