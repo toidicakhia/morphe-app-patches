@@ -36,7 +36,7 @@ Bộ patch này hiện có **401 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `17` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261228.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261229.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `12` | `3.2` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
@@ -44,7 +44,7 @@ Bộ patch này hiện có **401 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.06` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `4` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
-| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
+| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.14` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `9` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
 | 14 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |

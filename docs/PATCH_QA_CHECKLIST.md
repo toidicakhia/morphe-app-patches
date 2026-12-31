@@ -16,7 +16,7 @@ Patch sources at `bb9b375` — 401 patches, 400 app/patch cases across 25 apps: 
 
 ### Claude
 
-`com.anthropic.claude` · 1.261228.19 · 12 cases
+`com.anthropic.claude` · 1.261229.19 · 12 cases
 
 - [ ] **Allow screenshots** — Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.
 - [ ] **Bypass forced updates** — Prevents the server-mandated update screen from blocking this build.

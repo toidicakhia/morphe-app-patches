@@ -8,7 +8,7 @@ import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 
 /**
  * QuickEdit is split into the free app and a separate paid "QuickEdit Pro"
- * package (com.rhmsoft.edit.pro); pf0.l(Context) is the free-build check
+ * package (com.rhmsoft.edit.pro); qf0.l(Context) is the free-build check
  * every screen uses. Reporting "not free" makes the app follow its Pro paths:
  * the drawer/About header reads QuickEdit Pro, Remove Ads entries vanish from
  * the drawer and Settings, and the free-build ad paths are skipped.

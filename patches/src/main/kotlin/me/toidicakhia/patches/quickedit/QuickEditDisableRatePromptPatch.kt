@@ -13,8 +13,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 
 /**
- * YN.y(Context) is the free-version Play Store rating dialog, shown after a
- * few launches and file opens. YN.y returns immediately in the Pro build, so
+ * ZN.y(Context) is the free-version Play Store rating dialog, shown after a
+ * few launches and file opens. ZN.y returns immediately in the Pro build, so
  * Unlock Pro already hides it; this patch stubs it as well so the prompt can
  * never appear even with Unlock Pro turned off. BaseApplication.onCreate()
  * also updates the tracker prefs ("launches", "track_time") that gate the
@@ -51,7 +51,7 @@ val quickEditDisableRatePromptPatch = patch(name = "Disable rate prompt",
             throw PatchException("BaseApplication.onCreate does not read the tracker \"track\" pref.")
         }
         // v2 is the true default and the launch-count increment; setting it
-        // false freezes launches. The YN.y stub above stops the separate hits
+        // false freezes launches. The ZN.y stub above stops the separate hits
         // increment.
         launchMethod.addInstructions(getBooleanIndex, "const/4 v2, 0x0")
     }

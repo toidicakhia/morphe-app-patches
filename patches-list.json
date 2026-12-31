@@ -313,12 +313,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1372,12 +1372,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1440,12 +1440,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3782,12 +3782,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4088,12 +4088,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4496,7 +4496,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -4504,12 +4504,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -5394,7 +5394,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -5402,12 +5402,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -5573,12 +5573,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5994,12 +5994,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -6271,12 +6271,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -7096,12 +7096,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -9265,12 +9265,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -11134,7 +11134,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -11142,12 +11142,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -12554,12 +12554,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -13382,12 +13382,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261228.19",
+              "version": "1.261229.19",
               "versionCodes": {
-                "ARM64_V8A": 26122819,
-                "ARMEABI_V7A": 26122819,
-                "X86_64": 26122819,
-                "X86": 26122819
+                "ARM64_V8A": 26122919,
+                "ARMEABI_V7A": 26122919,
+                "X86_64": 26122919,
+                "X86": 26122919
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -14320,7 +14320,7 @@
           "packageName": "com.rhmsoft.edit",
           "name": "QuickEdit Text Editor",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#5D75FE",
           "signatures": [
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
@@ -14328,12 +14328,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12.13",
+              "version": "1.12.14",
               "versionCodes": {
-                "ARM64_V8A": 286,
-                "ARMEABI_V7A": 286,
-                "X86_64": 286,
-                "X86": 286
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
               },
               "isExperimental": false,
               "minSdk": 24,
