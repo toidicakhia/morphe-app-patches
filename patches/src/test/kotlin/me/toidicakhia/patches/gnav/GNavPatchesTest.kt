@@ -11,6 +11,8 @@ import me.toidicakhia.patches.gnav.integrity.gnavBypassPairIpPatch
 import me.toidicakhia.patches.gnav.misc.gnavDeGoogledMapsSupportPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
 import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
+import me.toidicakhia.patches.gnav.misc.gnavRoutingFallbackPatch
+import me.toidicakhia.patches.gnav.premium.gnavOfflineMapTicketPatch
 import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
 import me.toidicakhia.patches.gnav.privacy.gnavDisableTelemetryPatch
 import me.toidicakhia.patches.gnav.system.gnavMicroGSupportPatch
@@ -35,13 +37,14 @@ class GNavPatchesTest {
 
         val defaultEnabledPatches = listOf(gnavBypassPairIpPatch, gnavBypassIntegrityPatch, gnavUnlockPremiumPatch,
             gnavUnlockMiFitnessPatch, gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
-            gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch)
+            gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch, gnavRoutingFallbackPatch,
+            gnavOfflineMapTicketPatch)
         val defaultDisabledPatches = listOf(gnavMicroGSupportPatch, gnavNavigationUxTweaksPatch,
             gnavDeGoogledMapsSupportPatch)
         val allPatches = defaultEnabledPatches + defaultDisabledPatches
 
-        assertEquals(11, allPatches.size)
-        assertEquals(11, allPatches.mapNotNull { it.name }.toSet().size)
+        assertEquals(13, allPatches.size)
+        assertEquals(13, allPatches.mapNotNull { it.name }.toSet().size)
 
         for (patch in defaultEnabledPatches) {
             assertNotNull(patch.name)
@@ -55,10 +58,10 @@ class GNavPatchesTest {
             assertTrue(patch.compatibility?.contains(compat) == true, "Missing GNAV_COMPATIBILITY on ${patch.name}")
         }
 
-        val dependentPatches = listOf(gnavUnlockPremiumPatch, gnavMicroGSupportPatch, gnavUnlockMiFitnessPatch,
-            gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch, gnavDisableTelemetryPatch,
-            gnavDisableForcedSignOutPatch, gnavNavigationUxTweaksPatch,
-            gnavDeGoogledMapsSupportPatch)
+        val dependentPatches = listOf(gnavUnlockPremiumPatch, gnavOfflineMapTicketPatch, gnavMicroGSupportPatch,
+            gnavUnlockMiFitnessPatch, gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
+            gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch, gnavNavigationUxTweaksPatch,
+            gnavDeGoogledMapsSupportPatch, gnavRoutingFallbackPatch)
         for (patch in dependentPatches) {
             assertTrue(gnavBypassIntegrityPatch in patch.dependencies,
                 "Expected gnavBypassIntegrityPatch dependency on ${patch.name}")

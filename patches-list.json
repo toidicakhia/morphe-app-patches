@@ -6289,7 +6289,7 @@
     },
     {
       "name": "Fallback to OSRM when routing returns 401",
-      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work.",
+      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway or routing endpoint rejects a route request (HTTP 401, a ticket rejected with HTTP 403 for a free account, or an upstream error), so initial route calculation and Recalculate route still work. Routes produced by the fallback skip the account-only traffic-rules check, and a failed traffic-rules validation no longer blocks starting navigation or sending the route to the watch.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -9962,6 +9962,40 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline maps without Premium",
+      "description": "Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2",
+              "versionCodes": {
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

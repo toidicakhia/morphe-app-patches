@@ -1,6 +1,6 @@
 # Patch QA checked cases
 
-Cases marked `[x]` in the patch QA checklist, from patch sources at `bb9b375` — 203 checked app/patch cases across 10 apps. Pending cases stay in [PATCH_QA_CHECKLIST.md](PATCH_QA_CHECKLIST.md).
+Cases marked `[x]` in the patch QA checklist, from patch sources at `bfea02d` — 205 checked app/patch cases across 11 apps. Pending cases stay in [PATCH_QA_CHECKLIST.md](PATCH_QA_CHECKLIST.md).
 
 ### 1.1.1.1
 
@@ -32,6 +32,13 @@ Cases marked `[x]` in the patch QA checklist, from patch sources at `bb9b375` �
 - [x] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [x] **Patches settings** — Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.
 - [x] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.
+
+### G Navigation
+
+`com.gnavigation.mobile` · 3.2 · 2 cases
+
+- [x] **Fallback to OSRM when routing returns 401** — Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway or routing endpoint rejects a route request (HTTP 401, a ticket rejected with HTTP 403 for a free account, or an upstream error), so initial route calculation and Recalculate route still work. Routes produced by the fallback skip the account-only traffic-rules check, and a failed traffic-rules validation no longer blocks starting navigation or sending the route to the watch. **PASS:** patched G Navigation 3.2 (2227) on emulator-5554 without a signed-in account; a geo deep link calculated a 3.1 km motorcycle route via OSRM and Start opened turn-by-turn navigation instead of failing with the traffic-rules error. Car (7 min), bicycle (17 min / 3.2 km with alternatives) and walking (42 min / 3.1 km with alternatives) profiles, route swap, route selection, avoid preferences, long-press destination (61 m), route overview/return-to-location, stop guidance, voice panel, map style switching, add-stop sheet, Notifications and the update/news feed also worked offline of an account; place search text entry returned no results because /v1/places/search needs a signed-in session. Signed in as a free account (trochoihay78@gmail.com): /v1/route/ticket returns HTTP 403 PREMIUM_REQUIRED, the app falls back to the direct Bearer endpoint POST https://api.gnavigation.men/v1/route (upstream gnav), and a motorcycle route from Hanoi to Helio Coffee calculated (14 min; walking 35 min / 2.9 km with a 37 min alternative) and Start became available after tapping Recalculate route.
+- [x] **Offline maps without Premium** — Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before. **PASS:** patched G Navigation 3.2 (2227) on emulator-5554 signed in as a free account (trochoihay78@gmail.com, /v1/entitlement status none): map layers → Download · Hanoi downloaded the Hanoi region to 100% ("Downloaded", Size: 48 MB) and `files/mbgl-offline.db` grew from 4.2 MB to 52 MB; previously this failed with PREMIUM_REQUIRED.
 
 ### HTTP Sniffer
 
