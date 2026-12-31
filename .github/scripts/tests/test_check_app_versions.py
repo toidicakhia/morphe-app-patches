@@ -418,7 +418,7 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("Could not be checked", summary)
 
 
-class ApkmirrorCookieCacheTests(unittest.TestCase):
+class ApkmirrorSessionTests(unittest.TestCase):
     def setUp(self) -> None:
         cav.reset_apkmirror_session()
         self._state_dir = tempfile.TemporaryDirectory()
@@ -489,30 +489,28 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
         root_header = session.cookie_header("https://apkmirror.com/")
         self.assertEqual(root_header, "exact=1")
 
-    def test_cookie_cache_file_round_trip(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "apkmirror-cookies.json"
-            session = cav.ApkmirrorSession(path)
-            session.update(
-                {
-                    "userAgent": "Browser/1.0",
-                    "cookies": [
-                        {
-                            "name": "session",
-                            "value": "s1",
-                            "domain": "www.apkmirror.com",
-                        },
-                    ],
-                }
-            )
-            self.assertTrue(path.exists())
-            restored = cav.ApkmirrorSession(path)
-            self.assertEqual(restored.user_agent, "Browser/1.0")
-            self.assertEqual(
-                [cookie["name"] for cookie in restored.seed_cookies()], ["session"]
-            )
+    def test_new_session_starts_without_saved_cookies(self) -> None:
+        first = cav.ApkmirrorSession()
+        first.update(
+            {
+                "userAgent": "Browser/1.0",
+                "cookies": [
+                    {
+                        "name": "cf_clearance",
+                        "value": "old",
+                        "domain": ".apkmirror.com",
+                    },
+                ],
+            }
+        )
+        fresh = cav.ApkmirrorSession()
+        self.assertEqual(fresh.cookie_header("https://www.apkmirror.com/"), "")
+        self.assertEqual(
+            fresh.request_headers()["User-Agent"],
+            cav.BROWSER_HEADERS["User-Agent"],
+        )
 
-    def test_solve_uses_one_session_and_seeds_cookies_once(self) -> None:
+    def test_solve_uses_one_session_without_cached_cookies(self) -> None:
         payloads: list[dict] = []
 
         def fake_post(payload: dict, timeout: float) -> dict:
@@ -537,15 +535,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_ready", return_value=True),
             mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             self.assertEqual(
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
                 "<html>ok</html>",
@@ -557,7 +546,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         self.assertEqual(payloads[0]["cmd"], "request.get")
         self.assertEqual(payloads[0]["session"], cav.FLARESOLVERR_SESSION)
-        self.assertIn("cookies", payloads[0])
+        self.assertNotIn("cookies", payloads[0])
         self.assertNotIn("cookies", payloads[1])
         self.assertEqual(cav.apkmirror_session().user_agent, "Browser/1.0")
         self.assertIn(
@@ -636,7 +625,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             cav.flaresolverr_post({"cmd": "request.get"}, 5)
         self.assertIn("timed out", str(caught.exception))
 
-    def test_solve_retries_once_without_reseeding(self) -> None:
+    def test_solve_retries_once(self) -> None:
         payloads: list[dict] = []
 
         def fake_post(payload: dict, timeout: float) -> dict:
@@ -662,15 +651,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_post", side_effect=fake_post),
             mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             self.assertEqual(
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10),
                 "<html>ok</html>",
@@ -678,7 +658,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         gets = [p for p in payloads if p["cmd"] == "request.get"]
         self.assertEqual(len(gets), 2)
-        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[0])
         self.assertNotIn("cookies", gets[1])
         # A plain solve timeout retries on the same session, no recreate.
         self.assertEqual(
@@ -736,15 +716,6 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
             mock.patch.object(cav, "flaresolverr_post", side_effect=always_fail),
             mock.patch.object(cav, "_FLARESOLVERR_RETRY_DELAY", 0),
         ):
-            session = cav.apkmirror_session()
-            session.update(
-                {
-                    "userAgent": "",
-                    "cookies": [
-                        {"name": "seeded", "value": "yes", "domain": ".apkmirror.com"},
-                    ],
-                }
-            )
             with self.assertRaises(RuntimeError):
                 cav.solve_with_flaresolverr("https://www.apkmirror.com/a", 10)
             with self.assertRaises(RuntimeError) as caught:
@@ -752,7 +723,7 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
 
         gets = [p for p in payloads if p["cmd"] == "request.get"]
         self.assertEqual(len(gets), 2)
-        self.assertIn("cookies", gets[0])
+        self.assertNotIn("cookies", gets[0])
         self.assertNotIn("cookies", gets[1])
         self.assertIn("cooldown", str(caught.exception))
         self.assertTrue(

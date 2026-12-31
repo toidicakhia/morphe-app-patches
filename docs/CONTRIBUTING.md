@@ -121,16 +121,17 @@ feed at `https://www.apkmirror.com/apk/<org>/<slug>/feed/`, which answers plain 
 without a configured path skip APKMirror entirely instead of searching, since the search endpoint
 is Cloudflare-challenged and would only add failed requests. When a feed is itself challenged, the
 script falls back to the FlareSolverr service container at `FLARESOLVERR_URL` (default
-`http://localhost:8192/v1`). All solves share one browser session so the Cloudflare cookies are
-solved once per run; direct fetches reuse those cookies, and the workflow caches the cookie jar at
-`.cache/apkmirror-cookies.json` (set `APKMIRROR_COOKIE_CACHE` to use it locally). A host that
-fails a solve enters a job-local cooldown (`.cache/flaresolverr_hosts.json`; override with
-`FLARESOLVERR_STATE_FILE` or `FLARESOLVERR_HOST_COOLDOWN_SECONDS`, default one hour) so remaining
+`http://localhost:8192/v1`). All solves within a run share one browser session so the Cloudflare
+cookies are solved once per run; direct fetches reuse those cookies. Cookies are never persisted
+between runs, so every app version check starts by obtaining a fresh cookie instead of replaying
+a saved jar. A host that fails a solve enters a job-local cooldown
+(`.cache/flaresolverr_hosts.json`; override with `FLARESOLVERR_STATE_FILE` or
+`FLARESOLVERR_HOST_COOLDOWN_SECONDS`, default one hour) so remaining
 lookups fail fast instead of each paying the solve timeout; a successful solve clears it.
 FlareSolverr `request.get` calls use a minimum 120s `maxTimeout` independent of `--timeout`
 (challenge solving routinely exceeds 30s, which FlareSolverr reports as HTTP 500), retry once
-after a failure — without re-seeding the cached cookies, and recreating the session when its
-browser died — and surface FlareSolverr's own error message in the report. Likewise,
+after a failure — recreating the session when its browser died — and surface FlareSolverr's own
+error message in the report. Likewise,
 `SKIPPED_SOURCES` lists package/source pairs that never publish a version (for example Play for
 G Navigation, APKCube for NCT, and Play and APKCube for T2S) so they are not checked again. A
 source that cannot be reached is recorded in the report for that app and does not stop the other
