@@ -407,6 +407,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting WIDGET_HIDE_BADGES = new FeatureBoolSetting(
                     "locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides badge and streak overlays on the home screen widget.", "locket.hides_badge_and_streak_overlays_on_the_home_screen_widget");
+    public static final FeatureBoolSetting WIDGET_HIDE_TIMESTAMP = new FeatureBoolSetting(
+                    "locket_extra_widget_hide_timestamp", false, LocketPreferences.PROVIDER, "customWidget")
+            .desc("Hide the post’s age or exact posting time on the widget.", "locket.desc_widget_hide_timestamp");
     public static final FeatureBoolSetting WIDGET_EXACT_TIMESTAMP = new FeatureBoolSetting(
                     "locket_extra_widget_exact_timestamp", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Show the post’s local date and time. Turn off to show how long ago it was posted.",

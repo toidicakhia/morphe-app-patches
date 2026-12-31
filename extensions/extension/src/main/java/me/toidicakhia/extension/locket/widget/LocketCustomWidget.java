@@ -34,6 +34,7 @@ import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.os.Build;
 import java.util.Calendar;
 import java.util.Collections;
@@ -69,6 +70,46 @@ public final class LocketCustomWidget {
     private static volatile ImagesHandles cachedImagesHandles;
 
     private LocketCustomWidget() {}
+
+    public static void layoutAvatar(Canvas canvas, RectF bounds) {
+        if (LocketSettings.isPaused()) return;
+        if (LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get() || LocketSettings.WIDGET_PRIVACY_BLUR.get()) {
+            // Clearing the bitmap alone makes Locket draw an initials placeholder.
+            canvas.clipRect(0, 0, 0, 0);
+            // The bitmap outline is drawn after restoring the clip. Keep valid bounds off-canvas.
+            bounds.offset(-bounds.right - bounds.width(), 0f);
+            return;
+        }
+        float increase = avatarIncrease(bounds.width());
+        bounds.right += increase;
+        bounds.top -= increase;
+    }
+
+    public static void layoutCaption(Canvas canvas, RectF bounds) {
+        canvas.save();
+        if (LocketSettings.isPaused()) return;
+        if (LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get() || LocketSettings.WIDGET_PRIVACY_BLUR.get()) {
+            bounds.left = 16f;
+        } else {
+            bounds.left += avatarIncrease(24f);
+        }
+        // Reserve room for native caption padding and two lines before applying the extra scale.
+        float scale = overlayScale(24f, 40f, bounds.width(), bounds.height());
+        if (scale == 1f) return;
+        canvas.scale(scale, scale, bounds.left, bounds.bottom);
+        // Give the native caption renderer the remaining width in its scaled coordinates.
+        bounds.right = bounds.left + bounds.width() / scale;
+        bounds.top = bounds.bottom - bounds.height() / scale;
+    }
+
+    private static float avatarIncrease(float diameter) {
+        return diameter * (1.2f - 1f);
+    }
+
+    static float overlayScale(float stockWidth, float stockHeight, float availableWidth, float availableHeight) {
+        if (stockWidth <= 0 || stockHeight <= 0) return 1f;
+        return Math.max(1f, Math.min(1.2f, Math.min(availableWidth / stockWidth, availableHeight / stockHeight)));
+    }
 
     /**
      * Clones and masks {@code Lptg;} ({@code WidgetPresentation}) and its nested

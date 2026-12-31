@@ -2944,7 +2944,7 @@
     },
     {
       "name": "Custom home screen widget",
-      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming.",
+      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp visibility and formatting, frosted privacy blur, and scheduled photo dimming.",
       "default": false,
       "category": "Widget",
       "compatiblePackages": [
