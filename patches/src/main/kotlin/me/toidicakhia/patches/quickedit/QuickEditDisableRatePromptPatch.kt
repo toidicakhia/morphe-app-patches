@@ -50,8 +50,9 @@ val quickEditDisableRatePromptPatch = patch(name = "Disable rate prompt",
         if (getBooleanIndex < 0) {
             throw PatchException("BaseApplication.onCreate does not read the tracker \"track\" pref.")
         }
-        // v2 is the true default and is later reused as the +1 hit increment; setting
-        // it false before the call makes the tracker opt-in and freezes hits.
+        // v2 is the true default and the launch-count increment; setting it
+        // false freezes launches. The YN.y stub above stops the separate hits
+        // increment.
         launchMethod.addInstructions(getBooleanIndex, "const/4 v2, 0x0")
     }
 }

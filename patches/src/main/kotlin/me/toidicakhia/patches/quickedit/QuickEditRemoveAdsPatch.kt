@@ -43,7 +43,9 @@ val quickEditRemoveAdsPatch = patch(name = "Remove ads",
     execute {
         // Strip the ad SDKs' automatic startup paths and identifiers: the Meta
         // AudienceNetworkContentProvider and the GMA app-id metadata are what
-        // initialize the SDKs on every launch even when no ad is requested.
+        // initialize the SDKs on every launch even when no ad is requested. The
+        // Privacy Sandbox AD_SERVICES_CONFIG property and the optional
+        // android.ext.adservices uses-library go with the ad-ID permissions.
         document(ANDROID_MANIFEST).use { document ->
             val application = document.getElementsByTagName("application").item(0) as? Element
                 ?: throw PatchException("$ANDROID_MANIFEST has no application element")
@@ -56,6 +58,8 @@ val quickEditRemoveAdsPatch = patch(name = "Remove ads",
                     "activity", "activity-alias", "service", "receiver", "provider" ->
                         name in AD_SDK_COMPONENTS
                     "meta-data" -> name in AD_SDK_META_DATA
+                    "property" -> name == "android.adservices.AD_SERVICES_CONFIG"
+                    "uses-library" -> name == "android.ext.adservices"
                     else -> false
                 }
                 if (shouldRemove) {
