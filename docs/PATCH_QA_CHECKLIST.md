@@ -1,6 +1,6 @@
 # Patch QA checklist
 
-Patch sources at `bb9b375` — 401 patches, 400 app/patch cases across 25 apps: 197 pending below, 203 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md).
+Patch sources at `bfea02d` — 402 patches, 401 app/patch cases across 25 apps: 196 pending below, 205 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md).
 
 ### 1.1.1.1
 
@@ -49,14 +49,13 @@ Patch sources at `bb9b375` — 401 patches, 400 app/patch cases across 25 apps: 
 
 ### G Navigation
 
-`com.gnavigation.mobile` · 3.2 · 12 cases
+`com.gnavigation.mobile` · 3.2 · 11 cases
 
 - [ ] **Bypass PairIP** — Disables PairIP license verification and the "Get this app from Play" dialog so re-signed builds start without Google Play checks.
 - [ ] **De-Googled Maps support** — Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.
 - [ ] **Disable app & watch update prompts** — Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.
 - [ ] **Disable signature & license verification** — Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.
 - [ ] **Disable telemetry & traffic traces** — Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.
-- [ ] **Fallback to OSRM when routing returns 401** — Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work.
 - [ ] **Ignore single-device forced sign-out** — Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.
 - [ ] **MicroG-RE support** — Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
 - [ ] **Navigation & UX tweaks** — Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.
