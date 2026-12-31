@@ -75,4 +75,9 @@ class GnavRouteFallbackTest {
     void fetchReturnsNullWithoutRememberedRequest() {
         assertNull(GnavRouteFallback.fetchOsrmRouteJson());
     }
+
+    @Test
+    void trafficValidationIsNotBypassedBeforeAnyFallback() {
+        assertFalse(GnavRouteFallback.shouldBypassTrafficValidation());
+    }
 }

@@ -38,6 +38,9 @@ import org.json.JSONObject;
  *
  * <p>The captured request lives in a {@link ThreadLocal} because route providers are
  * invoked from different coroutine dispatcher threads and may be retried concurrently.
+ * A successful fallback marks the current route so G Navigation's online traffic-rules
+ * validation, which needs a live account session, is bypassed until another route
+ * request starts.
  */
 public final class GnavRouteFallback {
 
@@ -49,7 +52,7 @@ public final class GnavRouteFallback {
     private static final int READ_TIMEOUT_MS = 12000;
 
     private static final ThreadLocal<Request> CURRENT = new ThreadLocal<>();
-    private static final AtomicBoolean FALLBACK_ROUTE = new AtomicBoolean(false);
+    private static final AtomicBoolean BYPASS_TRAFFIC_VALIDATION = new AtomicBoolean(false);
 
     private GnavRouteFallback() {
     }
@@ -63,6 +66,7 @@ public final class GnavRouteFallback {
             String profileName,
             int alternatives) {
         CURRENT.set(new Request(originLat, originLon, destLat, destLon, profileName, alternatives));
+        BYPASS_TRAFFIC_VALIDATION.set(false);
     }
 
     /**
@@ -120,14 +124,18 @@ public final class GnavRouteFallback {
         }
         Object parsed = parseOsrmRoute(body);
         if (parsed != null) {
-            FALLBACK_ROUTE.set(true);
+            BYPASS_TRAFFIC_VALIDATION.set(true);
         }
         return parsed;
     }
 
-    /** Returns true once after an OSRM fallback route was produced, so its post-checks can be skipped. */
-    public static boolean consumeFallbackRoute() {
-        return FALLBACK_ROUTE.getAndSet(false);
+    /**
+     * Returns true while the current route came from the OSRM fallback so every traffic-rules
+     * validation pass (route filtering, route start and recalculation) skips the account-only
+     * validation endpoint without blocking navigation.
+     */
+    public static boolean shouldBypassTrafficValidation() {
+        return BYPASS_TRAFFIC_VALIDATION.get();
     }
 
     /**

@@ -6,6 +6,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -20,9 +21,13 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import me.toidicakhia.patches.gnav.misc.RouteGatewayRequestFingerprint
 import me.toidicakhia.patches.gnav.misc.TrafficRulesSignInFingerprint
+import me.toidicakhia.patches.gnav.misc.TrafficRulesValidationParserFingerprint
+import me.toidicakhia.patches.gnav.misc.TrafficValidationErrorMapperFingerprint
 import me.toidicakhia.patches.gnav.misc.injectOsrmFallbackOnUnauthorized
 import me.toidicakhia.patches.gnav.misc.injectOsrmFallbackWithoutSession
 import me.toidicakhia.patches.gnav.misc.injectRouteRequestCapture
+import me.toidicakhia.patches.gnav.misc.injectTrafficRulesParserFailureBypass
+import me.toidicakhia.patches.gnav.misc.injectTrafficValidationFailOpen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -181,5 +186,126 @@ class GNavRoutingFallbackPatchTest {
             listOf("ROUTING_SIGN_IN_REQUIRED", "ROUTING_ENDPOINT_NOT_HTTPS", "ROUTING_TRAFFIC_RULES_INVALID"),
             TrafficRulesSignInFingerprint.strings,
         )
+    }
+
+    @Test
+    fun `TrafficValidationErrorMapperFingerprint targets route error mapping strings`() {
+        assertEquals(
+            listOf("PREMIUM_REQUIRED", "UNAUTHORIZED", "SIGNED_IN_ELSEWHERE", "ROUTE_DAILY_LIMIT"),
+            TrafficValidationErrorMapperFingerprint.strings,
+        )
+        assertEquals("Ljava/lang/String;", TrafficValidationErrorMapperFingerprint.readReturnType())
+        assertEquals(
+            listOf("I", "Ljava/lang/String;"),
+            TrafficValidationErrorMapperFingerprint.readParameters(),
+        )
+    }
+
+    @Test
+    fun `TrafficRulesValidationParserFingerprint targets the validation response parser`() {
+        assertEquals(
+            listOf("ROUTING_TRAFFIC_RULES_INVALID", "violations", "revision", "valid", "version"),
+            TrafficRulesValidationParserFingerprint.strings,
+        )
+        assertEquals(listOf("Ljava/lang/String;"), TrafficRulesValidationParserFingerprint.readParameters())
+    }
+
+    @Test
+    fun `injectTrafficValidationFailOpen returns true before mapping validation errors`() {
+        val method = mutableMethod(
+            returnType = "Z",
+            registerCount = 4,
+            instructions = listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, zv4ARef),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+
+        assertEquals(1, injectTrafficValidationFailOpen(method, "Lzv4;", "A"))
+        val insns = method.implementation!!.instructions.toList()
+        assertEquals(Opcode.CONST_4, insns[0].opcode)
+        assertEquals(1, (insns[0] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN, insns[1].opcode)
+        assertEquals(Opcode.INVOKE_STATIC, insns[2].opcode)
+    }
+
+    @Test
+    fun `injectTrafficValidationFailOpen fails loudly when mapper call is missing`() {
+        val method = mutableMethod(instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)))
+        assertFailsWith<PatchException> { injectTrafficValidationFailOpen(method, "Lzv4;", "A") }
+    }
+
+    @Test
+    fun `injectTrafficRulesParserFailureBypass returns permissive validation result on parse failure`() {
+        val lf8Ctor = ImmutableMethodReference(
+            "Llf8;",
+            "<init>",
+            listOf("J", "Z", "Lyl7;"),
+            "V",
+        )
+        val method = mutableMethod(
+            returnType = "Llf8;",
+            paramTypes = listOf("Ljava/lang/String;"),
+            registerCount = 14,
+            instructions = listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 5, 0, 1, 2, 3, 4, lf8Ctor),
+                ImmutableInstruction21c(
+                    Opcode.NEW_INSTANCE,
+                    0,
+                    ImmutableTypeReference("Ljava/lang/IllegalStateException;"),
+                ),
+                ImmutableInstruction21c(
+                    Opcode.CONST_STRING,
+                    1,
+                    ImmutableStringReference("ROUTING_TRAFFIC_RULES_INVALID"),
+                ),
+                ImmutableInstruction35c(
+                    Opcode.INVOKE_DIRECT,
+                    2,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        "Ljava/lang/IllegalStateException;",
+                        "<init>",
+                        listOf("Ljava/lang/String;"),
+                        "V",
+                    ),
+                ),
+                ImmutableInstruction11x(Opcode.THROW, 0),
+            ),
+        )
+
+        assertEquals(1, injectTrafficRulesParserFailureBypass(method))
+        val insns = method.implementation!!.instructions.toList()
+        val bypassStart = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.NEW_INSTANCE &&
+                (insn as? ReferenceInstruction)?.reference?.toString() == "Lyl7;"
+        }
+        assertTrue(bypassStart >= 0)
+        assertTrue(insns.any { it.opcode == Opcode.RETURN_OBJECT })
+        val bypassReturn = insns.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        assertEquals(Opcode.INVOKE_DIRECT, insns[bypassReturn - 1].opcode)
+        assertEquals(bypassStart + 6, bypassReturn)
+    }
+
+    @Test
+    fun `injectTrafficRulesParserFailureBypass fails loudly when result constructor is missing`() {
+        val method = mutableMethod(
+            returnType = "Llf8;",
+            paramTypes = listOf("Ljava/lang/String;"),
+            instructions = listOf(
+                ImmutableInstruction21c(
+                    Opcode.CONST_STRING,
+                    1,
+                    ImmutableStringReference("ROUTING_TRAFFIC_RULES_INVALID"),
+                ),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+        assertFailsWith<PatchException> { injectTrafficRulesParserFailureBypass(method) }
     }
 }
