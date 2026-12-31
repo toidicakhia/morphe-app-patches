@@ -160,8 +160,8 @@ private fun insertRuleSearchUi() {
     // Search box rendered inside the "Custom rules" header row, between the
     // section title and the 3-dot overflow menu. Called from uv5.e() with its
     // RowScope and composer. Takes the remaining row weight so the box is long
-    // horizontally, and appendCompactHeight caps its height to 48dp for a slim
-    // vertical profile; the floating label is dropped (placeholder only).
+    // horizontally, with a 40dp minimum height and no floating label so the
+    // placeholder stays vertically centered and is never clipped.
     helperClass.addSyntheticStaticMethod(
         name = "t2sHeaderSearch",
         parameterTypes = listOf("Ll/xo4;", "Ll/fn0;"),
@@ -175,9 +175,11 @@ private fun insertRuleSearchUi() {
             const/4 v3, 0x1
             invoke-interface {p0, v1, v2, v3}, Ll/xo4;->b(Ll/jg3;FZ)Ll/jg3;
             move-result-object v1
-            invoke-static {v1}, $T2S_RULE_SEARCH_HELPER->appendCompactHeight(Ljava/lang/Object;)Ljava/lang/Object;
+            const/4 v2, 0x0
+            const/high16 v3, 0x42200000
+            const/4 v4, 0x1
+            invoke-static {v1, v2, v3, v4}, Ll/b25;->e(Ll/jg3;FFI)Ll/jg3;
             move-result-object v1
-            check-cast v1, Ll/jg3;
             invoke-static {v0, v1, p1}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
             return-void
         """.trimIndent(),
