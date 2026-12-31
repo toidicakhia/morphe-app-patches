@@ -39,7 +39,7 @@ val vtvgotvDisableAnalyticsPatch = patch(
     dependsOn(vtvgotvAnalyticsManifestPatch)
 
     execute {
-        // Every VTV analytics event funnels through Ls88;->a, which adds the
+        // Every VTV analytics event funnels through Lr88;->a, which adds the
         // device/session identifiers and forwards to Firebase Analytics.
         TrackingEventFingerprint.matchSingle().method.returnEarly()
 

@@ -54,7 +54,7 @@ Bộ patch này hiện có **395 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | 18 | **[TV360](PATCHES.md#tv360-comvietteltv360)** | `10` | `6.7.4` | [`com.viettel.tv360`](https://play.google.com/store/apps/details?id=com.viettel.tv360) |
 | 19 | **[TV360 SmartTV (Android TV)](PATCHES.md#tv360-smarttv-android-tv-comvietteltv360tv)** | `8` | `6.5` | [`com.viettel.tv360.tv`](https://play.google.com/store/apps/details?id=com.viettel.tv360.tv) |
 | 20 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
-| 21 | **[VTV Go for Smart TV (Android TV)](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `12.12.28` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
+| 21 | **[VTV Go for Smart TV (Android TV)](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `13.01.01` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
 | 22 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `12.12.27` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 23 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `31` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 24 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |

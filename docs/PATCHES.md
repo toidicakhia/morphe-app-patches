@@ -550,7 +550,7 @@
 
 ## <img src="../.github/assets/apps/vn.vtv.vtvgotv.png" alt="" width="24" height="24"> VTV Go for Smart TV (Android TV) (vn.vtv.vtvgotv)
 
-**Supported versions:** `12.12.28`
+**Supported versions:** `13.01.01`
 
 | Patch | Details |
 |---|---|

@@ -386,7 +386,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 ### VTV Go for Smart TV
 
-`vn.vtv.vtvgotv` · 12.12.28 · 10 cases
+`vn.vtv.vtvgotv` · 13.01.01 · 10 cases
 
 - [ ] **Block product ad banners** — Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected.
 - [ ] **Bypass client-side plan checks** — Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged.
