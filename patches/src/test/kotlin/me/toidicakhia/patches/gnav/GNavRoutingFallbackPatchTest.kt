@@ -88,9 +88,9 @@ class GNavRoutingFallbackPatchTest {
         assertEquals("Ljava/util/List;", RouteGatewayRequestFingerprint.readReturnType())
         assertEquals(
             listOf(
-                "Ly03;",
-                "Ly03;",
-                "Lzh8;",
+                "Lc23;",
+                "Lc23;",
+                "Lzj8;",
                 "Ljava/util/Set;",
                 "I",
                 "Ljava/lang/Double;",
@@ -115,9 +115,9 @@ class GNavRoutingFallbackPatchTest {
             instructions = listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
             registerCount = 29,
             paramTypes = listOf(
-                "Ly03;",
-                "Ly03;",
-                "Lzh8;",
+                "Lc23;",
+                "Lc23;",
+                "Lzj8;",
                 "Ljava/util/Set;",
                 "I",
                 "Ljava/lang/Double;",
@@ -154,6 +154,12 @@ class GNavRoutingFallbackPatchTest {
 
     @Test
     fun `injectOsrmFallbackOnUnauthorized catches 401 gateway error`() {
+        val disconnectRef = ImmutableMethodReference(
+            "Ljava/net/HttpURLConnection;",
+            "disconnect",
+            emptyList(),
+            "V",
+        )
         val method = mutableMethod(
             instructions = listOf(
                 ImmutableInstruction21c(
@@ -162,6 +168,8 @@ class GNavRoutingFallbackPatchTest {
                     ImmutableTypeReference("Ljava/lang/IllegalStateException;"),
                 ),
                 ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, zv4ARef),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, disconnectRef),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             ),
         )
@@ -172,6 +180,9 @@ class GNavRoutingFallbackPatchTest {
             method.implementation!!.instructions.count { it.opcode == Opcode.IF_EQZ } == 1,
         )
         assertTrue(method.implementation!!.instructions.any { it.opcode == Opcode.RETURN_OBJECT })
+        assertTrue(
+            "Ljava/net/HttpURLConnection;->disconnect()V" in method.references(),
+        )
     }
 
     @Test
@@ -294,7 +305,7 @@ class GNavRoutingFallbackPatchTest {
         val method = mutableMethod(
             instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
             registerCount = 28,
-            paramTypes = listOf("Lx76;", "Lzh8;"),
+            paramTypes = listOf("Ln96;", "Lzj8;"),
             returnType = "Z",
             isStatic = false,
         )
@@ -313,7 +324,7 @@ class GNavRoutingFallbackPatchTest {
         val staticMethod = mutableMethod(
             instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
             registerCount = 4,
-            paramTypes = listOf("Lx76;", "Lzh8;"),
+            paramTypes = listOf("Ln96;", "Lzj8;"),
             returnType = "Z",
             isStatic = true,
         )
@@ -321,7 +332,7 @@ class GNavRoutingFallbackPatchTest {
         val otherMethod = mutableMethod(
             instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
             registerCount = 4,
-            paramTypes = listOf("Ljava/lang/String;", "Lzh8;"),
+            paramTypes = listOf("Ljava/lang/String;", "Lzj8;"),
             returnType = "Z",
             isStatic = false,
         )

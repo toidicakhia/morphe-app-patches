@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import me.toidicakhia.patches.gnav.extractInvokeRegisters
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.referencesString
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
@@ -24,9 +25,9 @@ internal object RouteGatewayRequestFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Ljava/util/List;",
     parameters = listOf(
-        "Ly03;",
-        "Ly03;",
-        "Lzh8;",
+        "Lc23;",
+        "Lc23;",
+        "Lzj8;",
         "Ljava/util/Set;",
         "I",
         "Ljava/lang/Double;",
@@ -140,11 +141,15 @@ internal fun injectRouteRequestCapture(method: MutableMethod): Int {
                 "found ${implementation.registerCount}",
         )
     }
+    val originType = method.parameterTypes.getOrNull(0)?.toString()
+        ?: throw PatchException("Missing origin parameter in ${method.definingClass}->${method.name}")
+    val destinationType = method.parameterTypes.getOrNull(1)?.toString()
+        ?: throw PatchException("Missing destination parameter in ${method.definingClass}->${method.name}")
     val smali = """
-        iget-wide v0, p1, Ly03;->a:D
-        iget-wide v2, p1, Ly03;->b:D
-        iget-wide v4, p2, Ly03;->a:D
-        iget-wide v6, p2, Ly03;->b:D
+        iget-wide v0, p1, $originType->a:D
+        iget-wide v2, p1, $originType->b:D
+        iget-wide v4, p2, $destinationType->a:D
+        iget-wide v6, p2, $destinationType->b:D
         invoke-virtual {p3}, Ljava/lang/Enum;->name()Ljava/lang/String;
         move-result-object v8
         move/from16 v9, p5
@@ -162,14 +167,19 @@ internal fun injectOsrmFallbackWithoutSession(method: MutableMethod): Int {
     val insns = method.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     val target = findSignInRequiredTarget(insns)
+    val nullRegister = (insns[target] as? OneRegisterInstruction)?.registerA
+        ?: throw PatchException(
+            "Missing null-result register before ROUTING_SIGN_IN_REQUIRED in " +
+                "${method.definingClass}->${method.name}",
+        )
     method.replaceInstruction(target, "invoke-static {}, $FALLBACK_CLASS->fallbackOsrmRoute()Ljava/lang/Object;")
     val smali = """
-        move-result-object v0
-        if-eqz v0, :original_route_sign_in
-        check-cast v0, Ljava/util/List;
-        return-object v0
+        move-result-object v$nullRegister
+        if-eqz v$nullRegister, :original_route_sign_in
+        check-cast v$nullRegister, Ljava/util/List;
+        return-object v$nullRegister
         :original_route_sign_in
-        const/16 v16, 0x0
+        const/16 v$nullRegister, 0x0
     """.trimIndent()
     method.addInstructions(target + 1, smali)
     return 1
@@ -188,18 +198,37 @@ internal fun injectOsrmFallbackOnUnauthorized(method: MutableMethod): Int {
     val insns = method.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
     val target = findGatewayErrorTarget(insns)
+    val exceptionReg = (insns[target] as OneRegisterInstruction).registerA
+    val connectionReg = findDisconnectRegisterAfter(insns, target + 1)
     method.replaceInstruction(target, "invoke-static {}, $FALLBACK_CLASS->fallbackOsrmRoute()Ljava/lang/Object;")
     val smali = """
-        move-result-object v1
-        if-eqz v1, :error_path
-        check-cast v1, Ljava/util/List;
-        invoke-virtual {v4}, Ljava/net/HttpURLConnection;->disconnect()V
-        return-object v1
-        :error_path
-        new-instance v0, Ljava/lang/IllegalStateException;
+        move-result-object v$exceptionReg
+        if-eqz v$exceptionReg, :gnav_fallback_error
+        check-cast v$exceptionReg, Ljava/util/List;
+        invoke-virtual {v$connectionReg}, Ljava/net/HttpURLConnection;->disconnect()V
+        return-object v$exceptionReg
+        :gnav_fallback_error
+        new-instance v$exceptionReg, Ljava/lang/IllegalStateException;
     """.trimIndent()
     method.addInstructions(target + 1, smali)
     return 1
+}
+
+private fun findDisconnectRegisterAfter(insns: List<Instruction>, startIdx: Int): Int {
+    for (index in startIdx until insns.size) {
+        val insn = insns[index]
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        if (ref.definingClass == "Ljava/net/HttpURLConnection;" &&
+            ref.name == "disconnect" &&
+            ref.parameterTypes.isEmpty() &&
+            ref.returnType == "V"
+        ) {
+            val registers = extractInvokeRegisters(insn)
+            if (registers?.size == 1) return registers[0]
+        }
+    }
+    throw PatchException("Missing HttpURLConnection.disconnect call after gateway error throw")
 }
 
 /**
@@ -215,9 +244,10 @@ internal fun injectFallbackValidationBypass(method: MutableMethod): Int {
     if (AccessFlags.STATIC.isSet(method.accessFlags)) {
         throw PatchException("Expected instance traffic validation method ${method.definingClass}->${method.name}")
     }
-    if (method.parameterTypes.firstOrNull()?.toString() != "Lx76;") {
+    val routeParameter = method.parameterTypes.firstOrNull()?.toString()
+    if (routeParameter == null || !routeParameter.startsWith("L") || routeParameter == "Ljava/lang/String;") {
         throw PatchException(
-            "Expected route parameter Lx76; in ${method.definingClass}->${method.name}",
+            "Expected object route parameter in ${method.definingClass}->${method.name}, found $routeParameter",
         )
     }
     if (implementation.registerCount < 1) {

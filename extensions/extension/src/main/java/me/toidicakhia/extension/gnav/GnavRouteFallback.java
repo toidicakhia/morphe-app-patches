@@ -49,7 +49,7 @@ public final class GnavRouteFallback {
     private static final String PRIMARY_OSRM_HOST = "https://routing.openstreetmap.de";
     private static final String SECONDARY_OSRM_HOST = "https://router.project-osrm.org";
     private static final String CAR_PATH = "/routed-car";
-    private static final String USER_AGENT = "GNavigation/3.2 (Android)";
+    private static final String USER_AGENT = "GNavigation/3.3 (Android)";
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 12000;
 
@@ -162,14 +162,16 @@ public final class GnavRouteFallback {
     }
 
     /**
-     * Parses an OSRM payload with G Navigation's own OSRM parser ({@code hm8.V(String)}).
+     * Parses an OSRM payload with G Navigation's own OSRM parser ({@code ty.h0(String, String)}).
+     * The second argument is an optional driving-side override; the app itself passes
+     * {@code null} when parsing a GNAV response that already carries its own driving side.
      * Returns the parsed route list, or {@code null} if parsing failed.
      */
     private static Object parseOsrmRoute(String body) {
         try {
-            Class<?> parser = Reflect.loadClass("hm8");
-            ReflectMethod method = Reflect.findMethod(parser, "V", String.class);
-            return method != null ? method.invokeStatic(body) : null;
+            Class<?> parser = Reflect.loadClass("ty");
+            ReflectMethod method = Reflect.findMethod(parser, "h0", String.class, String.class);
+            return method != null ? method.invokeStatic(body, (Object) null) : null;
         } catch (Throwable ignored) {
             return null;
         }
