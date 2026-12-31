@@ -115,21 +115,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch. **BLOCKED (guest mode only renders a login prompt; no TDTU student account to verify schedule/exam data, per-widget settings, or live preview):** 5 widget providers (Agenda/Month/Today/Week/Countdown) are registered in the patched manifest and "TDTU Agenda" was pinned from TDTU Patches → "Thêm widget" onto the emulator-5570 launcher (dumpsys appwidget bound widget id=2, provider `TdtuWidgetProvider$Agenda`), where it renders "Đăng nhập TDTU Student để xem lịch"; live schedule content requires TDTU login.
 - [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI. **BLOCKED (live schedule hero and barcode/QR Student ID wallet pass require a TDTU student login, so only the guest M3E shell and settings could be verified):** the patched build cold-starts into M3E UI in guest mode with floating pill nav, FAB menu, expressive hero card "Khách tham quan"/"Đang ở chế độ khách", palette picker (TDTU Expressive selected, Dynamic You, Xanh thảo mộc, Tím hoàng hôn), Hệ thống/Tối/Sáng theme, Tiếng Việt/English, Chuyển động Expressive toggle, and a one-tap switch to Classic Flutter UI plus an in-app M3E chip to return; Student ID pass and live schedule data could not be verified without TDTU credentials.
 
-### VTV Go for Smart TV
-
-`vn.vtv.vtvgotv` · 13.01.01 · 10 cases
-
-- [ ] **Block product ad banners** — Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected.
-- [ ] **Bypass client-side plan checks** — Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged.
-- [ ] **Bypass forced updates** — Prevents the remote force-update check from showing soft or blocking update screens.
-- [ ] **Disable analytics / telemetry** — Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove video ads** — Removes the startup video ad and in-player pre-roll/mid-roll ads.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.
-- [ ] **Unlock 1080p quality** — Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap.
-
 ### VTVGo
 
 `vn.vtv.vtvgo` · 13.01.01 · 14 cases
