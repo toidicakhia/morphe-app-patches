@@ -332,6 +332,37 @@ class LocketCustomWidgetTest {
     }
 
     @Test
+    void bottomRowRespectsBothBounds() {
+        assertEquals(1.2f, LocketCustomWidget.overlayScale(200, 60, 300, 90), .001f);
+        assertEquals(1.05f, LocketCustomWidget.overlayScale(200, 60, 210, 90), .001f);
+        assertEquals(1f, LocketCustomWidget.overlayScale(200, 60, 300, 60), .001f);
+        assertEquals(1f, LocketCustomWidget.overlayScale(0, 0, 300, 90), .001f);
+    }
+
+    @Test
+    void longTimestampScalesWithoutEnlargingShortLabels() {
+        assertEquals(1f, LocketWidgetTimestamp.fitScale(110, 300), .001f);
+        assertEquals(.75f, LocketWidgetTimestamp.fitScale(400, 300), .001f);
+        assertEquals("Caption. 2 Jan 2026, 00:30",
+                LocketWidgetTimestamp.withTimestamp("Caption", "2 Jan 2026, 00:30"));
+    }
+
+    @Test
+    void hiddenTimePreservesExactModeAndDescription() {
+        LocketSettings.markCustomWidgetPatchApplied();
+        long timestamp = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();
+        assertEquals("3h ago", formatTimestamp(timestamp, timestamp + 10_800_000L, "UTC"));
+        prefs.edit().putBoolean("locket_extra_widget_hide_timestamp", true).apply();
+        assertNull(formatTimestamp(timestamp, timestamp, "UTC"));
+        prefs.edit().putBoolean(LocketSettings.WIDGET_EXACT_TIMESTAMP.key(), true).apply();
+        String hidden = formatTimestamp(timestamp, timestamp, "UTC");
+        assertNull(hidden);
+        assertEquals("Sender. Caption", LocketWidgetTimestamp.withTimestamp("Sender. Caption", hidden));
+        prefs.edit().putBoolean("locket_extra_widget_hide_timestamp", false).apply();
+        assertEquals("2 Jan 2026, 00:30", formatTimestamp(timestamp, timestamp, "UTC"));
+    }
+
+    @Test
     void widgetTimestampRequiresAnActivePatchAndValidPostTime() {
         long now = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();
         assertNull(formatTimestamp(now, now, "UTC"));
