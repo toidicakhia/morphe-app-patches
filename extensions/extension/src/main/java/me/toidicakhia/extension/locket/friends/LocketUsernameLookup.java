@@ -85,6 +85,9 @@ public final class LocketUsernameLookup {
         return thread;
     });
     private static final AtomicBoolean APPCHECK_PROBE_STARTED = new AtomicBoolean(false);
+    private static final AtomicBoolean FIREBASE_NOT_READY_LOGGED = new AtomicBoolean(false);
+    private static final AtomicBoolean FIREBASE_MISSING_LOGGED = new AtomicBoolean(false);
+    private static final AtomicBoolean FIREBASE_NO_USER_LOGGED = new AtomicBoolean(false);
 
     private static volatile int appCheckState;
 
@@ -611,6 +614,9 @@ public final class LocketUsernameLookup {
                         LocketLogger.d(TAG, "Warmed Firebase ID token cache");
                         return;
                     }
+                    if (attempt + 1 >= 15) {
+                        break;
+                    }
                     // 🐉 username-lookup-df2ef3
                     try {
                         Thread.sleep(2000);
@@ -713,7 +719,9 @@ public final class LocketUsernameLookup {
             ReflectField userField = Reflect.declaredField(auth, "f");
             Object user = userField.get(instance);
             if (user == null) {
-                LocketLogger.d(TAG, "No current Firebase user for fetchUserV2");
+                if (FIREBASE_NO_USER_LOGGED.compareAndSet(false, true)) {
+                    LocketLogger.d(TAG, "No current Firebase user for fetchUserV2");
+                }
                 return null;
             }
 
@@ -738,14 +746,67 @@ public final class LocketUsernameLookup {
                     token = value == null ? null : String.valueOf(value);
                 }
             }
-            return token == null || token.isEmpty() ? null : new AuthTokenEntry(uid, token, System.nanoTime());
+            if (token == null || token.isEmpty()) {
+                return null;
+            }
+            FIREBASE_NOT_READY_LOGGED.set(false);
+            FIREBASE_MISSING_LOGGED.set(false);
+            FIREBASE_NO_USER_LOGGED.set(false);
+            return new AuthTokenEntry(uid, token, System.nanoTime());
         } catch (IllegalStateException notReady) {
-
-            LocketLogger.d(TAG, "Firebase not ready yet: " + notReady.getMessage());
+            logFirebaseNotReady(notReady);
             return null;
         } catch (Throwable error) {
-            LocketLogger.w(TAG, "Failed to obtain Firebase auth token", error);
+            Throwable cause = Reflect.unwrap(error);
+            if (isFirebaseNotReady(cause)) {
+                logFirebaseNotReady(cause);
+                return null;
+            }
+            if (isFirebaseMissing(cause)) {
+                if (FIREBASE_MISSING_LOGGED.compareAndSet(false, true)) {
+                    LocketLogger.d(TAG, "Firebase Auth unavailable: " + cause);
+                }
+                return null;
+            }
+            LocketLogger.w(TAG, "Failed to obtain Firebase auth token", cause);
             return null;
+        }
+    }
+
+    /** FirebaseApp initializes lazily; a thrown or wrapped IllegalStateException just means it is not ready yet. */
+    static boolean isFirebaseNotReady(Throwable error) {
+        Throwable current = error;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof IllegalStateException) {
+                return true;
+            }
+            String message = current.getMessage();
+            if (message != null
+                    && (message.contains("FirebaseApp is not initialized")
+                            || message.contains("FirebaseApp.initializeApp"))) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    /** Firebase Auth can be absent from stripped or clone builds. */
+    static boolean isFirebaseMissing(Throwable error) {
+        Throwable current = error;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof ClassNotFoundException || current instanceof NoClassDefFoundError) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    private static void logFirebaseNotReady(Throwable error) {
+        if (FIREBASE_NOT_READY_LOGGED.compareAndSet(false, true)) {
+            String detail = error.getMessage();
+            LocketLogger.d(TAG, "Firebase not ready yet: " + (detail == null ? error : detail));
         }
     }
 
@@ -890,25 +951,29 @@ public final class LocketUsernameLookup {
             int status = connection.getResponseCode();
             InputStream input = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             String text = input == null ? "" : read(input);
-            JSONObject json;
-            if (text.isEmpty()
-                    && (status == HttpURLConnection.HTTP_UNAUTHORIZED || status == HttpURLConnection.HTTP_FORBIDDEN)) {
-                json = new JSONObject();
-            } else {
-                try {
-                    json = new JSONObject(text);
-                } catch (Exception parseError) {
-                    if (status == HttpURLConnection.HTTP_UNAUTHORIZED || status == HttpURLConnection.HTTP_FORBIDDEN) {
-                        json = new JSONObject();
-                    } else {
-                        throw parseError;
-                    }
-                }
-            }
-            return new HttpJsonResponse(status, json);
+            return new HttpJsonResponse(status, parseJsonBody(status, text));
         } finally {
             connection.disconnect();
         }
+    }
+
+    /**
+     * Cloudflare/captive-portal pages and other non-JSON error bodies should not
+     * abort a callable fallback with a JSONException; callers treat an empty
+     * object as missing {@code result} and fall back gracefully.
+     */
+    static JSONObject parseJsonBody(int httpStatus, String text) {
+        if (text != null && !text.trim().isEmpty()) {
+            try {
+                return new JSONObject(text);
+            } catch (Exception parseError) {
+                LocketLogger.d(
+                        TAG,
+                        "Ignoring non-JSON HTTP " + httpStatus + " response (" + text.length() + " chars)");
+                return new JSONObject();
+            }
+        }
+        return new JSONObject();
     }
 
     private static String read(InputStream input) throws Exception {

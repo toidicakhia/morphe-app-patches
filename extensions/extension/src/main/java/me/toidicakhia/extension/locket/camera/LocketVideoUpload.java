@@ -302,7 +302,8 @@ public final class LocketVideoUpload {
                     deleteQuietly(transcodePoster);
                 }
                 if (!rawVideo.isFile() || rawVideo.length() <= 0L || rawVideo.length() > MAX_UPLOAD_BYTES) {
-                    throw new IllegalStateException("Video could not be prepared for upload");
+                    throw new IllegalStateException(
+                            "Video could not be prepared for upload (" + rawVideo.length() + " bytes)");
                 }
                 if (transcodeStillRunning) {
                     copyFile(rawVideo, pendingVideo);
@@ -601,7 +602,12 @@ public final class LocketVideoUpload {
         Object value = resumed[0];
         if (value != null && !"kotlin.Unit".equals(value.getClass().getName())) {
             cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
-            LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
+            Throwable transcodeError = transcodeFailureCause(value);
+            if (transcodeError != null) {
+                LocketLogger.w(TAG, "Gallery video transcode failed: " + value, transcodeError);
+            } else {
+                LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
+            }
             return session.trimApplied.get() && isUsableOutput(session.output, session.poster, durationMs, targetSize)
                     ? TranscodeOutcome.SUCCEEDED
                     : TranscodeOutcome.FAILED;
@@ -612,6 +618,38 @@ public final class LocketVideoUpload {
             LocketLogger.i(TAG, "Transcode finished: " + session.output.length() + " bytes");
         }
         return ok ? TranscodeOutcome.SUCCEEDED : TranscodeOutcome.FAILED;
+    }
+
+    /**
+     * Kotlin wraps a suspend failure in {@code kotlin.Result$Failure(exception)};
+     * Media3's ExportException cause chain (codec/GL/HDR errors) is only useful
+     * in the log when the wrapped Throwable is logged instead of its wrapper
+     * {@code toString()} (which just prints "Failure(<obfuscated>: ...)").
+     */
+    static Throwable transcodeFailureCause(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Throwable) {
+            return (Throwable) value;
+        }
+        try {
+            Class<?> type = value.getClass();
+            while (type != null && type != Object.class) {
+                for (ReflectField field : Reflect.declaredFields(type)) {
+                    if (field.isStatic() || !Throwable.class.isAssignableFrom(field.getType())) {
+                        continue;
+                    }
+                    Object fieldValue = field.get(value);
+                    if (fieldValue instanceof Throwable) {
+                        return (Throwable) fieldValue;
+                    }
+                }
+                type = type.getSuperclass();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static boolean isUsableOutput(File output, File poster, long durationMs, int targetSize) {
