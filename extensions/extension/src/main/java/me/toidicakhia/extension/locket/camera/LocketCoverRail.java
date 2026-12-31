@@ -65,7 +65,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketCoverRail {
     private static final String TAG = "LocketCoverRail";
     private static final String CONTAINER_TAG = "locket_cover_rail";
-    private static final float TOUCH_TARGET_DP = 48f;
+    private static final float TOUCH_TARGET_DP = 52f;
     private static final long POSITION_POLL_MS = 80L;
     private static final long IDLE_POLL_MS = 500L;
     private static final int FIND_BY_CLASS_BUDGET = 300;
@@ -1957,14 +1957,14 @@ public final class LocketCoverRail {
             // in the same slots.
             int railCentreX = previewRect.right + Math.max(0, decor.getWidth() - previewRect.right) / 2;
             // Spread the three rail slots evenly over the preview
-            // height (21% / 50% / 79%), clamped so the 48dp buttons
+            // height (15% / 50% / 85%), clamped so the outer buttons
             // stay fully inside the preview on short cover screens
             // instead of bunching up in the middle.
             int previewHeight = previewRect.height();
             int halfTarget = target / 2;
-            int topOffset = Math.max(halfTarget, Math.min(Math.round(previewHeight * 0.21f), previewHeight / 2));
+            int topOffset = Math.max(halfTarget, Math.min(Math.round(previewHeight * 0.15f), previewHeight / 2));
             int bottomOffset = Math.max(previewHeight / 2,
-                    Math.min(Math.round(previewHeight * 0.79f), previewHeight - halfTarget));
+                    Math.min(previewHeight - topOffset, previewHeight - halfTarget));
             int topCentreY = previewRect.top + topOffset;
             int middleCentreY = (previewRect.top + previewRect.bottom) / 2;
             int bottomCentreY = previewRect.top + bottomOffset;
@@ -2015,15 +2015,14 @@ public final class LocketCoverRail {
             place(views.closeButton, railCentreX - target / 2, topCentreY - target / 2);
             place(views.captionsButton, railCentreX - target / 2, bottomCentreY - target / 2);
             // Upstream Split Studio shutter size:
-            // clamp(min(railWidth * 0.85, cameraWidth * 0.28), 56, 82)
+            // clamp(min(railWidth * 0.85, cameraWidth * 0.28) + 4, 60, 86)
             // where railWidth = clamp(round(appWidth * 0.235), 84, 102).
             // It grows with the viewfinder, so a larger cover preview
-            // gets the bolder 72dp thumb shutter of the design instead
-            // of the 56dp floor.
+            // gets a larger shutter instead of the 60dp minimum.
             float appWidthDp = decor.getWidth() / density;
             float railWidthDp = Math.max(84f, Math.min(102f, Math.round(appWidthDp * 0.235f)));
             float previewWidthDp = previewRect.width() / density;
-            float shutterDp = Math.max(56f, Math.min(82f, Math.min(railWidthDp * 0.85f, previewWidthDp * 0.28f)));
+            float shutterDp = Math.max(60f, Math.min(86f, Math.min(railWidthDp * 0.85f, previewWidthDp * 0.28f) + 4f));
             int shutterSize = Math.round(shutterDp * density);
             FrameLayout.LayoutParams shutterParams = (FrameLayout.LayoutParams) views.shutterButton.getLayoutParams();
             if (shutterParams.width != shutterSize || shutterParams.height != shutterSize) {

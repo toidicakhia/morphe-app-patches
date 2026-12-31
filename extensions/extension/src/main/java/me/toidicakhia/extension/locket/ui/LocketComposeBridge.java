@@ -35,6 +35,7 @@ import java.lang.reflect.Modifier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -1460,6 +1461,10 @@ public final class LocketComposeBridge {
             action.run();
         } catch (Throwable error) {
             safeLogWarning("Compose click action threw", error);
+            Activity activity = getTrackedActivity();
+            if (activity != null) {
+                LocketUiKit.toast(activity, LocketStrings.t("locket.action_failed"));
+            }
         }
         return unitResult;
     }

@@ -497,18 +497,20 @@ public final class LocketQuickActionPill {
             final boolean allowClicks = !isZooming;
 
             LocketHistoryMoment current = resolveCurrentHistoryMoment(ao7Instance);
-            boolean showExport = LocketHistoryAnimationExporter.canExport(current);
-            boolean showMetadata = current != null;
+            boolean showExport =
+                    LocketSettings.PILL_SHOW_EXPORT.get() && LocketHistoryAnimationExporter.canExport(current);
+            boolean showMetadata = LocketSettings.PILL_SHOW_METADATA.get() && current != null;
             boolean isOwn = current == null || current.isOwn || current.authorUid.isEmpty();
             boolean searchBookmarksActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
-            boolean showGhostView =
-                    LocketSettings.GHOST_LOCKETS.isActive() && LocketSettings.GHOST_SHOW_MARK_ICON.get();
+            boolean showShuffle = searchBookmarksActive && LocketSettings.PILL_SHOW_SHUFFLE.get();
+            boolean showGhostView = LocketSettings.GHOST_LOCKETS.isActive()
+                    && LocketSettings.GHOST_SHOW_MARK_ICON.get() && LocketSettings.PILL_SHOW_GHOST_VIEW.get();
 
             int mask = computeVisibleButtons(true, searchBookmarksActive, LocketSettings.PILL_SHOW_BOOKMARK.get(),
                     LocketSettings.PILL_SHOW_SEARCH.get(),
                     LocketSettings.VIP_AUTO_SAVE.isApplied() && !LocketSettings.isPaused(),
                     LocketSettings.PILL_SHOW_VIP.get(), isOwn, showGhostView);
-            if (mask == 0 && !showExport && !showMetadata && !searchBookmarksActive) {
+            if (mask == 0 && !showExport && !showMetadata && !showShuffle) {
                 return;
             }
 
@@ -542,7 +544,7 @@ public final class LocketQuickActionPill {
             boolean showGhost = (mask & MASK_GHOST_VIEW) != 0;
 
             int visibleCount = Integer.bitCount(mask) + (showExport ? 1 : 0) + (showMetadata ? 1 : 0)
-                    + (searchBookmarksActive ? 1 : 0);
+                    + (showShuffle ? 1 : 0);
             float[] offsets = computeButtonCenterOffsetsDp(true, visibleCount);
             float capsuleW = computeCapsuleWidthDp(true, visibleCount);
 
@@ -553,7 +555,7 @@ public final class LocketQuickActionPill {
             final float ghostDx = showGhost ? offsets[slot++] : 0f;
             final float exportDx = showExport ? offsets[slot++] : 0f;
             final float metadataDx = showMetadata ? offsets[slot++] : 0f;
-            final float shuffleDx = searchBookmarksActive ? offsets[slot] : 0f;
+            final float shuffleDx = showShuffle ? offsets[slot] : 0f;
 
             LocketHistoryBridge.FilterState filter = LocketHistoryBridge.getFilter();
             boolean bmMode = searchBookmarksActive && filter != null && filter.bookmarkedOnly;
@@ -716,7 +718,7 @@ public final class LocketQuickActionPill {
             });
 
             LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_SHUFFLE, () -> {
-                if (searchBookmarksActive) {
+                if (showShuffle) {
                     emitIconButton(composer, boxScope, shuffleDx, btnTopDp, HISTORY_BUTTON_TOUCH_DP,
                             LocketStrings.t("locket.random_memory_shuffle"), allowClicks, null, () -> {
                                 if (!isZooming && !resolveIsZooming(ao7Instance)

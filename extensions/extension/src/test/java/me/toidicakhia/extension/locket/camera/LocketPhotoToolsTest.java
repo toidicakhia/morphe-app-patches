@@ -49,6 +49,18 @@ class LocketPhotoToolsTest {
     }
 
     @Test
+    void editButtonFollowsTheHeaderWhenShortScreensShrinkThePhoto() {
+        assertEquals(56, LocketReviewButtons.headerAbovePhotoDp(1080, 1080));
+        assertEquals(32, LocketReviewButtons.headerAbovePhotoDp(960, 1080));
+    }
+
+    @Test
+    void restoredReviewUsesTheHeaderEvenWithoutALivePreview() {
+        assertEquals(36, LocketReviewButtons.headerBelowStatusBarDp(1080, 2374));
+        assertEquals(23, LocketReviewButtons.headerBelowStatusBarDp(1080, 1201));
+    }
+
+    @Test
     void photoFollowsTheFingerAtAnyAngle() {
         LocketCropMath math = new LocketCropMath(1000, 1500);
         math.zoomBy(3f);
