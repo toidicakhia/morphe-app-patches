@@ -13,7 +13,7 @@ import kotlin.test.assertFailsWith
 
 class VtvgotvPatchesTest {
     @Test
-    fun `compatibility targets VTV Go for Smart TV 12_12_28 APKM bundles`() {
+    fun `compatibility targets VTV Go for Smart TV 13_01_01 APKM bundles`() {
         val compat = VTVGOTV_COMPATIBILITY
 
         assertEquals("VTV Go for Smart TV", compat.name)
@@ -25,8 +25,8 @@ class VtvgotvPatchesTest {
             setOf("651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"),
             compat.signatures,
         )
-        assertEquals(listOf("12.12.28"), compat.targets.map { it.version })
-        assertTrue(assertNotNull(compat.targets.single().versionCodes).values.contains(260945))
+        assertEquals(listOf("13.01.01"), compat.targets.map { it.version })
+        assertTrue(assertNotNull(compat.targets.single().versionCodes).values.contains(270101))
         assertEquals(23, compat.targets.single().minSdk)
     }
 

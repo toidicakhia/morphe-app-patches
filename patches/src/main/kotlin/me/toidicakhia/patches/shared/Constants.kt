@@ -188,13 +188,13 @@ object Constants {
         ),
     )
 
-    // VTV Go for Smart TV 12.12.28 (version code 260945), distributed as APKM
+    // VTV Go for Smart TV 13.01.01 (version code 270101), distributed as APKM
     // bundles with base APK + ABI/density splits. The universal Android 6.0+
-    // (minSdk 23), arm64 Android 10+ (minSdk 29) and universal Android 12L+
-    // (minSdk 32) variants share byte-identical DEX files (classes.dex
-    // aae1ef13d5f75f4ba32483465dc1b15899a9fabb24fc3b4ae813bf276be9db02,
-    // classes2.dex 67142d31046dd75a42623176c9fa812f4e9b9d22aedeb4e617e9cbb1ac09ffcd,
-    // classes3.dex aefeaa23d7f5ff23200e9b0a2b1e738db28eabd458df3fd326533870eed304d4).
+    // (minSdk 23), Play TV armeabi-v7a Android 10+ (minSdk 29) and arm64
+    // Android 12L+ (minSdk 32) variants share byte-identical DEX files
+    // (classes.dex f9eeae203f8e52aa9460ee2b81b6ea8905af73c0668fd7a13d974ccfab37ee7d,
+    // classes2.dex 768bf642e57db5ab0839fbd16fa8121edf61fa76f8eb68860b7c7b11ae4f74a1,
+    // classes3.dex 7fe8df6db00b7a9faaca13873d8f4965914a0c94d5d488e3c00f04786d94c410).
     // Fingerprints were verified against all three base APKs; the signing
     // certificate is the same one used by VTVGo. Like Universal Copy's APKM
     // entry, minSdk is pinned to the lowest bundle (universal Android 6.0+) so
@@ -210,8 +210,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.28",
-                versionCode = 260945,
+                version = "13.01.01",
+                versionCode = 270101,
                 minSdk = 23,
             ),
         ),
