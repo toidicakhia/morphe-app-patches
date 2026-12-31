@@ -9228,7 +9228,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9286,7 +9286,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9344,7 +9344,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9402,7 +9402,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9485,7 +9485,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9543,7 +9543,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9601,7 +9601,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
@@ -9650,7 +9650,7 @@
           "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
             "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
