@@ -17,7 +17,7 @@ import me.toidicakhia.patches.shared.Constants.VTVGOTV_COMPATIBILITY
  *
  * The picker model (Lmn8;) marks a row as premium by storing the required
  * plan IDs in its lockedContentIds list; Lmn8.a() reports whether the row is
- * locked. The selection handler (tw5) and the auto-fallback (py5) both consult
+ * locked. The selection handler (vw5) and the auto-fallback (ry5) both consult
  * a(), so making it return false clears the lock label and lets the choice
  * apply. On low-RAM devices the player engine additionally forces a 1280x720
  * video-track cap in its constructor; those two boolean checks are also
