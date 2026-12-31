@@ -467,7 +467,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 - [x] **Block installed-app list upload** — Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022.
 - [ ] **Block Wi-Fi password upload** — Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.
-- [x] **Bypass signature check** — Skips the signature check that closes the repacked app on startup.
+- [x] **Bypass signature check** — Skips the signature check that closes the repacked app on startup and feeds the native request crypto the original signing certificate so Wi-Fi hotspot key queries keep working in re-signed builds.
 - [ ] **Bypass SSL pinning** — Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.
 - [x] **Disable ad SDK components** — Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.
 - [x] **Disable analytics / telemetry** — Disables the app's analytics agent and Firebase data collection.
