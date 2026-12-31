@@ -1191,6 +1191,89 @@ internal object LocketChatViewModelInitFingerprint : Fingerprint(
 )
 
 /**
+ * Direct (1:1) chat ViewModel constructor in 2.6.2 (`Ltf4.<init>`). Takes the direct
+ * command repo (`Lq8;`), session uid (`String`), peer uid (`String`), conversation id
+ * (`String`), reactions repo (`Lehc;`), optional pending command (`Lve4;`) and defaults mask.
+ * Fields: `b:Lq8;` repo, `c:String` own uid, `d:String` peer uid, `e:String` conversation id.
+ */
+internal object LocketDirectChatViewModelInitFingerprint : Fingerprint(
+    definingClass = "Ltf4;",
+    name = "<init>",
+    parameters = listOf(
+        "Lq8;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lehc;",
+        "Lve4;",
+        "I",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+/** Direct (1:1) chat ViewModel `onCleared()` override in 2.6.2 (`Ltf4.d()V`). */
+internal object LocketDirectChatViewModelClearedFingerprint : Fingerprint(
+    definingClass = "Ltf4;",
+    name = "d",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Direct (1:1) chat READ receipt flow collector in 2.6.2 (`Lv8.a(Lxg4;Lem3;)Ljava/lang/Object;`).
+ * Reads `v8.b:Ltf4;` (chat ViewModel) and `v8.c:Ljava/lang/String;` (conversation id), builds
+ * `Lih4;` with kind `cf4.i` (READ) and calls `Lq8;.c(Lih4;Lem3;)`.
+ */
+internal object LocketDirectChatReadReceiptFingerprint : Fingerprint(
+    definingClass = "Lv8;",
+    name = "a",
+    parameters = listOf("Lxg4;", "Lem3;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/** Direct (1:1) chat conversation composable in 2.6.2 (`Lkj4.a(Ltf4; ...)`). */
+internal object LocketDirectConversationComposedFingerprint : Fingerprint(
+    definingClass = "Lkj4;",
+    name = "a",
+    parameters = listOf(
+        "Ltf4;", "Ljava/lang/String;", "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;",
+        "Lkotlin/jvm/functions/Function1;", "Ljava/lang/String;", "Ljava/lang/String;",
+        "Lkotlin/jvm/functions/Function1;", "Z", "Ldc3;", "Z", "Z", "Z", "Ldc3;",
+        "Ljava/lang/String;", "Z", "Z", "Z", "Lso6;", "I",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)
+
+/** Group chat conversation composable in 2.6.2 (`Ld97.a(Ld87; ...)`). */
+internal object LocketGroupConversationComposedFingerprint : Fingerprint(
+    definingClass = "Ld97;",
+    name = "a",
+    parameters = listOf(
+        "Ld87;", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function1;",
+        "Lkotlin/jvm/functions/Function1;", "Ljava/lang/String;", "Lso6;", "I",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)
+
+/**
+ * Navigation state updater in 2.6.2 (`Lhk.j(Z)V`), called after any push/pop/tab change.
+ * Reads the current route from `hk.j:Lnk;` via `Lnk.c()Le7;`: a conversation screen is
+ * `Ld7;` wrapping `Lqpe;` (direct) or `Lspe;` (group).
+ */
+internal object LocketNavigationRouteChangedFingerprint : Fingerprint(
+    definingClass = "Lhk;",
+    name = "j",
+    parameters = listOf("Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
  * History feed model constructor in 2.5.2 (`Lhq7.<init>(List<Lqi7>)V`).
  * Stores the ordered feed items and validates unique `Lqi7.a()` keys (throws
  * `"Failed requirement."` on duplicate keys).
