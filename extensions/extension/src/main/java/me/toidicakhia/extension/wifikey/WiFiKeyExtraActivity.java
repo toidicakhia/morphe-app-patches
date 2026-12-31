@@ -115,8 +115,8 @@ public final class WiFiKeyExtraActivity extends Activity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
                 android.graphics.Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout());
-                top = bars.top;
-                bottom = bars.bottom;
+                top = Math.max(bars.top, cutout.top);
+                bottom = Math.max(bars.bottom, cutout.bottom);
                 left = Math.max(bars.left, cutout.left);
                 right = Math.max(bars.right, cutout.right);
             } else {
@@ -158,7 +158,10 @@ public final class WiFiKeyExtraActivity extends Activity {
                 return;
             }
             window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
+            // Dark navigation icons only exist from API 26; keep the stock
+            // black navigation bar on older releases so the icons stay visible.
+            window.setNavigationBarColor(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? Color.TRANSPARENT : Color.BLACK);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.setNavigationBarContrastEnforced(false);
             }
@@ -167,10 +170,13 @@ public final class WiFiKeyExtraActivity extends Activity {
             } else {
                 View decor = window.getDecorView();
                 if (decor != null) {
-                    decor.setSystemUiVisibility(decor.getSystemUiVisibility()
+                    int flags = decor.getSystemUiVisibility()
                             | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags |= View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                    }
+                    decor.setSystemUiVisibility(flags);
                 }
             }
         } catch (Throwable ignored) {
@@ -327,18 +333,18 @@ public final class WiFiKeyExtraActivity extends Activity {
         Row row = createRow(parent, label, summary);
 
         CheckBox checkBox = new CheckBox(this);
-        checkBox.setClickable(false);
-        checkBox.setFocusable(false);
+        checkBox.setContentDescription(label);
+        checkBox.setClickable(true);
+        checkBox.setFocusable(true);
         checkBox.setChecked(setting.get());
+        checkBox.setOnCheckedChangeListener((button, checked) ->
+                setting.set(this, checked));
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(dp(32), dp(32));
         boxParams.setMarginStart(dp(16));
         row.container.addView(checkBox, boxParams);
 
-        row.container.setOnClickListener(v -> {
-            boolean next = !checkBox.isChecked();
-            checkBox.setChecked(next);
-            setting.set(this, next);
-        });
+        row.container.setFocusable(false);
+        row.container.setOnClickListener(v -> checkBox.toggle());
         toggleRows.add(new ToggleRow(setting, checkBox));
     }
 
