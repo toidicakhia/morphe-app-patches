@@ -155,7 +155,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting BYPASS_RECAPTCHA = new FeatureBoolSetting("locket_extra_bypass_recaptcha",
                     true, LocketPreferences.PROVIDER, "bypassRecaptcha")
             .desc(
-                    "Skips client-side reCAPTCHA on supported account and social actions. Applies after restart; server checks may still apply.", "locket.skips_client_side_recaptcha_on_supported_account_and_social");
+                    "Skips client-side reCAPTCHA on supported account and social actions (friend requests keep reCAPTCHA). Applies after restart; server checks may still apply.", "locket.skips_client_side_recaptcha_on_supported_account_and_social");
     public static final FeatureBoolSetting CAMERA_BRIGHTNESS_BOOST = new FeatureBoolSetting(
                     "locket_extra_camera_brightness_boost", false, LocketPreferences.PROVIDER, "cameraBrightnessBoost")
             .desc("Sets screen brightness while composing in the camera, then restores it on exit. Takes effect immediately.", "locket.camera_brightness_boost_description");
