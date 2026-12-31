@@ -18,6 +18,7 @@
  */
 package me.toidicakhia.extension.shared.reflect;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -72,6 +73,18 @@ public final class ReflectMethod {
         return method.getModifiers();
     }
 
+    public boolean isPublic() {
+        return java.lang.reflect.Modifier.isPublic(getModifiers());
+    }
+
+    public boolean isPrivate() {
+        return java.lang.reflect.Modifier.isPrivate(getModifiers());
+    }
+
+    public boolean isProtected() {
+        return java.lang.reflect.Modifier.isProtected(getModifiers());
+    }
+
     public boolean isSynthetic() {
         return method.isSynthetic();
     }
@@ -86,6 +99,10 @@ public final class ReflectMethod {
 
     public boolean isDefault() {
         return method.isDefault();
+    }
+
+    public boolean isAnnotationPresent(Class<? extends Annotation> annotationClass) {
+        return method.isAnnotationPresent(annotationClass);
     }
 
     public boolean matches(String name, int parameterCount) {

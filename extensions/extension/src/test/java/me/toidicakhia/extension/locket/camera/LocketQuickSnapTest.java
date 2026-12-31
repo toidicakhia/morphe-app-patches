@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,6 +37,9 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectionException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -222,8 +224,7 @@ class LocketQuickSnapTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cached.set(null, prefs);
         LocketSettings.markQuickSnapPatchApplied();
         LocketSettings.QUICK_SNAP.set(prefs, true);
@@ -239,8 +240,7 @@ class LocketQuickSnapTest {
     void tearDown() throws Exception {
         LocketQuickSnap.resetForTest();
         LocketSettings.unmarkApplied("quickSnap");
-        Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cached.set(null, null);
     }
 

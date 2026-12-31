@@ -28,8 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -38,6 +36,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketVideoCropTest {
 
@@ -185,25 +186,20 @@ class LocketVideoCropTest {
     }
 
     private static void stageTestPlan(int videoBps, int audioBps) throws Exception {
-        Class<?> planClass = Class.forName(
-                "me.toidicakhia.extension.locket.camera.LocketVideoCrop$BitratePlan");
-        Constructor<?> ctor = planClass.getDeclaredConstructor(
-                int.class, int.class, long.class);
-        ctor.setAccessible(true);
+        Class<?> planClass = Reflect.loadClass("me.toidicakhia.extension.locket.camera.LocketVideoCrop$BitratePlan");
+        ReflectConstructor ctor = Reflect.constructor(planClass, int.class, int.class, long.class);
         Object plan = ctor.newInstance(
                 videoBps, audioBps, System.nanoTime() / 1_000_000L);
         setPendingPlan(plan);
     }
 
     private static void setPendingPlan(Object plan) throws Exception {
-        Field field = LocketVideoCrop.class.getDeclaredField("pendingPlan");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketVideoCrop.class, "pendingPlan");
         field.set(null, plan);
     }
 
     private static Object getPendingPlan() throws Exception {
-        Field field = LocketVideoCrop.class.getDeclaredField("pendingPlan");
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketVideoCrop.class, "pendingPlan");
         return field.get(null);
     }
 }

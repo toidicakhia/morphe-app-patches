@@ -58,6 +58,18 @@ public final class ReflectField {
         return field.getModifiers();
     }
 
+    public boolean isPublic() {
+        return java.lang.reflect.Modifier.isPublic(getModifiers());
+    }
+
+    public boolean isPrivate() {
+        return java.lang.reflect.Modifier.isPrivate(getModifiers());
+    }
+
+    public boolean isProtected() {
+        return java.lang.reflect.Modifier.isProtected(getModifiers());
+    }
+
     public boolean isSynthetic() {
         return field.isSynthetic();
     }

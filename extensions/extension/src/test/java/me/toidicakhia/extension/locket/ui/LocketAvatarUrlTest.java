@@ -10,9 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +29,9 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 class LocketAvatarUrlTest {
 
@@ -179,9 +178,9 @@ class LocketAvatarUrlTest {
         };
         ReflectMethod runMethod = Reflect.method(Runnable.class, "run");
 
-        Runnable proxy = (Runnable) Proxy.newProxyInstance(
+        Runnable proxy = ReflectProxy.newProxy(
                 Runnable.class.getClassLoader(),
-                new Class<?>[]{Runnable.class},
+                Runnable.class,
                 (p, m, args) -> LocketAvatarHook.invokeUnwrapped(runMethod, throwingTarget)
         );
 
@@ -215,7 +214,9 @@ class LocketAvatarUrlTest {
     @Test
     void unwrapTargetExceptionUnwrapsInvocationTargetException() {
         CancellationException root = new CancellationException("cancelled");
-        InvocationTargetException wrapped = new InvocationTargetException(root);
+        Throwable wrapped = Reflect.constructor(
+                Reflect.loadClass("java.lang.reflect.InvocationTargetException"),
+                Throwable.class).newInstance(root);
         assertSame(root, LocketAvatarHook.unwrapTargetException(wrapped));
         assertSame(root, LocketAvatarHook.unwrapTargetException(root));
     }
@@ -252,7 +253,7 @@ class LocketAvatarUrlTest {
         };
         Object failure = LocketAvatarHook.createCoroutineFailure(stockLike, error);
         assertEquals("h2d", failure == null ? null : failure.getClass().getName());
-        assertSame(error, failure.getClass().getField("a").get(failure));
+        assertSame(error, Reflect.field(failure.getClass(), "a").get(failure));
     }
 
     @Test
@@ -328,12 +329,10 @@ class LocketAvatarUrlTest {
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {
-        Field appContext = LocketPreferences.class.getDeclaredField("appContext");
-        appContext.setAccessible(true);
+        ReflectField appContext = Reflect.declaredField(LocketPreferences.class, "appContext");
         appContext.set(null, null);
 
-        Field cachedPreferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cachedPreferences.setAccessible(true);
+        ReflectField cachedPreferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         cachedPreferences.set(null, prefs);
 
         LocketSettings.unmarkApplied("fullResAvatar");

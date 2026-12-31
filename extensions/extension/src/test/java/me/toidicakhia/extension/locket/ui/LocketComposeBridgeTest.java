@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -36,9 +35,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.toidicakhia.extension.shared.reflect.Reflect;
 import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -1046,53 +1045,40 @@ class LocketComposeBridgeTest {
 
         FakeHandlesFixture(boolean includeGraphicsLayer) throws Exception {
             FakeComposeStaticOps.reset();
-            ReflectMethod start = ReflectMethod.of(FakeComposer.class.getDeclaredMethod("h0", int.class));
-            ReflectMethod end = ReflectMethod.of(FakeComposer.class.getDeclaredMethod("r", boolean.class));
-            ReflectMethod lp1Align = ReflectMethod.of(FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class));
-            ReflectMethod mp1Align = ReflectMethod.of(FakeBoxScopeInstance.class.getDeclaredMethod(
-                    "a", Object.class, Object.class));
-            ReflectMethod mp1MatchParent = ReflectMethod.of(FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class));
-            ReflectMethod np1Align = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod(
-                    "a", Object.class, Object.class));
-            ReflectMethod np1MaxH = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod("c"));
-            ReflectMethod np1MaxW = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod("d"));
-            ReflectMethod padding = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "L", Object.class, float.class, float.class, float.class, float.class));
-            ReflectMethod sizeWh = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "n", Object.class, float.class, float.class));
-            ReflectMethod sizeSquare = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "m", Object.class, float.class));
-            ReflectMethod rounded = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod("rounded", float.class));
-            ReflectMethod clip = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "clip", Object.class, Object.class));
-            ReflectMethod drawBehind = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "drawBehind", Object.class, Object.class));
-            ReflectMethod clickable = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "clickable",
-                    Object.class, boolean.class, String.class, Object.class, Object.class, int.class));
-            ReflectMethod clickableNoInd = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "clickableNoInd",
+            ReflectMethod start = Reflect.declaredMethod(FakeComposer.class, "h0", int.class);
+            ReflectMethod end = Reflect.declaredMethod(FakeComposer.class, "r", boolean.class);
+            ReflectMethod lp1Align = Reflect.declaredMethod(FakeBoxScope.class, "a", Object.class, Object.class);
+            ReflectMethod mp1Align = Reflect.declaredMethod(FakeBoxScopeInstance.class, "a", Object.class, Object.class);
+            ReflectMethod mp1MatchParent = Reflect.declaredMethod(FakeBoxScopeInstance.class, "b", Object.class);
+            ReflectMethod np1Align = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "a", Object.class, Object.class);
+            ReflectMethod np1MaxH = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "c");
+            ReflectMethod np1MaxW = Reflect.declaredMethod(FakeBoxWithConstraintsScope.class, "d");
+            ReflectMethod padding = Reflect.declaredMethod(FakeComposeStaticOps.class, "L", Object.class, float.class, float.class, float.class, float.class);
+            ReflectMethod sizeWh = Reflect.declaredMethod(FakeComposeStaticOps.class, "n", Object.class, float.class, float.class);
+            ReflectMethod sizeSquare = Reflect.declaredMethod(FakeComposeStaticOps.class, "m", Object.class, float.class);
+            ReflectMethod rounded = Reflect.declaredMethod(FakeComposeStaticOps.class, "rounded", float.class);
+            ReflectMethod clip = Reflect.declaredMethod(FakeComposeStaticOps.class, "clip", Object.class, Object.class);
+            ReflectMethod drawBehind = Reflect.declaredMethod(FakeComposeStaticOps.class, "drawBehind", Object.class, Object.class);
+            ReflectMethod clickable = Reflect.declaredMethod(FakeComposeStaticOps.class, "clickable",
+                    Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
+            ReflectMethod clickableNoInd = Reflect.declaredMethod(FakeComposeStaticOps.class, "clickableNoInd",
                     Object.class, Object.class, Object.class, boolean.class, String.class,
-                    Object.class, Object.class));
-            ReflectMethod combinedClickable = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "combinedClickable",
+                    Object.class, Object.class);
+            ReflectMethod combinedClickable = Reflect.declaredMethod(FakeComposeStaticOps.class, "combinedClickable",
                     Object.class, Object.class, boolean.class, String.class,
-                    Object.class, Object.class, Object.class, int.class));
-            ReflectMethod emitBox = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "emitBox", Object.class, Object.class, int.class));
-            ReflectMethod tween = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "tween", int.class, int.class, Object.class, int.class));
-            ReflectMethod animFloat = ReflectMethod.of(FakeComposeStaticOps.class.getDeclaredMethod(
-                    "animateFloatAsState",
+                    Object.class, Object.class, Object.class, int.class);
+            ReflectMethod emitBox = Reflect.declaredMethod(FakeComposeStaticOps.class, "emitBox", Object.class, Object.class, int.class);
+            ReflectMethod tween = Reflect.declaredMethod(FakeComposeStaticOps.class, "tween", int.class, int.class, Object.class, int.class);
+            ReflectMethod animFloat = Reflect.declaredMethod(FakeComposeStaticOps.class, "animateFloatAsState",
                     float.class, Object.class, float.class, String.class,
-                    Object.class, Object.class, int.class, int.class));
-            ReflectMethod getValue = ReflectMethod.of(FakeState.class.getDeclaredMethod("getValue"));
-            ReflectMethod graphicsLayer = ReflectMethod.of(includeGraphicsLayer
-                    ? FakeComposeStaticOps.class.getDeclaredMethod("graphicsLayer", Object.class, Object.class)
-                    : null);
-            ReflectMethod graphicsLayerSetAlpha = ReflectMethod.of(includeGraphicsLayer
-                    ? FakeGraphicsLayerScope.class.getDeclaredMethod("c", float.class)
-                    : null);
+                    Object.class, Object.class, int.class, int.class);
+            ReflectMethod getValue = Reflect.declaredMethod(FakeState.class, "getValue");
+            ReflectMethod graphicsLayer = includeGraphicsLayer
+                    ? Reflect.declaredMethod(FakeComposeStaticOps.class, "graphicsLayer", Object.class, Object.class)
+                    : null;
+            ReflectMethod graphicsLayerSetAlpha = includeGraphicsLayer
+                    ? Reflect.declaredMethod(FakeGraphicsLayerScope.class, "c", float.class)
+                    : null;
 
             this.handles = new LocketComposeBridge.Handles(
                     "UNIT",

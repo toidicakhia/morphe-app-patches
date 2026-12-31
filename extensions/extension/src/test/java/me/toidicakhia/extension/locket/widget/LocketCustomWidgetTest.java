@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Calendar;
@@ -29,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketCustomWidgetTest {
 
@@ -361,8 +362,7 @@ class LocketCustomWidgetTest {
     }
 
     private static void setStaticField(Class<?> cls, String name, Object value) throws Exception {
-        Field field = cls.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(cls, name);
         field.set(null, value);
     }
 

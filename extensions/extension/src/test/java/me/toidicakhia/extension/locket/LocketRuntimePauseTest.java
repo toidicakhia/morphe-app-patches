@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -40,6 +39,8 @@ import org.junit.jupiter.api.function.Executable;
 
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketRuntimePauseTest {
 
@@ -369,8 +370,7 @@ class LocketRuntimePauseTest {
             if (LocketSettings.isApplied(id)) previous.add(id);
             LocketSettings.unmarkApplied(id);
         }
-        Field preferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        preferences.setAccessible(true);
+        ReflectField preferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         Object oldPreferences = preferences.get(null);
         preferences.set(null, new InMemorySharedPreferences());
         LocketSettings.setPausedForTest(false);
@@ -411,8 +411,7 @@ class LocketRuntimePauseTest {
     }
 
     private static void setPreferencesField(String name, Object value) throws Exception {
-        Field field = LocketPreferences.class.getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(LocketPreferences.class, name);
         field.set(null, value);
     }
 }

@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -34,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketRecaptchaBypassTest {
 
@@ -84,11 +85,9 @@ class LocketRecaptchaBypassTest {
     }
 
     private static void setPrefs(InMemorySharedPreferences prefs) throws Exception {
-        Field preferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        preferences.setAccessible(true);
+        ReflectField preferences = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
         preferences.set(null, prefs);
-        Field appContext = LocketPreferences.class.getDeclaredField("appContext");
-        appContext.setAccessible(true);
+        ReflectField appContext = Reflect.declaredField(LocketPreferences.class, "appContext");
         appContext.set(null, null);
     }
 }
