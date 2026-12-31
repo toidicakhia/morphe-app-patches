@@ -34,6 +34,8 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -43,6 +45,35 @@ import me.toidicakhia.extension.shared.reflect.Reflect;
 import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 class LocketRuntimePauseTest {
+
+    private Set<String> appliedFeaturesBefore;
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void snapshotAppliedFeatures() throws Exception {
+        Set<String> applied = (Set<String>) appliedFeaturesField().get(null);
+        appliedFeaturesBefore = new HashSet<>(applied);
+    }
+
+    @AfterEach
+    @SuppressWarnings("unchecked")
+    void restoreAppliedFeatures() throws Exception {
+        // Several tests mark patches applied as a precondition; restore the
+        // shared registry so later test classes (e.g. the viewfinder drawer
+        // tests) do not see leaked features such as recordVideo or presetCaptions.
+        Set<String> applied = (Set<String>) appliedFeaturesField().get(null);
+        applied.clear();
+        if (appliedFeaturesBefore != null) {
+            applied.addAll(appliedFeaturesBefore);
+        }
+        LocketSettings.setPausedForTest(null);
+        setPreferencesField("cachedPreferences", null);
+        setPreferencesField("appContext", null);
+    }
+
+    private static ReflectField appliedFeaturesField() throws Exception {
+        return Reflect.declaredField(LocketSettings.class, "APPLIED_FEATURES");
+    }
 
     @Test
     void addConfigConstantsLeavesStockMapUntouchedWhenPaused() {
