@@ -158,6 +158,18 @@ class LocketVideoCropTest {
     }
 
     @Test
+    void capBitrateForSizeKeepsShortClipBitratesSaneForSmallOutputs() {
+        assertEquals(2_488_320, LocketVideoCrop.capBitrateForSize(8_000_000, 576));
+        assertEquals(3_888_000, LocketVideoCrop.capBitrateForSize(8_000_000, 720));
+        assertEquals(1_728_000, LocketVideoCrop.capBitrateForSize(8_000_000, 480));
+        assertEquals(1_156_716, LocketVideoCrop.capBitrateForSize(1_156_716, 576));
+        assertEquals(232_320, LocketVideoCrop.capBitrateForSize(1_200_000, 176));
+        assertEquals(8_000_000, LocketVideoCrop.capBitrateForSize(8_000_000, 0));
+        assertEquals(1_000_000, LocketVideoCrop.capBitrateForSize(1_000_000, 0));
+        assertEquals(50_000, LocketVideoCrop.capBitrateForSize(50_000, 176));
+    }
+
+    @Test
     void resolveMaxEdgeForBitrateMapsAllResolutionTiers() {
         assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(0));
         assertEquals(0, LocketVideoCrop.resolveMaxEdgeForBitrate(1_600_001));

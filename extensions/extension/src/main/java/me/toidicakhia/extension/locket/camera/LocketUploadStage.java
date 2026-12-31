@@ -27,7 +27,8 @@ import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Follows Locket's own upload queue. Every stage change builds a new queued upload ({@code Ly3e;}),
- * so its constructor tells when a Locket has really been published.
+ * so its constructor tells the current stage of an upload and when a Locket has really been
+ * published or has failed.
  */
 public final class LocketUploadStage {
 
@@ -38,6 +39,20 @@ public final class LocketUploadStage {
 
     private static final String TAG = "LocketUploadStage";
     private static final Map<String, Listener> WAITING = new ConcurrentHashMap<>();
+    private static final Map<String, StageTrace> STAGES = new ConcurrentHashMap<>();
+    private static final long STAGE_TRACE_LIMIT = 200L;
+
+    private static final class StageTrace {
+        final String stage;
+        final long startedAtMs;
+        long changedAtMs;
+
+        StageTrace(String stage, long nowMs) {
+            this.stage = stage;
+            this.startedAtMs = nowMs;
+            this.changedAtMs = nowMs;
+        }
+    }
 
     private LocketUploadStage() {}
 
@@ -53,25 +68,80 @@ public final class LocketUploadStage {
 
     /** Hook at the end of the queued upload constructor: a = draft id, m = stage. */
     public static void onUpload(Object upload) {
-        if (WAITING.isEmpty() || upload == null) {
+        if (upload == null) {
             return;
         }
         try {
             Object id = read(upload, "a");
             Object stage = read(upload, "m");
-            if (!(stage instanceof Enum) || id == null || !WAITING.containsKey(id.toString())) {
+            if (!(stage instanceof Enum) || id == null) {
                 return;
             }
+            String draftId = id.toString();
             String name = ((Enum<?>) stage).name();
-            LocketLogger.i(TAG, "Upload stage " + name);
+            logStage(draftId, name);
+            Listener listener = WAITING.get(draftId);
+            if (listener == null) {
+                return;
+            }
             Boolean published = outcome(name);
-            Listener listener = published == null ? null : WAITING.remove(id.toString());
-            if (listener != null) {
+            if (published != null && WAITING.remove(draftId, listener)) {
                 listener.onFinished(published);
             }
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Upload stage unavailable", error);
         }
+    }
+
+    /**
+     * Logs every stage transition of an upload (uploading -> media uploaded -> publishing ->
+     * published/failed) with the waiting time in the previous stage. Locket's own "Uploading..."
+     * row has no timeout of its own: when the publish call is blocked (offline, server, App Check)
+     * the stage stays PUBLISHING until the outbox lease expires. This trace is what makes that
+     * stopping point visible in locket-extra.log.
+     */
+    private static void logStage(String draftId, String stage) {
+        long nowMs = System.currentTimeMillis();
+        String shortId = shortDraftId(draftId);
+        StageTrace trace = STAGES.get(draftId);
+        if (trace == null) {
+            if (STAGES.size() >= STAGE_TRACE_LIMIT) {
+                STAGES.clear();
+            }
+            STAGES.put(draftId, new StageTrace(stage, nowMs));
+            LocketLogger.i(TAG, "Upload " + shortId + " -> " + stage);
+        } else if (!trace.stage.equals(stage)) {
+            long totalMs = Math.max(0L, nowMs - trace.startedAtMs);
+            long spentMs = Math.max(0L, nowMs - trace.changedAtMs);
+            LocketLogger.i(TAG, "Upload " + shortId + " " + trace.stage + " -> " + stage
+                    + " after " + formatSeconds(spentMs) + "s (total " + totalMs + " ms)");
+            trace = new StageTrace(stage, trace.startedAtMs);
+            trace.changedAtMs = nowMs;
+            STAGES.put(draftId, trace);
+        } else {
+            return;
+        }
+        Boolean published = outcome(stage);
+        if (published == null) {
+            return;
+        }
+        STAGES.remove(draftId);
+        if (!published) {
+            long elapsedMs = Math.max(0L, nowMs - trace.startedAtMs);
+            LocketLogger.w(TAG, "Upload " + shortId + " failed at " + stage
+                    + " after " + formatSeconds(elapsedMs) + "s");
+        }
+    }
+
+    static String shortDraftId(String draftId) {
+        if (draftId == null) {
+            return "?";
+        }
+        return draftId.length() > 8 ? draftId.substring(0, 8) : draftId;
+    }
+
+    private static long formatSeconds(long elapsedMs) {
+        return Math.max(0L, elapsedMs) / 1000L;
     }
 
     /** Null while Locket is still working on it, including its own retries. */
@@ -97,5 +167,6 @@ public final class LocketUploadStage {
 
     static void resetForTest() {
         WAITING.clear();
+        STAGES.clear();
     }
 }

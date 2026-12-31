@@ -29,7 +29,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val UPLOAD_STAGE = "Lme/toidicakhia/extension/locket/camera/LocketUploadStage;"
 
 internal val locketUploadStagePatch = patch(
-    description = "Follows the stages of Locket's upload queue.",
+    description = "Logs each stage of Locket's upload queue (uploading, published, failed).",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     extendWith("extensions/extension.mpe")

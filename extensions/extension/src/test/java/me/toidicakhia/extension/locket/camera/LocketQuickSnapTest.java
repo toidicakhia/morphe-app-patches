@@ -50,7 +50,7 @@ class LocketQuickSnapTest {
 
     enum VideoPhase { NONE, STARTING }
 
-    enum Stage { PREPARED, UPLOADING, PUBLISHED, RETRY_WAIT, FAILED }
+    enum Stage { PREPARED, UPLOADING, MEDIA_UPLOADED, PUBLISHING, PUBLISHED, RETRY_WAIT, PAUSED_AUTH, FAILED }
 
     static final class Draft {
         final UUID a = UUID.randomUUID();
@@ -408,5 +408,34 @@ class LocketQuickSnapTest {
         assertEquals(Boolean.FALSE, LocketUploadStage.outcome("REJECTED"));
         assertNull(LocketUploadStage.outcome("PUBLISHING"));
         assertNull(LocketUploadStage.outcome("RETRY_WAIT"));
+    }
+
+    @Test
+    void logsEveryUploadStageSoStalledUploadsShowWhereTheyStopped() {
+        String draftId = "dcebb1ef-3b58-46d5-8b0d-e5efdd9c1afa";
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.MEDIA_UPLOADED));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PUBLISHING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PAUSED_AUTH));
+
+        String text = log();
+        assertTrue(text.contains("Upload dcebb1ef -> UPLOADING"), text);
+        assertTrue(text.contains("Upload dcebb1ef UPLOADING -> MEDIA_UPLOADED"), text);
+        assertTrue(text.contains("Upload dcebb1ef MEDIA_UPLOADED -> PUBLISHING"), text);
+        assertTrue(text.contains("Upload dcebb1ef PUBLISHING -> PAUSED_AUTH"), text);
+        assertTrue(text.contains("Upload dcebb1ef failed at PAUSED_AUTH"), text);
+    }
+
+    @Test
+    void logsPublishedUploadsAndIgnoresRepeatedStages() {
+        String draftId = "881e425a-750b-4e11-ae13-b5f2a2785e14";
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.UPLOADING));
+        LocketUploadStage.onUpload(new QueuedUpload(draftId, Stage.PUBLISHED));
+
+        String text = log();
+        assertTrue(text.contains("Upload 881e425a -> UPLOADING"), text);
+        assertTrue(text.contains("Upload 881e425a UPLOADING -> PUBLISHED"), text);
+        assertFalse(text.contains("Upload 881e425a failed"), text);
     }
 }

@@ -84,7 +84,7 @@ public final class LocketVideoCrop {
         }
     }
 
-    private static void stagePlanInternal(String uriString) {
+    private static void stagePlanInternal(String uriString, int size) {
         pendingPlan = null;
         File source = sourceFile(uriString);
         if (source == null || !source.isFile() || !source.canRead()) {
@@ -101,7 +101,7 @@ public final class LocketVideoCrop {
 
         long audioBitrateBps = probeAudioBitrateBps(source);
         BitrateRates rates = computeAdaptiveBitrates(durationMs, audioBitrateBps);
-        int bitrateBps = rates.videoBps;
+        int bitrateBps = capBitrateForSize(rates.videoBps, size);
 
         pendingPlan = new BitratePlan(bitrateBps, rates.audioBps, elapsedRealtimeMs());
         LocketLogger.i(
@@ -189,7 +189,7 @@ public final class LocketVideoCrop {
             return;
         }
         try {
-            stagePlanInternal(source.getAbsolutePath());
+            stagePlanInternal(source.getAbsolutePath(), size);
         } catch (Throwable error) {
             pendingPlan = null;
             LocketLogger.w(TAG, "Could not stage the video crop plan", error);
@@ -542,6 +542,22 @@ public final class LocketVideoCrop {
             videoBps = (int) Math.max(ABSOLUTE_MIN_VIDEO_BITRATE_BPS, Math.min(rawBps, (long) MAX_VIDEO_BITRATE_BPS));
         }
         return new BitrateRates(videoBps, (int) safeAudioBps);
+    }
+
+    /**
+     * Short clips can spend the whole 5.6 MB upload budget on video bitrate
+     * (up to 8 Mbps) even when the chosen square target is small. Keep the
+     * encoder bitrate reasonable for the output resolution (about 0.25 bits
+     * per pixel per frame at 30 fps) so hardware encoders are not asked for an
+     * inflated bitrate on a 576x576 or 480x480 output.
+     */
+    static int capBitrateForSize(int bitrateBps, int size) {
+        if (bitrateBps <= 0 || size <= 0) {
+            return bitrateBps;
+        }
+        long bitsPerPixelFrameQuarter = (long) size * size * 30L / 4L;
+        int cap = (int) Math.min((long) MAX_VIDEO_BITRATE_BPS, bitsPerPixelFrameQuarter);
+        return Math.min(bitrateBps, Math.max(ABSOLUTE_MIN_VIDEO_BITRATE_BPS, cap));
     }
 
     static int resolveMaxEdgeForBitrate(int bitrateBps) {
