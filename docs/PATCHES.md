@@ -300,7 +300,7 @@
 
 ## <img src="../.github/assets/apps/ht.nct.png" alt="" width="24" height="24"> NCT (ht.nct)
 
-**Supported versions:** `8.5.05`
+**Supported versions:** `8.5.06`
 
 | Patch | Details |
 |---|---|
